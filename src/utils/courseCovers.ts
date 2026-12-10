@@ -29,7 +29,10 @@ type Cover = { frame: string; position?: string };
 //   econ-ns2   U6 L2 Circuit économique — the circular-flow diagram
 //   econ-ns3   U2 L2 Déplacement de la courbe de demande — the shifted curves
 //   econ-ns4   U2 L1 Produit intérieur brut — the PIB formulas
-// `position` is an optional object-position for the 16:9 card crop. All nine
+//   phys-ns1   U4 L6 Levier — the lever lifting a rock, with its definition
+//   phys-ns2   U5 L6 Manomètre — the open-air manometer's U-tube
+//   phys-ns3   U3 L3 Groupement des condensateurs — the series formulas and circuit
+// `position` is an optional object-position for the 16:9 card crop. All twelve
 // were chosen with their content already centred, and the stills are 16:9
 // pictures letterboxed in 4:3, so any offset from centre shows a black bar —
 // leave it unset unless a future frame really needs it.
@@ -43,6 +46,9 @@ const COURSE_COVERS: Record<string, Cover> = {
   'econ-ns2': { frame: 'zy68zhmLVS0/sd3' },
   'econ-ns3': { frame: 'AqIcMfBkjzA/sddefault' },
   'econ-ns4': { frame: 'bh8l5kXnXkU/sd1' },
+  'phys-ns1': { frame: 'fthM25Oi3z0/sd1' },
+  'phys-ns2': { frame: 'cGCD0K194KQ/sd1' },
+  'phys-ns3': { frame: 'L-8UMFiz5mc/sd1' },
 };
 
 export function courseCover(courseId?: string | null): string | null {
