@@ -30,6 +30,8 @@ const YOUTUBE_IDS = {
   E03: 'zy3LHEoqa4o', // La révolte des grands planteurs blancs (1788-1791)
   E04: '6hWgIDBAMwQ', // Le mouvement des affranchis (1789-1792)
   E05: 'AnOfNusn3mI', // Le soulèvement des esclaves : Bois-Caïman (1791)
+  E06: '3EoFO-L0B-E', // Les commissions civiles (1791-1793)
+  E07: 'PtbhXaOFGBo', // 29 août 1793 : Sonthonax proclame la liberté générale
 };
 const SOURCE_DOC = 'episode_script_2026-12-11';
 const SUBJECT_CODE = 'HIST-NSI';
