@@ -91,6 +91,7 @@ const SUBJECT: Record<string, [string, string]> = {
   PHYS: ['Physique', 'Fizik'],
   CHEM: ['Chimie', 'Chimi'],
   ECON: ['Économie', 'Ekonomi'],
+  HIST: ['Histoire', 'Istwa'],
   BIO: ['SVT', 'SVT'],
   SVT: ['SVT', 'SVT'],
 };

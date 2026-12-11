@@ -62,7 +62,7 @@ import '../../components/journey/home/journeyHome.css';
 
 type Stats = { pct: number; completed: number; total: number; remaining: number };
 
-const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON'];
+const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON', 'HIST'];
 const LEVEL_ORDER = ['NSI', 'NSII', 'NSIII', 'NSIV'];
 
 function levelToUrl(levelLabel?: string) {
