@@ -25,7 +25,7 @@ export const GRADE_TO_LEVEL: Record<string, string> = {
   NS1: 'NSI', NS2: 'NSII', NS3: 'NSIII', NS4: 'NSIV',
 };
 export const COVERED_LEVELS = ['NSI', 'NSII', 'NSIII', 'NSIV'];
-const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON'];
+const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON', 'HIST'];
 
 export type LessonRef = {
   course: any;

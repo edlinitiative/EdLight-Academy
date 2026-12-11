@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Target, ClipboardList, BookOpen, ChevronRight, PlayCircle, Brain, ListChecks, Gamepad2, Swords, Sigma, Atom, FlaskConical, LineChart } from '../components/icons';
+import { Target, ClipboardList, BookOpen, ChevronRight, PlayCircle, Brain, ListChecks, Gamepad2, Swords, Sigma, Atom, FlaskConical, LineChart, ScrollText } from '../components/icons';
 import { subjectCover } from '../utils/subjectCovers';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { buildExamIndex, displayStoredExamTitle } from '../utils/examUtils';
@@ -23,18 +23,19 @@ import { getFirstName } from '../utils/shared';
 import { loadDueReviewIds } from '../services/reviewService';
 import './Dashboard.css';
 
-const SUBJECT_CODES = ['PHYS', 'CHEM', 'MATH', 'ECON'] as const;
+const SUBJECT_CODES = ['PHYS', 'CHEM', 'MATH', 'ECON', 'HIST'] as const;
 function subjectCode(subject) {
   const v = String(subject || '').toLowerCase();
   if (v.startsWith('chim') || v.includes('chem')) return 'CHEM';
   if (v.startsWith('math') || v.includes('matemat')) return 'MATH';
   if (v.startsWith('econ') || v.includes('ekonomi')) return 'ECON';
+  if (v.startsWith('hist') || v.includes('istwa')) return 'HIST';
   if (SUBJECT_CODES.includes(String(subject).toUpperCase() as any)) return String(subject).toUpperCase();
   return 'PHYS';
 }
 // The subject's own glyph, the same set the catalogue rows use — a first
 // letter said nothing, and "E" for Économie read as a grade.
-const SUBJECT_GLYPHS = { MATH: Sigma, PHYS: Atom, CHEM: FlaskConical, ECON: LineChart };
+const SUBJECT_GLYPHS = { MATH: Sigma, PHYS: Atom, CHEM: FlaskConical, ECON: LineChart, HIST: ScrollText };
 function SubjectGlyph({ subject }) {
   const Icon = SUBJECT_GLYPHS[subjectCode(subject)];
   return <Icon size={20} strokeWidth={2} aria-hidden="true" />;
@@ -47,6 +48,7 @@ const QUIZ_SUBJECT_NAMES = {
   PHYS: { fr: 'Physique', ht: 'Fizik' },
   CHEM: { fr: 'Chimie', ht: 'Chimi' },
   ECON: { fr: 'Économie', ht: 'Ekonomi' },
+  HIST: { fr: 'Histoire', ht: 'Istwa' },
 };
 function humanizeQuizId(quizId, isCreole) {
   if (!quizId || typeof quizId !== 'string') return 'Quiz';

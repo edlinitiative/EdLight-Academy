@@ -8,6 +8,7 @@ const SUBJECT_DEFAULTS: Record<string, { color: string; icon: string; name: stri
   PHYS: { color: '#1B6FE0', icon: 'atom', name: 'Physics' },
   MATH: { color: '#4A93DD', icon: 'calculator', name: 'Mathematics' },
   ECON: { color: '#5D5B54', icon: 'chart', name: 'Economics' },
+  HIST: { color: '#8A5A2B', icon: 'book', name: 'History' },
 };
 
 const COURSES_CACHE_KEY = 'edlight:courses:v2';

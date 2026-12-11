@@ -302,7 +302,8 @@ const resources = {
         CHEM: 'Chemistry',
         PHYS: 'Physics',
         MATH: 'Mathematics',
-        ECON: 'Economics'
+        ECON: 'Economics',
+        HIST: 'History'
       },
       examLanding: {
         grade9Heading: '9th Grade',
@@ -661,7 +662,8 @@ const resources = {
         CHEM: 'Chimie',
         PHYS: 'Physique',
         MATH: 'Mathématiques',
-        ECON: 'Économie'
+        ECON: 'Économie',
+        HIST: 'Histoire'
       },
       examLanding: {
         grade9Heading: '9e Année',
@@ -1020,7 +1022,8 @@ const resources = {
         CHEM: 'Chimi',
         PHYS: 'Fizik',
         MATH: 'Matematik',
-        ECON: 'Ekonomi'
+        ECON: 'Ekonomi',
+        HIST: 'Istwa'
       },
       examLanding: {
         grade9Heading: '9yèm Ane',
