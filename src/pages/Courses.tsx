@@ -4,7 +4,7 @@ import { signInRedirect } from '../utils/returnPath';
 import LearnSwitch from '../components/LearnSwitch';
 import {
   ChevronRight, ChevronDown, ArrowRight, Check, Search, X,
-  Sigma, Atom, FlaskConical, LineChart, BookOpen, RefreshCw, WifiOff, PlayCircle,
+  Sigma, Atom, FlaskConical, LineChart, ScrollText, BookOpen, RefreshCw, WifiOff, PlayCircle,
 } from '../components/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCourses } from '../hooks/useData';
@@ -23,11 +23,11 @@ import LearnWorkspace from './courses/LearnWorkspace';
 import { buildHomePreview } from '../components/journey/home/homePreview';
 import HomeSpotlightCard from '../components/HomeSpotlightCard';
 
-const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON'];
+const SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON', 'HIST'];
 const LEVEL_ORDER = ['NSI', 'NSII', 'NSIII', 'NSIV'];
 
 // Friendly glyph per subject — gives each row an identity beyond its name.
-const SUBJECT_ICONS = { MATH: Sigma, PHYS: Atom, CHEM: FlaskConical, ECON: LineChart };
+const SUBJECT_ICONS = { MATH: Sigma, PHYS: Atom, CHEM: FlaskConical, ECON: LineChart, HIST: ScrollText };
 
 /**
  * The store's grade codes ('7e'…'NS4'|'POSTBAC') vs the catalog's level codes
@@ -74,7 +74,7 @@ function courseLevel(course): string {
  * colour the design system has not already measured at AA in both themes.
  */
 const SUBJECT_TONE: Record<string, string> = {
-  MATH: 'azure', PHYS: 'violet', CHEM: 'emerald', ECON: 'amber',
+  MATH: 'azure', PHYS: 'violet', CHEM: 'emerald', ECON: 'amber', HIST: 'rose',
 };
 const toneFor = (code) => SUBJECT_TONE[code] || 'slate';
 

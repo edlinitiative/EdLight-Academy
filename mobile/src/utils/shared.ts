@@ -6,6 +6,7 @@ export const SUBJECT_COLORS: Record<string, string> = {
   PHYS: '#1B6FE0',
   MATH: '#4A93DD',
   ECON: '#5D5B54',
+  HIST: '#8A5A2B',
 };
 
 export const SUBJECT_ICONS: Record<string, string> = {
@@ -13,6 +14,7 @@ export const SUBJECT_ICONS: Record<string, string> = {
   PHYS: '⚛️',
   MATH: '📐',
   ECON: '📊',
+  HIST: '📜',
 };
 
 export function getSubjectColor(subject: string): string {

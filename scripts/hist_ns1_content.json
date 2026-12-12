@@ -1,0 +1,399 @@
+{
+  "course": {
+    "id": "hist-ns1",
+    "name": "Histoire d'Haïti NS1",
+    "description": "Cours d'Histoire d'Haïti du Nouveau Secondaire 1 (NS1), raconté en vidéo par EdLight. De l'Ayiti des Taïnos à la colonie française de Saint-Domingue, puis les trois mouvements qui ébranlent le système colonial : la révolte des grands planteurs blancs, le combat des affranchis pour l'égalité et le soulèvement des esclaves d'août 1791. Enfin, les commissions civiles envoyées par la France, jusqu'à la liberté générale proclamée par Sonthonax le 29 août 1793 et l'abolition de l'esclavage par la Convention en 1794. Le récit suit Dorsainvil et le programme du MENFP, en signalant les points où les historiens corrigent aujourd'hui le manuel."
+  },
+  "units": [
+    { "unit_no": 1, "title": "Saint-Domingue, une colonie (1492-1789)" },
+    { "unit_no": 2, "title": "Les trois mouvements de Saint-Domingue (1788-1792)" },
+    { "unit_no": 3, "title": "Des commissions civiles à la liberté générale (1791-1794)" }
+  ],
+  "episodes": [
+    {
+      "key": "E01",
+      "unit_no": 1,
+      "lesson_no": 1,
+      "title": "D'Ayiti à Saint-Domingue (1492-1789)",
+      "duration_min": 13,
+      "objectives": "Situer les grandes étapes de la période espagnole et de la période française. Expliquer comment l'ouest de l'île est passé de l'Espagne à la France. Comprendre sur quoi reposait la richesse de Saint-Domingue en 1789.",
+      "questions": [
+        {
+          "difficulty": "easy",
+          "question": "En 1492, comment l'île est-elle organisée ?",
+          "options": ["En cinq caciquats, chacun gouverné par un cacique", "En trois provinces : le Nord, l'Ouest et le Sud", "En deux colonies, l'une espagnole et l'autre française", "En un seul royaume gouverné par Anacaona"],
+          "correct_answer": "En cinq caciquats, chacun gouverné par un cacique",
+          "explanation": "En 1492, l'île est divisée en cinq royaumes, les caciquats : le Magua, le Marien, le Xaragua, la Maguana et le Higüey. Chacun a son chef, le cacique, qui gouverne avec un conseil d'anciens. Les trois provinces (Nord, Ouest, Sud) n'apparaissent qu'avec la colonie française.",
+          "hints": ["Pense au mot taïno qui désigne un royaume et à celui qui désigne son chef.", "Caonabo, Guarionex et Cotubanama étaient chacun à la tête de l'un de ces royaumes.", "Les provinces du Nord, de l'Ouest et du Sud datent de la période française."],
+          "retiens": "en 1492, l'île est divisée en cinq caciquats gouvernés par des caciques"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Que s'est-il passé à Noël 1521 ?",
+          "options": ["Des esclaves africains d'une sucrerie de Diego Colomb se sont soulevés", "Le cacique Henri a signé la paix avec l'envoyé de Charles Quint", "Caonabo a attaqué et brûlé le fort de la Nativité", "Ovando a fait incendier la salle où étaient réunis les chefs taïnos"],
+          "correct_answer": "Des esclaves africains d'une sucrerie de Diego Colomb se sont soulevés",
+          "explanation": "À Noël 1521, des esclaves d'une sucrerie appartenant à Diego Colomb, le fils de Christophe, se soulèvent. C'est la première grande révolte d'esclaves africains dans les Amériques. Elle est écrasée, mais elle montre que la résistance des Africains commence très tôt dans l'île.",
+          "hints": ["Cette révolte n'est pas celle des Taïnos.", "Elle a eu lieu sur une plantation de canne appartenant au fils de Christophe Colomb.", "C'est la première grande révolte d'esclaves africains dans les Amériques."],
+          "retiens": "à Noël 1521 éclate la première grande révolte d'esclaves africains des Amériques"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qu'a obtenu le cacique Henri après quatorze ans de résistance dans le Bahoruco (1519-1533) ?",
+          "options": ["Une paix qui reconnaît la liberté des insurgés", "Le titre de gouverneur de l'île", "Le départ de tous les Espagnols de l'île", "Rien : il a été capturé et envoyé en Espagne"],
+          "correct_answer": "Une paix qui reconnaît la liberté des insurgés",
+          "explanation": "Réfugié dans les montagnes du Bahoruco avec des compagnons décidés à vivre libres ou mourir, le cacique Henri repousse toutes les attaques de 1519 à 1533. L'empereur Charles Quint envoie alors un ambassadeur, Barrionuevo, qui signe la paix et reconnaît la liberté des insurgés.",
+          "hints": ["Ses compagnons et lui voulaient « vivre libres ou mourir ».", "Charles Quint a fini par envoyer un ambassadeur pour négocier.", "Henri n'a pas été vaincu : c'est une victoire."],
+          "retiens": "le cacique Henri a obtenu une paix qui reconnaît la liberté des insurgés"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Quelle est la différence entre un boucanier et un flibustier ?",
+          "options": ["Le boucanier chasse et fume la viande sur un boucan ; le flibustier est un pirate", "Le boucanier est un pirate ; le flibustier chasse et fume la viande", "Le boucanier cultive la canne ; le flibustier est un marchand de Nantes", "Ce sont deux noms des « trente-six mois », les engagés européens"],
+          "correct_answer": "Le boucanier chasse et fume la viande sur un boucan ; le flibustier est un pirate",
+          "explanation": "Les boucaniers chassent les bœufs et les porcs sauvages et fument la viande sur une grille de branches, le boucan, d'où leur nom. Les flibustiers sont des pirates qui attaquent les navires espagnols sur de petits bateaux rapides. Les « trente-six mois » sont des engagés européens qui travaillent avec eux.",
+          "hints": ["Le nom de l'un vient de la grille sur laquelle on fume la viande.", "L'un vit de la chasse, l'autre de la mer.", "Le flibustier attaque les navires espagnols."],
+          "retiens": "le boucanier est un chasseur qui fume la viande, le flibustier un pirate"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Par quel traité, et en quelle année, l'Espagne reconnaît-elle à la France l'ouest de l'île ?",
+          "options": ["Le traité de Ryswick, en 1697", "Le traité d'Aranjuez, en 1697", "Le traité de Ryswick, en 1777", "Le traité d'Aranjuez, en 1749"],
+          "correct_answer": "Le traité de Ryswick, en 1697",
+          "explanation": "En 1697, une guerre en Europe se termine par le traité de Ryswick : l'Espagne y reconnaît à la France l'ouest de l'île, environ un tiers du territoire. Saint-Domingue devient officiellement une colonie française. La frontière exacte ne sera fixée qu'en 1777, par le traité d'Aranjuez.",
+          "hints": ["Ce traité met fin à une guerre en Europe à la fin du XVIIe siècle.", "Le traité d'Aranjuez, plus tardif, fixe seulement la frontière.", "1749 est la date de la fondation de Port-au-Prince."],
+          "retiens": "le traité de Ryswick, en 1697, donne l'ouest de l'île à la France"
+        }
+      ]
+    },
+    {
+      "key": "E02",
+      "unit_no": 1,
+      "lesson_no": 2,
+      "title": "Le système colonial de Saint-Domingue",
+      "duration_min": 11,
+      "objectives": "Expliquer les trois piliers du système colonial : l'Exclusif, l'esclavage et la ségrégation. Décrire les groupes sociaux de Saint-Domingue, des grands blancs aux esclaves. Comprendre pourquoi leurs intérêts opposés vont faire exploser la colonie.",
+      "questions": [
+        {
+          "difficulty": "easy",
+          "question": "Qu'est-ce que l'Exclusif ?",
+          "options": ["La règle qui oblige Saint-Domingue à commercer seulement avec la France", "Le droit exclusif des grands blancs de gouverner la colonie", "La loi qui réserve aux Blancs certains métiers, comme la médecine", "Le monopole de l'Espagne sur le commerce des esclaves"],
+          "correct_answer": "La règle qui oblige Saint-Domingue à commercer seulement avec la France",
+          "explanation": "L'Exclusif est le premier pilier du système colonial : la colonie doit vendre son sucre, son café, son coton et son indigo à des marchands français, sur des navires français, et acheter en France ce dont elle a besoin. Ce sont les armateurs de Nantes, Bordeaux, La Rochelle ou Saint-Malo qui s'enrichissent.",
+          "hints": ["C'est une règle de commerce, pas une règle politique.", "Elle profite aux armateurs de Nantes et de Bordeaux.", "Les grands planteurs auraient voulu vendre aux Anglais ou aux Américains."],
+          "retiens": "l'Exclusif oblige la colonie à commercer seulement avec la France"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Quelle est la différence entre un esclave créole et un esclave bossale ?",
+          "options": ["Le créole est né dans la colonie ; le bossale est né en Afrique et vient d'arriver", "Le créole travaille aux champs ; le bossale travaille dans la maison du maître", "Le créole est un esclave affranchi ; le bossale est encore esclave", "Le créole parle français ; le bossale parle espagnol"],
+          "correct_answer": "Le créole est né dans la colonie ; le bossale est né en Afrique et vient d'arriver",
+          "explanation": "On appelle créoles les esclaves nés à Saint-Domingue et bossales ceux qui sont nés en Afrique et viennent d'arriver. En 1789, la majorité des esclaves de la colonie sont nés en Afrique, car les colons font venir sans cesse de nouveaux captifs.",
+          "hints": ["La différence tient au lieu de naissance.", "Saint-Domingue reçoit plus de 30 000 captifs par an à la fin des années 1780.", "« Créole » désigne ce qui est né dans la colonie."],
+          "retiens": "le créole est né dans la colonie et le bossale en Afrique"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Selon le Code noir de mars 1685, qu'est-ce que l'esclave ?",
+          "options": ["Un « meuble », c'est-à-dire un bien qui appartient à son maître", "Un sujet du roi qui a les mêmes droits qu'une personne libre", "Un travailleur engagé pour trente-six mois", "Un prisonnier de guerre qui sera libéré après dix ans"],
+          "correct_answer": "Un « meuble », c'est-à-dire un bien qui appartient à son maître",
+          "explanation": "Le Code noir, signé par Louis XIV en mars 1685, déclare que l'esclave est un « meuble », un bien qui appartient à son maître comme un outil ou un animal. Il permet au maître d'enchaîner et de fouetter ses esclaves et punit durement la fuite.",
+          "hints": ["Le Code noir est la loi qui fixe les règles de l'esclavage.", "Le mot employé est celui qu'on utilise pour un objet.", "Les « trente-six mois » sont des engagés européens, pas des esclaves."],
+          "retiens": "le Code noir fait de l'esclave un « meuble », un bien de son maître"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qu'est-ce que le préjugé de couleur subi par les affranchis ?",
+          "options": ["L'idée que la couleur de la peau ou une ascendance africaine rend une personne inférieure", "La règle qui interdit aux affranchis de posséder des terres", "L'obligation pour les affranchis de redevenir esclaves à la mort de leur maître", "La préférence des colons pour les esclaves créoles"],
+          "correct_answer": "L'idée que la couleur de la peau ou une ascendance africaine rend une personne inférieure",
+          "explanation": "Libres, souvent propriétaires de terres, de maisons et même d'esclaves, les affranchis subissent pourtant le préjugé de couleur. À partir des années 1760, des règlements leur interdisent la médecine, les fonctions publiques, certains vêtements, et au théâtre comme à l'église ils doivent s'asseoir à part.",
+          "hints": ["C'est le troisième pilier du système : la ségrégation.", "Beaucoup d'affranchis possèdent des terres : ce n'est donc pas une question de propriété.", "C'est une idée fausse sur la valeur des personnes selon leur origine."],
+          "retiens": "le préjugé de couleur prive les affranchis de l'égalité avec les Blancs"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qu'est-il arrivé à François Makandal le 20 janvier 1758 ?",
+          "options": ["Il a été brûlé vif sur la place publique du Cap-Français", "Il a signé la paix avec les autorités au Maniel", "Il s'est enfui en Jamaïque avec ses partisans", "Il a été affranchi par son maître"],
+          "correct_answer": "Il a été brûlé vif sur la place publique du Cap-Français",
+          "explanation": "Le marron Makandal réunit des partisans pendant des années dans les mornes du Nord ; les colons l'accusent d'organiser des empoisonnements. Trahi et capturé, il est brûlé vif au Cap-Français le 20 janvier 1758, devant des esclaves rassemblés de force. Beaucoup refusent de croire à sa mort, et son nom devient un symbole de résistance.",
+          "hints": ["Makandal était un marron capturé après une trahison.", "Les colons voulaient faire un exemple devant les esclaves.", "Beaucoup disaient qu'il s'était échappé des flammes."],
+          "retiens": "Makandal est brûlé vif au Cap le 20 janvier 1758 et devient un symbole de résistance"
+        }
+      ]
+    },
+    {
+      "key": "E03",
+      "unit_no": 2,
+      "lesson_no": 1,
+      "title": "La révolte des grands planteurs blancs (1788-1791)",
+      "duration_min": 12,
+      "objectives": "Dire ce que voulaient les grands planteurs, et pourquoi. Raconter les grandes phases de leur mouvement et nommer ses acteurs. Comprendre pourquoi la division des Blancs a affaibli la colonie.",
+      "questions": [
+        {
+          "difficulty": "easy",
+          "question": "Quelles sont les trois revendications des grands planteurs blancs ?",
+          "options": ["L'autonomie, la fin de l'Exclusif et le maintien de l'esclavage", "L'indépendance, l'abolition de l'esclavage et l'égalité des libres", "Le retour du roi d'Espagne, l'Exclusif et l'égalité des affranchis", "La fin de l'esclavage, le vote des affranchis et l'autonomie"],
+          "correct_answer": "L'autonomie, la fin de l'Exclusif et le maintien de l'esclavage",
+          "explanation": "Les grands planteurs veulent gouverner eux-mêmes la colonie (l'autonomie), commercer librement avec les étrangers (la fin de l'Exclusif) et surtout garder l'esclavage, en tenant les affranchis loin des droits politiques.",
+          "hints": ["Ils réclament la liberté pour eux-mêmes, pas pour les autres.", "Ils veulent commercer librement avec les étrangers.", "Ils refusent tout ce qui toucherait à l'esclavage."],
+          "retiens": "les grands planteurs veulent l'autonomie et la fin de l'Exclusif, mais gardent l'esclavage"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Que disent les bases constitutionnelles votées par l'Assemblée de Saint-Marc le 28 mai 1790 ?",
+          "options": ["Que les lois de la colonie sont faites par son assemblée, et non par la France", "Que les affranchis peuvent voter et être élus", "Que Saint-Domingue devient une république indépendante du roi", "Que l'Exclusif est renforcé au profit des ports français"],
+          "correct_answer": "Que les lois de la colonie sont faites par son assemblée, et non par la France",
+          "explanation": "Le 28 mai 1790, l'Assemblée de Saint-Marc vote un décret en 10 articles. L'article premier dit que le pouvoir de faire les lois de la colonie appartient à son assemblée ; le roi garde le droit de les approuver. Puis elle ouvre les ports aux navires étrangers, un défi direct à l'Exclusif.",
+          "hints": ["Ce texte reconnaît encore le roi : ce n'est pas une indépendance.", "Dès mai 1790, cette assemblée décide que seuls les Blancs voteront.", "Son article premier porte sur le pouvoir de faire les lois."],
+          "retiens": "pour Saint-Marc, les lois de la colonie sont faites par son assemblée"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qui sont les Pompons rouges et les Pompons blancs ?",
+          "options": ["Rouges : partisans de l'Assemblée de Saint-Marc ; blancs : partisans du Gouverneur", "Rouges : partisans du Gouverneur ; blancs : partisans de l'Assemblée de Saint-Marc", "Rouges : affranchis ; blancs : grands planteurs", "Rouges : soldats espagnols ; blancs : soldats français"],
+          "correct_answer": "Rouges : partisans de l'Assemblée de Saint-Marc ; blancs : partisans du Gouverneur",
+          "explanation": "La colonie se coupe en deux camps reconnaissables au pompon du chapeau. Les Pompons rouges, qui se disent « patriotes », soutiennent l'Assemblée de Saint-Marc, avec beaucoup de petits blancs. Les Pompons blancs, la couleur du roi, rassemblent le Gouverneur, les officiers et les troupes royales, l'Assemblée du Nord et de nombreux libres de couleur.",
+          "hints": ["Le blanc est la couleur du roi.", "Le colonel de Mauduit est l'homme fort du camp du Gouverneur.", "Les deux camps sont des Blancs divisés entre eux."],
+          "retiens": "Pompons rouges pour Saint-Marc, Pompons blancs pour le Gouverneur"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qui sont les « Léopardins » ?",
+          "options": ["Les 85 députés de Saint-Marc partis pour la France à bord du Léopard en août 1790", "Les soldats du régiment de Port-au-Prince commandés par Mauduit", "Les affranchis armés qui suivent Ogé et Chavannes", "Les marins anglais qui commercent avec la colonie malgré l'Exclusif"],
+          "correct_answer": "Les 85 députés de Saint-Marc partis pour la France à bord du Léopard en août 1790",
+          "explanation": "Isolée après l'attaque de Mauduit contre le Comité de l'Ouest, l'Assemblée de Saint-Marc se disloque. Le 8 août 1790, 85 députés montent à bord du navire de guerre le Léopard, dont l'équipage s'est rallié à eux, pour défendre leur cause en France. À Paris, ils sont mal reçus.",
+          "hints": ["Leur nom vient d'un navire de guerre.", "Ils sont partis défendre leur cause à Paris.", "Ce sont des députés, pas des soldats."],
+          "retiens": "les Léopardins sont les députés de Saint-Marc partis pour la France sur le Léopard"
+        },
+        {
+          "difficulty": "hard",
+          "question": "Comment meurt le colonel de Mauduit, le 4 mars 1791 à Port-au-Prince ?",
+          "options": ["Il est tué par ses propres soldats, devant la foule", "Il est exécuté sur ordre de l'Assemblée de Saint-Marc", "Il est tué au combat par les affranchis de Beauvais", "Il meurt pendant la traversée vers la France"],
+          "correct_answer": "Il est tué par ses propres soldats, devant la foule",
+          "explanation": "Le 2 mars 1791, des bataillons arrivent de France ; on leur présente Mauduit comme un ennemi de la Révolution, et ils montent la tête de ses hommes. Le 4 mars, les soldats exigent qu'il rende en personne les drapeaux pris en juillet. Il obéit, mais devant la foule ses propres soldats le tuent. L'autorité du roi est brisée.",
+          "hints": ["Ses meurtriers étaient des hommes de son propre camp.", "Des soldats arrivés de France avaient été montés contre lui.", "On lui avait demandé de rendre les drapeaux du Comité de l'Ouest."],
+          "retiens": "Mauduit est tué par ses propres soldats le 4 mars 1791 : l'autorité du roi est brisée"
+        }
+      ]
+    },
+    {
+      "key": "E04",
+      "unit_no": 2,
+      "lesson_no": 2,
+      "title": "Le mouvement des affranchis (1789-1792)",
+      "duration_min": 12,
+      "objectives": "Expliquer ce que réclament les affranchis, et par quels moyens : pétitions, puis armes. Connaître leurs chefs, d'Ogé et Chavannes à Beauvais, Pinchinat et Rigaud. Comprendre pourquoi leur mouvement compte dans la marche vers l'indépendance.",
+      "questions": [
+        {
+          "difficulty": "easy",
+          "question": "Que réclament les affranchis en 1789 ?",
+          "options": ["Les droits politiques : l'égalité avec les Blancs, voter et être élus", "L'abolition immédiate de l'esclavage pour tous", "L'indépendance de Saint-Domingue", "La fin de l'Exclusif et le libre commerce avec les Anglais"],
+          "correct_answer": "Les droits politiques : l'égalité avec les Blancs, voter et être élus",
+          "explanation": "Les affranchis sont libres, souvent instruits et propriétaires, mais ils n'ont aucun droit politique. Ils réclament l'égalité avec les Blancs : voter, être élus, participer aux décisions. Leur mouvement réclame l'égalité entre les libres, pas la fin de l'esclavage ; beaucoup de leurs chefs possèdent eux-mêmes des esclaves.",
+          "hints": ["Ils sont déjà libres : ce n'est donc pas la liberté qu'ils demandent.", "Les nouvelles assemblées de 1789 sont réservées aux Blancs.", "Beaucoup de leurs chefs possèdent eux-mêmes des esclaves."],
+          "retiens": "les affranchis réclament l'égalité des droits politiques, pas la fin de l'esclavage"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Pourquoi Vincent Ogé refuse-t-il le plan de Jean-Baptiste Chavannes ?",
+          "options": ["Chavannes veut soulever les esclaves, et Ogé ne veut pas toucher à l'esclavage", "Chavannes veut attaquer Port-au-Prince, et Ogé préfère le Cap", "Chavannes veut s'allier aux Espagnols, et Ogé aux Anglais", "Chavannes veut proclamer l'indépendance, et Ogé veut rester fidèle au roi d'Espagne"],
+          "correct_answer": "Chavannes veut soulever les esclaves, et Ogé ne veut pas toucher à l'esclavage",
+          "explanation": "En octobre 1790, Ogé retrouve Chavannes, ancien combattant de Savannah, à la Grande-Rivière du Nord. Chavannes propose d'appeler les esclaves à se soulever ; Ogé refuse, car il ne veut pas toucher à l'esclavage. Il écrit plutôt au gouverneur pour exiger l'application du texte de mars 1790.",
+          "hints": ["Le désaccord porte sur le rôle des esclaves dans la lutte.", "Ogé réclame l'égalité entre les libres seulement.", "Ogé choisit d'écrire au gouverneur Blanchelande."],
+          "retiens": "Ogé refuse de soulever les esclaves : il ne veut pas toucher à l'esclavage"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Quel sort subissent Ogé et Chavannes au Cap-Français, le 25 février 1791 ?",
+          "options": ["Ils sont roués vifs : on leur brise les membres puis on les laisse mourir", "Ils sont exilés en France", "Ils sont graciés par le gouverneur Blanchelande", "Ils sont envoyés aux galères à vie"],
+          "correct_answer": "Ils sont roués vifs : on leur brise les membres puis on les laisse mourir",
+          "explanation": "Livrés par les Espagnols, Ogé et Chavannes sont jugés au Cap par le Conseil supérieur, dans un procès injuste. Le 25 février 1791, ils subissent le supplice de la roue. Les colons voulaient terroriser les affranchis ; ils en ont fait des martyrs.",
+          "hints": ["Les juges voulaient faire un exemple.", "C'est un supplice, pas une peine de prison.", "Ils sont devenus des martyrs de la cause des affranchis."],
+          "retiens": "Ogé et Chavannes sont roués vifs au Cap le 25 février 1791 et deviennent des martyrs"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qu'est-ce que le concordat de Damiens, signé le 23 octobre 1791 ?",
+          "options": ["Un accord de paix où les Blancs de l'Ouest promettent de reconnaître les droits politiques des libres de couleur", "Un traité par lequel l'Espagne livre Ogé et Chavannes aux Français", "La loi française qui donne l'égalité politique à tous les libres", "Un accord qui abolit l'esclavage dans l'Ouest"],
+          "correct_answer": "Un accord de paix où les Blancs de l'Ouest promettent de reconnaître les droits politiques des libres de couleur",
+          "explanation": "Après leur défaite à Pernier, le 2 septembre 1791, les planteurs de l'Ouest signent des concordats, c'est-à-dire des accords de paix. Le plus célèbre est signé sur l'habitation Damiens, près de Port-au-Prince : les Blancs y promettent de reconnaître les droits politiques des libres de couleur. La paix ne dure pas.",
+          "hints": ["Un concordat est un accord de paix entre deux partis.", "Il est signé après la victoire des affranchis à Pernier.", "C'est un accord local, pas une loi votée en France."],
+          "retiens": "au concordat de Damiens, les Blancs de l'Ouest promettent l'égalité politique aux libres de couleur"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Que donne la loi du 4 avril 1792 ?",
+          "options": ["Les mêmes droits politiques aux hommes de couleur et aux Noirs libres qu'aux Blancs", "La liberté à tous les esclaves de Saint-Domingue", "L'autonomie à l'Assemblée de Saint-Marc", "Le droit de vote aux seuls libres nés de père et de mère libres"],
+          "correct_answer": "Les mêmes droits politiques aux hommes de couleur et aux Noirs libres qu'aux Blancs",
+          "explanation": "Comprenant que la colonie ne peut plus être tenue sans les libres de couleur, la France adopte la loi du 4 avril 1792, signée par Louis XVI : les hommes de couleur et les Noirs libres ont désormais les mêmes droits politiques que les Blancs. Le décret du 15 mai 1791, lui, ne concernait que les libres nés de père et de mère libres.",
+          "hints": ["Cette loi concerne les libres, pas les esclaves.", "Le décret du 15 mai 1791 était plus limité.", "C'est l'aboutissement du combat d'Ogé et de Chavannes."],
+          "retiens": "la loi du 4 avril 1792 donne l'égalité politique à tous les libres"
+        }
+      ]
+    },
+    {
+      "key": "E05",
+      "unit_no": 2,
+      "lesson_no": 3,
+      "title": "Le soulèvement des esclaves : Bois-Caïman (1791)",
+      "duration_min": 12,
+      "objectives": "Raconter le Bois-Caïman et le soulèvement d'août 1791, en séparant documents et tradition. Nommer les premiers chefs de l'insurrection. Comparer les trois mouvements de Saint-Domingue.",
+      "questions": [
+        {
+          "difficulty": "medium",
+          "question": "Que s'est-il passé le 14 août 1791 sur l'habitation Lenormand de Mézy, au Morne-Rouge ?",
+          "options": ["Des esclaves venus de nombreuses habitations s'y sont réunis en secret pour préparer le soulèvement", "Le soulèvement de la plaine du Nord a éclaté", "Boukman y a été tué au combat", "Les affranchis de l'Ouest y ont signé un concordat"],
+          "correct_answer": "Des esclaves venus de nombreuses habitations s'y sont réunis en secret pour préparer le soulèvement",
+          "explanation": "Le dimanche 14 août 1791, environ 200 esclaves, surtout des commandeurs et des cochers, se réunissent en secret sur l'habitation Lenormand de Mézy, au Morne-Rouge, et décident du soulèvement. Cette réunion est bien attestée par les interrogatoires d'esclaves arrêtés.",
+          "hints": ["Ce n'est pas encore le soulèvement lui-même.", "Les participants sont surtout des commandeurs et des cochers.", "Cette réunion est attestée par des documents de l'époque."],
+          "retiens": "le 14 août 1791, une réunion secrète au Morne-Rouge prépare le soulèvement"
+        },
+        {
+          "difficulty": "hard",
+          "question": "Pourquoi les historiens discutent-ils encore de la cérémonie du Bois-Caïman ?",
+          "options": ["Personne ne l'a racontée sur le moment : les récits sont tardifs et ne donnent pas tous la même date", "Parce que les esclaves n'ont jamais pris les armes en 1791", "Parce que la cérémonie a eu lieu dans la partie espagnole de l'île", "Parce que Dorsainvil est le seul à ne pas en parler"],
+          "correct_answer": "Personne ne l'a racontée sur le moment : les récits sont tardifs et ne donnent pas tous la même date",
+          "explanation": "Le premier récit, celui du colon Antoine Dalmas, n'est publié qu'en 1814 ; il place la cérémonie quelques jours après la réunion du 14 août, et plusieurs historiens la datent donc de la nuit du 21 au 22 août. La tradition haïtienne, comme ton manuel, retient le 14 août. La prière de Boukman n'est publiée qu'en 1824, par Hérard Dumesle. Une chose est sûre : il y a eu un plan, des chefs et un serment.",
+          "hints": ["Le premier récit date de 1814, plus de vingt ans après.", "Ton manuel et la tradition retiennent le 14 août ; d'autres historiens proposent une autre nuit.", "On sépare ce que les documents prouvent de ce que la tradition raconte."],
+          "retiens": "le Bois-Caïman n'est connu que par des récits tardifs, et sa date exacte est discutée"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Quand éclate le soulèvement des esclaves de la plaine du Nord ?",
+          "options": ["Dans la nuit du 22 au 23 août 1791", "Le 14 juillet 1789", "Le 25 février 1791", "Le 4 avril 1792"],
+          "correct_answer": "Dans la nuit du 22 au 23 août 1791",
+          "explanation": "Le soulèvement éclate dans la nuit du 22 au 23 août 1791 à l'Acul, près du Cap, sur les habitations Turpin, Flaville, Clément et Noé. En quelques semaines, la plaine du Nord est en feu. En mémoire de cette nuit, le 23 août est aujourd'hui la Journée internationale du souvenir de la traite négrière et de son abolition.",
+          "hints": ["Il éclate quelques jours après la réunion du Morne-Rouge.", "L'Unesco a fait de ce jour une journée du souvenir.", "Le 25 février 1791 est la date de l'exécution d'Ogé et Chavannes."],
+          "retiens": "le soulèvement éclate dans la nuit du 22 au 23 août 1791"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Quelle rumeur circule parmi les esclaves en 1791 ?",
+          "options": ["Le roi aurait accordé trois jours libres par semaine et supprimé le fouet, mais les colons refuseraient d'obéir", "La France aurait aboli l'esclavage dans toutes ses colonies", "Les Espagnols offriraient la liberté à tous ceux qui traversent la frontière", "Makandal serait revenu pour diriger l'insurrection"],
+          "correct_answer": "Le roi aurait accordé trois jours libres par semaine et supprimé le fouet, mais les colons refuseraient d'obéir",
+          "explanation": "En 1791, une rumeur court d'habitation en habitation : le roi de France aurait accordé aux esclaves trois jours libres par semaine et supprimé le fouet, mais les colons refuseraient d'obéir. La nouvelle est fausse, mais elle donne une raison de se lever : se battre pour faire appliquer la décision du roi.",
+          "hints": ["La rumeur parle d'une décision du roi de France.", "Elle porte sur des jours libres et sur le fouet.", "Beaucoup d'insurgés diront se battre pour le roi contre les colons."],
+          "retiens": "la rumeur de jours libres accordés par le roi aide à mobiliser les esclaves"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Quel est l'objectif principal de chacun des trois mouvements de Saint-Domingue ?",
+          "options": ["Grands blancs : l'autonomie ; affranchis : l'égalité ; esclaves : la liberté", "Grands blancs : la liberté ; affranchis : l'autonomie ; esclaves : l'égalité", "Grands blancs : l'égalité ; affranchis : la liberté ; esclaves : l'autonomie", "Tous les trois veulent l'indépendance immédiate"],
+          "correct_answer": "Grands blancs : l'autonomie ; affranchis : l'égalité ; esclaves : la liberté",
+          "explanation": "Les grands blancs veulent gouverner eux-mêmes la colonie tout en gardant l'esclavage. Les affranchis veulent l'égalité des droits avec les Blancs. Les esclaves réclament d'abord des jours libres et la fin du fouet, puis peu à peu la liberté de tous. Leurs objectifs diffèrent, mais ensemble ces mouvements ébranlent le système colonial.",
+          "hints": ["Les grands blancs veulent gouverner sans obéir au roi.", "Les affranchis sont déjà libres.", "Aucun de ces chefs ne parle encore d'indépendance en 1791."],
+          "retiens": "grands blancs, affranchis et esclaves veulent l'autonomie, l'égalité et la liberté"
+        }
+      ]
+    },
+    {
+      "key": "E06",
+      "unit_no": 3,
+      "lesson_no": 1,
+      "title": "Les commissions civiles (1791-1793)",
+      "duration_min": 12,
+      "objectives": "Présenter les deux commissions civiles : mission, actes, causes de l'échec. Expliquer les trois crises de la deuxième commission : d'Esparbès, Borel, Galbaud. Comprendre comment la guerre en Europe arrive à Saint-Domingue.",
+      "questions": [
+        {
+          "difficulty": "easy",
+          "question": "Qu'est-ce qu'une commission civile ?",
+          "options": ["Un groupe de commissaires civils envoyés par la Métropole pour rétablir l'ordre et faire appliquer ses lois", "Une assemblée élue par les colons pour gouverner Saint-Domingue", "Une armée envoyée par l'Espagne pour occuper le Nord de la colonie", "Un conseil formé par les chefs insurgés pour négocier avec les colons"],
+          "correct_answer": "Un groupe de commissaires civils envoyés par la Métropole pour rétablir l'ordre et faire appliquer ses lois",
+          "explanation": "La Métropole, c'est le pays qui possède une colonie et la gouverne de loin : pour Saint-Domingue, c'est la France. Pour ramener la paix, elle envoie des commissions civiles : des commissaires, des civils et non des militaires, qui parlent en son nom et doivent rétablir l'ordre et faire appliquer ses lois.",
+          "hints": ["Le mot « civil » s'oppose à « militaire ».", "Ces commissaires sont envoyés depuis Paris.", "La Métropole, c'est le pays qui possède la colonie."],
+          "retiens": "une commission civile est un groupe de commissaires envoyés par la Métropole pour rétablir l'ordre et faire appliquer ses lois"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Pourquoi la première commission civile (Roume, Mirbeck, Saint-Léger) a-t-elle échoué ?",
+          "options": ["Elle avait peu de moyens, les colons refusaient de négocier et les lois de Paris changeaient sans cesse", "Elle a été battue par l'armée espagnole dès son arrivée au Cap", "Elle voulait abolir l'esclavage et les colons l'ont aussitôt renvoyée en France", "Les chefs insurgés ont refusé toute négociation avec elle"],
+          "correct_answer": "Elle avait peu de moyens, les colons refusaient de négocier et les lois de Paris changeaient sans cesse",
+          "explanation": "Arrivée au Cap à la fin de novembre 1791, la première commission a peu de soldats et peu de pouvoirs. En décembre 1791, Jean-François et Biassou proposent de négocier, mais l'Assemblée coloniale refuse de traiter avec des esclaves révoltés. Et Paris change d'avis : le décret du 15 mai 1791 est annulé le 24 septembre 1791.",
+          "hints": ["Les chefs insurgés, eux, voulaient négocier.", "Pense à l'Assemblée coloniale du Cap, dominée par les grands planteurs.", "Le décret du 15 mai 1791 a été annulé quelques mois plus tard."],
+          "retiens": "la première commission échoue faute de moyens, devant le refus des colons et des lois qui changent"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Quelle est la mission de la deuxième commission civile (Sonthonax, Polverel, Ailhaud), arrivée au Cap le 18 septembre 1792 ?",
+          "options": ["Faire appliquer la loi du 4 avril 1792 : l'égalité de tous les libres", "Abolir l'esclavage dans toute la colonie", "Donner l'autonomie à l'Assemblée coloniale du Cap", "Négocier la paix avec l'Espagne"],
+          "correct_answer": "Faire appliquer la loi du 4 avril 1792 : l'égalité de tous les libres",
+          "explanation": "La loi du 4 avril 1792 donne l'égalité des droits politiques à tous les hommes de couleur et aux Noirs libres. La deuxième commission arrive avec environ six mille soldats pour la faire appliquer. Sa mission n'est pas de libérer les esclaves : le 20 septembre 1792, Sonthonax déclare même que les commissaires s'opposeraient à toute abolition. Il s'agit d'unir tous les libres, blancs et de couleur, contre l'insurrection.",
+          "hints": ["Cette loi a été votée à Paris quelques mois avant leur arrivée.", "Elle concerne les hommes de couleur et les Noirs libres.", "Le 20 septembre 1792, Sonthonax rassure les colons sur l'esclavage."],
+          "retiens": "la deuxième commission vient faire appliquer la loi du 4 avril 1792, l'égalité de tous les libres"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Pendant l'affaire Galbaud, que promettent Sonthonax et Polverel le 21 juin 1793 ?",
+          "options": ["La liberté aux esclaves qui combattront pour la République", "L'abolition de l'esclavage dans toutes les colonies françaises", "L'égalité des droits pour tous les hommes de couleur libres", "Trois jours libres par semaine et la fin du fouet"],
+          "correct_answer": "La liberté aux esclaves qui combattront pour la République",
+          "explanation": "Le 20 juin 1793, le général Galbaud débarque au Cap avec plus de deux mille marins et colons, et les commissaires doivent quitter la ville. Le 21 juin, ils proclament que les esclaves qui combattront pour la République seront libres. Des insurgés menés par Pierrot et Macaya entrent au Cap et les partisans de Galbaud sont battus, mais la ville brûle.",
+          "hints": ["Les commissaires ont besoin de combattants pour reprendre le Cap.", "Pierrot et Macaya répondent à cet appel.", "L'abolition dans toutes les colonies viendra plus tard, en 1794."],
+          "retiens": "le 21 juin 1793, les commissaires promettent la liberté aux esclaves qui combattront pour la République"
+        },
+        {
+          "difficulty": "easy",
+          "question": "En 1793, quand la guerre arrive à Saint-Domingue, vers qui se tournent les chefs insurgés du Nord et les colons ?",
+          "options": ["Les chefs insurgés passent au service de l'Espagne ; les colons appellent l'Angleterre", "Les chefs insurgés passent au service de l'Angleterre ; les colons appellent l'Espagne", "Les chefs insurgés et les colons se rallient ensemble à la République", "Les chefs insurgés rentrent sur les habitations ; les colons acceptent l'égalité"],
+          "correct_answer": "Les chefs insurgés passent au service de l'Espagne ; les colons appellent l'Angleterre",
+          "explanation": "En 1793, la France est en guerre avec l'Angleterre, puis avec l'Espagne. L'Espagne, qui possède l'est de l'île, offre aux chefs insurgés des armes, des grades et la liberté : au printemps 1793, Jean-François, Biassou et Toussaint passent à son service. Plutôt que d'accepter l'égalité, beaucoup de colons se tournent vers l'Angleterre. Ton manuel date l'occupation espagnole des bourgs du Nord d'août 1792, mais c'est en 1793 : l'Espagne n'est pas encore en guerre avec la France en 1792.",
+          "hints": ["L'Espagne possède la partie est de l'île.", "L'Espagne offre aux chefs insurgés des armes, des grades et la liberté.", "Les colons préfèrent changer de maître plutôt que d'accepter l'égalité."],
+          "retiens": "en 1793, les chefs insurgés passent à l'Espagne et les colons appellent l'Angleterre"
+        }
+      ]
+    },
+    {
+      "key": "E07",
+      "unit_no": 3,
+      "lesson_no": 2,
+      "title": "29 août 1793 : Sonthonax proclame la liberté générale",
+      "duration_min": 11,
+      "objectives": "Expliquer pourquoi Sonthonax proclame la liberté générale en 1793. Raconter comment la liberté s'étend à toute la colonie, puis à toutes les colonies françaises. Décrire la société nouvelle qui naît : ses promesses et ses limites.",
+      "questions": [
+        {
+          "difficulty": "medium",
+          "question": "Pourquoi Sonthonax proclame-t-il la liberté générale en août 1793 ?",
+          "options": ["La colonie est menacée de tous côtés et il a besoin des anciens esclaves pour la défendre", "La Convention lui en a donné l'ordre depuis Paris", "Les colons le lui ont demandé pour relancer les plantations", "L'Espagne l'a exigé en échange de la paix"],
+          "correct_answer": "La colonie est menacée de tous côtés et il a besoin des anciens esclaves pour la défendre",
+          "explanation": "À l'été 1793, les chefs insurgés du Nord combattent pour l'Espagne, les colons appellent les Anglais, le Cap est en ruine et la France ne répond pas. Pour défendre la colonie, Sonthonax a besoin des anciens esclaves. Mais cette liberté, les commissaires ne l'ont pas inventée : depuis deux ans, des dizaines de milliers d'esclaves se battent pour l'obtenir, les armes à la main.",
+          "hints": ["Pense à la situation de la colonie à l'été 1793.", "Paris est loin et ne répond pas.", "Pourquoi les anciens esclaves se battraient-ils pour une République qui les garderait dans les chaînes ?"],
+          "retiens": "Sonthonax proclame la liberté générale parce qu'il a besoin des anciens esclaves pour défendre la colonie"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Que proclame Sonthonax au Cap le 29 août 1793 ?",
+          "options": ["La liberté générale des esclaves du Nord", "L'indépendance de Saint-Domingue", "L'égalité des droits pour les seuls hommes de couleur libres", "Le retour de l'Assemblée coloniale"],
+          "correct_answer": "La liberté générale des esclaves du Nord",
+          "explanation": "Le 29 août 1793, la proclamation de Sonthonax déclare libres tous ceux qui sont encore dans l'esclavage, avec les droits de citoyens français. Elle abolit le Code noir et est imprimée en français et en créole. C'est l'affranchissement général : tout un peuple est libéré d'un coup, sans demander l'avis des maîtres.",
+          "hints": ["Ce n'est pas encore l'indépendance.", "Le texte est imprimé en français et en créole.", "On parle d'affranchissement général."],
+          "retiens": "le 29 août 1793, Sonthonax proclame la liberté générale des esclaves du Nord"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Quelle est la principale limite de la liberté proclamée en 1793 ?",
+          "options": ["Les cultivateurs doivent rester sur leur habitation et y travailler ; ils ne peuvent pas partir librement", "Le fouet reste autorisé sur les habitations", "Les cultivateurs ne reçoivent aucune part des revenus", "Les nouveaux libres doivent travailler aussi le dimanche"],
+          "correct_answer": "Les cultivateurs doivent rester sur leur habitation et y travailler ; ils ne peuvent pas partir librement",
+          "explanation": "Les nouveaux libres qui travaillent sur une habitation deviennent des cultivateurs, engagés pour un an ; ils ne peuvent changer d'habitation qu'avec la permission d'un juge de paix. En échange, ils reçoivent un tiers des revenus, le fouet est supprimé et personne ne peut les forcer à travailler le dimanche. C'est une liberté sous surveillance.",
+          "hints": ["Le fouet est supprimé : cherche une autre réponse.", "Les cultivateurs reçoivent un tiers des revenus de l'habitation.", "Pour changer d'habitation, il faut la permission d'un juge de paix."],
+          "retiens": "les cultivateurs de 1793 sont libres mais obligés de rester sur leur habitation"
+        },
+        {
+          "difficulty": "easy",
+          "question": "Que décide la Convention le 4 février 1794 ?",
+          "options": ["Elle abolit l'esclavage dans toutes les colonies françaises", "Elle rétablit l'esclavage à Saint-Domingue", "Elle félicite officiellement Sonthonax et Polverel pour leur décision", "Elle rend Saint-Domingue à l'Espagne"],
+          "correct_answer": "Elle abolit l'esclavage dans toutes les colonies françaises",
+          "explanation": "Le 4 février 1794 (16 pluviôse an II), après l'arrivée des députés du Nord, Belley, Mills et Dufay, la Convention abolit l'esclavage dans toutes les colonies françaises : tous les hommes qui y vivent deviennent citoyens. Ton manuel dit que la Convention loua les commissaires, mais le décret ne parle pas d'eux : l'accusation est maintenue, et Sonthonax et Polverel sont rappelés en France pour être jugés.",
+          "hints": ["C'est le 16 pluviôse an II du calendrier révolutionnaire.", "Jean-Baptiste Belley vient d'entrer à la Convention.", "Ce qui avait commencé à Saint-Domingue devient la loi de la France."],
+          "retiens": "le 4 février 1794, la Convention abolit l'esclavage dans toutes les colonies françaises"
+        },
+        {
+          "difficulty": "medium",
+          "question": "Qui est Jean-Baptiste Belley ?",
+          "options": ["Un ancien esclave élu député du Nord, premier député noir d'une assemblée française", "Le général français à qui Sonthonax confie l'armée du Nord", "Le chef insurgé qui entre au Cap avec Macaya en juin 1793", "Le gouverneur qui se dresse contre les commissaires au Cap"],
+          "correct_answer": "Un ancien esclave élu député du Nord, premier député noir d'une assemblée française",
+          "explanation": "En septembre 1793, le Nord élit ses députés à la Convention : Jean-Baptiste Belley, un Noir, ancien esclave qui a acheté sa liberté ; Jean-Baptiste Mills, un homme de couleur ; et Louis Dufay, un Blanc. Le 3 février 1794, Belley entre à la Convention : il est le premier député noir d'une assemblée française. Le général de l'armée du Nord est Laveaux, et le gouverneur révolté est Galbaud.",
+          "hints": ["Il part pour Paris avec Mills et Dufay.", "Il a acheté sa liberté.", "Il entre à la Convention la veille de l'abolition."],
+          "retiens": "Jean-Baptiste Belley, ancien esclave, est le premier député noir d'une assemblée française"
+        }
+      ]
+    }
+  ]
+}

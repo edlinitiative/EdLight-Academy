@@ -32,7 +32,8 @@ type Cover = { frame: string; position?: string };
 //   phys-ns1   U4 L6 Levier — the lever lifting a rock, with its definition
 //   phys-ns2   U5 L6 Manomètre — the open-air manometer's U-tube
 //   phys-ns3   U3 L3 Groupement des condensateurs — the series formulas and circuit
-// `position` is an optional object-position for the 16:9 card crop. All twelve
+//   hist-ns1   U1 L1 D'Ayiti à Saint-Domingue — the governor and intendant under a map of the colony
+// `position` is an optional object-position for the 16:9 card crop. All thirteen
 // were chosen with their content already centred, and the stills are 16:9
 // pictures letterboxed in 4:3, so any offset from centre shows a black bar —
 // leave it unset unless a future frame really needs it.
@@ -49,6 +50,7 @@ const COURSE_COVERS: Record<string, Cover> = {
   'phys-ns1': { frame: 'fthM25Oi3z0/sd1' },
   'phys-ns2': { frame: 'cGCD0K194KQ/sd1' },
   'phys-ns3': { frame: 'L-8UMFiz5mc/sd1' },
+  'hist-ns1': { frame: 'DETAn1wCrTk/sd3' },
 };
 
 export function courseCover(courseId?: string | null): string | null {

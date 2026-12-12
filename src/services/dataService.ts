@@ -60,7 +60,8 @@ const SUBJECT_DEFAULTS = {
   CHEM: { color: '#1B6FE0', icon: 'beaker', name: 'Chemistry' },
   PHYS: { color: '#1558B8', icon: 'atom', name: 'Physics' },
   MATH: { color: '#4A93DD', icon: 'calculator', name: 'Mathematics' },
-  ECON: { color: '#5D5B54', icon: 'chart', name: 'Economics' }
+  ECON: { color: '#5D5B54', icon: 'chart', name: 'Economics' },
+  HIST: { color: '#8A5A2B', icon: 'book', name: 'History' }
 };
 
 /**

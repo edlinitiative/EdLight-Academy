@@ -650,6 +650,7 @@ const SUBJECT_NAMES: Record<string, [string, string]> = {
   PHYS: ['Physique', 'Fizik'],
   MATH: ['Mathématiques', 'Matematik'],
   ECON: ['Économie', 'Ekonomi'],
+  HIST: ['Histoire', 'Istwa'],
   BIO: ['Biologie', 'Byoloji'],
 };
 const LEVEL_ROMAN: Record<string, string> = { NS1: 'NS I', NS2: 'NS II', NS3: 'NS III', NS4: 'NS IV' };

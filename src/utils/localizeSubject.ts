@@ -25,6 +25,7 @@ const SUBJECT_I18N: Record<string, SubjectLocale> = {
   'Espagnol': { ht: 'Panyòl', en: 'Spanish' },
   'Philosophie': { ht: 'Filozofi', en: 'Philosophy' },
   'Histoire-Géo': { ht: 'Istwa-Jeyo', en: 'History-Geo' },
+  'Histoire': { ht: 'Istwa', en: 'History' },
   'Kreyòl': { ht: 'Kreyòl', en: 'Creole' },
   'Économie': { ht: 'Ekonomi', en: 'Economics' },
   'Art & Musique': { ht: 'Atizay & Mizik', en: 'Art & Music' },

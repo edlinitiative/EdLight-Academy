@@ -84,6 +84,7 @@ export default function Revision() {
     const unitOpt = course && rawUnit ? unitOptionsFor(course).find((o) => o.value.toLowerCase() === rawUnit.toLowerCase()) : undefined;
     const subjectName: Record<string, [string, string]> = {
       CHEM: ['Chimie', 'Chimi'], PHYS: ['Physique', 'Fizik'], MATH: ['Mathématiques', 'Matematik'], ECON: ['Économie', 'Ekonomi'],
+      HIST: ['Histoire', 'Istwa'],
     };
     const subj = course ? subjectName[course.subject] : null;
     const label = [

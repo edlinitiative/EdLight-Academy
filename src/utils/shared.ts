@@ -31,6 +31,7 @@ export const SUBJECT_COLORS = {
   PHYS: '#1558B8',
   MATH: '#4A93DD',
   ECON: '#5D5B54',
+  HIST: '#8A5A2B',
 };
 
 export const SUBJECT_LABELS = {
@@ -38,6 +39,7 @@ export const SUBJECT_LABELS = {
   PHYS: 'Physics',
   MATH: 'Mathematics',
   ECON: 'Economics',
+  HIST: 'History',
 };
 
 // ─── Formatting helpers ──────────────────────────────────────────────────────

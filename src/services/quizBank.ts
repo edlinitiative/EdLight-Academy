@@ -319,6 +319,7 @@ export function indexQuizBank(rows) {
     if (/(phys)/.test(t)) return 'PHYS';
     if (/(math)/.test(t)) return 'MATH';
     if (/(econ|écon|econo)/.test(t)) return 'ECON';
+    if (/(hist)/.test(t)) return 'HIST';
     return t.toUpperCase();
   };
   const normalizeLevel = (lvl) => {
