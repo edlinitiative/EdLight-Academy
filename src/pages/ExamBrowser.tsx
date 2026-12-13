@@ -185,21 +185,23 @@ const ExamBrowser = () => {
   // Filter state
   const [subjectFilter, setSubjectFilter] = useState('');
   const [yearFilter, setYearFilter] = useState('');
+  const [schoolFilter, setSchoolFilter] = useState(''); // université: FMP, INAGHEI, prep centres…
   const [difficultyFilter, setDifficultyFilter] = useState(''); // '' | 'easy' | 'medium' | 'hard'
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(''); // '' | 'todo' | 'done'
   const [showFilters, setShowFilters] = useState(false); // collapsible dropdown panel
 
-  const hasActiveFilters = subjectFilter || yearFilter || search.trim() || trackFilter || statusFilter || difficultyFilter;
+  const hasActiveFilters = subjectFilter || yearFilter || schoolFilter || search.trim() || trackFilter || statusFilter || difficultyFilter;
   // Coursera-style browsing: the clean state sells SUBJECTS (one card each);
   // any search/filter switches to the detailed per-exam results below. The
   // track chip alone stays in card view — it only re-ranks subjects by coef.
-  const subjectCardView = !(subjectFilter || yearFilter || search.trim() || statusFilter || difficultyFilter);
-  const dropdownCount = [subjectFilter, yearFilter, difficultyFilter].filter(Boolean).length;
+  const subjectCardView = !(subjectFilter || yearFilter || schoolFilter || search.trim() || statusFilter || difficultyFilter);
+  const dropdownCount = [subjectFilter, yearFilter, schoolFilter, difficultyFilter].filter(Boolean).length;
 
   const clearFilters = useCallback(() => {
     setSubjectFilter('');
     setYearFilter('');
+    setSchoolFilter('');
     setSearch('');
     setTrackFilter('');
     setStatusFilter('');
@@ -230,6 +232,7 @@ const ExamBrowser = () => {
 
     if (subjectFilter) list = list.filter((e) => e._subject === subjectFilter);
     if (yearFilter) list = list.filter((e) => e._year === Number(yearFilter));
+    if (schoolFilter) list = list.filter((e) => e.school === schoolFilter);
     if (difficultyFilter) {
       list = list.filter((e) => difficultyMeta(e.difficulty)?.tier === difficultyFilter);
     }
@@ -245,13 +248,14 @@ const ExamBrowser = () => {
         (e) =>
           (e._title || '').toLowerCase().includes(q) ||
           (e._subject || '').toLowerCase().includes(q) ||
+          (e.school || '').toLowerCase().includes(q) ||
           String(e._year || '').includes(q)
       );
     }
 
     // Sort: newest first
     return [...list].sort((a, b) => (b._year || 0) - (a._year || 0));
-  }, [index, subjectFilter, yearFilter, difficultyFilter, search, trackFilter, isTerminale, statusFilter, attempts, examKeyOf]);
+  }, [index, subjectFilter, yearFilter, schoolFilter, difficultyFilter, search, trackFilter, isTerminale, statusFilter, attempts, examKeyOf]);
 
   // Per-subject ability estimate (Adaptive Engine, Slice 3a): fold the student's
   // past exam results into a 0–100 skill per subject, from data already loaded
@@ -387,6 +391,12 @@ const ExamBrowser = () => {
   // Unique subjects and years for filter dropdowns (from level-filtered index)
   const subjects = index?.subjects || [];
   const years = index?.years || [];
+  // Schools present in the visible pool (only université exams carry one).
+  // The dropdown only appears when there is a real choice to make.
+  const schools = useMemo(
+    () => [...new Set((index?.exams || []).map((e) => e.school).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [index],
+  );
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -537,6 +547,12 @@ const ExamBrowser = () => {
                 <option value="">{t('Toutes les années', 'Tout ane')}</option>
                 {years.map((y) => <option key={y} value={y}>{y}</option>)}
               </select>
+              {schools.length > 1 && (
+                <select className="xp-select" value={schoolFilter} onChange={(e) => setSchoolFilter(e.target.value)} aria-label={t('Filtrer par école', 'Filtre dapre lekòl')}>
+                  <option value="">{t('Toutes les écoles', 'Tout lekòl')}</option>
+                  {schools.map((sc) => <option key={sc} value={sc}>{sc}</option>)}
+                </select>
+              )}
               <select className="xp-select" value={difficultyFilter} onChange={(e) => setDifficultyFilter(e.target.value)} aria-label={t('Filtrer par difficulté', 'Filtre dapre difikilte')}>
                 <option value="">{t('Toute difficulté', 'Tout difikilte')}</option>
                 <option value="easy">{t('Facile', 'Fasil')}</option>

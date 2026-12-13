@@ -56,6 +56,21 @@ export function sessionRowName(exam: any, lang: 'fr' | 'ht' = 'fr'): SessionName
   const trackStr = tracks.length ? tracks.join(' · ') : '';
   const withTrack = (sub: string) => [trackStr, sub].filter(Boolean).join(' · ');
 
+  // Université papers come from many schools (FMP, INAGHEI, FDS, prep
+  // centres…) and the school is what tells them apart, so it leads the row;
+  // the year is already shown beside it.
+  const school = String(exam?.school || '').trim();
+  if (school) {
+    // Imported titles read "School — Session — Paper(s)": the paper is the
+    // useful subtitle (several papers of one school share a year).
+    const parts = String(exam?.exam_title || '').split(' — ').map((x: string) => x.trim()).filter(Boolean);
+    const paper = parts.length > 1
+      ? parts.slice(1).filter((x: string) => !/concours|^(19|20)\d{2}/i.test(x)).join(' · ')
+      : '';
+    const sub = paper || (topic ? capitalize(topic) : sess ? `${ht ? sessHt : sess} ${year}`.trim() : typeSub);
+    return { title: school, subtitle: withTrack(sub) };
+  }
+
   if (topic) {
     const sub = sess ? `${ht ? sessHt : sess} ${year}`.trim() : typeSub;
     return { title: capitalize(topic), subtitle: withTrack(sub) };

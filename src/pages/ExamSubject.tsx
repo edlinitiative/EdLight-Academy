@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { isOtherAccountDraft } from '../../shared/examDraft';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Search } from '../components/icons';
@@ -108,6 +108,14 @@ export default function ExamSubject() {
   const attempts = useExamAttempts();
   const [statusFilter, setStatusFilter] = useState<'' | 'todo' | 'done'>('');
   const [query, setQuery] = useState('');
+  // ?ecole= lets a link (or a shared URL) open the page on one school.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const schoolFilter = searchParams.get('ecole') || '';
+  const setSchoolFilter = (v: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (v) next.set('ecole', v); else next.delete('ecole');
+    setSearchParams(next, { replace: true });
+  };
   // In-progress drafts, read once from the synchronous localStorage mirror
   // ExamTake writes. Signed-out students have no draft at all (ExamTake's save
   // effect needs a uid), so an absent key honestly means "not started here".
@@ -129,7 +137,11 @@ export default function ExamSubject() {
     return typeof p === 'number' && p > mx ? p : mx;
   }, -1);
 
-  const visible = exams.filter((e) => {
+  // Schools on this subject page (only université papers carry one).
+  const schools = [...new Set(exams.map((e: any) => e.school).filter(Boolean))].sort((a: any, b: any) => a.localeCompare(b, 'fr'));
+
+  const visible = exams.filter((e: any) => {
+    if (schoolFilter && e.school !== schoolFilter) return false;
     if (!statusFilter) return true;
     const done = !!attempts[keyOf(e)];
     return statusFilter === 'done' ? done : !done;
@@ -139,7 +151,7 @@ export default function ExamSubject() {
   const fold = (v: string) => v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const q = fold(query.trim());
   const shown = q
-    ? visible.filter((e: any) => fold([e.year, e.exam_title, e._session, ...(Array.isArray(e.topics) ? e.topics : [])].join(' ')).includes(q))
+    ? visible.filter((e: any) => fold([e.year, e.exam_title, e.school || '', e._session, ...(Array.isArray(e.topics) ? e.topics : [])].join(' ')).includes(q))
     : visible;
 
   // Rows grouped under their year, newest first — the year is what a student
@@ -248,6 +260,13 @@ export default function ExamSubject() {
               </button>
             ))}
           </div>
+          {schools.length > 1 && (
+            <select className="xp-select" value={schoolFilter} onChange={(ev) => setSchoolFilter(ev.target.value)}
+              aria-label={L('Filtrer par école', 'Filtre dapre lekòl')}>
+              <option value="">{L('Toutes les écoles', 'Tout lekòl')}</option>
+              {schools.map((sc: any) => <option key={sc} value={sc}>{sc}</option>)}
+            </select>
+          )}
           <label className="xp-search">
             <Search size={18} aria-hidden="true" />
             <input type="search" value={query} onChange={(ev) => setQuery(ev.target.value)}

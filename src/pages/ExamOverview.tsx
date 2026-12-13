@@ -214,7 +214,7 @@ export default function ExamOverview() {
   const PrimaryIcon = resumable ? PlayCircle : attempt ? RotateCcw : ArrowRight;
 
   const durationText = duration > 0 ? durationLabel(duration, ht) : '';
-  const metaLine = [levelLabel, subjectName, exam.year, diff ? (ht ? diff.ht : diff.fr) : '', exam.language && exam.language !== 'fr' ? (LANG_LABEL[exam.language] || String(exam.language).toUpperCase()) : '']
+  const metaLine = [levelLabel, exam.school || '', subjectName, exam.year, diff ? (ht ? diff.ht : diff.fr) : '', exam.language && exam.language !== 'fr' ? (LANG_LABEL[exam.language] || String(exam.language).toUpperCase()) : '']
     .filter(Boolean).join(' · ');
 
   /** "PARTIE A.- Recopier…" → letter A + "Recopier…". */
