@@ -325,7 +325,6 @@ export default function ExamSubject() {
                       ) : null}
                     </span>
                     <span className="xp-row__end">
-                      <span className="xp-btn xp-btn--tonal xp-btn--sm" aria-hidden="true">{L('Voir', 'Wè')}</span>
                       <ChevronRight size={18} className="xp-row__chev" aria-hidden />
                     </span>
                   </Link>

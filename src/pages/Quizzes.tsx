@@ -170,6 +170,7 @@ const Quizzes = () => {
     PHYS: t('subjects.PHYS', 'Physique'),
     MATH: t('subjects.MATH', 'Mathématiques'),
     ECON: t('subjects.ECON', 'Économie'),
+    HIST: t('subjects.HIST', 'Histoire'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [i18n.language, t]);
 

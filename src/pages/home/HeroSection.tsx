@@ -53,8 +53,8 @@ export default function HeroSection({ t }: { t: TFn }) {
 
             <HeroSignup t={t} inline />
 
-            {proof.length > 0 && (
-              <dl className="lp-proof">
+            {(
+              <dl className="lp-proof" aria-busy={proof.length < 3 || undefined}>
                 {proof.map((p) => (
                   <div key={p.label} className="lp-proof__item">
                     <dd className={`lp-proof__value lp-proof__value--${p.tone}`}>{p.value}</dd>
