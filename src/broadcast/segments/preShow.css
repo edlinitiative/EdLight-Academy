@@ -99,7 +99,7 @@
 .rp__clock .stage-scene__figure {
   font-family: var(--font-mono, 'Geist Mono', monospace);
   font-weight: 500;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.012em;
 }
 
 .rp__counts {
@@ -134,7 +134,7 @@
   top: calc(clamp(14px, 1.8vh, 24px) + 0.6em);
   width: 10px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: hsl(var(--rp-hue, 212) 72% 58%);
 }
 
@@ -142,7 +142,7 @@
   font-size: clamp(30px, 4.2vw, 76px);
   font-weight: 800;
   line-height: 0.96;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.012em;
   color: var(--stage-ink, #EEF3FB);
   word-break: break-word;
 }

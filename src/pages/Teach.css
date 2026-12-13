@@ -10,8 +10,8 @@
   display: inline-block;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--primary-500);
   margin-bottom: 0.5rem;
 }
@@ -85,7 +85,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0.45rem 0.9rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-700);

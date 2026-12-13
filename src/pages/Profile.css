@@ -14,17 +14,17 @@
   --px-well: #F2F5FA;
   --px-ink: #0B1B33;
   --px-muted: #51627A;
-  --px-azure: #1B6FE0;
-  --px-azure-hover: #1558B8;
-  --px-azure-soft: #EAF2FE;
-  --px-azure-soft-hover: #DCE9FD;
-  --px-azure-ink: #1558B8;
+  --px-azure: #004AAD;
+  --px-azure-hover: #003F94;
+  --px-azure-soft: #E6EEF9;
+  --px-azure-soft-hover: #D5E2F5;
+  --px-azure-ink: #003F94;
   --px-track: rgba(11, 27, 51, 0.08);
   --px-mint: #E7F6EE;
   --px-mint-ink: #127A4B;
   --px-danger: #C4321F;
   --px-shadow: 0 8px 24px rgba(11, 27, 51, 0.06);
-  --px-focus: #1B6FE0;
+  --px-focus: #004AAD;
   background: var(--px-ground);
   color: var(--px-ink);
   font-family: var(--font-body, 'Source Sans 3', system-ui, sans-serif);
@@ -62,7 +62,7 @@
   align-self: flex-start;
   margin: 0;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--px-well);
   color: var(--px-muted);
   font-size: 0.875rem;
@@ -85,7 +85,7 @@
   display: inline-grid;
   place-items: center;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--r-chip, 6px);
   background: var(--px-azure-soft);
   flex: none;
 }
@@ -96,9 +96,9 @@
   margin: 0;
   font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.012em;
   color: var(--px-ink);
   overflow-wrap: anywhere;
 }
@@ -107,7 +107,7 @@
   align-items: center;
   min-height: 28px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--px-well);
   color: var(--px-ink);
   font-size: 0.875rem;
@@ -146,7 +146,7 @@
   gap: 20px;
   padding: 32px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--px-surface);
   box-shadow: var(--px-shadow);
   min-width: 0;
@@ -156,7 +156,7 @@
   margin: 0;
   font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
   color: var(--px-ink);
@@ -180,7 +180,7 @@
   min-height: 48px;
   padding: 0 24px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   font: inherit;
   font-size: 1rem;
   font-weight: 700;
@@ -222,7 +222,7 @@
   gap: 10px;
   margin: 0 -12px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: 10px;
   color: inherit;
   text-decoration: none;
   transition: background-color 0.2s ease;
@@ -233,13 +233,13 @@
 .pr-bar {
   display: block;
   height: 6px;
-  border-radius: 99px;
+  border-radius: 10px;
   background: var(--px-track);
   overflow: hidden;
 }
 .pr-bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--px-azure); transition: width 0.6s ease; }
 .pr-help { display: grid; gap: 12px; }
-.pr-help__list { display: grid; gap: 10px; margin: 0; padding: 16px 20px; border-radius: 14px; background: var(--px-well); }
+.pr-help__list { display: grid; gap: 10px; margin: 0; padding: 16px 20px; border-radius: 10px; background: var(--px-well); }
 .pr-help__list[hidden] { display: none; }
 .pr-help__row { display: grid; gap: 2px; }
 .pr-help__row dt { font-weight: 700; font-size: 0.9375rem; }
@@ -261,7 +261,7 @@
   min-height: 48px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--px-well);
   color: var(--px-ink);
   font: inherit;
@@ -291,7 +291,7 @@
   min-height: 48px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--px-well);
   color: var(--px-ink);
   font: inherit;
@@ -308,7 +308,7 @@
 .pr-school .arena-field__search,
 .pr-school .arena-field__picked {
   border: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 10px !important;
   background: var(--px-well) !important;
   box-shadow: none !important;
   color: var(--px-ink);
@@ -316,7 +316,7 @@
   font-size: 1rem;
 }
 .pr-school .arena-field__search input { background: transparent !important; }
-.pr-school .arena-field__results { border: 0; border-radius: 14px; box-shadow: var(--px-shadow); background: var(--px-surface); }
+.pr-school .arena-field__results { border: 0; border-radius: 10px; box-shadow: var(--px-shadow); background: var(--px-surface); }
 
 .pr-savebar {
   display: flex;
@@ -345,7 +345,7 @@
   min-height: 44px;
   padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--px-well);
   color: var(--px-ink);
   font: inherit;
@@ -360,7 +360,7 @@
   display: grid;
   gap: 2px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--px-well);
   color: inherit;
   text-decoration: none;
@@ -397,7 +397,7 @@
   margin: 0 -12px;
   padding: 0 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: none;
   color: var(--px-ink);
   font: inherit;
@@ -417,7 +417,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--px-track);
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -431,7 +431,7 @@
   height: 22px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(11, 27, 51, 0.25);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
   transition: transform 0.2s ease;
 }
 .prx .pr-switch.is-on { background: var(--px-azure); }
@@ -442,14 +442,14 @@
   flex: none;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--px-well);
 }
 .pr-seg__opt {
   min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   background: transparent;
   color: var(--px-muted);
   font: inherit;
@@ -457,7 +457,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.pr-seg__opt.is-on { background: var(--px-surface); color: var(--px-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(11, 27, 51, 0.1); }
+.pr-seg__opt.is-on { background: var(--px-surface); color: var(--px-ink); font-weight: 700; box-shadow: 0 0 0 1px var(--border, #E3EAF4); }
 
 /* ── Compte rows (48px, icon right) ─────────────────────────────────────── */
 .pr-account, .pr-account__rows { display: grid; gap: 4px; }
@@ -470,7 +470,7 @@
   margin: 0 -12px;
   padding: 6px 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: none;
   color: var(--px-ink);
   font: inherit;
@@ -537,7 +537,7 @@
   margin: 0;
   font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
   font-size: 1.375rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--px-ink);
 }
 .prx .pf-pill { min-height: 28px; padding: 0 12px; border: 0; font-size: 0.875rem; font-weight: 700; }
@@ -549,7 +549,7 @@
   gap: 8px;
   padding: 16px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--px-well);
 }
 .prx .pf-badge__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -558,7 +558,7 @@
 .prx .pf-badge__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .prx .pf-badge__foot-value { color: var(--px-muted); font-size: 0.875rem; font-weight: 600; }
 .prx .pf-tile { border: 0; }
-.prx .pf-meter { display: block; flex: 1; max-width: 120px; height: 6px; border-radius: 99px; background: var(--px-track); overflow: hidden; }
+.prx .pf-meter { display: block; flex: 1; max-width: 120px; height: 6px; border-radius: 10px; background: var(--px-track); overflow: hidden; }
 .prx .pf-meter__fill { display: block; height: 100%; border-radius: inherit; background: var(--px-azure); }
 .prx .pf-badges__more { align-self: flex-start; min-height: 44px; border: 0; background: none; color: var(--px-azure-ink); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
 
@@ -574,7 +574,7 @@
   margin: 0 -12px;
   padding: 0 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: none;
   color: var(--px-ink);
   font: inherit;
@@ -619,8 +619,8 @@
   margin: 0;
   font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif);
   font-size: 1.875rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
   color: var(--px-ink);
 }
 .pr-keeps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -630,7 +630,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--r-chip, 6px);
   background: var(--px-azure-soft);
   color: var(--px-azure-ink);
 }
@@ -643,12 +643,12 @@
   flex: none;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
+  border-radius: var(--r-chip, 6px);
   background: var(--px-well);
   color: var(--px-muted);
 }
 .pr-peek__text { display: grid; gap: 2px; }
-.pr-peek__name { font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif); font-size: 1.125rem; font-weight: 800; color: var(--px-muted); }
+.pr-peek__name { font-family: var(--font-heading, 'Plus Jakarta Sans', sans-serif); font-size: 1.125rem; font-weight: 700; color: var(--px-muted); }
 .pr-peek .pr-muted { font-size: 0.9375rem; }
 
 /* Dev-only school-card review page. */

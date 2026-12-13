@@ -4,7 +4,7 @@
 .leaderboard {
   background: var(--surface);
   border: 1px solid var(--border-color, #e6e8eb);
-  border-radius: 16px;
+  border-radius: 10px;
   padding: 1.1rem 1.2rem;
   display: flex;
   flex-direction: column;
@@ -58,7 +58,7 @@
   gap: 0.25rem;
   background: var(--surface-alt, #f2f4f7);
   padding: 0.25rem;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .leaderboard__scope {
@@ -70,7 +70,7 @@
   font-weight: 700;
   color: var(--text-muted);
   padding: 0 0.85rem;
-  border-radius: 9px;
+  border-radius: 10px;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -78,7 +78,7 @@
 .leaderboard__scope.is-active {
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 
 .leaderboard__scope:focus-visible {
@@ -101,7 +101,7 @@
   gap: 0.75rem;
   min-height: 64px;
   padding: 0.6rem 0.75rem;
-  border-radius: 14px;
+  border-radius: 10px;
   position: relative;
 }
 
@@ -123,8 +123,8 @@
 .leaderboard__group.is-me + .leaderboard__group::before { display: none; }
 
 .leaderboard__row.is-me {
-  background: rgba(27, 111, 224, 0.09);
-  box-shadow: inset 0 0 0 1.5px rgba(27, 111, 224, 0.45);
+  background: rgba(0, 74, 173, 0.09);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 74, 173, 0.45);
 }
 
 /* "Ta place" — the viewer's own row, pinned under the list when off-slice. */
@@ -204,7 +204,7 @@
   color: var(--primary);
   background: var(--primary-50);
   padding: 0.1rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
 }
 
 .leaderboard__xp {
@@ -274,12 +274,12 @@
 /* Collective boards (École / Ville / Département) — groups ranked by total XP */
 .leaderboard__group {
   position: relative;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .leaderboard__group.is-me {
-  background: rgba(27, 111, 224, 0.09);
-  box-shadow: inset 0 0 0 1.5px rgba(27, 111, 224, 0.45);
+  background: rgba(0, 74, 173, 0.09);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 74, 173, 0.45);
 }
 
 .leaderboard__group-head {
@@ -291,7 +291,7 @@
   padding: 0.6rem 0.75rem;
   background: none;
   border: none;
-  border-radius: 14px;
+  border-radius: 10px;
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -497,13 +497,13 @@ body.arena-night .leaderboard:not(.leaderboard--compact) {
   padding: 0;
   gap: 1rem;
 }
-body.arena-night .leaderboard__title { font-size: 1.25rem; font-weight: 800; color: #F5F8FF; letter-spacing: -0.01em; }
+body.arena-night .leaderboard__title { font-size: 1.25rem; font-weight: 700; color: #F5F8FF; letter-spacing: -0.01em; }
 body.arena-night .leaderboard__title svg { display: none; }
 body.arena-night .leaderboard__scopes,
-body.arena-night .leaderboard__periods { background: #12223B; box-shadow: inset 0 0 0 1px #365171; border-radius: 999px; }
+body.arena-night .leaderboard__periods { background: #12223B; box-shadow: inset 0 0 0 1px #365171; border-radius: var(--r-chip, 6px); }
 body.arena-night .leaderboard .leaderboard__scope {
   min-height: 40px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   color: #C1CFE4;
   font-size: 0.9375rem !important;
 }
@@ -554,5 +554,5 @@ body.arena-night .leaderboard__field-error { color: #FFCF7A; }
   color: var(--primary);
   border: 1px solid currentColor;
   padding: 0.05rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
 }

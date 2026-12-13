@@ -105,7 +105,7 @@
 	flex-shrink: 0;
 	padding: 0.1rem 0.5rem;
 	border: 1px solid var(--border);
-	border-radius: 999px;
+	border-radius: var(--r-chip, 6px);
 	color: var(--text-500);
 	font-weight: 600;
 }
@@ -117,7 +117,7 @@
 	gap: 0.3rem;
 	margin-left: auto;
 	padding: 0.1rem 0.5rem;
-	border-radius: 999px;
+	border-radius: var(--r-chip, 6px);
 	font-weight: 600;
 	/* The chip's text changes length as the state changes; tabular figures keep
 	   the clock in "Enregistré à 14:32" from jittering. */
@@ -149,7 +149,7 @@
 
 .exam-take__save-retry {
 	border: 1px solid currentColor;
-	border-radius: 999px;
+	border-radius: var(--r-chip, 6px);
 	background: none;
 	padding: 0 0.45rem;
 	font: inherit;
@@ -197,7 +197,7 @@
 	flex-shrink: 0;
 	min-width: 1.6rem;
 	padding: 0.05rem 0.3rem;
-	border-radius: 999px;
+	border-radius: 10px;
 	background: var(--warning-500);
 	color: #fff;
 	font-size: 0.78rem;
@@ -349,9 +349,9 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
   min-height: 64px;
   padding: 0.6rem 0.75rem 0.6rem 0.6rem;
   border: 0;
-  border-radius: 18px;
+  border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 30, 56, 0.05), 0 12px 30px -22px rgba(15, 30, 56, 0.35);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 .exam-take .exam-take__topbar-left { gap: 0.75rem; min-width: 0; }
 .exam-take .exam-take__back {
@@ -412,9 +412,9 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
 .exam-take .exam-take__progress-bar {
   height: 6px;
   margin: 0.6rem 0.25rem 0;
-  border-radius: 999px;
+  border-radius: 10px;
 }
-.exam-take .exam-take__progress-fill { border-radius: 999px; }
+.exam-take .exam-take__progress-fill { border-radius: 10px; }
 
 /* State: one readable line, the save state as a pill — never 12px. */
 .exam-take .exam-take__state-strip {
@@ -426,7 +426,7 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
 .exam-take .exam-take__state-policy { color: var(--text-500); font-size: 0.925rem; }
 .exam-take .exam-take__save {
   padding: 0.3rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   font-size: 0.875rem;
   font-weight: 650;
 }
@@ -436,19 +436,19 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
   width: 232px;
   padding: 1rem;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 30, 56, 0.05), 0 18px 40px -30px rgba(15, 30, 56, 0.35);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 .exam-take .exam-take__nav-ring-wrap { width: 52px; height: 52px; }
 .exam-take .exam-take__nav-ring-pct { font-size: 0.85rem; font-weight: 800; }
 .exam-take .exam-take__nav-ring-pct small { font-size: 0.6rem; }
 .exam-take .exam-take__nav-progress-title { font-size: 0.95rem; font-weight: 750; color: var(--text-900); }
 .exam-take .exam-take__nav-progress-detail { font-size: 0.85rem; color: var(--text-500); }
-.exam-take .exam-take__nav-gap { border-radius: 14px; font-size: 0.875rem; }
+.exam-take .exam-take__nav-gap { border-radius: 10px; font-size: 0.875rem; }
 .exam-take .exam-take__nav-gap-label { font-size: 0.825rem; line-height: 1.35; }
 .exam-take .exam-take__nav-gap-label * { font-size: inherit; }
-.exam-take .exam-take__nav-section { padding: 0.6rem; border-radius: 14px; }
+.exam-take .exam-take__nav-section { padding: 0.6rem; border-radius: 10px; }
 .exam-take .exam-take__nav-section-title { gap: 0.4rem; }
 .exam-take .exam-take__nav-section-name {
   font-size: 0.825rem;
@@ -484,8 +484,8 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
 }
 .exam-take .exam-take__section-toggle {
   display: grid;
@@ -501,15 +501,15 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
 .exam-take .exam-take__question-card {
   padding: clamp(1.25rem, 3vw, 2rem);
   border: 0;
-  border-radius: 22px;
-  box-shadow: 0 1px 2px rgba(15, 30, 56, 0.04), 0 22px 46px -32px rgba(15, 30, 56, 0.32);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 .exam-take .exam-take__question-header { margin-bottom: 1rem; }
 .exam-take .exam-take__question-number { font-size: 0.95rem; color: var(--text-500); }
 .exam-take .exam-take__question-num-label { color: var(--primary-600); font-weight: 800; }
 .exam-take .exam-take__question-points {
   padding: 0.25rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--surface-muted, #eef2f8);
   color: var(--text-700);
   font-size: 0.85rem;
@@ -528,7 +528,7 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
   margin: 0.2rem 0.35rem 0.2rem 0;
   padding: 0 0.9rem;
   border: 1.5px solid var(--border-strong, #c9d4e3);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface);
   font-size: 1.05rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -541,7 +541,7 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
 .exam-take .qa-hints__btn {
   min-height: 36px;
   padding: 0.35rem 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--r-btn, 10px);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -557,7 +557,7 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
     flex-wrap: nowrap;
     min-height: 56px;
     padding: 0.45rem 0.5rem;
-    border-radius: 16px;
+    border-radius: 10px;
   }
   .exam-take .exam-take__topbar-left { flex: 1 1 auto; }
   /* A long title can't fit beside the timer: the subject says enough. */
@@ -578,10 +578,10 @@ body.exam-take-live .section.exam-take { padding-top: 0 !important; }
    hard-coded white on a near-black panel. */
 .exam-take .ka-mathselect__trigger {
   min-height: 46px;
-  border-radius: 12px;
+  border-radius: 10px;
   font-size: 1rem;
 }
-.exam-take .ka-mathselect__list { border-radius: 14px; }
+.exam-take .ka-mathselect__list { border-radius: 10px; }
 [data-theme="dark"] .exam-take .ka-scaffold { background: transparent; }
 [data-theme="dark"] .exam-take .ka-mathselect__trigger {
   border-color: var(--border-strong, #344762);

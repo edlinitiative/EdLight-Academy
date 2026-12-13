@@ -13,8 +13,8 @@
 /* the strip */
 .lb {
   display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1px; overflow: hidden;
-  border-radius: 24px; background: rgba(170, 200, 255, 0.14);
-  box-shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.85);
+  border-radius: 10px; background: rgba(170, 200, 255, 0.14);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 .lb > * { background: rgba(9, 20, 54, 0.88); backdrop-filter: blur(12px); }
 .lb-main {
@@ -24,7 +24,7 @@
 .lb-main > .pcard { grid-area: card; }
 .lb-main .pcard > div > div:first-child { font-size: 1.35rem; letter-spacing: -0.01em; }
 .lb-stats { grid-area: stats; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-.lb-stats > div { min-width: 0; padding: 0.7rem 0.9rem; border-radius: 14px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(170, 200, 255, 0.1); }
+.lb-stats > div { min-width: 0; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(170, 200, 255, 0.1); }
 .lb-stats dt { margin: 0 0 0.2rem; font-size: 0.875rem; font-weight: 700; color: #A3B5DC; }
 .lb-stats dd { margin: 0; font-size: 1rem; line-height: 1.35; color: #EAF0FF; }
 .lb-stats dd strong { font-family: var(--font-display, sans-serif); font-size: 1.25rem; color: #FFC24A; }
@@ -62,16 +62,16 @@ body.arena-night .ah .lb-play, .ah .lb-play { min-height: 56px !important; paddi
 
 /* ═══ The three lanes ══════════════════════════════════════════════════════ */
 .lb-lanes { padding: clamp(1.5rem, 3vw, 2.25rem) 0 0; background: var(--ah-ink, #040A1C); }
-.lb-lanes__title { margin: 0 0 1rem; font-family: var(--font-display, sans-serif); font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem); font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+.lb-lanes__title { margin: 0 0 1rem; font-family: var(--font-display, sans-serif); font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem); font-weight: 700; letter-spacing: -0.012em; color: #fff; }
 .lb-lanes__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .lb-lane {
-  display: flex; flex-direction: column; gap: 0.7rem; padding: 1.25rem; border-radius: 22px; min-width: 0;
+  display: flex; flex-direction: column; gap: 0.7rem; padding: 1.25rem; border-radius: 10px; min-width: 0;
   background: linear-gradient(180deg, #102252, #0A1638); box-shadow: inset 0 0 0 1px rgba(160, 190, 255, 0.14);
 }
 .lb-lane.is-open { background: radial-gradient(420px 200px at 100% 0%, rgba(255, 194, 74, 0.16), transparent 70%), linear-gradient(180deg, #102252, #0A1638); }
 .lb-lane__over { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-size: 0.975rem; font-weight: 700; color: #C1CFE4; }
 .lb-lane__over svg { color: #FFC24A; }
-.lb-lane h3 { margin: 0; font-family: var(--font-display, sans-serif); font-size: clamp(1.35rem, 1.1rem + 0.6vw, 1.65rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #fff; }
+.lb-lane h3 { margin: 0; font-family: var(--font-display, sans-serif); font-size: clamp(1.35rem, 1.1rem + 0.6vw, 1.65rem); font-weight: 700; letter-spacing: -0.012em; line-height: 1.1; color: #fff; }
 .lb-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .lb-facts li { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.975rem; line-height: 1.4; color: #DCE6FA; }
 .lb-facts svg { flex-shrink: 0; margin-top: 0.15rem; color: #7FB0FF; }
@@ -147,7 +147,7 @@ body.arena-night .ah .lb-play, .ah .lb-play { min-height: 56px !important; paddi
 .lb-ladder li.is-me { background: #4A3610; box-shadow: none; }
 .lb-ladder li.is-me .lb-ladder__xp { color: #FFD27A; }
 .lb-ladder__xp { color: #C1CFE4; }
-.lb-face { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 999px; background: #1C3254; overflow: hidden; }
+.lb-face { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--r-chip, 6px); background: #1C3254; overflow: hidden; }
 .lb-face--sm { width: 30px; height: 30px; background: #13243F; }
 
 /* ══ Phone lobby (2026-10-17 audit W1) ═════════════════════════════════════
@@ -159,7 +159,7 @@ body.arena-night .ah .lb-play, .ah .lb-play { min-height: 56px !important; paddi
 .lb-quick { display: none; }
 .lb-quick__go {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0 0.9rem; min-width: 0;
-  border-radius: 12px; background: #1F3456; color: #F5F8FF; font-weight: 750; font-size: 1rem; text-decoration: none; white-space: nowrap;
+  border-radius: 10px; background: #1F3456; color: #F5F8FF; font-weight: 750; font-size: 1rem; text-decoration: none; white-space: nowrap;
 }
 .lb-quick__go:hover { background: #284068; color: #fff; }
 .lb-quick__go:focus-visible { outline: 3px solid #FFC24A; outline-offset: 2px; }

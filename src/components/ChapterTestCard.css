@@ -62,7 +62,7 @@
 	flex: 0 0 auto;
 	width: 30px;
 	height: 30px;
-	border-radius: 50%;
+	border-radius: var(--r-chip, 6px);
 	background: var(--primary-50);
 	color: var(--primary-600);
 }

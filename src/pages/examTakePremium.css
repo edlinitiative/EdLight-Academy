@@ -27,7 +27,7 @@
   min-height: 72px;
   padding: 12px 16px 12px 12px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
   backdrop-filter: none;
@@ -43,7 +43,7 @@
   height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--xp-azure-soft);
   color: var(--xp-azure-ink);
   font: 700 15px/1 var(--xp-body);
@@ -77,7 +77,7 @@
   min-height: 40px;
   padding: 0 14px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--xp-navy);
   color: #FFFFFF;
   font: 800 16px/1 var(--xp-display);
@@ -91,11 +91,11 @@
   height: 4px;
   margin: 10px 4px 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--xp-track);
   box-shadow: none;
 }
-.xp.xp-take .exam-take__progress-fill { border-radius: 999px; background: var(--xp-azure); box-shadow: none; }
+.xp.xp-take .exam-take__progress-fill { border-radius: 10px; background: var(--xp-azure); box-shadow: none; }
 
 .xp.xp-take .exam-take__state-strip {
   display: flex;
@@ -117,7 +117,7 @@
   min-height: 30px;
   padding: 4px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--xp-well);
   color: var(--xp-muted);
   font-size: 14px;
@@ -142,7 +142,7 @@
   gap: 16px;
   padding: 20px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
   backdrop-filter: none;
@@ -151,7 +151,7 @@
 .xp.xp-take .exam-take__nav-progress { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; }
 .xp.xp-take .exam-take__nav-progress-title { color: var(--xp-muted); font: 600 15px/1.3 var(--xp-body); }
 .xp.xp-take .exam-take__nav-progress-num { font: 600 18px/1.1 var(--xp-display); color: var(--xp-muted); }
-.xp.xp-take .exam-take__nav-progress-num b { font-size: 32px; font-weight: 800; color: var(--xp-ink); letter-spacing: -0.02em; }
+.xp.xp-take .exam-take__nav-progress-num b { font-size: 32px; font-weight: 800; color: var(--xp-ink); letter-spacing: -0.012em; }
 .xp.xp-take .exam-take__nav-progress-detail { color: var(--xp-muted); font-size: 14px; margin-bottom: 6px; }
 
 .xp.xp-take .exam-take__nav-gap {
@@ -161,7 +161,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-amber);
   color: var(--xp-amber-ink);
   text-align: left;
@@ -177,7 +177,7 @@
 .xp.xp-take .exam-take__nav-gap-label small { font-size: 14px; font-weight: 700; text-decoration: underline; }
 .xp.xp-take .exam-take__nav-complete {
   display: flex; align-items: center; gap: 8px; margin: 0;
-  padding: 10px 14px; border: 0; border-radius: 14px;
+  padding: 10px 14px; border: 0; border-radius: 10px;
   background: var(--xp-mint); color: var(--xp-mint-ink); font-size: 14px; font-weight: 600;
 }
 
@@ -195,7 +195,7 @@
 .xp.xp-take .exam-take__nav-section-title--current .exam-take__nav-section-name { color: var(--xp-ink); }
 .xp.xp-take .exam-take__nav-section-badge {
   display: inline-flex; align-items: center; gap: 2px;
-  padding: 2px 8px; border: 0; border-radius: 999px;
+  padding: 2px 8px; border: 0; border-radius: var(--r-chip, 6px);
   background: var(--xp-well); color: var(--xp-muted); font-size: 14px; font-weight: 700;
 }
 .xp.xp-take .exam-take__nav-section-badge--done { background: var(--xp-mint); color: var(--xp-mint-ink); }
@@ -257,7 +257,7 @@
 .xp.xp-take .exam-take__track-banner,
 .xp.xp-take .exam-take__missing-passage {
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-well);
   box-shadow: none;
   color: var(--xp-ink);
@@ -266,7 +266,7 @@
 .xp.xp-take .exam-take__temporal-note-icon { color: var(--xp-muted); }
 .xp.xp-take .exam-take__reading-passage {
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
 }
@@ -278,7 +278,7 @@
   margin-bottom: 16px;
   padding: 28px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
 }
@@ -287,7 +287,7 @@
 .xp.xp-take .exam-take__question-num-label { font: 800 22px/1.2 var(--xp-display); color: var(--xp-ink); }
 .xp.xp-take .exam-take__question-num-total { color: var(--xp-muted); font-size: 15px; }
 .xp.xp-take .exam-take__question-points {
-  padding: 4px 12px; border: 0; border-radius: 999px;
+  padding: 4px 12px; border: 0; border-radius: var(--r-chip, 6px);
   background: var(--xp-well); color: var(--xp-muted);
   font-size: 14px; font-weight: 700;
 }
@@ -312,7 +312,7 @@
 .xp.xp-take .ka-step__input,
 .xp.xp-take .ka-proof__answer-input {
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--xp-well);
   color: var(--xp-ink);
   font-size: 16px;
@@ -339,7 +339,7 @@
   min-height: 56px;
   padding: 12px 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-well);
   color: var(--xp-ink);
   box-shadow: none;
@@ -383,7 +383,7 @@
   min-height: 52px;
   padding: 12px 16px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-azure-soft);
   color: var(--xp-ink);
   font: 400 15px/1.35 var(--xp-body);
@@ -399,7 +399,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-azure-soft);
 }
 .xp.xp-take .qa-hints__item {
@@ -408,7 +408,7 @@
   gap: 4px;
   padding: 12px 14px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--xp-surface);
   animation: none;
 }
@@ -422,7 +422,7 @@
   min-height: 44px;
   padding: 0 18px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--xp-azure-soft);
   color: var(--xp-azure-ink);
   font: 700 15px/1 var(--xp-body);
@@ -441,7 +441,7 @@
   margin-top: 16px;
   border: 0;
   border-left: 0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--xp-well);
   box-shadow: none;
 }
@@ -470,7 +470,7 @@
 .xp.xp-take .exam-take__modal.card {
   padding: 28px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: 0 24px 48px rgba(11, 27, 51, 0.2);
   color: var(--xp-ink);
@@ -496,20 +496,20 @@
   margin: 0 auto;
   padding: 32px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
 }
 .xp.xp-take .exam-cover__hero { text-align: left; padding: 0; border: 0; background: none; }
 .xp.xp-take .exam-cover__badge {
-  display: inline-flex; padding: 4px 12px; border-radius: 999px;
+  display: inline-flex; padding: 4px 12px; border-radius: var(--r-chip, 6px);
   background: var(--xp-azure-soft); color: var(--xp-azure-ink);
   font: 700 14px/1.2 var(--xp-body); text-transform: none; letter-spacing: 0;
 }
 .xp.xp-take .exam-cover__title { margin: 12px 0 4px; font: 800 28px/1.2 var(--xp-display); color: var(--xp-ink); text-align: left; }
 .xp.xp-take .exam-cover__year { color: var(--xp-muted); font-size: 15px; text-align: left; }
 .xp.xp-take .exam-cover__stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin-top: 20px; }
-.xp.xp-take .exam-cover__stat { padding: 16px; border: 0; border-radius: 14px; background: var(--xp-well); box-shadow: none; text-align: left; }
+.xp.xp-take .exam-cover__stat { padding: 16px; border: 0; border-radius: 10px; background: var(--xp-well); box-shadow: none; text-align: left; }
 .xp.xp-take .exam-cover__stat-value { font: 800 26px/1 var(--xp-display); color: var(--xp-ink); }
 .xp.xp-take .exam-cover__stat-label { margin-top: 4px; color: var(--xp-muted); font-size: 14px; text-transform: none; letter-spacing: 0; }
 .xp.xp-take .exam-cover__body > .exam-cover__panel,
@@ -524,17 +524,17 @@
 .xp.xp-take .exam-cover__section-list { display: flex; flex-direction: column; gap: 8px; }
 .xp.xp-take .exam-cover__section-row {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-  border: 0; border-radius: 12px; background: var(--xp-well); font-size: 15px;
+  border: 0; border-radius: 10px; background: var(--xp-well); font-size: 15px;
 }
 .xp.xp-take .exam-cover__section-dot { display: none; }
 .xp.xp-take .exam-cover__section-qty {
-  margin-left: auto; padding: 2px 10px; border-radius: 999px;
+  margin-left: auto; padding: 2px 10px; border-radius: var(--r-chip, 6px);
   background: var(--xp-surface); color: var(--xp-muted); font-size: 14px; font-weight: 700;
 }
 .xp.xp-take .exam-cover__rule-item { color: var(--xp-muted); font-size: 15px; }
 .xp.xp-take .exam-cover__feedback-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .xp.xp-take .exam-cover__feedback-option {
-  padding: 16px; border: 0; border-radius: 14px; background: var(--xp-well); box-shadow: none; cursor: pointer;
+  padding: 16px; border: 0; border-radius: 10px; background: var(--xp-well); box-shadow: none; cursor: pointer;
 }
 .xp.xp-take .exam-cover__feedback-option--selected { background: var(--xp-azure-soft); box-shadow: inset 0 0 0 2px var(--xp-azure); }
 .xp.xp-take .exam-cover__feedback-content strong { color: var(--xp-ink); font-size: 16px; }
@@ -542,7 +542,7 @@
 .xp.xp-take .exam-take__preview-hint { color: var(--xp-muted); font-size: 15px; }
 .xp.xp-take .exam-take__preview-section-header { border: 0; background: none; }
 .xp.xp-take .exam-take__preview-section-instructions,
-.xp.xp-take .exam-take__preview-passage { border: 0; border-radius: 14px; background: var(--xp-well); }
+.xp.xp-take .exam-take__preview-passage { border: 0; border-radius: 10px; background: var(--xp-well); }
 .xp.xp-take .exam-take__preview-question { border: 0; }
 .xp.xp-take .exam-take__preview-question-number { color: var(--xp-azure-ink); font-weight: 800; }
 .xp.xp-take .exam-take__preview-question-points { color: var(--xp-muted); font-size: 14px; }
@@ -630,7 +630,7 @@
 .xp.xp-take .exam-cover__section-qty { color: var(--xp-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
 .xp.xp-take .exam-cover__badge { color: var(--xp-azure); font-weight: 700; }
 .exam-take .exam-take__save,
-.xp.xp-take .exam-take__save { border-radius: 12px; }
+.xp.xp-take .exam-take__save { border-radius: 10px; }
 [data-theme="dark"] .xp.xp-take .exam-take__timer,
 [data-theme="dark"] .xp.xp-take .exam-take__timer-badge,
 .xp.xp-take .exam-take__timer.exam-take__timer--warning,
@@ -694,6 +694,6 @@
    Structure rows ran past its edges, TestFlight/web review Nov 2026). */
 .xp.xp-take .exam-cover__panel,
 .xp.xp-take .exam-cover__panel--sections { box-shadow: none !important; border: 0; background: none; padding: 0; } /* beats the global .card shadow */
-.xp.xp-take .exam-cover__section-row { border-radius: 12px; }
+.xp.xp-take .exam-cover__section-row { border-radius: 10px; }
 /* Long question labels ("A- COMPREHENSION 1") wrap instead of running off. */
 .xp.xp-take .exam-take__preview-question-number { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: 100%; flex-shrink: 1; }

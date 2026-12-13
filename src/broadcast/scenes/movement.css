@@ -85,7 +85,7 @@
 	font-size: clamp(20px, 2.6vw, 42px);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.04em;
+	letter-spacing: -0.012em;
 	line-height: 0.9;
 	text-align: right;
 	color: var(--stage-faint, #3C4B67);
@@ -96,7 +96,7 @@
 .mv-lane__name {
 	font-size: clamp(15px, 1.9vw, 30px);
 	font-weight: 700;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.012em;
 	line-height: 1.05;
 	color: var(--stage-ink, #EEF3FB);
 	white-space: nowrap;
@@ -118,7 +118,7 @@
 	font-size: clamp(16px, 2vw, 32px);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.035em;
+	letter-spacing: -0.012em;
 	color: var(--stage-ink, #EEF3FB);
 }
 
@@ -131,7 +131,7 @@
 	bottom: auto;
 	width: 8px;
 	height: 8px;
-	border-radius: 999px;
+	border-radius: 10px;
 	transform: translateY(-50%);
 	background: hsl(var(--mv-hue, 210) 58% 60%);
 }
@@ -204,14 +204,14 @@
 	top: 0.45em;
 	width: clamp(8px, 0.8vw, 14px);
 	height: clamp(8px, 0.8vw, 14px);
-	border-radius: 999px;
+	border-radius: 10px;
 	background: hsl(var(--mv-hue, 210) 58% 60%);
 }
 
 .mv-lead__avg {
 	font-size: clamp(19px, 2.3vw, 38px);
 	font-weight: 700;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.012em;
 	color: var(--stage-ink, #EEF3FB);
 }
 
@@ -262,7 +262,7 @@
 	font-size: clamp(30px, 3.6vw, 64px);
 	font-weight: 800;
 	line-height: 0.95;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.012em;
 	font-variant-numeric: tabular-nums;
 	color: var(--stage-ink, #EEF3FB);
 }
@@ -464,7 +464,7 @@
 	font-size: clamp(30px, 5.4vw, 96px);
 	font-weight: 800;
 	line-height: 0.95;
-	letter-spacing: -0.03em;
+	letter-spacing: -0.012em;
 	font-variant-numeric: tabular-nums;
 	color: var(--stage-ink, #EEF3FB);
 }

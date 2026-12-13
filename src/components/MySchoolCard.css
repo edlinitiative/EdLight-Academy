@@ -8,7 +8,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid color-mix(in srgb, var(--primary-500) 22%, var(--border));
   border-radius: var(--r-card, 18px);
-  background: linear-gradient(180deg, var(--primary-50, #EAF2FE), var(--surface, #fff) 85%);
+  background: linear-gradient(180deg, var(--primary-50, #E6EEF9), var(--surface, #fff) 85%);
   box-shadow: var(--shadow-sm);
 }
 
@@ -37,9 +37,9 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface, #fff);
-  color: var(--primary-600, #1558B8);
+  color: var(--primary-600, #003F94);
   box-shadow: var(--shadow-sm);
 }
 
@@ -50,8 +50,8 @@
   color: var(--text-500);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .myschool__title {
@@ -60,7 +60,7 @@
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -73,11 +73,11 @@
 }
 
 .myschool__rank {
-  color: var(--primary-600, #1558B8);
+  color: var(--primary-600, #003F94);
   font-family: var(--font-heading);
   font-size: 1.6rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -90,7 +90,7 @@
   font-size: 0.9rem;
   line-height: 1.45;
 }
-.myschool__line svg { flex: none; color: var(--primary-600, #1558B8); }
+.myschool__line svg { flex: none; color: var(--primary-600, #003F94); }
 
 .myschool__actions {
   display: flex;
@@ -105,7 +105,7 @@
   gap: 0.4rem;
   min-height: 42px;
   padding: 0 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--r-btn, 10px);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -115,11 +115,11 @@
 .myschool__cta {
   flex: 1;
   border: 0;
-  background: var(--primary-500, #1B6FE0);
+  background: var(--primary-500, #004AAD);
   color: #fff;
 }
 .myschool--empty .myschool__cta { flex: none; }
-.myschool__cta:hover:not(:disabled) { background: var(--primary-600, #1558B8); }
+.myschool__cta:hover:not(:disabled) { background: var(--primary-600, #003F94); }
 .myschool__ghost {
   border: 1px solid var(--border);
   background: var(--surface, #fff);
@@ -151,13 +151,13 @@
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .school-rank__all {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  color: var(--primary-600, #1558B8);
+  color: var(--primary-600, #003F94);
   font-size: 0.85rem;
   font-weight: 650;
   text-decoration: none;
@@ -178,10 +178,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .school-rank__list li.is-mine {
-  background: var(--primary-50, #EAF2FE);
+  background: var(--primary-50, #E6EEF9);
   font-weight: 700;
 }
 .school-rank__gap { margin-top: 0.35rem; }
@@ -237,13 +237,13 @@
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: 1.125rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .myschool__all, .myschool__link {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  color: var(--primary-600, #1558B8);
+  color: var(--primary-600, #003F94);
   font-size: 0.925rem;
   font-weight: 700;
   text-decoration: none;
@@ -260,7 +260,7 @@
   align-content: start;
   gap: 0.35rem;
   padding: 0.95rem 1rem;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--surface-muted, #F3F6FA);
 }
 .myschool__eyebrow { font-size: 0.8125rem; letter-spacing: 0.04em; }
@@ -271,7 +271,7 @@
   font-size: 2rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
 }
 .myschool__big strong sup { font-size: 0.5em; margin-left: 1px; }
@@ -291,8 +291,8 @@
 .myschool__school svg { flex: none; color: var(--text-500); }
 .myschool__line { display: block; font-size: 0.925rem; color: var(--text-700); }
 .myschool__cta, .myschool__ghost { border-radius: var(--r-btn, 12px); min-height: 44px; font-size: 0.95rem; }
-.myschool__cta { background: var(--primary-600, #1558B8); }
-.myschool__cta:hover:not(:disabled) { background: #114A99; }
+.myschool__cta { background: var(--primary-600, #003F94); }
+.myschool__cta:hover:not(:disabled) { background: #003A86; }
 .myschool__cta--inline { justify-self: start; margin-top: 0.25rem; flex: none; }
 
 .school-rank__rule { margin: -0.25rem 0 0.75rem; color: var(--text-600); font-size: 0.875rem; }
@@ -300,8 +300,8 @@
 .school-rank__label em {
   flex: none;
   padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  background: var(--primary-600, #1558B8);
+  border-radius: var(--r-chip, 6px);
+  background: var(--primary-600, #003F94);
   color: #fff;
   font-size: 0.72rem;
   font-style: normal;
@@ -404,15 +404,15 @@ body.arena-night .myschool__place { background: #1C3254; }
    shadow, radius 20. The page owns its one solid azure, so the card's own
    actions are tonal (azure-soft fill, azure text, no border). */
 .myschool {
-  --ms-soft: #EAF2FE;
-  --ms-soft-hover: #DCE9FD;
-  --ms-ink: #1558B8;
+  --ms-soft: #E6EEF9;
+  --ms-soft-hover: #D5E2F5;
+  --ms-ink: #003F94;
   --ms-well: #F2F5FA;
   --ms-muted: #51627A;
   border: 0;
-  border-radius: 20px;
+  border-radius: 10px;
   background: var(--surface, #fff);
-  box-shadow: 0 8px 24px rgba(11, 27, 51, 0.06);
+  box-shadow: none;
 }
 [data-theme="dark"] .myschool {
   --ms-soft: #16305A;
@@ -427,7 +427,7 @@ body.arena-night .myschool__place { background: #1C3254; }
 .myschool__ghost {
   min-height: 48px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--ms-soft);
   color: var(--ms-ink);
   font-size: 1rem;
@@ -446,7 +446,7 @@ body.arena-night .myschool__place { background: #1C3254; }
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: var(--r-chip, 6px);
   background: var(--ms-well);
   color: var(--ms-muted);
 }
@@ -473,7 +473,7 @@ body.arena-night .myschool__place { background: #1C3254; }
   min-height: 48px;
   padding: 0 1.25rem;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--ms-soft);
   color: var(--ms-ink);
   font: inherit;
@@ -484,8 +484,8 @@ body.arena-night .myschool__place { background: #1C3254; }
   transition: background 0.2s ease;
 }
 .myschool__btn:hover { background: var(--ms-soft-hover); }
-.myschool__btn--solid { min-height: 52px; background: #1B6FE0; color: #fff; }
-.myschool__btn--solid:hover { background: #1558B8; }
+.myschool__btn--solid { min-height: 52px; background: #004AAD; color: #fff; }
+.myschool__btn--solid:hover { background: #003F94; }
 [data-theme="dark"] .myschool__btn--solid { background: #2F6FD4; }
 [data-theme="dark"] .myschool__btn--solid:hover { background: #245AB5; }
 .myschool__textbtn {
@@ -505,7 +505,7 @@ body.arena-night .myschool__place { background: #1C3254; }
 .myschool__btn:focus-visible,
 .myschool__textbtn:focus-visible,
 .myschool__cta:focus-visible,
-.myschool__ghost:focus-visible { outline: 2px solid #1B6FE0; outline-offset: 2px; }
+.myschool__ghost:focus-visible { outline: 2px solid #004AAD; outline-offset: 2px; }
 .myschool .myschool__link { color: var(--ms-ink); }
 @media (prefers-reduced-motion: reduce) {
   .myschool__btn, .myschool__cta, .myschool__ghost { transition: none; }

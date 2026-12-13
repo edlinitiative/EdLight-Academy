@@ -2,9 +2,9 @@
   color: var(--primary-600);
   font-size: var(--text-xs);
   font-weight: 750;
-  letter-spacing: 0.075em;
+  letter-spacing: 0;
   line-height: 1.4;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .course-detail .lesson-card {
@@ -29,7 +29,7 @@
   max-width: 32ch;
   color: var(--text-900);
   font-size: clamp(1.35rem, 3vw, 2rem);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.012em;
   line-height: 1.15;
 }
 
@@ -87,7 +87,7 @@
 @media (max-width: 700px) {
   .course-detail .lesson-card {
     padding: 0.9rem;
-    border-radius: 16px;
+    border-radius: 10px;
   }
 }
 
@@ -139,7 +139,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.15rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   font-size: var(--text-xs);
   font-weight: 700;
 }
@@ -395,7 +395,7 @@
 
   .course-detail .lesson-practice {
     padding: 0.9rem;
-    border-radius: 16px;
+    border-radius: 10px;
   }
 
   /* Keep the last actions clear of the floating help button and the home
@@ -472,8 +472,8 @@
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
   line-height: 1.02;
 }
 
@@ -521,8 +521,8 @@
 }
 
 .course-detail .course-overview__preview {
-  border-radius: 24px;
-  box-shadow: 0 30px 60px -32px rgba(10, 30, 70, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 
 .course-detail .course-overview__preview-play {
@@ -544,8 +544,8 @@
   color: var(--text-900);
   font-family: var(--font-heading);
   font-size: clamp(1.4rem, 1.1rem + 1vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
   text-transform: none;
 }
 
@@ -578,14 +578,14 @@
 }
 
 .course-detail .course-overview__module:hover {
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: var(--shadow-md);
   background: var(--surface);
 }
 
 .course-detail .course-overview__module-thumb {
   width: 168px;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .course-detail .course-overview__module-num {
@@ -655,9 +655,9 @@
 }
 
 .course-detail .lesson-stage .lesson-card__media {
-  border-radius: 24px;
+  border-radius: 10px;
   background: #0b1220;
-  box-shadow: 0 30px 60px -34px rgba(10, 30, 70, 0.6);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
   max-height: none;
 }
 
@@ -689,7 +689,7 @@
   transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.lesson-frame:hover .lesson-frame__img { transform: scale(1.02); }
+.lesson-frame:hover .lesson-frame__img { transform: none; }
 .lesson-frame:hover .lesson-frame__shade { background: rgba(7, 18, 48, 0.12); }
 
 .lesson-frame__shade {
@@ -708,10 +708,10 @@
   width: clamp(64px, 9vw, 92px);
   height: clamp(64px, 9vw, 92px);
   padding-left: 4px;
-  border-radius: 999px;
-  background: var(--primary-500, #1B6FE0);
+  border-radius: var(--r-chip, 6px);
+  background: var(--primary-500, #004AAD);
   color: #fff;
-  box-shadow: 0 0 0 10px rgba(27, 111, 224, 0.22), 0 18px 40px -10px rgba(7, 18, 48, 0.6);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
   transform: translate(-50%, -50%);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
@@ -719,7 +719,7 @@
 .lesson-frame:hover .lesson-frame__play,
 .lesson-frame:focus-visible .lesson-frame__play {
   transform: translate(-50%, -50%) scale(1.06);
-  box-shadow: 0 0 0 14px rgba(27, 111, 224, 0.28), 0 18px 40px -10px rgba(7, 18, 48, 0.6);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 
 .lesson-frame:focus-visible { outline: 3px solid var(--primary-300, #93c5fd); outline-offset: -3px; }
@@ -735,7 +735,7 @@
   margin: 0;
   padding: 0.85rem 1.1rem;
   border: 0;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--primary-50, #eef5ff);
   color: var(--text-700);
   font-size: 0.975rem;
@@ -746,7 +746,7 @@
   padding: 0.45rem 1.1rem;
   border: 0;
   border-radius: var(--r-btn);
-  background: var(--primary-500, #1B6FE0);
+  background: var(--primary-500, #004AAD);
   color: #fff;
   font: inherit;
   font-size: 0.95rem;
@@ -770,8 +770,8 @@
   max-width: 28ch;
   font-family: var(--font-heading);
   font-size: clamp(1.75rem, 1.2rem + 2vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
   line-height: 1.08;
 }
 
@@ -783,7 +783,7 @@
   padding: 0.6rem 1.6rem;
   font-size: 1.05rem;
   font-weight: 800;
-  box-shadow: 0 14px 28px -16px rgba(27, 111, 224, 0.8);
+  box-shadow: none;
 }
 
 .course-detail .lesson-stage__next-sub {
@@ -813,8 +813,8 @@
 .course-detail .lesson-practice__title {
   font-family: var(--font-heading);
   font-size: clamp(1.25rem, 1.05rem + 0.6vw, 1.5rem);
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
 }
 
 .course-detail .lesson-practice__title svg { display: none; }
@@ -976,7 +976,7 @@
   margin-top: 0.15rem;
   font-size: clamp(1.45rem, 1rem + 1.1vw, 1.9rem);
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.012em;
 }
 .course-detail .lesson-stage__chip {
   padding: 0.15rem 0.6rem;
@@ -994,7 +994,7 @@
   .course-detail--lesson .lesson-stage .lesson-card__media:not(.lesson-card__media--quiz) {
     width: var(--lj-media-w);
     max-height: none;
-    border-radius: 20px;
+    border-radius: 10px;
   }
   /* The next action lines up under the player, not across the empty column. */
   .course-detail--lesson .lesson-stage .lesson-stage__bar { max-width: max(var(--lj-media-w), 40rem); }
@@ -1140,7 +1140,7 @@
   max-width: 64ch;
   margin: 0;
   padding: 0.7rem 0.9rem;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--surface-muted);
   color: var(--text-700);
   font-size: 0.9375rem;

@@ -9,7 +9,7 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.7rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   font-size: 0.9375rem;
   font-weight: 700;
   line-height: 1.3;
@@ -37,7 +37,7 @@
   display: grid;
   gap: 0.85rem;
   padding: 1rem 1.15rem;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--surface-muted, #F1F5FA);
   color: var(--text-800, var(--text-900));
   animation: pq-reveal 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -145,9 +145,9 @@
   max-width: 1000px;
   margin: 0 auto;
   padding: clamp(1.25rem, 3.5vw, 2rem);
-  border-radius: 24px;
+  border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 30, 56, 0.04), 0 24px 48px -36px rgba(15, 30, 56, 0.35);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
 }
 [data-theme="dark"] .pe { box-shadow: none; outline: 1px solid var(--border); }
 .pe__topic,
@@ -192,7 +192,7 @@
   font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2rem);
   font-weight: 750;
   line-height: 1.22;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.012em;
   overflow-wrap: anywhere;
 }
 .pe__meta {
@@ -213,7 +213,7 @@
   flex: none;
   width: 96px;
   height: 68px;
-  border-radius: 14px;
+  border-radius: 10px;
   object-fit: cover;
 }
 .pe-scope,
@@ -223,7 +223,7 @@
   gap: 0.6rem;
   margin: 0;
   padding: 0.8rem 1rem;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--surface-muted, #F1F5FA);
   color: var(--text-700);
   font-size: 0.975rem;
@@ -246,7 +246,7 @@
   min-height: 44px;
   padding: 0.5rem 1.05rem;
   border: 1.5px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-btn, 10px);
   background: var(--surface);
   color: var(--text-800, var(--text-900));
   font: inherit;
@@ -327,8 +327,8 @@
   border-radius: 6px;
 }
 @media (max-width: 600px) {
-  .pe { border-radius: 20px; }
-  .pe__thumb { width: 72px; height: 52px; border-radius: 12px; }
+  .pe { border-radius: 10px; }
+  .pe__thumb { width: 72px; height: 52px; border-radius: 10px; }
   .pe-actions__start { width: 100%; }
   .pe-actions__text { width: 100%; }
 }
@@ -365,7 +365,7 @@
   justify-items: start;
   min-height: 56px;
   padding: 0.45rem 0.85rem;
-  border-radius: 14px;
+  border-radius: 10px;
   text-align: left;
 }
 .pe-mode__name { font-size: 1rem; font-weight: 750; line-height: 1.25; }
@@ -414,7 +414,7 @@
   gap: 0.75rem;
   margin: 0 0 1.25rem;
   padding: 1rem 1.15rem;
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--surface);
   outline: 1px solid var(--border);
   outline-offset: -1px;
