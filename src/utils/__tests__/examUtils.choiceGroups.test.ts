@@ -52,3 +52,29 @@ describe('gradeExam — "choose k of n" groups', () => {
     expect(results[1].status).toBe('not_chosen');
   });
 });
+
+describe('gradeExam — per-track picks ("SVT deux des trois, SMP un des trois")', () => {
+  const prob = (opt: string) => mcq('a', {
+    points: 15, choice_group: 'E', choice_option: opt, choice_pick: 2,
+    choice_pick_by_track: { SVT: 2, SMP: 1 }, choice_total: 30,
+  });
+  const questions = [prob('1'), prob('2'), prob('3')];
+
+  it('SVT keeps two problems at 15 each', () => {
+    const { summary } = gradeExam(questions, { 0: 'a', 1: 'a' }, {}, { track: 'SVT' });
+    expect(summary.totalPoints).toBe(30);
+    expect(summary.earnedPoints).toBe(30);
+  });
+
+  it('SMP keeps one problem, scaled to the part barème', () => {
+    const { summary, results } = gradeExam(questions, { 0: 'a' }, {}, { track: 'SMP' });
+    expect(summary.totalPoints).toBe(30);
+    expect(summary.earnedPoints).toBe(30);
+    expect(results.filter((r: any) => r.status === 'not_chosen')).toHaveLength(2);
+  });
+
+  it('falls back to choice_pick without a track', () => {
+    const { summary } = gradeExam(questions, { 0: 'a', 1: 'a' });
+    expect(summary.totalPoints).toBe(30);
+  });
+});
