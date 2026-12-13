@@ -5,7 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { courseCover, courseCoverPosition, __courseCoverTable } from '../courseCovers';
+import { courseCover, courseCoverPosition, courseCoverStyle, __courseCoverTable } from '../courseCovers';
 import { lessonFrame, __lessonFrameTables } from '../lessonFrames';
 
 const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../public/catalog.json'), 'utf8'));
@@ -19,13 +19,13 @@ test('every course with videos has a curated cover taken from its own lessons', 
     expect(entry).toBeDefined();
     const [vid, still] = entry.frame.split('/');
     expect(videosOf(c).has(vid)).toBe(true);
-    expect(['sddefault', 'sd1', 'sd2', 'sd3']).toContain(still);
+    expect(['maxresdefault', 'maxres1', 'maxres2', 'maxres3']).toContain(still);
     // A cover is never a still the curation judged unusable.
     expect(__lessonFrameTables.NO_GOOD_FRAME.has(vid)).toBe(false);
     expect(courseCover(c.id)).toBe(`https://i.ytimg.com/vi/${vid}/${still}.jpg`);
   }
   expect(courseCover('nope')).toBeNull();
-  // Centred crops only: an offset would reveal the still's letterbox bars.
+  // Centred crops only; only the pillarboxed physics frames are zoomed.
   for (const c of visible) expect(courseCoverPosition(c.id)).toBeUndefined();
 });
 
@@ -43,4 +43,15 @@ test('lessonFrame: best still, default still, or null when no still is usable', 
   expect(lessonFrame('https://www.youtube-nocookie.com/embed/NEWUPLOAD01')).toBe('https://i.ytimg.com/vi/NEWUPLOAD01/sddefault.jpg');
   expect(lessonFrame('https://www.youtube-nocookie.com/embed/placeholder')).toBeNull();
   expect(lessonFrame(null)).toBeNull();
+});
+
+test('physics covers are zoomed just enough to hide their pillarbox bars, others are untouched', () => {
+  for (const c of visible) {
+    const style = courseCoverStyle(c.id);
+    if (c.id.startsWith('phys-')) {
+      expect(style).toEqual({ clipPath: 'inset(5.5%)', transform: 'scale(1.1236)' });
+    } else {
+      expect(style).toBeUndefined();
+    }
+  }
 });

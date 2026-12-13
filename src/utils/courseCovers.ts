@@ -9,12 +9,13 @@
  * writing cut at the sides and no menu, then checked by eye.
  *
  * Values are `{videoId}/{frame}` on i.ytimg.com (already in the CSP's
- * img-src). `sd*` is 640×480 with the 16:9 picture letterboxed in the middle,
- * so cards crop it centred; ~50 KB, sharp on a 2× screen at card size.
+ * img-src). `maxres*` is 1280×720, already 16:9, so it fills the card with
+ * no letterbox and stays sharp on a 2× screen (the old 640×480 `sd*` stills
+ * were upscaled and soft).
  *
  * A course missing here (a new one) falls back to the automatic frame.
  */
-type Cover = { frame: string; position?: string };
+type Cover = { frame: string; position?: string; crop?: number };
 
 // Re-curated 2026-10-17 (learning-journey audit #4): every still of every
 // lesson was scored and the finalists judged by eye at card size. Each is a
@@ -33,24 +34,28 @@ type Cover = { frame: string; position?: string };
 //   phys-ns2   U5 L6 Manomètre — the open-air manometer's U-tube
 //   phys-ns3   U3 L3 Groupement des condensateurs — the series formulas and circuit
 //   hist-ns1   U1 L1 D'Ayiti à Saint-Domingue — the governor and intendant under a map of the colony
+// HD swap 2026-12-12: same lessons, their 1280×720 frames (math-ns4 moved to
+// the tangent-curve frame of the same lesson, easier to read at card size).
+// `crop` trims that fraction off every side: the physics recordings have
+// ~64 px pillarbox bars inside the 16:9 frame, so 0.055 hides them with a hair to spare.
 // `position` is an optional object-position for the 16:9 card crop. All thirteen
 // were chosen with their content already centred, and the stills are 16:9
 // pictures letterboxed in 4:3, so any offset from centre shows a black bar —
 // leave it unset unless a future frame really needs it.
 const COURSE_COVERS: Record<string, Cover> = {
-  'math-ns1': { frame: 'eLmxna326QM/sddefault' },
-  'math-ns2': { frame: 'bms0NxhaUDg/sddefault' },
-  'math-ns3': { frame: 'd8zrnduv0Gc/sd1' },
-  'math-ns4': { frame: 'JH_sSDwehqo/sd3' },
-  'chem-ns1': { frame: 'Xe0jGLMZoXg/sddefault' },
-  'econ-ns1': { frame: 's8V74XR5BcY/sd2' },
-  'econ-ns2': { frame: 'zy68zhmLVS0/sd3' },
-  'econ-ns3': { frame: 'AqIcMfBkjzA/sddefault' },
-  'econ-ns4': { frame: 'bh8l5kXnXkU/sd1' },
-  'phys-ns1': { frame: 'fthM25Oi3z0/sd1' },
-  'phys-ns2': { frame: 'cGCD0K194KQ/sd1' },
-  'phys-ns3': { frame: 'L-8UMFiz5mc/sd1' },
-  'hist-ns1': { frame: 'DETAn1wCrTk/sd3' },
+  'math-ns1': { frame: 'eLmxna326QM/maxresdefault' },
+  'math-ns2': { frame: 'bms0NxhaUDg/maxresdefault' },
+  'math-ns3': { frame: 'd8zrnduv0Gc/maxres1' },
+  'math-ns4': { frame: 'JH_sSDwehqo/maxresdefault' },
+  'chem-ns1': { frame: 'Xe0jGLMZoXg/maxresdefault' },
+  'econ-ns1': { frame: 's8V74XR5BcY/maxresdefault' },
+  'econ-ns2': { frame: 'zy68zhmLVS0/maxres3' },
+  'econ-ns3': { frame: 'AqIcMfBkjzA/maxres3' },
+  'econ-ns4': { frame: 'bh8l5kXnXkU/maxres1' },
+  'phys-ns1': { frame: 'fthM25Oi3z0/maxres1', crop: 0.055 },
+  'phys-ns2': { frame: 'cGCD0K194KQ/maxresdefault', crop: 0.055 },
+  'phys-ns3': { frame: 'L-8UMFiz5mc/maxresdefault', crop: 0.055 },
+  'hist-ns1': { frame: 'DETAn1wCrTk/maxres3' },
 };
 
 export function courseCover(courseId?: string | null): string | null {
@@ -61,6 +66,21 @@ export function courseCover(courseId?: string | null): string | null {
 /** object-position for the course's cover (centre when not set). */
 export function courseCoverPosition(courseId?: string | null): string | undefined {
   return courseId ? COURSE_COVERS[courseId]?.position : undefined;
+}
+
+/** Inline style for the cover <img>: its object-position and, when the frame
+ *  has bars to hide, a centred zoom clipped back to the image's own box (so
+ *  it never spills over neighbouring content). */
+export function courseCoverStyle(courseId?: string | null): { objectPosition?: string; clipPath?: string; transform?: string } | undefined {
+  const cover = courseId ? COURSE_COVERS[courseId] : undefined;
+  if (!cover) return undefined;
+  const style: { objectPosition?: string; clipPath?: string; transform?: string } = {};
+  if (cover.position) style.objectPosition = cover.position;
+  if (cover.crop) {
+    style.clipPath = `inset(${cover.crop * 100}%)`;
+    style.transform = `scale(${(1 / (1 - 2 * cover.crop)).toFixed(4)})`;
+  }
+  return Object.keys(style).length ? style : undefined;
 }
 
 /** Exposed for tests. */
