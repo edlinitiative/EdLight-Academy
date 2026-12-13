@@ -636,7 +636,7 @@
   min-height: 32px;
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-btn, 10px);
   background: var(--surface-muted);
   color: var(--text-700, inherit);
   font: inherit;

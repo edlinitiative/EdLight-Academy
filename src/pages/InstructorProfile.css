@@ -18,7 +18,7 @@
 .instructor-photo {
   width: 84px;
   height: 84px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   object-fit: cover;
   flex: none;
 }
@@ -63,7 +63,7 @@
 
 .instructor-chip {
   padding: 0.35rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: var(--primary-50);
   color: var(--primary-600);
   font-size: var(--text-xs);

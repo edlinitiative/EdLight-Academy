@@ -11,7 +11,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   padding: var(--sf-inset);
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--sf-mat);
   box-sizing: border-box;
   overflow: hidden;
@@ -21,7 +21,7 @@
 .sf--sm { border-radius: 10px; --sf-inset: 4px; }
 
 .sf--chem    { --sf-mat: #E7F6EE; --sf-ink: #127A4B; }
-.sf--math    { --sf-mat: #EAF2FE; --sf-ink: #1859B8; }
+.sf--math    { --sf-mat: #E6EEF9; --sf-ink: #1859B8; }
 .sf--econ    { --sf-mat: #FFF3DC; --sf-ink: #8A5300; }
 .sf--phys    { --sf-mat: #EEF0FF; --sf-ink: #4447B8; }
 .sf--svt     { --sf-mat: #EAF6E2; --sf-ink: #3B6E1C; }
@@ -35,7 +35,7 @@
   overflow: hidden;
   background: var(--sf-art-bg);
 }
-.sf--sm .sf__inner { border-radius: 7px; }
+.sf--sm .sf__inner { border-radius: 6px; }
 .sf--still .sf__inner { background: #0B1B33; }
 /* 2% ink veil: unifies white balance across differently exposed boards. */
 .sf--still .sf__inner::after {
@@ -78,7 +78,7 @@
   bottom: 12px;
   max-width: calc(100% - 24px);
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   background: #FFFFFF;
   color: var(--sf-ink);
   font: 600 14px/1.25 'Source Sans 3', system-ui, sans-serif;
@@ -95,15 +95,15 @@
   width: 56px;
   height: 56px;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
+  border-radius: var(--r-chip, 6px);
   background: #FFFFFF;
-  box-shadow: 0 8px 24px rgba(11, 27, 51, 0.12);
+  box-shadow: 0 0 0 1px var(--border, #E3EAF4);
   display: grid;
   place-items: center;
 }
 .sf--lg .sf__play { width: 64px; height: 64px; }
 .sf--sm .sf__play { width: 28px; height: 28px; }
-.sf__play svg { width: 44%; height: 44%; fill: #1B6FE0; margin-left: 8%; }
+.sf__play svg { width: 44%; height: 44%; fill: #004AAD; margin-left: 8%; }
 
 /* Dark: mats sink into the surface, inks lift; the white pill and play disc
    become the dark surface so nothing glows. */

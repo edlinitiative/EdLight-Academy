@@ -1,6 +1,12 @@
 import { sessionRowName } from '../examNaming';
 
 describe('sessionRowName', () => {
+  it('leads a bac paper with its nickname and puts the session underneath', () => {
+    const name = sessionRowName({ year: '2025', level: 'baccalaureat', nickname: 'Induction', _session: 'juillet' });
+    expect(name.title).toBe('Induction');
+    expect(name.subtitle).toMatch(/2025/);
+  });
+
   it('leads a université paper with its school', () => {
     const name = sessionRowName({ year: '2005', level: 'universite', school: 'INAGHEI (UEH)' });
     expect(name.title).toBe('INAGHEI (UEH)');

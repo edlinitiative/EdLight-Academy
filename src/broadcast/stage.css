@@ -35,9 +35,9 @@
 /* The one number. Nothing else on a scene may use display type. */
 .stage-scene__figure {
   font-size: clamp(38px, 7.5vw, 132px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.92;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.012em;
   color: var(--stage-ink, #EEF3FB);
   font-variant-numeric: tabular-nums;
 }

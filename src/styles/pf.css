@@ -101,8 +101,8 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   /* text-400 falls under AA on the dark surface — this is small caps text. */
   color: var(--text-600);
 }
@@ -137,7 +137,7 @@
   margin-top: 0.9rem;
   padding: 0.55rem 1rem;
   border: 1px solid transparent;
-  border-radius: 999px;
+  border-radius: var(--r-btn, 10px);
   font: inherit;
   font-weight: 600;
   font-size: var(--text-sm);
@@ -147,9 +147,9 @@
 .pf-btn--primary { background: var(--primary-500); color: #fff; }
 .pf-btn--primary:hover { background: var(--primary-600); }
 .pf-btn:active { transform: translateY(1px); }
-.pf-tile--sm { width: 28px; height: 28px; border-radius: 9px; }
+.pf-tile--sm { width: 28px; height: 28px; border-radius: 10px; }
 .pf-tile--md { width: 44px; height: 44px; }
-.pf-tile--lg { width: 52px; height: 52px; border-radius: 16px; }
+.pf-tile--lg { width: 52px; height: 52px; border-radius: 10px; }
 
 .pf-tile--azure   { background: var(--t-azure-fill);   color: var(--t-azure-ink); }
 .pf-tile--amber   { background: var(--t-amber-fill);   color: var(--t-amber-ink); }
@@ -192,7 +192,7 @@
   gap: 0.75rem;
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 10px;
   text-decoration: none;
   color: inherit;
   background: var(--surface);
@@ -201,7 +201,7 @@
 .pf-row:hover {
   border-color: var(--primary-100);
   box-shadow: var(--pf-lift);
-  transform: translateY(-2px);
+  transform: none;
 }
 .pf-row__body { display: grid; gap: 0.1rem; min-width: 0; }
 .pf-row__title {
@@ -245,7 +245,7 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  border-radius: 13px;
+  border-radius: 10px;
 }
 
 /* ── Pill ────────────────────────────────────────────────────────────────── */
@@ -255,7 +255,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.22rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--r-chip, 6px);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -269,7 +269,7 @@
   flex: 1;
   height: 7px;
   min-width: 60px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--surface-muted);
   overflow: hidden;
 }

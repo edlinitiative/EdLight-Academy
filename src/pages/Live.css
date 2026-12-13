@@ -219,7 +219,7 @@
 	top: 50%;
 	width: 8px;
 	height: 8px;
-	border-radius: 999px;
+	border-radius: 10px;
 	transform: translateY(-50%);
 }
 
@@ -235,7 +235,7 @@
 	color: var(--stage-faint);
 	text-align: right;
 	line-height: 0.9;
-	letter-spacing: -0.04em;
+	letter-spacing: -0.012em;
 }
 
 .live__lane--leader .live__rank { color: var(--stage-gold); }
@@ -248,14 +248,14 @@
 .live__name {
 	font-size: clamp(17px, 2.5vw, 34px);
 	font-weight: 700;
-	letter-spacing: -0.022em;
+	letter-spacing: -0.012em;
 	line-height: 1.05;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-.live__lane--leader .live__name { font-weight: 800; }
+.live__lane--leader .live__name { font-weight: 700; }
 
 /*
  * The bar is a hairline that fills, sitting under the name like an underscore
@@ -284,7 +284,7 @@
 	font-size: clamp(18px, 2.7vw, 40px);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: -0.035em;
+	letter-spacing: -0.012em;
 	line-height: 1;
 }
 

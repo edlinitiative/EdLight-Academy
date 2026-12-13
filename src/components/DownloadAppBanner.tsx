@@ -146,7 +146,7 @@ export default function DownloadAppBanner() {
           rel="noopener noreferrer"
           onClick={() => trackDownload('android')}
           style={{
-            background: '#1B6FE0',
+            background: '#004AAD',
             color: '#fff',
             fontSize: 13,
             fontWeight: 700,

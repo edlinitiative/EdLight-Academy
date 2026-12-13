@@ -13,7 +13,7 @@
 
 .admin-page__header h1 {
   font-size: 1.3rem;
-  font-weight: 800;
+  font-weight: 700;
   margin: 0 0 0.2rem;
   color: var(--text-900, #1a1a1a);
 }
@@ -48,8 +48,8 @@
 }
 
 .admin-tab.is-active {
-  color: var(--primary, #1B6FE0);
-  border-bottom-color: var(--primary, #1B6FE0);
+  color: var(--primary, #004AAD);
+  border-bottom-color: var(--primary, #004AAD);
 }
 
 /* ── Section toolbar ── */

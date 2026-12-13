@@ -38,6 +38,27 @@ const GRADABLE_TYPES = new Set([
   'short_answer',
 ]);
 
+// The paper's nickname — the word Exam Haiti (and students) use to tell
+// same-session papers apart: « Induction », « Quartile », « Kansas City ».
+// Taken from a « … » in the title, else from the trailing words of the
+// source file name once years, séries, subjects and sessions are dropped.
+const NICK_STOP = new Set(`math maths mathematique mathematiques mathemtatiques matyh physique fhysique chimie svt biologie bio geologie philo philosophie anglais espagnol kreyol creole economie histoire geo hg art arts musique informatique informatiques ns ns1 ns2 ns3 ns4 bac bacc baccalaureat permanent decembre juillet juin aout fevrier septembre octobre mars regulier reguliere session lla ses smp smo let a b c d texte modele copy version exam examen epreuve epreuves sujet et the de du la le les en pdf sciences sociales social francais 9e af fondamentale rappel nouveau ancien partie part ii i iii iv`.split(/\s+/));
+export function examNickname(exam) {
+  const m = String(exam?.exam_title || '').match(/«\s*([^»]+?)\s*»/);
+  if (m) return m[1];
+  if (exam?.level === 'universite') return null;
+  const slug = String(exam?._source_file || '').toLowerCase().replace(/\.pdf$/, '');
+  const toks = slug.split(/[-_ ]+/).filter(Boolean);
+  const tail = [];
+  for (let i = toks.length - 1; i >= 0; i--) {
+    const t = toks[i];
+    if (/^\d+$/.test(t) || NICK_STOP.has(t) || t.length < 3) { if (tail.length) break; continue; }
+    tail.unshift(t);
+  }
+  if (!tail.length) return null;
+  return tail.map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(' ');
+}
+
 // Heavy / server-only fields the browser never needs in the slim index.
 const DROP_FIELDS = new Set(['sections', '_api_usage', '_source_file']);
 
@@ -95,6 +116,8 @@ async function main() {
     for (const [k, v] of Object.entries(exam)) {
       if (!DROP_FIELDS.has(k)) entry[k] = v;
     }
+    const nick = examNickname(exam);
+    if (nick) entry.nickname = nick;
     entry._questionCount = qCount;
     entry._autoGradable = autoGradable;
     entry._typeCounts = typeCounts;

@@ -71,6 +71,16 @@ export function sessionRowName(exam: any, lang: 'fr' | 'ht' = 'fr'): SessionName
     return { title: school, subtitle: withTrack(sub) };
   }
 
+  // Bac papers are told apart by their nickname (« Induction », « Quartile »):
+  // it leads the row, and the session it was set in goes underneath.
+  const nickname = String(exam?.nickname || '').trim();
+  if (nickname) {
+    const when = sess ? `${ht ? sessHt : sess} ${year}`.trim()
+      : /sujet type|modèle/i.test(typeLbl) ? (ht ? `Sijè modèl ${year}`.trim() : `Sujet type ${year}`.trim())
+      : (ht ? `Egzamen ofisyèl ${year}` : `Épreuve officielle ${year}`).trim();
+    return { title: nickname, subtitle: withTrack(when) };
+  }
+
   if (topic) {
     const sub = sess ? `${ht ? sessHt : sess} ${year}`.trim() : typeSub;
     return { title: capitalize(topic), subtitle: withTrack(sub) };

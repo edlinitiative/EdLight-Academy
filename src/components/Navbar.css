@@ -58,7 +58,7 @@
   color: var(--text-700, var(--text-600));
 }
 .navbar .nav-search-btn--phone:focus-visible {
-  outline: 2px solid var(--primary-600, #1B6FE0);
+  outline: 2px solid var(--primary-600, #004AAD);
   outline-offset: 2px;
 }
 @media (min-width: 768px) {
