@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getYouTubeVideoId } from './YouTubePlayer';
 import { RotateCcw, WifiOff } from './icons';
+import { posterUrl } from '../utils/videoPosters';
 
 /**
  * The lesson video, framed by EdLight until the student presses play.
@@ -47,14 +48,16 @@ export default function LessonVideoFrame({
   const L = (fr: string, ht: string) => (isCreole ? ht : fr);
   const id = safeId(src);
   const [playing, setPlaying] = useState(false);
-  const [poster, setPoster] = useState(id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : '');
-  const [posterFailed, setPosterFailed] = useState(false);
+  // The frame picked by eye for this video (videoPosters), not always
+  // YouTube's own thumbnail, which can be the teacher's tablet menu.
+  const [poster, setPoster] = useState(posterUrl(id) || '');
+  const [posterFailed, setPosterFailed] = useState(!!id && !posterUrl(id));
 
   // A new lesson starts framed again.
   useEffect(() => {
     setPlaying(false);
-    setPosterFailed(false);
-    setPoster(id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : '');
+    setPosterFailed(!!id && !posterUrl(id));
+    setPoster(posterUrl(id) || '');
   }, [id]);
 
   const live = !!id && playing && !offline;

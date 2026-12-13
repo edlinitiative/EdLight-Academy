@@ -22,22 +22,22 @@ const ORIGIN = 'https://academy.edlight.org';
 
 const NAV = `
   <nav aria-label="Sections principales" style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 28px">
-    <a href="/" style="color:#1B6FE0;text-decoration:none">Accueil</a>
-    <a href="/courses" style="color:#1B6FE0;text-decoration:none">Cours</a>
-    <a href="/exams" style="color:#1B6FE0;text-decoration:none">Examens blancs</a>
-    <a href="/quizzes" style="color:#1B6FE0;text-decoration:none">Quiz</a>
-    <a href="/about" style="color:#1B6FE0;text-decoration:none">À propos</a>
-    <a href="/faq" style="color:#1B6FE0;text-decoration:none">FAQ</a>
-    <a href="/contact" style="color:#1B6FE0;text-decoration:none">Contact</a>
+    <a href="/" style="color:#004AAD;text-decoration:none">Accueil</a>
+    <a href="/courses" style="color:#004AAD;text-decoration:none">Cours</a>
+    <a href="/exams" style="color:#004AAD;text-decoration:none">Examens blancs</a>
+    <a href="/quizzes" style="color:#004AAD;text-decoration:none">Quiz</a>
+    <a href="/about" style="color:#004AAD;text-decoration:none">À propos</a>
+    <a href="/faq" style="color:#004AAD;text-decoration:none">FAQ</a>
+    <a href="/contact" style="color:#004AAD;text-decoration:none">Contact</a>
   </nav>`;
 
 const FOOTER = `
   <footer style="margin-top:40px;padding-top:20px;border-top:1px solid #e5e5e2;color:#8a8a86;font-size:0.85rem">
-    <p style="margin:0 0 6px">EdLight Academy est un programme d’<a href="https://edlight.org" style="color:#1B6FE0">EdLight Initiative</a>,
+    <p style="margin:0 0 6px">EdLight Academy est un programme d’<a href="https://edlight.org" style="color:#004AAD">EdLight Initiative</a>,
     organisation à but non lucratif enregistrée au Canada (n° de société 1376443-5), basée à Montréal (Québec).</p>
-    <p style="margin:0"><a href="/privacy" style="color:#1B6FE0">Politique de confidentialité</a> ·
-    <a href="/terms" style="color:#1B6FE0">Conditions d’utilisation</a> ·
-    <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a></p>
+    <p style="margin:0"><a href="/privacy" style="color:#004AAD">Politique de confidentialité</a> ·
+    <a href="/terms" style="color:#004AAD">Conditions d’utilisation</a> ·
+    <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a></p>
     <p style="margin:12px 0 0">Chargement de l’application…</p>
   </footer>`;
 
@@ -104,7 +104,7 @@ function examsBody() {
       'Recevez une correction automatique, question par question, avec des explications complètes.',
       'Suivez vos résultats pour savoir exactement quoi réviser ensuite.',
     ])}
-    ${p('<a href="/quizzes" style="color:#1B6FE0">Continuez avec les quiz par unité</a> ou <a href="/courses" style="color:#1B6FE0">explorez les cours</a> pour revoir les notions.')}`);
+    ${p('<a href="/quizzes" style="color:#004AAD">Continuez avec les quiz par unité</a> ou <a href="/courses" style="color:#004AAD">explorez les cours</a> pour revoir les notions.')}`);
 }
 
 // ─── Route content (French text sourced from src/pages/*) ────────────────────
@@ -125,9 +125,9 @@ const ROUTES = {
       ])}
       ${h2('Ce que vous obtenez')}
       ${ul([
-        '<a href="/courses" style="color:#1B6FE0"><strong>Cours structurés</strong></a> — des parcours complets en sciences et mathématiques, du fondamental au supérieur.',
-        '<a href="/exams" style="color:#1B6FE0"><strong>Examens officiels</strong></a> — la banque d’annales MENFP (9e, Baccalauréat, université) avec corrections détaillées.',
-        '<a href="/quizzes" style="color:#1B6FE0"><strong>Exercices et quiz</strong></a> — entraînez-vous par unité avec des indices, trois essais et des explications complètes.',
+        '<a href="/courses" style="color:#004AAD"><strong>Cours structurés</strong></a> — des parcours complets en sciences et mathématiques, du fondamental au supérieur.',
+        '<a href="/exams" style="color:#004AAD"><strong>Examens officiels</strong></a> — la banque d’annales MENFP (9e, Baccalauréat, université) avec corrections détaillées.',
+        '<a href="/quizzes" style="color:#004AAD"><strong>Exercices et quiz</strong></a> — entraînez-vous par unité avec des indices, trois essais et des explications complètes.',
       ])}
       ${h2('Notre approche pédagogique')}
       ${ul([
@@ -144,7 +144,7 @@ const ROUTES = {
       ])}
       ${h2('Notre équipe')}
       ${p('Nous sommes une équipe engagée d’enseignants, d’éducateurs et d’ingénieurs haïtiens, unis par une conviction : chaque élève mérite une expérience d’apprentissage de classe mondiale, quel que soit son lieu de vie.')}
-      ${p('<a href="/courses" style="color:#1B6FE0">Explorer les cours</a> · <a href="/exams" style="color:#1B6FE0">Voir les examens</a>')}`),
+      ${p('<a href="/courses" style="color:#004AAD">Explorer les cours</a> · <a href="/exams" style="color:#004AAD">Voir les examens</a>')}`),
   },
 
   faq: {
@@ -165,7 +165,7 @@ const ROUTES = {
       ${h3('EdLight Academy est-il vraiment gratuit ?')}
       ${p('Oui. Tous les cours, vidéos, quiz et examens blancs sont entièrement gratuits pour tous les élèves. EdLight Academy est un programme de l’organisation à but non lucratif EdLight Initiative.')}
       ${h3('Comment signaler un problème ou suggérer du contenu ?')}
-      ${p('Utilisez la page <a href="/contact" style="color:#1B6FE0">Contact</a> pour nous envoyer un message. Indiquez le cours, l’unité et une brève description de ce dont vous avez besoin.')}`),
+      ${p('Utilisez la page <a href="/contact" style="color:#004AAD">Contact</a> pour nous envoyer un message. Indiquez le cours, l’unité et une brève description de ce dont vous avez besoin.')}`),
   },
 
   enseigner: {
@@ -187,7 +187,7 @@ const ROUTES = {
         'Un profil d’enseignant public qui met en valeur votre parcours et vos cours.',
         'Une communauté d’enseignants, d’éducateurs et d’ingénieurs haïtiens engagés.',
       ])}
-      ${p('Prêt(e) ? <a href="/enseigner" style="color:#1B6FE0">Remplissez le formulaire de candidature</a> — l’enseignement sur EdLight est bénévole et chaque candidature est examinée par notre équipe.')}`),
+      ${p('Prêt(e) ? <a href="/enseigner" style="color:#004AAD">Remplissez le formulaire de candidature</a> — l’enseignement sur EdLight est bénévole et chaque candidature est examinée par notre équipe.')}`),
   },
 
   contact: {
@@ -198,11 +198,11 @@ const ROUTES = {
       ${h1('Contactez-nous')}
       ${p('Une question, une idée de partenariat ou un retour ? Envoyez-nous un message, nous vous répondrons. En général, nous répondons en 1 à 2 jours ouvrables.')}
       ${h2('Par e-mail')}
-      ${p('Écrivez-nous à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a>. Si votre question concerne un cours ou un quiz, indiquez la matière, le niveau (NS I–IV) et l’unité concernée pour une réponse plus rapide.')}
+      ${p('Écrivez-nous à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a>. Si votre question concerne un cours ou un quiz, indiquez la matière, le niveau (NS I–IV) et l’unité concernée pour une réponse plus rapide.')}
       ${h2('Dans l’application')}
       ${p('Connectez-vous et ouvrez la page Contact pour utiliser le formulaire intégré : choisissez votre profil (élève, futur élève, enseignant, partenaire), posez votre question, et nous vous répondrons par e-mail.')}
       ${h2('Avant d’écrire')}
-      ${p('Consultez la <a href="/faq" style="color:#1B6FE0">Foire aux questions</a> — la réponse s’y trouve peut-être déjà.')}`),
+      ${p('Consultez la <a href="/faq" style="color:#004AAD">Foire aux questions</a> — la réponse s’y trouve peut-être déjà.')}`),
   },
 
   privacy: {
@@ -214,7 +214,7 @@ const ROUTES = {
       ${p('Nous respectons votre vie privée. Cette page explique quelles données EdLight Academy collecte, comment elles sont utilisées, avec qui elles sont partagées et quels sont vos droits.')}
       ${p('<em>Date d’entrée en vigueur : 7 juillet 2026 · mise à jour le 18 octobre 2026</em>')}
       ${h2('Qui sommes-nous')}
-      ${p('EdLight Academy est une plateforme éducative gratuite qui aide les élèves haïtiens à préparer le Baccalauréat, avec des cours, des vidéos, des quiz et des examens en français et en créole haïtien (Kreyòl). Pour toute question relative à cette politique ou à vos données, contactez-nous à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a> ou consultez <a href="https://edlight.org" style="color:#1B6FE0">edlight.org</a>.')}
+      ${p('EdLight Academy est une plateforme éducative gratuite qui aide les élèves haïtiens à préparer le Baccalauréat, avec des cours, des vidéos, des quiz et des examens en français et en créole haïtien (Kreyòl). Pour toute question relative à cette politique ou à vos données, contactez-nous à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a> ou consultez <a href="https://edlight.org" style="color:#004AAD">edlight.org</a>.')}
       ${h2('Données que nous collectons')}
       ${ul([
         '<strong>Informations de compte :</strong> votre adresse e-mail et votre nom, fournis lors de l’inscription ou de la connexion. La connexion est gérée par Firebase Authentication, y compris la connexion avec Google (Google Sign-In).',
@@ -233,19 +233,19 @@ const ROUTES = {
         'Mesurer l’efficacité de nos propres annonces Google Ads, par exemple savoir si une visite venue d’une annonce mène à une inscription ou à un téléchargement de l’application.',
       ])}
       ${h2('Partage et prestataires tiers')}
-      ${p('Nous <strong>ne vendons pas</strong> vos données personnelles. Nous faisons appel à un nombre limité de prestataires de services qui traitent des données pour notre compte : Google Firebase — authentification (Firebase Authentication), base de données (Firestore) et notifications (Cloud Messaging) ; YouTube — les vidéos des leçons sont intégrées via des lecteurs YouTube ; le visionnage d’une vidéo peut être soumis à la politique de confidentialité de Google/YouTube ; Google Analytics et Google Ads — mesure d’audience du site et mesure des résultats de nos annonces, traitées par Google selon ses propres règles (<a href="https://policies.google.com/privacy" style="color:#1B6FE0">policies.google.com/privacy</a>).')}
+      ${p('Nous <strong>ne vendons pas</strong> vos données personnelles. Nous faisons appel à un nombre limité de prestataires de services qui traitent des données pour notre compte : Google Firebase — authentification (Firebase Authentication), base de données (Firestore) et notifications (Cloud Messaging) ; YouTube — les vidéos des leçons sont intégrées via des lecteurs YouTube ; le visionnage d’une vidéo peut être soumis à la politique de confidentialité de Google/YouTube ; Google Analytics et Google Ads — mesure d’audience du site et mesure des résultats de nos annonces, traitées par Google selon ses propres règles (<a href="https://policies.google.com/privacy" style="color:#004AAD">policies.google.com/privacy</a>).')}
       ${h2('Vos choix sur la mesure d’audience')}
       ${p('Dans l’Espace économique européen, au Royaume-Uni et en Suisse, les cookies de mesure et publicitaires sont refusés par défaut. Ailleurs, ils sont actifs par défaut. Vous pouvez les refuser sur cette page pour votre navigateur ; Google peut alors encore recevoir des signaux sans cookie, utilisés pour des statistiques agrégées. Les réglages de votre navigateur et les bloqueurs de publicité peuvent aussi les bloquer.')}
       ${h2('Sécurité')}
       ${p('Vos données sont transmises de manière chiffrée (chiffrement en transit, HTTPS/TLS). Aucun système n’étant totalement infaillible, nous ne pouvons garantir une sécurité absolue, mais nous prenons des mesures raisonnables pour protéger vos informations.')}
       ${h2('Élèves et mineurs')}
-      ${p('EdLight Academy s’adresse principalement à des élèves du secondaire, dont certains sont mineurs. Nous n’affichons pas de publicité sur la plateforme et ne vendons pas les données des élèves. Nous ne collectons que les données nécessaires à l’apprentissage, ainsi que la mesure d’audience décrite plus haut. Si vous êtes le parent ou le tuteur d’un mineur et souhaitez consulter ou supprimer ses données, contactez-nous à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a>.')}
+      ${p('EdLight Academy s’adresse principalement à des élèves du secondaire, dont certains sont mineurs. Nous n’affichons pas de publicité sur la plateforme et ne vendons pas les données des élèves. Nous ne collectons que les données nécessaires à l’apprentissage, ainsi que la mesure d’audience décrite plus haut. Si vous êtes le parent ou le tuteur d’un mineur et souhaitez consulter ou supprimer ses données, contactez-nous à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a>.')}
       ${h2('Conservation et suppression des données')}
-      ${p('Nous conservons vos données tant que votre compte est actif. Vous pouvez à tout moment demander la suppression de votre compte et des données associées en écrivant à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a>. Nous traiterons votre demande dans un délai raisonnable.')}
+      ${p('Nous conservons vos données tant que votre compte est actif. Vous pouvez à tout moment demander la suppression de votre compte et des données associées en écrivant à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a>. Nous traiterons votre demande dans un délai raisonnable.')}
       ${h2('Modifications de cette politique')}
       ${p('Nous pouvons mettre à jour cette politique de temps à autre. En cas de changement important, nous actualiserons la date d’entrée en vigueur indiquée ci-dessus.')}
       ${h2('Nous contacter')}
-      ${p('Pour toute question concernant vos données ou cette politique de confidentialité, écrivez-nous à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a>.')}`),
+      ${p('Pour toute question concernant vos données ou cette politique de confidentialité, écrivez-nous à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a>.')}`),
   },
 
   terms: {
@@ -256,7 +256,7 @@ const ROUTES = {
       ${h1('Conditions d’utilisation')}
       ${p('Ces conditions régissent votre utilisation d’EdLight Academy. En utilisant le site, vous les acceptez.')}
       ${h2('1. Acceptation des conditions')}
-      ${p('En accédant à la plateforme ou en l’utilisant, vous acceptez ces Conditions d’utilisation et notre <a href="/privacy" style="color:#1B6FE0">Politique de confidentialité</a>.')}
+      ${p('En accédant à la plateforme ou en l’utilisant, vous acceptez ces Conditions d’utilisation et notre <a href="/privacy" style="color:#004AAD">Politique de confidentialité</a>.')}
       ${h2('2. Comptes et accès')}
       ${p('Vous êtes responsable de la confidentialité de votre compte et de toutes les activités qui s’y déroulent. Prévenez-nous de toute utilisation non autorisée.')}
       ${h2('3. Utilisations autorisées')}
@@ -272,7 +272,7 @@ const ROUTES = {
       ${h2('6. Modifications et résiliation')}
       ${p('Nous pouvons mettre à jour la plateforme ou ces conditions de temps à autre. Nous pouvons suspendre ou résilier l’accès en cas de violation ou pour des raisons de sécurité.')}
       ${h2('7. Contact')}
-      ${p('Des questions sur ces conditions ? Écrivez à <a href="mailto:info@edlight.org" style="color:#1B6FE0">info@edlight.org</a>.')}`),
+      ${p('Des questions sur ces conditions ? Écrivez à <a href="mailto:info@edlight.org" style="color:#004AAD">info@edlight.org</a>.')}`),
   },
 
   courses: {
@@ -284,7 +284,7 @@ const ROUTES = {
       ${p('Des parcours complets en sciences et mathématiques pour le secondaire haïtien, alignés sur le programme du MENFP et la préparation du Baccalauréat. Chaque cours est découpé en unités et en leçons vidéo courtes, suivies d’exercices de pratique.')}
       ${h2('Matières disponibles')}
       ${ul([
-        '<strong>Physique</strong> — les cours sont en préparation ; en attendant, entraînez-vous sur les <a href="/exams/baccalaureat" style="color:#1B6FE0">épreuves de physique du Bac</a>.',
+        '<strong>Physique</strong> — les cours sont en préparation ; en attendant, entraînez-vous sur les <a href="/exams/baccalaureat" style="color:#004AAD">épreuves de physique du Bac</a>.',
         '<strong>Chimie</strong> — structure de la matière, réactions, solutions, chimie organique.',
         '<strong>Mathématiques</strong> — algèbre, analyse, géométrie, probabilités et statistiques.',
         '<strong>Économie</strong> — notions fondamentales, micro et macroéconomie pour le secondaire.',
@@ -296,7 +296,7 @@ const ROUTES = {
         'Un « Quiz d’unité » de 10 questions clôt chaque unité.',
         'Votre progression est suivie par leçon, unité et matière.',
       ])}
-      ${p('Le contenu est disponible en français et en créole haïtien (Kreyòl), et tout est gratuit. <a href="/exams" style="color:#1B6FE0">Préparez ensuite les examens officiels</a> ou <a href="/quizzes" style="color:#1B6FE0">entraînez-vous avec les quiz</a>.')}`),
+      ${p('Le contenu est disponible en français et en créole haïtien (Kreyòl), et tout est gratuit. <a href="/exams" style="color:#004AAD">Préparez ensuite les examens officiels</a> ou <a href="/quizzes" style="color:#004AAD">entraînez-vous avec les quiz</a>.')}`),
   },
 
   quizzes: {
@@ -313,7 +313,7 @@ const ROUTES = {
         'Lisez l’explication complète après chaque question pour comprendre la démarche.',
         'Terminez chaque unité avec un « Quiz d’unité » de 10 questions.',
       ])}
-      ${p('De nouvelles questions sont ajoutées régulièrement. <a href="/courses" style="color:#1B6FE0">Revoyez d’abord les leçons</a> ou <a href="/exams" style="color:#1B6FE0">passez à un examen blanc</a> quand vous êtes prêt.')}`),
+      ${p('De nouvelles questions sont ajoutées régulièrement. <a href="/courses" style="color:#004AAD">Revoyez d’abord les leçons</a> ou <a href="/exams" style="color:#004AAD">passez à un examen blanc</a> quand vous êtes prêt.')}`),
   },
 };
 
@@ -344,7 +344,7 @@ ROUTES.help = {
       'Vidéo qui ne charge pas : essayez de rafraîchir la page ou de vérifier votre connexion.',
       'Aucune question pour une unité : essayez une autre unité ou un autre niveau ; de nouvelles questions sont ajoutées régulièrement.',
     ])}
-    ${p('Toujours bloqué ? <a href="/contact" style="color:#1B6FE0">Écrivez-nous</a> ou consultez la <a href="/faq" style="color:#1B6FE0">FAQ</a>.')}`),
+    ${p('Toujours bloqué ? <a href="/contact" style="color:#004AAD">Écrivez-nous</a> ou consultez la <a href="/faq" style="color:#004AAD">FAQ</a>.')}`),
 };
 
 // ─── One page per course and per exam level ─────────────────────────────────
@@ -403,10 +403,10 @@ function courseRoutes() {
         ${h1(esc(name))}
         ${p(esc(c.description || ''))}
         ${p(`<strong>${units.length} unités · ${lessonCount} leçons vidéo</strong> · exercices après chaque leçon · gratuit`)}
-        ${p('<a href="/courses" style="color:#1B6FE0">← Tous les cours</a>')}
+        ${p('<a href="/courses" style="color:#004AAD">← Tous les cours</a>')}
         ${h2('Programme du cours')}
         ${syllabus}
-        ${p('Commencez la première leçon gratuitement, puis <a href="/exams" style="color:#1B6FE0">entraînez-vous sur les examens officiels</a>.')}`),
+        ${p('Commencez la première leçon gratuitement, puis <a href="/exams" style="color:#004AAD">entraînez-vous sur les examens officiels</a>.')}`),
     };
   }
   return out;
@@ -446,7 +446,7 @@ function examLevelRoutes() {
         ${p(`<strong>${exams.length} épreuves${years}</strong>, gratuites.`)}
         ${h2('Épreuves par matière')}
         ${ul([...bySubject.entries()].sort((a, b) => b[1] - a[1]).map(([sub, n]) => `${esc(sub)} — ${n} épreuve${n > 1 ? 's' : ''}`))}
-        ${p('<a href="/exams" style="color:#1B6FE0">← Tous les examens</a> · <a href="/courses" style="color:#1B6FE0">Revoir les cours</a>')}`),
+        ${p('<a href="/exams" style="color:#004AAD">← Tous les examens</a> · <a href="/courses" style="color:#004AAD">Revoir les cours</a>')}`),
     };
   }
   return out;

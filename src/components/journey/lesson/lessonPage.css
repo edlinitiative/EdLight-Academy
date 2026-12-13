@@ -495,3 +495,7 @@
   .course-detail--lesson .lesson-card__comments-chevron,
   .course-detail--lesson .lesson-list__chev { transition: none; }
 }
+
+/* Design system (2026-12): a lesson without a usable frame gets a title
+   card in the brand deep ink, not a near-black void. */
+.lesson-frame.lesson-frame--noposter { background: #0A2A66; }
