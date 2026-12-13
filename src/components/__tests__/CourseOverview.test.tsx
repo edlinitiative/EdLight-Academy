@@ -37,6 +37,12 @@ test('no stock band, generated summary hidden, one solid action named after the 
   expect(document.querySelectorAll('.co__solid')).toHaveLength(1);
 });
 
+test('the side card says what the course covers, without the generated opener', () => {
+  setup();
+  expect(screen.getByRole('heading', { name: 'À propos du cours' })).toBeInTheDocument();
+  expect(screen.getByText('Vous y étudierez…')).toBeInTheDocument();
+});
+
 test('chapters sit on subject frames; the resumed one is open, others toggle; lessons open', () => {
   const { onSelectLesson } = setup();
   expect(document.querySelectorAll('.co__thumb .sf.sf--chem')).toHaveLength(2);

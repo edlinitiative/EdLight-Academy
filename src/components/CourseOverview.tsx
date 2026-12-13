@@ -32,6 +32,7 @@ import SubjectFrame from './journey/media/SubjectFrame';
 import { lessonFrame } from '../utils/lessonFrames';
 import { authoredDescription } from '../utils/lessonCopy';
 import { displayCourseName } from '../utils/courseName';
+import { courseCover, courseCoverPosition } from '../utils/courseCovers';
 import { EVIDENCE, practiceHref } from '../utils/learningJourney';
 import './CourseOverview.css';
 
@@ -140,6 +141,13 @@ export default function CourseOverview({
   };
 
   const description = authoredDescription(course.description) || '';
+  // The catalogue's generated description opens on a boilerplate sentence
+  // ("Cours de X du Nouveau Secondaire 1, enseigné en vidéo par EdLight.")
+  // but then says what the course covers — worth showing in the side card.
+  const rawDesc = typeof course.description === 'string' ? course.description.trim() : '';
+  const aboutText = description || rawDesc.replace(/^[^.]*\b(?:edlight)\b[^.]*\.\s*/i, '').trim();
+  const cover = courseCover(course.id);
+  const coverPos = courseCoverPosition(course.id);
   const outcomes = authoredOutcomes(course);
   const subject = course.subject || course.code || '';
 
@@ -171,7 +179,9 @@ export default function CourseOverview({
   });
 
   const showProgress = isEnrolled && totalLessons > 0;
-  const hasRail = showProgress || progressFailed || outcomes.length > 0;
+  // The side column always has the course card, so the page never leaves its
+  // right half empty on a wide screen.
+  const hasRail = true;
 
   const evidenceLine = (e: { done: number; practised: number; mastered: number }) => {
     const parts: string[] = [];
@@ -344,6 +354,15 @@ export default function CourseOverview({
           </details>
         </section>
       )}
+
+      <section className="co__card co__about" aria-labelledby="co-about-title">
+        {cover && (
+          <img className="co__cover" src={cover} alt="" loading="lazy" decoding="async"
+            style={coverPos ? { objectPosition: coverPos } : undefined} />
+        )}
+        <h2 id="co-about-title" className="co__card-title">{L('À propos du cours', 'Konsènan kou a')}</h2>
+        {aboutText && aboutText !== description && <p className="co__about-text">{aboutText}</p>}
+      </section>
 
       {outcomes.length > 0 && (
         <section className="co__card co__outcomes" aria-labelledby="course-outcomes-title">
