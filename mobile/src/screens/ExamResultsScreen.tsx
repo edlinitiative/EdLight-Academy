@@ -9,6 +9,7 @@ import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutb
 import { shareScore } from '../services/scoreShare';
 import { fetchSingleExam } from '../utils/examCatalog';
 import { flattenQuestions, normalizeLevel, normalizeSubject } from '../utils/examUtils';
+import { matchesContentVersion } from '../../../shared/examDraft';
 import { essayJobsFromDoc, type EssayGradingOutcome } from '../../../shared/essayRegrade';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
 import { expectedIdeas } from '../../../shared/essayWorkshop';
@@ -325,6 +326,7 @@ export default function ExamResultsScreen() {
 
   const [result, setResult] = useState<any | null>(null);
   const [questions, setQuestions] = useState<any[]>([]);
+  const [contentChanged, setContentChanged] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -385,7 +387,10 @@ export default function ExamResultsScreen() {
         setResult(r);
         if (exam) {
           setExam(exam);
-          setQuestions(flattenQuestions(exam) as any[]);
+          // Taken before the exam was corrected: the stored answers index other
+          // questions, so show the submit-time score without per-item review.
+          if (r && !matchesContentVersion(r, exam)) setContentChanged(true);
+          else setQuestions(flattenQuestions(exam) as any[]);
         }
       })
       // Without this, a failed load fell through to percentage = 0 and rendered
@@ -623,6 +628,15 @@ export default function ExamResultsScreen() {
             </View>
           ))}
         </View>
+
+        {contentChanged && (
+          <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 12 }]}>
+            {t(
+              'Cette épreuve a été corrigée après votre passage. Votre score est conservé, mais la correction question par question n’est plus disponible.',
+              'Yo korije egzamen sa a apre ou te fè l. Nòt ou a rete, men koreksyon kesyon pa kesyon an pa disponib ankò.',
+            )}
+          </Text>
+        )}
 
         {/* Mastery by section */}
         {questions.length > 0 && (() => {
