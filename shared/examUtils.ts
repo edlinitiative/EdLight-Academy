@@ -767,6 +767,15 @@ export function isEssayExam(exam: any): boolean {
  * Enriches each exam object with precomputed fields (_subject, _level, etc.)
  * and returns { exams, levels, subjects, years }.
  */
+/**
+ * Whether an exam belongs in browse lists. `hidden` exams (duplicates and
+ * multi-paper bundles replaced by per-paper exams) stay in the catalogue so
+ * links and past results keep working, but are no longer offered.
+ */
+export function isListedExam(exam: any): boolean {
+  return !exam?.hidden;
+}
+
 export function buildExamIndex(rawExams: any[]) {
   const levelSet = new Set<string>();
   const subjectSet = new Set<string>();

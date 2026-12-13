@@ -5,7 +5,7 @@ import { PlayCircle, ChevronRight } from '../../components/icons';
 import SchoolBuilding from '../../components/arena/SchoolBuilding';
 import { videoThumb } from '../../utils/videoThumb';
 import { normalizeExamCatalog } from '../../utils/examCatalog';
-import { buildExamIndex, subjectColor } from '../../utils/examUtils';
+import { buildExamIndex, subjectColor, isListedExam } from '../../utils/examUtils';
 import { sessionRowName } from '../../utils/examNaming';
 import { TFn, useCatalogSummary } from './content';
 
@@ -38,7 +38,7 @@ function useNewestPaper() {
   });
   return useMemo(() => {
     if (!q.data) return { paper: null as any, total: 0 };
-    const all = buildExamIndex(q.data).exams;
+    const all = buildExamIndex(q.data).exams.filter(isListedExam);
     const bac = all.filter((e: any) => e.level === 'baccalaureat');
     const sorted = [...bac].sort((a: any, b: any) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
     const paper = sorted.find((e: any) => e._subject === 'Mathématiques') || sorted[0] || null;
