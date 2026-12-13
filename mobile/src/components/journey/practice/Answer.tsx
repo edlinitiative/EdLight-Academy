@@ -84,6 +84,43 @@ function StatusDisc({ kind }: { kind: 'correct' | 'incorrect' }) {
 const LETTERS = 'ABCDEFGHIJ';
 
 /**
+ * The verdict, in the pinned bar right above « Question suivante »: where the
+ * thumb already is, so a long question never hides whether the answer was
+ * right. The full correction (values, explanation) stays in the page.
+ */
+export function VerdictStrip({ item, entry, t }: { item: SessionItem; entry?: LogEntry | null; t: Tx }) {
+  const { colors } = useTheme();
+  const kind = statusOf(item, entry);
+  const tone = useStatusTone(kind);
+  const letter = isGradable(item) ? LETTERS[item.correctIndex] ?? String(item.correctIndex + 1) : null;
+  const words = kind === 'correct'
+    ? t('Bonne réponse', 'Bon repons')
+    : kind === 'incorrect'
+      ? t('Pas tout à fait', 'Se pa sa')
+      : t('Réponse enregistrée', 'Repons anrejistre');
+  const detail = kind === 'incorrect' && letter
+    ? t(`La bonne réponse est ${letter}. L’explication est juste au-dessus.`, `Bon repons lan se ${letter}. Eksplikasyon an anwo a.`)
+    : kind === 'correct'
+      ? t('L’explication est juste au-dessus.', 'Eksplikasyon an anwo a.')
+      : null;
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={detail ? `${words}. ${detail}` : words}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: tone.bg, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }}
+    >
+      {kind === 'correct' || kind === 'incorrect' ? <StatusDisc kind={kind} /> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: tone.fg }}>{words}</Text>
+        {detail ? <Text style={[typeScale.meta, { color: colors.ink }]}>{detail}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
  * One option. Before checking: neutral white, the pending pick washed azure.
  * After checking: the right option (when known) washes green with "Bonne
  * réponse", the student's wrong pick washes red with "Ta réponse", and both
@@ -138,6 +175,11 @@ export function AnswerOption({
     lifted = false;
   }
 
+  // Once checked, the options that carry no outcome (neither the key nor the
+  // pick) step back so the eye goes straight to the comparison. They stay
+  // readable: an inactive control, not a hidden one.
+  const faded = checked && !isKey && !isPick;
+
   const letter = LETTERS[index] ?? String(index + 1);
   return (
     <PressableScale
@@ -155,7 +197,8 @@ export function AnswerOption({
           backgroundColor: bg, borderRadius: 16,
           paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12, minHeight: 64,
         },
-        lifted && !isDark ? elevation.card : null,
+        lifted && !isDark && !faded ? elevation.card : null,
+        faded ? { opacity: 0.5 } : null,
       ]}
     >
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: discBg, alignItems: 'center', justifyContent: 'center' }}>

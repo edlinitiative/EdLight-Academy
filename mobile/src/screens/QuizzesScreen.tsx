@@ -727,7 +727,7 @@ export default function QuizzesScreen() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Tes erreurs à revoir', 'Erè ou pou revize')}</Text>
                     <Text style={[typeScale.meta, { color: colors.muted }]}>
-                      {t('Une question quitte la Révision quand tu y réponds juste.', 'Yon kesyon soti nan Revizyon lè ou reponn li kòrèk.')}
+                      {t('Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.', 'Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.')}
                     </Text>
                   </View>
                   <ChevronRight color={colors.faint} size={20} />

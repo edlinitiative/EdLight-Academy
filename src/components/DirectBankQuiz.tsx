@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useKatex, renderWithKatex } from '../utils/shared';
 import EssayQuiz from './EssayQuiz';
 import { useTranslation } from 'react-i18next';
@@ -67,6 +67,20 @@ export default function DirectBankQuiz({
   // explanation and the next action fit the screen (LJ audit #6). The
   // student can unfold the rest; nothing receives focus when they fold.
   const [showAllOptions, setShowAllOptions] = useState(false);
+
+  // After « Vérifier », bring the verdict (and, when it fits, the next
+  // action under it) into view: on a phone a long question used to leave
+  // both below the fold, so the student had to hunt for whether they were
+  // right. Only on a new outcome, never on unrelated re-renders.
+  const liveRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!submitted && attempts === 0) return;
+    const el = liveRef.current;
+    if (!el || typeof el.scrollIntoView !== 'function') return;
+    const reduce = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [submitted, attempts]);
 
   const derivedHints = useMemo(() => {
     const base = Array.isArray(item?.hints) ? item.hints.filter(Boolean) : [];
@@ -276,7 +290,7 @@ export default function DirectBankQuiz({
       {/* One live region for every outcome, so a screen reader hears the
           verdict without the focus moving off the answer (LJ-08). Order is
           the anatomy: result, your response, expected answer, explanation. */}
-      <div className="pq-live" aria-live="polite">
+      <div className="pq-live" aria-live="polite" ref={liveRef}>
         {!submitted && attempts > 0 && (
           <div className="pq-correction pq-correction--open">
             <p className="pq-correction__verdict">

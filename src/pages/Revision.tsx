@@ -45,7 +45,7 @@ import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { toDirectItemFromRow } from '../services/quizBank';
 import { loadReviewMapResult } from '../services/reviewService';
-import { dueQuestionIds, type ReviewMap } from '../utils/review';
+import { dueQuestionIds, soonestReviewAt, type ReviewMap } from '../utils/review';
 import { findCourse, isGradable, normalizeCourseCode, unitOptionsFor } from '../components/journey/practice/practiceScope';
 import { useJourneyOnce } from '../components/journey/practice/useJourneyOnce';
 import './Revision.css';
@@ -163,6 +163,13 @@ export default function Revision() {
     return n;
   };
 
+  /** Whole days until the soonest spaced return, for the empty state. */
+  const nextReturn = useMemo(() => {
+    if (!reviewMap) return null;
+    const at = soonestReviewAt(reviewMap);
+    return at == null ? null : Math.max(1, Math.ceil((at - Date.now()) / (24 * 60 * 60 * 1000)));
+  }, [reviewMap]);
+
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [canAdvance, setCanAdvance] = useState(false);
@@ -234,8 +241,8 @@ export default function Revision() {
         {t('Révision', 'Revizyon')}
       </h1>
       <p className="page-header__subtitle text-muted">
-        {t('Les questions ratées au premier essai, jusqu\'à ce que tu les réussisses.',
-          'Kesyon ou rate premye fwa yo, jiskaske ou reyisi yo.')}
+        {t('Les questions ratées reviennent après 1 jour, puis 3, puis 7, jusqu\'à ce qu\'elles soient acquises.',
+          'Kesyon ou rate yo tounen apre 1 jou, apre 3, apre 7, jiskaske ou konnen yo byen.')}
       </p>
       {scoped && topic.label && (
         <p className="rv-topic">
@@ -341,8 +348,11 @@ export default function Revision() {
         icon={<span style={{ fontSize: '1.6rem' }} aria-hidden>✓</span>}
         title={t('Rien à réviser pour le moment',
           'Anyen pou revize kounye a')}
-        message={t('Les questions que vous ratez dans les exercices arrivent ici, jusqu\'à ce que vous les réussissiez.',
-          'Kesyon ou rate nan egzèsis yo ap vini isit la, jiskaske ou reyisi yo.')}
+        message={nextReturn != null
+          ? t(`Ta prochaine question à revoir revient ${nextReturn <= 1 ? 'demain' : `dans ${nextReturn} jours`}.`,
+            `Pwochen kesyon pou revize a ap tounen ${nextReturn <= 1 ? 'demen' : `nan ${nextReturn} jou`}.`)
+          : t('Les questions que vous ratez dans les exercices arrivent ici, puis reviennent à quelques jours d\'écart jusqu\'à ce qu\'elles soient acquises.',
+            'Kesyon ou rate nan egzèsis yo ap vini isit la, epi y ap tounen kèk jou apre jiskaske ou konnen yo byen.')}
         action={{ label: t('Faire des exercices', 'Fè egzèsis'), href: '/quizzes' }}
         secondaryAction={{ label: t('Retour au tableau de bord', 'Tounen sou tablo a'), href: '/dashboard' }}
       />,
@@ -385,8 +395,8 @@ export default function Revision() {
               missed > 1
                 ? `${missed} lòt yo rete nan Revizyon ou : y ap tounen nan pwochen sesyon an.`
                 : 'Lòt la rete nan Revizyon ou : l ap tounen nan pwochen sesyon an.')
-            : t('Les questions réussies quittent ta liste de révision, sur le web comme sur le téléphone.',
-              'Kesyon ou reyisi yo soti nan lis revizyon ou, sou web la tankou sou telefòn lan.')}
+            : t('Les questions réussies reviendront dans quelques jours pour vérifier que c\'est acquis, sur le web comme sur le téléphone.',
+              'Kesyon ou reyisi yo ap tounen nan kèk jou pou verifye ou konnen yo, sou web la tankou sou telefòn lan.')}
         </p>
         {/* What is left — stated only once it has actually been re-read. */}
         {remainingDue != null && (

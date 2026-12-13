@@ -453,3 +453,13 @@
   .pe-mode__chips button { transition: none; }
   .pe-more__chev { transition: none; }
 }
+
+/* Where « Vérifier » scrolls to: clear of the sticky top bar, and with room
+   below for the next-question button (and the phone's bottom nav). */
+.pq-live {
+  scroll-margin-top: calc(var(--navbar-height, 60px) + 12px);
+  scroll-margin-bottom: 96px;
+}
+@media (max-width: 767px) {
+  .pq-live { scroll-margin-bottom: calc(var(--bottom-nav-height, 64px) + env(safe-area-inset-bottom) + 96px); }
+}
