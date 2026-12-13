@@ -270,7 +270,7 @@ export default function AuthScreen() {
           <View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 24 }}>
             <View
               style={{
-                width: 72, height: 72, borderRadius: 22, backgroundColor: colors.surface,
+                width: 72, height: 72, borderRadius: 10, backgroundColor: colors.surface,
                 alignItems: 'center', justifyContent: 'center', marginBottom: 18, ...elevation.card,
               }}
             >

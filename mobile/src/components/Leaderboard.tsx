@@ -40,7 +40,7 @@ function useBoard() {
       colors: arenaPalette,
       isDark: true,
       night: true as const,
-      cardSurface: { backgroundColor: NC.surface, borderRadius: 20, borderWidth: 0 },
+      cardSurface: { backgroundColor: NC.surface, borderRadius: 10, borderWidth: 0 },
     };
   }
   return { ...theme, night: false as const };
@@ -66,7 +66,7 @@ function BoardAvatar({ entry, size }: { entry: any; size: number }) {
  */
 function medalPalette(isDark: boolean) {
   return {
-    gold:   { metal: isDark ? '#FFD966' : '#FFD700', ring: isDark ? '#FFE083' : '#F5C518', ink: isDark ? '#FBD24E' : '#B8860B' },
+    gold: { metal: isDark ? '#FFD966' : '#FFD700', ring: isDark ? '#FFE083' : '#F5C518', ink: isDark ? '#FBD24E' : '#B8860B' },
     silver: { metal: isDark ? '#D9DEE6' : '#A0A0A0', ring: isDark ? '#D9DEE6' : '#C0C0C0', ink: isDark ? '#CBD3DE' : '#7A7A7A' },
     bronze: { metal: isDark ? '#E39A5C' : '#CD7F32', ring: isDark ? '#E39A5C' : '#CD7F32', ink: isDark ? '#E0A46A' : '#A15A1E' },
   };
@@ -155,7 +155,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       // outline (no rings, no hairlines).
       style={{
         flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8,
-        borderRadius: 12, marginBottom: 2,
+        borderRadius: 10, marginBottom: 2,
         backgroundColor: isMe ? (night ? NC.surfaceRaised : colors.azureSoft) : 'transparent',
       }}
     >
@@ -216,7 +216,7 @@ function GroupRow({
   const wash = isMine ? (night ? NC.surfaceRaised : colors.azureSoft) : (night ? NC.surfaceAlt : colors.surfaceAlt);
 
   return (
-    <View style={{ borderRadius: 16, marginBottom: 8, backgroundColor: wash }}>
+    <View style={{ borderRadius: 10, marginBottom: 8, backgroundColor: wash }}>
       <TouchableOpacity
         onPress={onToggle}
         activeOpacity={0.7}
@@ -251,7 +251,7 @@ function GroupRow({
               <View
                 key={m.uid || i}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12,
+                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10,
                   backgroundColor: isMe ? (night ? NC.secondary : colors.azureSoft) : (night ? NC.surface : colors.surface),
                 }}
               >
@@ -492,7 +492,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 14, backgroundColor: colors.warnSoft }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 10, backgroundColor: colors.warnSoft }}
         >
           <Pencil size={16} color={colors.warnInk} />
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.warnInk }}>
@@ -573,7 +573,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       accessibilityLabel={t('Partager ma victoire', 'Pataje viktwa mwen')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 10,
-        backgroundColor: night ? NC.goldSoft : colors.azureSoft, borderRadius: 16,
+        backgroundColor: night ? NC.goldSoft : colors.azureSoft, borderRadius: 10,
         paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12,
       }}
     >
@@ -651,7 +651,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 8,
-            padding: 12, borderRadius: 14, backgroundColor: night ? NC.surfaceRaised : colors.azureSoft, marginBottom: 12,
+            padding: 12, borderRadius: 10, backgroundColor: night ? NC.surfaceRaised : colors.azureSoft, marginBottom: 12,
           }}
         >
           <Sparkles size={16} color={night ? NC.inkSoft : colors.azure} />

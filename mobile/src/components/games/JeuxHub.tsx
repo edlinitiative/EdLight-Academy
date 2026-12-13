@@ -106,7 +106,7 @@ function GameRecords({
                 loading ? t('chargement', 'ap chaje') : rec ? t(`record ${rec.score} par ${rec.displayName}`, `rekò ${rec.score} pa ${rec.displayName}`) : t('record à prendre', 'rekò pou pran'),
                 mine != null ? t(`ton record ${mine}`, `rekò pa w ${mine}`) : null,
               ].filter(Boolean).join(', ')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, backgroundColor: C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}
             >
               <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
                 <Icon color={C.ink} size={20} strokeWidth={2.2} />
@@ -199,7 +199,7 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={o.label}
-            style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: 10, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.secondary : 'transparent' }}
+            style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: 10, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.secondary : 'transparent' }}
           >
             <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? C.ink : C.muted }}>{o.label}</Text>
           </PressableScale>
@@ -378,7 +378,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
               accessibilityLabel={myRank
                 ? t(`Tu es ${myRank}e cette semaine. Voir le classement`, `Ou se ${myRank}yèm semèn sa a. Wè klasman an`)
                 : t('Voir le classement de la semaine', 'Wè klasman semèn nan')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 18, borderRadius: 20, backgroundColor: C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 18, borderRadius: 10, backgroundColor: C.surface }}
             >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[nightType.cardTitle, { color: C.ink }]}>
@@ -395,7 +395,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             </PressableScale>
 
             {!isAuthed ? (
-              <View style={{ padding: 20, gap: 12, borderRadius: 20, backgroundColor: C.surface }}>
+              <View style={{ padding: 20, gap: 12, borderRadius: 10, backgroundColor: C.surface }}>
                 <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Connecte-toi pour garder tes XP', 'Konekte pou kenbe XP ou')}</Text>
                 <Text style={[arenaType.body, { color: C.muted }]}>
                   {t('Tes XP, ta série et tes records s’afficheront ici, et ton école pourra compter sur toi.', 'XP ou, seri ou ak rekò ou ap parèt isit la, epi lekòl ou ka konte sou ou.')}

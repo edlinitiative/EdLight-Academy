@@ -154,7 +154,7 @@ export default function ArenaWatchScreen() {
         accessibilityLabel={t('Retour', 'Retounen')}
         pressedScale={0.94}
         style={{
-          width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+          width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
           backgroundColor: C.surfaceRaised,
         }}
       >
@@ -257,7 +257,7 @@ export default function ArenaWatchScreen() {
               followed.rank > 0 && followed.qualified ? ordinal(followed.rank) : t('non classée', 'pa klase'),
               `${t('moyenne', 'mwayèn')} ${Math.round(followed.teamAvg)}`,
             ].join(', ')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: C.surfaceRaised }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: C.surfaceRaised }}
           >
             <SchoolCrest name={followed.label || followed.shortName} size={28} />
             <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{followed.shortName || followed.label}</Text>
@@ -283,7 +283,7 @@ export default function ArenaWatchScreen() {
               <View
                 accessible
                 accessibilityLabel={`${storyCopy.title}. ${storyCopy.line}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: C.surfaceRaised }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surfaceRaised }}
               >
                 {story.s.kind === 'PLAYER_ENTERS_TOP_5' && story.s.player ? (
                   <Avatar seed={story.s.player.uid} config={avatarOf(story.s.player.uid)} size={36} />
@@ -304,7 +304,7 @@ export default function ArenaWatchScreen() {
               </View>
             </PopIn>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16, backgroundColor: C.surface }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}>
               <TrendingUp color={C.muted} size={18} />
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>
                 {t('Les moments du match apparaîtront ici après chaque question.', 'Gwo moman match la ap parèt isit la apre chak kesyon.')}
@@ -321,7 +321,7 @@ export default function ArenaWatchScreen() {
             </Text>
           </ArenaPanel>
         ) : question && (phase === 'question' || phase === 'interval') ? (
-          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 20, gap: 14, borderRadius: 16, backgroundColor: C.surface }}>
+          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 20, gap: 14, borderRadius: 10, backgroundColor: C.surface }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>{t('Question en cours', 'Kesyon k ap jwe a')}</Text>
               {secondsLeft != null ? (
@@ -332,7 +332,7 @@ export default function ArenaWatchScreen() {
             </View>
             {showMath ? (
               // KaTeX reads on the calm reading surface, like in a lesson.
-              <View style={{ padding: 14, borderRadius: 14, backgroundColor: calm.surface }}>
+              <View style={{ padding: 14, borderRadius: 10, backgroundColor: calm.surface }}>
                 <MathText text={prompt} style={{ fontSize: 16, lineHeight: 23 }} />
               </View>
             ) : (
@@ -358,7 +358,7 @@ export default function ArenaWatchScreen() {
                     accessibilityLabel={`${LETTERS[i] ?? i + 1}. ${opt}${right ? t(', bonne réponse', ', bon repons') : ''}${mine ? t(', ton choix', ', chwa ou') : ''}`}
                     style={{
                       flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-                      minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: bg,
+                      minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: bg,
                     }}
                   >
                     <Text style={[arenaType.body, { fontFamily: fonts.bold, color: ink, flex: 1 }]}>{opt}</Text>
@@ -398,7 +398,7 @@ export default function ArenaWatchScreen() {
         ) : null}
 
         {/* ── The board, collapsed: top three + the followed school ── */}
-        <View style={{ padding: 8, gap: 4, borderRadius: 16, backgroundColor: C.surface }}>
+        <View style={{ padding: 8, gap: 4, borderRadius: 10, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 }}>
             <Text style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
             {state === 'live' ? <Text style={[arenaType.status, { color: C.muted }]}>{t('après chaque question', 'apre chak kesyon')}</Text> : null}
@@ -422,7 +422,7 @@ export default function ArenaWatchScreen() {
               ].filter(Boolean).join(', ')}
               style={{
                 flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48,
-                paddingHorizontal: 10, borderRadius: 14,
+                paddingHorizontal: 10, borderRadius: 10,
                 backgroundColor: isFollowed ? C.surfaceRaised : 'transparent',
                 marginTop: pinned ? 6 : 0,
               }}
@@ -446,7 +446,7 @@ export default function ArenaWatchScreen() {
               pressedScale={0.98}
               accessibilityRole="button"
               accessibilityState={{ expanded: boardOpen }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 4, borderRadius: 14, backgroundColor: C.surfaceRaised }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 4, borderRadius: 10, backgroundColor: C.surfaceRaised }}
             >
               <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
                 {boardOpen ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir le classement (${rankedCount} écoles)`, `Wè klasman an (${rankedCount} lekòl)`)}
@@ -458,7 +458,7 @@ export default function ArenaWatchScreen() {
 
         {/* ── Who is playing for the followed school (the real five) ── */}
         {followed && followed.top5.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: C.surface }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
             <Users color={C.muted} size={18} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
@@ -468,7 +468,7 @@ export default function ArenaWatchScreen() {
             </View>
             <View style={{ flexDirection: 'row' }}>
               {followed.top5.slice(0, 5).map((uid, i) => (
-                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 18, backgroundColor: C.surface, padding: 2 }}>
+                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 10, backgroundColor: C.surface, padding: 2 }}>
                   <Avatar seed={uid} config={avatarOf(uid)} size={32} />
                 </View>
               ))}

@@ -18,7 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useReduceMotion } from '../../utils/motion';
 
-const COLORS = ['#1B6FE0', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#0857A6'];
+const COLORS = ['#004AAD', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#0857A6'];
 const PIECE_COUNT = 14;
 
 interface PieceConfig {

@@ -326,7 +326,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                         backgroundColor: colors.surfaceAlt,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
-                        borderRadius: 999,
+                        borderRadius: 6,
                         overflow: 'hidden',
                       }]}>
                         {item.shortName}

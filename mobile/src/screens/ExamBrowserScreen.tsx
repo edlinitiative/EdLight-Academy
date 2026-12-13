@@ -119,7 +119,7 @@ function ExamCard({
       style={[cardSurface, { marginBottom: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }]}
     >
       {/* The year leads the row — the number a student scans for. */}
-      <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
         <Text
           maxFontSizeMultiplier={1.3}
           style={{ fontFamily: fonts.heading, fontSize: yearNum ? 17 : 14, lineHeight: 21, color: colors.azureInk, fontVariant: ['tabular-nums'] }}
@@ -387,7 +387,7 @@ export default function ExamBrowserScreen() {
           accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 6,
-            borderRadius: 999, backgroundColor: activeFilterCount > 0 ? colors.ink : colors.surfaceAlt,
+            borderRadius: 10, backgroundColor: activeFilterCount > 0 ? colors.ink : colors.surfaceAlt,
           }}
         >
           <SlidersHorizontal color={activeFilterCount > 0 ? colors.bg : colors.ink} size={17} />
@@ -443,7 +443,7 @@ export default function ExamBrowserScreen() {
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 12,
-              paddingLeft: 16, paddingRight: 8, paddingVertical: 8, borderRadius: 16,
+              paddingLeft: 16, paddingRight: 8, paddingVertical: 8, borderRadius: 10,
               backgroundColor: colors.azureSoft,
             }}
           >
@@ -465,7 +465,7 @@ export default function ExamBrowserScreen() {
                   ? t('Voir tous les niveaux', 'Wè tout nivo')
                   : t('Revenir à mon niveau', 'Retounen nan nivo mwen')
               }
-              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}
+              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 6, backgroundColor: colors.surface, justifyContent: 'center' }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>
                 {activeLevel === curatedLevel ? t('Tous les niveaux', 'Tout nivo') : t('Mon niveau', 'Nivo mwen')}
@@ -497,7 +497,7 @@ export default function ExamBrowserScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={{
-                  minHeight: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center',
+                  minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center',
                   backgroundColor: active ? colors.ink : colors.surfaceAlt,
                 }}
               >
@@ -518,7 +518,7 @@ export default function ExamBrowserScreen() {
               onPress={() => setYearFilter('Tout')}
               accessibilityRole="button"
               accessibilityLabel={t(`Retirer le filtre ${yearFilter}`, `Retire filt ${yearFilter}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.azureSoft }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 6, backgroundColor: colors.azureSoft }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{yearFilter}</Text>
               <X color={colors.azureInk} size={14} />
@@ -528,7 +528,7 @@ export default function ExamBrowserScreen() {
             <TouchableOpacity
               onPress={() => setStatusFilter('all')}
               accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.azureSoft }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 6, backgroundColor: colors.azureSoft }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
               <X color={colors.azureInk} size={14} />
@@ -631,7 +631,7 @@ export default function ExamBrowserScreen() {
                   onPress={() => setYearFilter(y)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surfaceAlt }}
+                  style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surfaceAlt }}
                 >
                   <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? colors.surface : colors.ink }}>{y === 'Tout' ? t('Toutes', 'Tout') : y}</Text>
                 </TouchableOpacity>

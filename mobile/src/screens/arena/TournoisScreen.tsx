@@ -664,7 +664,7 @@ export default function TournoisScreen() {
                         accessible
                         accessibilityLiveRegion="polite"
                         style={{
-                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14,
+                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10,
                           backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
                             : accepted ? C.dangerSoft : C.surfaceRaised,
                         }}

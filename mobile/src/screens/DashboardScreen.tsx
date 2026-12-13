@@ -74,7 +74,7 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
         accessibilityLabel={t('Réessayer de charger les cours', 'Eseye chaje kou yo ankò')}
         style={{
           marginTop: 14, minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8,
-          backgroundColor: colors.azureSoft, borderRadius: 12, paddingHorizontal: 16,
+          backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 16,
         }}
       >
         <RotateCcw color={colors.azureInk} size={16} strokeWidth={2.4} />
@@ -224,7 +224,7 @@ export default function DashboardScreen() {
   const nextStepBlock = nextStep ? (
     <NextStepCard step={nextStep} thumbs={nextStepThumb} reviewDue={dueReviewCount} onOpenReview={() => setReviewOpen(true)} />
   ) : coursesPending ? (
-    <SkeletonCover style={{ borderRadius: 24 }} />
+    <SkeletonCover style={{ borderRadius: 10 }} />
   ) : coursesFailed ? (
     <CourseFeedError onRetry={() => refetch()} isCreole={isCreole} />
   ) : lastActivity ? (

@@ -28,7 +28,7 @@ function timeAgo(ts: any, isCreole: boolean): string {
 
 /**
  * Per-lesson discussion. Uses the SAME `comments` Firestore collection and
- * threadKey (`comments:{courseId}:{lessonId}`) as the web, so threads stay in
+ * threadKey (`comments: {courseId}:{lessonId}`) as the web, so threads stay in
  * sync across web + mobile. Real-time via subscribeToComments; posting requires
  * sign-in (otherwise prompts the auth modal).
  */
@@ -135,7 +135,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 placeholderTextColor={colors.faint}
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.surfaceAlt }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.surfaceAlt }}
               />
               <TouchableOpacity
                 onPress={post}
@@ -151,7 +151,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
             <TouchableOpacity
               onPress={() => setShowAuthModal(true)}
               accessibilityRole="button"
-              style={{ borderRadius: 12, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.azureSoft }}
+              style={{ borderRadius: 10, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.azureSoft }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
                 {isCreole ? 'Konekte pou kòmante' : 'Se connecter pour commenter'}

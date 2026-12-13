@@ -285,7 +285,7 @@ export default function ExamOverviewScreen() {
 
         {/* In-progress — say what is saved before the button says "Reprendre". */}
         {hasDraft && (
-          <View style={{ marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: colors.azureSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ marginTop: 16, padding: 14, borderRadius: 10, backgroundColor: colors.azureSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Play size={16} color={colors.azureInk} />
             <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>
               {t(
@@ -326,7 +326,7 @@ export default function ExamOverviewScreen() {
         {/* Essay papers grade nothing by themselves: say plainly what the
             paper does carry — a guided plan, hints, and a model answer. */}
         {essayExam && (
-          <View style={{ marginTop: 16, padding: 16, gap: 8, borderRadius: 18, backgroundColor: colors.azureSoft }}>
+          <View style={{ marginTop: 16, padding: 16, gap: 8, borderRadius: 10, backgroundColor: colors.azureSoft }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Lightbulb size={17} color={colors.azureInk} />
               <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
@@ -354,7 +354,7 @@ export default function ExamOverviewScreen() {
 
         {/* Structure — a letter per part, its size, its weight. */}
         {sectionRows.length > 0 && (
-          <View style={{ ...cardSurface, borderRadius: 24, padding: 18, marginTop: 28 }}>
+          <View style={{ ...cardSurface, borderRadius: 10, padding: 18, marginTop: 28 }}>
             <Section title={t('Structure', 'Estrikti')} />
             <View style={{ gap: 10 }}>
               {sectionRows.map((row, i) => (
@@ -362,7 +362,7 @@ export default function ExamOverviewScreen() {
                   key={i}
                   style={{
                     flexDirection: 'row', alignItems: 'center', gap: 12,
-                    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 16,
+                    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10,
                     backgroundColor: isDark ? colors.surfaceAlt : colors.bg,
                   }}
                 >
@@ -417,7 +417,7 @@ export default function ExamOverviewScreen() {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${m.title}. ${m.sub}`}
                   style={{
-                    flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20,
+                    flexDirection: 'row', gap: 12, padding: 16, borderRadius: 10,
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                     borderWidth: on ? 1.5 : 1, borderColor: on ? colors.azure : colors.border,
                   }}
@@ -435,7 +435,7 @@ export default function ExamOverviewScreen() {
 
         {/* Ta dernière tentative */}
         {best && (
-          <View style={{ ...cardSurface, borderRadius: 24, padding: 18, marginTop: 28, gap: 6 }}>
+          <View style={{ ...cardSurface, borderRadius: 10, padding: 18, marginTop: 28, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
               <Text style={[typeScale.cardTitle, { color: colors.ink, flexShrink: 1 }]}>{t('Ta dernière tentative', 'Dènye tantativ ou')}</Text>
               {bestDate ? <Text style={[typeScale.meta, { color: colors.muted }]}>{bestDate}</Text> : null}

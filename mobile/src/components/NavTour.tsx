@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
   centerCard: { width: '100%', maxWidth: 420 },
-  tipIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  tipIcon: { width: 52, height: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 999 },

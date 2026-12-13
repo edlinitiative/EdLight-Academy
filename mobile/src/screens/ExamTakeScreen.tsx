@@ -244,7 +244,7 @@ function MCQQuestion({ question, answer, onAnswer, isCreole }: {
                 paddingVertical: 14,
                 paddingHorizontal: 14,
                 minHeight: 64,
-                borderRadius: 16,
+                borderRadius: 10,
                 backgroundColor: selected ? colors.azureSoft : colors.surface,
               },
               selected || isDark ? undefined : elevation.card,
@@ -335,7 +335,7 @@ function TrueFalseQuestion({ answer, onAnswer, isCreole }: { answer: Answer; onA
                 flex: 1,
                 minHeight: 64,
                 justifyContent: 'center',
-                borderRadius: 16,
+                borderRadius: 10,
                 alignItems: 'center',
                 backgroundColor: selected ? colors.azureSoft : colors.surface,
               },
@@ -387,7 +387,7 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   }
 
   return (
-    <View style={{ marginTop: 18, backgroundColor: colors.warnSoft, borderRadius: 16, padding: 16, gap: 8 }}>
+    <View style={{ marginTop: 18, backgroundColor: colors.warnSoft, borderRadius: 10, padding: 16, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Lightbulb color={hintInk} size={16} />
         <Text style={[typeScale.label, { color: hintInk, fontFamily: fonts.bold }]}>
@@ -1209,7 +1209,7 @@ export default function ExamTakeScreen() {
           onPress={() => setGridOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
-          style={{ width: 44, height: 44, marginRight: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+          style={{ width: 44, height: 44, marginRight: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
         >
           <LayoutGrid color={colors.ink} size={18} />
         </TouchableOpacity>

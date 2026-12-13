@@ -567,7 +567,7 @@ export default function CourseDetailScreen() {
               uid={uid}
             />
           ) : (
-            <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 20, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+            <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
               <Text style={[typeScale.bodyMd, { color: colors.muted, textAlign: 'center' }]}>
                 {activeLesson.type === 'video'
                   ? t('Vidéo non disponible', 'Videyo pa disponib')
@@ -718,7 +718,7 @@ export default function CourseDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {staleLesson ? (
-          <View accessibilityLiveRegion="polite" style={{ marginBottom: 14, padding: 16, borderRadius: 18, backgroundColor: colors.warnSoft }}>
+          <View accessibilityLiveRegion="polite" style={{ marginBottom: 14, padding: 16, borderRadius: 10, backgroundColor: colors.warnSoft }}>
             <Text style={[typeScale.body, { color: colors.ink }]}>
               {t(
                 "La leçon demandée n'est plus dans ce cours. Choisis une leçon dans le plan ci-dessous.",
@@ -739,7 +739,7 @@ export default function CourseDetailScreen() {
           accessibilityLabel={startLabel ? `${t('Lire', 'Jwe')} : ${startTarget!.ref.lesson.title}` : undefined}
         />
 
-        <View style={[cardSurface, { borderRadius: 20, padding: 20, marginTop: 16 }]}>
+        <View style={[cardSurface, { borderRadius: 10, padding: 20, marginTop: 16 }]}>
           {/* The eyebrow only when it adds to the title ("NS IV · Mathématiques"
               over "Mathématiques NS IV" said it twice). */}
           {(levelLabel || subjectLabel) && ![levelLabel, subjectLabel].filter(Boolean).every((x) => String(name).includes(String(x))) ? (

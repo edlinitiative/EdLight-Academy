@@ -31,7 +31,7 @@ describe('courseOutline', () => {
 
   it('chapter 1 leads with the hand-picked course cover', () => {
     const cards = chapterCards({ ...course, id: 'math-ns1' }, {} as any);
-    expect(cards[0].thumbs[0]).toBe('https://i.ytimg.com/vi/eLmxna326QM/sddefault.jpg');
+    expect(cards[0].thumbs[0]).toBe('https://i.ytimg.com/vi/eLmxna326QM/maxresdefault.jpg');
     expect(cards[0].thumbs[1]).toContain('/sd2.jpg');
     expect(cards[1].thumbs).toEqual([]);
   });

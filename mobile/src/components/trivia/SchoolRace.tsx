@@ -108,7 +108,7 @@ export default function SchoolRace({ isCreole, compact = false }: {
   const leader = lanes[0]?.teamXp ?? 0;
 
   return (
-    <View style={{ gap: 14, padding: 20, borderRadius: 20, backgroundColor: C.surface }}>
+    <View style={{ gap: 14, padding: 20, borderRadius: 10, backgroundColor: C.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text accessibilityRole="header" style={[arenaType.name, { fontSize: 17, color: C.ink, flex: 1 }]}>
           {t('La course des écoles', 'Kous lekòl yo')}

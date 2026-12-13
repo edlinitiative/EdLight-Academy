@@ -47,7 +47,7 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
   const explanation = String(question?.explanation || question?.model_answer || '').trim();
 
   return (
-    <View style={{ borderRadius: 20, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+    <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
       <View accessible accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: c.bg }}>
         <c.Icon color={c.ink} size={18} strokeWidth={2.6} />
         <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, color: c.ink }}>{c.label}</Text>

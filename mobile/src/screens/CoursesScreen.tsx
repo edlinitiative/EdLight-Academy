@@ -370,7 +370,7 @@ export default function CoursesScreen() {
 
           <View style={[{ paddingHorizontal: 20 }, centerColumn]}>
             {soonNames.length > 0 ? (
-              <View style={{ marginTop: 8, borderRadius: 14, backgroundColor: colors.surfaceAlt, paddingVertical: 14, paddingHorizontal: 16 }}>
+              <View style={{ marginTop: 8, borderRadius: 10, backgroundColor: colors.surfaceAlt, paddingVertical: 14, paddingHorizontal: 16 }}>
                 <Text style={{ fontSize: 15, lineHeight: 21, color: colors.muted }}>
                   {soonNames.length > 1
                     ? t(`${joinNames(soonNames, false)} arrivent bientôt`, `${joinNames(soonNames, true)} ap vini talè`)

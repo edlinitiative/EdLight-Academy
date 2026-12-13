@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', gap: 10 },
   // Same height everywhere on the page; grows (never clips) with large text.
-  tile: { flex: 1, minHeight: 60, borderRadius: 16, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 60, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   // Opaque scrim (a solid colour at fixed alpha, no blur): the app behind stays
   // legible as context while the sheet is the one thing in focus.

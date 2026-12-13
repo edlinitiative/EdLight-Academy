@@ -150,7 +150,7 @@ export default function LessonPlayer({
             onPress={() => { setFailed(false); setAttempt((n) => n + 1); }}
             accessibilityRole="button"
             accessibilityLabel={t('Réessayer la vidéo', 'Eseye videyo a ankò')}
-            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#1C3254' }}
+            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#1C3254' }}
           >
             <RotateCcw color="#ffffff" size={16} />
             <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Réessayer', 'Eseye ankò')}</Text>

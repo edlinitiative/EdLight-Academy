@@ -355,7 +355,7 @@ export default function ExamLandingScreen() {
       accessibilityHint={t('Ouvre les quiz par matière et chapitre', 'Louvri quiz pa matyè ak chapit')}
       style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 72 }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Zap color={colors.azureInk} size={20} strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
@@ -408,7 +408,7 @@ export default function ExamLandingScreen() {
           {/* Examen en cours — the one thing the student already committed to.
               The page's only solid button. Renders nothing without a draft. */}
           {resume && (
-            <View style={{ ...cardSurface, borderRadius: 24, padding: 20, marginTop: 20, gap: 12 }}>
+            <View style={{ ...cardSurface, borderRadius: 10, padding: 20, marginTop: 20, gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 32 }}>
                 <View style={{ }}>
                   <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>
@@ -482,7 +482,7 @@ export default function ExamLandingScreen() {
                       accessibilityState={{ checked: on }}
                       accessibilityLabel={tr.shortLabel}
                       style={{
-                        minHeight: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center',
+                        minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center',
                         backgroundColor: on ? colors.ink : colors.surfaceAlt,
                       }}
                     >
@@ -585,7 +585,7 @@ export default function ExamLandingScreen() {
                       accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`}
                       style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 84 }}
                     >
-                      <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
                         <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{p.year}</Text>
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>

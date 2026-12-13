@@ -34,7 +34,7 @@ export default function AuthModal() {
           // A tonal note above the form, not a coloured band (and no white text
           // on `azure`, which is 2.9:1 in dark).
           <View style={{ paddingHorizontal: 20, paddingTop: insets.top + 12 }}>
-            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 18, padding: 16 }}>
+            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 10, padding: 16 }}>
             <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>
               {t('Crée un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye')}
             </Text>
@@ -60,7 +60,7 @@ export default function AuthModal() {
               height: 44,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 22,
+              borderRadius: 10,
               backgroundColor: colors.surfaceAlt,
             }}
             accessibilityRole="button"

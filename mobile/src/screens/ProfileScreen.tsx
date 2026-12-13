@@ -363,7 +363,7 @@ export default function ProfileScreen() {
             <View style={[featureSurface, { padding: 24, alignItems: 'center' }]}>
               <View
                 style={{
-                  width: 64, height: 64, borderRadius: 18, backgroundColor: colors.azureFill,
+                  width: 64, height: 64, borderRadius: 10, backgroundColor: colors.azureFill,
                   alignItems: 'center', justifyContent: 'center', marginBottom: 18,
                 }}
               >
@@ -559,7 +559,7 @@ export default function ProfileScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min }}
             >
               {school ? <SchoolCrest name={schoolRank?.label || school} size={40} /> : (
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                   <Trophy color={colors.muted} size={20} strokeWidth={1.9} />
                 </View>
               )}
@@ -576,7 +576,7 @@ export default function ProfileScreen() {
               ) : null}
             </PressableScale>
 
-            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 16, marginTop: 16 }}>
+            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 16, marginTop: 16 }}>
               {school ? (
                 schoolRank ? (
                   <>
@@ -688,7 +688,7 @@ export default function ProfileScreen() {
                   {(['completed', 'practised', 'mastered'] as const).map((e) => (
                     <View
                       key={e}
-                      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 16, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center' }}
+                      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 10, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center' }}
                     >
                       <Text
                         maxFontSizeMultiplier={1.4}

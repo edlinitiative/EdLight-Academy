@@ -261,7 +261,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const finalScore = state === 'won' ? MAX_GUESSES - guesses.length + 1 : 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ marginHorizontal: 20, marginTop: 8, padding: 16, borderRadius: 20, backgroundColor: C.surface }}>
+        <View style={{ marginHorizontal: 20, marginTop: 8, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>
@@ -282,7 +282,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Pataje rezilta a' : 'Partager le résultat'}
                 activeOpacity={0.85}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: 999, paddingHorizontal: 16, minHeight: 44 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: 10, paddingHorizontal: 16, minHeight: 44 }}
               >
                 <Share2 color={C.ink} size={16} />
                 <Text style={[typeScale.label, { color: C.ink }]}>{isCreole ? 'Pataje' : 'Partager'}</Text>

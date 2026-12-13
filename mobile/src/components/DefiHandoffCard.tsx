@@ -47,7 +47,7 @@ export default function DefiHandoffCard({
   // own OPAQUE ground (the Arène's tonal step) — no translucent fill, no ring.
   // It follows a result that already has its primary, so its "Jouer" is tonal.
   const ground = glassLook
-    ? { backgroundColor: N.surface, borderRadius: 16 }
+    ? { backgroundColor: N.surface, borderRadius: 10 }
     : { ...cardSurface, borderWidth: 0 };
   const ink = glassLook ? N.ink : colors.ink;
   const sub = glassLook ? N.muted : colors.muted;

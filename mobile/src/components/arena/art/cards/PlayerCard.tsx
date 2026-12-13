@@ -218,7 +218,7 @@ const s = StyleSheet.create({
   schoolName: { fontFamily: fonts.regular, color: PC.text2, flexShrink: 1 },
   title: {
     alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 2,
-    borderRadius: 999, backgroundColor: 'rgba(242, 193, 78, 0.14)', color: '#FFD978',
+    borderRadius: 6, backgroundColor: 'rgba(242, 193, 78, 0.14)', color: '#FFD978',
     fontFamily: fonts.bold, fontSize: 12, fontWeight: '700', overflow: 'hidden',
   },
   tier: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
@@ -227,31 +227,31 @@ const s = StyleSheet.create({
   placeN: { fontFamily: fonts.bold, fontWeight: '800', fontSize: 22, color: PC.text, fontVariant: ['tabular-nums'] },
   placeL: { fontFamily: fonts.regular, color: PC.text3, fontSize: 12, marginTop: 3, maxWidth: 80, textAlign: 'right' },
 
-  sm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, width: '100%' },
+  sm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, width: '100%' },
   rankchip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rankchipText: { fontFamily: fonts.bold, color: PC.text2, fontWeight: '800', fontSize: 14, fontVariant: ['tabular-nums'] },
   placeSm: { fontFamily: fonts.bold, fontWeight: '800', color: PC.text, fontSize: 14, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
 
-  md: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, width: '100%', maxWidth: 440, overflow: 'hidden' },
+  md: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, width: '100%', maxWidth: 440, overflow: 'hidden' },
   portrait: { width: 72, height: 72 },
   portraitCrest: { position: 'absolute', right: -8, bottom: -6 },
 
   lg: {
-    width: 248, maxWidth: '100%', borderRadius: 22, overflow: 'hidden',
+    width: 248, maxWidth: '100%', borderRadius: 10, overflow: 'hidden',
     shadowColor: '#030812', shadowOpacity: 0.8, shadowRadius: 20, shadowOffset: { width: 0, height: 18 }, elevation: 8,
   },
   band: { height: 150, position: 'relative' },
   bandCrest: { position: 'absolute', top: 12, right: 12 },
   bandPlace: {
     position: 'absolute', top: 12, left: 12, maxWidth: 80,
-    paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, borderRadius: 12,
+    paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, borderRadius: 10,
     backgroundColor: 'rgba(10, 18, 32, 0.62)',
   },
   bandPlaceN: { fontFamily: fonts.bold, color: '#F5F8FF', fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] },
   bandPlaceL: { fontFamily: fonts.medium, color: '#C1CFE4', fontSize: 12, fontWeight: '600' },
   avatarRing: {
     position: 'absolute', alignSelf: 'center', bottom: 4,
-    borderRadius: 999, borderWidth: 2, padding: 4, backgroundColor: PC.surface,
+    borderRadius: 6, borderWidth: 2, padding: 4, backgroundColor: PC.surface,
   },
   body: { alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
   foot: {

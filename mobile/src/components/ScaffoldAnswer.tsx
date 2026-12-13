@@ -116,7 +116,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   // Opaque card, no ring: separation comes from the soft drop (Stitch 06).
   const card = {
     backgroundColor: colors.surface,
-    borderRadius: 18,
+    borderRadius: 10,
   } as const;
   const blanks: any[] = Array.isArray(question?.scaffold_blanks) ? question.scaffold_blanks : [];
   const parts: any[] = Array.isArray(question?.answer_parts) ? question.answer_parts : [];
@@ -232,7 +232,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     backgroundColor: colors.surface,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    borderRadius: 12,
+                    borderRadius: 10,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
                     fontSize: 15,

@@ -39,8 +39,8 @@ const Tab = createBottomTabNavigator<TabParamList>();
 // white capsule never floats over the night world.
 type BarTone = 'light' | 'dark' | 'night';
 const BAR = {
-  light: { bg: '#FFFFFF', lens: '#EAF2FE', active: '#1558B8', inactive: '#5F6B7A', shadow: 0.12 },
-  dark:  { bg: '#162238', lens: '#1C304E', active: '#7DB4F8', inactive: '#94A3B8', shadow: 0.45 },
+  light: { bg: '#FFFFFF', lens: '#E6EEF9', active: '#003A86', inactive: '#5F6B7A', shadow: 0.12 },
+  dark: { bg: '#162238', lens: '#1C304E', active: '#7DB4F8', inactive: '#94A3B8', shadow: 0.45 },
   night: { bg: '#0B1730', lens: '#1F3456', active: '#9DC4FF', inactive: '#7F95B8', shadow: 0.5 },
 } as const;
 
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: 6,
     minWidth: 58,
   },
 });

@@ -548,7 +548,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
     : status === 'failed'
       ? t('Échec de l’enregistrement. Réessaie.', 'Anrejistreman an echwe. Eseye ankò.')
       : dirty ? t('Modifications non enregistrées', 'Chanjman pa anrejistre') : t('Aucune modification', 'Pa gen chanjman');
-  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center' };
+  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center' };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

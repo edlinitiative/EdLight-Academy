@@ -331,7 +331,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   counter: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.muted, marginBottom: 12, fontVariant: ['tabular-nums'] },
   card: {
-    flex: 1, backgroundColor: colors.surface, borderRadius: 24,
+    flex: 1, backgroundColor: colors.surface, borderRadius: 10,
     padding: 24, alignItems: 'center', justifyContent: 'center',
     shadowColor: '#0B296B', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 4,
   },
@@ -341,6 +341,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   flipHint: { position: 'absolute', bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
   flipHintText: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  navBtn: { width: 56, height: 48, borderRadius: 12, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  navBtn: { width: 56, height: 48, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });

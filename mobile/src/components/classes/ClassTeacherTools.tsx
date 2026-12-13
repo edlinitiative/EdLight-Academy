@@ -26,7 +26,7 @@ function useStyles() {
     heading: { ...text, fontSize: 20, fontWeight: '700' } as TextStyle,
     sub: { ...text, fontWeight: '700' } as TextStyle,
     card: { ...cardSurface, padding: 20, gap: 12 } as ViewStyle,
-    input: { ...text, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14 } as TextStyle,
+    input: { ...text, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14 } as TextStyle,
     row: { gap: 4, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border } as ViewStyle,
     wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as ViewStyle,
   };
@@ -37,7 +37,7 @@ export function Chip({ label, selected, onPress, disabled, radio }: { label: str
   const { colors } = useTheme();
   return <PressableScale accessibilityRole={radio ? 'radio' : 'button'} accessibilityLabel={label}
     accessibilityState={radio ? { checked: selected, disabled } : { selected, disabled }} disabled={disabled} onPress={onPress}
-    style={{ minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: selected ? colors.azureFill : colors.border, backgroundColor: selected ? colors.azureFill : 'transparent', opacity: disabled ? 0.5 : 1 }}>
+    style={{ minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: selected ? colors.azureFill : colors.border, backgroundColor: selected ? colors.azureFill : 'transparent', opacity: disabled ? 0.5 : 1 }}>
     <Text maxFontSizeMultiplier={1.6} style={{ color: selected ? '#fff' : colors.ink, fontSize: 15, fontWeight: '600' }}>{label}</Text>
   </PressableScale>;
 }

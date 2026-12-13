@@ -7,7 +7,7 @@ import { useLeaderboard } from '../hooks/useLeaderboard';
 import PressableScale from './ui/PressableScale';
 import { useColors, useTheme, typeScale } from '../theme/theme';
 
-/** Append an 8-bit alpha to a 6-digit hex color (e.g. "#1B6FE0" + 0.12). */
+/** Append an 8-bit alpha to a 6-digit hex color (e.g. "#004AAD" + 0.12). */
 function tint(hex: string, alpha: number): string {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255)
     .toString(16)

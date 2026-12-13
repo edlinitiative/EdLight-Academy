@@ -52,7 +52,7 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
       accessibilityLabel={[t('Hors ligne', 'San entènèt'), subtitle, waiting].filter(Boolean).join('. ')}
       style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 72 }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Download color={colors.azureInk} size={20} strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>

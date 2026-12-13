@@ -70,7 +70,7 @@ function Thumb({ uris }: { uris: string[] }) {
   const { colors } = useTheme();
   const { uri, onError } = useThumbCandidates(uris);
   return (
-    <View style={{ width: 96, height: 72, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 96, height: 72, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <PlayCircle color={colors.faint} size={24} />}
     </View>
   );
@@ -318,7 +318,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
         {visual ? (
           <Thumb uris={m!.thumbs} />
         ) : (
-          <View style={{ width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
+          <View style={{ width: 56, height: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
             <Icon size={24} color={isDark ? colors.ink : colors.azureInk} strokeWidth={2} />
           </View>
         )}

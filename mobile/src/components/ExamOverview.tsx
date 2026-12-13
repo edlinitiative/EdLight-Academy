@@ -10,7 +10,7 @@ import Button from './ui/Button';
 function StatItem({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
   const colors = useColors();
   return (
-    <View style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.bg, borderRadius: 12 }}>
+    <View style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.bg, borderRadius: 10 }}>
       <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
