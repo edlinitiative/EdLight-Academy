@@ -24,6 +24,7 @@ import { gradeEssaysNow } from '../services/essayRegrade';
 import { needsEssayGrade, type EssayGradingOutcome } from '../../shared/essayRegrade';
 import { classifyEssayResponse } from '../../shared/essayGradeCore';
 import { examQuestionContext } from '../../shared/explainContext';
+import { matchesContentVersion } from '../../shared/examDraft';
 import { ExplainWithSandra } from '../components/SandraWidget';
 import {
   flattenQuestions,
@@ -364,6 +365,24 @@ const ExamResults = () => {
         if (cancelled) return;
         if (!docData) return;
 
+        // Taken before this exam was corrected: the stored answers index
+        // other questions, so keep the score from submit time and skip the
+        // per-question correction rather than pair answers with wrong items.
+        if (!matchesContentVersion(docData, exam) && docData.summary) {
+          setStored({
+            examIndex: idx,
+            examId: examKey,
+            examTitle: docData.exam_title || normalizeExamTitle(exam),
+            subject: normalizeSubject(exam.subject),
+            level: normalizeLevel(exam.level),
+            track: docData.track || '',
+            result: { summary: docData.summary, results: [] },
+            contentChanged: true,
+            timestamp: docData.submitted_at_ms || Date.now(),
+          });
+          return;
+        }
+
         const questions = flattenQuestions(exam);
         const answers = docData.answers || {};
         const pre = { ...(docData.preGradedResults || {}) };
@@ -695,6 +714,15 @@ const ExamResults = () => {
 
       {/* Set by ExamTake when the account copy wasn't acknowledged in time
           (offline) or was refused. Never claim it is in the history yet. */}
+      {stored?.contentChanged && (
+        <p className="exam-results__caveat exam-results__caveat--warn" role="status">
+          {t(
+            'Cette épreuve a été corrigée après votre passage (questions ajoutées ou retirées). Votre score est conservé, mais la correction question par question n’est plus disponible. Repassez l’épreuve pour une correction détaillée.',
+            'Yo korije egzamen sa a apre ou te fè l (kesyon ajoute oswa retire). Nòt ou a rete, men koreksyon kesyon pa kesyon an pa disponib ankò. Refè egzamen an pou yon koreksyon detaye.',
+          )}
+        </p>
+      )}
+
       {(stored?.syncState === 'pending' || stored?.syncState === 'failed') && (
         <p className="exam-results__caveat exam-results__caveat--warn" role="status">
           {stored.syncState === 'pending'
