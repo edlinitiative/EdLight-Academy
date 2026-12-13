@@ -46,7 +46,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
       accessibilityLabel={`${headline}. ${t('Rejouer cette catégorie', 'Rejwe kategori sa a')}`}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10,
         // A fresh result gets one tonal step up — a wash, never an edge.
         backgroundColor: isNew ? C.surfaceRaised : C.surface,
       }}

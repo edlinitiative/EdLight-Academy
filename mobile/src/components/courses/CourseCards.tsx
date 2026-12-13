@@ -44,7 +44,7 @@ export function LevelPill({ label, active, onPress, accessibilityLabel }: {
       accessibilityLabel={accessibilityLabel ?? label}
       style={[
         {
-          minHeight: 44, paddingHorizontal: 18, borderRadius: 999,
+          minHeight: 44, paddingHorizontal: 18, borderRadius: 10,
           alignItems: 'center', justifyContent: 'center',
           backgroundColor: active ? colors.azureFill : colors.surface,
         },

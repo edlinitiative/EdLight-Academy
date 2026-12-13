@@ -186,7 +186,7 @@ export default function MemoireGame({
               style={{
                 width: CARD_W,
                 height: CARD_H,
-                borderRadius: 14,
+                borderRadius: 10,
                 alignItems: 'center',
                 justifyContent: 'center',
                 paddingHorizontal: 6,

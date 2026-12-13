@@ -53,7 +53,7 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
           style={{
             position: 'absolute', left: 8, bottom: 8,
             flexDirection: 'row', alignItems: 'center', gap: 4,
-            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: 999,
+            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: 6,
             paddingHorizontal: 8, paddingVertical: 4,
           }}
         >

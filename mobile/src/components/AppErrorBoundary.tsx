@@ -45,8 +45,8 @@ export const BOUNDARY_COPY = {
 };
 
 const PALETTE = {
-  light: { bg: '#FFFFFF', text: '#1F2937', muted: '#4B5563', button: '#1B6FE0', buttonText: '#FFFFFF', ghost: '#1558B8' },
-  dark: { bg: '#0F172A', text: '#F1F5F9', muted: '#CBD5E1', button: '#1B6FE0', buttonText: '#FFFFFF', ghost: '#7DB4F8' },
+  light: { bg: '#FFFFFF', text: '#1F2937', muted: '#4B5563', button: '#004AAD', buttonText: '#FFFFFF', ghost: '#003A86' },
+  dark: { bg: '#0F172A', text: '#F1F5F9', muted: '#CBD5E1', button: '#004AAD', buttonText: '#FFFFFF', ghost: '#7DB4F8' },
 };
 
 function readPrefs(): { lang: 'fr' | 'ht'; dark: boolean } {
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     minWidth: 180,
     paddingHorizontal: 28,
-    borderRadius: 999,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },

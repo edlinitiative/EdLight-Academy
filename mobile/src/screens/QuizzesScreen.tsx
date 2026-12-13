@@ -640,7 +640,7 @@ export default function QuizzesScreen() {
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={`${b.baseName}, ${questionsLabel(b.questionCount, t)}`}
                     style={{
-                      minHeight: 40, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center',
+                      minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center',
                       backgroundColor: on ? colors.ink : colors.surfaceAlt,
                     }}
                   >

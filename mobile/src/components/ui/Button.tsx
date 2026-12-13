@@ -16,7 +16,7 @@ export const BUTTON_HEIGHTS: Record<Size, number> = { lg: 52, md: 48, sm: 40 };
  *
  * Variants (matched to the web, 2026-10-17):
  *  - primary   flat azure, white label. ONE per screen.
- *  - secondary OPAQUE tonal azure (`azureSoft` #EAF2FE) with an azureInk label
+ *  - secondary OPAQUE tonal azure (`azureSoft` #E6EEF9) with an azureInk label
  *              (6.0:1), no border; dark: opaque #1C304E with ink. (Was a
  *              translucent azureSoft + an azure hairline: the "hairline on a
  *              translucent fill" the founder rejected.)

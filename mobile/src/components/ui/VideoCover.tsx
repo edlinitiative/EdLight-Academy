@@ -137,7 +137,7 @@ export default function VideoCover({
             }}
           >
             {/* Nudged right: a play triangle's optical centre sits left of its box. */}
-            <Play color="#1B6FE0" size={center ? 28 : 24} strokeWidth={2.4} fill="none" style={{ marginLeft: 3 }} />
+            <Play color="#004AAD" size={center ? 28 : 24} strokeWidth={2.4} fill="none" style={{ marginLeft: 3 }} />
           </View>
         </View>
       ) : null}

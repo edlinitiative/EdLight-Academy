@@ -232,7 +232,7 @@ export default function SpotlightCard({
       accessibilityLabel={a11y}
       style={{ borderRadius: 24, shadowColor: '#050B1A', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}
     >
-      <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: C.bg }}>
+      <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: C.bg }}>
         {/* The championship stage — real art, faded so text stays on night. */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.62 }]}>
           <ArenaWorld occasion={item.kind === 'arena' ? 'championship' : 'match'} still />
@@ -250,7 +250,7 @@ export default function SpotlightCard({
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <View
               style={{
-                flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 999,
+                flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 6,
                 paddingVertical: 5, paddingHorizontal: 11,
                 backgroundColor: copy.live ? 'rgba(255,90,95,0.18)' : 'rgba(255,106,69,0.16)',
               }}
@@ -267,7 +267,7 @@ export default function SpotlightCard({
           </View>
 
           {countdown && copy.countdownLabel ? (
-            <View testID="spotlight-countdown" style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(19,36,63,0.86)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 }}>
+            <View testID="spotlight-countdown" style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(19,36,63,0.86)', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
               <Text style={[arenaType.label, { color: C.muted }]}>{copy.countdownLabel}</Text>
               <Text style={[arenaType.score, { color: C.ink, fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }]}>{countdown}</Text>
             </View>
@@ -302,7 +302,7 @@ export default function SpotlightCard({
               is the only motion on it. */}
           <View
             onLayout={(e: LayoutChangeEvent) => setCtaWidth(e.nativeEvent.layout.width)}
-            style={{ minHeight: 52, borderRadius: 999, backgroundColor: C.coral, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}
+            style={{ minHeight: 52, borderRadius: 10, backgroundColor: C.coral, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}
           >
             <Sheen width={ctaWidth} still={still} />
             <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 17 }]}>{copy.cta}</Text>

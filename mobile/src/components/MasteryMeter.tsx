@@ -100,7 +100,7 @@ export function MasteryBadge({
       <View
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 5,
-          backgroundColor: colors.successSoft, borderRadius: 999,
+          backgroundColor: colors.successSoft, borderRadius: 6,
           paddingHorizontal: 9, paddingVertical: 4,
         }}
       >

@@ -125,7 +125,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
         {/* The lobby: who you are, for whom, against whom, in one compact
             card. It was three stacked blocks with a 56pt face and a boxed
             school ("too big, I don't like the style", TestFlight Nov 2026). */}
-        <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 10, borderRadius: 16, backgroundColor: C.surfaceRaised }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 10, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
           {signedIn ? (
             <View
               accessible
@@ -193,9 +193,9 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
         </View>
 
         {/* ═══ The championship cabinet ════════════════════════════════ */}
-        <View style={{ padding: 16, gap: 14, borderRadius: 16, backgroundColor: C.surfaceAlt }}>
+        <View style={{ padding: 16, gap: 14, borderRadius: 10, backgroundColor: C.surfaceAlt }}>
           <Marquee title={cabinetCopy('champ', t).title} accent={C.coral} live={eventOpen} t={t} />
-          <View style={{ borderRadius: 12, backgroundColor: '#081226', overflow: 'hidden' }}>
+          <View style={{ borderRadius: 10, backgroundColor: '#081226', overflow: 'hidden' }}>
             <CabinetArt kind="champ" accent={C.coral} width={300} />
           </View>
           <ArenaHubPanel variant="arcade" onPractice={onPractice} onDuel={onDuel} />
@@ -295,7 +295,7 @@ function Cabinet({
       accessibilityRole="button"
       accessibilityLabel={[copy.title, copy.sub, badge ? t(`${badge} étoiles`, `${badge} zetwal`) : null].filter(Boolean).join('. ')}
       accessibilityHint={copy.cta}
-      style={{ flexGrow: 1, flexBasis: '46%', minHeight: 44, padding: 12, gap: 10, borderRadius: 16, backgroundColor: C.surface }}
+      style={{ flexGrow: 1, flexBasis: '46%', minHeight: 44, padding: 12, gap: 10, borderRadius: 10, backgroundColor: C.surface }}
     >
       <Marquee title={copy.title} accent={copy.accent} small t={t} />
       <View style={{ borderRadius: 10, backgroundColor: '#081226', overflow: 'hidden' }}>
@@ -323,7 +323,7 @@ function Row({ icon, title, sub, onPress }: { icon: React.ReactNode; title: stri
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={`${title} — ${sub}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: C.surface }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: C.surface }}
     >
       <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
@@ -365,7 +365,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
                 <View
                   style={{
                     alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6,
-                    minHeight: [80, 100, 66][i], borderRadius: 12,
+                    minHeight: [80, 100, 66][i], borderRadius: 10,
                     backgroundColor: myKey === s.key ? C.signalSoft : C.surfaceRaised,
                   }}
                 >
@@ -389,7 +389,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
               key={s.key}
               accessible
               accessibilityLabel={`${s.rank}. ${s.label}, ${groupDigits(s.teamXp)} XP`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
             >
               <Text style={[arenaType.num, { color: C.muted, minWidth: 24 }]}>{s.rank}</Text>
               <SchoolBuilding name={s.label} floors={3} night cell={2} />
@@ -417,7 +417,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
               key={s.key}
               accessible
               accessibilityLabel={t(`${s.label}, ${Math.min(s.members, TEAM_SIZE)} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${s.label}, ${Math.min(s.members, TEAM_SIZE)} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
             >
               <SchoolCrest name={s.label} size={32} />
               <Text numberOfLines={1} style={[arenaType.name, { flex: 1, color: C.ink }]}>{s.label}</Text>

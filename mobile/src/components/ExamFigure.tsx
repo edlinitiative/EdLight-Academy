@@ -27,7 +27,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
   // borders". A tinted ground is enough to separate the figure from the prose.
   const card = {
     backgroundColor: colors.surfaceAlt,
-    borderRadius: 14,
+    borderRadius: 10,
   } as const;
   const [height, setHeight] = useState(120);
   const [width, setWidth] = useState(0);

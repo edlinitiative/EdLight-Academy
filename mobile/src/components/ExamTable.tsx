@@ -22,7 +22,7 @@ export default function ExamTable({ header, rows, fontSize = 15 }: { header: str
   );
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ flexGrow: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+      <View style={{ flexGrow: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
         {header ? (
           <View style={{ flexDirection: 'row', backgroundColor: colors.border }}>
             {header.map((h, i) => cell(h, `h${i}`, true, i === 0))}

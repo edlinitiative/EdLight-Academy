@@ -71,7 +71,7 @@ export default function PracticeSpotlight({
           style={{
             position: 'absolute', left: holeLeft, top: holeTop,
             width: rect.width + PAD * 2, height: rect.height + PAD * 2,
-            borderRadius: 16, borderWidth: 2, borderColor: '#ffffff',
+            borderRadius: 10, borderWidth: 2, borderColor: '#ffffff',
           }}
         />
 
@@ -91,7 +91,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dim: { position: 'absolute', backgroundColor: DIM },
   tip: {
     position: 'absolute', left: 20, right: 20,
-    backgroundColor: colors.surface, borderRadius: 18, padding: 18,
+    backgroundColor: colors.surface, borderRadius: 10, padding: 18,
   },
   title: { fontSize: 17, fontWeight: '800', color: colors.ink, marginBottom: 6 },
   body: { fontSize: 14.5, lineHeight: 21, color: colors.muted, marginBottom: 14 },

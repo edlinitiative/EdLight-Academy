@@ -273,7 +273,7 @@ export default function ChapterTest({
                 key={c.id}
                 accessible
                 accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${ok ? t('juste', 'bon') : t('fausse', 'pa bon')}. ${c.question}`}
-                style={{ borderRadius: 14, padding: 14, backgroundColor: ok ? colors.successSoft : colors.dangerSoft }}
+                style={{ borderRadius: 10, padding: 14, backgroundColor: ok ? colors.successSoft : colors.dangerSoft }}
               >
                 <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }}>
                   {t('Question', 'Kesyon')} {i + 1} · {ok ? t('Bonne réponse', 'Bon repons') : t('À revoir', 'Pou revize')}
@@ -324,7 +324,7 @@ export default function ChapterTest({
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
           {unitTitle ? <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{unitTitle}</Text> : null}
-          <View style={{ marginTop: 20, gap: 12, backgroundColor: isDark ? colors.surfaceAlt : '#F2F5FA', borderRadius: 18, padding: 16 }}>
+          <View style={{ marginTop: 20, gap: 12, backgroundColor: isDark ? colors.surfaceAlt : '#F2F5FA', borderRadius: 10, padding: 16 }}>
             {[
               t(`${cards.length} questions tirées de tout le chapitre.`, `${cards.length} kesyon soti nan tout chapit la.`),
               t('Aucune correction avant la fin.', 'Pa gen koreksyon anvan lafen.'),
@@ -395,7 +395,7 @@ export default function ChapterTest({
                 accessibilityState={{ selected: isSel }}
                 accessibilityLabel={`${String.fromCharCode(65 + i)}. ${opt}`}
                 style={[cardSurface, {
-                  borderRadius: 16, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
+                  borderRadius: 10, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
                   backgroundColor: isSel ? colors.azureSoft : colors.surface,
                 }]}
               >

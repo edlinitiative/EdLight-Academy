@@ -187,7 +187,7 @@ export function HeroButton({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 15,
-    borderRadius: 16,
+    borderRadius: 10,
   };
   const variantStyle: ViewStyle =
     variant === 'solid'

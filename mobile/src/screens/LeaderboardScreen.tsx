@@ -76,7 +76,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
           style={{
             position: 'absolute', left: 16, right: 16, bottom: 16,
             flexDirection: 'row', alignItems: 'center', gap: 12,
-            minHeight: 64, paddingHorizontal: 14, borderRadius: 20,
+            minHeight: 64, paddingHorizontal: 14, borderRadius: 10,
             backgroundColor: C.surfaceRaised,
           }}
         >

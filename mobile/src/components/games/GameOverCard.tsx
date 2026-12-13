@@ -57,7 +57,7 @@ export default function GameOverCard({
   onReplay,
   onExit,
   isCreole,
-  accent = '#1B6FE0',
+  accent = '#004AAD',
   highScore = null,
   shareSubject = null,
 }: GameOverCardProps) {

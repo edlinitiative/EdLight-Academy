@@ -102,7 +102,7 @@ function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage:
     : `${t('Score', 'Nòt')} : ${percentage} ${t('pour cent', 'pou san')}, ${phrase}`;
 
   return (
-    <View style={{ ...cardSurface, borderRadius: 24, padding: 20, gap: 12 }}>
+    <View style={{ ...cardSurface, borderRadius: 10, padding: 20, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <View accessible accessibilityLabel={scoreA11y} style={{ gap: 2 }}>
           <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
@@ -187,7 +187,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
         <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
           <View style={{ gap: 6 }}>
             <Text style={[typeScale.body, { color: colors.muted }]}>{t('Ta réponse :', 'Repons ou :')}</Text>
-            <View style={{ backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <View style={{ backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
               <MathRunsText
                 text={isUnanswered ? t('Sans réponse', 'San repons') : String(given)}
                 style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: isUnanswered ? colors.muted : isPending ? colors.ink : isCorrect ? okInk : colors.danger }}
@@ -197,7 +197,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           {!isCorrect && correctAnswer != null && (
             <View style={{ gap: 6 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Bonne réponse :', 'Bon repons :')}</Text>
-              <View style={{ backgroundColor: colors.successSoft, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
+              <View style={{ backgroundColor: colors.successSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
                 <MathText text={String(correctAnswer)} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: okInk }} />
               </View>
             </View>
@@ -205,7 +205,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           {question.explanation && (
             <View style={{ gap: 8 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Explication :', 'Eksplikasyon :')}</Text>
-              <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 14 }}>
+              <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10 }}>
                 <MathText text={String(question.explanation)} style={{ fontSize: 16, lineHeight: 24, color: colors.ink }} />
               </View>
             </View>
@@ -236,7 +236,7 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
   const ideas = expectedIdeas(question);
   if (!ideas.length) return null;
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 14, backgroundColor: colors.azureSoft }}>
+    <View style={{ gap: 8, padding: 16, borderRadius: 10, backgroundColor: colors.azureSoft }}>
       <Text style={[typeScale.label, { color: colors.ink, fontFamily: fonts.headingBold }]}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
       {ideas.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
@@ -257,7 +257,7 @@ function EssayFeedbackBlock({ feedback, t }: { feedback: any; t: (fr: string, ht
   const strengths: string[] = Array.isArray(feedback?.strengths) ? feedback.strengths : [];
   const improvements: string[] = Array.isArray(feedback?.improvements) ? feedback.improvements : [];
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 14, backgroundColor: isDark ? colors.surfaceAlt : colors.bg }}>
+    <View style={{ gap: 8, padding: 16, borderRadius: 10, backgroundColor: isDark ? colors.surfaceAlt : colors.bg }}>
       <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
         {t('Note IA (indicative) : ', 'Nòt IA (endikatif) : ')}{String(feedback.score ?? '')}
       </Text>

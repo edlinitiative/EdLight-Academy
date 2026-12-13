@@ -168,7 +168,7 @@ export default function VraiFauxGame({
       <View
         className="px-5 py-6 mt-4 items-center"
         style={{
-          borderRadius: 24,
+          borderRadius: 10,
           backgroundColor: cardBg,
         }}
       >

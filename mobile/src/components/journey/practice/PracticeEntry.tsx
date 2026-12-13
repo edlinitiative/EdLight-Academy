@@ -110,7 +110,7 @@ export default function PracticeEntry({
         )}
 
         {/* What this session is — the real rules, on one tonal panel. */}
-        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 18, padding: 16, gap: 14 }}>
+        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 16, gap: 14 }}>
           <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
             {wide
               ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`)

@@ -101,7 +101,7 @@ export function NightRow({
   );
   const rowStyle: StyleProp<ViewStyle> = [{
     flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-    paddingHorizontal: 18, paddingVertical: 14, borderRadius: 20,
+    paddingHorizontal: 18, paddingVertical: 14, borderRadius: 10,
     backgroundColor: tone === 'raised' ? C.surfaceRaised : C.surface,
   }, style];
   if (!onPress) return <View style={rowStyle}>{body}</View>;

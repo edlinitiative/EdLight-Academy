@@ -69,7 +69,7 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
       <TouchableOpacity accessibilityRole="button"
         onPress={onPress}
         activeOpacity={0.7}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
       >
         <Text style={{ fontSize: 15, color: value ? colors.ink : colors.faint }}>{value || placeholder}</Text>
         <ChevronDown size={16} color={colors.faint} />
@@ -178,7 +178,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={24}
               placeholder={t('Votre pseudo', 'Ti non ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
             {!aliasOk && (
               <Text style={[typeScale.micro, { color: colors.warnInk }]}>
@@ -223,7 +223,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={60}
               placeholder={t('Nom de votre ville', 'Non vil ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
           )}
 

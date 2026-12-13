@@ -254,7 +254,7 @@ export default function ArenaLiveScreen() {
           {me ? (
             <View style={{
               flexDirection: 'row', alignItems: 'center', gap: 6, height: 40,
-              backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 14,
+              backgroundColor: C.surface, borderRadius: 10, paddingHorizontal: 14,
             }}>
               <Zap color={C.ink} size={16} />
               <ScoreCounter value={me.score} style={{ ...arenaType.num, color: C.ink }} />
@@ -302,11 +302,11 @@ export default function ArenaLiveScreen() {
             <StageEnter playKey={index ?? 0} index={0} springy style={{ marginBottom: 16 }}>
               {HAS_MATH.test(prompt) ? (
                 // KaTeX stays on the calm reading surface (legible math).
-                <View style={{ borderRadius: 16, padding: 20, backgroundColor: calm.surface }}>
+                <View style={{ borderRadius: 10, padding: 20, backgroundColor: calm.surface }}>
                   <MathText text={prompt} />
                 </View>
               ) : (
-                <View style={{ borderRadius: 16, padding: 18, gap: 10, backgroundColor: C.surfaceRaised }}>
+                <View style={{ borderRadius: 10, padding: 18, gap: 10, backgroundColor: C.surfaceRaised }}>
                   {/* The category already sits under "Question n / N" in the
                       head, so the card carries the prompt alone. */}
                   <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 26, letterSpacing: -0.3, color: C.ink }}>{prompt}</Text>
@@ -502,7 +502,7 @@ function AnswerReceiptLine({ receipt, onRetry, t }: {
         onPress={onRetry}
         accessibilityRole="button"
         style={{
-          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12,
+          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10,
           backgroundColor: colors.dangerSoft,
         }}
       >
@@ -582,12 +582,12 @@ function AnswerOption({
         accessibilityState={{ disabled: locked, selected: isSelected }}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 14,
+          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 10,
           opacity: locked && !isSelected && !revealed ? 0.6 : 1,
         }}
       >
         <View style={{
-          width: 44, height: 44, borderRadius: 12,
+          width: 44, height: 44, borderRadius: 10,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: labelText }}>{label}</Text>
@@ -635,7 +635,7 @@ function SchoolPosition({ line, isCreole }: {
 
   return (
     <View style={{
-      gap: 10, padding: 18, borderRadius: 16,
+      gap: 10, padding: 18, borderRadius: 10,
       backgroundColor: colors.surface, alignItems: 'center',
     }}>
       <Text style={[arenaType.label, { color: colors.muted }]}>
@@ -660,7 +660,7 @@ function SchoolPosition({ line, isCreole }: {
 
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: 7,
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12,
+        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
         backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
       }}>
         {line.inFive ? <Check color={colors.success} size={16} /> : <Zap color={colors.warn} size={16} />}

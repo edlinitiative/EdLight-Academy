@@ -53,12 +53,12 @@ describe('type + surfaces', () => {
   });
 
   it('headings use Plus Jakarta Sans, body Source Sans 3', () => {
-    expect(typeScale.pageTitle.fontFamily).toBe('PlusJakartaSans-ExtraBold');
+    expect(typeScale.pageTitle.fontFamily).toBe('PlusJakartaSans-Bold');
     expect(typeScale.body.fontFamily).toBe('SourceSans3-Regular');
   });
 
   it('web radii and ringless cards', () => {
-    expect(radius).toMatchObject({ control: 12, tile: 14, card: 18, hero: 24 });
+    expect(radius).toMatchObject({ chip: 6, control: 10, tile: 10, card: 10, hero: 12 });
     expect(cardSurfaceFor('light').borderWidth).toBe(0);
     expect(cardSurfaceFor('dark').borderWidth).toBe(0);
   });

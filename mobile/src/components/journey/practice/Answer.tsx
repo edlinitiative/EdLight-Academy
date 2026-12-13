@@ -194,7 +194,7 @@ export function AnswerOption({
       style={[
         {
           flexDirection: 'row', alignItems: 'center', gap: 14,
-          backgroundColor: bg, borderRadius: 16,
+          backgroundColor: bg, borderRadius: 10,
           paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12, minHeight: 64,
         },
         lifted && !isDark && !faded ? elevation.card : null,
@@ -238,7 +238,7 @@ function ValueRow({ label, value, tone }: { label: string; value: string; tone: 
   return (
     <View style={{ gap: 6 }}>
       <Text style={[typeScale.body, { color: colors.muted }]}>{label}</Text>
-      <View style={{ backgroundColor: tone.bg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
+      <View style={{ backgroundColor: tone.bg, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
         <Rich text={value} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: colors.ink }} />
       </View>
     </View>
@@ -305,7 +305,7 @@ export function Correction({
         item.explanation ? (
           <View style={{ gap: 8 }}>
             <Text style={[typeScale.body, { color: colors.muted }]}>{t('Explication :', 'Eksplikasyon :')}</Text>
-            <View style={{ backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 14, padding: 16, gap: 8 }}>
+            <View style={{ backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10, padding: 16, gap: 8 }}>
               <Rich text={item.explanation} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink }} />
               {rappel ? (
                 <Text style={[typeScale.meta, { color: colors.muted }]}>{`${t('Rappel', 'Rapèl')} : ${rappel}`}</Text>

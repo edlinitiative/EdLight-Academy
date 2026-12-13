@@ -194,13 +194,13 @@ function CategoryArt({ image, name, size }: { image?: string; name: string; size
   const [failed, setFailed] = useState(false);
   if (!image || failed) {
     return (
-      <View style={{ width: size, height: size, borderRadius: 14, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size, height: size, borderRadius: 10, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: fonts.heading, fontSize: 24, color: C.inkSoft }}>{(name || '?').charAt(0).toUpperCase()}</Text>
       </View>
     );
   }
   return (
-    <View style={{ width: size, height: size, borderRadius: 14, overflow: 'hidden', backgroundColor: C.surfaceRaised }}>
+    <View style={{ width: size, height: size, borderRadius: 10, overflow: 'hidden', backgroundColor: C.surfaceRaised }}>
       <SvgUri
         uri={`${ASSET_BASE_URL}${image}`}
         width={size}
@@ -280,7 +280,7 @@ function CategoryPicker({
           <View style={{ paddingHorizontal: SIDE, paddingTop: 8, gap: 12 }}>
             {copy.explainer ? (
               // The async duel format, said once, before the choice.
-              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 20, backgroundColor: C.surface }}>
+              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
                   <Swords color={C.ink} size={18} />
                 </View>
@@ -323,7 +323,7 @@ function CategoryPicker({
             accessibilityLabel={`${name}${recommended ? t(', recommandé pour ta filière', ', rekòmande pou filyè w') : ''}`}
             style={{
               width: TILE_W, minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: 10,
-              padding: 12, borderRadius: 16, backgroundColor: C.surface,
+              padding: 12, borderRadius: 10, backgroundColor: C.surface,
             }}
           >
             <CategoryArt image={cat.image} name={name} size={ART} />
@@ -443,11 +443,11 @@ function AnswerOption({
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: bg,
+          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: bg,
           opacity: quiet ? 0.6 : 1,
         }}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: squareInk }}>{label}</Text>
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 18, lineHeight: 24, color: C.ink }}>{opt}</Text>
@@ -609,7 +609,7 @@ export function QuizPlayer({
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 24, gap: 14 }} showsVerticalScrollIndicator={false}>
         {/* Score strip: you (and, in a duel, the score you are chasing). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 20, backgroundColor: C.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={48} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
             <View>
@@ -647,7 +647,7 @@ export function QuizPlayer({
 
         {/* Question card */}
         <StageEnter playKey={idx} index={0} springy>
-          <View style={{ padding: 22, gap: 10, borderRadius: 24, backgroundColor: C.surfaceRaised }}>
+          <View style={{ padding: 22, gap: 10, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
             {/* No category eyebrow here: every caller's header title already
                 names the round ("Défi du jour", "Trivia · Sciences",
                 "Défi · Sciences"), so a dot-label repeated it. */}
@@ -679,7 +679,7 @@ export function QuizPlayer({
 
         {/* Verdict — the word, the right answer when missed, the why. */}
         {confirmed ? (
-          <PopIn from={0.9} style={{ padding: 18, gap: 6, borderRadius: 20, backgroundColor: C.surface }}>
+          <PopIn from={0.9} style={{ padding: 18, gap: 6, borderRadius: 10, backgroundColor: C.surface }}>
             <Text accessibilityLiveRegion="polite" style={[arenaType.title, { color: isCorrect ? C.success : C.danger }]}>
               {isCorrect
                 ? t('Bonne réponse', 'Bon repons')
@@ -694,7 +694,7 @@ export function QuizPlayer({
             {explanation ? <Text style={[arenaType.body, { color: C.muted }]}>{explanation}</Text> : null}
           </PopIn>
         ) : (
-          <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, backgroundColor: C.surface }}>
+          <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 6, backgroundColor: C.surface }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.coral }} />
             <Text style={[arenaType.status, { color: C.inkSoft }]}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
           </View>
@@ -852,7 +852,7 @@ function TriviaResults({
               const correct = isCreole && m.q.optionsHt && m.q.correctAnswerHt ? m.q.correctAnswerHt : m.q.correctAnswer;
               const expl = isCreole ? (m.q.explanationHt ?? m.q.explanation) : m.q.explanation;
               return (
-                <View key={i} style={{ padding: 18, gap: 8, borderRadius: 20, backgroundColor: C.surface }}>
+                <View key={i} style={{ padding: 18, gap: 8, borderRadius: 10, backgroundColor: C.surface }}>
                   <Text style={[arenaType.name, { fontSize: 16, lineHeight: 22, color: C.ink }]}>{mathToText(isCreole ? m.q.qHt : m.q.q)}</Text>
                   <Text style={[arenaType.status, { color: C.danger }]}>
                     {t('Toi : ', 'Ou : ')}{m.chosen ?? t('temps écoulé', 'tan an fini')}
@@ -871,7 +871,7 @@ function TriviaResults({
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
             <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
           </View>
-          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 24, overflow: 'hidden' }}>
+          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 10, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
           </View>
         </View>
@@ -1190,7 +1190,7 @@ export default function TriviaScreen() {
           {/* Transient ack for the home deep-link when the daily is done. */}
           {dailyDoneNote && (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 20, right: 20, zIndex: 10, alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 6, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <Check color={C.success} size={16} />
                 <Text style={[arenaType.status, { color: C.ink }]} numberOfLines={1}>
                   {t(

@@ -42,18 +42,18 @@ export type Palette = {
 
 export const lightColors: Palette = {
   // Brand
-  azure: '#1B6FE0',
-  azureDeep: '#0857A6',
-  azureSoft: '#EAF2FE', // opaque tonal wash: current row, secondary buttons (was #EFF5FE)
-  azureBorder: '#D3E3FA',
-  azureFill: '#1B6FE0', // white label = 4.78:1
+  azure: '#004AAD', // the logo's ink blue (EdLight family, 2026-12)
+  azureDeep: '#003A86',
+  azureSoft: '#E6EEF9', // opaque tonal wash: current row, secondary buttons (was #EFF5FE)
+  azureBorder: '#CCDCF2',
+  azureFill: '#004AAD', // white label = 8.1:1
   coral: '#E0532F',
   coralSoft: '#fdeae4',
   // Surfaces — matched to the web (measured 2026-10-17): a cool off-white page
   // ground so white cards read as cards, the web's #E3EAF4 card ring, and the
   // #EEF2F7 grey of its switch tracks and secondary buttons.
   // (was bg #ffffff, surfaceAlt #F6F7F9, border #E7EBF0, hairline #EEF1F5)
-  bg: '#F7F9FC',
+  bg: '#F4F6FA',
   surface: '#ffffff',
   surfaceAlt: '#EEF2F7', // switch tracks, grey secondary buttons, image placeholders
   border: '#E3EAF4',
@@ -75,7 +75,7 @@ export const lightColors: Palette = {
   success: '#22c55e',
   successSoft: '#ecfdf5',
   successFill: '#15803d', // white label = 5.02:1
-  azureInk: '#1558B8', // 6.4:1 on bg, 6.7:1 on white
+  azureInk: '#003A86', // 10.1:1 on bg
   dangerInk: '#B91C1C', // 6.13:1 on bg, 5.91:1 on dangerSoft
   successInk: '#15803d', // 4.76:1 on bg and on successSoft
   warnInk: '#B45309', // 4.76:1 on bg, 4.84:1 on warnSoft
@@ -85,13 +85,13 @@ export const lightColors: Palette = {
 
 export const darkColors: Palette = {
   // Brand — lift the azure a touch so it stays vivid on a dark ground
-  azure: '#4C9AF5',
+  azure: '#6FA0EA',
   azureDeep: '#2E86F0',
   // Every tint is OPAQUE, precomposited over `surface` #131c2e: a translucent
   // fill plus a hairline is the look the founder rejected. (was rgba 0.16/0.35)
   azureSoft: '#1C304E',
   azureBorder: '#2A4A78',
-  azureFill: '#1B6FE0', // deep on purpose: white label = 4.78:1 (on #4C9AF5 it's 2.90:1)
+  azureFill: '#2A67CC', // white label = 5.4:1; 3.5:1 against bg so the fill reads as a control
   coral: '#FF7043',
   coralSoft: '#38262E', // was rgba(224,83,47,0.18)
   // Surfaces — deep navy, not pure black
@@ -112,7 +112,7 @@ export const darkColors: Palette = {
   success: '#34d399',
   successSoft: '#18393F', // was rgba(52,211,153,0.16)
   successFill: '#15803d', // white label = 5.02:1
-  azureInk: '#7DB4F8',    // 7.9:1 on surface
+  azureInk: '#8FB6F2',    // 8.0:1 on surface
   // The dark accents are already light enough to read as text.
   dangerInk: '#f87171',  // 6.16:1 on surface
   successInk: '#34d399', // 8.86:1 on surface
@@ -129,20 +129,21 @@ export const darkColors: Palette = {
 export const colors = lightColors;
 
 export const radius = {
-  chip: 999,
-  pill: 999, // explicit alias for fully-rounded
-  // Web radii (2026-10-17). was control 10, tile 10, card 12, hero 16.
-  control: 12, // buttons, inputs
-  tile: 14, // inner tiles, chapter-row stills
-  card: 18, // the standard (list) card corner
-  hero: 24, // the one feature card per page
+  // EdLight family (2026-12): one corner. Text chips are never pills; only
+  // true circles (avatars, dots, rings, round icon buttons) use `pill`.
+  chip: 6,
+  pill: 999, // true circles only
+  control: 10, // buttons, inputs
+  tile: 10, // inner tiles, chapter-row stills
+  card: 10, // the standard (list) card corner
+  hero: 12, // the one feature card per page
 } as const;
 
 /** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the
  *  weight (don't also set fontWeight). Falls back to system until fonts load. */
 export const fonts = {
   /** Headings, page titles, numerals — Plus Jakarta Sans 800, like the web. */
-  heading: 'PlusJakartaSans-ExtraBold',
+  heading: 'PlusJakartaSans-Bold',
   /** Plus Jakarta Sans 700 — badges, small numerals, emphasised labels. */
   headingBold: 'PlusJakartaSans-Bold',
   regular: 'SourceSans3-Regular',
@@ -156,7 +157,7 @@ export const fonts = {
    * web is serif. Both names now resolve to the heading face so existing
    * callers keep compiling and pick up the web's voice automatically.
    */
-  display: 'PlusJakartaSans-ExtraBold',
+  display: 'PlusJakartaSans-Bold',
   displayItalic: 'PlusJakartaSans-Bold',
 } as const;
 
@@ -166,11 +167,11 @@ export const fonts = {
  * at size needs negative letter-spacing, as on the web.
  */
 export const displayScale = {
-  hero:     { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -1.4 },
-  xl:       { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -1.2 },
-  lg:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.8 },
-  md:       { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, letterSpacing: -0.5 },
-  quiet:    { fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
+  hero:     { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -0.48 },
+  xl:       { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
+  lg:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.31 },
+  md:       { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, letterSpacing: -0.25 },
+  quiet:    { fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.22 },
 } as const;
 
 /**
@@ -181,24 +182,24 @@ export const displayScale = {
 export const typeScale = {
   // ── The web ramp (2026-10-17). 14pt floor for anything a student reads. ──
   /** Page title: one per screen, top-left. PJS 800 32. */
-  pageTitle: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -1.2 },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
   /** Section heading ("Tes matières"). PJS 800 22. */
-  section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.6 },
+  section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.26 },
   /** Card title. PJS 800 19. */
-  cardTitle: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
   /** The hero number ("67" sujets, "2/19"). PJS 800 34, tabular. */
-  numeral:   { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -1.0, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+  numeral:   { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -0.41, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
   /** Durations, counts, subtitles. */
   meta:      { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
 
   // Legacy keys — aliases so 200+ call sites keep compiling; values moved up.
   // was display SS 24 · h1 SS 22 · h2 SS 18 · title SS 16 · num SS 30
-  display:  { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -1.2 },
-  num:      { fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, letterSpacing: -0.9 },
-  h1:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.6 },
-  h2:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  title:    { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  titleSm:  { fontFamily: fonts.bold,    fontSize: 16, lineHeight: 21, letterSpacing: -0.1 }, // was 15
+  display:  { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
+  num:      { fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, letterSpacing: -0.36 },
+  h1:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.26 },
+  h2:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
+  title:    { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
+  titleSm:  { fontFamily: fonts.bold,    fontSize: 16, lineHeight: 21, letterSpacing: -0.19 }, // was 15
   bodyMd:   { fontFamily: fonts.medium,  fontSize: 16, lineHeight: 23 }, // was 14/20
   body:     { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 }, // was 14/20
   label:    { fontFamily: fonts.medium,  fontSize: 14, lineHeight: 19 }, // was 13
@@ -246,19 +247,21 @@ export const gradients = {
 
 /** One shadow recipe, three depths. Brand-tinted so cards feel warm, not gray. */
 export const shadow = {
+  // Flat content (EdLight family, 2026-12): no soft drop shadow, just a
+  // contact edge so a white card reads on the page. Floating UI uses `lg`.
   sm: {
-    shadowColor: colors.azureDeep,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    shadowColor: '#0F1E38',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.08,
+    shadowRadius: 1,
     elevation: 1,
   },
   md: {
-    shadowColor: colors.azureDeep,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowColor: '#0F1E38',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.08,
+    shadowRadius: 1,
+    elevation: 1,
   },
   lg: {
     shadowColor: colors.azureDeep,

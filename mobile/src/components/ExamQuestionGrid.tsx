@@ -57,7 +57,7 @@ export default function ExamQuestionGrid({
 
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 18 }}>
           {unanswered.length > 0 && nextEmpty != null ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.warnSoft }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, backgroundColor: colors.warnSoft }}>
               <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, color: colors.warnInk, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.warnInk }]}>
                 {t(`question${unanswered.length > 1 ? 's' : ''} sans réponse`, 'kesyon san repons')}
@@ -89,7 +89,7 @@ export default function ExamQuestionGrid({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
                         style={{
-                          width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+                          width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
                           backgroundColor: active ? colors.ink : ok ? colors.azureSoft : colors.surfaceAlt,
                         }}
                       >

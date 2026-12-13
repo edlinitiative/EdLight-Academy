@@ -51,7 +51,7 @@ export default function ChallengeCard({
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ padding: 24, gap: 18, borderRadius: 24, backgroundColor: C.surfaceRaised }}>
+      <View style={{ padding: 24, gap: 18, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Swords color={C.coral} size={18} />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
@@ -78,7 +78,7 @@ export default function ChallengeCard({
             `${name} : ${challenge.challengerScore} sur ${challenge.total}. Toi : ${mine ?? 'pas encore joué'}`,
             `${name} : ${challenge.challengerScore} sou ${challenge.total}. Ou menm : ${mine ?? 'poko jwe'}`,
           )}
-          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 20, backgroundColor: C.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 10, backgroundColor: C.surface }}
         >
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar seed={challenge.challengerUid || name} config={challenge.challengerAvatar} size={48} />

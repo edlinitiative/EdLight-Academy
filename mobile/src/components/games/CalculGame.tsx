@@ -165,7 +165,7 @@ export default function CalculGame({
           // Absorbs the slack so nothing is stranded at the top of a tall phone.
           flexGrow: 1,
           maxHeight: 220,
-          borderRadius: 24,
+          borderRadius: 10,
           backgroundColor: problemBg,
         }}
       >
@@ -177,7 +177,7 @@ export default function CalculGame({
             minWidth: 84,
             paddingHorizontal: 12,
             paddingVertical: 6,
-            borderRadius: 12,
+            borderRadius: 10,
             backgroundColor: C.surface,
             alignItems: 'center',
           }}
@@ -203,7 +203,7 @@ export default function CalculGame({
                 : k
             }
             pressedScale={0.94}
-            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 16, width: '30%', height: 56, backgroundColor: C.surface }}
+            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 10, width: '30%', height: 56, backgroundColor: C.surface }}
           >
             {k === '⌫' ? (
               <Delete color={colors.ink} size={20} />

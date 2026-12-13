@@ -14,7 +14,7 @@ const SANDRA_TRAITS = {
   hair: 'puffs' as const,
   glasses: 'round' as const,
   earrings: true,
-  colors: { primary: '#12213A', secondary: '#1B6FE0' },
+  colors: { primary: '#12213A', secondary: '#004AAD' },
 };
 
 export default function SandraFace({

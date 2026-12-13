@@ -89,7 +89,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                 ) : null}
               </View>
               {i < hints && hint && !ok ? (
-                <View style={{ flexDirection: 'row', gap: 6, padding: 10, borderRadius: 12, backgroundColor: colors.warnSoft }}>
+                <View style={{ flexDirection: 'row', gap: 6, padding: 10, borderRadius: 10, backgroundColor: colors.warnSoft }}>
                   <Lightbulb color={colors.warnInk} size={14} />
                   <Text style={[typeScale.caption, { flex: 1, color: colors.warnInk }]}>{hint}</Text>
                 </View>
@@ -119,7 +119,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={j}
-                        style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: 'center', borderRadius: 999, backgroundColor: on ? colors.azureFill : colors.surfaceAlt }}
+                        style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? colors.azureFill : colors.surfaceAlt }}
                       >
                         <Text style={{ fontSize: 13, color: on ? '#ffffff' : colors.ink }}>{j}</Text>
                       </PressableScale>
@@ -141,7 +141,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
           onPress={() => save([...steps, { math: '', justification: '' }], finalAnswer)}
           accessibilityRole="button"
           accessibilityLabel={t('Ajouter une étape', 'Ajoute yon etap')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 999, backgroundColor: colors.surfaceAlt }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 10, backgroundColor: colors.surfaceAlt }}
         >
           <Plus color={colors.ink} size={16} />
           <Text style={[typeScale.label, { color: colors.ink }]}>{t('Ajouter une étape', 'Ajoute yon etap')}</Text>
@@ -151,7 +151,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
             onPress={() => setHints((h) => h + 1)}
             accessibilityRole="button"
             accessibilityLabel={t('Obtenir un indice', 'Jwenn yon endis')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 999, backgroundColor: colors.azureSoft }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 10, backgroundColor: colors.azureSoft }}
           >
             <Lightbulb color={colors.azureInk} size={16} />
             <Text style={[typeScale.label, { color: colors.azureInk }]}>{t('Obtenir un indice', 'Jwenn yon endis')}</Text>

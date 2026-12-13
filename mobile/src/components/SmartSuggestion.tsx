@@ -130,7 +130,7 @@ export default function SmartSuggestion() {
     return {
       'choose-track': {
         Icon: GraduationCap,
-        colors: ['#2E86F0', '#1B6FE0', '#0857A6'],
+        colors: ['#2E86F0', '#004AAD', '#0857A6'],
         eyebrow: t('Recommandé pour toi', 'Rekòmande pou ou'),
         title: t('Choisis ta filière', 'Chwazi seri ou'),
         subtitle: t('Pour des recommandations sur mesure.', 'Pou rekòmandasyon ki fèt pou ou.'),
@@ -154,7 +154,7 @@ export default function SmartSuggestion() {
       },
       'bac-focus': {
         Icon: ClipboardList,
-        colors: ['#2E86F0', '#1B6FE0', '#0857A6'],
+        colors: ['#2E86F0', '#004AAD', '#0857A6'],
         eyebrow: t('Recommandé pour toi', 'Rekòmande pou ou'),
         title: t('Le Bac approche', 'Bak la ap pwoche'),
         subtitle: t('Révise avec les vrais sujets officiels.', 'Revize ak vre sijè ofisyèl yo.'),
@@ -181,7 +181,7 @@ export default function SmartSuggestion() {
       },
       'exam9e-focus': {
         Icon: GraduationCap,
-        colors: ['#2E86F0', '#1B6FE0', '#0857A6'],
+        colors: ['#2E86F0', '#004AAD', '#0857A6'],
         eyebrow: t('Recommandé pour toi', 'Rekòmande pou ou'),
         title: t("Prépare l'examen de 9ᵉ", 'Prepare egzamen 9yèm'),
         subtitle: t("Entraîne-toi avec les vrais sujets de 9ème année.", 'Antrene ak vre sijè 9yèm ane yo.'),

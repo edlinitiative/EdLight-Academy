@@ -266,7 +266,7 @@ export default function CompetitionWorkspaceScreen() {
           <View
             style={{
               backgroundColor: C.successSoft,
-              borderRadius: 14,
+              borderRadius: 10,
               padding: 12,
             }}
           >

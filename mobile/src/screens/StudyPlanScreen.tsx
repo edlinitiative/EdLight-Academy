@@ -117,7 +117,7 @@ function taskKey(task: PlanTask, i: number): string {
 
 function Card({ children, style }: { children: React.ReactNode; style?: any }) {
   const { cardSurface } = useTheme();
-  return <View style={[cardSurface, { borderRadius: 24, padding: 20, marginBottom: 16 }, style]}>{children}</View>;
+  return <View style={[cardSurface, { borderRadius: 10, padding: 20, marginBottom: 16 }, style]}>{children}</View>;
 }
 
 function CardTitle({ title, right }: { title: string; right?: string | null }) {
@@ -162,7 +162,7 @@ function ChoicePills<T extends string | number | null>({
             accessibilityLabel={a11yOf ? a11yOf(opt) : labelOf(opt)}
             style={{
               minHeight: touch.min, minWidth: touch.min + 12, paddingHorizontal: 16,
-              alignItems: 'center', justifyContent: 'center', borderRadius: 999,
+              alignItems: 'center', justifyContent: 'center', borderRadius: 10,
               backgroundColor: active ? colors.azureFill : isDark ? colors.surfaceAlt : colors.surfaceAlt,
             }}
           >
@@ -262,7 +262,7 @@ function PlanSkeleton({ label }: { label?: string }) {
   return (
     <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
       {label ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.azureSoft, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}>
           <Sparkles size={18} color={colors.azureInk} />
           <Text accessibilityLiveRegion="polite" style={[typeScale.status, { flex: 1, color: colors.ink }]}>{label}</Text>
         </View>
@@ -374,7 +374,7 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
   }
 
   return (
-    <View style={[cardSurface, { borderRadius: 24, marginBottom: 16, paddingHorizontal: 16, paddingVertical: 8 }]}>
+    <View style={[cardSurface, { borderRadius: 10, marginBottom: 16, paddingHorizontal: 16, paddingVertical: 8 }]}>
       <PressableScale
         onPress={() => setOpen((v) => !v)}
         pressedScale={0.985}
@@ -669,7 +669,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         {header}
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
           <View style={[featureSurface, { padding: 24, alignItems: 'center' }]}>
-            <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
               <Lock size={26} color="#ffffff" strokeWidth={2.2} />
             </View>
             <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
@@ -726,7 +726,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
 
   // ── Error banner (generation) — an opaque wash, no outline ─────────
   const errorBanner = genError && (
-    <View style={{ backgroundColor: colors.dangerSoft, borderRadius: 18, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+    <View style={{ backgroundColor: colors.dangerSoft, borderRadius: 10, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
       {genError.kind === 'limit' ? (
         <Clock size={20} color={colors.danger} />
       ) : genError.kind === 'auth' ? (
@@ -872,7 +872,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 style={[
                   cardSurface,
                   {
-                    flex: 1, borderRadius: 16, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10,
+                    flex: 1, borderRadius: 10, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10,
                     backgroundColor: selected ? colors.azureFill : colors.surface,
                   },
                   selected ? { shadowOpacity: 0, elevation: 0 } : null,

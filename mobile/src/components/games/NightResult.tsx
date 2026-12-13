@@ -45,7 +45,7 @@ export function RewardChip({ icon, label, earned = false }: { icon?: React.React
   return (
     <View style={{
       flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14,
-      borderRadius: 999, backgroundColor: earned ? C.goldSoft : C.surface,
+      borderRadius: 6, backgroundColor: earned ? C.goldSoft : C.surface,
     }}>
       {icon}
       <Text style={[arenaType.name, { fontSize: 15, color: earned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
@@ -124,7 +124,7 @@ export default function NightResult({
           <View
             accessible
             accessibilityLabel={[headline, `${score}${total != null ? ` / ${total}` : ''}`, scoreLine].filter(Boolean).join('. ')}
-            style={{ padding: 24, gap: 14, borderRadius: 24, backgroundColor: C.surfaceRaised, alignItems: 'center' }}
+            style={{ padding: 24, gap: 14, borderRadius: 10, backgroundColor: C.surfaceRaised, alignItems: 'center' }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
               <Face person={{ ...me, avatar: me.avatar ?? myAvatar }} size={opponent ? 76 : 92} winner={winner === 'me'} />

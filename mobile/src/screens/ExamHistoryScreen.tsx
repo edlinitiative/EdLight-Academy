@@ -167,7 +167,7 @@ export default function ExamHistoryScreen() {
               style={{ ...cardSurface, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }}
             >
               {/* The score leads the row — the number is the reason to come back. */}
-              <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: pct != null && pct >= 100 ? 15 : 17, lineHeight: 21, color: tone.fg, fontVariant: ['tabular-nums'] }}>
                   {pct != null ? `${pct}%` : '—'}
                 </Text>
