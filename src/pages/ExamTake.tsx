@@ -10,7 +10,7 @@ import InstructionRenderer from '../components/InstructionRenderer';
 import MathKeyboard from '../components/MathKeyboard';
 import { useKatex, renderWithKatex } from '../utils/shared';
 import { loadExamAttemptDraft, saveExamAttemptDraft, commitExamSubmission } from '../services/examAttempts';
-import { examDraftKey, readLocalExamDraft, pickResumeDraft, draftPosition, settleWithin } from '../../shared/examDraft';
+import { examDraftKey, readLocalExamDraft, pickResumeDraft, draftPosition, settleWithin, matchesContentVersion, contentVersionStamp } from '../../shared/examDraft';
 import { EXAM_SUBMIT_KIND, examSubmitOpId } from '../../shared/offlineExamSync';
 import { queueForReplay } from '../services/writeOutbox';
 import { buildEssayGradeBody, isAiGradable } from '../../shared/essayRegrade';
@@ -464,6 +464,8 @@ const ExamTake = () => {
         }
       } catch { /* storage unavailable */ }
       draft = pickResumeDraft(draft, local);
+      // A draft saved before this exam was corrected indexes other questions.
+      if (draft && !matchesContentVersion(draft, exam)) draft = null;
 
       resumeCheckedRef.current = true;
       setDraftChecked(true); // unblock the save effect (even when there's no draft)
@@ -658,6 +660,7 @@ const ExamTake = () => {
       // Only persist compacted pre-graded results (optional, mainly for immediate mode)
       questionResults: feedbackMode === 'immediate' ? compactQuestionResults : {},
       started_at_ms: startedAtMsRef.current,
+      ...contentVersionStamp(exam),
     };
     draftRef.current = payload;   // for the leave/unmount flush handlers
     persistLocal(payload);        // synchronous mirror (survives background/kill)
@@ -1129,6 +1132,7 @@ const ExamTake = () => {
           ),
           submitted_at_ms: submittedAtMs,
           submission_op_id: submissionOpId,
+          ...contentVersionStamp(exam),
         };
       const attemptExtra = { last_result_at_ms: submittedAtMs };
       const commit = commitExamSubmission(userId, examKey, resultDoc, attemptExtra);

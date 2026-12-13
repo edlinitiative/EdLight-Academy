@@ -141,3 +141,25 @@ export function settleWithin<T>(promise: Promise<T>, ms: number): Promise<Settle
     );
   });
 }
+
+/**
+ * Exams corrected after students took them (questions added, removed or
+ * reordered) carry a `content_version`. Drafts and results store answers by
+ * flattened question index, so a record saved against another version no
+ * longer lines up with the questions: callers must not resume or re-grade it.
+ * Exams that were never restructured have no version, and every record matches.
+ */
+export function matchesContentVersion(
+  record: { content_version?: unknown } | null | undefined,
+  exam: { content_version?: unknown } | null | undefined,
+): boolean {
+  const v = exam?.content_version;
+  if (!v) return true;
+  return record?.content_version === v;
+}
+
+/** The `content_version` stamp to save on a draft or result of `exam`. */
+export function contentVersionStamp(exam: { content_version?: unknown } | null | undefined): { content_version?: string } {
+  const v = exam?.content_version;
+  return typeof v === 'string' && v ? { content_version: v } : {};
+}

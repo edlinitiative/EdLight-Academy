@@ -15,7 +15,7 @@ import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
 import { startEssayGrading } from '../services/essayGrading';
 import { loadExamAttemptDraft, saveExamAttemptDraft, commitExamSubmission } from '../services/examAttempts';
 import { recordPlanEvent } from '../services/planEvents';
-import { examDraftKey, readLocalExamDraft, pickResumeDraft, draftPosition, settleWithin } from '../../../shared/examDraft';
+import { examDraftKey, readLocalExamDraft, pickResumeDraft, draftPosition, settleWithin, matchesContentVersion, contentVersionStamp } from '../../../shared/examDraft';
 import { examSubmitOpId } from '../../../shared/offlineExamSync';
 import { outbox, queueExamSubmission } from '../services/writeOutbox';
 import { hasPackedExam } from '../services/offlinePacks';
@@ -418,6 +418,9 @@ export default function ExamTakeScreen() {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const [exam, setExam] = useState<any | null>(null);
+  // Version stamp saved on drafts/results (see shared/examDraft matchesContentVersion).
+  const examStampRef = useRef<{ content_version?: string }>({});
+  examStampRef.current = contentVersionStamp(exam);
   const [questions, setQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<number, Answer>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -517,6 +520,7 @@ export default function ExamTakeScreen() {
       questionResults: feedbackModeRef.current === 'immediate' ? questionResultsRef.current : {},
       status: 'in_progress',
       updated_at_ms: Date.now(),
+      ...examStampRef.current,
     };
     AsyncStorage.setItem(localDraftKey, JSON.stringify(payload)).catch(() => {});
     saveExamAttemptDraft(user.uid, examId, {
@@ -533,6 +537,7 @@ export default function ExamTakeScreen() {
       // (same field + compact shape as the web). Otherwise none are kept.
       feedbackMode: feedbackModeRef.current,
       questionResults: feedbackModeRef.current === 'immediate' ? questionResultsRef.current : {},
+      ...examStampRef.current,
     })
       .then(() => setSaveState({ kind: 'saved', at: Date.now() }))
       .catch(() => setSaveState({ kind: 'failed' }));
@@ -591,6 +596,8 @@ export default function ExamTakeScreen() {
               local = readLocalExamDraft(await AsyncStorage.getItem(localDraftKey), user.uid);
             } catch { /* storage unavailable */ }
             draft = pickResumeDraft(draft, local);
+            // A draft saved before this exam was corrected indexes other questions.
+            if (draft && !matchesContentVersion(draft, e)) draft = null;
             if (!active) return;
             // Restore only into a pristine session: the overview phase, or an
             // autostarted question phase where nothing has been touched yet.
@@ -761,6 +768,7 @@ export default function ExamTakeScreen() {
         questionCount: questionCountRef.current,
         status: 'in_progress',
         updated_at_ms: Date.now(),
+        ...examStampRef.current,
       })).catch(() => {});
     }
     try {
@@ -806,6 +814,7 @@ export default function ExamTakeScreen() {
           answers,
           submitted_at_ms: submittedAtMs,
           submission_op_id: opId,
+          ...examStampRef.current,
         };
         // Queue FIRST (persisted, this account only): this app's Firestore
         // cache is memory-only, so an offline write dies with the process. The

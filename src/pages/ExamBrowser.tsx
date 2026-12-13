@@ -8,7 +8,7 @@ import TrackSelector from '../components/TrackSelector';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { buildExamIndex, subjectColor } from '../utils/examUtils';
-import { examTopicTags } from '../../shared/examUtils';
+import { examTopicTags, isListedExam } from '../../shared/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { URL_LEVEL_TO_RAW, RAW_LEVEL_TO_URL, LEVEL_SLUG_LABELS, levelToSlug } from '../utils/examLevels';
 import './examPremium.css';
@@ -155,7 +155,7 @@ const ExamBrowser = () => {
   // Build enriched index from full catalog, then filter by level
   const index = useMemo(() => {
     if (!allExams) return null;
-    const full = buildExamIndex(allExams);
+    const full = buildExamIndex(allExams.filter(isListedExam));
     // 'all' (level chip escape) or an unmapped value → every level.
     if (!activeLevel || activeLevel === 'all') return full;
 

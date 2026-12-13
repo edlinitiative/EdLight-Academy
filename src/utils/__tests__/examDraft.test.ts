@@ -99,3 +99,18 @@ describe('settleWithin', () => {
     await expect(p).resolves.toEqual({ status: 'pending' });
   });
 });
+
+describe('matchesContentVersion', () => {
+  const { matchesContentVersion, contentVersionStamp } = require('../../../shared/examDraft');
+  it('accepts any record for an exam that was never restructured', () => {
+    expect(matchesContentVersion({ answers: {} }, { exam_id: 'x' })).toBe(true);
+  });
+  it('rejects a record saved before the exam got a content version', () => {
+    expect(matchesContentVersion({ answers: {} }, { content_version: '2026-12-12' })).toBe(false);
+  });
+  it('accepts a record stamped with the current version', () => {
+    const exam = { content_version: '2026-12-12' };
+    expect(matchesContentVersion({ ...contentVersionStamp(exam) }, exam)).toBe(true);
+    expect(contentVersionStamp({})).toEqual({});
+  });
+});

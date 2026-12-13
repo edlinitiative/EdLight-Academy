@@ -11,7 +11,7 @@ import {
   ChevronLeft, ChevronRight, CheckCircle2, SlidersHorizontal, X,
 } from 'lucide-react-native';
 import { fetchFullCatalog } from '../utils/examCatalog';
-import { normalizeSubject, normalizeExamTitle, examTitleParts, subjectDisplayName } from '../utils/examUtils';
+import { normalizeSubject, normalizeExamTitle, examTitleParts, subjectDisplayName, isListedExam } from '../utils/examUtils';
 import { loadAllExamResultSummaries } from '../services/examResults';
 import useStore from '../contexts/store';
 import { gradeProfile } from '../config/trackConfig';
@@ -243,10 +243,10 @@ export default function ExamBrowserScreen() {
   // Level-filtered, year-sorted pool the list renders. Level comes from the
   // in-browser selector (grade-curated by default); 'all' shows every level.
   const exams = useMemo(() => {
-    let pool = catalog;
+    let pool = catalog.filter(isListedExam);
     if (activeLevel !== 'all') {
       const filters = LEVEL_FILTER_MAP[activeLevel] ?? [];
-      pool = catalog.filter((e: any) => {
+      pool = pool.filter((e: any) => {
         const lvl = String(e.level ?? e.niveau ?? '').toLowerCase();
         return filters.some((f) => lvl.includes(f));
       });

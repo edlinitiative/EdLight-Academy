@@ -767,6 +767,15 @@ export function isEssayExam(exam: any): boolean {
  * Enriches each exam object with precomputed fields (_subject, _level, etc.)
  * and returns { exams, levels, subjects, years }.
  */
+/**
+ * Whether an exam belongs in browse lists. `hidden` exams (duplicates and
+ * multi-paper bundles replaced by per-paper exams) stay in the catalogue so
+ * links and past results keep working, but are no longer offered.
+ */
+export function isListedExam(exam: any): boolean {
+  return !exam?.hidden;
+}
+
 export function buildExamIndex(rawExams: any[]) {
   const levelSet = new Set<string>();
   const subjectSet = new Set<string>();
@@ -1911,6 +1920,69 @@ export function gradeSingleQuestion(question: any, userAnswer: any, preGradedEss
 // ─── Grading engine ─────────────────────────────────────────────────────────
 
 /**
+ * "Au choix" papers: a student treats ONE of several alternatives (e.g.
+ * "Résoudre l'un des deux problèmes"). Questions of such a group carry
+ * `choice_group` (same string for the whole group) and `choice_option`
+ * (which alternative they belong to). Only `choice_pick` options per group
+ * count (default 1; "traitez 3 des 5 exercices" → 3): the ones the student
+ * did best on (ties: more answers, then paper order). The other options'
+ * results become `not_chosen` and leave the totals, so a full paper scores
+ * out of its official barème.
+ *
+ * Returns the totals to remove from the summary.
+ */
+export function resolveChoiceGroups(questions: any[], results: any[]) {
+  const out = { points: 0, earned: 0, pending: 0, unanswered: 0, correct: 0, incorrect: 0, manual: 0, ungraded: 0, autoGraded: 0 };
+  const groups = new Map<string, Map<string, number[]>>();
+  questions.forEach((q: any, i: number) => {
+    if (!q || q.choice_group == null || q.choice_option == null) return;
+    const g = String(q.choice_group);
+    if (!groups.has(g)) groups.set(g, new Map());
+    const opts = groups.get(g)!;
+    const o = String(q.choice_option);
+    if (!opts.has(o)) opts.set(o, []);
+    opts.get(o)!.push(i);
+  });
+  for (const opts of groups.values()) {
+    if (opts.size < 2) continue;
+    const allIdx = [...opts.values()].flat();
+    const pick = Math.max(1, ...allIdx.map((i) => Number(questions[i]?.choice_pick) || 1));
+    if (pick >= opts.size) continue;
+    const ranked = [...opts.entries()].map(([o, idxs], order) => ({
+      o,
+      order,
+      earned: idxs.reduce((s, i) => s + (results[i]?.result?.awarded || 0), 0),
+      answered: idxs.filter((i) => results[i] && results[i].status !== 'unanswered').length,
+    })).sort((a, b) => (b.earned - a.earned) || (b.answered - a.answered) || (a.order - b.order));
+    const kept = new Set(ranked.slice(0, pick).map((x) => x.o));
+    const best = ranked[0].o;
+    for (const [o, idxs] of opts) {
+      if (kept.has(o)) continue;
+      for (const i of idxs) {
+        const r = results[i];
+        if (!r) continue;
+        const pts = r.result?.maxPoints ?? (questions[i]?.points || 1);
+        if (r.status === 'ungraded') { out.ungraded++; out.pending += pts; }
+        else {
+          out.points += pts;
+          out.earned += r.result?.awarded || 0;
+          if (r.status === 'unanswered') out.unanswered++;
+          else if (r.status === 'manual') out.manual++;
+          else {
+            out.autoGraded++;
+            if (r.status === 'correct' || r.status === 'scaffold-complete') out.correct++;
+            else if (r.status === 'partial') out.correct += pts > 0 ? (r.result?.awarded || 0) / pts : 0;
+            else if (r.status === 'incorrect') out.incorrect++;
+          }
+        }
+        results[i] = { ...r, status: 'not_chosen', chosenOption: best };
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * Grade an exam given the flat questions array and the user answers map.
  * Accepts optional `preGradedResults` — a map of { [questionIndex]: gradeResult }
  * for questions that have already been individually graded (e.g. immediate-mode
@@ -2186,6 +2258,18 @@ export function gradeExam(questions: any, answers: any, preGradedResults: Record
       result: { awarded: isCorrect ? pts : 0, maxPoints: pts },
     };
   });
+
+  // "Au choix" groups: only the alternative the student took counts.
+  const notChosen = resolveChoiceGroups(questions, results);
+  totalPoints -= notChosen.points;
+  earnedPoints -= notChosen.earned;
+  pendingPoints -= notChosen.pending;
+  ungraded -= notChosen.ungraded;
+  unanswered -= notChosen.unanswered;
+  manualReview -= notChosen.manual;
+  autoGraded -= notChosen.autoGraded;
+  correctCount -= notChosen.correct;
+  incorrectCount -= notChosen.incorrect;
 
   const summary: Record<string, any> = {
     totalPoints,

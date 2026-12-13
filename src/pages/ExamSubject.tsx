@@ -7,7 +7,7 @@ import useStore from '../contexts/store';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { buildExamIndex } from '../utils/examUtils';
-import { examTopicTags } from '../../shared/examUtils';
+import { examTopicTags, isListedExam } from '../../shared/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { URL_LEVEL_TO_RAW, LEVEL_SLUG_LABELS } from '../utils/examLevels';
 import { Skeleton } from '../components/Skeleton';
@@ -125,6 +125,7 @@ export default function ExamSubject() {
     if (!allExams) return [];
     const rawLevel = URL_LEVEL_TO_RAW[level || ''] || level;
     return buildExamIndex(allExams).exams
+      .filter(isListedExam)
       .filter((e: any) => e._level === rawLevel || e.level === rawLevel)
       .filter((e: any) => (e._subject || e.subject) === subject)
       .sort((a: any, b: any) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
