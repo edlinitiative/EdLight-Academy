@@ -318,7 +318,9 @@
   align-items: center;
 }
 @media (min-width: 1024px) {
-  .lp-hero__layout { grid-template-columns: 1.12fr 0.88fr; gap: 3.5rem; }
+  /* Top-aligned: the sample card grows when its answer opens, and a centred
+     grid made the whole headline jump. */
+  .lp-hero__layout { grid-template-columns: 1.12fr 0.88fr; gap: 3.5rem; align-items: start; }
 }
 
 .lp-hero__copy {
@@ -1713,3 +1715,7 @@ a.lp-level:focus-visible {
   .lp .lp-proof { gap: 0.5rem; }
   .lp .lp-proof__value { font-size: 1.4rem; }
 }
+
+/* The proof bar fills in as live counts arrive: keep its height from the
+   start so the hero doesn't shift when it does. */
+.lp-proof { min-height: 3.6rem; }

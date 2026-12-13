@@ -59,7 +59,8 @@ function readExamCount() {
   const raw = fs.readFileSync(examPath, 'utf8');
   const arr = JSON.parse(raw);
   if (!Array.isArray(arr)) throw new Error('public/exam_catalog.json is not a JSON array.');
-  return arr.length;
+  // Hidden exams (duplicates, split bundles) are not offered to students.
+  return arr.filter((e) => !e?.hidden).length;
 }
 
 async function main() {

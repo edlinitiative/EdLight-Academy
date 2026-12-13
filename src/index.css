@@ -17216,12 +17216,29 @@ textarea {
 	border-radius: var(--radius-sm) !important;
 }
 
+/* One focus style for text fields: a blue border plus a soft ring, no extra
+   outline on top (a text field always matches :focus-visible on click, so the
+   global outline used to stack a second ring inside the first). */
 .input-field:focus,
 input:focus,
 select:focus,
 textarea:focus {
 	border-color: var(--primary-500) !important;
 	box-shadow: var(--focus-ring) !important;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus-visible {
+	outline: none;
+	border-color: var(--primary-500);
+	box-shadow: var(--focus-ring);
+}
+
+/* Fields drawn inside a composite control (search pill, chip…): the wrapper
+   shows the focus through :focus-within, so the bare field draws nothing. */
+:is(.xp-search, .lrn-search, .cl-search, .arena-field__search, .teach-chip) :is(input, select, textarea):is(:focus, :focus-visible) {
+	box-shadow: none !important;
+	outline: none !important;
+	border-color: transparent !important;
 }
 
 .exam-landing,
