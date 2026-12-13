@@ -32,7 +32,7 @@ import SubjectFrame from './journey/media/SubjectFrame';
 import { lessonFrame } from '../utils/lessonFrames';
 import { authoredDescription } from '../utils/lessonCopy';
 import { displayCourseName } from '../utils/courseName';
-import { courseCover, courseCoverPosition } from '../utils/courseCovers';
+import { courseCover, courseCoverStyle } from '../utils/courseCovers';
 import { EVIDENCE, practiceHref } from '../utils/learningJourney';
 import './CourseOverview.css';
 
@@ -147,7 +147,7 @@ export default function CourseOverview({
   const rawDesc = typeof course.description === 'string' ? course.description.trim() : '';
   const aboutText = description || rawDesc.replace(/^[^.]*\b(?:edlight)\b[^.]*\.\s*/i, '').trim();
   const cover = courseCover(course.id);
-  const coverPos = courseCoverPosition(course.id);
+  const coverStyle = courseCoverStyle(course.id);
   const outcomes = authoredOutcomes(course);
   const subject = course.subject || course.code || '';
 
@@ -358,7 +358,7 @@ export default function CourseOverview({
       <section className="co__card co__about" aria-labelledby="co-about-title">
         {cover && (
           <img className="co__cover" src={cover} alt="" loading="lazy" decoding="async"
-            style={coverPos ? { objectPosition: coverPos } : undefined} />
+            style={coverStyle} />
         )}
         <h2 id="co-about-title" className="co__card-title">{L('À propos du cours', 'Konsènan kou a')}</h2>
         {aboutText && aboutText !== description && <p className="co__about-text">{aboutText}</p>}
