@@ -1929,9 +1929,15 @@ export function gradeSingleQuestion(question: any, userAnswer: any, preGradedEss
  * results become `not_chosen` and leave the totals, so a full paper scores
  * out of its official barème.
  *
+ * Some papers set the pick per série ("SVT : deux des trois problèmes ;
+ * SMP : un des trois"): `choice_pick_by_track` ({ SVT: 2, SMP: 1 }) wins over
+ * `choice_pick` for the student's track. `choice_total` (the part's barème,
+ * e.g. 30) then scales the kept options so the part is worth the same on
+ * every track (SVT 2 × 15, SMP 1 × 15 scaled to 30).
+ *
  * Returns the totals to remove from the summary.
  */
-export function resolveChoiceGroups(questions: any[], results: any[]) {
+export function resolveChoiceGroups(questions: any[], results: any[], options: Record<string, any> = {}) {
   const out = { points: 0, earned: 0, pending: 0, unanswered: 0, correct: 0, incorrect: 0, manual: 0, ungraded: 0, autoGraded: 0 };
   const groups = new Map<string, Map<string, number[]>>();
   questions.forEach((q: any, i: number) => {
@@ -1946,8 +1952,13 @@ export function resolveChoiceGroups(questions: any[], results: any[]) {
   for (const opts of groups.values()) {
     if (opts.size < 2) continue;
     const allIdx = [...opts.values()].flat();
-    const pick = Math.max(1, ...allIdx.map((i) => Number(questions[i]?.choice_pick) || 1));
-    if (pick >= opts.size) continue;
+    const track = String(options.track || '').toUpperCase();
+    const byTrack = allIdx.map((i) => questions[i]?.choice_pick_by_track).find((m) => m && typeof m === 'object');
+    const trackPick = byTrack && track && Number(byTrack[track]);
+    const pick = trackPick && trackPick > 0
+      ? trackPick
+      : Math.max(1, ...allIdx.map((i) => Number(questions[i]?.choice_pick) || 1));
+    const total = Number(allIdx.map((i) => questions[i]?.choice_total).find((v) => v != null));
     const ranked = [...opts.entries()].map(([o, idxs], order) => ({
       o,
       order,
@@ -1956,6 +1967,23 @@ export function resolveChoiceGroups(questions: any[], results: any[]) {
     })).sort((a, b) => (b.earned - a.earned) || (b.answered - a.answered) || (a.order - b.order));
     const kept = new Set(ranked.slice(0, pick).map((x) => x.o));
     const best = ranked[0].o;
+    // Scale the kept options to the part's barème when the paper fixes one.
+    if (Number.isFinite(total) && total > 0) {
+      const keptIdx = [...opts.entries()].filter(([o]) => kept.has(o)).flatMap(([, idxs]) => idxs);
+      const keptMax = keptIdx.reduce((s, i) => s + (results[i]?.result?.maxPoints ?? (questions[i]?.points || 1)), 0);
+      if (keptMax > 0 && Math.abs(keptMax - total) > 1e-9) {
+        const f = total / keptMax;
+        for (const i of keptIdx) {
+          const r = results[i];
+          if (!r?.result || r.status === 'ungraded') continue;
+          const max = r.result.maxPoints ?? (questions[i]?.points || 1);
+          const awarded = r.result.awarded || 0;
+          out.points -= max * f - max;
+          out.earned -= awarded * f - awarded;
+          results[i] = { ...r, result: { ...r.result, maxPoints: Math.round(max * f * 100) / 100, awarded: Math.round(awarded * f * 100) / 100 } };
+        }
+      }
+    }
     for (const [o, idxs] of opts) {
       if (kept.has(o)) continue;
       for (const i of idxs) {
@@ -2260,7 +2288,7 @@ export function gradeExam(questions: any, answers: any, preGradedResults: Record
   });
 
   // "Au choix" groups: only the alternative the student took counts.
-  const notChosen = resolveChoiceGroups(questions, results);
+  const notChosen = resolveChoiceGroups(questions, results, options);
   totalPoints -= notChosen.points;
   earnedPoints -= notChosen.earned;
   pendingPoints -= notChosen.pending;
