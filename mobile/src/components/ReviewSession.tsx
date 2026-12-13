@@ -240,8 +240,8 @@ function ReviewDone({ t, fixed, missed, remaining, onMore, onClose, onReport }: 
       </View>
       <Text style={[typeScale.body, { color: colors.ink }]}>
         {remaining > 0
-          ? t(`Il reste ${remaining} question${remaining > 1 ? 's' : ''} à revoir. Une question quitte la Révision quand tu y réponds juste.`,
-            `Rete ${remaining} kesyon pou revize. Yon kesyon soti nan Revizyon lè ou reponn li kòrèk.`)
+          ? t(`Il reste ${remaining} question${remaining > 1 ? 's' : ''} à revoir. Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.`,
+            `Rete ${remaining} kesyon pou revize. Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.`)
           : t('Plus rien à revoir ici pour l’instant.', 'Pa gen anyen ankò pou revize isit la pou kounye a.')}
       </Text>
       {remaining > 0 ? (

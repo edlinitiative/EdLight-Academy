@@ -18,7 +18,7 @@ import { useTheme, typeScale, fonts } from '../../../theme/theme';
 import { useReduceMotion } from '../../../utils/motion';
 import { select, tapMedium, success, warn } from '../../../utils/haptics';
 import Button from '../../ui/Button';
-import { AnswerOption, Correction, Rich } from './Answer';
+import { AnswerOption, Correction, Rich, VerdictStrip } from './Answer';
 import { questionsLabel, type Tx } from './copy';
 import { reviewOutcomeOf, statusOf, type LogEntry, type SessionItem, type SessionMode } from './session';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
@@ -84,6 +84,9 @@ export default function PracticeRunner({
   const [log, setLog] = useState<Array<LogEntry | null>>(() => items.map(() => null));
   const [pending, setPending] = useState<number | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const reduceMotion = useReduceMotion();
+  /** The question whose correction was already scrolled to (once each). */
+  const scrolledFor = useRef<number | null>(null);
 
   const item = items[idx];
   const entry = log[idx];
@@ -209,7 +212,17 @@ export default function PracticeRunner({
         </View>
 
         {checked ? (
-          <View style={{ ...cardSurface, padding: 20, marginTop: 8 }} accessibilityLiveRegion="polite">
+          <View
+            style={{ ...cardSurface, padding: 20, marginTop: 8 }}
+            onLayout={(e) => {
+              // Bring the correction up once it exists, keeping the options'
+              // marks in view above it when they fit.
+              if (scrolledFor.current === idx) return;
+              scrolledFor.current = idx;
+              const y = e.nativeEvent.layout.y;
+              scrollRef.current?.scrollTo({ y: Math.max(0, y - 160), animated: !reduceMotion });
+            }}
+          >
             <Correction
               item={item}
               entry={entry}
@@ -227,6 +240,7 @@ export default function PracticeRunner({
           shadowColor: '#0B296B', shadowOffset: { width: 0, height: -4 }, shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 10, elevation: 6,
         }}
       >
+        {checked ? <View style={{ marginBottom: 10 }}><VerdictStrip item={item} entry={entry} t={t} /></View> : null}
         {!checked ? (
           <Button
             label={t('Vérifier ma réponse', 'Verifye repons mwen')}

@@ -43,7 +43,7 @@
  * frozen to a date and a student and asserted.
  */
 
-import type { ReviewMap } from '../utils/review';
+import { isDue, type ReviewMap } from '../utils/review';
 import type { ProgressMap } from '../../shared/mastery';
 
 // ─── The day ────────────────────────────────────────────────────────────────
@@ -204,13 +204,10 @@ export function countResolvedToday(review: ReviewMap, day: string): number {
   return n;
 }
 
-/** Questions still owed — the same predicate utils/review.isDue uses. */
-export function countDue(review: ReviewMap): number {
+/** Questions owed now — utils/review.isDue is the authority. */
+export function countDue(review: ReviewMap, now: number = Date.now()): number {
   let n = 0;
-  for (const entry of Object.values(review || {})) {
-    if (!entry?.missedAt) continue;
-    if (!entry.correctAt || entry.missedAt > entry.correctAt) n += 1;
-  }
+  for (const entry of Object.values(review || {})) if (isDue(entry, now)) n += 1;
   return n;
 }
 
