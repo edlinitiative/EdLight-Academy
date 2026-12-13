@@ -112,6 +112,9 @@ const MASTERED = new Set(['correct', 'scaffold-complete']);
 export function statusTally(results) {
   const tally = { right: 0, partial: 0, wrong: 0, blank: 0, pending: 0, total: 0 };
   for (const r of results || []) {
+    // The alternative a student did not choose on an "au choix" paper is not
+    // part of their paper at all.
+    if (r?.status === 'not_chosen') continue;
     tally.total += 1;
     switch (r?.status) {
       case 'correct':
@@ -155,7 +158,7 @@ function computeGroupScores(results, keyFn) {
   const groups = new Map();
   for (const r of results) {
     // Not graded yet: it is out of the score, so it is out of the groups too.
-    if (r?.status === 'ungraded') continue;
+    if (r?.status === 'ungraded' || r?.status === 'not_chosen') continue;
     const key = keyFn(r) || '—';
     const g = groups.get(key) || { key, earned: 0, total: 0, count: 0, review: 0 };
     g.earned += r.result?.awarded || 0;
@@ -557,7 +560,8 @@ const ExamResults = () => {
   const showBreakdown = showSectionScores || showTypeScores;
 
   // ── Review focus filter ───────────────────────────────────────────────────
-  const indexedResults = results.map((r, i) => ({ r, i }));
+  // Alternatives not chosen on an "au choix" paper aren't listed.
+  const indexedResults = results.map((r, i) => ({ r, i })).filter(({ r }) => r?.status !== 'not_chosen');
   const reviewCount = results.filter((r) => NEEDS_REVIEW.has(r.status)).length;
   const masteredCount = results.filter((r) => MASTERED.has(r.status)).length;
   const filteredResults = indexedResults.filter(({ r }) => {
