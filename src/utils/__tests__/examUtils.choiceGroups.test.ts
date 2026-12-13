@@ -40,3 +40,15 @@ describe('gradeExam — "au choix" groups', () => {
     expect(gradeExam(plain, { 0: 'a' }).summary.totalPoints).toBe(20);
   });
 });
+
+describe('gradeExam — "choose k of n" groups', () => {
+  const ex = (opt: string, correct = 'a') => mcq(correct, { choice_group: 'B', choice_option: opt, choice_pick: 2 });
+  const questions = [ex('1'), ex('2'), ex('3')];
+
+  it('keeps the two best of three exercises', () => {
+    const { summary, results } = gradeExam(questions, { 0: 'a', 1: 'b', 2: 'a' });
+    expect(summary.totalPoints).toBe(20);
+    expect(summary.earnedPoints).toBe(20);
+    expect(results[1].status).toBe('not_chosen');
+  });
+});

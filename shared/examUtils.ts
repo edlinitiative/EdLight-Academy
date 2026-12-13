@@ -1923,10 +1923,11 @@ export function gradeSingleQuestion(question: any, userAnswer: any, preGradedEss
  * "Au choix" papers: a student treats ONE of several alternatives (e.g.
  * "Résoudre l'un des deux problèmes"). Questions of such a group carry
  * `choice_group` (same string for the whole group) and `choice_option`
- * (which alternative they belong to). Only one option per group counts: the
- * one the student did best on (ties: the one with more answers, then the
- * first). The other options' results become `not_chosen` and leave the
- * totals, so a full paper scores out of its official barème.
+ * (which alternative they belong to). Only `choice_pick` options per group
+ * count (default 1; "traitez 3 des 5 exercices" → 3): the ones the student
+ * did best on (ties: more answers, then paper order). The other options'
+ * results become `not_chosen` and leave the totals, so a full paper scores
+ * out of its official barème.
  *
  * Returns the totals to remove from the summary.
  */
@@ -1944,17 +1945,19 @@ export function resolveChoiceGroups(questions: any[], results: any[]) {
   });
   for (const opts of groups.values()) {
     if (opts.size < 2) continue;
-    let best: string | null = null;
-    let bestKey: [number, number] = [-1, -1];
+    const allIdx = [...opts.values()].flat();
+    const pick = Math.max(1, ...allIdx.map((i) => Number(questions[i]?.choice_pick) || 1));
+    if (pick >= opts.size) continue;
+    const ranked = [...opts.entries()].map(([o, idxs], order) => ({
+      o,
+      order,
+      earned: idxs.reduce((s, i) => s + (results[i]?.result?.awarded || 0), 0),
+      answered: idxs.filter((i) => results[i] && results[i].status !== 'unanswered').length,
+    })).sort((a, b) => (b.earned - a.earned) || (b.answered - a.answered) || (a.order - b.order));
+    const kept = new Set(ranked.slice(0, pick).map((x) => x.o));
+    const best = ranked[0].o;
     for (const [o, idxs] of opts) {
-      const earned = idxs.reduce((s, i) => s + (results[i]?.result?.awarded || 0), 0);
-      const answered = idxs.filter((i) => results[i] && results[i].status !== 'unanswered').length;
-      if (earned > bestKey[0] || (earned === bestKey[0] && answered > bestKey[1])) {
-        best = o; bestKey = [earned, answered];
-      }
-    }
-    for (const [o, idxs] of opts) {
-      if (o === best) continue;
+      if (kept.has(o)) continue;
       for (const i of idxs) {
         const r = results[i];
         if (!r) continue;
