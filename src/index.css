@@ -17229,6 +17229,8 @@ textarea:focus {
 
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus-visible {
 	outline: none;
+	border-color: var(--primary-500);
+	box-shadow: var(--focus-ring);
 }
 
 /* Fields drawn inside a composite control (search pill, chip…): the wrapper
