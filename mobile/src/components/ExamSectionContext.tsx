@@ -28,6 +28,25 @@ function cleanExamText(raw: unknown): string {
     .trim();
 }
 
+/** Drop a paragraph that only repeats the start of an earlier one (the
+ *  catalog often stores the consigne twice: in full, then truncated). */
+export function dedupeParagraphs(text: string): string {
+  const fold = (x: string) => x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/gi, ' ').trim();
+  const kept: string[] = [];
+  for (const para of text.split(/\n{2,}/)) {
+    const f = fold(para);
+    if (f && kept.some((k) => fold(k).startsWith(f))) continue;
+    kept.push(para);
+  }
+  return kept.join('\n\n');
+}
+
+/** "PARTIE A. Complétion de phrases" → "Partie A. Complétion de phrases":
+ *  shouted words in sentence case; roman numerals and single letters stay. */
+export function calmTitle(raw: string): string {
+  return raw.replace(/[A-ZÀ-Þ]{2,}/g, (w) => (/^[IVXLC]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLocaleLowerCase('fr')));
+}
+
 // Instructions longer than this hold an embedded reading text — render them in
 // the capped scrollable card instead of inline, so the question stays on screen.
 const LONG_INSTRUCTIONS = 280;
@@ -98,8 +117,8 @@ export default function ExamSectionContext({
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  const safeTitle = cleanExamText(title);
-  const safeInstructions = cleanExamText(instructions);
+  const safeTitle = calmTitle(cleanExamText(title));
+  const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
   const safePassage = cleanExamText(passage);
   const shortInstructions = safeInstructions && safeInstructions.length <= SHORT_INSTRUCTIONS ? safeInstructions : '';
   const panelText = safePassage || (safeInstructions.length > SHORT_INSTRUCTIONS ? safeInstructions : '');

@@ -329,16 +329,16 @@ export function elevationFor(scheme: ColorScheme) {
 export const elevation = elevationFor('light');
 
 /**
- * The canonical card surface: opaque `surface`, radius 18, NO ring in either
- * theme (lead decision 2026-10-17, from the Stitch renders: hairlines read
- * cheap). Separation is the deep soft drop in light; in dark it is the tonal
- * step (surface over bg) plus a black shadow. borderWidth stays explicit (0)
- * so a state outline can be added by a caller without a layout shift.
+ * The canonical card surface, the EdLight family way (Code's DESIGN.md §3,
+ * 2026-12): an opaque `surface` fill one tonal step above `bg`, radius 10,
+ * NO ring and NO shadow. Shadows belong to floating layers only (sheets,
+ * docked bars: `elevation.card` stays for those). Dense lists draw hairline
+ * dividers between their rows, never around a card. borderWidth stays
+ * explicit (0) so a state outline can be added without a layout shift.
  */
 export function cardSurfaceFor(scheme: ColorScheme) {
   const c = scheme === 'dark' ? darkColors : lightColors;
-  const e = elevationFor(scheme);
-  return { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 0, borderColor: 'transparent', ...e.card };
+  return { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 0, borderColor: 'transparent' };
 }
 
 /** The canonical card surface (light, static) — prefer useTheme().cardSurface. */

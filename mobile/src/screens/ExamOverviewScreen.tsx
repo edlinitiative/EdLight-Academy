@@ -23,6 +23,7 @@ import { ListSkeleton, ErrorState } from '../components/StateViews';
 import { fetchCatalogIndex, fetchSingleExam } from '../utils/examCatalog';
 import { QUESTION_TYPE_META, normalizeExamTitle, normalizeSubject, normalizeLevel, normalizeYear, subjectDisplayName, autoGradableCount, isEssayExam } from '../utils/examUtils';
 import { loadExamResult } from '../services/examResults';
+import { examHeading } from '../../../shared/examNaming';
 import { loadExamAttemptDraft } from '../services/examAttempts';
 import { readLocalExamDraft, pickResumeDraft, draftPosition } from '../../../shared/examDraft';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -125,11 +126,16 @@ export default function ExamOverviewScreen() {
     }, [user?.uid, examId]),
   );
 
-  const title = useMemo(
-    () => (full ? normalizeExamTitle(full) : slim?.exam_title || t('Examen', 'Egzamen')),
-    [full, slim, isCreole],
-  );
   const subject = slim?.subject ? normalizeSubject(slim.subject) : (full?.subject ? normalizeSubject(full.subject) : '');
+  // « Mathématiques · Graphe », filière and session underneath (shared with
+  // the paper list's names), instead of the catalog's letterhead title.
+  const heading = useMemo(() => {
+    const src = slim || full;
+    if (!src) return { title: t('Examen', 'Egzamen'), subtitle: '' };
+    const h = examHeading(src, subjectDisplayName(subject), isCreole ? 'ht' : 'fr');
+    return h.title ? h : { title: normalizeExamTitle(src), subtitle: '' };
+  }, [full, slim, subject, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
+  const title = heading.title;
 
   const sections: any[] = full?.sections || [];
   // Section titles arrive SHOUTED from the PDFs ("PREMIÈRE PARTIE"): sentence-case them.
@@ -175,7 +181,6 @@ export default function ExamOverviewScreen() {
   const topics: string[] = Array.isArray(slim?.topics)
     ? slim.topics.filter((x: any) => typeof x === 'string' && x.length >= 2 && x.length <= 40 && !/^[A-Z0-9IVX]+\s*[-–.)]/.test(x) && !/\d\s*$/.test(x)).slice(0, 8)
     : [];
-  const tracks: string[] = (slim?.tracks || []).filter((x: string) => x && x !== 'ALL');
   const typeEntries = Object.entries(slim?._typeCounts || {})
     .sort((a: any, b: any) => Number(b[1]) - Number(a[1]));
 
@@ -200,9 +205,8 @@ export default function ExamOverviewScreen() {
   const levelLabel = normalizeLevel(String(slim?.level ?? full?.level ?? ''));
   const { year: yearNum, session } = normalizeYear(slim?.year ?? full?.year);
   const identity = [
+    heading.subtitle || session || (yearNum ? String(yearNum) : ''),
     levelLabel,
-    subjectDisplayName(subject),
-    session || (yearNum ? String(yearNum) : ''),
     langLabel && slim?.language !== 'fr' ? langLabel : '',
   ].filter(Boolean).join(' · ');
 
@@ -245,10 +249,11 @@ export default function ExamOverviewScreen() {
   }
 
   const Chip = ({ label, tone = 'grey' }: { label: string; tone?: 'grey' | 'warn' | 'white' }) => {
+    // Tags: radius 6, fill only (never a pill, never a shadow).
     const bg = tone === 'warn' ? colors.warnSoft : tone === 'white' ? colors.surface : colors.surfaceAlt;
     const fg = tone === 'warn' ? (isDark ? colors.warn : '#9A5B00') : colors.ink;
     return (
-      <View style={[{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: bg, justifyContent: 'center' }, tone === 'white' && !isDark ? { shadowColor: '#0B296B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 1 } : null]}>
+      <View style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bg, justifyContent: 'center' }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: fg }}>{label}</Text>
       </View>
     );
@@ -274,12 +279,11 @@ export default function ExamOverviewScreen() {
       {header}
       <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 120 + tabBarSpace(insets.bottom) }}>
         {/* Identity */}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 30, lineHeight: 35, letterSpacing: -1, color: colors.ink }}>{title}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink }}>{title}</Text>
         {identity ? <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{identity}</Text> : null}
-        {diff || tracks.length > 0 ? (
+        {diff ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-            {diff ? <Chip label={t(diff.fr, diff.ht)} tone="warn" /> : null}
-            {tracks.map((code) => <Chip key={code} label={code} />)}
+            <Chip label={t(diff.fr, diff.ht)} tone="warn" />
           </View>
         ) : null}
 
@@ -297,15 +301,14 @@ export default function ExamOverviewScreen() {
         )}
 
         {/* Three fact tiles — numbers first. */}
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
-          {facts.map((f) => (
+        <View style={{ ...cardSurface, flexDirection: 'row', marginTop: 20, overflow: 'hidden' }}>
+          {facts.map((f, i) => (
             <View
               key={f.label}
               accessible
               accessibilityLabel={`${f.value} ${f.label}`}
-              style={{ ...cardSurface, flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 6, gap: 6 }}
+              style={{ flex: 1, paddingVertical: 16, paddingHorizontal: 14, gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border }}
             >
-              <f.Icon color={colors.azureInk} size={20} strokeWidth={2.2} />
               <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
               <Text numberOfLines={1} style={[typeScale.label, { color: colors.muted }]}>{f.label}</Text>
             </View>
@@ -354,19 +357,19 @@ export default function ExamOverviewScreen() {
 
         {/* Structure — a letter per part, its size, its weight. */}
         {sectionRows.length > 0 && (
-          <View style={{ ...cardSurface, borderRadius: 10, padding: 18, marginTop: 28 }}>
+          <View style={{ marginTop: 28 }}>
             <Section title={t('Structure', 'Estrikti')} />
-            <View style={{ gap: 10 }}>
+            <View style={{ ...cardSurface, overflow: 'hidden' }}>
               {sectionRows.map((row, i) => (
                 <View
                   key={i}
                   style={{
                     flexDirection: 'row', alignItems: 'center', gap: 12,
-                    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10,
-                    backgroundColor: isDark ? colors.surfaceAlt : colors.bg,
+                    paddingHorizontal: 16, paddingVertical: 14,
+                    borderTopWidth: i ? 1 : 0, borderTopColor: colors.border,
                   }}
                 >
-                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.azureInk }}>{/^(Partie|Section) ([A-Z])$/.test(row.name) ? row.name.slice(-1) : String.fromCharCode(65 + (i % 26))}</Text>
                   </View>
                   <View style={{ flex: 1, gap: 1 }}>

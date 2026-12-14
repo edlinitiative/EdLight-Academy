@@ -145,8 +145,10 @@ export default function ExamHistoryScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.examId}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110, gap: 12 }}
-        renderItem={({ item }) => {
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
+        renderItem={({ item, index }) => {
+          const first = index === 0;
+          const last = index === rows.length - 1;
           const pct = item.percentage == null ? null : Math.round(item.percentage);
           const tone = pct == null ? { bg: colors.surfaceAlt, fg: colors.muted }
             : pct >= 60 ? { bg: colors.successSoft, fg: isDark ? colors.success : colors.successFill }
@@ -164,7 +166,13 @@ export default function ExamHistoryScreen() {
               activeOpacity={0.75}
               accessibilityRole="button"
               accessibilityLabel={[item.title, pct != null ? `${pct}%` : '', when].filter(Boolean).join(', ')}
-              style={{ ...cardSurface, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }}
+              style={{
+                // One ruled sheet (EdLight Code's list), not a card per paper.
+                backgroundColor: cardSurface.backgroundColor, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76,
+                borderTopWidth: first ? 0 : 1, borderTopColor: colors.border,
+                borderTopLeftRadius: first ? 10 : 0, borderTopRightRadius: first ? 10 : 0,
+                borderBottomLeftRadius: last ? 10 : 0, borderBottomRightRadius: last ? 10 : 0,
+              }}
             >
               {/* The score leads the row — the number is the reason to come back. */}
               <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>

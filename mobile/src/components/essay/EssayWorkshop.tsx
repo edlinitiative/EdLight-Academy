@@ -137,7 +137,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   const sujet = (
     <View style={[card, { gap: 12 }]}>
       {header}
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 0.6, color: colors.muted }}>{t('SUJET', 'SIJÈ')}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }}>{t('Sujet', 'Sijè')}</Text>
       <Text style={{ fontFamily: fonts.headingBold, fontSize: 19, lineHeight: 27, color: colors.ink }}>
         {String(question?._displayText || question?.question || '')}
       </Text>
@@ -305,7 +305,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         ) : null}
 
         <View style={[card, { gap: 12 }]}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 11, letterSpacing: 0.6, color: colors.muted }}>{t('ZONE DE RÉDACTION', 'ZÒN REDAKSYON')}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }}>{t('Ta rédaction', 'Redaksyon ou')}</Text>
           <TextInput
             value={value}
             onChangeText={onChange}
@@ -392,7 +392,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
     <View style={{ gap: 16 }}>
       {stepBar}
       <View style={[card, { alignItems: 'center', gap: 6, paddingVertical: 22 }]}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, letterSpacing: 0.8, color: colors.muted }}>{t('ÉVALUATION FORMATIVE', 'EVALYASYON FÒMATIV')}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }}>{t('Retour sur ta copie', 'Retou sou kopi ou')}</Text>
         <Text style={{ fontFamily: fonts.headingBold, fontSize: 40, lineHeight: 46, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{String(fb.score ?? '—')}</Text>
         <Text style={[typeScale.bodyMd, { color: colors.muted, textAlign: 'center' }]}>
           {t('Retour d’entraînement — ta copie n’est pas encore remise et cette note ne compte pas.', 'Retou pou pratike — ou poko remèt kopi ou e nòt sa a pa konte.')}

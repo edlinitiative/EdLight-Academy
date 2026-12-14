@@ -61,5 +61,8 @@ describe('type + surfaces', () => {
     expect(radius).toMatchObject({ chip: 6, control: 10, tile: 10, card: 10, hero: 12 });
     expect(cardSurfaceFor('light').borderWidth).toBe(0);
     expect(cardSurfaceFor('dark').borderWidth).toBe(0);
+    // Flat, as in EdLight Code: no drop shadow on cards in either theme.
+    expect((cardSurfaceFor('light') as any).shadowOpacity).toBeUndefined();
+    expect((cardSurfaceFor('dark') as any).elevation).toBeUndefined();
   });
 });

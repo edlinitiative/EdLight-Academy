@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCircle2, XCircle, Trophy, RefreshCw, ChevronLeft, ChevronDown, ChevronUp, Share2, Circle, HelpCircle } from 'lucide-react-native';
+import { CheckCircle2, XCircle, RefreshCw, ChevronLeft, ChevronDown, ChevronUp, Share2, Circle, HelpCircle } from 'lucide-react-native';
 import { loadExamResult } from '../services/examResults';
 import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutbox';
 import { shareScore } from '../services/scoreShare';
@@ -123,10 +123,10 @@ function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage:
   );
 }
 
-function QuestionReviewItem({ question, index, answer, result, subject, level, examId }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string }) {
+function QuestionReviewItem({ question, index, answer, result, subject, level, examId, first = false }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean }) {
   const language = useStore((s) => s.language);
   const colors = useColors();
-  const { cardSurface, isDark } = useTheme();
+  const { isDark } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [expanded, setExpanded] = useState(false);
@@ -159,7 +159,8 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
       accessibilityState={{ expanded }}
       accessibilityLabel={`${t('Question', 'Kesyon')} ${index + 1}, ${statusLabel}. ${questionText}`}
       accessibilityHint={t('Toucher pour voir le détail', 'Manyen pou wè detay')}
-      style={{ ...cardSurface, marginBottom: 12, overflow: 'hidden' }}
+      // A row of the review sheet: hairline between rows, no card per question.
+      style={{ borderTopWidth: first ? 0 : 1, borderTopColor: colors.border }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 64 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft }}>
@@ -350,7 +351,7 @@ export default function ExamResultsScreen() {
   const { level, examId } = route.params;
   const { user, incrementGuestInteraction, language, setShowAuthModal } = useStore();
   const colors = useColors();
-  const { cardSurface } = useTheme();
+  const { cardSurface, isDark } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -641,21 +642,22 @@ export default function ExamResultsScreen() {
         </View>
 
         {/* Stats */}
-        <View className="flex-row gap-3 mt-4" style={{ marginHorizontal: 20 }}>
+        <View className="flex-row mt-4" style={{ marginHorizontal: 20, ...cardSurface, overflow: 'hidden' }}>
           {[
-            { label: t('Correctes', 'Kòrèk'), value: String(correct), icon: <CheckCircle2 color={colors.successFill} size={20} />, color: colors.success },
-            { label: t('Incorrectes', 'Pa kòrèk'), value: String(incorrect), icon: <XCircle color={colors.danger} size={20} />, color: colors.danger },
-            { label: t('Points', 'Pwen'), value: maxScore > 0 ? `${scored}/${maxScore}` : `${Math.round(percentage)}%`, icon: <Trophy color={colors.azureInk} size={20} />, color: colors.azureInk },
-          ].map((stat) => (
+            { label: t('Correctes', 'Kòrèk'), value: String(correct), color: isDark ? colors.success : colors.successFill },
+            { label: t('Incorrectes', 'Pa kòrèk'), value: String(incorrect), color: colors.danger },
+            { label: t('Points', 'Pwen'), value: maxScore > 0 ? `${scored}/${maxScore}` : `${Math.round(percentage)}%`, color: colors.ink },
+          ].map((stat, si) => (
+            // One sheet of three figures, numerals first, the verdict in the
+            // number's colour (no icon tiles).
             <View
               key={stat.label}
               accessible
               accessibilityLabel={`${stat.label}: ${stat.value}`}
-              style={[cardSurface, { flex: 1, paddingVertical: 16, paddingHorizontal: 8, alignItems: 'center', gap: 6 }]}
+              style={{ flex: 1, paddingVertical: 16, paddingHorizontal: 14, gap: 2, borderLeftWidth: si ? 1 : 0, borderLeftColor: colors.border }}
             >
-              {stat.icon}
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, color: colors.ink, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
-              <Text style={[typeScale.label, { color: colors.muted, textAlign: 'center' }]}>{stat.label}</Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, color: stat.color, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
+              <Text style={[typeScale.label, { color: colors.muted }]}>{stat.label}</Text>
             </View>
           ))}
         </View>
@@ -717,11 +719,13 @@ export default function ExamResultsScreen() {
                 <Text style={[typeScale.body, { color: colors.faint }]}>{t('Aucune question dans ce filtre.', 'Pa gen kesyon nan filt sa a.')}</Text>
               </View>
             ) : (
-              filteredQuestions.map((q, i) => {
+              <View style={{ ...cardSurface, overflow: 'hidden' }}>
+              {filteredQuestions.map((q, i) => {
                 const originalIdx = questions.indexOf(q);
                 return (
                   <QuestionReviewItem
                     key={originalIdx}
+                    first={i === 0}
                     question={q}
                     index={originalIdx}
                     answer={answers[originalIdx]}
@@ -731,7 +735,8 @@ export default function ExamResultsScreen() {
                     examId={examId}
                   />
                 );
-              })
+              })}
+              </View>
             )}
           </View>
         )}

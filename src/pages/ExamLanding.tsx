@@ -11,7 +11,7 @@ import { ErrorState, LoadingState } from '../components/StateViews';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { levelToSlug } from '../utils/examLevels';
 import { normalizeExamCatalog } from '../utils/examCatalog';
-import { buildExamIndex, displayStoredExamTitle } from '../utils/examUtils';
+import { buildExamIndex, displayStoredExamTitle, isListedExam } from '../utils/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { HUB_LEVELS, durationLabel, paperKey, type PaperStatus } from './examHubParts';
 import { listRecentExamAttempts } from '../services/userActivity';
@@ -153,7 +153,7 @@ const ExamLanding = () => {
   const [query, setQuery] = useState('');
 
   const levelPapers = useMemo(
-    () => enriched.filter((e) => e.level === level).sort((a, b) => {
+    () => enriched.filter((e) => e.level === level && isListedExam(e)).sort((a, b) => {
       const yd = (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0);
       if (yd) return yd;
       const oa = DEFAULT_SUBJECT_ORDER.indexOf(a._subject);
