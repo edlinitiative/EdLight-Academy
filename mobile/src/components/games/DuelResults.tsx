@@ -46,7 +46,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
       accessibilityLabel={`${headline}. ${t('Rejouer cette catégorie', 'Rejwe kategori sa a')}`}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8,
         // A fresh result gets one tonal step up — a wash, never an edge.
         backgroundColor: isNew ? C.surfaceRaised : C.surface,
       }}
@@ -58,7 +58,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
           {t('Toi', 'Ou')} {challenge.challengerScore} · {who} {challenge.opponent?.score ?? 0} · {t('sur', 'sou')} {challenge.total}
         </Text>
       </View>
-      <Text style={[arenaType.name, { fontSize: 15, color: result === 'lost' ? C.coral : C.inkSoft }]}>{action}</Text>
+      <Text style={[arenaType.name, { fontSize: 14, color: result === 'lost' ? C.coral : C.inkSoft }]}>{action}</Text>
     </PressableScale>
   );
 }
@@ -91,7 +91,7 @@ export default function DuelResults({ isCreole, onRematch }: {
           <NightPill
             tone="coral"
             label={t(`${newCodes.size} nouveau${newCodes.size > 1 ? 'x' : ''}`, `${newCodes.size} nouvo`)}
-            style={{ marginTop: 24 }}
+            style={{ marginTop: 20 }}
           />
         ) : null}
       </View>

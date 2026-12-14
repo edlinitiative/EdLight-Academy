@@ -51,7 +51,7 @@ export function FollowInstagramPrompt() {
   return (
     // Home's one solid colour is the next-step button, so this nudge is
     // tonal (opaque grey + brand text) and leads with no icon tile.
-    <View style={{ ...cardSurface, padding: 20, flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+    <View style={{ ...cardSurface, padding: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Instagram color={IG_MAGENTA} size={18} />

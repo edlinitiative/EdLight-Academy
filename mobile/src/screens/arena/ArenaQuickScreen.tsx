@@ -84,12 +84,12 @@ export default function ArenaQuickScreen() {
   const good = score * 2 >= total;
   return (
     <ArenaScreen>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 32, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
         <Text style={[arenaType.status, { color: C.muted }]}>{t('Partie rapide', 'Pati rapid')}</Text>
         <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>
           {good ? t('Bien joué !', 'Byen jwe !') : t('Rejoue, les questions changent', 'Rejwe, kesyon yo chanje')}
         </Text>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 38, color: C.ink, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
           {score}<Text style={[arenaType.title, { color: C.muted }]}> / {total}</Text>
         </Text>
         {isAuthed ? (

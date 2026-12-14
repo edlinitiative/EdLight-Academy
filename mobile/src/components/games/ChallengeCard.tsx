@@ -51,7 +51,7 @@ export default function ChallengeCard({
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ padding: 24, gap: 18, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
+      <View style={{ padding: 20, gap: 18, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Swords color={C.coral} size={18} />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
@@ -78,13 +78,13 @@ export default function ChallengeCard({
             `${name} : ${challenge.challengerScore} sur ${challenge.total}. Toi : ${mine ?? 'pas encore joué'}`,
             `${name} : ${challenge.challengerScore} sou ${challenge.total}. Ou menm : ${mine ?? 'poko jwe'}`,
           )}
-          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 10, backgroundColor: C.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: 8, backgroundColor: C.surface }}
         >
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar seed={challenge.challengerUid || name} config={challenge.challengerAvatar} size={48} />
             <View style={{ flexShrink: 1 }}>
               <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{name}</Text>
-              <Text style={[arenaType.num, { fontSize: 20, lineHeight: 24, color: C.ink }]}>{challenge.challengerScore}/{challenge.total}</Text>
+              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{challenge.challengerScore}/{challenge.total}</Text>
             </View>
           </View>
           <View style={{}}>
@@ -93,7 +93,7 @@ export default function ChallengeCard({
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             <View style={{ alignItems: 'flex-end' }}>
               <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{rightLabel}</Text>
-              <Text style={[arenaType.num, { fontSize: 20, lineHeight: 24, color: C.ink }]}>{mine != null ? `${mine}/${challenge.total}` : '?'}</Text>
+              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{mine != null ? `${mine}/${challenge.total}` : '?'}</Text>
             </View>
             {spectator
               ? <Avatar seed={challenge.opponent?.uid || 'adversaire'} config={(challenge.opponent as any)?.avatar} size={48} />

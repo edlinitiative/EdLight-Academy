@@ -124,9 +124,9 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
   // the school context, then the honest "nothing scheduled".
   const noEvent = hub.status !== 'loading' && !fault && !tour;
   const playCard = (
-    <View style={{ padding: 18, gap: 12, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
-      <Text style={[arenaType.label, { fontSize: 15, color: C.muted }]}>{t('Jouer maintenant', 'Jwe kounye a')}</Text>
-      <Text style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.4, color: C.ink }}>
+    <View style={{ padding: 14, gap: 12, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
+      <Text style={[arenaType.label, { fontSize: 14, color: C.muted }]}>{t('Jouer maintenant', 'Jwe kounye a')}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
         {schoolName
           ? t('Chaque partie fait monter ton école', 'Chak pati fè lekòl ou monte')
           : t('Une partie de trivia, tout de suite', 'Yon pati trivia, touswit')}
@@ -138,7 +138,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
         label={t('Jouer une partie', 'Jwe yon pati')}
         onPress={() => { arenaHaptics.choose(); onPractice(); }}
         icon={<Zap color={C.onCoral} size={18} />}
-        style={{ marginTop: 4, minHeight: 52 }}
+        style={{ marginTop: 4, minHeight: 48 }}
       />
       <ArenaButton
         variant="secondary"
@@ -147,7 +147,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
         onPress={() => { arenaHaptics.choose(); onDuel(); }}
         icon={<Swords color={C.ink} size={18} />}
         // On the raised card the secondary step goes DOWN to read.
-        style={{ minHeight: 52, backgroundColor: C.surface }}
+        style={{ minHeight: 48, backgroundColor: C.surface }}
       />
     </View>
   );
@@ -166,21 +166,21 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           standing && standing.rank > 0 ? t(`${standing.rank}e sur ${qualifiedCount} écoles cette semaine`, `${standing.rank}yèm sou ${qualifiedCount} lekòl semèn sa a`) : null,
           standing ? `${standing.teamXp} XP` : null,
         ].filter(Boolean).join(' · ')}
-        style={{ padding: 18, gap: 18, borderRadius: 10, backgroundColor: C.surfaceRaised }}
+        style={{ padding: 14, gap: 18, borderRadius: 8, backgroundColor: C.surfaceRaised }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           {schoolName ? (
             <SchoolCrest name={schoolName} size={64} />
           ) : (
-            <View style={{ width: 64, height: 64, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
+            <View style={{ width: 64, height: 64, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
               <SchoolIcon color={C.muted} size={26} />
             </View>
           )}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[arenaType.label, { fontSize: 15, color: C.muted }]}>
+            <Text style={[arenaType.label, { fontSize: 14, color: C.muted }]}>
               {levelLabel ? t(`${levelLabel} · tu joues pour`, `${levelLabel} · w ap jwe pou`) : t('Tu joues pour', 'W ap jwe pou')}
             </Text>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.4, color: C.ink }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
               {schoolName || t('Aucune école pour l’instant', 'Poko gen lekòl')}
             </Text>
           </View>
@@ -188,10 +188,10 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
         {schoolName ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 10, backgroundColor: C.surface }}>
+            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 8, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Position', 'Pozisyon')}</Text>
               {standing && standing.rank > 0 ? (
-                <Text style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, color: C.ink }}>
+                <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>
                   {standing.rank}{t('e', 'yèm')}
                   <Text style={[arenaType.status, { color: C.inkSoft }]}>{t(` sur ${qualifiedCount}`, ` sou ${qualifiedCount}`)}</Text>
                 </Text>
@@ -203,9 +203,9 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
                 </Text>
               )}
             </View>
-            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 10, backgroundColor: C.surface }}>
+            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 8, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Score d’équipe', 'Nòt ekip la')}</Text>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, color: C.ink, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink, fontVariant: ['tabular-nums'] }}>
                 {standing ? groupDigits(standing.teamXp) : '0'}
                 <Text style={[arenaType.status, { color: C.inkSoft }]}> XP</Text>
               </Text>
@@ -227,13 +227,13 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             {mates.length > 0 ? (
               <View style={{ flexDirection: 'row' }}>
                 {mates.map((m, i) => (
-                  <View key={m.id || i} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 10, padding: 2, backgroundColor: C.surfaceRaised }}>
+                  <View key={m.id || i} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 8, padding: 2, backgroundColor: C.surfaceRaised }}>
                     <Avatar seed={m.id || m.uid || m.displayName || String(i)} config={m.avatar} size={36} />
                   </View>
                 ))}
               </View>
             ) : null}
-            <Text style={[arenaType.status, { fontSize: 15, color: C.inkSoft, flex: 1 }]}>
+            <Text style={[arenaType.status, { fontSize: 14, color: C.inkSoft, flex: 1 }]}>
               {t(
                 `${standing.members} joueur${standing.members > 1 ? 's' : ''} cette semaine`,
                 `${standing.members} jwè semèn sa a`,
@@ -246,24 +246,24 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
       {/* ── The one event action ──────────────────────────────────────── */}
       {hub.status === 'loading' ? (
-        <ArenaPanel style={{ padding: 20, borderRadius: 10 }}>
+        <ArenaPanel style={{ padding: 16, borderRadius: 8 }}>
           <Text style={[arenaType.status, { color: C.muted }]}>{t('Recherche des championnats…', 'N ap chèche chanpyona yo…')}</Text>
         </ArenaPanel>
       ) : fault ? (
         // A failed query is NEVER "nothing scheduled".
-        <ArenaPanel tone="warn" style={{ padding: 20, borderRadius: 10 }}>
+        <ArenaPanel tone="warn" style={{ padding: 16, borderRadius: 8 }}>
           <Text style={[arenaType.name, { color: C.ink }]}>{fault.title}</Text>
           <Text style={[arenaType.status, { color: C.inkSoft }]}>{fault.body}</Text>
           <ArenaButton label={t('Réessayer', 'Eseye ankò')} onPress={hub.retry} />
         </ArenaPanel>
       ) : tour && copy ? (
-        <View style={{ padding: 18, gap: 12, borderRadius: 10, backgroundColor: C.surface }}>
+        <View style={{ padding: 14, gap: 12, borderRadius: 8, backgroundColor: C.surface }}>
           {hub.stale ? <StaleBanner t={t} onRetry={hub.retry} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[arenaType.name, { fontSize: 14, color: C.coral, flex: 1 }]}>{t('Tournoi inter-écoles', 'Tounwa ant lekòl')}</Text>
+            <Text style={[arenaType.name, { fontSize: 13, color: C.coral, flex: 1 }]}>{t('Tournoi inter-écoles', 'Tounwa ant lekòl')}</Text>
             {copy.pill ? <StatusPill kind={copy.pill} t={t} /> : null}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: C.ink }} numberOfLines={2}>{tour.title || t('Championnat EdLight', 'Chanpyona EdLight')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: C.ink }} numberOfLines={2}>{tour.title || t('Championnat EdLight', 'Chanpyona EdLight')}</Text>
           {tour.startsAt ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <CalendarDays color={C.muted} size={18} />
@@ -277,7 +277,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
               <Text style={[arenaType.num, { color: C.ink }]}>{copy.countdown}</Text>
             </View>
           ) : null}
-          <ArenaButton label={copy.action} onPress={primaryAction} icon={primaryIcon(p.kind)} style={{ marginTop: 4, minHeight: 52 }} />
+          <ArenaButton label={copy.action} onPress={primaryAction} icon={primaryIcon(p.kind)} style={{ marginTop: 4, minHeight: 48 }} />
         </View>
       ) : (
         // Honest, and small: no invented date. The everyday play above is
@@ -287,10 +287,10 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
         // notifications are allowed, so until then the card says so and asks —
         // through the 'arena-event' pre-prompt, never the OS dialog cold.
         alerts === 'granted' || alerts === null ? (
-          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
+          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
             <CalendarDays color={C.muted} size={20} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 15, color: C.inkSoft }]}>
+              <Text style={[arenaType.name, { fontSize: 14, color: C.inkSoft }]}>
                 {t('Aucun championnat prévu pour l’instant', 'Pa gen chanpyona pwograme pou kounye a')}
               </Text>
               <Text style={[arenaType.status, { color: C.muted }]}>
@@ -303,11 +303,11 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             onPress={askArenaAlerts}
             accessibilityRole="button"
             accessibilityLabel={t('Activer les alertes championnat', 'Aktive alèt chanpyona yo')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}
           >
             <Bell color={C.coral} size={20} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 15, color: C.inkSoft }]}>
+              <Text style={[arenaType.name, { fontSize: 14, color: C.inkSoft }]}>
                 {t('Aucun championnat prévu pour l’instant', 'Pa gen chanpyona pwograme pou kounye a')}
               </Text>
               <Text style={[arenaType.status, { color: C.muted }]}>
@@ -323,8 +323,8 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           tonal, because the event owns the screen's one coral action. */}
       {tour && copy && !arcade ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <ArenaButton variant="secondary" label={t('Jouer une partie', 'Jwe yon pati')} onPress={() => { arenaHaptics.choose(); onPractice(); }} icon={<Zap color={C.ink} size={16} />} style={{ flex: 1, minHeight: 52 }} />
-          <ArenaButton variant="secondary" label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => { arenaHaptics.choose(); onDuel(); }} icon={<Swords color={C.ink} size={16} />} style={{ flex: 1, minHeight: 52 }} />
+          <ArenaButton variant="secondary" label={t('Jouer une partie', 'Jwe yon pati')} onPress={() => { arenaHaptics.choose(); onPractice(); }} icon={<Zap color={C.ink} size={16} />} style={{ flex: 1, minHeight: 48 }} />
+          <ArenaButton variant="secondary" label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => { arenaHaptics.choose(); onDuel(); }} icon={<Swords color={C.ink} size={16} />} style={{ flex: 1, minHeight: 48 }} />
         </View>
       ) : null}
 
@@ -367,11 +367,11 @@ function HubRow({ icon, title, sub, badge, onPress }: { icon: React.ReactNode; t
       accessibilityLabel={[title, badge, sub].filter(Boolean).join(' — ')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8,
         backgroundColor: C.surface,
       }}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
+      <View style={{ width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
         {icon}
       </View>
       <View style={{ flex: 1, gap: 2 }}>

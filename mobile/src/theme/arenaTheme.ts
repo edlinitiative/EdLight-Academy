@@ -94,9 +94,9 @@ export const arenaType: Record<
   TextStyle
 > = {
   /** The one big number on a screen: a countdown, a rank. */
-  score: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 44, letterSpacing: -1, fontVariant: TABULAR },
-  hero: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 29, letterSpacing: -0.4 },
-  title: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.2 },
+  score: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 38, letterSpacing: -1, fontVariant: TABULAR },
+  hero: { fontFamily: fonts.bold, fontSize: 21, lineHeight: 26, letterSpacing: -0.35 },
+  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
   name: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** Status, errors, rules. 14pt floor. */
@@ -110,14 +110,14 @@ export const arenaType: Record<
 
 /**
  * One shape language (Ted, Nov 2026: "shapes are weird"): rounded
- * rectangles everywhere — 16 for cards, 12 for controls and tiles. No
+ * rectangles everywhere — 10 for cards, 8 for controls and tiles (density pass, Dec 2026). No
  * capsules: status is a word, never a pill.
  */
 export const arenaRadius = {
-  card: 16,
-  control: 12,
-  chip: 8,
-  tile: 12,
+  card: 10,
+  control: 8,
+  chip: 4,
+  tile: 8,
 } as const;
 
 /** Minimum touch height for Arena controls. */

@@ -72,7 +72,7 @@ export default function ArenaNameSheet({
             backgroundColor: C.surface,
             borderTopLeftRadius: 28,
             borderTopRightRadius: 28,
-            padding: 20,
+            padding: 16,
             paddingBottom: Math.max(34, insets.bottom + 12),
             gap: 14,
           }}
@@ -99,9 +99,9 @@ export default function ArenaNameSheet({
             keyboardAppearance="dark"
             selectionColor={C.coral}
             style={{
-              minHeight: 52, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 14,
+              minHeight: 48, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 14,
               color: C.ink, backgroundColor: C.surfaceAlt,
-              fontFamily: fonts.regular, fontSize: 16,
+              fontFamily: fonts.regular, fontSize: 15,
             }}
           />
 
@@ -111,7 +111,7 @@ export default function ArenaNameSheet({
             accessibilityLabel={`${t('Le public verra', 'Piblik la ap wè')} ${audienceName ?? ''}`}
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48,
-              paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10,
+              paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8,
               backgroundColor: C.surfaceRaised,
             }}
           >
@@ -128,7 +128,7 @@ export default function ArenaNameSheet({
             onPress={() => { if (ok && !saving) { tapMedium(); onSave(value.trim()); } }}
             disabled={!ok}
             busy={saving}
-            style={{ minHeight: 52 }}
+            style={{ minHeight: 48 }}
           />
         </View>
       </KeyboardAvoidingView>

@@ -182,20 +182,20 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   // ── Card / loading / edge states ────────────────────────────────────────────
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
         <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Défi reçu', 'Defi ou resevwa')}</Text>
         {!user ? (
-          <View style={{ padding: 20, gap: 14, borderRadius: 10, backgroundColor: C.surface }}>
+          <View style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>
               {t('Connecte-toi pour voir et relever ce défi.', 'Konekte pou wè epi reponn defi sa a.')}
             </Text>
             <ArenaButton label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
           </View>
         ) : isLoading ? (
-          <View style={{ height: 260, borderRadius: 10, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
+          <View style={{ height: 260, borderRadius: 8, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
         ) : !challenge ? (
           <Text style={[arenaType.body, { color: C.muted }]}>
             {t('Défi introuvable ou expiré.', 'Nou pa jwenn defi a, oswa li ekspire.')}

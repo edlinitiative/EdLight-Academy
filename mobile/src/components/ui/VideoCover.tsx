@@ -115,7 +115,7 @@ export default function VideoCover({
             paddingVertical: 6, paddingHorizontal: 14,
           }}
         >
-          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 22, letterSpacing: -0.3, color: '#ffffff' }}>
+          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, letterSpacing: -0.3, color: '#ffffff' }}>
             {levelLabel}
           </Text>
         </View>

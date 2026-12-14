@@ -287,15 +287,15 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: radius.hero, padding: 22 },
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
-  centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   centerCard: { width: '100%', maxWidth: 420 },
-  tipIcon: { width: 52, height: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  tipIcon: { width: 52, height: 52, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 999 },
   // Same anatomy as the Button primitive: radius 12, 48 tall.
   primaryBtn: {
-    borderRadius: radius.control, paddingHorizontal: 20, minHeight: 48,
+    borderRadius: radius.control, paddingHorizontal: 16, minHeight: 48,
     alignItems: 'center', justifyContent: 'center', marginLeft: 'auto',
   },
   ghostBtn: { minHeight: touch.min, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },

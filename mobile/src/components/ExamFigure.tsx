@@ -27,7 +27,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
   // borders". A tinted ground is enough to separate the figure from the prose.
   const card = {
     backgroundColor: colors.surfaceAlt,
-    borderRadius: 10,
+    borderRadius: 8,
   } as const;
   const [height, setHeight] = useState(120);
   const [width, setWidth] = useState(0);
@@ -60,7 +60,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
     <View style={{ marginTop: 14 }}>
       <Text
         style={{
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: '600',
           color: colors.muted,
           marginBottom: 6,
@@ -72,7 +72,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
       {failed ? (
         // Offline / embed unavailable → plain description, neutral card.
         <View style={[card, cardShadow, { padding: 14 }]}>
-          <Text style={{ fontSize: 15, color: colors.ink, lineHeight: 22 }}>
+          <Text style={{ fontSize: 14, color: colors.ink, lineHeight: 20 }}>
             {String(description ?? '')}
           </Text>
         </View>

@@ -57,11 +57,11 @@ function Lane({ team, leader, mine, index, isCreole }: {
         <SchoolCrest name={team.label} size={24} />
         <Text
           numberOfLines={1}
-          style={[arenaType.status, { fontSize: 15, fontFamily: mine ? fonts.bold : fonts.medium, color: mine ? C.ink : C.inkSoft, flex: 1 }]}
+          style={[arenaType.status, { fontSize: 14, fontFamily: mine ? fonts.bold : fonts.medium, color: mine ? C.ink : C.inkSoft, flex: 1 }]}
         >
           {team.label}
         </Text>
-        <Text style={[arenaType.num, { fontSize: 15, color: index === 0 ? C.gold : mine ? C.ink : C.muted }]}>
+        <Text style={[arenaType.num, { fontSize: 14, color: index === 0 ? C.gold : mine ? C.ink : C.muted }]}>
           {team.teamXp}
         </Text>
       </View>
@@ -108,9 +108,9 @@ export default function SchoolRace({ isCreole, compact = false }: {
   const leader = lanes[0]?.teamXp ?? 0;
 
   return (
-    <View style={{ gap: 14, padding: 20, borderRadius: 10, backgroundColor: C.surface }}>
+    <View style={{ gap: 14, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text accessibilityRole="header" style={[arenaType.name, { fontSize: 17, color: C.ink, flex: 1 }]}>
+        <Text accessibilityRole="header" style={[arenaType.name, { fontSize: 16, color: C.ink, flex: 1 }]}>
           {t('La course des écoles', 'Kous lekòl yo')}
         </Text>
         <Text style={[arenaType.status, { color: C.muted }]}>

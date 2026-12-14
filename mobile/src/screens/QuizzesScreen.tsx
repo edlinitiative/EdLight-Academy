@@ -608,7 +608,7 @@ export default function QuizzesScreen() {
         <PageTitle title={t('Entraînement et quiz', 'Antrènman ak quiz')} />
 
         {subjectGroups.length === 0 ? (
-          <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
             {noticeView}
             <EmptyState
               message={t('Aucune question disponible pour le moment.', 'Pa gen kesyon disponib pou kounye a.')}
@@ -622,7 +622,7 @@ export default function QuizzesScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20, gap: 8, paddingTop: 18 }}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 14 }}
             >
               {subjectGroups.map((b) => {
                 const on = activeBase?.baseName === b.baseName;
@@ -644,13 +644,13 @@ export default function QuizzesScreen() {
                       backgroundColor: on ? colors.ink : colors.surfaceAlt,
                     }}
                   >
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? colors.bg : colors.ink }}>{b.baseName}</Text>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? colors.bg : colors.ink }}>{b.baseName}</Text>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
 
-            <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+            <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
               {levelOptions.length > 1 && activeLevel ? (
                 <Segmented
                   options={levelOptions}
@@ -681,18 +681,18 @@ export default function QuizzesScreen() {
                     pressedScale={0.985}
                     accessibilityRole="button"
                     accessibilityLabel={`${t('Chapitre', 'Chapit')} ${numeral}, ${ch.title}, ${questionsLabel(n, t)}`}
-                    style={{ ...cardSurface, padding: 20, marginBottom: 14 }}
+                    style={{ ...cardSurface, padding: 16, marginBottom: 14 }}
                   >
                     <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
                       <Text
-                        style={[typeScale.numeral, { fontSize: 36, lineHeight: 40, color: current ? colors.coral : colors.azureInk }]}
+                        style={[typeScale.numeral, { fontSize: 30, lineHeight: 37, color: current ? colors.coral : colors.azureInk }]}
                         accessibilityElementsHidden
                         importantForAccessibility="no"
                       >
                         {numeral}
                       </Text>
                       <View style={{ flex: 1, gap: 4, paddingTop: 2 }}>
-                        <Text numberOfLines={3} style={[typeScale.cardTitle, { fontSize: 20, lineHeight: 25, color: colors.ink }]}>{ch.title}</Text>
+                        <Text numberOfLines={3} style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{ch.title}</Text>
                         <Text style={[typeScale.meta, { color: colors.muted }]}>{questionsLabel(n, t)}</Text>
                       </View>
                       {!current ? <ChevronRight color={colors.faint} size={20} style={{ marginTop: 10 }} /> : null}
@@ -721,7 +721,7 @@ export default function QuizzesScreen() {
                   pressedScale={0.985}
                   accessibilityRole="button"
                   accessibilityLabel={t(`Tes erreurs à revoir, ${questionsLabel(dueAll, t)}`, `Erè ou pou revize, ${dueAll} kesyon`)}
-                  style={{ ...cardSurface, padding: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}
+                  style={{ ...cardSurface, padding: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}
                 >
                   <StatNumeral value={dueAll} color={colors.coral} size={30} />
                   <View style={{ flex: 1, gap: 2 }}>

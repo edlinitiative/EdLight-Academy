@@ -103,7 +103,7 @@ export default function VraiFauxGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen kesyon' : 'Aucune question disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 20 }]}>
+        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
           {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Revenez plus tard, des questions arrivent.'}
         </Text>
         <ArenaButton
@@ -166,9 +166,9 @@ export default function VraiFauxGame({
 
       {/* Question card */}
       <View
-        className="px-5 py-6 mt-4 items-center"
+        className="px-4 py-5 mt-4 items-center"
         style={{
-          borderRadius: 10,
+          borderRadius: 8,
           backgroundColor: cardBg,
         }}
       >
@@ -181,7 +181,7 @@ export default function VraiFauxGame({
                 resizeMode="contain"
               />
             ) : (
-              <Text style={{ fontSize: 56 }}>{item.flag}</Text>
+              <Text style={{ fontSize: 46 }}>{item.flag}</Text>
             )}
           </View>
         )}
@@ -202,13 +202,13 @@ export default function VraiFauxGame({
       </View>
 
       {/* Actions */}
-      <View className="flex-row gap-3 mt-5">
+      <View className="flex-row gap-3 mt-4">
         <PressableScale
           onPress={() => answer(false)}
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56, borderRadius: 999, backgroundColor: C.dangerSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, backgroundColor: C.dangerSoft, opacity: feedback ? 0.55 : 1 }}
         >
           <X color={C.danger} size={20} />
           <Text style={[typeScale.title, { color: C.danger }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
@@ -218,7 +218,7 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 56, borderRadius: 999, backgroundColor: C.successSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, backgroundColor: C.successSoft, opacity: feedback ? 0.55 : 1 }}
         >
           <Check color={C.success} size={20} />
           <Text style={[typeScale.title, { color: C.success }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>

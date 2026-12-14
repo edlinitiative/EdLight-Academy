@@ -40,7 +40,7 @@ function useBoard() {
       colors: arenaPalette,
       isDark: true,
       night: true as const,
-      cardSurface: { backgroundColor: NC.surface, borderRadius: 10, borderWidth: 0 },
+      cardSurface: { backgroundColor: NC.surface, borderRadius: 8, borderWidth: 0 },
     };
   }
   return { ...theme, night: false as const };
@@ -125,7 +125,7 @@ function RankChip({ rank }: { rank: number }) {
   const b = rankBadge(rank, isDark);
   return (
     <View style={{ width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: b.bg, marginRight: 10 }}>
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: b.text }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+      <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: b.text }} maxFontSizeMultiplier={1.3}>{rank}</Text>
     </View>
   );
 }
@@ -155,7 +155,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       // outline (no rings, no hairlines).
       style={{
         flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8,
-        borderRadius: 10, marginBottom: 2,
+        borderRadius: 8, marginBottom: 2,
         backgroundColor: isMe ? (night ? NC.surfaceRaised : colors.azureSoft) : 'transparent',
       }}
     >
@@ -168,7 +168,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
 
       {/* Name + city · school (parity with the web leaderboard) */}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
           {name}
           {isMe ? t(' (toi)', ' (ou)') : ''}
           {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
@@ -183,7 +183,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
       {delta !== 0 && (
         <Text
-          style={{ fontFamily: fonts.bold, fontSize: 14, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
+          style={{ fontFamily: fonts.bold, fontSize: 13, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
           maxFontSizeMultiplier={1.3}
         >
           {delta > 0 ? `▲${delta}` : `▼${-delta}`}
@@ -191,7 +191,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       )}
 
       {/* XP */}
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: xpColor, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: xpColor, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
         {entry.xp ?? 0} <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>XP</Text>
       </Text>
     </View>
@@ -216,14 +216,14 @@ function GroupRow({
   const wash = isMine ? (night ? NC.surfaceRaised : colors.azureSoft) : (night ? NC.surfaceAlt : colors.surfaceAlt);
 
   return (
-    <View style={{ borderRadius: 10, marginBottom: 8, backgroundColor: wash }}>
+    <View style={{ borderRadius: 8, marginBottom: 8, backgroundColor: wash }}>
       <TouchableOpacity
         onPress={onToggle}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${group.label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, minHeight: 60 }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, minHeight: 52 }}
       >
         <RankChip rank={group.rank} />
         {/* Schools wear their crest; cities and departments have none. */}
@@ -231,14 +231,14 @@ function GroupRow({
           <View style={{ marginRight: 10 }}><SchoolCrest name={group.label} size={32} /></View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }} numberOfLines={1}>
             {group.label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
           <Text style={[typeScale.caption, { color: colors.muted }]} numberOfLines={1}>
             {group.members} {memberWord} · {t('moy.', 'mwayèn')} {group.avgXp} XP
           </Text>
         </View>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: night ? (group.rank === 1 ? NC.gold : NC.ink) : colors.azure, marginRight: 8, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: night ? (group.rank === 1 ? NC.gold : NC.ink) : colors.azure, marginRight: 8, fontVariant: ['tabular-nums'] }}>
           {group.totalXp}
         </Text>
         <ChevronDown size={18} color={colors.muted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
@@ -251,7 +251,7 @@ function GroupRow({
               <View
                 key={m.uid || i}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10,
+                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8,
                   backgroundColor: isMe ? (night ? NC.secondary : colors.azureSoft) : (night ? NC.surface : colors.surface),
                 }}
               >
@@ -358,10 +358,10 @@ function PodiumColumn({
         <View style={{ height: 20 }} />
       )}
       <BoardAvatar entry={e} size={m.av} />
-      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 15, color: colors.ink, maxWidth: 104 }}>
+      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 14, color: colors.ink, maxWidth: 104 }}>
         {e.displayName || t('Élève', 'Elèv')}{isMe ? t(' (toi)', ' (ou)') : ''}
       </Text>
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: night ? (rank === 1 ? NC.gold : NC.inkSoft) : colors.azure }} maxFontSizeMultiplier={1.3}>{e.xp ?? 0} XP</Text>
+      <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: night ? (rank === 1 ? NC.gold : NC.inkSoft) : colors.azure }} maxFontSizeMultiplier={1.3}>{e.xp ?? 0} XP</Text>
       {/* Opaque pedestal, no outline; the place is written, not just tinted. */}
       <View
         style={{
@@ -371,7 +371,7 @@ function PodiumColumn({
           alignItems: 'center', paddingTop: 6,
         }}
       >
-        <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: medal.ink }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 18, color: medal.ink }} maxFontSizeMultiplier={1.3}>{rank}</Text>
       </View>
     </Animated.View>
   );
@@ -492,10 +492,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 10, backgroundColor: colors.warnSoft }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 8, backgroundColor: colors.warnSoft }}
         >
           <Pencil size={16} color={colors.warnInk} />
-          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.warnInk }}>
+          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: colors.warnInk }}>
             {t(
               'Il vous manque un pseudo. Choisissez-en un pour apparaître.',
               'Ou manke yon ti non. Chwazi youn pou parèt.',
@@ -509,7 +509,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'center', minHeight: 44 }}
         >
           <Pencil size={14} color={colors.muted} />
-          <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>
             {t('Modifier mon pseudo, mon école ou ma ville', 'Chanje ti non, lekòl oswa vil mwen')}
           </Text>
         </TouchableOpacity>
@@ -520,7 +520,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 50, borderRadius: 999, backgroundColor: night ? NC.coral : colors.azure }}
         >
           <ShieldCheck size={16} color={night ? NC.onCoral : '#fff'} />
-          <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 16 }}>
+          <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
             {t('Rejoindre le classement', 'Antre nan klasman')}
           </Text>
         </TouchableOpacity>
@@ -537,7 +537,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 50, borderRadius: 999, backgroundColor: night ? NC.coral : colors.azure }}
     >
       <ShieldCheck size={16} color={night ? NC.onCoral : '#fff'} />
-      <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 16 }}>
+      <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
         {t('Se connecter pour jouer', 'Konekte pou jwe')}
       </Text>
     </TouchableOpacity>
@@ -573,7 +573,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       accessibilityLabel={t('Partager ma victoire', 'Pataje viktwa mwen')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 10,
-        backgroundColor: night ? NC.goldSoft : colors.azureSoft, borderRadius: 10,
+        backgroundColor: night ? NC.goldSoft : colors.azureSoft, borderRadius: 8,
         paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12,
       }}
     >
@@ -581,10 +581,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           student LEARNS they are champion, so the medallion assembles. */}
       <ChampionMedallion size={40} animate playKey={`${scope}-${period}-${myRank}`} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: night ? NC.gold : colors.ink }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: night ? NC.gold : colors.ink }}>
           {t('Tu es N°1 !', 'Ou se N°1 !')}
         </Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>
           {t('Partage ta victoire en story', 'Pataje viktwa w nan istwa')}
         </Text>
       </View>
@@ -597,11 +597,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       <ShareCardCapture ref={shareRef} />
       {championBanner}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, flex: 1 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.ink, flex: 1 }}>
           {period === 'all' ? t('Classement général', 'Klasman jeneral') : t('Classement de la semaine', 'Klasman semèn nan')}
         </Text>
         {myRank && (
-          <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: night ? NC.inkSoft : colors.azure }}>{t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`)}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`)}</Text>
         )}
       </View>
       <TextTabs
@@ -633,12 +633,12 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           : t(`Fin dans ${hours} h`, `Fini nan ${hours} è`);
         return (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: night ? NC.inkSoft : colors.ink }} maxFontSizeMultiplier={1.3}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.ink }} maxFontSizeMultiplier={1.3}>
               {t('Semaine', 'Semèn')} {weekNumber(weekId())}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Timer size={14} color={colors.muted} />
-              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted }} maxFontSizeMultiplier={1.3}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }} maxFontSizeMultiplier={1.3}>
                 {countdown}
               </Text>
             </View>
@@ -651,11 +651,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 8,
-            padding: 12, borderRadius: 10, backgroundColor: night ? NC.surfaceRaised : colors.azureSoft, marginBottom: 12,
+            padding: 12, borderRadius: 8, backgroundColor: night ? NC.surfaceRaised : colors.azureSoft, marginBottom: 12,
           }}
         >
           <Sparkles size={16} color={night ? NC.inkSoft : colors.azure} />
-          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, color: night ? NC.inkSoft : colors.azure }}>
+          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>
             {t(
               'Semaine dernière : joue pour prendre la tête.',
               'Semèn pase a : jwe pou pran devan.',
@@ -708,10 +708,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
 
   if (displayList.length === 0) {
     return (
-      <View style={{ ...cardStyle, alignItems: 'center', paddingVertical: 24 }}>
+      <View style={{ ...cardStyle, alignItems: 'center', paddingVertical: 20 }}>
         {header}
         <Trophy color={colors.faint} size={32} />
-        <Text style={{ color: colors.faint, fontSize: 14, marginTop: 8, textAlign: 'center' }}>
+        <Text style={{ color: colors.faint, fontSize: 13, marginTop: 8, textAlign: 'center' }}>
           {period === 'all'
             ? t('Aucune entrée pour le moment.', 'Poko gen antre.')
             : t('Aucune entrée cette semaine.\nJoue pour apparaître !', 'Poko gen antre semèn sa a.\nJwe pou ou parèt !')}
@@ -727,7 +727,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       {header}
       {/* The compact widget has no header row, so flag the fallback inline. */}
       {compact && showingLastWeek && (
-        <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.muted, marginBottom: 6 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.muted, marginBottom: 6 }}>
           {t('Semaine dernière', 'Semèn pase a')}
         </Text>
       )}
@@ -752,7 +752,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
               >
                 <Pencil size={14} color={night ? NC.inkSoft : colors.azure} />
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: night ? NC.inkSoft : colors.azure }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>
                   {scope === 'school'
                     ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
                     : scope === 'city'
@@ -764,7 +764,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           </>
         ) : (
           <View style={{ alignItems: 'center', paddingVertical: 16 }}>
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, textAlign: 'center' }}>
+            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 13, textAlign: 'center' }}>
               {collLoading
                 ? t('Chargement…', 'Ap chaje…')
                 : scope === 'school'

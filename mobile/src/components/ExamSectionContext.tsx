@@ -78,7 +78,7 @@ function PassageCard({ passage, label = 'Texte à lire' }: { passage: string; la
         style={{ maxHeight: 200 }}
         contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14 }}
       >
-        <MathText text={passage} style={[typeScale.body, { lineHeight: 22, color: colors.muted }]} />
+        <MathText text={passage} style={[typeScale.body, { lineHeight: 20, color: colors.muted }]} />
       </ScrollView>
     </View>
   );
@@ -150,7 +150,7 @@ export default function ExamSectionContext({
       ) : null}
 
       {shortInstructions && !collapsed ? (
-        <MathText text={shortInstructions} style={[typeScale.bodyMd, { lineHeight: 22, color: colors.muted }]} />
+        <MathText text={shortInstructions} style={[typeScale.bodyMd, { lineHeight: 20, color: colors.muted }]} />
       ) : null}
 
       {panelText ? (

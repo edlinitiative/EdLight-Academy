@@ -81,7 +81,7 @@ export function TournoisPhaseBar({ state, live, now, t }: { state: string | null
         accessibilityLabel={label}
         style={{}}
       >
-        <Text maxFontSizeMultiplier={1.5} style={[arenaType.action, { fontSize: 15, color: tone.ink }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.5} style={[arenaType.action, { fontSize: 14, color: tone.ink }]}>{label}</Text>
       </Animated.View>
       {qNum != null && live ? (
         <Text style={[arenaType.num, { color: C.inkSoft }]}>
@@ -122,8 +122,8 @@ function Podium({ lines, t, pts }: { lines: BoardLine[]; t: T; pts: string }) {
           style={{ flex: 1, alignItems: 'center', gap: 6 }}
         >
           {line ? <Face line={line} size={place === 1 ? 52 : 40} /> : null}
-          <Text numberOfLines={2} style={[arenaType.name, { fontSize: 14, color: C.ink, textAlign: 'center' }]}>{line?.name ?? '—'}</Text>
-          {line ? <Text style={[arenaType.num, { fontSize: 14, color: C.inkSoft }]}>{line.points} {pts}</Text> : null}
+          <Text numberOfLines={2} style={[arenaType.name, { fontSize: 13, color: C.ink, textAlign: 'center' }]}>{line?.name ?? '—'}</Text>
+          {line ? <Text style={[arenaType.num, { fontSize: 13, color: C.inkSoft }]}>{line.points} {pts}</Text> : null}
           <View
             style={{
               alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
@@ -161,7 +161,7 @@ function Rows({ lines, mine, t, pts, open, detail }: { lines: BoardLine[]; mine:
         ].filter(Boolean).join(', ')}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
-          paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10,
+          paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
           backgroundColor: isMe ? C.surfaceRaised : 'transparent',
           marginTop: isPinned ? 6 : 0,
         }}
@@ -169,7 +169,7 @@ function Rows({ lines, mine, t, pts, open, detail }: { lines: BoardLine[]; mine:
         <Text style={[arenaType.num, { width: 26, color: isMe ? C.coral : line.rank === 1 ? C.gold : C.muted }]}>{line.rank}</Text>
         <Face line={line} size={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{line.name}</Text>
+          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink }]}>{line.name}</Text>
           {(line.school && line.kind === 'player') || detail?.[line.key] ? (
             <Text numberOfLines={1} style={[arenaType.status, { fontSize: 13, color: C.muted }]}>
               {line.kind === 'player' ? line.school : detail?.[line.key]}
@@ -258,9 +258,9 @@ export default function TournoisBoard({
               pressedScale={0.98}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 10, backgroundColor: C.surfaceRaised }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 8, backgroundColor: C.surfaceRaised }}
             >
-              <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
+              <Text style={[arenaType.action, { fontSize: 14, color: C.ink }]}>
                 {open ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir tout (${players.length})`, `Wè tout (${players.length})`)}
               </Text>
               {open ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}

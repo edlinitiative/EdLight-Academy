@@ -90,13 +90,13 @@ let hostClaimed = false;
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' },
-  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, borderRadius: radius.hero, padding: 24, alignItems: 'center' },
-  icon: { width: 56, height: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 420, borderRadius: radius.hero, padding: 20, alignItems: 'center' },
+  icon: { width: 56, height: 56, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   center: { textAlign: 'center' },
   primary: {
     alignSelf: 'stretch', borderRadius: radius.pill, minHeight: touch.min + 4,
-    alignItems: 'center', justifyContent: 'center', marginTop: 20, paddingHorizontal: 16,
+    alignItems: 'center', justifyContent: 'center', marginTop: 16, paddingHorizontal: 16,
   },
   secondary: { alignSelf: 'stretch', minHeight: touch.min, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
 });

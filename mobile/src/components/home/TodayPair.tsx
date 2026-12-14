@@ -71,7 +71,7 @@ function DailyTile({ onStart }: { onStart: () => void }) {
         {/* Status as a word in its colour, never a capsule (Ted: no pills). */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: status.fg }} />
-          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: status.fg }}>{status.label}</Text>
+          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: status.fg }}>{status.label}</Text>
         </View>
         <Text style={[typeScale.cardTitle, { color: colors.ink, marginTop: 8 }]} numberOfLines={2}>
           {t('Défi du jour', 'Defi jodi a')}
@@ -79,7 +79,7 @@ function DailyTile({ onStart }: { onStart: () => void }) {
         <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]} numberOfLines={3}>{meta}</Text>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, gap: 8 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
           {done ? t('Rejouer', 'Rejwe') : t('Jouer', 'Jwe')}
         </Text>
         {streakDays > 0 ? (
@@ -130,7 +130,7 @@ function ArenaTile({ school }: { school: string | null }) {
         {school ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <SchoolCrest name={school} size={28} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: '#ffffff' }}>{school}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>{school}</Text>
           </View>
         ) : null}
         <Text style={[typeScale.cardTitle, { color: '#ffffff' }]}>{t('Arène', 'Arèn')}</Text>

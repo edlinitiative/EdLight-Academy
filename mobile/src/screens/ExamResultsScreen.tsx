@@ -102,18 +102,18 @@ function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage:
     : `${t('Score', 'Nòt')} : ${percentage} ${t('pour cent', 'pou san')}, ${phrase}`;
 
   return (
-    <View style={{ ...cardSurface, borderRadius: 10, padding: 20, gap: 12 }}>
+    <View style={{ ...cardSurface, borderRadius: 8, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <View accessible accessibilityLabel={scoreA11y} style={{ gap: 2 }}>
           <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
-          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 56, lineHeight: 60, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
             {pendingOnly ? '–' : display}
-            {pendingOnly ? null : <Text style={{ fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: 0, color: colors.muted }}> %</Text>}
+            {pendingOnly ? null : <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}> %</Text>}
           </Text>
           {scoreLine ? <Text style={[typeScale.meta, { color: colors.muted }]}>{scoreLine}</Text> : null}
         </View>
         <View importantForAccessibility="no" style={{ marginTop: 4, flexShrink: 1 }}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.azureInk }}>{phrase}</Text>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{phrase}</Text>
         </View>
       </View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: 99, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
@@ -162,7 +162,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
       // A row of the review sheet: hairline between rows, no card per question.
       style={{ borderTopWidth: first ? 0 : 1, borderTopColor: colors.border }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 64 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 56 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft }}>
           {isUnanswered
             ? <Circle color={colors.muted} size={16} strokeWidth={2.4} />
@@ -188,26 +188,26 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
         <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
           <View style={{ gap: 6 }}>
             <Text style={[typeScale.body, { color: colors.muted }]}>{t('Ta réponse :', 'Repons ou :')}</Text>
-            <View style={{ backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <View style={{ backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
               <MathRunsText
                 text={isUnanswered ? t('Sans réponse', 'San repons') : String(given)}
-                style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: isUnanswered ? colors.muted : isPending ? colors.ink : isCorrect ? okInk : colors.danger }}
+                style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: isUnanswered ? colors.muted : isPending ? colors.ink : isCorrect ? okInk : colors.danger }}
               />
             </View>
           </View>
           {!isCorrect && correctAnswer != null && (
             <View style={{ gap: 6 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Bonne réponse :', 'Bon repons :')}</Text>
-              <View style={{ backgroundColor: colors.successSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
-                <MathText text={String(correctAnswer)} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: okInk }} />
+              <View style={{ backgroundColor: colors.successSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
+                <MathText text={String(correctAnswer)} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: okInk }} />
               </View>
             </View>
           )}
           {question.explanation && (
             <View style={{ gap: 8 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Explication :', 'Eksplikasyon :')}</Text>
-              <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10 }}>
-                <MathText text={String(question.explanation)} style={{ fontSize: 16, lineHeight: 24, color: colors.ink }} />
+              <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 8 }}>
+                <MathText text={String(question.explanation)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
               </View>
             </View>
           )}
@@ -238,7 +238,7 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
   const ideas = expectedIdeas(question);
   if (!ideas.length) return null;
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 10, backgroundColor: colors.azureSoft }}>
+    <View style={{ gap: 8, padding: 16, borderRadius: 8, backgroundColor: colors.azureSoft }}>
       <Text style={[typeScale.label, { color: colors.ink, fontFamily: fonts.headingBold }]}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
       {ideas.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
@@ -275,8 +275,8 @@ function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: stri
         {open ? <ChevronUp size={18} color={colors.azureInk} /> : <ChevronDown size={18} color={colors.azureInk} />}
       </TouchableOpacity>
       {open ? (
-        <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10 }}>
-          <MathText text={text} style={{ fontSize: 16, lineHeight: 24, color: colors.ink }} />
+        <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 8 }}>
+          <MathText text={text} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
         </View>
       ) : null}
     </View>
@@ -289,7 +289,7 @@ function EssayFeedbackBlock({ feedback, t }: { feedback: any; t: (fr: string, ht
   const strengths: string[] = Array.isArray(feedback?.strengths) ? feedback.strengths : [];
   const improvements: string[] = Array.isArray(feedback?.improvements) ? feedback.improvements : [];
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 10, backgroundColor: isDark ? colors.surfaceAlt : colors.bg }}>
+    <View style={{ gap: 8, padding: 16, borderRadius: 8, backgroundColor: isDark ? colors.surfaceAlt : colors.bg }}>
       <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
         {t('Note IA (indicative) : ', 'Nòt IA (endikatif) : ')}{String(feedback.score ?? '')}
       </Text>
@@ -335,7 +335,7 @@ function MasteryBar({ section, pct, correct, total }: { section: string; pct: nu
     <View style={{ marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
         <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]} numberOfLines={1}>{section === 'Général' ? t('Général', 'Jeneral') : section}</Text>
-        <Text style={{ marginLeft: 8, color: colors.ink, fontFamily: fonts.headingBold, fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct}%</Text>
+        <Text style={{ marginLeft: 8, color: colors.ink, fontFamily: fonts.headingBold, fontSize: 14, fontVariant: ['tabular-nums'] }}>{pct}%</Text>
       </View>
       <View style={{ height: 6, backgroundColor: colors.surfaceAlt, borderRadius: 99, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%` as any, height: 6, backgroundColor: color, borderRadius: 99 }} />
@@ -443,7 +443,7 @@ export default function ExamResultsScreen() {
   };
   const withChrome = (body: React.ReactNode) => (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View className="flex-row items-center px-5 pt-2 pb-3">
+      <View className="flex-row items-center px-4 pt-2 pb-3">
         <TouchableOpacity
           onPress={goBack}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginRight: 2 }}
@@ -570,7 +570,7 @@ export default function ExamResultsScreen() {
 
       <ScrollView className="flex-1" contentContainerStyle={[{ paddingBottom: 100 }, centerColumn]}>
         {/* Score — the 06b score card, opaque */}
-        <View style={{ marginHorizontal: 20, marginTop: 8 }}>
+        <View style={{ marginHorizontal: 16, marginTop: 8 }}>
           <ScoreCard
             percentage={Math.round(percentage)}
             pendingOnly={pendingOnly}
@@ -580,7 +580,7 @@ export default function ExamResultsScreen() {
 
         {/* Submitted offline: graded on the phone, waiting for the account. */}
         {result?._queued ? (
-          <View style={[cardSurface, { marginHorizontal: 20, marginTop: 16, padding: 18, gap: 8 }]} accessibilityLiveRegion="polite">
+          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14, gap: 8 }]} accessibilityLiveRegion="polite">
             <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
             <Text style={[typeScale.body, { color: colors.muted }]}>
               {t(
@@ -593,7 +593,7 @@ export default function ExamResultsScreen() {
 
         {/* Written answers not graded yet: "Correction provisoire", never a 0. */}
         {regradableCount > 0 || grading ? (
-          <View style={[cardSurface, { marginHorizontal: 20, marginTop: 16, padding: 18, gap: 12 }]} accessibilityLiveRegion="polite">
+          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14, gap: 12 }]} accessibilityLiveRegion="polite">
             <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
             <Text style={[typeScale.body, { color: colors.muted }]}>
               {grading
@@ -631,18 +631,18 @@ export default function ExamResultsScreen() {
           icon={<Share2 color={colors.azureInk} size={18} />}
           accessibilityLabel={t('Partager mon score', 'Pataje nòt mwen')}
           label={t('Partager mon score', 'Pataje nòt mwen')}
-          style={{ marginHorizontal: 20, marginTop: 16 }}
+          style={{ marginHorizontal: 16, marginTop: 16 }}
         />}
 
         {/* Handoff into the XP loop — an exam just finished is the moment a
             content-only user is most likely to try the Défi (falls back to
             the ×2 weekly game once today's défi is done). */}
-        <View className="mt-4" style={{ marginHorizontal: 20 }}>
+        <View className="mt-4" style={{ marginHorizontal: 16 }}>
           <DefiHandoffCard showWeeklyWhenDone />
         </View>
 
         {/* Stats */}
-        <View className="flex-row mt-4" style={{ marginHorizontal: 20, ...cardSurface, overflow: 'hidden' }}>
+        <View className="flex-row mt-4" style={{ marginHorizontal: 16, ...cardSurface, overflow: 'hidden' }}>
           {[
             { label: t('Correctes', 'Kòrèk'), value: String(correct), color: isDark ? colors.success : colors.successFill },
             { label: t('Incorrectes', 'Pa kòrèk'), value: String(incorrect), color: colors.danger },
@@ -656,7 +656,7 @@ export default function ExamResultsScreen() {
               accessibilityLabel={`${stat.label}: ${stat.value}`}
               style={{ flex: 1, paddingVertical: 16, paddingHorizontal: 14, gap: 2, borderLeftWidth: si ? 1 : 0, borderLeftColor: colors.border }}
             >
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, color: stat.color, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, color: stat.color, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
               <Text style={[typeScale.label, { color: colors.muted }]}>{stat.label}</Text>
             </View>
           ))}
@@ -676,7 +676,7 @@ export default function ExamResultsScreen() {
           const mastery = computeMastery(questions, answers, gradedResults);
           if (mastery.length <= 1) return null;
           return (
-            <View style={[cardSurface, { marginHorizontal: 20, marginTop: 16, padding: 18 }]}>
+            <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14 }]}>
               <Text style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 14 }]}>{t('Par section', 'Dapre seksyon')}</Text>
               {mastery.map((m) => (
                 <MasteryBar key={m.section} section={m.section} pct={m.pct} correct={m.correct} total={m.total} />
@@ -687,7 +687,7 @@ export default function ExamResultsScreen() {
 
         {/* Exam info */}
         {result && (
-          <View style={[cardSurface, { marginHorizontal: 20, marginTop: 16, padding: 18 }]}>
+          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14 }]}>
             <Text style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 4 }]} numberOfLines={2}>{result.title ?? t('Examen', 'Egzamen')}</Text>
             {result.subject && <Text style={[typeScale.body, { color: colors.muted }]}>{t('Matière', 'Matyè')} : {result.subject}</Text>}
             {result.level && <Text style={[typeScale.body, { color: colors.muted }]}>{t('Niveau', 'Nivo')} : {result.level}</Text>}
@@ -696,9 +696,9 @@ export default function ExamResultsScreen() {
 
         {/* Question review */}
         {questions.length > 0 && (
-          <View className="mt-6" style={{ marginHorizontal: 20 }}>
+          <View className="mt-4" style={{ marginHorizontal: 16 }}>
             <View className="flex-row items-center justify-between mb-3">
-              <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 20, lineHeight: 25, color: colors.ink }]}>{t('Revue des questions', 'Revi kesyon yo')}</Text>
+              <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{t('Revue des questions', 'Revi kesyon yo')}</Text>
               <Text style={[typeScale.meta, { color: colors.muted }]}>{questions.length} {t('questions', 'kesyon')}</Text>
             </View>
 
@@ -715,7 +715,7 @@ export default function ExamResultsScreen() {
             />
 
             {filteredQuestions.length === 0 ? (
-              <View className="items-center py-6">
+              <View className="items-center py-5">
                 <Text style={[typeScale.body, { color: colors.faint }]}>{t('Aucune question dans ce filtre.', 'Pa gen kesyon nan filt sa a.')}</Text>
               </View>
             ) : (
@@ -742,7 +742,7 @@ export default function ExamResultsScreen() {
         )}
 
         {/* Actions */}
-        <View className="mt-6 gap-3" style={{ paddingHorizontal: 20 }}>
+        <View className="mt-4 gap-3" style={{ paddingHorizontal: 16 }}>
           <Button
             onPress={() => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); }}
             variant="primary"

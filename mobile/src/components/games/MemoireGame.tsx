@@ -133,7 +133,7 @@ export default function MemoireGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen pè kat' : 'Aucune paire disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 20 }]}>
+        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
           {isCreole ? 'Tounen pita, n ap ajoute kontni.' : 'Revenez plus tard, du contenu arrive.'}
         </Text>
         <ArenaButton
@@ -186,7 +186,7 @@ export default function MemoireGame({
               style={{
                 width: CARD_W,
                 height: CARD_H,
-                borderRadius: 10,
+                borderRadius: 8,
                 alignItems: 'center',
                 justifyContent: 'center',
                 paddingHorizontal: 6,

@@ -76,7 +76,7 @@ export default function EditProfileSheet({
           backgroundColor: colors.surface,
           borderTopLeftRadius: radius.hero,
           borderTopRightRadius: radius.hero,
-          paddingHorizontal: 20,
+          paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 34,
         }}

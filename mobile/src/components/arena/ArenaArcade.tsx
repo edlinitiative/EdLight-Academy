@@ -120,12 +120,12 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
     <View testID="arena-arcade">
       <ArenaCity towers={towers} myKey={myKey} standings={standings} animate={focused} t={t} />
 
-      <View style={{ paddingHorizontal: SIDE, paddingTop: 18, gap: 16 }}>
+      <View style={{ paddingHorizontal: SIDE, paddingTop: 14, gap: 16 }}>
         {/* ═══ The lobby ═══════════════════════════════════════════════ */}
         {/* The lobby: who you are, for whom, against whom, in one compact
             card. It was three stacked blocks with a 56pt face and a boxed
             school ("too big, I don't like the style", TestFlight Nov 2026). */}
-        <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 10, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
+        <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 10, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
           {signedIn ? (
             <View
               accessible
@@ -139,10 +139,10 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
             >
               <Avatar seed={user?.uid || 'toi'} config={myAvatar} size={40} />
               <View style={{ flex: 1, gap: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: C.ink }}>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: C.ink }}>
                   {pseudo || t('Toi', 'Ou')}
                 </Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: C.inkSoft }}>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>
                   {[
                     t(`Niveau ${level?.level || 1}`, `Nivo ${level?.level || 1}`),
                     myRank ? t(`${myRank}ᵉ cette semaine`, `${myRank}yèm semèn sa a`) : null,
@@ -170,32 +170,32 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
             >
               <SchoolIcon color={C.inkSoft} size={16} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: C.inkSoft }}>{t('Choisir mon école', 'Chwazi lekòl mwen')}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: C.inkSoft }}>{t('Choisir mon école', 'Chwazi lekòl mwen')}</Text>
             </PressableScale>
           ) : null}
 
           {signedIn && mySchool && myWeek ? (
-            <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: C.muted }} numberOfLines={1}>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.muted }} numberOfLines={1}>
               {schoolPlaceLine(myWeek, qualifiedWeek, t)}
             </Text>
           ) : null}
 
           {signedIn && rival.status === 'rival' ? (
-            <Text accessible style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: C.muted }} numberOfLines={1}>
+            <Text accessible style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.muted }} numberOfLines={1}>
               {t(`Rival : ${rival.entry.displayName || 'un joueur'}, ${groupDigits(rival.gap)} XP devant`, `Rival : ${rival.entry.displayName || 'yon jwè'}, ${groupDigits(rival.gap)} XP devan`)}
             </Text>
           ) : signedIn && rival.status === 'leader' ? (
             <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Crown color={C.gold} size={16} />
-              <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: C.inkSoft }}>{t('En tête cette semaine', 'An tèt semèn sa a')}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: C.inkSoft }}>{t('En tête cette semaine', 'An tèt semèn sa a')}</Text>
             </View>
           ) : null}
         </View>
 
         {/* ═══ The championship cabinet ════════════════════════════════ */}
-        <View style={{ padding: 16, gap: 14, borderRadius: 10, backgroundColor: C.surfaceAlt }}>
+        <View style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surfaceAlt }}>
           <Marquee title={cabinetCopy('champ', t).title} accent={C.coral} live={eventOpen} t={t} />
-          <View style={{ borderRadius: 10, backgroundColor: '#081226', overflow: 'hidden' }}>
+          <View style={{ borderRadius: 8, backgroundColor: '#081226', overflow: 'hidden' }}>
             <CabinetArt kind="champ" accent={C.coral} width={300} />
           </View>
           <ArenaHubPanel variant="arcade" onPractice={onPractice} onDuel={onDuel} />
@@ -295,10 +295,10 @@ function Cabinet({
       accessibilityRole="button"
       accessibilityLabel={[copy.title, copy.sub, badge ? t(`${badge} étoiles`, `${badge} zetwal`) : null].filter(Boolean).join('. ')}
       accessibilityHint={copy.cta}
-      style={{ flexGrow: 1, flexBasis: '46%', minHeight: 44, padding: 12, gap: 10, borderRadius: 10, backgroundColor: C.surface }}
+      style={{ flexGrow: 1, flexBasis: '46%', minHeight: 44, padding: 12, gap: 10, borderRadius: 8, backgroundColor: C.surface }}
     >
       <Marquee title={copy.title} accent={copy.accent} small t={t} />
-      <View style={{ borderRadius: 10, backgroundColor: '#081226', overflow: 'hidden' }}>
+      <View style={{ borderRadius: 8, backgroundColor: '#081226', overflow: 'hidden' }}>
         <CabinetArt kind={kind} accent={copy.accent} width={150} progress={progress} />
       </View>
       <Text style={[arenaType.status, { color: C.muted }]}>{copy.sub}</Text>
@@ -309,7 +309,7 @@ function Cabinet({
             <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft, fontVariant: ['tabular-nums'] }]}>{badge}</Text>
           </View>
         ) : null}
-        <Text style={[arenaType.action, { fontSize: 14, color: copy.accent, marginLeft: badge ? 0 : 'auto' }]}>{copy.cta}</Text>
+        <Text style={[arenaType.action, { fontSize: 13, color: copy.accent, marginLeft: badge ? 0 : 'auto' }]}>{copy.cta}</Text>
         <ChevronRight color={copy.accent} size={16} />
       </View>
     </PressableScale>
@@ -323,9 +323,9 @@ function Row({ icon, title, sub, onPress }: { icon: React.ReactNode; title: stri
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={`${title} — ${sub}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: C.surface }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: C.surface }}
     >
-      <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>{icon}</View>
+      <View style={{ width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>{icon}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[arenaType.name, { color: C.ink }]}>{title}</Text>
         <Text style={[arenaType.status, { color: C.muted }]}>{sub}</Text>
@@ -365,7 +365,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
                 <View
                   style={{
                     alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6,
-                    minHeight: [80, 100, 66][i], borderRadius: 10,
+                    minHeight: [80, 100, 66][i], borderRadius: 8,
                     backgroundColor: myKey === s.key ? C.signalSoft : C.surfaceRaised,
                   }}
                 >
@@ -389,7 +389,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
               key={s.key}
               accessible
               accessibilityLabel={`${s.rank}. ${s.label}, ${groupDigits(s.teamXp)} XP`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
             >
               <Text style={[arenaType.num, { color: C.muted, minWidth: 24 }]}>{s.rank}</Text>
               <SchoolBuilding name={s.label} floors={3} night cell={2} />
@@ -417,7 +417,7 @@ function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodi
               key={s.key}
               accessible
               accessibilityLabel={t(`${s.label}, ${Math.min(s.members, TEAM_SIZE)} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${s.label}, ${Math.min(s.members, TEAM_SIZE)} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
             >
               <SchoolCrest name={s.label} size={32} />
               <Text numberOfLines={1} style={[arenaType.name, { flex: 1, color: C.ink }]}>{s.label}</Text>

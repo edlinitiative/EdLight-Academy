@@ -116,7 +116,7 @@ export default function VideoCoursesRail({
 
   return (
     <View style={{ marginBottom: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 12 }}>
         <Text style={[typeScale.title, { color: colors.ink }]}>{title}</Text>
         <PressableScale
           onPress={() => { tapLight(); onSeeAll(); }}
@@ -134,7 +134,7 @@ export default function VideoCoursesRail({
         keyExtractor={(c: any) => c.id}
         renderItem={({ item }) => <VideoCourseCard course={item} onPress={() => onOpenCourse(item)} />}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
         // Card + gap so momentum scrolling settles on card boundaries.
         snapToInterval={CARD_W + 12}
         decelerationRate="fast"

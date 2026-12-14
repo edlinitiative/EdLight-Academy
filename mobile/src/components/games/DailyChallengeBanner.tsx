@@ -39,7 +39,7 @@ export default function DailyChallengeBanner({
           `Défi du jour terminé : ${daily?.score ?? 0} sur ${daily?.total ?? 10}. Reviens demain.`,
           `Defi jodi a fini : ${daily?.score ?? 0} sou ${daily?.total ?? 10}. Tounen demen.`,
         )}
-        style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20, borderRadius: 10, backgroundColor: C.surface }, style]}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 8, backgroundColor: C.surface }, style]}
       >
         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.successSoft }}>
           <Check color={C.success} size={22} />
@@ -50,13 +50,13 @@ export default function DailyChallengeBanner({
             {t(`${daily?.score ?? 0}/${daily?.total ?? 10} · Reviens demain`, `${daily?.score ?? 0}/${daily?.total ?? 10} · Tounen demen`)}
           </Text>
         </View>
-        <Text style={[arenaType.num, { fontSize: 20, color: C.gold }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
+        <Text style={[arenaType.num, { fontSize: 18, color: C.gold }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
       </View>
     );
   }
 
   return (
-    <View style={[{ padding: compact ? 20 : 24, gap: compact ? 12 : 14, borderRadius: 10, backgroundColor: C.surfaceRaised }, style]}>
+    <View style={[{ padding: compact ? 20 : 24, gap: compact ? 12 : 14, borderRadius: 8, backgroundColor: C.surfaceRaised }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={[nightType.meta, { color: C.muted }]}>{t('Défi du jour', 'Defi jodi a')}</Text>

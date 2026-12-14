@@ -29,10 +29,10 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   }, [uid]);
   useEffect(() => { setData(null); void load(); }, [load]);
 
-  const card = { ...cardSurface, padding: 20, gap: 12 };
-  const text = { color: colors.ink, fontSize: 16, lineHeight: 24 };
-  const muted = { ...text, color: colors.muted, fontSize: 14, lineHeight: 20 };
-  const heading = { ...text, fontSize: 22, fontWeight: '700' as const };
+  const card = { ...cardSurface, padding: 16, gap: 12 };
+  const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
+  const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
+  const heading = { ...text, fontSize: 20, fontWeight: '700' as const };
   const invite = async () => {
     if (!data?.link) return;
     const message = isCreole
@@ -45,7 +45,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
       {[[t('Recrues', 'Rekri'), s.recruits], [t('Recrues actives', 'Rekri aktif'), s.retained], [t('En cours', 'An kou'), s.pending]].map(([label, value]) => (
         <View key={String(label)} style={{ minWidth: 90 }} accessible accessibilityLabel={`${label} : ${value}`}>
           <Text style={muted}>{label}</Text>
-          <Text style={{ ...text, fontSize: 26, fontWeight: '700' }}>{value}</Text>
+          <Text style={{ ...text, fontSize: 23, fontWeight: '700' }}>{value}</Text>
         </View>
       ))}
     </View>
@@ -56,7 +56,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
 
   const pick = (pair: readonly [string, string]) => (isCreole ? pair[1] : pair[0]);
   if (!uid || (error instanceof AmbassadorError && error.code === 'forbidden')) {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 60 }}>
+    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
       <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
       <Text accessibilityRole="header" style={heading}>{pick(AMBASSADOR_PITCH.title)}</Text>
       <View style={card}>
@@ -67,7 +67,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
     </ScrollView></SafeAreaView>;
   }
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 60 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
     <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
     <Text accessibilityRole="header" style={heading}>{data?.school || t('Ambassadeur', 'Anbasadè')}</Text>
     {loading && <Text accessibilityLiveRegion="polite" style={text}>{t('Chargement…', 'Ap chaje…')}</Text>}

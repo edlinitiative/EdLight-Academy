@@ -232,7 +232,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
         return onFocusPress ? (
           <TouchableOpacity
             onPress={() => onFocusPress(focusSubject)}
-            className="mt-3 flex-row items-center justify-between rounded-xl px-3 py-2.5"
+            className="mt-3 flex-row items-center justify-between rounded-lg px-3 py-2.5"
             style={{ backgroundColor: focusColor + '15' }}
             activeOpacity={0.8}
             accessibilityRole="button"
@@ -242,7 +242,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
           </TouchableOpacity>
         ) : (
           <View
-            className="mt-3 flex-row items-center justify-between rounded-xl px-3 py-2.5"
+            className="mt-3 flex-row items-center justify-between rounded-lg px-3 py-2.5"
             style={{ backgroundColor: focusColor + '15' }}
           >
             {inner}

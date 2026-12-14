@@ -336,7 +336,7 @@ export default function NextStepCard({
   const press = () => { tapLight(); onPress(); };
 
   return (
-    <View style={{ ...featureSurface, padding: showThumb ? 16 : 20 }}>
+    <View style={{ ...featureSurface, padding: 16 }}>
       {showThumb && (
         <VideoCover
           uri={thumb}
@@ -349,7 +349,7 @@ export default function NextStepCard({
         >
           {durationChip ? (
             <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#12213A', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 }}>
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>{durationChip}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>{durationChip}</Text>
             </View>
           ) : null}
         </VideoCover>
@@ -366,7 +366,7 @@ export default function NextStepCard({
               {[course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
-          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 22, lineHeight: 27, letterSpacing: -0.5 }]} numberOfLines={3}>
+          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 }]} numberOfLines={3}>
             {title}
           </Text>
           {meta ? (
@@ -398,7 +398,7 @@ export default function NextStepCard({
         />
 
         {secondary.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, marginTop: 4 }}>
             {secondary.map((s) => (
               <TouchableOpacity
                 key={s.label}
@@ -408,7 +408,7 @@ export default function NextStepCard({
                 style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
               >
                 {s.review ? <RotateCcw color={colors.azureInk} size={16} strokeWidth={2.4} /> : null}
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: s.review ? colors.azureInk : colors.muted }}>{s.label}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: s.review ? colors.azureInk : colors.muted }}>{s.label}</Text>
               </TouchableOpacity>
             ))}
           </View>

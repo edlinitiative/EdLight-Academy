@@ -107,12 +107,12 @@ export default function ReviewSession({
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-              paddingLeft: 20, paddingRight: 10, paddingVertical: 10, backgroundColor: colors.surface, zIndex: 1,
+              paddingLeft: 16, paddingRight: 10, paddingVertical: 10, backgroundColor: colors.surface, zIndex: 1,
               shadowColor: '#0B296B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text accessibilityRole="header" style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+              <Text accessibilityRole="header" style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>
                 {t('Révision', 'Revizyon')}
               </Text>
               <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted, marginTop: 1 }]}>{scopeLine}</Text>
@@ -129,7 +129,7 @@ export default function ReviewSession({
           </View>
 
           {!ready ? (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }} accessibilityLiveRegion="polite">
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }} accessibilityLiveRegion="polite">
               <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center' }]}>
                 {t('Chargement de tes questions…', 'N ap chaje kesyon ou yo…')}
               </Text>
@@ -191,7 +191,7 @@ function CaughtUp({ t, scoped, otherDue, onWide, onClose }: {
 }) {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 28, gap: 14 }}>
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
       <View style={{ width: 56, height: 56, borderRadius: radius.chip, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
         <Check color={colors.successFill} size={28} strokeWidth={2.6} />
       </View>
@@ -226,15 +226,15 @@ function ReviewDone({ t, fixed, missed, remaining, onMore, onClose, onReport }: 
   const reported = useRef(false);
   React.useEffect(() => { if (!reported.current) { reported.current = true; onReport(); } }, [onReport]);
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
       <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Révision terminée', 'Revizyon fini')}</Text>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ ...cardSurface, flex: 1, padding: 18, gap: 8 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{fixed}</Text>
+        <View style={{ ...cardSurface, flex: 1, padding: 14, gap: 8 }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{fixed}</Text>
           <AnswerStatus kind="correct" t={t} label={t('Corrigées', 'Korije')} />
         </View>
-        <View style={{ ...cardSurface, flex: 1, padding: 18, gap: 8 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{missed}</Text>
+        <View style={{ ...cardSurface, flex: 1, padding: 14, gap: 8 }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{missed}</Text>
           <AnswerStatus kind="incorrect" t={t} label={t('Encore ratées', 'Rate ankò')} />
         </View>
       </View>

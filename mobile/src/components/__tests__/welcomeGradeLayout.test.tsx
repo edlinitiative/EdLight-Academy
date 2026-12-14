@@ -78,7 +78,7 @@ describe.each([['fr', CLASS_TITLES_FR], ['ht', CLASS_TITLES_HT]] as const)('Welc
     const { root, unmount } = render(language);
     for (const tile of radios(root)) {
       const style = StyleSheet.flatten(tile.props.style);
-      expect(style.minHeight).toBe(60);
+      expect(style.minHeight).toBe(52);
       expect(style.minHeight).toBeGreaterThanOrEqual(44);
       const { props } = titleOf(tile);
       expect(props.numberOfLines).toBe(1);

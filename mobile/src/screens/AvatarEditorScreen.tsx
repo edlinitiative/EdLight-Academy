@@ -98,7 +98,7 @@ const MOODS: Array<[AvatarMood, string, string]> = [
   ['recovering', 'On repart', 'Nou rekòmanse'],
 ];
 
-const GUTTER = 20;
+const GUTTER = 16;
 const PREVIEW_UID = 'u-preview-eleve';
 const PREVIEW_SCHOOL = 'Lycée Toussaint Louverture';
 
@@ -123,7 +123,7 @@ function Choice<V extends string | number | boolean>({
   return (
     <View style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{legend}</Text>
+        <Text accessibilityRole="header" style={[typeScale.cardTitle, { fontSize: 16, lineHeight: 21, color: colors.ink }]}>{legend}</Text>
         {hint ? <Text style={[typeScale.instruction, { color: colors.muted }]}>{hint}</Text> : null}
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel={legend} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: kind === 'swatch' ? 8 : 10 }}>
@@ -146,7 +146,7 @@ function Choice<V extends string | number | boolean>({
                 }}
               >
                 {on ? <Check size={16} color={colors.azureInk} strokeWidth={2.6} /> : null}
-                <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.azureInk : colors.ink }}>{o.label}</Text>
+                <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 14, lineHeight: 18, color: on ? colors.azureInk : colors.ink }}>{o.label}</Text>
               </PressableScale>
             );
           }
@@ -155,14 +155,14 @@ function Choice<V extends string | number | boolean>({
               <PressableScale
                 key={String(o.value)} onPress={press} haptic={false} pressedScale={0.94} {...a11y}
                 style={{
-                  width: showLabels ? 76 : 56, minHeight: 56, paddingVertical: 4, borderRadius: radius.tile,
+                  width: showLabels ? 76 : 56, minHeight: 52, paddingVertical: 4, borderRadius: radius.tile,
                   alignItems: 'center', gap: 4, backgroundColor: on ? colors.azureSoft : 'transparent',
                 }}
               >
                 <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
                   {o.visual}
                   {on ? (
-                    <View style={{ position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ position: 'absolute', width: 24, height: 24, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
                       <Check size={15} color="#ffffff" strokeWidth={3} />
                     </View>
                   ) : null}
@@ -170,7 +170,7 @@ function Choice<V extends string | number | boolean>({
                 {showLabels ? (
                   <Text
                     numberOfLines={2}
-                    style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 14, lineHeight: 18, textAlign: 'center', color: on ? colors.azureInk : colors.ink }}
+                    style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 13, lineHeight: 17, textAlign: 'center', color: on ? colors.azureInk : colors.ink }}
                   >
                     {o.label}
                   </Text>
@@ -188,7 +188,7 @@ function Choice<V extends string | number | boolean>({
             >
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{o.visual}</View>
               <Text
-                style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 19, textAlign: 'center', color: on ? colors.azureInk : colors.ink }}
+                style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 14, lineHeight: 17, textAlign: 'center', color: on ? colors.azureInk : colors.ink }}
               >
                 {o.label}
               </Text>
@@ -313,8 +313,8 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
         {header}
         <ScrollView contentContainerStyle={[{ paddingBottom: 40 }, column]}>
           <PageTitle title={t('Crée ton avatar', 'Kreye avatar ou')} />
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
-            <View style={[featureSurface, { padding: 24, alignItems: 'center', gap: 16 }]}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
+            <View style={[featureSurface, { padding: 20, alignItems: 'center', gap: 16 }]}>
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                 <Avatar seed="invite-eleve" size={160} mood="ready" still />
               </View>
@@ -548,14 +548,14 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
     : status === 'failed'
       ? t('Échec de l’enregistrement. Réessaie.', 'Anrejistreman an echwe. Eseye ankò.')
       : dirty ? t('Modifications non enregistrées', 'Chanjman pa anrejistre') : t('Aucune modification', 'Pa gen chanjman');
-  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 10, justifyContent: 'center' };
+  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center' };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[{ paddingBottom: 32 }, column]}
+        contentContainerStyle={[{ paddingBottom: 28 }, column]}
         showsVerticalScrollIndicator={false}
       >
         <PageTitle
@@ -569,8 +569,8 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
         ) : null}
 
         {/* Live preview */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
-          <View style={[featureSurface, { padding: 20, alignItems: 'center', gap: 16 }]}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
+          <View style={[featureSurface, { padding: 16, alignItems: 'center', gap: 16 }]}>
             <Avatar
               seed={uid} config={cfg} colors={schoolTint} mood={mood} size={Math.min(168, colWidth - 140)} still
               title={t('Aperçu de ton avatar', 'Apèsi avatar ou')}
@@ -592,7 +592,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
                     accessibilityLabel={t(fr, ht)}
                     style={[chip, { backgroundColor: on ? colors.azureSoft : colors.surfaceAlt }]}
                   >
-                    <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.azureInk : colors.ink }}>{t(fr, ht)}</Text>
+                    <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 14, lineHeight: 18, color: on ? colors.azureInk : colors.ink }}>{t(fr, ht)}</Text>
                   </Pressable>
                 );
               })}
@@ -618,7 +618,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
         </View>
 
         {/* Sections */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
           <Segmented
             scroll
             options={SECTIONS.map((s) => ({ key: s, label: t(...SECTION_TEXT[s]) }))}
@@ -627,7 +627,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
           />
         </View>
         <View style={{ paddingHorizontal: GUTTER, marginTop: 12 }}>
-          <View style={[cardSurface, { padding: 20, gap: 28 }]}>{panel}</View>
+          <View style={[cardSurface, { padding: 16, gap: 24 }]}>{panel}</View>
         </View>
       </ScrollView>
 

@@ -233,7 +233,7 @@ export default function ArenaLiveScreen() {
   return (
     <ArenaScreen world={false} edges={['top', 'bottom']}>
       {/* ── Head: where we are, and what this answer is worth ───────────── */}
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[arenaType.name, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
@@ -254,7 +254,7 @@ export default function ArenaLiveScreen() {
           {me ? (
             <View style={{
               flexDirection: 'row', alignItems: 'center', gap: 6, height: 40,
-              backgroundColor: C.surface, borderRadius: 10, paddingHorizontal: 14,
+              backgroundColor: C.surface, borderRadius: 8, paddingHorizontal: 14,
             }}>
               <Zap color={C.ink} size={16} />
               <ScoreCounter value={me.score} style={{ ...arenaType.num, color: C.ink }} />
@@ -265,7 +265,7 @@ export default function ArenaLiveScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {stale || phase === 'reconnecting' ? (
           <View style={{ marginBottom: 12 }}><StaleBanner t={t} onRetry={live.retry} /></View>
         ) : null}
@@ -286,7 +286,7 @@ export default function ArenaLiveScreen() {
         {/* Not an interval: the question exists on the server and is on its
             way, or the room has not started. Said as such. */}
         {phase === 'questionLoading' || phase === 'waitingStart' ? (
-          <View style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }} accessibilityLiveRegion="polite">
+          <View style={{ alignItems: 'center', paddingVertical: 28, gap: 12 }} accessibilityLiveRegion="polite">
             <ActivityIndicator color={colors.coral} />
             <Text style={[arenaType.status, { color: colors.muted, textAlign: 'center' }]}>
               {phaseLine({
@@ -302,14 +302,14 @@ export default function ArenaLiveScreen() {
             <StageEnter playKey={index ?? 0} index={0} springy style={{ marginBottom: 16 }}>
               {HAS_MATH.test(prompt) ? (
                 // KaTeX stays on the calm reading surface (legible math).
-                <View style={{ borderRadius: 10, padding: 20, backgroundColor: calm.surface }}>
+                <View style={{ borderRadius: 8, padding: 16, backgroundColor: calm.surface }}>
                   <MathText text={prompt} />
                 </View>
               ) : (
-                <View style={{ borderRadius: 10, padding: 18, gap: 10, backgroundColor: C.surfaceRaised }}>
+                <View style={{ borderRadius: 8, padding: 14, gap: 10, backgroundColor: C.surfaceRaised }}>
                   {/* The category already sits under "Question n / N" in the
                       head, so the card carries the prompt alone. */}
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 26, letterSpacing: -0.3, color: C.ink }}>{prompt}</Text>
+                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: C.ink }}>{prompt}</Text>
                 </View>
               )}
             </StageEnter>
@@ -431,12 +431,12 @@ function TierRing({ ring, active, isCreole }: {
         />
       </Svg>
       <View style={{ position: 'absolute', alignItems: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: tone, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: tone, fontVariant: ['tabular-nums'] }}>
           {ring.secondsInTier}
         </Text>
       </View>
       <Text
-        style={{ position: 'absolute', bottom: -18, fontFamily: fonts.bold, fontSize: 14, color: tone }}
+        style={{ position: 'absolute', bottom: -18, fontFamily: fonts.bold, fontSize: 13, color: tone }}
         accessibilityLabel={isCreole ? 'Nivo pwen an' : 'Palier de points'}
       >
         {ring.tier === 'full' ? '1000' : ring.tier === 'half' ? '500' : '0'}
@@ -502,7 +502,7 @@ function AnswerReceiptLine({ receipt, onRetry, t }: {
         onPress={onRetry}
         accessibilityRole="button"
         style={{
-          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10,
+          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8,
           backgroundColor: colors.dangerSoft,
         }}
       >
@@ -582,23 +582,23 @@ function AnswerOption({
         accessibilityState={{ disabled: locked, selected: isSelected }}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 10,
+          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 8,
           opacity: locked && !isSelected && !revealed ? 0.6 : 1,
         }}
       >
         <View style={{
-          width: 44, height: 44, borderRadius: 10,
+          width: 44, height: 44, borderRadius: 8,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: labelText }}>{label}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: labelText }}>{label}</Text>
         </View>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: textColor, flex: 1 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: textColor, flex: 1 }}>
           {opt}
         </Text>
         {revealed && isCorrectOpt ? <Check color={C.success} size={22} /> : null}
         {revealed && isSelected && !isCorrectOpt ? <X color={C.danger} size={22} /> : null}
         {!revealed && isSelected ? (
-          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
             <Check color={C.ink} size={16} />
           </View>
         ) : null}
@@ -625,7 +625,7 @@ function SchoolPosition({ line, isCreole }: {
 
   if (!line) {
     return (
-      <View style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
+      <View style={{ alignItems: 'center', paddingVertical: 20, gap: 6 }}>
         <Text style={[typeScale.label, { color: colors.muted }]}>
           {t('Question suivante…', 'Pwochen kesyon an…')}
         </Text>
@@ -635,7 +635,7 @@ function SchoolPosition({ line, isCreole }: {
 
   return (
     <View style={{
-      gap: 10, padding: 18, borderRadius: 10,
+      gap: 10, padding: 14, borderRadius: 8,
       backgroundColor: colors.surface, alignItems: 'center',
     }}>
       <Text style={[arenaType.label, { color: colors.muted }]}>
@@ -660,7 +660,7 @@ function SchoolPosition({ line, isCreole }: {
 
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: 7,
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
         backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
       }}>
         {line.inFive ? <Check color={colors.success} size={16} /> : <Zap color={colors.warn} size={16} />}

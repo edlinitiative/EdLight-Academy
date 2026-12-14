@@ -43,7 +43,7 @@ export default function ExamQuestionGrid({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(11,18,32,0.4)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
       <View style={{ maxHeight: '80%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: insets.bottom + 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
             <Text style={[typeScale.titleSm, { color: colors.ink, fontFamily: fonts.headingBold }]}>{t('Ta progression', 'Pwogrè ou')}</Text>
             <Text style={[typeScale.meta, { color: colors.muted }]}>
@@ -55,10 +55,10 @@ export default function ExamQuestionGrid({
           </PressableScale>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 18 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 18 }}>
           {unanswered.length > 0 && nextEmpty != null ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 10, backgroundColor: colors.warnSoft }}>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, color: colors.warnInk, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 8, backgroundColor: colors.warnSoft }}>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, color: colors.warnInk, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.warnInk }]}>
                 {t(`question${unanswered.length > 1 ? 's' : ''} sans réponse`, 'kesyon san repons')}
               </Text>
@@ -89,11 +89,11 @@ export default function ExamQuestionGrid({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
                         style={{
-                          width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+                          width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
                           backgroundColor: active ? colors.ink : ok ? colors.azureSoft : colors.surfaceAlt,
                         }}
                       >
-                        <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: active ? colors.bg : ok ? colors.azureInk : colors.ink }}>{k + 1}</Text>
+                        <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: active ? colors.bg : ok ? colors.azureInk : colors.ink }}>{k + 1}</Text>
                       </PressableScale>
                     );
                   })}

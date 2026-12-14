@@ -43,7 +43,7 @@ import { courseCover } from '../utils/courseCovers';
 import { displayCourseName, displayLevel } from '../utils/courseName';
 import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
 
-const GUTTER = 20;
+const GUTTER = 16;
 
 const TYPE_ICONS: Record<SearchItemType, any> = {
   course: BookOpen,
@@ -70,7 +70,7 @@ function Thumb({ uris }: { uris: string[] }) {
   const { colors } = useTheme();
   const { uri, onError } = useThumbCandidates(uris);
   return (
-    <View style={{ width: 96, height: 72, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 96, height: 72, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <PlayCircle color={colors.faint} size={24} />}
     </View>
   );
@@ -278,7 +278,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           radiusTop={18}
           radiusBottom={18}
         />
-        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: colors.ink, marginTop: 14 }}>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.4, color: colors.ink, marginTop: 14 }}>
           {displayCourseName(item.title)}
         </Text>
         {metaFor(item) ? (
@@ -318,12 +318,12 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
         {visual ? (
           <Thumb uris={m!.thumbs} />
         ) : (
-          <View style={{ width: 56, height: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
+          <View style={{ width: 56, height: 56, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
             <Icon size={24} color={isDark ? colors.ink : colors.azureInk} strokeWidth={2} />
           </View>
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={2}>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={2}>
             {displayCourseName(item.title)}
           </Text>
           {meta ? (
@@ -339,7 +339,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
     if (row.kind === 'header') {
       return (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 18, marginBottom: 12 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.4, color: colors.ink }}>
             {row.label}
           </Text>
           {row.count ? (
@@ -365,7 +365,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
 
   const pill = (active: boolean) => [
     {
-      minHeight: touch.min, paddingHorizontal: 18, borderRadius: radius.pill, justifyContent: 'center' as const,
+      minHeight: touch.min, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center' as const,
       backgroundColor: active ? colors.azureFill : isDark ? colors.surfaceAlt : colors.surface,
     },
     active || isDark ? null : elevation.thumb,
@@ -401,7 +401,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             accessibilityLabel={t('Annuler', 'Anile')}
             style={{ minHeight: touch.min, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.azureInk }}>{t('Annuler', 'Anile')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Annuler', 'Anile')}</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -426,7 +426,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
                   accessibilityLabel={f.label}
                   style={pill(active)}
                 >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: active ? '#ffffff' : colors.ink }}>{f.label}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: active ? '#ffffff' : colors.ink }}>{f.label}</Text>
                 </PressableScale>
               );
             })}
@@ -442,11 +442,11 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {suggestions.map((s) => (
               <PressableScale key={s.label} onPress={s.run} pressedScale={0.97} accessibilityRole="button" accessibilityLabel={s.label} style={pill(false)}>
-                <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: colors.ink }}>{s.label}</Text>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{s.label}</Text>
               </PressableScale>
             ))}
           </View>
-          <View style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginTop: 24 }]}>
+          <View style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginTop: 20 }]}>
             <SandraFace size={44} />
             <Text style={[typeScale.body, { color: colors.muted, flex: 1 }]}>
               {t(
@@ -462,7 +462,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
         <ListSkeleton rows={4} showHeader={false} label={t('Préparation de la recherche…', 'N ap prepare rechèch la…')} />
       ) : status === 'failed' ? (
         <View accessibilityRole="alert" style={{ paddingHorizontal: GUTTER, paddingTop: 16 }}>
-          <View style={[cardSurface, { padding: 18, gap: 14 }]}>
+          <View style={[cardSurface, { padding: 14, gap: 14 }]}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
               <AlertCircle size={20} color={colors.warnInk} style={{ marginTop: 1 }} />
               <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>
@@ -495,7 +495,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
               </Text>
               {noResultSuggestions.length > 0 ? (
                 <>
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, color: colors.ink, marginTop: 14, marginBottom: 6 }}>
+                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginTop: 14, marginBottom: 6 }}>
                     {t('Peut-être', 'Petèt')}
                   </Text>
                   {noResultSuggestions.map((it) => resultRow(it, itemKey(it)))}
@@ -518,12 +518,12 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           >
             <SandraFace size={48} online />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Demander à Sandra', 'Mande Sandra')}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{t('Demander à Sandra', 'Mande Sandra')}</Text>
               <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={1}>« {query.trim()} »</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.azureSoft, borderRadius: radius.control, paddingHorizontal: 14, minHeight: 40 }}>
               <MessageCircle size={18} color={isDark ? colors.ink : colors.azureInk} strokeWidth={2.2} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: isDark ? colors.ink : colors.azureInk }}>{t('Discuter', 'Diskite')}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: isDark ? colors.ink : colors.azureInk }}>{t('Discuter', 'Diskite')}</Text>
             </View>
           </PressableScale>
         </View>

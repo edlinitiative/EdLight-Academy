@@ -159,7 +159,7 @@ const LETTER_LABELS = ['A', 'B', 'C', 'D'];
 /** Seconds per practice / duel question. */
 const QUESTION_SECONDS = 15;
 
-const SIDE = 20;
+const SIDE = 16;
 
 // ─── Night header for the pre-game phases ──────────────────────────────────────
 
@@ -194,13 +194,13 @@ function CategoryArt({ image, name, size }: { image?: string; name: string; size
   const [failed, setFailed] = useState(false);
   if (!image || failed) {
     return (
-      <View style={{ width: size, height: size, borderRadius: 10, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 24, color: C.inkSoft }}>{(name || '?').charAt(0).toUpperCase()}</Text>
+      <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: C.inkSoft }}>{(name || '?').charAt(0).toUpperCase()}</Text>
       </View>
     );
   }
   return (
-    <View style={{ width: size, height: size, borderRadius: 10, overflow: 'hidden', backgroundColor: C.surfaceRaised }}>
+    <View style={{ width: size, height: size, borderRadius: 8, overflow: 'hidden', backgroundColor: C.surfaceRaised }}>
       <SvgUri
         uri={`${ASSET_BASE_URL}${image}`}
         width={size}
@@ -280,7 +280,7 @@ function CategoryPicker({
           <View style={{ paddingHorizontal: SIDE, paddingTop: 8, gap: 12 }}>
             {copy.explainer ? (
               // The async duel format, said once, before the choice.
-              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
+              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
                   <Swords color={C.ink} size={18} />
                 </View>
@@ -305,7 +305,7 @@ function CategoryPicker({
                 accessibilityHint={t('10 questions tirées de tous les thèmes', '10 kesyon nan tout tèm yo')}
                 icon={<Shuffle color={C.ink} size={18} />}
                 onPress={onMixed}
-                style={{ minHeight: 52 }}
+                style={{ minHeight: 48 }}
               />
             ) : null}
           </View>
@@ -323,12 +323,12 @@ function CategoryPicker({
             accessibilityLabel={`${name}${recommended ? t(', recommandé pour ta filière', ', rekòmande pou filyè w') : ''}`}
             style={{
               width: TILE_W, minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: 10,
-              padding: 12, borderRadius: 10, backgroundColor: C.surface,
+              padding: 12, borderRadius: 8, backgroundColor: C.surface,
             }}
           >
             <CategoryArt image={cat.image} name={name} size={ART} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text numberOfLines={3} style={[arenaType.name, { fontSize: 15, lineHeight: 19, color: C.ink }]}>{name}</Text>
+              <Text numberOfLines={3} style={[arenaType.name, { fontSize: 14, lineHeight: 17, color: C.ink }]}>{name}</Text>
               {recommended ? <Text style={[arenaType.status, { color: C.coral }]}>{t('Pour toi', 'Pou ou')}</Text> : null}
             </View>
           </PressableScale>
@@ -443,14 +443,14 @@ function AnswerOption({
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: bg,
+          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: bg,
           opacity: quiet ? 0.6 : 1,
         }}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: squareInk }}>{label}</Text>
+        <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: squareInk }}>{label}</Text>
         </View>
-        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 18, lineHeight: 24, color: C.ink }}>{opt}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{opt}</Text>
         {right ? <Check color={C.success} size={22} /> : wrong ? <X color={C.danger} size={22} /> : null}
       </PressableScale>
     </Animated.View>
@@ -588,7 +588,7 @@ export function QuizPlayer({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8 }}>
         {onQuit ? <NightIconButton onPress={onQuit} label={t('Quitter la partie', 'Kite pati a')} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 17, color: C.ink }]}>{title ?? `Trivia · ${categoryName}`}</Text>
+          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 16, color: C.ink }]}>{title ?? `Trivia · ${categoryName}`}</Text>
           <Text style={[arenaType.status, { color: C.muted }]}>{t('Question', 'Kesyon')} {idx + 1} / {questions.length}</Text>
         </View>
         <View
@@ -599,7 +599,7 @@ export function QuizPlayer({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.surface }}
         >
           <Clock color={urgent ? C.danger : C.coral} size={18} />
-          <Text style={[arenaType.num, { fontSize: 17, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
+          <Text style={[arenaType.num, { fontSize: 16, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
         </View>
       </View>
       {/* The countdown bar: the clock's proportion, coral on a night track. */}
@@ -607,14 +607,14 @@ export function QuizPlayer({
         <View style={{ height: 6, borderRadius: 3, width: `${timeFrac * 100}%`, backgroundColor: urgent ? C.danger : C.coral }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 24, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 20, gap: 14 }} showsVerticalScrollIndicator={false}>
         {/* Score strip: you (and, in a duel, the score you are chasing). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: C.surface }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={48} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
             <View>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Toi', 'Ou')}</Text>
-              <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 20, lineHeight: 24, color: C.ink }} />
+              <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 18, lineHeight: 22, color: C.ink }} />
             </View>
           </View>
           {opponent ? (
@@ -625,7 +625,7 @@ export function QuizPlayer({
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
                 <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
                   <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{opponent.name}</Text>
-                  <Text style={[arenaType.num, { fontSize: 20, lineHeight: 24, color: C.ink }]}>{opponent.score}</Text>
+                  <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{opponent.score}</Text>
                 </View>
                 <Avatar seed={opponent.seed} config={opponent.avatar} size={48} />
               </View>
@@ -633,7 +633,7 @@ export function QuizPlayer({
           ) : (
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Série', 'Seri')}</Text>
-              <Text style={[arenaType.num, { fontSize: 20, lineHeight: 24, color: run > 1 ? C.coral : C.ink }]}>{run}</Text>
+              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: run > 1 ? C.coral : C.ink }]}>{run}</Text>
             </View>
           )}
         </View>
@@ -641,17 +641,17 @@ export function QuizPlayer({
         {/* The flag IS the question in the flags theme — it stays. */}
         {q.flag != null ? (
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: 64 }} accessibilityLabel={t('Drapeau', 'Drapo')}>{q.flag}</Text>
+            <Text style={{ fontSize: 52 }} accessibilityLabel={t('Drapeau', 'Drapo')}>{q.flag}</Text>
           </View>
         ) : null}
 
         {/* Question card */}
         <StageEnter playKey={idx} index={0} springy>
-          <View style={{ padding: 22, gap: 10, borderRadius: 10, backgroundColor: C.surfaceRaised }}>
+          <View style={{ padding: 22, gap: 10, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
             {/* No category eyebrow here: every caller's header title already
                 names the round ("Défi du jour", "Trivia · Sciences",
                 "Défi · Sciences"), so a dot-label repeated it. */}
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 30, letterSpacing: -0.3, color: C.ink }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 28, letterSpacing: -0.3, color: C.ink }}>
               {questionText}
             </Text>
           </View>
@@ -679,7 +679,7 @@ export function QuizPlayer({
 
         {/* Verdict — the word, the right answer when missed, the why. */}
         {confirmed ? (
-          <PopIn from={0.9} style={{ padding: 18, gap: 6, borderRadius: 10, backgroundColor: C.surface }}>
+          <PopIn from={0.9} style={{ padding: 14, gap: 6, borderRadius: 8, backgroundColor: C.surface }}>
             <Text accessibilityLiveRegion="polite" style={[arenaType.title, { color: isCorrect ? C.success : C.danger }]}>
               {isCorrect
                 ? t('Bonne réponse', 'Bon repons')
@@ -706,7 +706,7 @@ export function QuizPlayer({
           <ArenaButton
             label={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
             onPress={handleNext}
-            style={{ minHeight: 52 }}
+            style={{ minHeight: 48 }}
           />
         </View>
       ) : null}
@@ -852,8 +852,8 @@ function TriviaResults({
               const correct = isCreole && m.q.optionsHt && m.q.correctAnswerHt ? m.q.correctAnswerHt : m.q.correctAnswer;
               const expl = isCreole ? (m.q.explanationHt ?? m.q.explanation) : m.q.explanation;
               return (
-                <View key={i} style={{ padding: 18, gap: 8, borderRadius: 10, backgroundColor: C.surface }}>
-                  <Text style={[arenaType.name, { fontSize: 16, lineHeight: 22, color: C.ink }]}>{mathToText(isCreole ? m.q.qHt : m.q.q)}</Text>
+                <View key={i} style={{ padding: 14, gap: 8, borderRadius: 8, backgroundColor: C.surface }}>
+                  <Text style={[arenaType.name, { fontSize: 15, lineHeight: 20, color: C.ink }]}>{mathToText(isCreole ? m.q.qHt : m.q.q)}</Text>
                   <Text style={[arenaType.status, { color: C.danger }]}>
                     {t('Toi : ', 'Ou : ')}{m.chosen ?? t('temps écoulé', 'tan an fini')}
                   </Text>
@@ -871,7 +871,7 @@ function TriviaResults({
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
             <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
           </View>
-          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 10, overflow: 'hidden' }}>
+          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 8, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
           </View>
         </View>
@@ -1208,7 +1208,7 @@ export default function TriviaScreen() {
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 4 }}>
             <NightIconButton onPress={exitToHub} label={t('Fermer', 'Fèmen')} />
-            <Text style={[arenaType.name, { fontSize: 17, color: C.ink }]}>{t('Les jeux', 'Jwèt yo')}</Text>
+            <Text style={[arenaType.name, { fontSize: 16, color: C.ink }]}>{t('Les jeux', 'Jwèt yo')}</Text>
           </View>
           {selectedGame === 'vrai-faux' && (
             <VraiFauxGame questionsMap={TRIVIA_QUESTIONS as any} highScore={highScores['vrai-faux'] ?? null} {...arcadeProps} />

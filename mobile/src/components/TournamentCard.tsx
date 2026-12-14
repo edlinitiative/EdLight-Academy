@@ -111,7 +111,7 @@ export default function TournamentCard() {
   };
 
   return (
-    <View style={{ borderRadius: radius.hero, padding: 18, gap: 14, backgroundColor: colors.surface, ...lift.rest }}>
+    <View style={{ borderRadius: radius.hero, padding: 14, gap: 14, backgroundColor: colors.surface, ...lift.rest }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Swords color={colors.azure} size={16} />
         <Text style={[typeScale.overline, { color: colors.azure }]}>

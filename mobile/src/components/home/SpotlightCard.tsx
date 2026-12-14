@@ -232,7 +232,7 @@ export default function SpotlightCard({
       accessibilityLabel={a11y}
       style={{ borderRadius: 24, shadowColor: '#050B1A', shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 }}
     >
-      <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: C.bg }}>
+      <View style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: C.bg }}>
         {/* The championship stage — real art, faded so text stays on night. */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.62 }]}>
           <ArenaWorld occasion={item.kind === 'arena' ? 'championship' : 'match'} still />
@@ -246,7 +246,7 @@ export default function SpotlightCard({
           style={StyleSheet.absoluteFill}
         />
 
-        <View style={{ padding: 20, gap: 14 }}>
+        <View style={{ padding: 16, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <View
               style={{
@@ -256,20 +256,20 @@ export default function SpotlightCard({
               }}
             >
               {copy.live ? <LiveDot still={still} /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.coral }} />}
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: C.ink }}>{copy.pill}</Text>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: C.ink }}>{copy.pill}</Text>
             </View>
             <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[arenaType.label, { color: C.muted, flexShrink: 1 }]}>{copy.eyebrow}</Text>
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 28, lineHeight: 33 }]}>{item.title}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 24, lineHeight: 30 }]}>{item.title}</Text>
             {when ? <Text style={[arenaType.status, { color: C.inkSoft }]}>{when}</Text> : null}
           </View>
 
           {countdown && copy.countdownLabel ? (
-            <View testID="spotlight-countdown" style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(19,36,63,0.86)', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 }}>
+            <View testID="spotlight-countdown" style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(19,36,63,0.86)', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 }}>
               <Text style={[arenaType.label, { color: C.muted }]}>{copy.countdownLabel}</Text>
-              <Text style={[arenaType.score, { color: C.ink, fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }]}>{countdown}</Text>
+              <Text style={[arenaType.score, { color: C.ink, fontSize: 30, lineHeight: 39, letterSpacing: -0.8 }]}>{countdown}</Text>
             </View>
           ) : null}
 
@@ -302,10 +302,10 @@ export default function SpotlightCard({
               is the only motion on it. */}
           <View
             onLayout={(e: LayoutChangeEvent) => setCtaWidth(e.nativeEvent.layout.width)}
-            style={{ minHeight: 52, borderRadius: 10, backgroundColor: C.coral, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20 }}
+            style={{ minHeight: 48, borderRadius: 8, backgroundColor: C.coral, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 }}
           >
             <Sheen width={ctaWidth} still={still} />
-            <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 17 }]}>{copy.cta}</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 16 }]}>{copy.cta}</Text>
             <ChevronRight size={18} color={C.onCoral} strokeWidth={2.6} />
           </View>
         </View>

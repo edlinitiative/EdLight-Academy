@@ -52,11 +52,11 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
       accessibilityLabel={[t('Hors ligne', 'San entènèt'), subtitle, waiting].filter(Boolean).join('. ')}
       style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 72 }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Download color={colors.azureInk} size={20} strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
         <Text style={[typeScale.meta, { color: colors.muted }]}>{subtitle}</Text>
         {waiting ? <Text style={[typeScale.label, { color: colors.warnInk }]}>{waiting}</Text> : null}
       </View>

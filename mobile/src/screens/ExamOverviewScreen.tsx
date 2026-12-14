@@ -33,7 +33,7 @@ import { tabBarSpace } from '../navigation/tabBarSpace';
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamOverview'>;
 type Route = RouteProp<ExamsParamList, 'ExamOverview'>;
 
-const GUTTER = 20;
+const GUTTER = 16;
 
 const DIFFICULTY_META: Record<number, { fr: string; ht: string }> = {
   1: { fr: 'Facile', ht: 'Fasil' },
@@ -220,7 +220,7 @@ export default function ExamOverviewScreen() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 12 }}
       >
         <ChevronLeft color={colors.azureInk} size={26} />
-        <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.azureInk }}>{t('Examens', 'Egzamen yo')}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.azureInk }}>{t('Examens', 'Egzamen yo')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -254,7 +254,7 @@ export default function ExamOverviewScreen() {
     const fg = tone === 'warn' ? (isDark ? colors.warn : '#9A5B00') : colors.ink;
     return (
       <View style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bg, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: fg }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: fg }}>{label}</Text>
       </View>
     );
   };
@@ -279,7 +279,7 @@ export default function ExamOverviewScreen() {
       {header}
       <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 120 + tabBarSpace(insets.bottom) }}>
         {/* Identity */}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 33, letterSpacing: -0.6, color: colors.ink }}>{title}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: colors.ink }}>{title}</Text>
         {identity ? <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{identity}</Text> : null}
         {diff ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
@@ -289,7 +289,7 @@ export default function ExamOverviewScreen() {
 
         {/* In-progress — say what is saved before the button says "Reprendre". */}
         {hasDraft && (
-          <View style={{ marginTop: 16, padding: 14, borderRadius: 10, backgroundColor: colors.azureSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ marginTop: 16, padding: 14, borderRadius: 8, backgroundColor: colors.azureSoft, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Play size={16} color={colors.azureInk} />
             <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>
               {t(
@@ -301,7 +301,7 @@ export default function ExamOverviewScreen() {
         )}
 
         {/* Three fact tiles — numbers first. */}
-        <View style={{ ...cardSurface, flexDirection: 'row', marginTop: 20, overflow: 'hidden' }}>
+        <View style={{ ...cardSurface, flexDirection: 'row', marginTop: 16, overflow: 'hidden' }}>
           {facts.map((f, i) => (
             <View
               key={f.label}
@@ -309,7 +309,7 @@ export default function ExamOverviewScreen() {
               accessibilityLabel={`${f.value} ${f.label}`}
               style={{ flex: 1, paddingVertical: 16, paddingHorizontal: 14, gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border }}
             >
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
+              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
               <Text numberOfLines={1} style={[typeScale.label, { color: colors.muted }]}>{f.label}</Text>
             </View>
           ))}
@@ -329,10 +329,10 @@ export default function ExamOverviewScreen() {
         {/* Essay papers grade nothing by themselves: say plainly what the
             paper does carry — a guided plan, hints, and a model answer. */}
         {essayExam && (
-          <View style={{ marginTop: 16, padding: 16, gap: 8, borderRadius: 10, backgroundColor: colors.azureSoft }}>
+          <View style={{ marginTop: 16, padding: 16, gap: 8, borderRadius: 8, backgroundColor: colors.azureSoft }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Lightbulb size={17} color={colors.azureInk} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
                 {t('Épreuve de rédaction', 'Egzamen redaksyon')}
               </Text>
             </View>
@@ -347,7 +347,7 @@ export default function ExamOverviewScreen() {
 
         {/* Thèmes abordés */}
         {topics.length > 0 && (
-          <View style={{ marginTop: 28 }}>
+          <View style={{ marginTop: 24 }}>
             <Section title={t('Thèmes abordés', 'Tèm yo')} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {topics.map((topic) => <Chip key={topic} label={topic} tone="white" />)}
@@ -357,7 +357,7 @@ export default function ExamOverviewScreen() {
 
         {/* Structure — a letter per part, its size, its weight. */}
         {sectionRows.length > 0 && (
-          <View style={{ marginTop: 28 }}>
+          <View style={{ marginTop: 24 }}>
             <Section title={t('Structure', 'Estrikti')} />
             <View style={{ ...cardSurface, overflow: 'hidden' }}>
               {sectionRows.map((row, i) => (
@@ -370,17 +370,17 @@ export default function ExamOverviewScreen() {
                   }}
                 >
                   <View style={{ width: 32, height: 32, borderRadius: 6, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.azureInk }}>{/^(Partie|Section) ([A-Z])$/.test(row.name) ? row.name.slice(-1) : String.fromCharCode(65 + (i % 26))}</Text>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 18, color: colors.azureInk }}>{/^(Partie|Section) ([A-Z])$/.test(row.name) ? row.name.slice(-1) : String.fromCharCode(65 + (i % 26))}</Text>
                   </View>
                   <View style={{ flex: 1, gap: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{row.name}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{row.name}</Text>
                     {row.detail ? <Text numberOfLines={2} style={[typeScale.meta, { color: colors.muted }]}>{row.detail}</Text> : null}
                     <Text style={[typeScale.meta, { color: colors.muted }]}>
                       {t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}
                     </Text>
                   </View>
                   {row.points > 0 ? (
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                       {`${row.points} ${t('pts', 'pwen')}`}
                     </Text>
                   ) : null}
@@ -392,7 +392,7 @@ export default function ExamOverviewScreen() {
 
         {/* Question types */}
         {typeEntries.length > 0 && (
-          <View style={{ marginTop: 28 }}>
+          <View style={{ marginTop: 24 }}>
             <Section title={t('Types de questions', 'Kalite kesyon')} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {typeEntries.map(([type, count]) => {
@@ -405,7 +405,7 @@ export default function ExamOverviewScreen() {
 
         {/* Mode de correction (web parity) — only for a fresh start */}
         {!hasDraft ? (
-          <View style={{ marginTop: 28, gap: 10 }}>
+          <View style={{ marginTop: 24, gap: 10 }}>
             <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Mode de correction', 'Mòd koreksyon')}</Text>
             {([
               { key: 'immediate', title: t('Résultat immédiat', 'Rezilta touswit'), sub: t('Vois la correction après chaque question. Une réponse vérifiée est verrouillée.', 'Wè koreksyon an apre chak kesyon. Yon repons ou verifye pa ka chanje.') },
@@ -420,7 +420,7 @@ export default function ExamOverviewScreen() {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${m.title}. ${m.sub}`}
                   style={{
-                    flexDirection: 'row', gap: 12, padding: 16, borderRadius: 10,
+                    flexDirection: 'row', gap: 12, padding: 16, borderRadius: 8,
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                     borderWidth: on ? 1.5 : 1, borderColor: on ? colors.azure : colors.border,
                   }}
@@ -438,15 +438,15 @@ export default function ExamOverviewScreen() {
 
         {/* Ta dernière tentative */}
         {best && (
-          <View style={{ ...cardSurface, borderRadius: 10, padding: 18, marginTop: 28, gap: 6 }}>
+          <View style={{ ...cardSurface, borderRadius: 8, padding: 14, marginTop: 24, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
               <Text style={[typeScale.cardTitle, { color: colors.ink, flexShrink: 1 }]}>{t('Ta dernière tentative', 'Dènye tantativ ou')}</Text>
               {bestDate ? <Text style={[typeScale.meta, { color: colors.muted }]}>{bestDate}</Text> : null}
             </View>
             {pct != null ? (
-              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 42, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>
                 {pct}
-                <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>/100</Text>
+                <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, letterSpacing: 0, color: colors.muted }}>/100</Text>
               </Text>
             ) : (
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Déjà tenté', 'Ou deja eseye l')}</Text>
@@ -464,7 +464,7 @@ export default function ExamOverviewScreen() {
 
         {/* Duration hint when the catalog has none */}
         {duration === 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
             <Clock size={16} color={colors.muted} />
             <Text style={[typeScale.meta, { color: colors.muted }]}>
               {t('Sans limite de temps, à votre rythme.', 'San limit tan, nan ritm pa ou.')}

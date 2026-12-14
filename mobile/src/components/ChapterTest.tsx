@@ -175,7 +175,7 @@ export default function ChapterTest({
   }, [phase]);
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 56, backgroundColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 52, backgroundColor: colors.surface }}>
       <PressableScale
         onPress={close}
         haptic={false}
@@ -185,7 +185,7 @@ export default function ChapterTest({
       >
         <X color={colors.ink} size={24} strokeWidth={2.2} />
       </PressableScale>
-      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
         {t('Test du chapitre', 'Tès chapit la')}{unitTitle ? ` · ${unitTitle}` : ''}
       </Text>
     </View>
@@ -198,7 +198,7 @@ export default function ChapterTest({
           {header}
           {children}
           {footer ? (
-            <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface }}>{footer}</View>
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface }}>{footer}</View>
           ) : null}
         </SafeAreaView>
       </SafeAreaProvider>
@@ -210,15 +210,15 @@ export default function ChapterTest({
     const total = outcome.cards.length;
     const pct = total > 0 ? Math.round((outcome.score / total) * 100) : 0;
     return shell(
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}>
-        <View style={[featureSurface, { padding: 24 }]} accessible accessibilityLabel={`${t('Score', 'Nòt')} ${outcome.score} ${t('sur', 'sou')} ${total}`}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 16 }}>
+        <View style={[featureSurface, { padding: 20 }]} accessible accessibilityLabel={`${t('Score', 'Nòt')} ${outcome.score} ${t('sur', 'sou')} ${total}`}>
           <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 56, lineHeight: 60, letterSpacing: -2, color: isDark ? '#FFB92E' : '#B7791F' }}>{outcome.score}</Text>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 28, color: colors.muted }}>/ {total}</Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: isDark ? '#FFB92E' : '#B7791F' }}>{outcome.score}</Text>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 26, color: colors.muted }}>/ {total}</Text>
           </View>
           <View style={{ alignSelf: 'flex-start', marginTop: 12 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
               {pct} % · {promoted.length > 0
                 ? (isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`)
                 : t('Presque !', 'Prèske !')}
@@ -238,14 +238,14 @@ export default function ChapterTest({
         </View>
 
         {promoted.length > 0 ? (
-          <View style={[cardSurface, { padding: 20, gap: 14 }]}>
+          <View style={[cardSurface, { padding: 16, gap: 14 }]}>
             <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Tu as progressé', 'Ou avanse')}</Text>
             {promoted.map((lessonId) => {
               const lesson = (lessons ?? []).find((l: any) => l.id === lessonId);
               const after = lessonMastery(progress[lessonId]);
               return (
                 <View key={lessonId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
                     <Check color={colors.successInk} size={16} strokeWidth={3} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
@@ -253,7 +253,7 @@ export default function ChapterTest({
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                       <Text style={[typeScale.caption, { color: colors.muted }]}>{masteryLabel(outcome.before[lessonId], isCreole)}</Text>
                       <ArrowRight color={colors.faint} size={14} />
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
                     </View>
                   </View>
                 </View>
@@ -263,7 +263,7 @@ export default function ChapterTest({
         ) : null}
 
         {/* Corrections come after the test, all at once — that's the review. */}
-        <View style={[cardSurface, { padding: 20, gap: 12 }]}>
+        <View style={[cardSurface, { padding: 16, gap: 12 }]}>
           <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Correction', 'Koreksyon')}</Text>
           {outcome.cards.map((c, i) => {
             const given = outcome.answers[c.id];
@@ -273,9 +273,9 @@ export default function ChapterTest({
                 key={c.id}
                 accessible
                 accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${ok ? t('juste', 'bon') : t('fausse', 'pa bon')}. ${c.question}`}
-                style={{ borderRadius: 10, padding: 14, backgroundColor: ok ? colors.successSoft : colors.dangerSoft }}
+                style={{ borderRadius: 8, padding: 14, backgroundColor: ok ? colors.successSoft : colors.dangerSoft }}
               >
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted }}>
                   {t('Question', 'Kesyon')} {i + 1} · {ok ? t('Bonne réponse', 'Bon repons') : t('À revoir', 'Pou revize')}
                 </Text>
                 <Text style={[typeScale.bodyMd, { color: colors.ink, marginTop: 4 }]}>{c.question}</Text>
@@ -304,7 +304,7 @@ export default function ChapterTest({
 
   if (pool.length === 0) {
     return shell(
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
         <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center' }]}>
           {t("Ce chapitre n'a pas encore assez de questions pour un test.", 'Chapit sa a poko gen ase kesyon pou yon tès.')}
         </Text>
@@ -315,16 +315,16 @@ export default function ChapterTest({
   // Intro: state the stakes. A test that opens like a drill feels like one.
   if (phase === 'intro') {
     return shell(
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <View style={[featureSurface, { padding: 24 }]}>
+      <ScrollView contentContainerStyle={{ padding: 16 }}>
+        <View style={[featureSurface, { padding: 20 }]}>
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
             <Flag color={colors.azureInk} size={22} strokeWidth={2.2} />
           </View>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.8, color: colors.ink, marginTop: 16 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 23, lineHeight: 29, letterSpacing: -0.8, color: colors.ink, marginTop: 16 }}>
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
           {unitTitle ? <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{unitTitle}</Text> : null}
-          <View style={{ marginTop: 20, gap: 12, backgroundColor: isDark ? colors.surfaceAlt : '#F2F5FA', borderRadius: 10, padding: 16 }}>
+          <View style={{ marginTop: 16, gap: 12, backgroundColor: isDark ? colors.surfaceAlt : '#F2F5FA', borderRadius: 8, padding: 16 }}>
             {[
               t(`${cards.length} questions tirées de tout le chapitre.`, `${cards.length} kesyon soti nan tout chapit la.`),
               t('Aucune correction avant la fin.', 'Pa gen koreksyon anvan lafen.'),
@@ -367,21 +367,21 @@ export default function ChapterTest({
   const pct = Math.round(((idx + 1) / cards.length) * 100);
   return shell(
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14, backgroundColor: colors.surface }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 14, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text style={[typeScale.meta, { color: colors.ink }]}>
             {t(`Question ${idx + 1} sur ${cards.length}`, `Kesyon ${idx + 1} sou ${cards.length}`)}
           </Text>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.azureInk }}>{pct}%</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{pct}%</Text>
         </View>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginTop: 8, overflow: 'hidden' }}>
           <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 12 }}>
-        <View style={[cardSurface, { padding: 20 }]}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, color: colors.ink }}>{card.question}</Text>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 12 }}>
+        <View style={[cardSurface, { padding: 16 }]}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 18, lineHeight: 26, color: colors.ink }}>{card.question}</Text>
         </View>
         <View style={{ gap: 12, marginTop: 16 }} accessibilityRole="radiogroup">
           {card.options.map((opt, i) => {
@@ -395,7 +395,7 @@ export default function ChapterTest({
                 accessibilityState={{ selected: isSel }}
                 accessibilityLabel={`${String.fromCharCode(65 + i)}. ${opt}`}
                 style={[cardSurface, {
-                  borderRadius: 10, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
+                  borderRadius: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
                   backgroundColor: isSel ? colors.azureSoft : colors.surface,
                 }]}
               >
@@ -406,9 +406,9 @@ export default function ChapterTest({
                 }}>
                   {isSel
                     ? <Check color="#ffffff" size={18} strokeWidth={3} />
-                    : <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{String.fromCharCode(65 + i)}</Text>}
+                    : <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{String.fromCharCode(65 + i)}</Text>}
                 </View>
-                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 18, lineHeight: 24, color: colors.ink }}>{opt}</Text>
+                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.ink }}>{opt}</Text>
               </PressableScale>
             );
           })}

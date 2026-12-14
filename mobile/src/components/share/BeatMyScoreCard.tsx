@@ -117,7 +117,7 @@ export default function BeatMyScoreCard({
           accessibilityRole="button"
           accessibilityLabel={t('Partager ailleurs', 'Pataje lòt kote')}
           style={{
-            paddingHorizontal: 18, minHeight: 48, borderRadius: glass ? 999 : 12,
+            paddingHorizontal: 14, minHeight: 48, borderRadius: glass ? 999 : 12,
             alignItems: 'center', justifyContent: 'center',
             backgroundColor: glass ? N.secondary : colors.surfaceAlt,
           }}

@@ -102,22 +102,22 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
     (c) => !reportedIds.includes(c.id) && !blockedUsers.includes(c.authorId),
   );
 
-  const small = { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted };
+  const small = { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted };
   return (
     <View style={[cardSurface, { padding: 6, marginBottom: 16 }]}>
       <TouchableOpacity
         onPress={() => setExpanded((e) => !e)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 56 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 52 }}
       >
         <MessageCircle color={colors.azureInk} size={20} />
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
           {isCreole ? 'Diskisyon & kòmantè' : 'Discussion & commentaires'}
         </Text>
         {visibleComments.length > 0 ? (
           <View style={{ }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{visibleComments.length}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{visibleComments.length}</Text>
           </View>
         ) : null}
         {expanded ? <ChevronUp color={colors.muted} size={20} /> : <ChevronDown color={colors.muted} size={20} />}
@@ -135,7 +135,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 placeholderTextColor={colors.faint}
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 16, color: colors.ink, backgroundColor: colors.surfaceAlt }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surfaceAlt }}
               />
               <TouchableOpacity
                 onPress={post}
@@ -151,9 +151,9 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
             <TouchableOpacity
               onPress={() => setShowAuthModal(true)}
               accessibilityRole="button"
-              style={{ borderRadius: 10, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.azureSoft }}
+              style={{ borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.azureSoft }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
                 {isCreole ? 'Konekte pou kòmante' : 'Se connecter pour commenter'}
               </Text>
             </TouchableOpacity>
@@ -161,7 +161,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
 
           {/* Thread — rows separated by space, never a line. */}
           {visibleComments.length === 0 ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center', paddingVertical: 8 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, textAlign: 'center', paddingVertical: 8 }}>
               {isCreole ? 'Poko gen kòmantè. Se ou premye a !' : 'Aucun commentaire pour le moment. Sois le premier !'}
             </Text>
           ) : (
@@ -171,14 +171,14 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 <View key={c.id}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                     <View style={{ width: 30, height: 30, borderRadius: 999, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azureInk }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
                         {String(c.authorName || '?').charAt(0).toUpperCase()}
                       </Text>
                     </View>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.faint }}>{timeAgo(c.created_at, isCreole)}</Text>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{timeAgo(c.created_at, isCreole)}</Text>
                   </View>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink, marginLeft: 40 }}>{c.text}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, marginLeft: 40 }}>{c.text}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginLeft: 40, marginTop: 4 }}>
                     {isOwn ? (
                       <TouchableOpacity accessibilityRole="button" onPress={() => handleDelete(c)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>

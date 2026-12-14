@@ -127,9 +127,9 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
   const field = {
     borderRadius: radius.control,
     paddingHorizontal: 14,
-    minHeight: 52,
+    minHeight: 48,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 15,
     backgroundColor: colors.surfaceAlt,
     color: colors.ink,
   } as const;
@@ -143,7 +143,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
         ]}>
           {/* Grab handle + header */}
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 999, backgroundColor: colors.surfaceAlt, marginBottom: 12 }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, marginBottom: 12 }}>
             <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flex: 1 }]}>
               {t('Ton école', 'Lekòl ou')}
             </Text>
@@ -158,8 +158,8 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
           </View>
 
           {/* Search */}
-          <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.pill, paddingLeft: 18, minHeight: 52 }, elevation.thumb]}>
+          <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.pill, paddingLeft: 14, minHeight: 48 }, elevation.thumb]}>
               <Search color={colors.muted} size={20} />
               <TextInput
                 value={q}
@@ -182,7 +182,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
 
           {adding ? (
             // ── Adding the one that isn't there ──────────────────────────
-            <View style={{ paddingHorizontal: 20, gap: 10, paddingBottom: 26 }}>
+            <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 26 }}>
               {maybeSame ? (
                 <View style={{ backgroundColor: colors.azureSoft, borderRadius: radius.card, padding: 12, gap: 8 }}>
                   <Text style={[typeScale.body, { color: colors.ink }]}>
@@ -200,7 +200,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                 </View>
               ) : null}
 
-              <Text style={[typeScale.label, { color: colors.muted, fontSize: 15 }]}>{t("Commune de l'école", 'Komin lekòl la')}</Text>
+              <Text style={[typeScale.label, { color: colors.muted, fontSize: 14 }]}>{t("Commune de l'école", 'Komin lekòl la')}</Text>
               <TextInput
                 value={newCommune}
                 onChangeText={setNewCommune}
@@ -303,19 +303,19 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
               data={results}
               keyExtractor={(s) => s.key}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, gap: 8 }}
+              contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 8 }}
               renderItem={({ item }) => (
                 <PressableScale
                   onPress={() => choose(item)}
                   pressedScale={0.98}
                   accessibilityRole="button"
                   accessibilityLabel={[item.name, item.shortName, item.commune].filter(Boolean).join(', ')}
-                  style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 60 }]}
+                  style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 52 }]}
                 >
                   <SchoolCrest name={item.name} size={36} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink, flexShrink: 1 }}>{item.name}</Text>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink, flexShrink: 1 }}>{item.name}</Text>
                     {/* The short name is how students recognise their school
                         faster than the registered name — and seeing it here is
                         what teaches everyone else that it exists. */}
@@ -343,7 +343,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                 </PressableScale>
               )}
               ListEmptyComponent={
-                <Text style={[typeScale.body, { color: colors.muted, paddingVertical: 18, textAlign: 'center' }]}>
+                <Text style={[typeScale.body, { color: colors.muted, paddingVertical: 14, textAlign: 'center' }]}>
                   {q
                     ? t('Aucune école trouvée.', 'Nou pa jwenn okenn lekòl.')
                     : t('Cherche le nom de ton école.', 'Chèche non lekòl ou.')}
@@ -357,7 +357,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                     onPress={() => { select(); setNewCommune(commune ?? ''); setAdding(true); }}
                     pressedScale={0.98}
                     accessibilityRole="button"
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 8 }}
                   >
                     <Plus color={colors.azureInk} size={20} />
                     <Text style={[typeScale.bodyMd, { color: colors.azureInk, flex: 1, fontFamily: fonts.bold }]}>

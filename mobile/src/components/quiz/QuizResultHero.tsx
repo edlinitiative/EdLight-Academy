@@ -141,10 +141,10 @@ function ScoreRing({
         <View className="absolute items-center justify-center" style={{ width: 150, height: 150 }}>
           {/* The score is the moment — set it in the display face, not in the
               same sans as the surrounding chrome. */}
-          <Text style={{ fontSize: 42, fontFamily: fonts.display, color: '#fff', letterSpacing: -1 }}>
-            {shownScore}<Text style={{ fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>/{total}</Text>
+          <Text style={{ fontSize: 34, fontFamily: fonts.display, color: '#fff', letterSpacing: -1 }}>
+            {shownScore}<Text style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>/{total}</Text>
           </Text>
-          <Text style={{ fontSize: 14, color: to, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.5 }}>
+          <Text style={{ fontSize: 13, color: to, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.5 }}>
             {shownPct}%
           </Text>
         </View>
@@ -187,7 +187,7 @@ export function HeroButton({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 15,
-    borderRadius: 10,
+    borderRadius: 8,
   };
   const variantStyle: ViewStyle =
     variant === 'solid'
@@ -292,7 +292,7 @@ export default function QuizResultHero({
         {celebrate && pct >= 100 && <Confetti />}
 
         <ScrollView
-          contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 24, paddingTop: 56, paddingBottom: 48 }}
+          contentContainerStyle={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 56, paddingBottom: 48 }}
           showsVerticalScrollIndicator={false}
         >
           {/* The burst sits BEHIND the ring, centred on it — the score stays the
@@ -312,14 +312,14 @@ export default function QuizResultHero({
           </View>
 
           <Text
-            style={{ fontSize: 26, fontFamily: typeScale.num.fontFamily, color: '#fff', marginTop: 22, letterSpacing: -0.5, textAlign: 'center' }}
+            style={{ fontSize: 23, fontFamily: typeScale.num.fontFamily, color: '#fff', marginTop: 22, letterSpacing: -0.5, textAlign: 'center' }}
           >
             {title}
           </Text>
 
           {children}
 
-          {footer ? <View style={{ width: '100%', marginTop: 24 }}>{footer}</View> : null}
+          {footer ? <View style={{ width: '100%', marginTop: 20 }}>{footer}</View> : null}
         </ScrollView>
       </LinearGradient>
     </View>

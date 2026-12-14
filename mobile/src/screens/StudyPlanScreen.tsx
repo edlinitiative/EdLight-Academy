@@ -56,7 +56,7 @@ import {
 const WEEK_OPTIONS = [4, 6, 8, 12];
 const MINUTE_OPTIONS = [30, 60, 90, 120];
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GUTTER = 20;
+const GUTTER = 16;
 
 const TASK_TYPE_ICON: Record<string, any> = { exam: FileText, practice: ClipboardList, video: PlayCircle };
 
@@ -117,7 +117,7 @@ function taskKey(task: PlanTask, i: number): string {
 
 function Card({ children, style }: { children: React.ReactNode; style?: any }) {
   const { cardSurface } = useTheme();
-  return <View style={[cardSurface, { borderRadius: 10, padding: 20, marginBottom: 16 }, style]}>{children}</View>;
+  return <View style={[cardSurface, { borderRadius: 8, padding: 16, marginBottom: 16 }, style]}>{children}</View>;
 }
 
 function CardTitle({ title, right }: { title: string; right?: string | null }) {
@@ -162,11 +162,11 @@ function ChoicePills<T extends string | number | null>({
             accessibilityLabel={a11yOf ? a11yOf(opt) : labelOf(opt)}
             style={{
               minHeight: touch.min, minWidth: touch.min + 12, paddingHorizontal: 16,
-              alignItems: 'center', justifyContent: 'center', borderRadius: 10,
+              alignItems: 'center', justifyContent: 'center', borderRadius: 8,
               backgroundColor: active ? colors.azureFill : isDark ? colors.surfaceAlt : colors.surfaceAlt,
             }}
           >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: active ? '#ffffff' : colors.ink }}>{labelOf(opt)}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: active ? '#ffffff' : colors.ink }}>{labelOf(opt)}</Text>
           </PressableScale>
         );
       })}
@@ -214,11 +214,11 @@ function TaskRow({
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 10 }}
     >
       {done ? (
-        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+        <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
           <Check size={16} color="#ffffff" strokeWidth={3} />
         </View>
       ) : (
-        <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.surfaceAlt, backgroundColor: colors.surface, marginTop: 2 }} />
+        <View style={{ width: 28, height: 28, borderRadius: 10, borderWidth: 2, borderColor: colors.surfaceAlt, backgroundColor: colors.surface, marginTop: 2 }} />
       )}
 
       <View style={{ flex: 1, gap: 2 }}>
@@ -229,7 +229,7 @@ function TaskRow({
         <Text
           numberOfLines={3}
           style={{
-            fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 23,
+            fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21,
             color: done ? colors.muted : colors.ink,
             textDecorationLine: done ? 'line-through' : 'none',
           }}
@@ -245,7 +245,7 @@ function TaskRow({
       </View>
 
       {lastScore !== null && lastScore !== undefined ? (
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink, marginTop: 4 }}>{lastScore}%</Text>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink, marginTop: 4 }}>{lastScore}%</Text>
       ) : null}
       {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 5 }} /> : null}
     </PressableScale>
@@ -262,7 +262,7 @@ function PlanSkeleton({ label }: { label?: string }) {
   return (
     <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
       {label ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.azureSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}>
           <Sparkles size={18} color={colors.azureInk} />
           <Text accessibilityLiveRegion="polite" style={[typeScale.status, { flex: 1, color: colors.ink }]}>{label}</Text>
         </View>
@@ -374,21 +374,21 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
   }
 
   return (
-    <View style={[cardSurface, { borderRadius: 10, marginBottom: 16, paddingHorizontal: 16, paddingVertical: 8 }]}>
+    <View style={[cardSurface, { borderRadius: 8, marginBottom: 16, paddingHorizontal: 16, paddingVertical: 8 }]}>
       <PressableScale
         onPress={() => setOpen((v) => !v)}
         pressedScale={0.985}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${t('Rappel', 'Rapèl')}, ${value}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
       >
         <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
           <Bell size={20} color={colors.ink} strokeWidth={2} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Rappel', 'Rapèl')}</Text>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{value}</Text>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{value}</Text>
         </View>
         <ChevronRight size={20} color={colors.faint} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
       </PressableScale>
@@ -656,7 +656,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
           accessibilityLabel={t('Modifier mon plan', 'Modifye plan mwen')}
           style={{ minHeight: touch.min, paddingHorizontal: 8, justifyContent: 'center' }}
         >
-          <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
         </PressableScale>
       ) : null}
     </View>
@@ -668,14 +668,14 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
-          <View style={[featureSurface, { padding: 24, alignItems: 'center' }]}>
-            <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+          <View style={[featureSurface, { padding: 20, alignItems: 'center' }]}>
+            <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
               <Lock size={26} color="#ffffff" strokeWidth={2.2} />
             </View>
             <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
               {t('Connecte-toi pour voir ton plan', 'Konekte pou wè plan ou')}
             </Text>
-            <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 8, marginBottom: 20 }]}>
+            <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 8, marginBottom: 16 }]}>
               {t(
                 "Un compte garde ton plan d'étude personnalisé et ta progression.",
                 'Yon kont kenbe plan etid pèsonalize ou ak pwogrè ou.',
@@ -726,7 +726,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
 
   // ── Error banner (generation) — an opaque wash, no outline ─────────
   const errorBanner = genError && (
-    <View style={{ backgroundColor: colors.dangerSoft, borderRadius: 10, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+    <View style={{ backgroundColor: colors.dangerSoft, borderRadius: 8, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
       {genError.kind === 'limit' ? (
         <Clock size={20} color={colors.danger} />
       ) : genError.kind === 'auth' ? (
@@ -767,7 +767,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
           {errorBanner}
 
-          <Text style={[typeScale.body, { color: colors.muted, marginBottom: 20 }]}>
+          <Text style={[typeScale.body, { color: colors.muted, marginBottom: 16 }]}>
             {t(
               'Pas encore de plan. Sandra en crée un pour toi selon ta filière et tes résultats.',
               'Ou poko gen plan. Sandra ap kreye youn pou ou selon filyè ou ak rezilta ou.',
@@ -788,19 +788,19 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                     accessibilityState={{ selected: active, checked: active }}
                     accessibilityLabel={`${trk.shortLabel}, ${trk.label}`}
                     style={{
-                      flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56,
+                      flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52,
                       paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.tile,
                       backgroundColor: active ? colors.azureSoft : colors.surfaceAlt,
                     }}
                   >
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: active ? colors.azureInk : colors.ink, minWidth: 54 }}>
+                    <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: active ? colors.azureInk : colors.ink, minWidth: 54 }}>
                       {trk.shortLabel}
                     </Text>
                     <Text numberOfLines={2} style={[typeScale.caption, { color: active ? colors.ink : colors.muted, flex: 1 }]}>
                       {trk.label}
                     </Text>
                     {active ? (
-                      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
+                      <View style={{ width: 24, height: 24, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
                         <Check size={14} color="#ffffff" strokeWidth={3} />
                       </View>
                     ) : null}
@@ -872,16 +872,16 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 style={[
                   cardSurface,
                   {
-                    flex: 1, borderRadius: 10, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10,
+                    flex: 1, borderRadius: 8, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10,
                     backgroundColor: selected ? colors.azureFill : colors.surface,
                   },
                   selected ? { shadowOpacity: 0, elevation: 0 } : null,
                 ]}
               >
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 14, color: selected ? '#ffffff' : colors.muted }}>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: selected ? '#ffffff' : colors.muted }}>
                   {(isCreole ? DAYS_HT : DAYS_FR)[d.i]}
                 </Text>
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 22, color: fg }}>{d.date}</Text>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: fg }}>{d.date}</Text>
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: d.hasTasks ? (selected ? '#ffffff' : colors.faint) : 'transparent' }} />
               </PressableScale>
             );
@@ -939,7 +939,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 plan.dailyTargetMinutes ? t(`${plan.dailyTargetMinutes} min par jour`, `${plan.dailyTargetMinutes} min pa jou`) : null,
               ].filter(Boolean).join(' · ') || t('Tâches maîtrisées', 'Travay metrize')}
             </Text>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink }}>{progressPct}%</Text>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{progressPct}%</Text>
           </View>
           {!!plan.description && (
             <Text style={[typeScale.body, { color: colors.muted, marginTop: 12 }]}>{plan.description}</Text>
@@ -961,7 +961,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                   <View key={subject} style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{subject}</Text>
-                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink }}>{pct}%</Text>
+                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{pct}%</Text>
                     </View>
                     <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
                       <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />

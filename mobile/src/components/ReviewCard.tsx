@@ -25,7 +25,7 @@ export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
   if (dueCount === 0) return null;
 
   return (
-    <View className="px-5 mt-4">
+    <View className="px-4 mt-4">
     <PressableScale
       onPress={() => { tapLight(); onOpen(); }}
       accessibilityRole="button"

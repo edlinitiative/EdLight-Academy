@@ -49,12 +49,12 @@ export default function LessonCompletionPanel({
   const pending = entry.status === 'saving' || entry.status === 'slow' || entry.status === 'queued';
 
   const base = {
-    minHeight: 52, borderRadius: radius.control, paddingHorizontal: 18, paddingVertical: 12,
+    minHeight: 48, borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 12,
     flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8,
   };
   const primary = { ...base, backgroundColor: colors.azureFill };
   const tonal = { ...base, backgroundColor: colors.azureSoft };
-  const primaryText = { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: '#ffffff', textAlign: 'center' as const, flexShrink: 1 };
+  const primaryText = { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#ffffff', textAlign: 'center' as const, flexShrink: 1 };
   const tonalText = { ...primaryText, color: colors.azureInk };
   // The button says what it does; the next title is read out in its label
   // ("simply please, too long", TestFlight Nov 2026).
@@ -106,7 +106,7 @@ export default function LessonCompletionPanel({
 
     // While watching the panel collapses to its buttons (DIRECTION §5.4).
     return (
-      <View style={{ ...featureSurface, padding: 20 }}>
+      <View style={{ ...featureSurface, padding: 16 }}>
         {status ? (
           <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginBottom: 14 }}>
             <View style={{ marginTop: 1 }}>{status.icon}</View>
@@ -144,11 +144,11 @@ export default function LessonCompletionPanel({
     : (isCreole ? EVIDENCE.completed.helpHt : EVIDENCE.completed.helpFr);
 
   return (
-    <View style={{ ...featureSurface, padding: 24 }}>
+    <View style={{ ...featureSurface, padding: 20 }}>
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}. ${help}`}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <CheckCircle2 color={colors.surface} fill={colors.success} size={24} strokeWidth={2.2} />
-          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 20, lineHeight: 25 }]}>{t('Terminée', 'Fini')}</Text>
+          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 18, lineHeight: 23 }]}>{t('Terminée', 'Fini')}</Text>
         </View>
         <Text style={[typeScale.body, { color: colors.muted, marginTop: 8 }]}>{help}</Text>
         {stepLine ? <Text style={[typeScale.meta, { color: colors.ink, marginTop: 6 }]}>{stepLine}</Text> : null}
@@ -161,7 +161,7 @@ export default function LessonCompletionPanel({
           accessibilityRole="button"
           accessibilityState={{ disabled: !ready, busy: practice.status === 'loading' }}
           accessibilityLabel={practiceLabel}
-          style={{ ...primary, marginTop: 20, opacity: ready ? 1 : 0.7 }}
+          style={{ ...primary, marginTop: 16, opacity: ready ? 1 : 0.7 }}
         >
           {practice.status === 'loading' ? <ActivityIndicator size="small" color="#ffffff" /> : null}
           <Text style={primaryText} numberOfLines={2}>{practiceLabel}</Text>
@@ -175,7 +175,7 @@ export default function LessonCompletionPanel({
             onPress={() => { tapLight(); onNext(); }}
             accessibilityRole="button"
             accessibilityLabel={nextA11y}
-            style={{ ...primary, marginTop: 20 }}
+            style={{ ...primary, marginTop: 16 }}
           >
             <Text style={primaryText} numberOfLines={2}>{nextLabel}</Text>
             <ArrowRight color="#ffffff" size={18} />

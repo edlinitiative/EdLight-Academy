@@ -48,7 +48,7 @@ export function RewardChip({ icon, label, earned = false }: { icon?: React.React
       borderRadius: 6, backgroundColor: earned ? C.goldSoft : C.surface,
     }}>
       {icon}
-      <Text style={[arenaType.name, { fontSize: 15, color: earned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={[arenaType.name, { fontSize: 14, color: earned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
@@ -69,7 +69,7 @@ function Face({ person, size, winner, dim }: { person: ResultPerson; size: numbe
           </View>
         ) : null}
       </View>
-      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
+      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
     </View>
   );
 }
@@ -107,24 +107,24 @@ export default function NightResult({
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
         {onClose ? <NightIconButton onPress={onClose} label={closeLabel ?? 'Fermer'} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.name, { fontSize: 18, lineHeight: 23, color: C.ink }]}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.name, { fontSize: 16, lineHeight: 21, color: C.ink }]}>{title}</Text>
           {subtitle ? <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{subtitle}</Text> : null}
         </View>
         <View style={{ width: 44 }} />
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 20) + 24, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: Math.max(insets.bottom, 20) + 24, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
         <PopIn from={0.96}>
           <View
             accessible
             accessibilityLabel={[headline, `${score}${total != null ? ` / ${total}` : ''}`, scoreLine].filter(Boolean).join('. ')}
-            style={{ padding: 24, gap: 14, borderRadius: 10, backgroundColor: C.surfaceRaised, alignItems: 'center' }}
+            style={{ padding: 20, gap: 14, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center' }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
               <Face person={{ ...me, avatar: me.avatar ?? myAvatar }} size={opponent ? 76 : 92} winner={winner === 'me'} />
@@ -142,7 +142,7 @@ export default function NightResult({
             <Text style={[nightType.big, { color: scoreEarned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.2}>
               {score}{total != null ? ` / ${total}` : ''}
             </Text>
-            {scoreLine ? <Text style={[arenaType.body, { fontSize: 17, lineHeight: 23, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
+            {scoreLine ? <Text style={[arenaType.body, { fontSize: 16, lineHeight: 21, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
             {chips ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>{chips}</View> : null}
           </View>
         </PopIn>
@@ -152,10 +152,10 @@ export default function NightResult({
         {primary || secondary.length || link ? (
           <View style={{ gap: 10, marginTop: 4 }}>
             {primary ? (
-              <ArenaButton label={primary.label} onPress={primary.onPress} icon={primary.icon} busy={primary.busy} accessibilityHint={primary.accessibilityHint} style={{ minHeight: 52 }} />
+              <ArenaButton label={primary.label} onPress={primary.onPress} icon={primary.icon} busy={primary.busy} accessibilityHint={primary.accessibilityHint} style={{ minHeight: 48 }} />
             ) : null}
             {secondary.map((a) => (
-              <ArenaButton key={a.label} variant="secondary" label={a.label} onPress={a.onPress} icon={a.icon} busy={a.busy} accessibilityHint={a.accessibilityHint} style={{ minHeight: 52 }} />
+              <ArenaButton key={a.label} variant="secondary" label={a.label} onPress={a.onPress} icon={a.icon} busy={a.busy} accessibilityHint={a.accessibilityHint} style={{ minHeight: 48 }} />
             ))}
             {link ? <NightLink label={link.label} onPress={link.onPress} /> : null}
           </View>

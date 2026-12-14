@@ -69,7 +69,7 @@ import {
  *              → invite / sign-out links.
  */
 
-const GUTTER = 20;
+const GUTTER = 16;
 const GAP = 16;
 
 const ABOUT_URL = 'https://edlight.org';
@@ -359,11 +359,11 @@ export default function ProfileScreen() {
           <PageTitle title={t('Profil', 'Pwofil')} />
 
           {/* The web's signed-out card, word for word. */}
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
-            <View style={[featureSurface, { padding: 24, alignItems: 'center' }]}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
+            <View style={[featureSurface, { padding: 20, alignItems: 'center' }]}>
               <View
                 style={{
-                  width: 64, height: 64, borderRadius: 10, backgroundColor: colors.azureFill,
+                  width: 64, height: 64, borderRadius: 8, backgroundColor: colors.azureFill,
                   alignItems: 'center', justifyContent: 'center', marginBottom: 18,
                 }}
               >
@@ -371,7 +371,7 @@ export default function ProfileScreen() {
               </View>
               <Text
                 accessibilityRole="header"
-                style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.8, color: colors.ink, textAlign: 'center' }}
+                style={{ fontFamily: fonts.heading, fontSize: 23, lineHeight: 29, letterSpacing: -0.8, color: colors.ink, textAlign: 'center' }}
               >
                 {t('Ton profil EdLight', 'Pwofil EdLight ou')}
               </Text>
@@ -481,8 +481,8 @@ export default function ProfileScreen() {
         <PageTitle title={t('Profil', 'Pwofil')} />
 
         {/* Identity — a card, not a band. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
-          <View style={[cardSurface, { padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
+          <View style={[cardSurface, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
             {/* The face is the way into the avatar editor. A chosen avatar wins over the photo. */}
             <PressableScale
               onPress={goAvatar}
@@ -508,7 +508,7 @@ export default function ProfileScreen() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 numberOfLines={1}
-                style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.6, color: colors.ink }}
+                style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.6, color: colors.ink }}
               >
                 {displayName}
               </Text>
@@ -528,7 +528,7 @@ export default function ProfileScreen() {
                 accessibilityRole="link"
                 onPress={goAvatar}
                 suppressHighlighting
-                style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: colors.azureInk, marginTop: 4, alignSelf: 'flex-start' }}
+                style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.azureInk, marginTop: 4, alignSelf: 'flex-start' }}
               >
                 {t('Modifier mon avatar', 'Modifye avatar mwen')}
               </Text>
@@ -541,14 +541,14 @@ export default function ProfileScreen() {
               hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
               style={{ minHeight: touch.min, justifyContent: 'center' }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
             </PressableScale>
           </View>
         </View>
 
         {/* Ton classement — real ranks only. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <View style={[cardSurface, { padding: 20 }]}>
+          <View style={[cardSurface, { padding: 16 }]}>
             <PressableScale
               onPress={openSchoolPicker}
               haptic={false}
@@ -559,24 +559,24 @@ export default function ProfileScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min }}
             >
               {school ? <SchoolCrest name={schoolRank?.label || school} size={40} /> : (
-                <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                   <Trophy color={colors.muted} size={20} strokeWidth={1.9} />
                 </View>
               )}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Ton classement', 'Klasman ou')}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 23, color: colors.ink }}>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
                   {schoolRank?.label || school || t('Classement national', 'Klasman nasyonal')}
                 </Text>
               </View>
               {gradeLabel ? (
                 <View style={{ }}>
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{gradeLabel}</Text>
+                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.ink }}>{gradeLabel}</Text>
                 </View>
               ) : null}
             </PressableScale>
 
-            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 18, paddingVertical: 16, marginTop: 16 }}>
+            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 16, marginTop: 16 }}>
               {school ? (
                 schoolRank ? (
                   <>
@@ -585,7 +585,7 @@ export default function ProfileScreen() {
                     </Text>
                     <Text
                       accessibilityLabel={t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of} écoles`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of} lekòl`)}
-                      style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.azureInk, marginTop: 2 }}
+                      style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 31, letterSpacing: -0.8, color: colors.azureInk, marginTop: 2 }}
                     >
                       {t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of} écoles`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of} lekòl`)}
                     </Text>
@@ -618,7 +618,7 @@ export default function ProfileScreen() {
                   : t('Pas encore classé cette semaine', 'Poko klase semèn sa a')}
               </Text>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 20, marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 16, marginTop: 4 }}>
               {school ? (
                 <PressableScale
                   onPress={goLeaderboard}
@@ -655,7 +655,7 @@ export default function ProfileScreen() {
         {/* Leçons — evidence, the same words as the lesson and course screens. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <View
-            style={[cardSurface, { padding: 20 }]}
+            style={[cardSurface, { padding: 16 }]}
             accessible={hasEvidence}
             accessibilityLabel={hasEvidence ? [
               t('Leçons', 'Leson'),
@@ -675,7 +675,7 @@ export default function ProfileScreen() {
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
                 >
                   <StreakFlame count={currentStreak} color={colors.coral} size={16} />
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink }}>
+                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.ink }}>
                     {t(`Série : ${currentStreak} ${currentStreak > 1 ? 'jours' : 'jour'}`, `Seri : ${currentStreak} jou`)}
                   </Text>
                 </PressableScale>
@@ -688,11 +688,11 @@ export default function ProfileScreen() {
                   {(['completed', 'practised', 'mastered'] as const).map((e) => (
                     <View
                       key={e}
-                      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 10, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center' }}
+                      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 8, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center' }}
                     >
                       <Text
                         maxFontSizeMultiplier={1.4}
-                        style={{ fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, letterSpacing: -0.9, color: e === 'mastered' ? colors.azureInk : colors.ink, fontVariant: ['tabular-nums'] }}
+                        style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.9, color: e === 'mastered' ? colors.azureInk : colors.ink, fontVariant: ['tabular-nums'] }}
                       >
                         {evidence[e]}
                       </Text>
@@ -733,7 +733,7 @@ export default function ProfileScreen() {
                 totalQuizzes ? `${totalQuizzes} quiz` : null,
               ].filter(Boolean).join(', ')}
               accessibilityHint={t('Ouvre les quiz et examens', 'Louvri quiz ak egzamen yo')}
-              style={[cardSurface, { padding: 20 }]}
+              style={[cardSurface, { padding: 16 }]}
             >
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
                 <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Niveau', 'Nivo')} {level.level}</Text>
@@ -775,7 +775,7 @@ export default function ProfileScreen() {
         {/* Succès — earned only; hidden until the first one. */}
         {earned.length > 0 ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <View style={[cardSurface, { padding: 20 }]}>
+            <View style={[cardSurface, { padding: 16 }]}>
               <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 14 }]}>
                 {t('Succès', 'Siksè')}
               </Text>
@@ -934,7 +934,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Links under the cards. */}
-        <View style={{ alignItems: 'center', marginTop: 24, gap: 4 }}>
+        <View style={{ alignItems: 'center', marginTop: 20, gap: 4 }}>
           <PressableScale
             onPress={() => setInviteOpen(true)}
             accessibilityRole="button"
@@ -942,7 +942,7 @@ export default function ProfileScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16 }}
           >
             <UserPlus color={colors.azureInk} size={20} strokeWidth={2.2} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.azureInk }}>{t('Inviter des amis', 'Envite zanmi')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Inviter des amis', 'Envite zanmi')}</Text>
           </PressableScale>
           <PressableScale
             onPress={handleLogout}
@@ -951,7 +951,7 @@ export default function ProfileScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16 }}
           >
             <LogOut color={dangerInk} size={20} strokeWidth={2.2} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: dangerInk }}>{t('Déconnexion', 'Dekoneksyon')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: dangerInk }}>{t('Déconnexion', 'Dekoneksyon')}</Text>
           </PressableScale>
           <ReleaseLine lang={isCreole ? 'ht' : 'fr'} />
         </View>

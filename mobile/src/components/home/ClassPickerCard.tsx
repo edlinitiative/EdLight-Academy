@@ -42,8 +42,8 @@ export default function ClassPickerCard() {
   };
 
   return (
-    <View style={{ ...featureSurface, padding: 20 }}>
-      <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, fontSize: 22, lineHeight: 27 }]}>
+    <View style={{ ...featureSurface, padding: 16 }}>
+      <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, fontSize: 20, lineHeight: 25 }]}>
         {t('Quelle classe ?', 'Ki klas ou ?')}
       </Text>
       <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]}>
@@ -71,7 +71,7 @@ export default function ClassPickerCard() {
                 flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between',
               }}
             >
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.5, color: on ? colors.azureInk : colors.ink }}>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.5, color: on ? colors.azureInk : colors.ink }}>
                 {g.label}
               </Text>
               {on
@@ -87,7 +87,7 @@ export default function ClassPickerCard() {
         accessibilityLabel={t('Autre classe : 7e, 8e, 9e ou après le Bac', 'Lòt klas : 7yèm, 8yèm, 9yèm oswa apre Bak')}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 8 }}
       >
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
           {t('Autre classe (7e à 9e, après le Bac)', 'Lòt klas (7yèm rive 9yèm, apre Bak)')}
         </Text>
       </TouchableOpacity>
@@ -106,7 +106,7 @@ export function HowItWorksCard() {
     { Icon: BadgeCheck, title: t('Maîtrise le chapitre', 'Metrize chapit la'), body: t('Le test du chapitre confirme ce que tu sais', 'Tès chapit la konfime sa ou konnen') },
   ];
   return (
-    <View style={{ ...cardSurface, padding: 20 }}>
+    <View style={{ ...cardSurface, padding: 16 }}>
       <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>
         {t('Comment ça marche', 'Kijan sa mache')}
       </Text>
@@ -117,7 +117,7 @@ export function HowItWorksCard() {
               <Icon color={colors.azureInk} size={20} strokeWidth={2.2} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{title}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{title}</Text>
               <Text style={[typeScale.meta, { color: colors.muted, marginTop: 2 }]}>{body}</Text>
             </View>
           </View>

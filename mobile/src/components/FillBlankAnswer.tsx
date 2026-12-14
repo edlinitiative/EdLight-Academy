@@ -96,7 +96,7 @@ export default function FillBlankAnswer({
           ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontSize: 16, color: colors.azure }}>{circled(i)}</Text>
+            <Text style={{ fontSize: 15, color: colors.azure }}>{circled(i)}</Text>
             <Text style={[typeScale.label, { color: colors.ink, flex: 1 }]}>
               {hints[i] || t(`Blanc ${i + 1}`, `Espas ${i + 1}`)}
             </Text>
@@ -116,7 +116,7 @@ export default function FillBlankAnswer({
               borderRadius: radius.control,
               paddingHorizontal: 12,
               paddingVertical: 10,
-              fontSize: 16,
+              fontSize: 15,
               color: colors.ink,
             }}
           />
@@ -165,10 +165,10 @@ export function InlineFillBlank({ text, value, onChange, header }: {
     next[i] = v;
     onChange(next.every((x) => !x.trim()) ? '' : next.join('|'));
   };
-  const word = { fontSize: 18, lineHeight: 34, color: colors.ink } as const;
+  const word = { fontSize: 16, lineHeight: 31, color: colors.ink } as const;
 
   return (
-    <View style={{ ...cardSurface, padding: 20, gap: 14 }}>
+    <View style={{ ...cardSurface, padding: 16, gap: 14 }}>
       {header}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         {parts.map((segment, i) => {
@@ -192,7 +192,7 @@ export function InlineFillBlank({ text, value, onChange, header }: {
                   accessibilityLabel={blankCount > 1 ? t(`Blanc ${i}`, `Espas vid ${i}`) : t('Blanc à compléter', 'Espas pou ranpli')}
                   style={{
                     minWidth: hint ? Math.max(96, hint.length * 10 + 24) : 96, minHeight: 44, marginHorizontal: 2,
-                    paddingHorizontal: 12, paddingVertical: 8, textAlign: 'center', fontSize: 16, color: colors.ink,
+                    paddingHorizontal: 12, paddingVertical: 8, textAlign: 'center', fontSize: 15, color: colors.ink,
                     backgroundColor: colors.surfaceAlt, borderRadius: radius.control,
                     borderWidth: 1, borderColor: values[i - 1] ? colors.azure : 'transparent',
                   }}

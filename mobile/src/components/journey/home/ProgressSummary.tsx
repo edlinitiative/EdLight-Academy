@@ -43,7 +43,7 @@ export default function ProgressSummary({
   ];
 
   return (
-    <View style={{ ...cardSurface, padding: 20 }}>
+    <View style={{ ...cardSurface, padding: 16 }}>
       <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>
         {t('Ta progression', 'Pwogrè ou')}
       </Text>
@@ -62,7 +62,7 @@ export default function ProgressSummary({
             <View key={f.key} style={{ flex: 1, alignItems: 'center' }}>
               <Text
                 maxFontSizeMultiplier={1.4}
-                style={[typeScale.numeral, { fontSize: 28, lineHeight: 32, color: f.n > 0 ? colors.ink : colors.faint }]}
+                style={[typeScale.numeral, { fontSize: 24, lineHeight: 29, color: f.n > 0 ? colors.ink : colors.faint }]}
               >
                 {f.n}
               </Text>
@@ -91,7 +91,7 @@ export default function ProgressSummary({
               ? t('Objectif de la semaine atteint', 'Ou rive sou objektif semèn nan')
               : t(`Cette semaine : ${weekDone} quiz sur ${weekGoal}`, `Semèn sa a : ${weekDone} quiz sou ${weekGoal}`)}
           </Text>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink, fontVariant: ['tabular-nums'] }}>
             {pct}%
           </Text>
         </View>

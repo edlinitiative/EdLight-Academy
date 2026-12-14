@@ -50,7 +50,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       {/* Header — back + title, no band. */}
-      <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 14 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 14 }}>
         <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
         <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Classement', 'Klasman')}</Text>
       </View>
@@ -58,7 +58,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
-          { paddingHorizontal: 20, paddingBottom: showMeBar ? 110 : 40, paddingTop: 4, gap: 14 },
+          { paddingHorizontal: 16, paddingBottom: showMeBar ? 110 : 40, paddingTop: 4, gap: 14 },
           centerColumn,
         ]}
         showsVerticalScrollIndicator={false}
@@ -76,11 +76,11 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
           style={{
             position: 'absolute', left: 16, right: 16, bottom: 16,
             flexDirection: 'row', alignItems: 'center', gap: 12,
-            minHeight: 64, paddingHorizontal: 14, borderRadius: 10,
+            minHeight: 56, paddingHorizontal: 14, borderRadius: 8,
             backgroundColor: C.surfaceRaised,
           }}
         >
-          <Text style={[arenaType.num, { fontSize: 18, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}{t('e', 'yèm')}</Text>
+          <Text style={[arenaType.num, { fontSize: 16, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}{t('e', 'yèm')}</Text>
           <Avatar seed={(myEntry as any)?.id || ''} config={myAvatar.loading ? (myEntry as any)?.avatar : myAvatar.avatar} size={36} />
           <View style={{ flex: 1 }}>
             <Text style={[arenaType.name, { color: C.ink }]} numberOfLines={1}>

@@ -91,7 +91,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
             backgroundColor: colors.bg,
             borderTopLeftRadius: radius.hero,
             borderTopRightRadius: radius.hero,
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: Math.max(34, insets.bottom + 12),
             ...shadow.lg,
@@ -130,7 +130,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
               <ActivityIndicator color={colors.azure} />
             </View>
           ) : failed || !data ? (
-            <View style={[cardSurface, { padding: 20, alignItems: 'center', gap: 14 }]}>
+            <View style={[cardSurface, { padding: 16, alignItems: 'center', gap: 14 }]}>
               <Text style={[typeScale.body, { color: colors.ink, textAlign: 'center' }]}>
                 {t('Ton code n’a pas pu être chargé.', 'Nou pa t ka chaje kòd ou.')}
               </Text>
@@ -150,7 +150,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`${t('Ton code', 'Kòd ou')} ${data.code}. ${t('Touche pour partager le code', 'Touche pou pataje kòd la')}`}
-                style={[featureSurface, { paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center' }]}
+                style={[featureSurface, { paddingVertical: 16, paddingHorizontal: 16, alignItems: 'center' }]}
               >
                 <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 4 }]}>
                   {t('Ton code', 'Kòd ou')}
