@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect } from '@react-navigation/native';
@@ -12,13 +12,12 @@ import PressableScale from '../components/ui/PressableScale';
 import OfflinePacksEntry from '../components/OfflinePacksEntry';
 import PageTitle from '../components/ui/PageTitle';
 import Segmented from '../components/ui/Segmented';
-import StatNumeral from '../components/ui/StatNumeral';
 import Button from '../components/ui/Button';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
 import { fetchCatalogIndex } from '../utils/examCatalog';
-import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, subjectDisplayName } from '../utils/examUtils';
+import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, subjectDisplayName, isListedExam } from '../utils/examUtils';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
@@ -250,12 +249,14 @@ export default function ExamLandingScreen() {
     return () => { active = false; };
   }, [catalogAttempt]);
 
-  const { subjects, total, recent } = React.useMemo(() => {
+  const { subjects, total, recent, latestYear, span } = React.useMemo(() => {
     const bySubject = new Map<string, SubjectStat>();
     const newest = new Map<string, RecentPaper>();
     let n = 0;
     for (const e of catalog ?? []) {
-      if (levelOf(e) !== level) continue;
+      // Hidden papers (duplicates, split bundles) stay reachable by link but
+      // are never counted or listed: the browser shows the same total.
+      if (!isListedExam(e) || levelOf(e) !== level) continue;
       const subject = normalizeSubject(e?.subject ?? '');
       if (!subject || subject === 'Autre') continue;
       n += 1;
@@ -279,7 +280,12 @@ export default function ExamLandingScreen() {
     }
     const list = Array.from(bySubject.values()).sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, 'fr'));
     const papers = Array.from(newest.values()).sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject, 'fr'));
-    return { subjects: list, total: n, recent: papers.slice(0, 6) };
+    // The newest session: that year's paper in each subject (the web's
+    // "Session 2025"), so the year is the heading, not a badge on every row.
+    const latestYear = papers.reduce((m, p) => Math.max(m, p.year), 0);
+    const session = papers.filter((p) => p.year === latestYear).slice(0, 8);
+    const minYear = list.reduce((m, x) => (x.minYear && (!m || x.minYear < m) ? x.minYear : m), 0);
+    return { subjects: list, total: n, recent: session, latestYear, span: minYear && latestYear ? [minYear, latestYear] as const : null };
   }, [catalog, level]);
 
   function pickTrack(code: string) {
@@ -377,7 +383,17 @@ export default function ExamLandingScreen() {
 
   // Two tiles per row on a phone, three on a wide iPad column.
   const cols = width >= 700 ? 3 : 2;
-  const tileBasis = `${(100 / cols) - 2}%` as const;
+  const cellWidth = `${100 / cols}%` as const;
+  // Hairlines between cells only: a right rule except on the last column, a
+  // bottom rule except on the last row. The sheet's own edge has none.
+  const cellRules = (i: number, n: number) => {
+    const lastRow = Math.floor((n - 1) / cols);
+    return {
+      borderRightWidth: i % cols === cols - 1 ? 0 : 1,
+      borderBottomWidth: Math.floor(i / cols) === lastRow ? 0 : 1,
+      borderColor: colors.border,
+    };
+  };
   const resumePct = resume && resume.total > 0 ? Math.min(100, Math.round((resume.answered / resume.total) * 100)) : null;
 
   return (
@@ -385,7 +401,12 @@ export default function ExamLandingScreen() {
       <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: 110 }, centerColumn]} showsVerticalScrollIndicator={false}>
         <PageTitle
           title={t('Examens', 'Egzamen yo')}
-          subtitle={t('Les vrais sujets d’examen, en conditions réelles.', 'Vrè sijè egzamen yo, nan kondisyon reyèl.')}
+          subtitle={total > 0
+            ? t(
+              `Les vrais sujets, en conditions réelles : ${total} sujets dans ${subjects.length} matières${span ? (span[0] === span[1] ? `, en ${span[1]}` : `, de ${span[0]} à ${span[1]}`) : ''}.`,
+              `Vrè sijè yo, nan kondisyon reyèl : ${total} sijè nan ${subjects.length} matyè${span ? (span[0] === span[1] ? `, an ${span[1]}` : `, soti ${span[0]} rive ${span[1]}`) : ''}.`,
+            )
+            : t('Les vrais sujets d’examen, en conditions réelles.', 'Vrè sijè egzamen yo, nan kondisyon reyèl.')}
           right={(
             <PressableScale
               onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }}
@@ -499,20 +520,14 @@ export default function ExamLandingScreen() {
             <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
               {t('Choisis une matière', 'Chwazi yon matyè')}
             </Text>
-            {total > 0 ? (
-              <Text style={[typeScale.meta, { color: colors.muted }]}>
-                {t(`${total} sujet${total > 1 ? 's' : ''}`, `${total} sijè`)}
-              </Text>
-            ) : null}
           </View>
 
           {catalog == null ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {Array.from({ length: 4 }).map((_, i) => (
-                <View key={i} style={{ ...cardSurface, flexBasis: tileBasis, flexGrow: 1, minHeight: 156, padding: 16, gap: 10 }}>
-                  <Skeleton width={56} height={30} radius={8} />
+            <View style={{ ...cardSurface, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' }}>
+              {Array.from({ length: cols * 2 }).map((_, i) => (
+                <View key={i} style={{ width: cellWidth, minHeight: 108, padding: 16, gap: 12, ...cellRules(i, cols * 2) }}>
                   <Skeleton width="70%" height={18} />
-                  <Skeleton width="50%" height={14} />
+                  <Skeleton width={72} height={26} radius={6} />
                 </View>
               ))}
             </View>
@@ -526,50 +541,58 @@ export default function ExamLandingScreen() {
               {t('Aucun sujet disponible pour ce niveau pour le moment.', 'Pa gen sijè pou nivo sa a pou kounye a.')}
             </Text>
           ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {subjects.map((s) => {
+            // One sheet, cells ruled by hairlines: the subject's name first,
+            // then its real count. No per-tile "Commencer" — the cell is the
+            // action, as on the web's index.
+            <View style={{ ...cardSurface, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' }}>
+              {subjects.map((s, i) => {
                 const name = subjectDisplayName(s.subject);
                 const years = s.minYear && s.maxYear
                   ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear} – ${s.maxYear}`)
                   : '';
                 return (
-                  <PressableScale
+                  <Pressable
                     key={s.subject}
                     onPress={() => openSubject(s.subject)}
-                    pressedScale={0.97}
                     accessibilityRole="button"
                     accessibilityLabel={`${name}, ${t(`${s.count} sujets`, `${s.count} sijè`)}${years ? `, ${years}` : ''}`}
-                    style={{ ...cardSurface, flexBasis: tileBasis, flexGrow: 1, minHeight: 156, padding: 16, justifyContent: 'space-between' }}
+                    style={({ pressed }) => ({
+                      width: cellWidth, minHeight: 108, padding: 16, gap: 10, justifyContent: 'space-between',
+                      backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
+                      ...cellRules(i, subjects.length),
+                    })}
                   >
-                    <View style={{ gap: 6 }}>
-                      <StatNumeral value={s.count} unit={t(s.count > 1 ? 'sujets' : 'sujet', 'sijè')} size={30} />
-                      <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{name}</Text>
-                      {years ? <Text style={[typeScale.meta, { color: colors.muted }]}>{years}</Text> : null}
+                    <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{name}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 }}>
+                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 30, color: colors.azureInk, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{s.count}</Text>
+                      <Text style={[typeScale.label, { color: colors.muted }]}>
+                        {t(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}{years ? ` · ${years}` : ''}
+                      </Text>
                     </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 12 }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>{t('Commencer', 'Kòmanse')}</Text>
-                      <ChevronRight color={colors.azureInk} size={16} strokeWidth={2.4} />
-                    </View>
-                  </PressableScale>
+                  </Pressable>
                 );
               })}
             </View>
           )}
 
-          {/* Sujets récents — the newest paper per subject. */}
+          {/* La dernière session — that year's paper in each subject, one
+              ruled list. The year is the heading, so rows carry none. */}
           {recent.length > 0 ? (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 4 }}>
                 <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
-                  {t('Sujets récents', 'Sijè resan yo')}
+                  {t(`Session ${latestYear}`, `Sesyon ${latestYear}`)}
                 </Text>
                 <TouchableOpacity onPress={openAll} accessibilityRole="link" hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 }}>
-                  <Text style={[typeScale.bodyMd, { color: colors.azureInk }]}>{t('Tout voir', 'Wè tout')}</Text>
+                  <Text style={[typeScale.bodyMd, { color: colors.azureInk }]}>{t('Tous les sujets', 'Tout sijè yo')}</Text>
                   <ChevronRight color={colors.azureInk} size={16} strokeWidth={2.4} />
                 </TouchableOpacity>
               </View>
-              <View style={{ gap: 12 }}>
-                {recent.map((p) => {
+              <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 14 }]}>
+                {t('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}
+              </Text>
+              <View style={{ ...cardSurface, overflow: 'hidden' }}>
+                {recent.map((p, i) => {
                   const name = subjectDisplayName(p.subject);
                   const meta = [
                     p.session && p.session !== String(p.year) ? p.session : '',
@@ -577,25 +600,23 @@ export default function ExamLandingScreen() {
                     p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
                   ].filter(Boolean).join(' · ');
                   return (
-                    <PressableScale
+                    <Pressable
                       key={p.examId}
                       onPress={() => { tapLight(); navigation.navigate('ExamOverview', { level, examId: p.examId }); }}
-                      pressedScale={0.98}
                       accessibilityRole="button"
                       accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`}
-                      style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 84 }}
+                      style={({ pressed }) => ({
+                        flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 68,
+                        backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
+                        borderTopWidth: i === 0 ? 0 : 1, borderTopColor: colors.border,
+                      })}
                     >
-                      <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{p.year}</Text>
-                      </View>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>
-                          {level === 'terminale' ? `${t('Bac', 'Bak')} ${name} ${p.year}` : `${name} ${p.year}`}
-                        </Text>
+                        <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{name}</Text>
                         {meta ? <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted }]}>{meta}</Text> : null}
                       </View>
                       <ChevronRight color={colors.faint} size={20} />
-                    </PressableScale>
+                    </Pressable>
                   );
                 })}
               </View>

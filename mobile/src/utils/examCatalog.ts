@@ -13,8 +13,34 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // A ceiling on every catalog/exam request: RN fetch never times out on its own.
 import { fetchWithTimeout } from '../../../shared/fetchWithTimeout';
 
-const BASE_URL = 'https://edlight-academy.web.app';
-const INDEX_CACHE_KEY = 'edlight:examIndex:v1';
+/**
+ * Where exam data comes from, in order. academy.edlight.org (Vercel) is what
+ * every web deploy updates; the Firebase Hosting copy was last deployed in
+ * Oct 2026 and stayed at 530 papers while the website moved on (audit
+ * corrections, new papers, corrigés). It is kept only as a fallback.
+ */
+export const EXAM_ORIGINS = ['https://academy.edlight.org', 'https://edlight-academy.web.app'] as const;
+// v2: drop the stale Firebase-era index on first launch after the update.
+const INDEX_CACHE_KEY = 'edlight:examIndex:v2';
+
+/** GET a JSON file from the first origin that answers with JSON. An SPA
+ *  fallback (HTML with status 200) or an error moves on to the next one. */
+export async function fetchExamJson(path: string): Promise<any | null> {
+  let lastErr: unknown = null;
+  for (const origin of EXAM_ORIGINS) {
+    try {
+      const res = await fetchWithTimeout(`${origin}${path}`);
+      if (!res.ok) { lastErr = new Error(`HTTP ${res.status}`); continue; }
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('json')) { lastErr = new Error('not json'); continue; }
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (lastErr) throw lastErr;
+  return null;
+}
 const INDEX_CACHE_TTL = 24 * 60 * 60 * 1000; // 1 day
 
 export function normalizeExamCatalog(data: any): any[] {
@@ -39,9 +65,7 @@ let inflightIndexRefresh: Promise<any[]> | null = null;
 function refreshCatalogIndex(): Promise<any[]> {
   if (!inflightIndexRefresh) {
     inflightIndexRefresh = (async () => {
-      const res = await fetchWithTimeout(`${BASE_URL}/exam_catalog_index.json`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = normalizeExamCatalog(await res.json());
+      const data = normalizeExamCatalog(await fetchExamJson('/exam_catalog_index.json'));
       if (data.length > 0) {
         AsyncStorage.setItem(INDEX_CACHE_KEY, JSON.stringify({ t: Date.now(), data })).catch(() => {});
       }
@@ -120,16 +144,10 @@ export async function fetchSingleExam(examIdParam: string | number): Promise<any
   } catch { /* packs unavailable: the network path below */ }
 
   try {
-    const res = await fetchWithTimeout(`${BASE_URL}/exams/${encodeURIComponent(id)}.json`);
-    if (res.ok) {
-      // Firebase Hosting SPA redirect returns HTML with status 200 when the
-      // file doesn't exist — check content-type before attempting JSON parse.
-      const ct = res.headers.get('content-type') || '';
-      if (ct.includes('json')) {
-        const exam = await res.json();
-        examMemo.set(id, exam);
-        return exam;
-      }
+    const exam = await fetchExamJson(`/exams/${encodeURIComponent(id)}.json`).catch(() => null);
+    if (exam) {
+      examMemo.set(id, exam);
+      return exam;
     }
     // Last resort: the slim index entry (metadata only, no questions).
     const catalog = await fetchCatalogIndex();

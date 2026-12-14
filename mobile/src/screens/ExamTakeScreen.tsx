@@ -1170,12 +1170,14 @@ export default function ExamTakeScreen() {
             accessibilityLabel={`${t('Temps restant', 'Tan ki rete')} : ${formatTime(secondsLeft)}`}
             accessibilityLiveRegion={secondsLeft < 300 ? 'polite' : 'none'}
             style={{
-              flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 34, borderRadius: 999,
-              backgroundColor: secondsLeft < 300 ? colors.warnSoft : colors.ink,
+              // A quiet tag, not a black pill: it only takes colour in the
+              // last five minutes, when it has something to say.
+              flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 34, borderRadius: 6,
+              backgroundColor: secondsLeft < 300 ? colors.warnSoft : colors.surfaceAlt,
             }}
           >
-            <Clock color={secondsLeft < 300 ? colors.warnInk : colors.bg} size={14} />
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: secondsLeft < 300 ? colors.warnInk : colors.bg, fontVariant: ['tabular-nums'] }}>
+            <Clock color={secondsLeft < 300 ? colors.warnInk : colors.muted} size={14} />
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: secondsLeft < 300 ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}>
               {formatTime(secondsLeft)}
             </Text>
           </View>

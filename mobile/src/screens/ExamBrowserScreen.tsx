@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, FlatList,
+  View, Text, ScrollView, TouchableOpacity, Pressable, RefreshControl, Modal, FlatList,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,12 +12,12 @@ import {
 import { fetchFullCatalog } from '../utils/examCatalog';
 import { normalizeSubject, normalizeExamTitle, examTitleParts, subjectDisplayName, isListedExam } from '../utils/examUtils';
 import { loadAllExamResultSummaries } from '../services/examResults';
+import { sessionRowName } from '../../../shared/examNaming';
 import useStore from '../contexts/store';
 import { gradeProfile } from '../config/trackConfig';
 import { deriveSignals, selectAdaptiveItems } from '../services/adaptiveEngine';
 import { useColors, useTheme, fonts } from '../theme/theme';
 import { ErrorState, EmptyState, Skeleton } from '../components/StateViews';
-import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import Segmented from '../components/ui/Segmented';
 import Button from '../components/ui/Button';
@@ -57,106 +56,97 @@ const CURATED_LEVEL_LABEL: Record<string, [string, string]> = {
   university: ['Préfac · Concours', 'Prefak · Konkou'],
 };
 
-function questionCount(exam: any): number {
-  if (typeof exam._questionCount === 'number') return exam._questionCount;
-  if (typeof exam.question_count === 'number') return exam.question_count;
-  const sections = Array.isArray(exam.sections) ? exam.sections : [];
-  return sections.reduce((s: number, sec: any) => s + (Array.isArray(sec.questions) ? sec.questions.length : 0), 0);
-}
-
-function sectionCount(exam: any): number {
-  if (typeof exam._sectionCount === 'number') return exam._sectionCount;
-  return Array.isArray(exam.sections) ? exam.sections.length : 0;
-}
-
-function ExamCard({
+/**
+ * One paper as a row of a ruled sheet (EdLight Code's list: one surface,
+ * hairlines between rows, no card per item). Under a subject the row is named
+ * by what tells papers apart (nickname, filière, session: shared/examNaming,
+ * the web's naming); the year is the section heading, so it only leads the
+ * row when years are mixed (search, "sorted for your level").
+ */
+function ExamRow({
   exam,
   attemptInfo,
   onPress,
+  showSubject,
+  showYear,
+  first,
+  last,
 }: {
   exam: any;
   attemptInfo?: { percentage: number | null; attempted: boolean } | null;
   onPress: () => void;
+  showSubject: boolean;
+  showYear: boolean;
+  first: boolean;
+  last: boolean;
 }) {
   const language = useStore((s) => s.language);
-  const { colors, cardSurface, typeScale, isDark } = useTheme();
+  const { colors, typeScale, isDark } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const parts = examTitleParts(exam);
   const subject = parts.subject || normalizeSubject(exam.subject ?? '') || t('Examen', 'Egzamen');
-  // "Mixed" is a catalog key, not a word to show a French-speaking student.
   const subjectLabel = subjectDisplayName(subject);
+  const named = sessionRowName({ ...exam, _topic: parts.topic, _session: parts.session, _examType: parts.examType }, isCreole ? 'ht' : 'fr');
   const yearNum = parts.year ? Number(parts.year) : 0;
-  const session = parts.session && parts.session !== String(parts.year) ? parts.session : '';
-  // The distinguishing detail so two exams of the same subject/year never read as one.
-  const detail = [session, parts.topic || parts.series].filter(Boolean).join(' · ');
 
   const durationMin = Number(exam.duration_minutes) || 0;
-  const totalPoints = Number(exam.total_points) || 0;
-  const secCount = sectionCount(exam);
-  const qCount = questionCount(exam);
-  const stats = [
-    durationMin > 0 ? `${durationMin} min` : '',
-    secCount > 0
-      ? `${secCount} ${t(secCount > 1 ? 'exercices' : 'exercice', 'egzèsis')}`
-      : qCount > 0 ? `${qCount} ${t(qCount > 1 ? 'questions' : 'question', 'kesyon')}` : '',
-    totalPoints > 0 ? `${totalPoints} ${t('pts', 'pwen')}` : '',
-  ].filter(Boolean).join(' · ');
+  const duration = durationMin
+    ? (durationMin >= 60 ? `${Math.floor(durationMin / 60)} h${durationMin % 60 ? ` ${String(durationMin % 60).padStart(2, '0')}` : ''}` : `${durationMin} min`)
+    : '';
+  const title = showSubject ? subjectLabel : named.title;
+  const meta = [showSubject ? named.title : '', named.subtitle, duration].filter(Boolean).join(' · ');
 
   const done = !!attemptInfo?.attempted;
   const pct = typeof attemptInfo?.percentage === 'number' ? Math.round(attemptInfo.percentage) : null;
   const good = pct != null && pct >= 50;
-
-  const a11y = [subjectLabel, yearNum ? String(yearNum) : t('Sujet modèle', 'Sijè modèl'), detail, stats, pct != null ? `${pct}%` : ''].filter(Boolean).join(', ');
+  const a11y = [subjectLabel, yearNum ? String(yearNum) : '', named.title, named.subtitle, duration, pct != null ? `${pct}%` : ''].filter(Boolean).join(', ');
 
   return (
-    <PressableScale
+    <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      pressedScale={0.98}
-      style={[cardSurface, { marginBottom: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }]}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 68,
+        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+        borderTopWidth: first ? 0 : 1, borderTopColor: colors.border,
+        borderTopLeftRadius: first ? 10 : 0, borderTopRightRadius: first ? 10 : 0,
+        borderBottomLeftRadius: last ? 10 : 0, borderBottomRightRadius: last ? 10 : 0,
+      })}
     >
-      {/* The year leads the row — the number a student scans for. */}
-      <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+      {showYear ? (
         <Text
           maxFontSizeMultiplier={1.3}
-          style={{ fontFamily: fonts.heading, fontSize: yearNum ? 17 : 14, lineHeight: 21, color: colors.azureInk, fontVariant: ['tabular-nums'] }}
+          style={{ width: 46, fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.azureInk, fontVariant: ['tabular-nums'] }}
         >
-          {yearNum ? String(yearNum) : t('Modèle', 'Modèl')}
+          {yearNum ? String(yearNum) : t('Type', 'Tip')}
         </Text>
-      </View>
-
+      ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>
-          {subjectLabel}
-        </Text>
-        {detail ? (
-          <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={1}>{detail}</Text>
-        ) : null}
-        {stats ? (
-          <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={1}>{stats}</Text>
-        ) : null}
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>{title}</Text>
+        {meta ? <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={2}>{meta}</Text> : null}
       </View>
-
-      {/* A finished exam shows the score: the number is the reason to come back. */}
+      {/* A finished paper shows its score: the number is the reason to come back. */}
       {done ? (
         pct !== null ? (
-          <View style={{}}>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: good ? (isDark ? colors.success : colors.successFill) : (isDark ? colors.warn : '#9A5B00'), fontVariant: ['tabular-nums'] }}>
-              {pct}%
-            </Text>
-          </View>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: good ? (isDark ? colors.success : colors.successFill) : (isDark ? colors.warn : '#9A5B00'), fontVariant: ['tabular-nums'] }}>
+            {pct} %
+          </Text>
         ) : (
           <CheckCircle2 color={isDark ? colors.success : colors.successFill} size={20} />
         )
       ) : (
         <ChevronRight color={colors.faint} size={20} />
       )}
-    </PressableScale>
+    </Pressable>
   );
 }
+
+type ListItem =
+  | { kind: 'year'; key: string; label: string; count: number }
+  | { kind: 'exam'; key: string; exam: any; first: boolean; last: boolean };
 
 export default function ExamBrowserScreen() {
   const insets = useSafeAreaInsets();
@@ -325,13 +315,38 @@ export default function ExamBrowserScreen() {
     return selectAdaptiveItems(filtered, { ability: a });
   }, [filtered, ability, subject]);
   const adaptiveActive = subject !== 'Tout' && (ability[subject] ?? 0) > 0;
+  // Year sections (the web's subject page) unless the order is not by year:
+  // a search, or "sorted for your level". Then the year leads each row.
+  const grouped = !adaptiveActive && !search;
+  const listItems = useMemo<ListItem[]>(() => {
+    const out: ListItem[] = [];
+    if (!grouped) {
+      displayed.forEach((exam, i) => out.push({ kind: 'exam', key: String(exam.exam_id ?? exam.id ?? i), exam, first: i === 0, last: i === displayed.length - 1 }));
+      return out;
+    }
+    const groups = new Map<string, any[]>();
+    for (const e of displayed) {
+      const y = /^\d{4}$/.test(String(e.year ?? '')) ? String(e.year) : '';
+      if (!groups.has(y)) groups.set(y, []);
+      groups.get(y)!.push(e);
+    }
+    const keys = [...groups.keys()].sort((a, b) => (b ? parseInt(b, 10) : 0) - (a ? parseInt(a, 10) : 0));
+    for (const y of keys) {
+      const list = groups.get(y)!;
+      out.push({ kind: 'year', key: `y-${y || 'type'}`, label: y || t('Sujets types', 'Sijè tip'), count: list.length });
+      list.forEach((exam, i) => out.push({ kind: 'exam', key: String(exam.exam_id ?? exam.id ?? `${y}-${i}`), exam, first: i === 0, last: i === list.length - 1 }));
+    }
+    return out;
+  }, [displayed, grouped, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const doneCount = useMemo(() => exams.filter((e) => !!results[String(e.exam_id ?? e.id ?? '')]).length, [exams, results]);
   const activeFilterCount = [subject !== 'Tout', yearFilter !== 'Tout', statusFilter !== 'all'].filter(Boolean).length;
   const levelLabelPair = LEVEL_LABEL[activeLevel] ?? LEVEL_LABEL[level];
-  const screenTitle = activeLevel === 'all'
+  const levelTitle = activeLevel === 'all'
     ? t('Tous les examens', 'Tout egzamen')
     : (levelLabelPair ? t(levelLabelPair[0], levelLabelPair[1]) : level);
+  const screenTitle = subject !== 'Tout' ? subjectDisplayName(subject) : levelTitle;
+  const inSubject = subject !== 'Tout' ? exams.filter((e) => normalizeSubject(e.subject ?? '') === subject) : exams;
+  const inSubjectDone = inSubject.filter((e) => !!results[String(e.exam_id ?? e.id ?? '')]).length;
   const curatedChipLabel = activeLevel === 'all'
     ? t('Tous les niveaux', 'Tout nivo')
     : (CURATED_LEVEL_LABEL[activeLevel]
@@ -375,7 +390,7 @@ export default function ExamBrowserScreen() {
         <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.section, { color: colors.ink }]}>{screenTitle}</Text>
         {withFilters && exams.length > 0 ? (
           <Text style={[typeScale.meta, { color: colors.muted }]}>
-            {exams.length} {t('sujets', 'sijè')} · {doneCount} {t('terminé', 'fini')}{doneCount > 1 ? t('s', '') : ''}
+            {[subject !== 'Tout' ? levelTitle : '', `${inSubject.length} ${t('sujets', 'sijè')}`, inSubjectDone > 0 ? `${inSubjectDone} ${t(inSubjectDone > 1 ? 'terminés' : 'terminé', 'fini')}` : ''].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
       </View>
@@ -387,11 +402,11 @@ export default function ExamBrowserScreen() {
           accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 6,
-            borderRadius: 10, backgroundColor: activeFilterCount > 0 ? colors.ink : colors.surfaceAlt,
+            borderRadius: 10, backgroundColor: activeFilterCount > 0 ? colors.azureSoft : colors.surfaceAlt,
           }}
         >
-          <SlidersHorizontal color={activeFilterCount > 0 ? colors.bg : colors.ink} size={17} />
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: activeFilterCount > 0 ? colors.bg : colors.ink }}>
+          <SlidersHorizontal color={activeFilterCount > 0 ? colors.azureInk : colors.ink} size={17} />
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: activeFilterCount > 0 ? colors.azureInk : colors.ink }}>
             {activeFilterCount > 0 ? String(activeFilterCount) : t('Filtres', 'Filt')}
           </Text>
         </TouchableOpacity>
@@ -407,14 +422,11 @@ export default function ExamBrowserScreen() {
           <Skeleton height={56} radius={999} />
         </View>
         {/* Card skeletons match the real ExamCard so nothing resizes on load. */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 12 }}>
+        <View style={{ marginHorizontal: 20, marginTop: 16, ...cardSurface, overflow: 'hidden' }}>
           {Array.from({ length: 7 }).map((_, i) => (
-            <View key={i} style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 84 }]}>
-              <Skeleton width={56} height={56} radius={14} />
-              <View className="flex-1" style={{ gap: 8 }}>
-                <Skeleton width="70%" height={16} />
-                <Skeleton width="45%" height={14} />
-              </View>
+            <View key={i} style={{ paddingHorizontal: 16, paddingVertical: 14, minHeight: 68, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+              <Skeleton width="55%" height={16} />
+              <Skeleton width="40%" height={14} />
             </View>
           ))}
         </View>
@@ -542,8 +554,8 @@ export default function ExamBrowserScreen() {
 
       <FlatList
         className="flex-1"
-        data={displayed}
-        keyExtractor={(exam, i) => String(exam.exam_id ?? exam.id ?? i)}
+        data={listItems}
+        keyExtractor={(item) => item.key}
         contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110 }, centerColumn]}
         refreshControl={
           <RefreshControl
@@ -554,7 +566,7 @@ export default function ExamBrowserScreen() {
           />
         }
         ListHeaderComponent={
-          displayed.length > 0 ? (
+          displayed.length > 0 && !grouped ? (
             <View style={{ marginBottom: 12 }}>
               <Text style={[typeScale.meta, { color: colors.muted }]}>{displayed.length} {t('résultat', 'rezilta')}{displayed.length > 1 ? t('s', '') : ''}</Text>
               {adaptiveActive && (
@@ -572,24 +584,26 @@ export default function ExamBrowserScreen() {
             onCta={() => { setSubject('Tout'); setYearFilter('Tout'); setStatusFilter('all'); setSearch(''); }}
           />
         }
-        renderItem={({ item: exam, index: i }) => {
-          const examId = String(exam.exam_id ?? exam.id ?? i);
-          const card = (
-            <ExamCard
-              exam={exam}
+        renderItem={({ item }) => {
+          if (item.kind === 'year') {
+            return (
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 20, marginBottom: 10 }}>
+                <Text accessibilityRole="header" style={{ fontFamily: fonts.headingBold, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{item.label}</Text>
+                <Text style={[typeScale.meta, { color: colors.muted }]}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
+              </View>
+            );
+          }
+          const examId = String(item.exam.exam_id ?? item.exam.id ?? item.key);
+          return (
+            <ExamRow
+              exam={item.exam}
               attemptInfo={results[examId] ?? null}
+              showSubject={subject === 'Tout'}
+              showYear={!grouped}
+              first={item.first}
+              last={item.last}
               onPress={() => navigation.navigate('ExamOverview', { level: activeLevel !== 'all' ? activeLevel : level, examId })}
             />
-          );
-          if (reduceMotion) return card;
-          // Cascade the visible cards in on mount: fade + rise, staggered by
-          // index but capped at ~12 so long catalogs don't accrue huge delays.
-          return (
-            <Animated.View
-              entering={FadeInDown.duration(360).delay(Math.min(i, 12) * 45)}
-            >
-              {card}
-            </Animated.View>
           );
         }}
       />
