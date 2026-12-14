@@ -813,7 +813,7 @@ const ExamTake = () => {
       try {
         const response = await authedFetch(
           '/api/grade-essay',
-          buildEssayGradeBody(q, userAnswer, { subject, level: normalizeLevel(exam?.level) }),
+          buildEssayGradeBody(q, userAnswer, { subject, level: normalizeLevel(exam?.level), lang: language }),
           { timeoutMs: ESSAY_GRADE_TIMEOUT_MS },
         );
         let essayResult;
@@ -1032,7 +1032,7 @@ const ExamTake = () => {
         try {
           const response = await authedFetch(
             '/api/grade-essay',
-            buildEssayGradeBody(job.question, job.userAnswer, { subject: examSubject, level: examLevel }),
+            buildEssayGradeBody(job.question, job.userAnswer, { subject: examSubject, level: examLevel, lang: language }),
             { timeoutMs: ESSAY_GRADE_TIMEOUT_MS },
           );
           if (response.ok) {
@@ -1935,7 +1935,10 @@ const ExamTake = () => {
                 <div className="exam-take__question-header">
                   <span className="exam-take__question-number">
                     <span className="exam-take__question-num-label">{/^\d+$/.test(formatQuestionLabel(gq, qIdx)) ? t('Question ', 'Kesyon ') : ''}{formatQuestionLabel(gq, qIdx)}</span>
-                    {groupQuestions.length === 1 && (
+                    {/* "/ 15" only when the paper's own number IS the position:
+                        section-numbered papers restart at 1 (B.1 → "1"), and
+                        "Question 1 / 15" on the 9th screen reads as a bug. */}
+                    {groupQuestions.length === 1 && formatQuestionLabel(gq, qIdx) === String(qIdx + 1) && (
                       <span className="exam-take__question-num-total"> / {questions.length}</span>
                     )}
                   </span>

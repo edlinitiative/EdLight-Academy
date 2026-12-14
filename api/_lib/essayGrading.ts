@@ -203,10 +203,15 @@ export interface PromptInput {
   level?: string;
   rubric: EssayRubric;
   word: WordAnalysis;
+  /** Language of the student-facing feedback: the site language the student
+   *  reads in. French unless they chose Kreyòl. */
+  feedbackLang?: 'fr' | 'ht';
 }
 
 export function buildGradingPrompt(input: PromptInput): { system: string; user: string } {
   const { question, answer, modelAnswer, context, subject, level, rubric, word } = input;
+  const kreyol = input.feedbackLang === 'ht';
+  const fbLang = kreyol ? 'en créole haïtien' : 'en français';
 
   const dissertation = rubric.profile === 'dissertation';
   const system = [
@@ -222,7 +227,9 @@ export function buildGradingPrompt(input: PromptInput): { system: string; user: 
     'For each rubric criterion assign a level: 0 = absent, 1 = mentioned but thin, 2 = clearly addressed/developed.',
     'Also rate three competency axes 0–2: task_response (answers the actual prompt / takes a position), organization (intro–body–conclusion, logical connectors), language (clarity for this level).',
     'Quote a SHORT snippet of the student text as evidence for each criterion when possible; never invent content the student did not write.',
-    'Do NOT output any numeric score, grade, or percentage — the teacher computes that. Write all feedback in FRENCH, addressing the student directly and kindly.',
+    kreyol
+      ? 'Do NOT output any numeric score, grade, or percentage — the teacher computes that. Write all feedback (comments, strengths, improvements, feedback) in HAITIAN CREOLE (Kreyòl ayisyen, standard modern spelling), addressing the student directly and kindly. Keep quoted evidence in the language the student wrote it in.'
+      : 'Do NOT output any numeric score, grade, or percentage — the teacher computes that. Write all feedback in FRENCH, addressing the student directly and kindly.',
     'Respond with ONLY a JSON object matching the requested schema.',
   ].join('\n');
 
@@ -242,13 +249,13 @@ export function buildGradingPrompt(input: PromptInput): { system: string; user: 
     '',
     'SCHÉMA JSON ATTENDU:',
     '{',
-    '  "criteria": [{ "id": <number>, "level": 0|1|2, "evidence": "<court extrait de l\'élève>", "comment": "<1 phrase en français>" }],',
+    `  "criteria": [{ "id": <number>, "level": 0|1|2, "evidence": "<court extrait de l'élève>", "comment": "<1 phrase ${fbLang}>" }],`,
     '  "task_response": 0|1|2,',
     '  "organization": 0|1|2,',
     '  "language": 0|1|2,',
-    '  "strengths": ["<2 à 3 points forts, en français>"],',
-    '  "improvements": ["<2 à 3 conseils concrets, en français>"],',
-    '  "feedback": "<2-3 phrases de synthèse bienveillante, en français>"',
+    `  "strengths": ["<2 à 3 points forts, ${fbLang}>"],`,
+    `  "improvements": ["<2 à 3 conseils concrets, ${fbLang}>"],`,
+    `  "feedback": "<2-3 phrases de synthèse bienveillante, ${fbLang}>"`,
     '}',
   ].filter(Boolean).join('\n\n');
 

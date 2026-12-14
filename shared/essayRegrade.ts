@@ -100,9 +100,11 @@ export interface EssayGradeBody {
   type: 'essay' | 'short_answer';
   subject?: string;
   level?: string;
+  /** 'ht' → the grader writes its feedback in Kreyòl. */
+  feedbackLang?: 'fr' | 'ht';
 }
 
-export function buildEssayGradeBody(q: any, answer: string, ctx: { subject?: string; level?: string } = {}): EssayGradeBody {
+export function buildEssayGradeBody(q: any, answer: string, ctx: { subject?: string; level?: string; lang?: string } = {}): EssayGradeBody {
   const parts = Array.isArray(q?.answer_parts)
     ? q.answer_parts.slice(0, 30).map((p: any) => stripUndefined({
       label: typeof p?.label === 'string' ? p.label : undefined,
@@ -120,6 +122,7 @@ export function buildEssayGradeBody(q: any, answer: string, ctx: { subject?: str
     type: q?.type === 'short_answer' ? 'short_answer' : 'essay',
     subject: ctx.subject || undefined,
     level: ctx.level || undefined,
+    feedbackLang: ctx.lang === 'ht' ? 'ht' : undefined,
   });
 }
 
@@ -296,6 +299,8 @@ export interface EssayGradingDeps {
 }
 
 export interface EssayGradingInput {
+  /** Site language: 'ht' → feedback in Kreyòl. */
+  lang?: string;
   questions: any[];
   subject?: string;
   level?: string;
@@ -338,7 +343,7 @@ export async function runEssayGrading(deps: EssayGradingDeps, input: EssayGradin
   const grades: Record<number, unknown> = {};
   await mapLimit(jobs, input.concurrency ?? ESSAY_GRADE_CONCURRENCY, async (i) => {
     try {
-      const resp = await deps.gradeOne(buildEssayGradeBody(questions[i], String(answers[i]), { subject: input.subject, level: input.level }));
+      const resp = await deps.gradeOne(buildEssayGradeBody(questions[i], String(answers[i]), { subject: input.subject, level: input.level, lang: input.lang }));
       if (classifyEssayResponse(resp) === 'failed') { failed++; return; }
       grades[i] = resp;
     } catch (e) {

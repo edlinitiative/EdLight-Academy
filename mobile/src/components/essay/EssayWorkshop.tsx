@@ -91,7 +91,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
     setBusy(true);
     setError(null);
     try {
-      const resp = await postEssayForGrading(buildEssayGradeBody(question, value, { subject, level }));
+      const resp = await postEssayForGrading(buildEssayGradeBody(question, value, { subject, level, lang: isCreole ? 'ht' : 'fr' }));
       const outcome = classifyEssayResponse(resp);
       if (outcome === 'failed') throw new Error('failed');
       onState({ ...state, step: 'feedback', rounds: state.rounds + 1, feedback: leanEssayFeedback(resp) });

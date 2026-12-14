@@ -1092,8 +1092,10 @@ const ExamResults = () => {
                 </div>
               )}
 
-              {/* Model answer — show full solution for questions with answer_parts */}
-              {!r.question.correct && r.question.model_answer && r.status !== 'scaffold-complete' && r.status !== 'partial' && (
+              {/* Model answer — the full worked solution. Essays always get
+                  it: their `correct` is only a one-line reference, and the
+                  corrigé is what the student learns from. */}
+              {(!r.question.correct || r.question.type === 'essay') && r.question.model_answer && r.status !== 'scaffold-complete' && r.status !== 'partial' && (
                 <details className="exam-results__item-solution">
                   <summary><BookOpen size={14} /> {t('Voir la solution complète', 'Wè solisyon konplè a')}</summary>
                   <div className="exam-results__item-solution-body">
