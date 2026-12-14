@@ -184,7 +184,7 @@ export default function WelcomeGradeModal() {
   );
 
   const SectionLabel = ({ ht, fr }: { ht: string; fr: string }) => (
-    <Text accessibilityRole="header" style={[typeScale.meta, { color: colors.muted, marginTop: 24, marginBottom: 10 }]}>
+    <Text accessibilityRole="header" style={[typeScale.meta, { color: colors.muted, marginTop: 20, marginBottom: 10 }]}>
       <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{ht}</Text>
       {' · '}
       {fr}
@@ -213,7 +213,7 @@ export default function WelcomeGradeModal() {
         {!showMission ? (
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={styles.header}>
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.6, color: colors.azureInk }}>EdLight</Text>
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.6, color: colors.azureInk }}>EdLight</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {isFirstRun ? (
                 <View
@@ -221,7 +221,7 @@ export default function WelcomeGradeModal() {
                   accessibilityLabel={t('Étape 1 sur 2', 'Etap 1 sou 2')}
                   style={{ }}
                 >
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.muted }}>1 / 2</Text>
+                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.muted }}>1 / 2</Text>
                 </View>
               ) : null}
               <PressableScale
@@ -236,9 +236,9 @@ export default function WelcomeGradeModal() {
             </View>
           </View>
 
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
             <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { fontSize: 28, lineHeight: 33, color: colors.ink, marginTop: 4 }]}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { fontSize: 24, lineHeight: 30, color: colors.ink, marginTop: 4 }]}>
                 {isFirstRun ? t('Bienvenue sur EdLight', 'Byenvini sou EdLight') : t('Ta classe', 'Klas ou')}
               </Text>
               <Text style={[typeScale.body, { color: colors.muted, marginTop: 8 }]}>
@@ -306,7 +306,7 @@ export default function WelcomeGradeModal() {
           <View style={[featureSurface, styles.card]} accessibilityViewIsModal>
             <Face seed={user?.uid || 'edlight-welcome'} config={myAvatar} mood="ready" size={84} />
             {isFirstRun ? (
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.muted, marginTop: 14 }}>2 / 2</Text>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 14 }}>2 / 2</Text>
             ) : null}
             <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 8 }]}>
               {t('Ton premier quiz t’attend', 'Premye quiz ou ap tann ou')}
@@ -342,14 +342,14 @@ export default function WelcomeGradeModal() {
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingLeft: 20, paddingRight: 10, minHeight: 56,
+    paddingLeft: 16, paddingRight: 10, minHeight: 52,
   },
   row: { flexDirection: 'row', gap: 10 },
   // Same height everywhere on the page; grows (never clips) with large text.
-  tile: { flex: 1, minHeight: 60, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
+  tile: { flex: 1, minHeight: 52, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   // Opaque scrim (a solid colour at fixed alpha, no blur): the app behind stays
   // legible as context while the sheet is the one thing in focus.
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  card: { width: '100%', maxWidth: 420, padding: 24, alignItems: 'center' },
+  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 420, padding: 20, alignItems: 'center' },
 });

@@ -58,7 +58,7 @@ export function MultiSelectAnswer({ question, value, onChange }: {
             accessibilityState={{ checked: on }}
             accessibilityLabel={`${key.toUpperCase()}. ${label}`}
             style={{
-              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 56, borderRadius: radius.card,
+              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 52, borderRadius: radius.card,
               borderWidth: 1.5, borderColor: on ? colors.azure : colors.border, backgroundColor: on ? colors.azureSoft : colors.surface,
             }}
           >
@@ -69,7 +69,7 @@ export function MultiSelectAnswer({ question, value, onChange }: {
               {on ? <Check color="#ffffff" size={16} strokeWidth={3} /> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <MathText text={label} style={{ fontSize: 16, lineHeight: 22, color: colors.ink }} />
+              <MathText text={label} style={{ fontSize: 15, lineHeight: 20, color: colors.ink }} />
             </View>
           </PressableScale>
         );
@@ -119,8 +119,8 @@ export function MatchingAnswer({ question, value, onChange }: {
         <View style={{ gap: 6, padding: 14, borderRadius: radius.card, backgroundColor: colors.surfaceAlt }}>
           {rightOptions.map((o) => (
             <View key={o.key} style={{ flexDirection: 'row', gap: 6 }}>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink }}>{o.key.toUpperCase()}.</Text>
-              <View style={{ flex: 1 }}><MathText text={o.text || '—'} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} /></View>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{o.key.toUpperCase()}.</Text>
+              <View style={{ flex: 1 }}><MathText text={o.text || '—'} style={{ fontSize: 14, lineHeight: 19, color: colors.ink }} /></View>
             </View>
           ))}
         </View>
@@ -128,8 +128,8 @@ export function MatchingAnswer({ question, value, onChange }: {
       {leftItems.map((it) => (
         <View key={it.key} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{String(it.key).toUpperCase()}.</Text>
-            {it.text ? <View style={{ flex: 1 }}><MathText text={it.text} style={{ fontSize: 16, lineHeight: 22, color: colors.ink }} /></View> : null}
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink }}>{String(it.key).toUpperCase()}.</Text>
+            {it.text ? <View style={{ flex: 1 }}><MathText text={it.text} style={{ fontSize: 15, lineHeight: 20, color: colors.ink }} /></View> : null}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {rightOptions.map((o) => {
@@ -146,7 +146,7 @@ export function MatchingAnswer({ question, value, onChange }: {
                     backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: on ? '#ffffff' : colors.ink }}>{o.key.toUpperCase()}</Text>
+                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: on ? '#ffffff' : colors.ink }}>{o.key.toUpperCase()}</Text>
                 </PressableScale>
               );
             })}

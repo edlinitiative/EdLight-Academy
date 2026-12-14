@@ -100,14 +100,14 @@ export default function ArenaDoorsScreen() {
 
   return (
     <ArenaScreen occasion="match">
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
         {doors.stale ? <StaleBanner t={t} onRetry={doors.retry} /> : null}
 
         <StageEnter playKey="doors" index={0} springy>
           <Text style={[arenaType.label, { color: colors.muted }]}>
             {t('Première question dans', 'Premye kesyon an nan')}
           </Text>
-          <Text style={[arenaType.score, { color: colors.ink, fontSize: 56, lineHeight: 60, marginTop: 2 }]}>
+          <Text style={[arenaType.score, { color: colors.ink, fontSize: 46, lineHeight: 55, marginTop: 2 }]}>
             {formatCountdown(msToStart)}
           </Text>
         </StageEnter>

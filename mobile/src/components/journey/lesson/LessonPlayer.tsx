@@ -38,7 +38,7 @@ const BRIDGE_JS = String.raw`(function(){
 const PILL_BG = '#12213A';
 /** The player's own ground (letterbox, offline, failure): marine, not pure black. */
 const PLAYER_BG = '#0F1E38';
-export const PLAYER_RADIUS = 20;
+export const PLAYER_RADIUS = 12;
 
 /**
  * The lesson player (DIRECTION §5.3): an inline 16:9 box at radius 20.
@@ -133,7 +133,7 @@ export default function LessonPlayer({
 
   if (offline || failed) {
     return (
-      <View accessibilityLiveRegion="polite" style={[box, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 8 }]}>
+      <View accessibilityLiveRegion="polite" style={[box, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 8 }]}>
         {offline ? <WifiOff color="#C9D4E8" size={30} /> : <PlayCircle color="#C9D4E8" size={32} />}
         <Text style={[typeScale.bodyMd, { color: '#ffffff', textAlign: 'center' }]}>
           {offline
@@ -150,7 +150,7 @@ export default function LessonPlayer({
             onPress={() => { setFailed(false); setAttempt((n) => n + 1); }}
             accessibilityRole="button"
             accessibilityLabel={t('Réessayer la vidéo', 'Eseye videyo a ankò')}
-            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#1C3254' }}
+            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 8, backgroundColor: '#1C3254' }}
           >
             <RotateCcw color="#ffffff" size={16} />
             <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Réessayer', 'Eseye ankò')}</Text>
@@ -175,7 +175,7 @@ export default function LessonPlayer({
             pointerEvents="none"
             style={{ position: 'absolute', left: 12, bottom: 12, backgroundColor: PILL_BG, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}
           >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>
               {t(`Reprendre à ${formatResume(resumeAt)}`, `Kontinye nan ${formatResume(resumeAt)}`)}
             </Text>
           </View>
@@ -185,7 +185,7 @@ export default function LessonPlayer({
             pointerEvents="none"
             style={{ position: 'absolute', right: 12, bottom: 12, backgroundColor: PILL_BG, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}
           >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>
               {durationLabel}
             </Text>
           </View>

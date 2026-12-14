@@ -131,12 +131,12 @@ export const colors = lightColors;
 export const radius = {
   // EdLight family (2026-12): one corner. Text chips are never pills; only
   // true circles (avatars, dots, rings, round icon buttons) use `pill`.
-  chip: 6,
+  chip: 4,
   pill: 999, // true circles only
-  control: 10, // buttons, inputs
-  tile: 10, // inner tiles, chapter-row stills
-  card: 10, // the standard (list) card corner
-  hero: 12, // the one feature card per page
+  control: 8, // buttons, inputs
+  tile: 8, // inner tiles, chapter-row stills
+  card: 8, // the standard (list) card corner
+  hero: 10, // the one feature card per page
 } as const;
 
 /** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the
@@ -167,11 +167,11 @@ export const fonts = {
  * at size needs negative letter-spacing, as on the web.
  */
 export const displayScale = {
-  hero:     { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44, letterSpacing: -0.48 },
-  xl:       { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
-  lg:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.31 },
-  md:       { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, letterSpacing: -0.25 },
-  quiet:    { fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.22 },
+  hero:     { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
+  xl:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
+  lg:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.35 },
+  md:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.25 },
+  quiet:    { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
 } as const;
 
 /**
@@ -180,35 +180,36 @@ export const displayScale = {
  * Premium type = contrast between weights + optical tracking, not max boldness.
  */
 export const typeScale = {
-  // ── The web ramp (2026-10-17). 14pt floor for anything a student reads. ──
+  // ── Density pass (2026-12-14): matched to the Code app's ramp — Ted found
+  //    the old scale too big. Essential text (status/action) stays at 14+. ──
   /** Page title: one per screen, top-left. PJS 800 32. */
-  pageTitle: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
   /** Section heading ("Tes matières"). PJS 800 22. */
-  section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.26 },
+  section:   { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
   /** Card title. PJS 800 19. */
-  cardTitle: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
   /** The hero number ("67" sujets, "2/19"). PJS 800 34, tabular. */
-  numeral:   { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -0.41, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+  numeral:   { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
   /** Durations, counts, subtitles. */
-  meta:      { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
+  meta:      { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 },
 
   // Legacy keys — aliases so 200+ call sites keep compiling; values moved up.
   // was display SS 24 · h1 SS 22 · h2 SS 18 · title SS 16 · num SS 30
-  display:  { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -0.38 },
-  num:      { fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, letterSpacing: -0.36 },
-  h1:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.26 },
-  h2:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
-  title:    { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.23 },
-  titleSm:  { fontFamily: fonts.bold,    fontSize: 16, lineHeight: 21, letterSpacing: -0.19 }, // was 15
-  bodyMd:   { fontFamily: fonts.medium,  fontSize: 16, lineHeight: 23 }, // was 14/20
-  body:     { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 }, // was 14/20
-  label:    { fontFamily: fonts.medium,  fontSize: 14, lineHeight: 19 }, // was 13
-  caption:  { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 }, // was 12
-  micro:    { fontFamily: fonts.medium,  fontSize: 14, lineHeight: 18 }, // was 11 — the floor
+  display:  { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
+  num:      { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 },
+  h1:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
+  h2:       { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  title:    { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  titleSm:  { fontFamily: fonts.bold,    fontSize: 15, lineHeight: 20, letterSpacing: -0.15 }, // was 15
+  bodyMd:   { fontFamily: fonts.medium,  fontSize: 15, lineHeight: 22 }, // was 14/20
+  body:     { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 }, // was 14/20
+  label:    { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18 }, // was 13
+  caption:  { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 }, // was 12
+  micro:    { fontFamily: fonts.medium,  fontSize: 12, lineHeight: 16 }, // was 11 — the floor
   // RETIRED as an uppercase eyebrow (lead decision 2026-10-17: sentence case
   // everywhere, 14pt floor). The name stays for its callers; it now renders
   // as a sentence-case meta label. was SS Bold 11, tracking 0.6, UPPERCASE.
-  overline: { fontFamily: fonts.medium,  fontSize: 14, lineHeight: 19, letterSpacing: 0 },
+  overline: { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18, letterSpacing: 0 },
 
   /*
    * ── Semantic roles for ESSENTIAL text (audit #15, 2026-10-17) ────────────
@@ -220,7 +221,7 @@ export const typeScale = {
   /** Status / error / state lines ("Hors ligne", "En retard", "Réessaie"). */
   status:      { fontFamily: fonts.medium,  fontSize: 14, lineHeight: 19 },
   /** Rules and instructions that change what the student does next. */
-  instruction: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },
+  instruction: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** Labels on buttons and other primary controls. */
   action:      { fontFamily: fonts.bold,    fontSize: 15, lineHeight: 20 },
 } as const;
@@ -351,8 +352,8 @@ export const spacing = {
   sm: 8,
   md: 12,
   lg: 16,
-  xl: 20, // standard screen gutter + section rhythm
-  xxl: 28,
+  xl: 16, // standard screen gutter + section rhythm (Code: 16)
+  xxl: 24,
 } as const;
 
 /**

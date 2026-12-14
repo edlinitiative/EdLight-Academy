@@ -60,7 +60,7 @@ export default function PracticeEntry({
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 24, gap: 20 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 20, gap: 16 }}>
         {onBackToLesson && scope.lesson ? (
           <TouchableOpacity
             onPress={onBackToLesson}
@@ -79,7 +79,7 @@ export default function PracticeEntry({
               ? `${t('Après la leçon', 'Apre leson')} « ${scope.lesson.title} »`
               : wide ? t('Pratiquer tout le cours', 'Pratike tout kou a') : t('Pratiquer ce chapitre', 'Pratike chapit sa a')}
           </Text>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.8, color: colors.ink }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 23, lineHeight: 29, letterSpacing: -0.8, color: colors.ink }}>
             {scope.unit?.label || ''}
           </Text>
           <Text style={[typeScale.meta, { color: colors.muted }]}>
@@ -110,7 +110,7 @@ export default function PracticeEntry({
         )}
 
         {/* What this session is — the real rules, on one tonal panel. */}
-        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 16, gap: 14 }}>
+        <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 16, gap: 14 }}>
           <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
             {wide
               ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`)
@@ -162,7 +162,7 @@ export default function PracticeEntry({
         </View>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, gap: 2, backgroundColor: colors.bg }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, gap: 2, backgroundColor: colors.bg }}>
         <Button
           label={startLabel}
           onPress={onStart}

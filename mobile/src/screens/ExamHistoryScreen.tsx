@@ -23,7 +23,7 @@ import { tapLight } from '../utils/haptics';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
-const GUTTER = 20;
+const GUTTER = 16;
 
 // Catalog levels → the route slugs the rest of the Exams stack uses
 // (same map as ExamLandingScreen's EXAM_LEVEL_TO_ID).
@@ -175,13 +175,13 @@ export default function ExamHistoryScreen() {
               }}
             >
               {/* The score leads the row — the number is the reason to come back. */}
-              <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: pct != null && pct >= 100 ? 15 : 17, lineHeight: 21, color: tone.fg, fontVariant: ['tabular-nums'] }}>
+              <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: pct != null && pct >= 100 ? 15 : 17, lineHeight: 19, color: tone.fg, fontVariant: ['tabular-nums'] }}>
                   {pct != null ? `${pct}%` : '—'}
                 </Text>
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
+                <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
                 <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={1}>
                   {[item.meta, when].filter(Boolean).join(' · ')}
                 </Text>

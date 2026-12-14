@@ -53,13 +53,13 @@ export default function ConditionBuilder({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: colors.muted }}>
+      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>
         {t('Complétez chaque condition :', 'Konplete chak kondisyon :')}
       </Text>
       {conditions.map((cond, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <View style={{ minWidth: 44 }}>
-            <MathText text={`$${cond.left}$`} style={{ fontSize: 18, color: colors.ink }} />
+            <MathText text={`$${cond.left}$`} style={{ fontSize: 16, color: colors.ink }} />
           </View>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {OPS.map((op) => {
@@ -81,7 +81,7 @@ export default function ConditionBuilder({
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: 18, fontWeight: '700', color: selected ? '#ffffff' : colors.ink }}>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: selected ? '#ffffff' : colors.ink }}>
                     {op}
                   </Text>
                 </TouchableOpacity>
@@ -104,7 +104,7 @@ export default function ConditionBuilder({
               borderColor: colors.border,
               borderRadius: 8,
               paddingHorizontal: 10,
-              fontSize: 15,
+              fontSize: 14,
               color: colors.ink,
               backgroundColor: colors.surface,
             }}

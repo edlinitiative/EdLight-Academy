@@ -86,7 +86,7 @@ export default function SmartSuggestion() {
         onPress={() => { tapLight(); c.onPress(); }}
         accessibilityRole="button"
         accessibilityLabel={`${c.title}. ${c.cta}`}
-        style={{ marginHorizontal: 20, marginBottom: 16, borderRadius: radius.card, overflow: 'hidden', ...shadow.lg, shadowColor: c.colors[1] }}
+        style={{ marginHorizontal: 16, marginBottom: 16, borderRadius: radius.card, overflow: 'hidden', ...shadow.lg, shadowColor: c.colors[1] }}
       >
         <LinearGradient colors={c.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 15 }}>
           {/* Eyebrow + dismiss */}

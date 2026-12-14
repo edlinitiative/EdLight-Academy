@@ -23,7 +23,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       <View
         style={{
           backgroundColor: colors.azureSoft,
-          borderRadius: 10,
+          borderRadius: 8,
           padding: 12,
           borderWidth: 1,
           borderColor: colors.azureBorder,
@@ -31,7 +31,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
           borderLeftColor: colors.azure,
         }}
       >
-        <Text style={{ fontSize: 13, color: colors.azure, lineHeight: 20 }}>
+        <Text style={{ fontSize: 13, color: colors.azure, lineHeight: 18 }}>
           {description}
         </Text>
       </View>

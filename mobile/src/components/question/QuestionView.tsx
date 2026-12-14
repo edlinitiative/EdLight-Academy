@@ -80,7 +80,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
     borderRadius: radius.control,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.ink,
     minHeight: 44,
   } as const;
@@ -160,7 +160,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
           // Raw: MathText typesets delimited LaTeX and falls back to
           // mathToText itself. Transforming first strips the `$…$` and makes
           // the KaTeX path unreachable.
-          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 18, color: colors.ink, lineHeight: 27 }} />
+          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 16, color: colors.ink, lineHeight: 25 }} />
           : block.type === 'figure' ? <ExamFigure key={`f${i}`} description={block.description} /> : null))}
       </View>
     );
@@ -172,7 +172,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const balanced = balanceMathAcrossBlanks(textIdx.map((i) => (blocks[i] as Extract<Block, { type: 'text' }>).content));
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
-  const word = { fontSize: 18, lineHeight: 34, color: colors.ink } as const;
+  const word = { fontSize: 16, lineHeight: 31, color: colors.ink } as const;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       {blocks.map((block, i) => {
@@ -224,7 +224,7 @@ export default function QuestionView({ question, response, onChange, mathy, head
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ ...cardSurface, padding: 20, gap: 14 }}>
+      <View style={{ ...cardSurface, padding: 16, gap: 14 }}>
         {header}
         <Prompt
           blocks={question.prompt}

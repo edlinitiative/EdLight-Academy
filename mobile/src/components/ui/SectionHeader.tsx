@@ -16,21 +16,21 @@ export interface SectionHeaderProps {
   badge?: string | null;
   actionLabel?: string | null;
   onAction?: () => void;
-  /** Override the default rhythm (marginTop 32, marginBottom 14). */
+  /** Override the default rhythm (marginTop 24, marginBottom 10). */
   style?: StyleProp<ViewStyle>;
 }
 
 export default function SectionHeader({ title, badge, actionLabel, onAction, style }: SectionHeaderProps) {
   const { colors, typeScale, fonts, radius } = useTheme();
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', marginTop: 32, marginBottom: 14, gap: 10 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 10, gap: 10 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, flexShrink: 1 }}>
         <Text accessibilityRole="header" numberOfLines={2} style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
           {title}
         </Text>
         {badge ? (
           <View style={{ }}>
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.ink }}>
               {badge}
             </Text>
           </View>

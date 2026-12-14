@@ -24,12 +24,12 @@ export default function ClassesScreen({ navigation }: { navigation: any }) {
   current.current = { load, id };
   useFocusEffect(useCallback(() => { void current.current.load(current.current.id); }, []));
   useEffect(() => { const sub = AppState.addEventListener('change', (state) => { if (state === 'active') void load(id); }); return () => sub.remove(); }, [load, id]);
-  const card = { ...cardSurface, padding: 20, gap: 12 };
-  const text = { color: colors.ink, fontSize: 16, lineHeight: 24 };
-  const heading = { ...text, fontSize: 22, fontWeight: '700' as const };
+  const card = { ...cardSurface, padding: 16, gap: 12 };
+  const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
+  const heading = { ...text, fontSize: 20, fontWeight: '700' as const };
   const c = detail?.classroom;
   const panel = { detail: detail!, busy, act, t, ht: language === 'ht' };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 60 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
     <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
     <Text accessibilityRole="header" style={heading}>{c?.title || t('Mes classes', 'Klas mwen yo')}</Text>
     {!uid ? <><Text style={text}>{t('Connecte-toi pour rejoindre ta classe.', 'Konekte pou antre nan klas ou.')}</Text><Button label={t('Se connecter', 'Konekte')} onPress={() => useStore.getState().setShowAuthModal(true)} /></> : <>
@@ -59,7 +59,7 @@ export default function ClassesScreen({ navigation }: { navigation: any }) {
       </> : <>
         {home?.canTeach && <CreateClassForm busy={busy} act={act} t={t} />}
         {home?.classes.map((r) => <View style={card} key={r.id}><Text accessibilityRole="header" style={heading}>{r.title}</Text><Text style={text}>{r.school}</Text>{r.pending ? <><Text style={text}>{r.archived ? t('Classe archivée. Tu peux annuler ta demande.', 'Klas achive. Ou ka anile demann ou.') : t('En attente de validation du professeur.', 'Ap tann apwobasyon pwofesè a.')}</Text><Button label={t('Annuler la demande', 'Anile demann lan')} variant="outline" disabled={busy} onPress={() => act('leave', { id: r.id })} /></> : <Button label={t('Ouvrir', 'Ouvri')} disabled={busy || loading} onPress={() => load(r.id)} />}</View>)}
-        <View style={card}><Text accessibilityRole="header" style={heading}>{t('Rejoindre une classe', 'Antre nan yon klas')}</Text><Text style={text}>{t('Demande le code à ton professeur.', 'Mande pwofesè ou kòd la.')}</Text><TextInput accessibilityLabel={t('Code de 6 caractères', 'Kòd 6 karaktè')} placeholder={t('Code de 6 caractères', 'Kòd 6 karaktè')} placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={(v) => setCode(v.toUpperCase())} style={{ ...text, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14 }} /><Text style={text}>{CLASS_PRIVACY[language === 'ht' ? 'ht' : 'fr']}</Text><Button label={t('Accepter et demander à rejoindre', 'Aksepte epi mande pou antre')} disabled={busy || code.trim().length !== 6} onPress={() => Alert.alert(t('Partager avec ma classe', 'Pataje ak klas mwen'), CLASS_PRIVACY[language === 'ht' ? 'ht' : 'fr'], [{ text: t('Annuler', 'Anile'), style: 'cancel' }, { text: t('Accepter', 'Aksepte'), onPress: async () => { if (await act('join', { code, consent: true, name: user?.name || t('Élève', 'Elèv') })) setCode(''); } }])} /></View>
+        <View style={card}><Text accessibilityRole="header" style={heading}>{t('Rejoindre une classe', 'Antre nan yon klas')}</Text><Text style={text}>{t('Demande le code à ton professeur.', 'Mande pwofesè ou kòd la.')}</Text><TextInput accessibilityLabel={t('Code de 6 caractères', 'Kòd 6 karaktè')} placeholder={t('Code de 6 caractères', 'Kòd 6 karaktè')} placeholderTextColor={colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={(v) => setCode(v.toUpperCase())} style={{ ...text, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14 }} /><Text style={text}>{CLASS_PRIVACY[language === 'ht' ? 'ht' : 'fr']}</Text><Button label={t('Accepter et demander à rejoindre', 'Aksepte epi mande pou antre')} disabled={busy || code.trim().length !== 6} onPress={() => Alert.alert(t('Partager avec ma classe', 'Pataje ak klas mwen'), CLASS_PRIVACY[language === 'ht' ? 'ht' : 'fr'], [{ text: t('Annuler', 'Anile'), style: 'cancel' }, { text: t('Accepter', 'Aksepte'), onPress: async () => { if (await act('join', { code, consent: true, name: user?.name || t('Élève', 'Elèv') })) setCode(''); } }])} /></View>
       </>}
       <Button label={t('Actualiser', 'Rafrechi')} variant="ghost" disabled={busy || loading} onPress={() => load(id)} />
     </>}

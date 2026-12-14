@@ -190,7 +190,7 @@ export default function ArenaLobbyScreen() {
   return (
     <ArenaScreen>
       <ScrollView
-        contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 16 }}
+        contentContainerStyle={{ padding: 14, paddingBottom: 40, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
         {stale ? <StaleBanner t={t} onRetry={lobby.retry} /> : null}

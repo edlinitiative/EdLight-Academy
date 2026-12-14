@@ -206,7 +206,7 @@ function ArenaCity({ towers, myKey, standings, animate = true, t }: ArenaCityPro
               {towers.map((s) => <Tower key={s.key} s={s} mine={!!myKey && s.key === myKey} animate={moving} t={t} />)}
             </ScrollView>
           ) : (
-            <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 36, paddingHorizontal: 24 }}>
+            <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 36, paddingHorizontal: 20 }}>
               <Text style={[arenaType.status, { color: C.inkSoft, textAlign: 'center' }]}>
                 {t('Les écoles apparaissent ici dès que leurs élèves jouent.', 'Lekòl yo parèt isit la depi elèv yo jwe.')}
               </Text>
@@ -252,7 +252,7 @@ const Ticker = React.memo(function Ticker({ standings, moving }: { standings: Te
       style={{ flexDirection: 'row' }}
     >
       {items.map((s) => (
-        <Text key={s.key} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 14, color: C.inkSoft, marginRight: 22 }}>
+        <Text key={s.key} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, color: C.inkSoft, marginRight: 22 }}>
           <Text style={{ fontFamily: fonts.bold, color: C.gold }}>{towerTag(s, TEAM_SIZE)}</Text> {s.label}
           {s.qualified ? <Text style={{ color: C.muted }}>{`  ${groupDigits(s.teamXp)} XP`}</Text> : null}
         </Text>

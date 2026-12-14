@@ -44,8 +44,12 @@ describe('dark status text reads on its own opaque tint', () => {
 });
 
 describe('type + surfaces', () => {
-  it('nothing a student reads drops below the 14pt floor', () => {
-    for (const [, role] of Object.entries(typeScale)) expect(role.fontSize).toBeGreaterThanOrEqual(14);
+  it('type floor: 12 for metadata, 14 for text a student acts on', () => {
+    // Density pass (Dec 2026): decoration/metadata may go to 12; text a student
+    // needs to act on (status, action) keeps the 14pt floor.
+    for (const [, role] of Object.entries(typeScale)) expect(role.fontSize).toBeGreaterThanOrEqual(12);
+    expect(typeScale.status.fontSize).toBeGreaterThanOrEqual(14);
+    expect(typeScale.action.fontSize).toBeGreaterThanOrEqual(14);
   });
 
   it('no role is uppercase (sentence case everywhere)', () => {
@@ -58,7 +62,7 @@ describe('type + surfaces', () => {
   });
 
   it('web radii and ringless cards', () => {
-    expect(radius).toMatchObject({ chip: 6, control: 10, tile: 10, card: 10, hero: 12 });
+    expect(radius).toMatchObject({ chip: 4, control: 8, tile: 8, card: 8, hero: 10 });
     expect(cardSurfaceFor('light').borderWidth).toBe(0);
     expect(cardSurfaceFor('dark').borderWidth).toBe(0);
     // Flat, as in EdLight Code: no drop shadow on cards in either theme.

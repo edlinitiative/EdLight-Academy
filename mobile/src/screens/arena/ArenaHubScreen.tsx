@@ -49,7 +49,7 @@ export default function ArenaHubScreen() {
           accessibilityLabel={t('Retour', 'Retounen')}
           pressedScale={0.94}
           style={{
-            width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+            width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
             backgroundColor: C.surfaceRaised,
           }}
         >
@@ -61,7 +61,7 @@ export default function ArenaHubScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
         {section === 'demo' || section === 'championnat' ? (
-          <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 20, gap: 10, borderRadius: 10, backgroundColor: C.surface }}>
+          <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, borderRadius: 8, backgroundColor: C.surface }}>
             {section === 'demo' ? (
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

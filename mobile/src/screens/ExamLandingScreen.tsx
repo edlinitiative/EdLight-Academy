@@ -361,11 +361,11 @@ export default function ExamLandingScreen() {
       accessibilityHint={t('Ouvre les quiz par matière et chapitre', 'Louvri quiz pa matyè ak chapit')}
       style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 72 }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
         <Zap color={colors.azureInk} size={20} strokeWidth={2.2} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>
           {t('Quiz rapides', 'Quiz rapid')}
         </Text>
         <Text style={[typeScale.meta, { color: colors.muted }]}>
@@ -418,21 +418,21 @@ export default function ExamLandingScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
             >
               <History color={colors.azureInk} size={18} strokeWidth={2.2} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.azureInk }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
                 {t('Mes résultats', 'Rezilta mwen yo')}
               </Text>
             </PressableScale>
           )}
         />
 
-        <View style={{ paddingHorizontal: 20 }}>
+        <View style={{ paddingHorizontal: 16 }}>
           {/* Examen en cours — the one thing the student already committed to.
               The page's only solid button. Renders nothing without a draft. */}
           {resume && (
-            <View style={{ ...cardSurface, borderRadius: 10, padding: 20, marginTop: 20, gap: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 32 }}>
+            <View style={{ ...cardSurface, borderRadius: 8, padding: 16, marginTop: 16, gap: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 28 }}>
                 <View style={{ }}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
                     {t('En cours', 'An kou')}
                   </Text>
                 </View>
@@ -441,14 +441,14 @@ export default function ExamLandingScreen() {
                 ) : null}
               </View>
               <View style={{ gap: 2 }}>
-                <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 20, lineHeight: 25, color: colors.ink }]}>{resume.title}</Text>
+                <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{resume.title}</Text>
                 {resumeMeta ? <Text style={[typeScale.meta, { color: colors.muted }]}>{resumeMeta}</Text> : null}
               </View>
               {resumePct != null ? (
                 <View style={{ gap: 6 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Progression', 'Pwogresyon')}</Text>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink, fontVariant: ['tabular-nums'] }}>
                       {`${resumePct} %`}
                     </Text>
                   </View>
@@ -478,14 +478,14 @@ export default function ExamLandingScreen() {
             </View>
           )}
 
-          {offLevel ? <View style={{ marginTop: 20 }}>{practiceCard}</View> : null}
+          {offLevel ? <View style={{ marginTop: 16 }}>{practiceCard}</View> : null}
 
           {/* Level switch — the student's own (or next) level preselected. */}
           <Segmented<LevelId>
             options={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt), accessibilityLabel: t(l.long, l.longHt) }))}
             value={level}
             onChange={(k) => { levelTouched.current = true; setLevel(k); }}
-            style={{ marginTop: 20 }}
+            style={{ marginTop: 16 }}
           />
 
           {/* Filière (Bac only) — the web's subject-chip style. */}
@@ -507,7 +507,7 @@ export default function ExamLandingScreen() {
                         backgroundColor: on ? colors.ink : colors.surfaceAlt,
                       }}
                     >
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? colors.bg : colors.ink }}>{tr.shortLabel}</Text>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? colors.bg : colors.ink }}>{tr.shortLabel}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -516,7 +516,7 @@ export default function ExamLandingScreen() {
           ) : null}
 
           {/* Choisis une matière — numbers lead every tile, no icons. */}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 28, marginBottom: 14 }}>
             <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
               {t('Choisis une matière', 'Chwazi yon matyè')}
             </Text>
@@ -562,9 +562,9 @@ export default function ExamLandingScreen() {
                       ...cellRules(i, subjects.length),
                     })}
                   >
-                    <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{name}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 }}>
-                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 26, lineHeight: 30, color: colors.azureInk, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{s.count}</Text>
+                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 23, lineHeight: 28, color: colors.azureInk, fontVariant: ['tabular-nums'], letterSpacing: -0.5 }}>{s.count}</Text>
                       <Text style={[typeScale.label, { color: colors.muted }]}>
                         {t(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}{years ? ` · ${years}` : ''}
                       </Text>
@@ -579,7 +579,7 @@ export default function ExamLandingScreen() {
               ruled list. The year is the heading, so rows carry none. */}
           {recent.length > 0 ? (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 28, marginBottom: 4 }}>
                 <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
                   {t(`Session ${latestYear}`, `Sesyon ${latestYear}`)}
                 </Text>
@@ -612,7 +612,7 @@ export default function ExamLandingScreen() {
                       })}
                     >
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{name}</Text>
+                        <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{name}</Text>
                         {meta ? <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted }]}>{meta}</Text> : null}
                       </View>
                       <ChevronRight color={colors.faint} size={20} />
@@ -623,7 +623,7 @@ export default function ExamLandingScreen() {
             </>
           ) : null}
 
-          {!offLevel ? <View style={{ marginTop: 28 }}>{practiceCard}</View> : null}
+          {!offLevel ? <View style={{ marginTop: 24 }}>{practiceCard}</View> : null}
 
           {/* Hors ligne: revision packs kept on the phone (no video). */}
           <View style={{ marginTop: offLevel ? 28 : 12 }}>

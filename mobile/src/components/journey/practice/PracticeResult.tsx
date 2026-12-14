@@ -130,7 +130,7 @@ export default function PracticeResult({
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
           {onClose ? (
             <TouchableOpacity
@@ -144,13 +144,13 @@ export default function PracticeResult({
             </TouchableOpacity>
           ) : null}
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{headerTitle}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{headerTitle}</Text>
             {context ? <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted }]}>{context}</Text> : null}
           </View>
         </View>
 
         {/* Score (quiz) or what happened (practice) */}
-        <View style={{ ...cardSurface, padding: 20, gap: 12 }}>
+        <View style={{ ...cardSurface, padding: 16, gap: 12 }}>
           {mode === 'quiz' ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
@@ -158,15 +158,15 @@ export default function PracticeResult({
                   <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
                   <Text
                     accessibilityLabel={t(`${tl.correct} sur ${tl.scored} bonnes réponses`, `${tl.correct} sou ${tl.scored} bon repons`)}
-                    style={{ fontFamily: fonts.heading, fontSize: 56, lineHeight: 60, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}
+                    style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}
                   >
                     {tl.correct}
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 22, letterSpacing: 0, color: colors.muted }}>{`  / ${tl.scored}`}</Text>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${tl.scored}`}</Text>
                   </Text>
                 </View>
                 {tl.scored > 0 ? (
                   <View style={{ marginTop: 4 }}>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct} %`}</Text>
+                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct} %`}</Text>
                   </View>
                 ) : null}
               </View>
@@ -227,7 +227,7 @@ export default function PracticeResult({
         {/* À revoir — every miss, each with its correction one tap away. */}
         {misses.length > 0 ? (
           <View style={{ gap: 12 }}>
-            <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 20, lineHeight: 25, color: colors.ink }]}>
+            <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>
               {t(`À revoir · ${questionsLabel(misses.length, t)}`, `Pou revize · ${misses.length} kesyon`)}
             </Text>
             {misses.map((m) => {
@@ -256,7 +256,7 @@ export default function PracticeResult({
                     </View>
                   </TouchableOpacity>
                   {isOpen ? (
-                    <View style={{ paddingHorizontal: 16, paddingBottom: 18 }}>
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
                       <Correction item={m.item} entry={m.entry} t={t} explainSurface={explainSurface} />
                     </View>
                   ) : null}
@@ -269,7 +269,7 @@ export default function PracticeResult({
         {next.primary === 'nextLesson' && nextLessonTitle ? (
           <View style={{ ...cardSurface, padding: 16, gap: 2 }}>
             <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Leçon conseillée', 'Leson konseye')}</Text>
-            <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 17, lineHeight: 22, color: colors.ink }]}>{nextLessonTitle}</Text>
+            <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 16, lineHeight: 20, color: colors.ink }]}>{nextLessonTitle}</Text>
           </View>
         ) : null}
 
@@ -290,7 +290,7 @@ export default function PracticeResult({
               {open ? <ChevronUp color={colors.azureInk} size={20} /> : <ChevronDown color={colors.azureInk} size={20} />}
             </TouchableOpacity>
             {open ? shownItems.map((item, i) => (
-              <View key={`${item.id}-${i}`} style={{ ...cardSurface, padding: 18 }}>
+              <View key={`${item.id}-${i}`} style={{ ...cardSurface, padding: 14 }}>
                 <Correction item={item} entry={shownLog[i]} t={t} showQuestion index={i + 1} explainSurface={explainSurface} />
               </View>
             )) : null}
@@ -303,7 +303,7 @@ export default function PracticeResult({
       {/* One dominant next action, pinned; the alternative is tonal. */}
       <View
         style={{
-          paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, gap: 10, backgroundColor: colors.bg,
+          paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 10, backgroundColor: colors.bg,
         }}
       >
         <Button label={labelFor(next.primary)} onPress={() => run(next.primary)} size="lg" fullWidth />

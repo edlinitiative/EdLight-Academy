@@ -84,13 +84,13 @@ export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
           style={{
             width: 44,
             height: 44,
-            borderRadius: 10,
+            borderRadius: 8,
             backgroundColor: colors.surfaceAlt,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: 17, color: colors.ink }}>{c}</Text>
+          <Text style={{ fontSize: 16, color: colors.ink }}>{c}</Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
@@ -120,7 +120,7 @@ export function MathPreview({ value }: { value: string }) {
       <Text style={[typeScale.overline, { color: colors.muted, marginBottom: 4 }]}>
         {t('Aperçu', 'Apèsi')}
       </Text>
-      <MathText text={value} style={{ fontSize: 15, color: colors.ink }} />
+      <MathText text={value} style={{ fontSize: 14, color: colors.ink }} />
     </View>
   );
 }
@@ -152,8 +152,8 @@ export function WordCountAnswer({ value, onChangeText, type }: {
     borderColor: colors.border,
     borderRadius: radius.card,
     padding: 16,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.ink,
   } as const;
 
@@ -202,8 +202,8 @@ export default function ExamAnswerInput({
     borderColor: colors.border,
     borderRadius: radius.card,
     padding: 16,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
     color: colors.ink,
   } as const;
   return (

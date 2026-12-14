@@ -10,8 +10,8 @@ import Button from './ui/Button';
 function StatItem({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
   const colors = useColors();
   return (
-    <View style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.bg, borderRadius: 10 }}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.bg, borderRadius: 8 }}>
+      <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
         {icon}
       </View>
       <View style={{ flex: 1 }}>
@@ -67,11 +67,11 @@ export default function ExamOverview({
         <Text style={[typeScale.titleSm, { color: colors.ink }]}>{t("Aperçu de l'examen", 'Apèsi egzamen an')}</Text>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 14 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 20, gap: 14 }}>
         {/* Hero card — the composed title already leads with the subject and
             ends with the year/session (e.g. "Espagnol — … · Juillet 2025"), so
             the old subject/year pills above it were redundant and were removed. */}
-        <View style={[cardStyle, { padding: 18 }]}>
+        <View style={[cardStyle, { padding: 14 }]}>
           <Text style={[typeScale.h1, { color: colors.ink, marginBottom: 16 }]}>
             {title}
           </Text>
@@ -98,7 +98,7 @@ export default function ExamOverview({
 
         {/* Sections card */}
         {sections.length > 0 ? (
-          <View style={[cardStyle, { padding: 18 }]}>
+          <View style={[cardStyle, { padding: 14 }]}>
             <Text style={[typeScale.overline, { color: colors.muted, marginBottom: 12 }]}>
               {t('Aperçu des sections', 'Apèsi seksyon yo')}
             </Text>

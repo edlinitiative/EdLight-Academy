@@ -29,7 +29,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
         {
           height: 56, borderRadius: radius.pill, backgroundColor: colors.surface,
           borderWidth: 1, borderColor: colors.border,
-          flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8, gap: 10,
+          flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, gap: 10,
         },
         style,
       ]}
@@ -46,7 +46,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
         accessibilityLabel={placeholder}
         // The field is a fixed 56pt pill: cap growth so the typed query never clips.
         maxFontSizeMultiplier={1.5}
-        style={{ flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 16, color: colors.ink, paddingVertical: 0 }}
+        style={{ flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 15, color: colors.ink, paddingVertical: 0 }}
         {...rest}
       />
       {clearLabel && value.length > 0 ? (

@@ -116,7 +116,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   // Opaque card, no ring: separation comes from the soft drop (Stitch 06).
   const card = {
     backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: 8,
   } as const;
   const blanks: any[] = Array.isArray(question?.scaffold_blanks) ? question.scaffold_blanks : [];
   const parts: any[] = Array.isArray(question?.answer_parts) ? question.answer_parts : [];
@@ -180,10 +180,10 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           <View key={i} style={[card, cardShadow, { padding: 14, gap: 10 }]}>
             {/* Label row */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ fontSize: 16, color: colors.azure }}>{circled(i)}</Text>
+              <Text style={{ fontSize: 15, color: colors.azure }}>{circled(i)}</Text>
               <MathText
                 text={label}
-                style={{ flex: 1, fontSize: 15, fontWeight: '600', color: colors.ink }}
+                style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink }}
               />
             </View>
 
@@ -203,14 +203,14 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                         paddingHorizontal: 14,
                         minHeight: 40,
                         justifyContent: 'center',
-                        borderRadius: 10,
+                        borderRadius: 8,
                         backgroundColor: selected ? colors.azureFill : colors.surfaceAlt,
                       }}
                     >
                       <MathRunsText
                         text={optValue}
                         style={{
-                          fontSize: 15,
+                          fontSize: 14,
                           color: selected ? '#ffffff' : colors.ink,
                           fontWeight: selected ? '700' : '400',
                         }}
@@ -232,10 +232,10 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     backgroundColor: colors.surface,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    borderRadius: 10,
+                    borderRadius: 8,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
-                    fontSize: 15,
+                    fontSize: 14,
                     color: colors.ink,
                   }}
                   value={current}
@@ -266,14 +266,14 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             accessibilityState={{ expanded: demarcheOpen }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}
           >
-            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.azureInk }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.azureInk }}>
               {demarcheOpen ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
             </Text>
             {demarcheOpen ? <ChevronUp color={colors.azureInk} size={16} /> : <ChevronDown color={colors.azureInk} size={16} />}
           </TouchableOpacity>
           {demarcheOpen ? (
             <View style={[card, { padding: 16 }]}>
-              <MathText text={demarche} style={{ fontSize: 15, lineHeight: 23, color: colors.ink }} />
+              <MathText text={demarche} style={{ fontSize: 14, lineHeight: 21, color: colors.ink }} />
             </View>
           ) : null}
         </View>

@@ -54,7 +54,7 @@ export default function ArenaGradeSheet({
           backgroundColor: C.surface,
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
-          padding: 20,
+          padding: 16,
           paddingBottom: Math.max(34, insets.bottom + 12),
           gap: 14,
           maxHeight: '75%',
@@ -83,8 +83,8 @@ export default function ArenaGradeSheet({
                 accessibilityState={{ selected: picked }}
                 accessibilityLabel={`${isCreole ? g.labelHt : g.label}${ineligible ? t(', pas éligible au championnat', ', pa kalifye pou chanpyona a') : ''}`}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52,
-                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10,
+                  flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
+                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8,
                   backgroundColor: picked ? C.signalSoft : C.surfaceRaised,
                 }}
               >

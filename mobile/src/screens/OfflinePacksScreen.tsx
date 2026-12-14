@@ -230,7 +230,7 @@ export default function OfflinePacksScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 120, gap: 16 }, column]}>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: 16, paddingBottom: 120, gap: 16 }, column]}>
         <Text style={[typeScale.body, { color: colors.muted }]}>
           {t(
             'Garde des sujets et des questions sur ce téléphone pour réviser sans connexion. La correction automatique marche hors ligne ; tes résultats sont envoyés à ton compte dès que tu te reconnectes. Les scores hors ligne restent des entraînements : ils ne comptent ni pour l’Arène ni pour les classements.',

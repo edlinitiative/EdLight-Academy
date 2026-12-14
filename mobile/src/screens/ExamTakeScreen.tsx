@@ -69,7 +69,7 @@ function ProgressStrip({ progress }: { progress: number }) {
   }, [progress, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
   const fillStyle = useAnimatedStyle(() => ({ width: `${w.value}%` }));
   return (
-    <View style={{ height: 6, borderRadius: 999, backgroundColor: colors.surfaceAlt, marginHorizontal: 20, marginTop: 4, overflow: 'hidden' }}>
+    <View style={{ height: 6, borderRadius: 999, backgroundColor: colors.surfaceAlt, marginHorizontal: 16, marginTop: 4, overflow: 'hidden' }}>
       <Animated.View style={[{ height: 6, borderRadius: 999, backgroundColor: colors.azureFill }, fillStyle]} />
     </View>
   );
@@ -164,7 +164,7 @@ function QuestionNav({ current, total, answers, sections, onGoto }: {
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12 }}
     >
       {items}
     </ScrollView>
@@ -243,8 +243,8 @@ function MCQQuestion({ question, answer, onAnswer, isCreole }: {
                 gap: 14,
                 paddingVertical: 14,
                 paddingHorizontal: 14,
-                minHeight: 64,
-                borderRadius: 10,
+                minHeight: 56,
+                borderRadius: 8,
                 backgroundColor: selected ? colors.azureSoft : colors.surface,
               },
               selected || isDark ? undefined : elevation.card,
@@ -260,9 +260,9 @@ function MCQQuestion({ question, answer, onAnswer, isCreole }: {
                 backgroundColor: selected ? colors.azureFill : colors.surfaceAlt,
               }}
             >
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: selected ? '#ffffff' : colors.muted }}>{key.toUpperCase()}</Text>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 18, color: selected ? '#ffffff' : colors.muted }}>{key.toUpperCase()}</Text>
             </View>
-            <MathText text={String(label)} style={{ flex: 1, fontSize: 17, lineHeight: 24, color: colors.ink }} />
+            <MathText text={String(label)} style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.ink }} />
           </PressableScale>
         );
       })}
@@ -291,8 +291,8 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
           borderColor: colors.border,
           borderRadius: radius.card,
           padding: 16,
-          fontSize: 16,
-          lineHeight: 24,
+          fontSize: 15,
+          lineHeight: 22,
           color: colors.ink,
           minHeight,
         },
@@ -333,16 +333,16 @@ function TrueFalseQuestion({ answer, onAnswer, isCreole }: { answer: Answer; onA
             style={[
               {
                 flex: 1,
-                minHeight: 64,
+                minHeight: 56,
                 justifyContent: 'center',
-                borderRadius: 10,
+                borderRadius: 8,
                 alignItems: 'center',
                 backgroundColor: selected ? colors.azureSoft : colors.surface,
               },
               selected || isDark ? undefined : elevation.card,
             ]}
           >
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: selected ? colors.azureInk : colors.ink }}>{label}</Text>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: selected ? colors.azureInk : colors.ink }}>{label}</Text>
           </PressableScale>
         );
       })}
@@ -387,7 +387,7 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   }
 
   return (
-    <View style={{ marginTop: 18, backgroundColor: colors.warnSoft, borderRadius: 10, padding: 16, gap: 8 }}>
+    <View style={{ marginTop: 18, backgroundColor: colors.warnSoft, borderRadius: 8, padding: 16, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Lightbulb color={hintInk} size={16} />
         <Text style={[typeScale.label, { color: hintInk, fontFamily: fonts.bold }]}>
@@ -395,11 +395,11 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
         </Text>
       </View>
       {clean.slice(0, shown).map((h, i) => (
-        <MathText key={i} text={clean.length > 1 ? `${i + 1}. ${h}` : h} style={{ fontSize: 16, lineHeight: 23, color: colors.ink }} />
+        <MathText key={i} text={clean.length > 1 ? `${i + 1}. ${h}` : h} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
       ))}
       {shown < clean.length ? (
         <TouchableOpacity accessibilityRole="button" onPress={() => setShown((s) => s + 1)} style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azureInk }}>{t('Indice suivant', 'Endis swivan')} →</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azureInk }}>{t('Indice suivant', 'Endis swivan')} →</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -1129,13 +1129,13 @@ export default function ExamTakeScreen() {
 
   const questionHeader = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 17, color: colors.ink }}>
+      <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>
         {t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}
         <Text style={[typeScale.meta, { color: colors.muted }]}> / {questions.length}</Text>
       </Text>
       {points > 0 ? (
         <View style={{ }}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 18, color: colors.muted }}>{points} pt{points > 1 ? 's' : ''}</Text>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.muted }}>{points} pt{points > 1 ? 's' : ''}</Text>
         </View>
       ) : null}
     </View>
@@ -1154,7 +1154,7 @@ export default function ExamTakeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }} numberOfLines={1}>{normalizeExamTitle(exam)}</Text>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }} numberOfLines={1}>{normalizeExamTitle(exam)}</Text>
           <Text style={[typeScale.meta, { color: saveState?.kind === 'failed' ? colors.warnInk : colors.muted }]} numberOfLines={1}>
             {answeredCount}/{questions.length} {t('réponses', 'repons')}
             {user?.uid && saveState
@@ -1177,7 +1177,7 @@ export default function ExamTakeScreen() {
             }}
           >
             <Clock color={secondsLeft < 300 ? colors.warnInk : colors.muted} size={14} />
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: secondsLeft < 300 ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: secondsLeft < 300 ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}>
               {formatTime(secondsLeft)}
             </Text>
           </View>
@@ -1211,7 +1211,7 @@ export default function ExamTakeScreen() {
           onPress={() => setGridOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
-          style={{ width: 44, height: 44, marginRight: 12, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+          style={{ width: 44, height: 44, marginRight: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
         >
           <LayoutGrid color={colors.ink} size={18} />
         </TouchableOpacity>
@@ -1232,7 +1232,7 @@ export default function ExamTakeScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingBottom: 32, padding: 20 }, centerColumn]}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingBottom: 28, padding: 16 }, centerColumn]}>
           {/* Section context — full intro on the section's first question,
               compact chip + "Consignes" toggle on the following ones. Keyed by
               question index so the toggle resets when navigating. */}
@@ -1248,9 +1248,9 @@ export default function ExamTakeScreen() {
               exam-take__question-card). Engine questions draw the same card
               themselves, with their blanks inside the sentence. */}
           {usesEngine || regexBlanks || qType === 'essay' ? null : (
-            <View style={{ ...cardSurface, padding: 20, gap: 14, marginBottom: 16 }}>
+            <View style={{ ...cardSurface, padding: 16, gap: 14, marginBottom: 16 }}>
               {questionHeader}
-              <MathText text={questionText} style={{ fontSize: 18, color: colors.ink, lineHeight: 27 }} />
+              <MathText text={questionText} style={{ fontSize: 16, color: colors.ink, lineHeight: 25 }} />
               {q?.has_figure && q?.figure_description ? (
                 <ExamFigure description={String(q.figure_description)} />
               ) : null}
@@ -1416,7 +1416,7 @@ export default function ExamTakeScreen() {
       {/* Navigation buttons — a white strip, no rule; one solid button. */}
       <View
         style={{
-          flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12, gap: 12, backgroundColor: colors.surface,
+          flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12, backgroundColor: colors.surface,
           shadowColor: '#0B296B', shadowOffset: { width: 0, height: -4 }, shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 10, elevation: 6,
         }}
       >

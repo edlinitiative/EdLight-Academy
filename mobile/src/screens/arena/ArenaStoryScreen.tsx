@@ -137,7 +137,7 @@ export default function ArenaStoryScreen() {
         : won ? t('Étape réussie !', 'Etap la pase !') : t('Pas cette fois…', 'Pa fwa sa a…');
     return (
       <ArenaScreen occasion={finale ? 'championship' : 'everyday'}>
-        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 32, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
           {isBoss ? <Avatar seed={chapter.boss.name} size={88} mood={won ? 'recovering' : 'celebrating'} still={reduce} /> : null}
           <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} · {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
           <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>{headline}</Text>
@@ -153,7 +153,7 @@ export default function ArenaStoryScreen() {
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 38, color: C.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
             {result.score}<Text style={[arenaType.title, { color: C.muted }]}> / {result.total}</Text>
           </Text>
           <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
@@ -210,7 +210,7 @@ export default function ArenaStoryScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Retour', 'Retounen')}
           pressedScale={0.94}
-          style={{ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
+          style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
         >
           <ChevronLeft color={C.inkSoft} size={22} />
         </PressableScale>
@@ -227,7 +227,7 @@ export default function ArenaStoryScreen() {
           </Text>
         </View>
 
-        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 10, backgroundColor: C.surfaceAlt }}>
+        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 8, backgroundColor: C.surfaceAlt }}>
           <StoryMapArt progress={progress} selected={chapterIdx} width={mapW} />
         </View>
 
@@ -246,7 +246,7 @@ export default function ArenaStoryScreen() {
                 accessibilityState={{ selected: here }}
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
-                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 10,
+                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 8,
                   backgroundColor: here ? C.ink : C.surface,
                 }}
               >
@@ -294,12 +294,12 @@ export default function ArenaStoryScreen() {
                   !open ? t('verrouillé', 'fèmen') : cleared ? t(`${row[i]} étoiles`, `${row[i]} zetwal`) : null,
                 ].filter(Boolean).join('. ')}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 10,
+                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 8,
                   // Locked rows stay OPAQUE (the venue art must not show through); the lock icon and muted title carry the state.
                   backgroundColor: current ? C.surfaceRaised : open ? C.surface : C.surfaceAlt,
                 }}
               >
-                <View style={{ width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
+                <View style={{ width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
                   {boss
                     ? <Avatar seed={chapter.boss.name} size={44} still />
                     : cleared ? <Check color={C.success} size={20} /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <Lock color={C.muted} size={16} />}
@@ -322,7 +322,7 @@ export default function ArenaStoryScreen() {
         </View>
 
         {!chapterOpen ? (
-          <View style={{ gap: 10, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
+          <View style={{ gap: 10, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>{t(`Bats le boss de ${prevDept} pour ouvrir ce chapitre.`, `Bat bòs ${prevDept} pou w louvri chapit sa a.`)}</Text>
             {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} style={{ backgroundColor: C.surfaceRaised }} /> : null}
           </View>
@@ -331,7 +331,7 @@ export default function ArenaStoryScreen() {
             label={goStage === 3 ? t(`Affronter ${chapter.boss.name}`, `Afwonte ${chapter.boss.name}`) : t(`Jouer l’étape ${goStage + 1}`, `Jwe etap ${goStage + 1}`)}
             icon={<Play color={C.onCoral} size={18} />}
             onPress={() => play(chapterIdx, goStage)}
-            style={{ minHeight: 56 }}
+            style={{ minHeight: 52 }}
           />
         ) : (
           <ArenaButton
@@ -355,7 +355,7 @@ function ArrowBtn({ dir, disabled, onPress, t }: { dir: 'prev' | 'next'; disable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={dir === 'prev' ? t('Chapitre précédent', 'Chapit anvan') : t('Chapitre suivant', 'Pwochen chapit')}
-      style={{ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
+      style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
     >
       <Icon color={C.ink} size={20} />
     </PressableScale>

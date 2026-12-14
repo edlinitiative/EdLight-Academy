@@ -25,7 +25,7 @@ export function SettingsCard({
 }) {
   const { cardSurface, colors, typeScale } = useTheme();
   return (
-    <View style={[cardSurface, { paddingHorizontal: 20, paddingTop: title ? 20 : 8, paddingBottom: 8 }, style]}>
+    <View style={[cardSurface, { paddingHorizontal: 16, paddingTop: title ? 20 : 8, paddingBottom: 8 }, style]}>
       {title ? (
         <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 4 }]}>
           {title}
@@ -69,10 +69,10 @@ export function SettingsRow({
   const showChevron = chevron ?? (!!onPress && !accessory);
 
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, gap: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 8, gap: 14 }}>
       {Icon ? <Icon color={iconColor} size={22} strokeWidth={1.9} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 20, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
             style={[

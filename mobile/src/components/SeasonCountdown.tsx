@@ -102,7 +102,7 @@ export default function SeasonCountdown() {
   return (
     <Animated.View
       style={{
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
         marginBottom: 16,
         opacity: anim,
         transform: [

@@ -47,12 +47,12 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
   const explanation = String(question?.explanation || question?.model_answer || '').trim();
 
   return (
-    <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+    <View style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
       <View accessible accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: c.bg }}>
         <c.Icon color={c.ink} size={18} strokeWidth={2.6} />
-        <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, color: c.ink }}>{c.label}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 15, color: c.ink }}>{c.label}</Text>
         {status !== 'ungraded' ? (
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: c.ink, fontVariant: ['tabular-nums'] }}>{awarded}/{maxPts} pt{maxPts > 1 ? 's' : ''}</Text>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: c.ink, fontVariant: ['tabular-nums'] }}>{awarded}/{maxPts} pt{maxPts > 1 ? 's' : ''}</Text>
         ) : null}
       </View>
 
@@ -77,7 +77,7 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
         {correctText ? (
           <View style={{ gap: 4 }}>
             <Text style={[typeScale.label, { color: colors.muted }]}>{t('Réponse correcte :', 'Bon repons :')}</Text>
-            <MathText text={correctText} style={{ fontSize: 16, lineHeight: 23, color: colors.ink, fontFamily: fonts.bold }} />
+            <MathText text={correctText} style={{ fontSize: 15, lineHeight: 21, color: colors.ink, fontFamily: fonts.bold }} />
           </View>
         ) : null}
 
@@ -100,7 +100,7 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
             <PressableScale onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
               <Text style={[typeScale.label, { color: colors.azureInk }]}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
             </PressableScale>
-            {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : null}
+            {open ? <MathText text={explanation} style={{ fontSize: 14, lineHeight: 20, color: colors.ink }} /> : null}
           </View>
         ) : null}
       </View>

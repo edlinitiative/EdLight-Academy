@@ -152,7 +152,7 @@ export default function PracticeRunner({
       {/* Header: a white strip, no rule under it — a 0.04 drop only. */}
       <View
         style={{
-          paddingHorizontal: 20, paddingTop: chrome === 'full' ? 6 : 12, paddingBottom: 14, gap: 12,
+          paddingHorizontal: 16, paddingTop: chrome === 'full' ? 6 : 12, paddingBottom: 14, gap: 12,
           backgroundColor: colors.surface, zIndex: 1,
           shadowColor: '#0B296B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: isDark ? 0 : 0.04, shadowRadius: 8, elevation: 2,
         }}
@@ -167,7 +167,7 @@ export default function PracticeRunner({
           >
             <X color={colors.ink} size={24} strokeWidth={2.2} />
           </TouchableOpacity>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
             {headerTitle}
           </Text>
           {mode === 'practice' && answeredAny ? (
@@ -183,17 +183,17 @@ export default function PracticeRunner({
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
           <Text accessibilityRole="text" style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>{position}</Text>
           {mode === 'quiz' ? (
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</Text>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</Text>
           ) : null}
         </View>
         {mode === 'quiz' ? <ProgressBar pct={pct} /> : null}
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 20, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         {/* The question: its own card, context as a sentence-case meta line. */}
-        <View style={{ ...cardSurface, padding: 20, marginBottom: 18, gap: 10 }} accessibilityRole="header">
+        <View style={{ ...cardSurface, padding: 16, marginBottom: 18, gap: 10 }} accessibilityRole="header">
           {context ? <Text numberOfLines={2} style={[typeScale.meta, { color: colors.azureInk }]}>{context}</Text> : null}
-          <Rich text={item.question} style={{ fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 28, color: colors.ink }} />
+          <Rich text={item.question} style={{ fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 26, color: colors.ink }} />
         </View>
 
         <View accessibilityRole="radiogroup">
@@ -213,7 +213,7 @@ export default function PracticeRunner({
 
         {checked ? (
           <View
-            style={{ ...cardSurface, padding: 20, marginTop: 8 }}
+            style={{ ...cardSurface, padding: 16, marginTop: 8 }}
             onLayout={(e) => {
               // Bring the correction up once it exists, keeping the options'
               // marks in view above it when they fit.
@@ -236,7 +236,7 @@ export default function PracticeRunner({
       {/* Pinned action on a white strip. */}
       <View
         style={{
-          paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface,
+          paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface,
           shadowColor: '#0B296B', shadowOffset: { width: 0, height: -4 }, shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 10, elevation: 6,
         }}
       >

@@ -57,7 +57,7 @@ export default function WeeklyGoalSheet({
           backgroundColor: colors.bg,
           borderTopLeftRadius: radius.hero,
           borderTopRightRadius: radius.hero,
-          padding: 20,
+          padding: 16,
           paddingBottom: Math.max(34, insets.bottom + 12),
         }}
       >
@@ -85,7 +85,7 @@ export default function WeeklyGoalSheet({
             strokeWidth={9}
             showLabel={false}
           />
-          <Text style={[ts.numeral, { color: colors.ink, marginTop: 12, fontSize: 30, lineHeight: 34 }]}>
+          <Text style={[ts.numeral, { color: colors.ink, marginTop: 12, fontSize: 26, lineHeight: 31 }]}>
             {done}/{WEEKLY_QUIZ_GOAL} <Text style={[ts.meta, { color: colors.muted }]}>{t('quiz', 'quiz')}</Text>
           </Text>
           <Text style={[ts.meta, { color: colors.muted, marginTop: 4, textAlign: 'center' }]}>
@@ -111,7 +111,7 @@ export default function WeeklyGoalSheet({
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 10,
             backgroundColor: colors.surface, borderRadius: radius.card,
-            padding: 16, marginTop: 20,
+            padding: 16, marginTop: 16,
           }}
         >
           <Snowflake color={colors.azureInk} size={22} />
@@ -138,7 +138,7 @@ export default function WeeklyGoalSheet({
           fullWidth
           onPress={() => { tapLight(); onClose(); (reached ? onSeeLeaderboard : onStartQuiz)(); }}
           label={reached ? t('Voir le classement', 'Wè klasman an') : t('Faire un quiz maintenant', 'Fè yon quiz kounye a')}
-          style={{ marginTop: 20 }}
+          style={{ marginTop: 16 }}
         />
       </View>
     </Modal>

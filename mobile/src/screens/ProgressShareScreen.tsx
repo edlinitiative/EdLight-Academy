@@ -52,12 +52,12 @@ export default function ProgressShareScreen({ navigation }: { navigation: any })
     } }],
   );
 
-  const card = { ...cardSurface, padding: 20, gap: 12 };
-  const text = { color: colors.ink, fontSize: 16, lineHeight: 24 };
-  const muted = { ...text, color: colors.muted, fontSize: 14, lineHeight: 20 };
-  const heading = { ...text, fontSize: 22, fontWeight: '700' as const };
+  const card = { ...cardSurface, padding: 16, gap: 12 };
+  const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
+  const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
+  const heading = { ...text, fontSize: 20, fontWeight: '700' as const };
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 60 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
     <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
     <Text accessibilityRole="header" style={heading}>{t('Partager mon suivi', 'Pataje swivi mwen')}</Text>
     {!uid ? <>

@@ -49,9 +49,9 @@ function OptionSheet({ visible, title, options, onPick, onClose }: {
             <TouchableOpacity accessibilityRole="button"
               key={o.value}
               onPress={() => { onPick(o.value); onClose(); }}
-              style={{ paddingVertical: 13, paddingHorizontal: 18, minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderColor: colors.hairline }}
+              style={{ paddingVertical: 13, paddingHorizontal: 14, minHeight: 48, justifyContent: 'center', borderBottomWidth: 1, borderColor: colors.hairline }}
             >
-              <Text style={{ fontSize: 15, color: colors.ink }}>{o.label}</Text>
+              <Text style={{ fontSize: 14, color: colors.ink }}>{o.label}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -69,9 +69,9 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
       <TouchableOpacity accessibilityRole="button"
         onPress={onPress}
         activeOpacity={0.7}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
       >
-        <Text style={{ fontSize: 15, color: value ? colors.ink : colors.faint }}>{value || placeholder}</Text>
+        <Text style={{ fontSize: 14, color: value ? colors.ink : colors.faint }}>{value || placeholder}</Text>
         <ChevronDown size={16} color={colors.faint} />
       </TouchableOpacity>
     </View>
@@ -147,7 +147,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
     <Modal visible={visible} transparent animationType={modalAnimation(isReduceMotionOn(), 'slide')} onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <TouchableOpacity accessibilityRole="button" style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' }} activeOpacity={1} onPress={onClose} accessibilityLabel={t('Fermer', 'Fèmen')} />
-        <View accessibilityViewIsModal style={{ backgroundColor: colors.bg, borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: 18, paddingBottom: Math.max(30, insets.bottom + 12), gap: 14 }}>
+        <View accessibilityViewIsModal style={{ backgroundColor: colors.bg, borderTopLeftRadius: radius.hero, borderTopRightRadius: radius.hero, padding: 14, paddingBottom: Math.max(30, insets.bottom + 12), gap: 14 }}>
           {/* grabber — decorative, hidden from screen readers */}
           <View
             accessibilityElementsHidden
@@ -178,7 +178,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={24}
               placeholder={t('Votre pseudo', 'Ti non ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
             {!aliasOk && (
               <Text style={[typeScale.micro, { color: colors.warnInk }]}>
@@ -223,7 +223,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={60}
               placeholder={t('Nom de votre ville', 'Non vil ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 11, fontSize: 14, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
           )}
 

@@ -28,8 +28,8 @@ import { chapterMeta, type ChapterCard as ChapterFacts } from './courseOutline';
 /** Opaque night pill on stills (white 14 = 15.4:1). */
 const STILL_PILL = '#12213A';
 
-export const CHAPTER_CARD_WIDTH = 260;
-export const COURSE_CARD_WIDTH = 240;
+export const CHAPTER_CARD_WIDTH = 220;
+export const COURSE_CARD_WIDTH = 204;
 
 export function LevelPill({ label, active, onPress, accessibilityLabel }: {
   label: string; active: boolean; onPress: () => void; accessibilityLabel?: string;
@@ -44,14 +44,14 @@ export function LevelPill({ label, active, onPress, accessibilityLabel }: {
       accessibilityLabel={accessibilityLabel ?? label}
       style={[
         {
-          minHeight: 44, paddingHorizontal: 18, borderRadius: 10,
+          minHeight: 44, paddingHorizontal: 14, borderRadius: 8,
           alignItems: 'center', justifyContent: 'center',
           backgroundColor: active ? colors.azureFill : colors.surface,
         },
         active ? null : elevation.thumb,
       ]}
     >
-      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: active ? '#ffffff' : colors.ink }}>
+      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: active ? '#ffffff' : colors.ink }}>
         {label}
       </Text>
     </PressableScale>
@@ -65,7 +65,7 @@ function ProgressRow({ done, total, isCreole }: { done: number; total: number; i
   return (
     <View style={{ marginTop: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
           {done}/{total} {isCreole ? 'leson' : 'leçons'}
         </Text>
         <Text style={[typeScale.caption, { color: colors.muted }]}>{pct}%</Text>
@@ -92,11 +92,11 @@ export function ChapterCard({ card, isCreole, onPress }: { card: ChapterFacts; i
     >
       <VideoCover uris={card.thumbs} play={false}>
         <View style={{ position: 'absolute', left: 10, top: 10, backgroundColor: STILL_PILL, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}>
-          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>{chapter}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>{chapter}</Text>
         </View>
       </VideoCover>
       <View style={{ padding: 16 }}>
-        <Text numberOfLines={2} style={[typeScale.cardTitle, { color: colors.ink, fontSize: 18, lineHeight: 23, minHeight: 46 }]}>{card.title}</Text>
+        <Text numberOfLines={2} style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 21, minHeight: 46 }]}>{card.title}</Text>
         <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]}>{meta}</Text>
         {card.started ? <ProgressRow done={card.done} total={card.lessonCount} isCreole={isCreole} /> : null}
       </View>
@@ -123,7 +123,7 @@ export function CourseShelfCard({ course, levelLabel, mine, lessons, isCreole, o
     >
       <VideoCover uri={uri} onError={onError} levelLabel={levelLabel} play={false} />
       <View style={{ padding: 16 }}>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{name}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>
         <Text style={[typeScale.caption, { color: mine ? colors.azureInk : colors.muted, marginTop: 4 }]}>{meta}</Text>
       </View>
     </PressableScale>
@@ -148,7 +148,7 @@ export function CourseResultRow({ course, levelLabel, lessons, isCreole, onPress
         <VideoCover uris={thumbs} play={false} radiusTop={12} radiusBottom={12} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{name}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>
         <Text style={[typeScale.caption, { color: colors.muted, marginTop: 3 }]}>
           {levelLabel} · {lessons} {isCreole ? 'leson' : 'leçons'}
         </Text>
@@ -166,9 +166,9 @@ export function PracticeTile({ title, subtitle, onPress }: { title: string; subt
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${subtitle}`}
-      style={[cardSurface, { flex: 1, minHeight: 112, padding: 18, justifyContent: 'space-between' }]}
+      style={[cardSurface, { flex: 1, minHeight: 112, padding: 14, justifyContent: 'space-between' }]}
     >
-      <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 17, lineHeight: 22 }]}>{title}</Text>
+      <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 20 }]}>{title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 10 }}>
         <Text style={[typeScale.caption, { color: colors.muted, flex: 1 }]}>{subtitle}</Text>
         <ChevronRight color={colors.azureInk} size={18} />

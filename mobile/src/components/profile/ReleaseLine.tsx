@@ -16,7 +16,7 @@ export default function ReleaseLine({ lang }: { lang: 'fr' | 'ht' }) {
     <Text
       selectable
       accessibilityLabel={`${lang === 'ht' ? 'Vèsyon' : 'Version'} ${label}`}
-      style={[typeScale.caption, { color: colors.muted, textAlign: 'center', marginTop: 12, paddingHorizontal: 20 }]}
+      style={[typeScale.caption, { color: colors.muted, textAlign: 'center', marginTop: 12, paddingHorizontal: 16 }]}
     >
       {lang === 'ht' ? 'Vèsyon' : 'Version'} {label}
     </Text>

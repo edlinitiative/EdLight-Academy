@@ -166,13 +166,13 @@ export default function MasteryArc({
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             <Text
               maxFontSizeMultiplier={1.3}
-              style={{ fontSize: 34, fontFamily: typeScale.num.fontFamily, color: '#fff', letterSpacing: -0.8 }}
+              style={{ fontSize: 28, fontFamily: typeScale.num.fontFamily, color: '#fff', letterSpacing: -0.8 }}
             >
               {shown}
             </Text>
             <Text
               maxFontSizeMultiplier={1.3}
-              style={{ fontSize: 15, fontFamily: typeScale.label.fontFamily, color: 'rgba(255,255,255,0.8)' }}
+              style={{ fontSize: 14, fontFamily: typeScale.label.fontFamily, color: 'rgba(255,255,255,0.8)' }}
             >
               /100
             </Text>

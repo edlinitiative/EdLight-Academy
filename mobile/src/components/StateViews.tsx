@@ -111,7 +111,7 @@ export function ListSkeleton({
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
     <View
-      className="flex-1 px-5 pt-5"
+      className="flex-1 px-4 pt-4"
       style={{ backgroundColor: colors.bg }}
       accessible
       accessibilityRole="progressbar"
@@ -263,7 +263,7 @@ export function ErrorState({
         accessibilityLabel={sub ? `${heading}. ${sub}` : heading}
         style={{ alignItems: 'center' }}
       >
-        <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 20 }]}>
+        <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 16 }]}>
           {heading}
         </Text>
         {sub ? (
@@ -273,7 +273,7 @@ export function ErrorState({
         ) : null}
       </View>
       {onRetry || (secondaryLabel && onSecondary) ? (
-        <View style={{ marginTop: 20, gap: 10, alignItems: 'center' }}>
+        <View style={{ marginTop: 16, gap: 10, alignItems: 'center' }}>
           {onRetry ? (
             <Button
               label={t('Réessayer', 'Eseye ankò')}
@@ -377,7 +377,7 @@ export function EmptyState({
       <Medallion tint={tint}>
         {icon ?? <Inbox color={tint} size={34} strokeWidth={1.75} />}
       </Medallion>
-      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 20 }]}>
+      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 16 }]}>
         {heading}
       </Text>
       {description ? (
@@ -386,7 +386,7 @@ export function EmptyState({
         </Text>
       ) : null}
       {ctaLabel && onCta ? (
-        <Button label={ctaLabel} onPress={onCta} accessibilityLabel={ctaLabel} style={{ marginTop: 20 }} />
+        <Button label={ctaLabel} onPress={onCta} accessibilityLabel={ctaLabel} style={{ marginTop: 16 }} />
       ) : null}
     </View>
   );

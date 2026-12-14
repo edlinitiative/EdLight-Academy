@@ -47,8 +47,8 @@ import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
 type Nav = BottomTabNavigationProp<TabParamList>;
 
 /** Page gutter and section rhythm (DIRECTION §1: 20 / 28). */
-const GUTTER = 20;
-const SECTION_GAP = 28;
+const GUTTER = 16;
+const SECTION_GAP = 24;
 
 /**
  * A course section that could not load (audit #5): said locally, with its own
@@ -58,7 +58,7 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
   const { colors, cardSurface, typeScale, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
-    <View style={{ ...cardSurface, padding: 20 }} accessibilityLiveRegion="polite">
+    <View style={{ ...cardSurface, padding: 16 }} accessibilityLiveRegion="polite">
       <Text style={[typeScale.cardTitle, { color: colors.ink }]}>
         {t("Les cours n'ont pas pu se charger", 'Kou yo pa t ka chaje')}
       </Text>
@@ -74,11 +74,11 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
         accessibilityLabel={t('Réessayer de charger les cours', 'Eseye chaje kou yo ankò')}
         style={{
           marginTop: 14, minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8,
-          backgroundColor: colors.azureSoft, borderRadius: 10, paddingHorizontal: 16,
+          backgroundColor: colors.azureSoft, borderRadius: 8, paddingHorizontal: 16,
         }}
       >
         <RotateCcw color={colors.azureInk} size={16} strokeWidth={2.4} />
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Réessayer', 'Eseye ankò')}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azureInk }}>{t('Réessayer', 'Eseye ankò')}</Text>
       </PressableScale>
     </View>
   );
@@ -224,7 +224,7 @@ export default function DashboardScreen() {
   const nextStepBlock = nextStep ? (
     <NextStepCard step={nextStep} thumbs={nextStepThumb} reviewDue={dueReviewCount} onOpenReview={() => setReviewOpen(true)} />
   ) : coursesPending ? (
-    <SkeletonCover style={{ borderRadius: 10 }} />
+    <SkeletonCover style={{ borderRadius: 8 }} />
   ) : coursesFailed ? (
     <CourseFeedError onRetry={() => refetch()} isCreole={isCreole} />
   ) : lastActivity ? (
@@ -304,11 +304,11 @@ export default function DashboardScreen() {
               </TouchableOpacity>
             </View>
           }
-          style={{ paddingTop: 8, minHeight: 56 }}
+          style={{ paddingTop: 8, minHeight: 52 }}
         />
 
         {isNew ? (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 16, gap: 20 }}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 16, gap: 16 }}>
             {spotlightBlock}
             {/* Stitch 02: ask the class where the content will appear, then a
                 real first lesson, then how the ladder works. */}
@@ -325,7 +325,7 @@ export default function DashboardScreen() {
 
             {/* Aujourd'hui: the daily challenge + the Arène, side by side —
                 the Arène tile steps aside while its event is the first card. */}
-            <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+            <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
               <TodayPair
                 onStartDaily={startDaily}
                 school={(myEntry as any)?.school ?? null}

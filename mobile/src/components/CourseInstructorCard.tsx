@@ -84,11 +84,11 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
                   <Image source={{ uri: i.photoUrl }} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surfaceAlt }} />
                 ) : (
                   <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
-                    <Text style={{ fontFamily: fonts.heading, color: colors.azureInk, fontSize: 17 }}>{initials(i.name)}</Text>
+                    <Text style={{ fontFamily: fonts.heading, color: colors.azureInk, fontSize: 16 }}>{initials(i.name)}</Text>
                   </View>
                 )}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[typeScale.titleSm, { color: colors.ink, fontSize: 17, lineHeight: 22 }]} numberOfLines={1}>{i.name}</Text>
+                  <Text style={[typeScale.titleSm, { color: colors.ink, fontSize: 16, lineHeight: 20 }]} numberOfLines={1}>{i.name}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
                     {i.school ? <School size={14} color={colors.muted} /> : <GraduationCap size={14} color={colors.muted} />}
                     <Text style={[typeScale.micro, { color: colors.muted, flex: 1 }]} numberOfLines={1}>

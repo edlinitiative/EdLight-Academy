@@ -150,7 +150,7 @@ export default function CompetitionWorkspaceScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 64 }}
+        contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 64 }}
       >
         <ArenaButton
           variant="secondary"
@@ -266,7 +266,7 @@ export default function CompetitionWorkspaceScreen() {
           <View
             style={{
               backgroundColor: C.successSoft,
-              borderRadius: 10,
+              borderRadius: 8,
               padding: 12,
             }}
           >

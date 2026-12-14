@@ -20,7 +20,7 @@ export interface PageTitleProps {
 export default function PageTitle({ title, subtitle, right, style }: PageTitleProps) {
   const { colors, typeScale } = useTheme();
   return (
-    <View style={[{ paddingHorizontal: 20, paddingTop: 12 }, style]}>
+    <View style={[{ paddingHorizontal: 16, paddingTop: 12 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text
           accessibilityRole="header"

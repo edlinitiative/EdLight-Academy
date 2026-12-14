@@ -75,7 +75,7 @@ function StatusDisc({ kind }: { kind: 'correct' | 'incorrect' }) {
   const tone = useStatusTone(kind);
   const Icon = ICON[kind];
   return (
-    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: tone.disc, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: tone.disc, alignItems: 'center', justifyContent: 'center' }}>
       <Icon color="#ffffff" size={16} strokeWidth={3} />
     </View>
   );
@@ -109,11 +109,11 @@ export function VerdictStrip({ item, entry, t }: { item: SessionItem; entry?: Lo
       accessibilityRole="text"
       accessibilityLiveRegion="polite"
       accessibilityLabel={detail ? `${words}. ${detail}` : words}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: tone.bg, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: tone.bg, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12 }}
     >
       {kind === 'correct' || kind === 'incorrect' ? <StatusDisc kind={kind} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 22, color: tone.fg }}>{words}</Text>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: tone.fg }}>{words}</Text>
         {detail ? <Text style={[typeScale.meta, { color: colors.ink }]}>{detail}</Text> : null}
       </View>
     </View>
@@ -194,18 +194,18 @@ export function AnswerOption({
       style={[
         {
           flexDirection: 'row', alignItems: 'center', gap: 14,
-          backgroundColor: bg, borderRadius: 10,
-          paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12, minHeight: 64,
+          backgroundColor: bg, borderRadius: 8,
+          paddingVertical: 14, paddingHorizontal: 14, marginBottom: 12, minHeight: 56,
         },
         lifted && !isDark && !faded ? elevation.card : null,
         faded ? { opacity: 0.5 } : null,
       ]}
     >
       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: discBg, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: discFg }}>{letter}</Text>
+        <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 18, color: discFg }}>{letter}</Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 18, lineHeight: 25, color: colors.ink }} />
+        <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: colors.ink }} />
       </View>
       {tag ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '42%' }}>
@@ -229,8 +229,8 @@ function ValueRow({ label, value, tone }: { label: string; value: string; tone: 
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 36 }}>
         <Text style={[typeScale.body, { color: colors.muted }]}>{label}</Text>
-        <View style={{ backgroundColor: tone.bg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, flexShrink: 1 }}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: tone.fg, textAlign: 'right' }}>{value}</Text>
+        <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6, flexShrink: 1 }}>
+          <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: tone.fg, textAlign: 'right' }}>{value}</Text>
         </View>
       </View>
     );
@@ -238,8 +238,8 @@ function ValueRow({ label, value, tone }: { label: string; value: string; tone: 
   return (
     <View style={{ gap: 6 }}>
       <Text style={[typeScale.body, { color: colors.muted }]}>{label}</Text>
-      <View style={{ backgroundColor: tone.bg, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
-        <Rich text={value} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 23, color: colors.ink }} />
+      <View style={{ backgroundColor: tone.bg, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
+        <Rich text={value} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }} />
       </View>
     </View>
   );
@@ -286,7 +286,7 @@ export function Correction({
         </Text>
         <AnswerStatus kind={kind} t={t} />
       </View>
-      {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 24, color: colors.ink }} /> : null}
+      {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 22, color: colors.ink }} /> : null}
 
       {yours != null ? <ValueRow label={t('Ta réponse :', 'Repons ou :')} value={yours} tone={yoursTone} /> : null}
 
@@ -305,8 +305,8 @@ export function Correction({
         item.explanation ? (
           <View style={{ gap: 8 }}>
             <Text style={[typeScale.body, { color: colors.muted }]}>{t('Explication :', 'Eksplikasyon :')}</Text>
-            <View style={{ backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10, padding: 16, gap: 8 }}>
-              <Rich text={item.explanation} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink }} />
+            <View style={{ backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 8, padding: 16, gap: 8 }}>
+              <Rich text={item.explanation} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.ink }} />
               {rappel ? (
                 <Text style={[typeScale.meta, { color: colors.muted }]}>{`${t('Rappel', 'Rapèl')} : ${rappel}`}</Text>
               ) : null}

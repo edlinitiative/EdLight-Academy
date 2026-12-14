@@ -154,7 +154,7 @@ export default function ArenaWatchScreen() {
         accessibilityLabel={t('Retour', 'Retounen')}
         pressedScale={0.94}
         style={{
-          width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+          width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
           backgroundColor: C.surfaceRaised,
         }}
       >
@@ -171,7 +171,7 @@ export default function ArenaWatchScreen() {
     return (
       <ArenaScreen>
         {header}
-        <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 12 }}>
+        <View style={{ flex: 1, justifyContent: 'center', padding: 20, gap: 12 }}>
           <Text style={[arenaType.title, { color: C.ink, textAlign: 'center' }]}>
             {t('Aucun championnat en direct', 'Pa gen chanpyona an dirèk')}
           </Text>
@@ -219,16 +219,16 @@ export default function ArenaWatchScreen() {
           Outside the scroll so the phase and the exit never scroll away. */}
       <View
         accessibilityLiveRegion="polite"
-        style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 8, backgroundColor: C.bg }}
+        style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 8, backgroundColor: C.bg }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <View accessible accessibilityLabel={statusLabelText(livePill, t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: liveTone }} />
-              <Text style={[arenaType.name, { fontSize: 15, color: liveTone }]}>{statusLabelText(livePill, t)}</Text>
+              <Text style={[arenaType.name, { fontSize: 14, color: liveTone }]}>{statusLabelText(livePill, t)}</Text>
               {roundMeta ? <Text style={[arenaType.status, { color: C.muted }]}>· {roundMeta}</Text> : null}
             </View>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: C.ink }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.3, color: C.ink }}>
               {tournament?.title || t('Championnat EdLight', 'Chanpyona EdLight')}
             </Text>
           </View>
@@ -242,7 +242,7 @@ export default function ArenaWatchScreen() {
             <X color={C.ink} size={20} />
           </PressableScale>
         </View>
-        <Text style={[arenaType.status, { fontSize: 15, color: C.inkSoft }]}>
+        <Text style={[arenaType.status, { fontSize: 14, color: C.inkSoft }]}>
           {phaseLine({
             phase, state, questionNumber: qNum, questionCount: qCount,
             secondsLeft, revealed: revealIdx != null, t,
@@ -257,10 +257,10 @@ export default function ArenaWatchScreen() {
               followed.rank > 0 && followed.qualified ? ordinal(followed.rank) : t('non classée', 'pa klase'),
               `${t('moyenne', 'mwayèn')} ${Math.round(followed.teamAvg)}`,
             ].join(', ')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: C.surfaceRaised }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: C.surfaceRaised }}
           >
             <SchoolCrest name={followed.label || followed.shortName} size={28} />
-            <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{followed.shortName || followed.label}</Text>
+            <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{followed.shortName || followed.label}</Text>
             <View style={{}}>
               <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.ink }]}>
                 {followed.rank > 0 && followed.qualified ? ordinal(followed.rank) : t('non classée', 'pa klase')}
@@ -273,7 +273,7 @@ export default function ArenaWatchScreen() {
         ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, gap: 16, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, gap: 16, paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
         {stale ? <StaleBanner t={t} onRetry={w.retry} /> : null}
 
         {/* ── Story strip: the latest moment, in one designated region ── */}
@@ -283,7 +283,7 @@ export default function ArenaWatchScreen() {
               <View
                 accessible
                 accessibilityLabel={`${storyCopy.title}. ${storyCopy.line}`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surfaceRaised }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: C.surfaceRaised }}
               >
                 {story.s.kind === 'PLAYER_ENTERS_TOP_5' && story.s.player ? (
                   <Avatar seed={story.s.player.uid} config={avatarOf(story.s.player.uid)} size={36} />
@@ -304,7 +304,7 @@ export default function ArenaWatchScreen() {
               </View>
             </PopIn>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: C.surface }}>
               <TrendingUp color={C.muted} size={18} />
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>
                 {t('Les moments du match apparaîtront ici après chaque question.', 'Gwo moman match la ap parèt isit la apre chak kesyon.')}
@@ -321,7 +321,7 @@ export default function ArenaWatchScreen() {
             </Text>
           </ArenaPanel>
         ) : question && (phase === 'question' || phase === 'interval') ? (
-          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 20, gap: 14, borderRadius: 10, backgroundColor: C.surface }}>
+          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surface }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>{t('Question en cours', 'Kesyon k ap jwe a')}</Text>
               {secondsLeft != null ? (
@@ -332,11 +332,11 @@ export default function ArenaWatchScreen() {
             </View>
             {showMath ? (
               // KaTeX reads on the calm reading surface, like in a lesson.
-              <View style={{ padding: 14, borderRadius: 10, backgroundColor: calm.surface }}>
-                <MathText text={prompt} style={{ fontSize: 16, lineHeight: 23 }} />
+              <View style={{ padding: 14, borderRadius: 8, backgroundColor: calm.surface }}>
+                <MathText text={prompt} style={{ fontSize: 15, lineHeight: 21 }} />
               </View>
             ) : (
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 25, color: C.ink }}>{prompt}</Text>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 23, color: C.ink }}>{prompt}</Text>
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {options.map((opt, i) => {
@@ -358,7 +358,7 @@ export default function ArenaWatchScreen() {
                     accessibilityLabel={`${LETTERS[i] ?? i + 1}. ${opt}${right ? t(', bonne réponse', ', bon repons') : ''}${mine ? t(', ton choix', ', chwa ou') : ''}`}
                     style={{
                       flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-                      minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, backgroundColor: bg,
+                      minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: bg,
                     }}
                   >
                     <Text style={[arenaType.body, { fontFamily: fonts.bold, color: ink, flex: 1 }]}>{opt}</Text>
@@ -398,9 +398,9 @@ export default function ArenaWatchScreen() {
         ) : null}
 
         {/* ── The board, collapsed: top three + the followed school ── */}
-        <View style={{ padding: 8, gap: 4, borderRadius: 10, backgroundColor: C.surface }}>
+        <View style={{ padding: 8, gap: 4, borderRadius: 8, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 }}>
-            <Text style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
+            <Text style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
             {state === 'live' ? <Text style={[arenaType.status, { color: C.muted }]}>{t('après chaque question', 'apre chak kesyon')}</Text> : null}
           </View>
           {rows.length === 0 ? (
@@ -422,14 +422,14 @@ export default function ArenaWatchScreen() {
               ].filter(Boolean).join(', ')}
               style={{
                 flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48,
-                paddingHorizontal: 10, borderRadius: 10,
+                paddingHorizontal: 10, borderRadius: 8,
                 backgroundColor: isFollowed ? C.surfaceRaised : 'transparent',
                 marginTop: pinned ? 6 : 0,
               }}
             >
               <Text style={[arenaType.num, { color: isFollowed ? C.coral : C.muted, width: 22 }]}>{school.rank > 0 ? school.rank : '–'}</Text>
               <SchoolCrest name={school.label || school.shortName} size={24} />
-              <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{school.shortName || school.label}</Text>
+              <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{school.shortName || school.label}</Text>
               <MoveBadge move={moves[school.key]} t={t} />
               <Text style={[arenaType.num, { color: C.ink }]}>{Math.round(school.teamAvg)}</Text>
             </PressableScale>
@@ -446,9 +446,9 @@ export default function ArenaWatchScreen() {
               pressedScale={0.98}
               accessibilityRole="button"
               accessibilityState={{ expanded: boardOpen }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 4, borderRadius: 10, backgroundColor: C.surfaceRaised }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 4, borderRadius: 8, backgroundColor: C.surfaceRaised }}
             >
-              <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
+              <Text style={[arenaType.action, { fontSize: 14, color: C.ink }]}>
                 {boardOpen ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir le classement (${rankedCount} écoles)`, `Wè klasman an (${rankedCount} lekòl)`)}
               </Text>
               {boardOpen ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}
@@ -458,17 +458,17 @@ export default function ArenaWatchScreen() {
 
         {/* ── Who is playing for the followed school (the real five) ── */}
         {followed && followed.top5.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10, backgroundColor: C.surface }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
             <Users color={C.muted} size={18} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
+              <Text style={[arenaType.name, { fontSize: 14, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
               <Text style={[arenaType.status, { color: C.success }]}>
                 {t(`${followed.counted} sur ${followed.members} joueurs`, `${followed.counted} sou ${followed.members} jwè`)}
               </Text>
             </View>
             <View style={{ flexDirection: 'row' }}>
               {followed.top5.slice(0, 5).map((uid, i) => (
-                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 10, backgroundColor: C.surface, padding: 2 }}>
+                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 8, backgroundColor: C.surface, padding: 2 }}>
                   <Avatar seed={uid} config={avatarOf(uid)} size={32} />
                 </View>
               ))}

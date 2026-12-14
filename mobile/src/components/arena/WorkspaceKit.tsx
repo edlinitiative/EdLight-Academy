@@ -45,7 +45,7 @@ export const arenaInputStyle: TextStyle = {
   color: C.ink,
   backgroundColor: C.surfaceRaised,
   fontFamily: fonts.regular,
-  fontSize: 16,
+  fontSize: 15,
   minHeight: 48,
   paddingHorizontal: 14,
   paddingVertical: 12,

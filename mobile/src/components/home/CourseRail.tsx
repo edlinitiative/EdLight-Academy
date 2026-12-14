@@ -31,7 +31,7 @@ export default function CourseRail({
       horizontal
       showsHorizontalScrollIndicator={false}
       // Room for the card shadow, which a horizontal ScrollView would clip.
-      contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 2, paddingBottom: 24, gap: 14 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 20, gap: 14 }}
       style={{ marginBottom: -20 }}
     >
       {rows.map(({ course, summary }) => {
@@ -48,7 +48,7 @@ export default function CourseRail({
           >
             <VideoCover uris={courseVideoThumbs(course)} play={false} />
             <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>
-              <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 17, lineHeight: 22 }]} numberOfLines={2}>
+              <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 20 }]} numberOfLines={2}>
                 {name}
               </Text>
               {meta ? (
@@ -65,7 +65,7 @@ export default function CourseRail({
 /** Loading twin: two skeleton cards at rail width. */
 export function CourseRailSkeleton() {
   return (
-    <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 20 }}>
+    <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 16 }}>
       <SkeletonCover width={CARD_W} />
       <SkeletonCover width={CARD_W} />
     </View>

@@ -128,9 +128,9 @@ function CodeBlock({ text }: { text: string }) {
   const colors = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}
-      style={{ borderRadius: 10, backgroundColor: colors.surfaceAlt }}
+      style={{ borderRadius: 8, backgroundColor: colors.surfaceAlt }}
       contentContainerStyle={{ padding: 14 }}>
-      <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, lineHeight: 18, color: colors.ink }}>{text}</Text>
+      <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13, lineHeight: 17, color: colors.ink }}>{text}</Text>
     </ScrollView>
   );
 }

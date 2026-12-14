@@ -225,7 +225,7 @@ export default function CoursesScreen() {
     <View style={{ backgroundColor: colors.bg }}>
       <PageTitle title={t('Cours', 'Kou')} right={searchButton} style={centerColumn} />
       {searchOpen ? (
-        <View style={[{ paddingHorizontal: 20, marginTop: 14 }, centerColumn]}>
+        <View style={[{ paddingHorizontal: 16, marginTop: 14 }, centerColumn]}>
           <SearchField
             value={search}
             onChangeText={setSearch}
@@ -245,7 +245,7 @@ export default function CoursesScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         {isLoading ? (
-          <View style={{ paddingHorizontal: 20, marginTop: 24, gap: 16 }}>
+          <View style={{ paddingHorizontal: 16, marginTop: 20, gap: 16 }}>
             <SkeletonCover width={CHAPTER_CARD_WIDTH} />
             <SkeletonCover width={CHAPTER_CARD_WIDTH} />
           </View>
@@ -262,7 +262,7 @@ export default function CoursesScreen() {
       snapToInterval={width + 12}
       snapToAlignment="start"
       // Vertical padding leaves room for the card shadow inside the clip.
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 12, paddingTop: 2, paddingBottom: 18 }}
+      contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingTop: 2, paddingBottom: 14 }}
     >
       {children}
     </ScrollView>
@@ -278,13 +278,13 @@ export default function CoursesScreen() {
           data={searchResults}
           keyExtractor={(course) => course.id}
           style={{ flex: 1 }}
-          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 140, gap: 12 }, centerColumn]}
+          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 140, gap: 12 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
           ListHeaderComponent={
             searchResults.length > 0 ? (
-              <Text style={{ fontSize: 15, lineHeight: 21, color: colors.muted }}>
+              <Text style={{ fontSize: 14, lineHeight: 19, color: colors.muted }}>
                 {searchResults.length} {t('cours', 'kou')}
               </Text>
             ) : null
@@ -322,7 +322,7 @@ export default function CoursesScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingTop: 16, paddingBottom: 10 }}
+              contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingTop: 16, paddingBottom: 10 }}
               accessibilityRole="tablist"
             >
               {pillLevels.map((l) => {
@@ -341,7 +341,7 @@ export default function CoursesScreen() {
           </View>
 
           {subjectShelves.length === 0 ? (
-            <View style={[{ paddingHorizontal: 20, marginTop: 16 }, centerColumn]}>
+            <View style={[{ paddingHorizontal: 16, marginTop: 16 }, centerColumn]}>
               <EmptyState
                 icon={<BookOpen color={colors.azure} size={34} strokeWidth={1.75} />}
                 message={t('Pas encore de cours ici', 'Poko gen kou la a')}
@@ -357,7 +357,7 @@ export default function CoursesScreen() {
                 title={displayCourseName(course.name)}
                 actionLabel={t('Voir tout', 'Wè tout')}
                 onAction={() => openCourse(course)}
-                style={[{ paddingHorizontal: 20, marginTop: i === 0 ? 18 : 22, marginBottom: 12 }, centerColumn]}
+                style={[{ paddingHorizontal: 16, marginTop: i === 0 ? 18 : 22, marginBottom: 12 }, centerColumn]}
               />
               {rail(
                 cards.map((card) => (
@@ -368,10 +368,10 @@ export default function CoursesScreen() {
             </View>
           ))}
 
-          <View style={[{ paddingHorizontal: 20 }, centerColumn]}>
+          <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
             {soonNames.length > 0 ? (
-              <View style={{ marginTop: 8, borderRadius: 10, backgroundColor: colors.surfaceAlt, paddingVertical: 14, paddingHorizontal: 16 }}>
-                <Text style={{ fontSize: 15, lineHeight: 21, color: colors.muted }}>
+              <View style={{ marginTop: 8, borderRadius: 8, backgroundColor: colors.surfaceAlt, paddingVertical: 14, paddingHorizontal: 16 }}>
+                <Text style={{ fontSize: 14, lineHeight: 19, color: colors.muted }}>
                   {soonNames.length > 1
                     ? t(`${joinNames(soonNames, false)} arrivent bientôt`, `${joinNames(soonNames, true)} ap vini talè`)
                     : t(`${soonNames[0]} arrive bientôt`, `${soonNames[0]} ap vini talè`)}
@@ -382,7 +382,7 @@ export default function CoursesScreen() {
             {/* Practice for the selected class */}
             {openCourses.length > 0 ? (
               <>
-                <SectionHeader title={t("S'entraîner", 'Egzèse w')} style={{ marginTop: 24 }} />
+                <SectionHeader title={t("S'entraîner", 'Egzèse w')} style={{ marginTop: 20 }} />
                 <View style={{ flexDirection: 'row', gap: 12 }}>
                   <PracticeTile
                     title={t('Banque de questions', 'Bank kesyon')}
@@ -401,7 +401,7 @@ export default function CoursesScreen() {
             ) : null}
 
             {otherShelves.length > 0 ? (
-              <SectionHeader title={t('Autres niveaux', 'Lòt nivo yo')} style={{ marginTop: 36, marginBottom: 0 }} />
+              <SectionHeader title={t('Autres niveaux', 'Lòt nivo yo')} style={{ marginTop: 28, marginBottom: 0 }} />
             ) : null}
           </View>
 
@@ -409,7 +409,7 @@ export default function CoursesScreen() {
             <View key={code}>
               <Text
                 accessibilityRole="header"
-                style={[{ paddingHorizontal: 20, marginTop: 18, marginBottom: 10, fontSize: 17, lineHeight: 22, color: colors.ink, fontFamily: fonts.headingBold }, centerColumn]}
+                style={[{ paddingHorizontal: 16, marginTop: 18, marginBottom: 10, fontSize: 16, lineHeight: 20, color: colors.ink, fontFamily: fonts.headingBold }, centerColumn]}
               >
                 {subjectName(code, isCreole)}
               </Text>

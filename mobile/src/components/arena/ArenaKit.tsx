@@ -121,7 +121,7 @@ export function ArenaButton({
       style={[{
         minHeight: ARENA_TOUCH,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-        paddingHorizontal: 18, paddingVertical: 10,
+        paddingHorizontal: 14, paddingVertical: 10,
         // A rounded rectangle, never a capsule (no pills anywhere).
         borderRadius: arenaRadius.control,
         // Opaque grounds only — a translucent fill under a hairline read as generic.
@@ -226,7 +226,7 @@ export function ArenaStateView({
 }) {
   if (status === 'loading') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 }}>
         <ActivityIndicator color={C.coral} />
         <Text style={[arenaType.status, { color: C.muted }]}>{t('Chargement…', 'N ap chaje…')}</Text>
       </View>
@@ -237,7 +237,7 @@ export function ArenaStateView({
   const Icon = status === 'denied' ? ShieldAlert : status === 'reconnecting' ? WifiOff : CircleSlash;
   return (
     <View
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 }}
       accessibilityLiveRegion="polite"
     >
       <Icon color={status === 'reconnecting' ? C.warn : C.muted} size={30} />

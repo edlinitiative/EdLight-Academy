@@ -299,7 +299,7 @@ export default function TournoisScreen() {
   if (viewUid !== uid)
     return (
       <ArenaScreen world={false}>
-        <Text style={[arenaType.status, { color: C.muted, padding: 24 }]}>
+        <Text style={[arenaType.status, { color: C.muted, padding: 20 }]}>
           {t('Chargement du compte…', 'Ap chaje kont lan…')}
         </Text>
       </ArenaScreen>
@@ -309,7 +309,7 @@ export default function TournoisScreen() {
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 18, gap: 16, paddingBottom: 60 }}
+        contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 60 }}
       >
         <ArenaButton
           variant="secondary"
@@ -664,7 +664,7 @@ export default function TournoisScreen() {
                         accessible
                         accessibilityLiveRegion="polite"
                         style={{
-                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10,
+                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8,
                           backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
                             : accepted ? C.dangerSoft : C.surfaceRaised,
                         }}

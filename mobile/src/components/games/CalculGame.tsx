@@ -160,12 +160,12 @@ export default function CalculGame({
 
       {/* Problem */}
       <View
-        className="px-5 py-6 mt-4 flex-row items-center justify-center gap-3"
+        className="px-4 py-5 mt-4 flex-row items-center justify-center gap-3"
         style={{
           // Absorbs the slack so nothing is stranded at the top of a tall phone.
           flexGrow: 1,
           maxHeight: 220,
-          borderRadius: 10,
+          borderRadius: 8,
           backgroundColor: problemBg,
         }}
       >
@@ -177,7 +177,7 @@ export default function CalculGame({
             minWidth: 84,
             paddingHorizontal: 12,
             paddingVertical: 6,
-            borderRadius: 10,
+            borderRadius: 8,
             backgroundColor: C.surface,
             alignItems: 'center',
           }}
@@ -189,7 +189,7 @@ export default function CalculGame({
       </View>
 
       {/* Keypad */}
-      <View className="flex-row flex-wrap justify-center mt-5" style={{ gap: 8 }}>
+      <View className="flex-row flex-wrap justify-center mt-4" style={{ gap: 8 }}>
         {PAD_KEYS.map((k) => (
           <PressableScale
             key={k}
@@ -203,7 +203,7 @@ export default function CalculGame({
                 : k
             }
             pressedScale={0.94}
-            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 10, width: '30%', height: 56, backgroundColor: C.surface }}
+            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 8, width: '30%', height: 56, backgroundColor: C.surface }}
           >
             {k === '⌫' ? (
               <Delete color={colors.ink} size={20} />
@@ -222,7 +222,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Sote pwoblèm nan' : 'Passer le problème'}
           activeOpacity={0.85}
           className="flex-1 items-center justify-center"
-          style={{ minHeight: 52, borderRadius: 999, backgroundColor: C.secondary }}
+          style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Sote' : 'Passer'}
@@ -235,7 +235,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Valide repons lan' : 'Valider la réponse'}
           activeOpacity={0.85}
           className="flex-1 flex-row items-center justify-center gap-2"
-          style={{ minHeight: 52, borderRadius: 999, backgroundColor: okDisabled ? '#76362D' : C.coral }}
+          style={{ minHeight: 48, borderRadius: 999, backgroundColor: okDisabled ? '#76362D' : C.coral }}
         >
           <CornerDownLeft color={C.onCoral} size={16} />
           <Text style={[typeScale.title, { color: C.onCoral }]}>OK</Text>

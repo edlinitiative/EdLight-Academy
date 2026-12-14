@@ -82,7 +82,7 @@ export default function ProgressRing({
       {label != null ? (
         <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
           {typeof label === 'string' || typeof label === 'number' ? (
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.ink, letterSpacing: -0.3 }}>
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 14, lineHeight: 17, color: colors.ink, letterSpacing: -0.3 }}>
               {label}
             </Text>
           ) : (

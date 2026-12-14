@@ -47,13 +47,13 @@ import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { NightRow, NightSection, StatChip, groupDigits, nightType } from './night';
 
-const SIDE = 20;
+const SIDE = 16;
 // Cap so the 3-col console grid doesn't balloon on iPad (portrait +
 // requireFullScreen → stable width). Phones fall under the cap unchanged.
 const GRID_W = Math.min(Dimensions.get('window').width, 560);
 const COL_W = Math.floor((GRID_W - SIDE * 2) / 3);
-const BTN = 64; // round console button (jeux-ligue-console: 56–64, 3 columns)
-const BTN_ICON = 26;
+const BTN = 56; // round console button (jeux-ligue-console: 56–64, 3 columns)
+const BTN_ICON = 22;
 
 type HubTab = 'jouer' | 'arene' | 'records' | 'classement';
 
@@ -87,7 +87,7 @@ function GameRecords({
       <NightSection
         title={t('Records de la communauté', 'Rekò kominote a')}
         meta={t('meilleur score par jeu', 'meyè nòt pa jwèt')}
-        style={{ marginTop: 20 }}
+        style={{ marginTop: 16 }}
       />
       <View style={{ gap: 10 }} accessibilityLiveRegion={loading ? 'polite' : 'none'}>
         {arcade.map((g) => {
@@ -106,7 +106,7 @@ function GameRecords({
                 loading ? t('chargement', 'ap chaje') : rec ? t(`record ${rec.score} par ${rec.displayName}`, `rekò ${rec.score} pa ${rec.displayName}`) : t('record à prendre', 'rekò pou pran'),
                 mine != null ? t(`ton record ${mine}`, `rekò pa w ${mine}`) : null,
               ].filter(Boolean).join(', ')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 10, backgroundColor: C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8, backgroundColor: C.surface }}
             >
               <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
                 <Icon color={C.ink} size={20} strokeWidth={2.2} />
@@ -135,7 +135,7 @@ function GameRecords({
                 </PressableScale>
               ) : null}
               {/* A record is an earned result → gold numeral. */}
-              <Text style={[arenaType.num, { fontSize: 20, lineHeight: 24, color: rec ? C.gold : C.faint }]}>
+              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: rec ? C.gold : C.faint }]}>
                 {rec ? rec.score : '—'}
               </Text>
             </View>
@@ -170,11 +170,11 @@ function ConsoleButton({
         <Icon color={C.ink} size={BTN_ICON} strokeWidth={2.2} />
         {weekly ? (
           <View style={{ position: 'absolute', top: -6, right: -14, backgroundColor: C.gold, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: C.onGold }} maxFontSizeMultiplier={1.2}>×{WEEKLY_GAME_XP_MULTIPLIER}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: C.onGold }} maxFontSizeMultiplier={1.2}>×{WEEKLY_GAME_XP_MULTIPLIER}</Text>
           </View>
         ) : null}
       </View>
-      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, marginTop: 10, textAlign: 'center' }]}>{name}</Text>
+      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink, marginTop: 10, textAlign: 'center' }]}>{name}</Text>
       <Text numberOfLines={1} style={[arenaType.status, { color: weekly ? C.gold : C.muted, marginTop: 1, textAlign: 'center' }]}>{sub}</Text>
     </PressableScale>
   );
@@ -201,7 +201,7 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
             accessibilityLabel={o.label}
             style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: 10, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.secondary : 'transparent' }}
           >
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? C.ink : C.muted }}>{o.label}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? C.ink : C.muted }}>{o.label}</Text>
           </PressableScale>
         );
       })}
@@ -266,7 +266,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     { key: 'classement', label: t('Classement', 'Klasman') },
   ];
 
-  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 20, paddingBottom: 120 };
+  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 120 };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -320,7 +320,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             ))}
           </View>
 
-          <View style={{ gap: 10, marginTop: 28 }}>
+          <View style={{ gap: 10, marginTop: 24 }}>
             {/* A duel starts from a round: play, then send the same questions. */}
             <NightRow
               leading={(
@@ -378,7 +378,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
               accessibilityLabel={myRank
                 ? t(`Tu es ${myRank}e cette semaine. Voir le classement`, `Ou se ${myRank}yèm semèn sa a. Wè klasman an`)
                 : t('Voir le classement de la semaine', 'Wè klasman semèn nan')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 18, borderRadius: 10, backgroundColor: C.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingHorizontal: 14, borderRadius: 8, backgroundColor: C.surface }}
             >
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[nightType.cardTitle, { color: C.ink }]}>
@@ -389,13 +389,13 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                 </Text>
               </View>
               {myRank && myEntry ? (
-                <Text style={[arenaType.num, { fontSize: 18, color: C.ink }]}>{groupDigits((myEntry as any).xp ?? 0)} XP</Text>
+                <Text style={[arenaType.num, { fontSize: 16, color: C.ink }]}>{groupDigits((myEntry as any).xp ?? 0)} XP</Text>
               ) : null}
               <ChevronRight color={C.muted} size={20} />
             </PressableScale>
 
             {!isAuthed ? (
-              <View style={{ padding: 20, gap: 12, borderRadius: 10, backgroundColor: C.surface }}>
+              <View style={{ padding: 16, gap: 12, borderRadius: 8, backgroundColor: C.surface }}>
                 <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Connecte-toi pour garder tes XP', 'Konekte pou kenbe XP ou')}</Text>
                 <Text style={[arenaType.body, { color: C.muted }]}>
                   {t('Tes XP, ta série et tes records s’afficheront ici, et ton école pourra compter sur toi.', 'XP ou, seri ou ak rekò ou ap parèt isit la, epi lekòl ou ka konte sou ou.')}

@@ -24,7 +24,7 @@ import { useTheme, radius, typeScale } from '../theme/theme';
 import Button from '../components/ui/Button';
 
 const APPLY_URL = 'https://academy.edlight.org/api/instructor-apply';
-const GUTTER = 20;
+const GUTTER = 16;
 
 const SUBJECTS = [
   { value: 'math', fr: 'Mathématiques', ht: 'Matematik' },
@@ -101,15 +101,15 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
     borderColor: focused === key ? colors.azure : 'transparent',
     borderRadius: radius.control,
     paddingHorizontal: 16,
-    minHeight: 56,
+    minHeight: 52,
     fontFamily: fonts.regular,
-    fontSize: 17,
+    fontSize: 16,
     color: colors.ink,
   } as const);
   const focus = (key: string) => ({ onFocus: () => setFocused(key), onBlur: () => setFocused(null) });
 
   const Label = ({ children }: { children: React.ReactNode }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, marginBottom: 6, marginTop: 18 }}>{children}</Text>
+    <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.muted, marginBottom: 6, marginTop: 18 }}>{children}</Text>
   );
 
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
@@ -123,11 +123,11 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         paddingHorizontal: 16,
         minHeight: 44,
         justifyContent: 'center',
-        borderRadius: 10,
+        borderRadius: 8,
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
       }}
     >
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -154,7 +154,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
         </TouchableOpacity>
       )}
-      <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 28, lineHeight: 33 }]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 24, lineHeight: 30 }]}>
         {t('Devenir enseignant', 'Vin yon pwofesè')}
       </Text>
     </View>
@@ -165,7 +165,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
-          <View style={[featureSurface, { padding: 24, alignItems: 'center', gap: 12 }]}>
+          <View style={[featureSurface, { padding: 20, alignItems: 'center', gap: 12 }]}>
           <CheckCircle2 size={48} color={colors.successFill} />
           <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
             {t('Candidature envoyée !', 'Aplikasyon ou an ale !')}
@@ -199,7 +199,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           </Text>
 
           {/* How it works — a real 3-step sequence */}
-          <View style={{ ...cardSurface, padding: 20, marginTop: 16, gap: 14 }}>
+          <View style={{ ...cardSurface, padding: 16, marginTop: 16, gap: 14 }}>
             {[
               { n: '1', fr: 'Tu postules', ht: 'Ou aplike' },
               { n: '2', fr: 'On te contacte sur WhatsApp', ht: 'Nou kontakte ou sou WhatsApp' },
@@ -207,7 +207,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
             ].map(({ n, fr, ht }) => (
               <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: isDark ? colors.ink : colors.azureInk }}>{n}</Text>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: isDark ? colors.ink : colors.azureInk }}>{n}</Text>
                 </View>
                 <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>{t(fr, ht)}</Text>
               </View>
@@ -277,7 +277,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
             disabled={!canSubmit}
             loading={status === 'sending'}
             label={t('Envoyer ma candidature', 'Voye aplikasyon mwen')}
-            style={{ marginTop: 24 }}
+            style={{ marginTop: 20 }}
           />
 
           <Text style={[typeScale.caption, { color: colors.muted, marginTop: 12 }]}>

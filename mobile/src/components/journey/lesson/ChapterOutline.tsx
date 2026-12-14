@@ -64,7 +64,7 @@ export default function ChapterOutline({
               minHeight: rowHeight,
               flexDirection: 'row', alignItems: 'center', gap: 14,
               paddingHorizontal: 12, paddingVertical: 8,
-              borderRadius: 10,
+              borderRadius: 8,
               backgroundColor: current ? colors.azureSoft : 'transparent',
             }}
           >
@@ -110,7 +110,7 @@ export default function ChapterOutline({
           : `${t('Test du chapitre', 'Tès chapit la')}. ${t("Fais d'abord les exercices d'une leçon", 'Fè egzèsis yon leson anvan')}`}
         style={{
           minHeight: rowHeight, flexDirection: 'row', alignItems: 'center', gap: 14,
-          paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10,
+          paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
         }}
       >
         <View style={{ width: 24, alignItems: 'center' }}>
@@ -129,7 +129,7 @@ export default function ChapterOutline({
         {testReady ? (
           <>
             <View style={{ }}>
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azureInk }}>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
                 {t('Évaluation', 'Evalyasyon')}
               </Text>
             </View>

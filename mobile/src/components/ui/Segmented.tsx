@@ -125,7 +125,7 @@ export default function Segmented<K extends string = string>({
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.5}
-              style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: selected ? active : inactive }}
+              style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: selected ? active : inactive }}
             >
               {o.label}
             </Text>

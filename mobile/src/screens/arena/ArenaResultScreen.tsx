@@ -53,7 +53,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
       }}
     >
       {icon}
-      <Text style={[arenaType.num, { color: C.ink, fontSize: 16 }]}>{value}</Text>
+      <Text style={[arenaType.num, { color: C.ink, fontSize: 15 }]}>{value}</Text>
       <Text style={[arenaType.status, { color: C.muted }]}>{label}</Text>
     </View>
   );
@@ -189,7 +189,7 @@ export default function ArenaResultScreen() {
   if (calculating) {
     return (
       <ArenaScreen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 }} accessibilityLiveRegion="polite">
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 10 }} accessibilityLiveRegion="polite">
           <Text style={[arenaType.title, { color: C.ink, textAlign: 'center' }]}>
             {t('Calcul des scores…', 'N ap kalkile nòt yo…')}
           </Text>
@@ -261,7 +261,7 @@ export default function ArenaResultScreen() {
   return (
     <ArenaScreen occasion={occasion}>
       <ShareCardCapture ref={shareRef} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {stale ? <StaleBanner t={t} onRetry={result.retry} /> : null}
 
         {/* ── The one headline ─────────────────────────────────────────── */}
