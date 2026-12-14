@@ -212,6 +212,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           )}
           {essay ? <EssayFeedbackBlock feedback={essay} t={t} /> : null}
           {question.type === 'essay' ? <ExpectedIdeas question={question} t={t} /> : null}
+          {question.type === 'essay' ? <EssayCorrige question={question} t={t} /> : null}
           {isPending && !essay && (question.type === 'essay' || question.type === 'short_answer') ? (
             <Text style={[typeScale.body, { color: colors.muted }]}>
               {t('Ta rédaction n’est pas encore corrigée : elle ne compte pas encore dans ton score.', 'Redaksyon ou poko korije : li poko konte nan nòt ou.')}
@@ -247,6 +248,36 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
           </Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+/** The full corrigé of an essay, folded: the student reads the expected ideas
+ *  first, then opens the teacher's model text to compare with their own. */
+function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: string) => string }) {
+  const colors = useColors();
+  const { isDark } = useTheme();
+  const [open, setOpen] = useState(false);
+  const text = String(question?.model_answer || '').trim();
+  if (!text) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <TouchableOpacity
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+      >
+        <Text style={[typeScale.bodyMd, { color: colors.azureInk, fontFamily: fonts.bold }]}>
+          {open ? t('Masquer le corrigé', 'Kache koreksyon an') : t('Voir le corrigé', 'Wè koreksyon an')}
+        </Text>
+        {open ? <ChevronUp size={18} color={colors.azureInk} /> : <ChevronDown size={18} color={colors.azureInk} />}
+      </TouchableOpacity>
+      {open ? (
+        <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 10 }}>
+          <MathText text={text} style={{ fontSize: 16, lineHeight: 24, color: colors.ink }} />
+        </View>
+      ) : null}
     </View>
   );
 }
