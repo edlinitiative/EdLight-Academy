@@ -201,12 +201,8 @@ const ExamLanding = () => {
     }).sort((a, b) => rank(a.subject) - rank(b.subject) || b.count - a.count);
   }, [levelPapers, attempts, userTrack]);
 
-  // The eight subjects with the most papers are tiles (two full rows of
-  // four); the rest are a compact row. Order within each keeps the subjects'
-  // own order (coefficients / programme order).
-  const mainKeys = new Set([...subjects].sort((a, b) => b.count - a.count).slice(0, 8).map((x) => x.subject));
-  const mainSubjects = subjects.filter((x) => mainKeys.has(x.subject));
-  const otherSubjects = subjects.filter((x) => !mainKeys.has(x.subject)).sort((a, b) => b.count - a.count);
+  // The level in one line of real numbers, for the header.
+  const levelSpan = useMemo(() => yearRange(levelPapers), [levelPapers]);
 
   // ── The newest session: the latest year's paper in each subject ──
   const latest = useMemo(() => {
@@ -233,7 +229,7 @@ const ExamLanding = () => {
 
   const yearOf = (e: any) => (/^\d{4}$/.test(String(e?.year)) ? String(e.year) : '');
 
-  const PaperRow = ({ e }: { e: any }) => {
+  const PaperRow = ({ e, withYear = false }: { e: any; withYear?: boolean }) => {
     const name = sessionRowName(e, ht ? 'ht' : 'fr');
     const st = statusOf(e);
     const key = paperKey(e);
@@ -242,10 +238,12 @@ const ExamLanding = () => {
     const to = st.kind === 'done' ? `/exams/${slug}/${key}/results` : `/exams/${slug}/${key}`;
     return (
       <li>
-        <Link to={to} className="xp-row">
-          <span className={`xp-row__lead${st.kind === 'done' ? ' xp-row__lead--mint' : ''}`} aria-hidden={!year}>{year || '—'}</span>
-          <span className="xp-row__body">
-            <span className="xp-row__title">{e._subject}</span>
+        <Link to={to} className="xp-row xp-prow">
+          {withYear && (
+            <span className={`xp-row__lead${st.kind === 'done' ? ' xp-row__lead--mint' : ''}`} aria-hidden={!year}>{year || '—'}</span>
+          )}
+          <span className="xp-row__body xp-prow__body">
+            <span className="xp-row__title xp-prow__subject">{e._subject}</span>
             <span className="xp-row__meta">{meta}</span>
             {st.kind === 'draft' && (
               <span className="xp-pill xp-row__status">{L(`En cours · ${st.answered} rép.`, `Ap fèt · ${st.answered} rep.`)}</span>
@@ -255,7 +253,7 @@ const ExamLanding = () => {
             )}
           </span>
           <span className="xp-row__end">
-            <span className="xp-btn xp-btn--tonal xp-btn--sm" aria-hidden="true">
+            <span className="xp-prow__go" aria-hidden="true">
               {st.kind === 'done' ? L('Voir', 'Wè') : st.kind === 'draft' ? L('Reprendre', 'Kontinye') : L('Démarrer', 'Kòmanse')}
             </span>
             <ChevronRight size={18} className="xp-row__chev" aria-hidden="true" />
@@ -285,7 +283,7 @@ const ExamLanding = () => {
   const resumeGo = (href: string) => navigate(href, { state: { autostart: true, resume: true } });
 
   return (
-    <div className="xp">
+    <div className="xp xp-landing">
       <div className="xp-page">
         {/* One title row and its controls, then content. No band. */}
         <header className="xp-head">
@@ -298,6 +296,15 @@ const ExamLanding = () => {
             </div>
             <p className="xp-lede">
               {L('Les vrais sujets, en conditions réelles.', 'Vrè sijè yo, nan vrè kondisyon.')}
+              {levelPapers.length > 0 && (
+                <>
+                  {' '}
+                  <span className="xp-lede__facts">
+                    {L(`${levelPapers.length} sujet${levelPapers.length > 1 ? 's' : ''} dans ${subjects.length} matière${subjects.length > 1 ? 's' : ''}${levelSpan ? `, ${levelSpan.includes('–') ? `de ${levelSpan.replace(' – ', ' à ')}` : `en ${levelSpan}`}` : ''}.`,
+                      `${levelPapers.length} sijè nan ${subjects.length} matyè${levelSpan ? `, ${levelSpan.includes('–') ? `soti ${levelSpan.replace(' – ', ' rive ')}` : `an ${levelSpan}`}` : ''}.`)}
+                  </span>
+                </>
+              )}
               {!userId && (
                 <>
                   {' '}
@@ -404,7 +411,7 @@ const ExamLanding = () => {
 
         {catalogPending && (
           <LoadingState className="xp-tiles" label={L('Chargement des examens…', 'N ap chaje egzamen yo…')}>
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} height={176} radius={20} />)}
+            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} height={112} radius={10} />)}
           </LoadingState>
         )}
 
@@ -415,49 +422,46 @@ const ExamLanding = () => {
                 ? L(`${results.length} sujet${results.length > 1 ? 's' : ''} trouvé${results.length > 1 ? 's' : ''}`, `${results.length} sijè jwenn`)
                 : L('Aucun sujet ne correspond.', 'Okenn sijè pa koresponn.')}
             </h2>
-            {results.length > 0 && <ul className="xp-rows">{results.map((e) => <PaperRow key={paperKey(e)} e={e} />)}</ul>}
+            {results.length > 0 && <ul className="xp-rows">{results.map((e) => <PaperRow key={paperKey(e)} e={e} withYear />)}</ul>}
           </section>
         )}
 
         {!results && !catalogPending && !catalogError && (
           <>
             <section className="xp-section" aria-labelledby="xp-subjects">
-              <div className="xp-section__head">
-                <h2 id="xp-subjects" className="xp-h2">{L('Choisis une matière', 'Chwazi yon matyè')}</h2>
-                <span className="xp-meta">{levelPapers.length} {L(levelPapers.length > 1 ? 'sujets' : 'sujet', 'sijè')}</span>
-              </div>
-              <div className="xp-tiles">
-                {mainSubjects.map((s) => (
-                  <Link key={s.subject} to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="xp-tile">
-                    <span className="xp-tile__num">{s.count}</span>
-                    <span className="xp-tile__unit">{L(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}</span>
-                    <span className="xp-tile__name">{s.subject}</span>
-                    {s.years && <span className="xp-tile__years">{s.years}</span>}
-                    {s.done > 0 && (
-                      <span className="xp-tile__foot">
-                        <span className="xp-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (s.done / s.count) * 100)}%` }} /></span>
-                        <span>{L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}</span>
+              <h2 id="xp-subjects" className="xp-h2">{L('Choisis une matière', 'Chwazi yon matyè')}</h2>
+              <ul className="xp-index">
+                {subjects.map((s) => (
+                  <li key={s.subject}>
+                    <Link to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="xp-index__cell">
+                      <span className="xp-index__name">{s.subject}</span>
+                      <span className="xp-index__line">
+                        <span className="xp-index__num">{s.count}</span>
+                        <span className="xp-index__meta">
+                          {L(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}{s.years ? ` · ${s.years}` : ''}
+                        </span>
                       </span>
-                    )}
-                  </Link>
-                ))}
-              </div>
-              {otherSubjects.length > 0 && (
-                <div className="xp-chips">
-                  <span className="xp-label">{L('Autres matières', 'Lòt matyè')}</span>
-                  {otherSubjects.map((s) => (
-                    <Link key={s.subject} to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="xp-chip">
-                      {s.subject} <b>{s.count}</b>
+                      {s.done > 0 && (
+                        <span className="xp-index__mine">
+                          {L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}
+                        </span>
+                      )}
+                      {s.done > 0 && (
+                        <span className="xp-index__bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (s.done / s.count) * 100)}%` }} /></span>
+                      )}
                     </Link>
-                  ))}
-                </div>
-              )}
+                  </li>
+                ))}
+              </ul>
             </section>
 
             {latest && (
               <section className="xp-section" aria-labelledby="xp-latest">
                 <div className="xp-section__head">
-                  <h2 id="xp-latest" className="xp-h2">{L(`Session ${latest.year}`, `Sesyon ${latest.year}`)}</h2>
+                  <div>
+                    <h2 id="xp-latest" className="xp-h2">{L(`Session ${latest.year}`, `Sesyon ${latest.year}`)}</h2>
+                    <p className="xp-meta xp-sub">{L('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}</p>
+                  </div>
                   <Link to={`/exams/${slug}`} className="xp-link">{L('Tous les sujets', 'Tout sijè yo')} <ChevronRight size={16} aria-hidden="true" /></Link>
                 </div>
                 <ul className="xp-rows">{latest.papers.map((e) => <PaperRow key={paperKey(e)} e={e} />)}</ul>
