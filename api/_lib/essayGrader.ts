@@ -30,6 +30,8 @@ export interface GradeEssayInput {
   type?: unknown;
   subject?: unknown;
   level?: unknown;
+  /** 'ht' → feedback in Kreyòl; anything else → French. */
+  feedbackLang?: unknown;
 }
 
 export type GradeEssayResult =
@@ -52,6 +54,7 @@ export async function gradeEssay(
   const context = clamp(input.context, 8000);
   const subject = clamp(input.subject, 100);
   const level = clamp(input.level, 100);
+  const feedbackLang: 'fr' | 'ht' = input.feedbackLang === 'ht' ? 'ht' : 'fr';
   const answerParts = (Array.isArray(input.answerParts) ? input.answerParts.slice(0, 30) : input.answerParts) as AnswerPart[] | undefined;
   const type = input.type === 'short_answer' ? 'short_answer' : 'essay';
   const points = typeof input.points === 'number' && input.points > 0 ? input.points : 10;
@@ -96,7 +99,7 @@ export async function gradeEssay(
 
   try {
     const { system, user } = buildGradingPrompt({
-      question, answer, modelAnswer, context, subject, level, rubric, word,
+      question, answer, modelAnswer, context, subject, level, rubric, word, feedbackLang,
     });
     const raw = await (deps.chat ?? chatJSON)({ system, user, temperature: 0, maxTokens: 1200, config });
     const grade = normalizeGraderResponse(raw, rubric);

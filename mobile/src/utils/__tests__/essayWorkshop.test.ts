@@ -65,4 +65,10 @@ describe('essay workshop rules', () => {
   it('highlights the sujet’s key words', () => {
     expect(sujetKeyTerms(philo)).toEqual(expect.arrayContaining(['raison', 'libre']));
   });
+
+  it('leaves out question inversions and light verbs', () => {
+    const q = { type: 'essay', question: 'Philosopher, est-ce chercher des réponses ou apprendre à mieux questionner ?' };
+    expect(sujetKeyTerms(q)).toEqual(['Philosopher', 'réponses', 'apprendre', 'questionner']);
+    expect(sujetKeyTerms({ type: 'essay', question: 'La technique peut-elle rendre l’homme heureux ?' })).toEqual(['technique', 'homme', 'heureux']);
+  });
 });

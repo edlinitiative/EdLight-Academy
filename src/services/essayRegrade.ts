@@ -13,6 +13,7 @@ import {
   type EssayGradingOutcome,
 } from '../../shared/essayRegrade';
 import { ESSAY_GRADE_TIMEOUT_MS } from '../../shared/essayGradeCore';
+import useStore from '../contexts/store';
 
 export const essayGradingRegistry = createEssayGradingRegistry();
 
@@ -47,5 +48,5 @@ export function gradeEssaysNow(
       if (result.kind === 'patch') tx.update(ref, result.patch);
       return result;
     }),
-  }, { questions, subject: ctx.subject, level: ctx.level }));
+  }, { questions, subject: ctx.subject, level: ctx.level, lang: useStore.getState().language }));
 }

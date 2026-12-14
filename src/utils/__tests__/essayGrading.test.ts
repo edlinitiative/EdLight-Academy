@@ -69,6 +69,17 @@ describe('buildGradingPrompt', () => {
   const rubric = buildEssayRubric([{ label: 'Thèse', answer: 'X' }, { label: 'Exemples', answer: 'Y' }]);
   const word = analyzeWordCount('word '.repeat(140), 'essay');
 
+  it('writes the feedback in French by default and in Kreyòl when the student reads Kreyòl', () => {
+    const fr = buildGradingPrompt({ question: 'Q', answer: 'A', rubric, word });
+    expect(fr.system).toMatch(/feedback in FRENCH/);
+    expect(fr.user).toContain('en français');
+    const ht = buildGradingPrompt({ question: 'Q', answer: 'A', rubric, word, feedbackLang: 'ht' });
+    expect(ht.system).toMatch(/HAITIAN CREOLE/);
+    expect(ht.system).not.toMatch(/feedback in FRENCH/);
+    expect(ht.user).toContain('en créole haïtien');
+    expect(ht.user).not.toContain('en français');
+  });
+
   it('lists every criterion and forbids the model from scoring', () => {
     const { system, user } = buildGradingPrompt({
       question: 'Are women equal to men?',

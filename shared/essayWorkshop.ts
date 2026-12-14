@@ -191,13 +191,20 @@ export function expectedIdeas(q: any): { label: string; idea: string }[] {
 /** Highlightable key terms of the sujet: content words in reading order, max 4. */
 const STOP = new Set(['est', 'sont', 'pour', 'dans', 'avec', 'sans', 'une', 'des', 'les', 'que', 'qui', 'quoi', 'pas', 'plus', 'faut', 'peut', 'cette', 'votre', 'vous', 'nous', 'leur', 'their', 'what', 'which', 'with', 'this', 'that', 'your', 'about', 'para', 'como', 'esta', 'sobre', 'sou', 'nan', 'pou', 'yon', 'sila', 'konsa', 'ki',
   // stock question verbs — the task, not the topic
-  'envisager', 'considerer', 'penser', 'pensez', 'expliquer', 'expliquez', 'montrer', 'montrez', 'discuter', 'discutez', 'analyser', 'analysez', 'commenter', 'commentez', 'justifier', 'justifiez', 'peut-on', 'doit-on', 'faut-il', 'suffit-il', 'sujet', 'explain', 'discuss', 'describe', 'write', 'think', 'eksplike', 'diskite', 'ekri', 'etre', 'avoir', 'faire', 'nous-memes']);
+  'envisager', 'considerer', 'penser', 'pensez', 'expliquer', 'expliquez', 'montrer', 'montrez', 'discuter', 'discutez', 'analyser', 'analysez', 'commenter', 'commentez', 'justifier', 'justifiez', 'peut-on', 'doit-on', 'faut-il', 'suffit-il', 'sujet', 'explain', 'discuss', 'describe', 'write', 'think', 'eksplike', 'diskite', 'ekri', 'etre', 'avoir', 'faire', 'nous-memes',
+  // light verbs and filler that carry no notion of the sujet
+  'chercher', 'trouver', 'donner', 'prendre', 'mettre', 'aller', 'venir', 'dire', 'rendre', 'devoir', 'pouvoir', 'vouloir', 'falloir',
+  'mieux', 'toujours', 'jamais', 'aussi', 'encore', 'autre', 'autres', 'chaque', 'tout', 'tous', 'toute', 'toutes', 'entre', 'comme', 'mais', 'donc', 'quel', 'quelle', 'quels', 'quelles',
+  'selon', 'vraiment', 'seulement', 'notre', 'nos', 'leurs', 'ceux', 'celle', 'celui', 'elle', 'elles', 'soit', 'sommes', 'avons', 'doit', 'peut', 'faut']);
+/** Question inversions ("est-ce", "peut-on", "suffit-il", "a-t-elle") are the
+ *  grammar of the question, never one of its notions. */
+const INVERSION = /-(?:t-)?(?:ce|on|il|ils|elle|elles|je|tu|nous|vous)$/i;
 export function sujetKeyTerms(q: any): string[] {
   const raw = String(q?._displayText || q?.question || '').replace(/^\s*sujet\s*\d+\s*[:.-]\s*/i, '');
   const text = raw.split(/[.?!]/)[0];
   const words = (text.match(/[A-Za-zÀ-ÿ’'-]{4,}/g) ?? [])
     .map((w) => w.replace(/^[a-z]’|^[a-z]'/i, ''))
-    .filter((w) => w.length >= 4 && !STOP.has(norm(w)) && !/ment$/i.test(w));
+    .filter((w) => w.length >= 4 && !STOP.has(norm(w)) && !INVERSION.test(w) && !/ment$/i.test(w));
   const uniq: string[] = [];
   for (const w of words) if (!uniq.some((u) => norm(u) === norm(w))) uniq.push(w);
   return uniq.slice(0, 4);

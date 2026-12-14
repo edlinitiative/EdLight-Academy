@@ -920,7 +920,7 @@ export default function ExamTakeScreen() {
       setChecking(idx);
       let essayResp: any;
       try {
-        essayResp = await postEssayForGrading(buildEssayGradeBody(q, String(ans), { subject: qSubject, level: normalizeLevel(String(exam?.level ?? '')) }));
+        essayResp = await postEssayForGrading(buildEssayGradeBody(q, String(ans), { subject: qSubject, level: normalizeLevel(String(exam?.level ?? '')), lang: language }));
       } catch {
         essayResp = { isCorrect: false, graded: false, score: 'N/A', feedback: t('Erreur de connexion : la correction pourra être relancée après la remise.', 'Erè koneksyon : w ap ka relanse koreksyon an apre ou fin remèt.') };
       }

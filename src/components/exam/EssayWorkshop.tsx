@@ -82,7 +82,7 @@ export default function EssayWorkshop({ question, index, value, onChange, disabl
     setBusy(true);
     setError('');
     try {
-      const res = await authedFetch('/api/grade-essay', buildEssayGradeBody(question, text, { subject, level: ctx?.level }), { timeoutMs: ESSAY_GRADE_TIMEOUT_MS });
+      const res = await authedFetch('/api/grade-essay', buildEssayGradeBody(question, text, { subject, level: ctx?.level, lang: language }), { timeoutMs: ESSAY_GRADE_TIMEOUT_MS });
       const resp = res.ok ? await res.json() : null;
       if (classifyEssayResponse(resp) === 'failed') throw new Error('failed');
       setState({ ...state, step: 'feedback', rounds: state.rounds + 1, feedback: leanEssayFeedback(resp) });

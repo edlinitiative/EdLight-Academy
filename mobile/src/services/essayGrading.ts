@@ -28,6 +28,7 @@ import {
   type EssayGradingOutcome,
 } from '../../../shared/essayRegrade';
 import { ESSAY_GRADE_TIMEOUT_MS } from '../../../shared/essayGradeCore';
+import useStore from '../contexts/store';
 
 const GRADE_URL = 'https://academy.edlight.org/api/grade-essay';
 
@@ -91,5 +92,5 @@ export function startEssayGrading(
       if (result.kind === 'patch') tx.update(ref, result.patch);
       return result;
     }),
-  }, { questions, subject: ctx.subject, level: ctx.level }));
+  }, { questions, subject: ctx.subject, level: ctx.level, lang: useStore.getState().language }));
 }
