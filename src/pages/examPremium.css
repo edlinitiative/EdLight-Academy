@@ -659,3 +659,93 @@ a.xp-row:hover, button.xp-row:hover { box-shadow: var(--xp-shadow-lift); color: 
 .xp-rows .xp-row { border-radius: 0; box-shadow: none; background: transparent; }
 .xp-rows a.xp-row:hover, .xp-rows button.xp-row:hover { box-shadow: none; background: var(--xp-well, #F2F5FA); }
 .xp-rows a.xp-row:focus-visible, .xp-rows button.xp-row:focus-visible { outline-offset: -2px; }
+
+/* ══ /exams landing (2026-12) ═════════════════════════════════════════════
+   Flat, per the web design system: no shadows on this page. Structure comes
+   from hairline sheets and type: subjects are an index (name first, the real
+   count in display numerals), the session is a ruled list without the year
+   repeated on every row, and each row has one quiet text action. */
+.xp-landing { --xp-line: var(--border, #E3EAF4); }
+.xp-landing .xp-page { gap: 48px; }
+.xp-landing .xp-title { font-size: 48px; line-height: 1.05; letter-spacing: -0.02em; }
+.xp-landing .xp-lede { font-size: 17px; max-width: 860px; }
+.xp-lede__facts { color: var(--xp-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.xp-landing .xp-search { box-shadow: 0 0 0 1px var(--xp-line); }
+.xp-landing .xp-search:focus-within { box-shadow: 0 0 0 2px var(--xp-azure); }
+.xp-landing .xp-card,
+.xp-landing .xp-note,
+.xp-landing .state-view { box-shadow: 0 0 0 1px var(--xp-line); }
+.xp-sub { margin-top: 4px; }
+@media (max-width: 719px) {
+  .xp-landing .xp-title { font-size: 34px; }
+  .xp-landing .xp-page { gap: 36px; }
+}
+
+/* Subject index: one sheet, cells ruled by hairlines. The negative margins
+   hide each cell's outer right/bottom rule at the sheet's edge, so a partial
+   last row still closes cleanly. */
+.xp-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--xp-surface);
+  box-shadow: 0 0 0 1px var(--xp-line);
+  overflow: hidden;
+}
+.xp-index > li { margin: 0 -1px -1px 0; border-right: 1px solid var(--xp-line); border-bottom: 1px solid var(--xp-line); }
+.xp-index__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 128px;
+  padding: 22px 24px 24px;
+  color: var(--xp-ink);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.xp-index__cell:hover { background: var(--xp-well); color: var(--xp-ink); }
+.xp-index__cell:focus-visible { outline-offset: -3px; }
+.xp-index__name { font: 700 19px/1.25 var(--xp-display); letter-spacing: -0.01em; }
+.xp-index__line { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
+.xp-index__num {
+  font: 800 34px/1 var(--xp-display);
+  letter-spacing: -0.02em;
+  color: var(--xp-azure-ink);
+  font-variant-numeric: tabular-nums;
+}
+.xp-index__meta { font-size: 15px; color: var(--xp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xp-index__mine { font: 600 14px/1.3 var(--xp-body); color: var(--xp-mint-ink); }
+.xp-index__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--xp-track); }
+.xp-index__bar > span { display: block; height: 100%; background: var(--xp-mint-ink); }
+@media (max-width: 1023px) { .xp-index { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 719px) {
+  .xp-index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xp-index__cell { min-height: 108px; padding: 16px 16px 18px; gap: 8px; }
+  .xp-index__name { font-size: 16px; }
+  .xp-index__num { font-size: 26px; }
+  .xp-index__line { flex-wrap: wrap; row-gap: 4px; }
+  .xp-index__meta { font-size: 14px; white-space: normal; }
+}
+
+/* Paper rows: subject in a fixed column so the session reads as a table. */
+.xp-landing .xp-rows { box-shadow: 0 0 0 1px var(--xp-line); }
+.xp-landing .xp-rows > li + li { border-top-color: var(--xp-line); }
+.xp-prow { min-height: 72px; padding: 16px 24px; gap: 20px; }
+@media (min-width: 720px) {
+  .xp-prow__body { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 24px; }
+  .xp-prow__subject { flex: 0 0 180px; }
+  .xp-prow__body .xp-row__meta { flex: 1 1 240px; min-width: 0; }
+  .xp-prow__body .xp-row__status { flex-basis: 100%; margin: 4px 0 0 204px; }
+}
+.xp-prow__subject { font: 700 17px/1.3 var(--xp-display); letter-spacing: -0.005em; }
+.xp-prow__go { font: 700 15px/1 var(--xp-body); color: var(--xp-azure-ink); }
+a.xp-prow:hover .xp-prow__go { text-decoration: underline; }
+@media (max-width: 719px) {
+  .xp-prow { padding: 14px 16px; min-height: 68px; }
+  .xp-prow__go { display: none; }
+}
