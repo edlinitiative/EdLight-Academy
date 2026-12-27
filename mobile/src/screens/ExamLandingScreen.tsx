@@ -545,12 +545,13 @@ export default function ExamLandingScreen() {
                     onPress={() => openSubject(s.subject)}
                     accessibilityRole="button"
                     accessibilityLabel={`${name}, ${t(`${s.count} sujets`, `${s.count} sijè`)}${years ? `, ${years}` : ''}`}
-                    style={({ pressed }) => ({
+                  >
+                    {({ pressed }) => (
+                    <View style={{
                       flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 68,
                       borderBottomWidth: 1, borderBottomColor: colors.border,
                       backgroundColor: pressed ? colors.surface : 'transparent',
-                    })}
-                  >
+                    }}>
                     {/* The count leads, in a small square fill — the web's index. */}
                     <View style={{ width: 52, paddingVertical: 6, alignItems: 'center', backgroundColor: colors.surface }}>
                       <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: colors.ink, fontVariant: ['tabular-nums'] }}>{s.count}</Text>
@@ -561,6 +562,8 @@ export default function ExamLandingScreen() {
                       {years ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>{years}</Text> : null}
                     </View>
                     <ChevronRight color={colors.faint} size={18} />
+                    </View>
+                    )}
                   </Pressable>
                 );
               })}

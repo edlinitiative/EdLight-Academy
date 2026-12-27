@@ -1,3 +1,4 @@
+import { Press } from './bd';
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
@@ -26,7 +27,7 @@ export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
   // Boards: one row between hairlines, the count in the warn colour, a chevron.
   return (
     <View style={{ paddingHorizontal: 16, marginTop: 16 }}>
-      <Pressable
+      <Press
         onPress={() => { tapLight(); onOpen(); }}
         accessibilityRole="button"
         accessibilityLabel={`${t('Révision', 'Revizyon')}. ${dueCount} ${t('questions à revoir', 'kesyon pou revize')}`}
@@ -45,7 +46,7 @@ export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
           </Text>
         </View>
         <ChevronRight color={colors.faint} size={18} />
-      </Pressable>
+      </Press>
     </View>
   );
 }

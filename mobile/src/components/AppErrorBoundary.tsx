@@ -1,3 +1,4 @@
+import { Press } from './bd';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import useStore from '../contexts/store';
@@ -91,23 +92,23 @@ export default class AppErrorBoundary extends React.Component<Props, State> {
       <View style={[styles.root, { backgroundColor: c.bg }]} accessibilityRole="alert">
         <Text style={[styles.title, { color: c.text }]} accessibilityRole="header">{t.title}</Text>
         <Text style={[styles.body, { color: c.muted }]}>{t.body}</Text>
-        <Pressable
+        <Press
           onPress={this.retry}
           accessibilityRole="button"
           accessibilityLabel={t.retry}
           style={({ pressed }) => [styles.button, { backgroundColor: c.button, opacity: pressed ? 0.85 : 1 }]}
         >
           <Text style={[styles.buttonText, { color: c.buttonText }]}>{t.retry}</Text>
-        </Pressable>
+        </Press>
         {this.props.onGoHome ? (
-          <Pressable
+          <Press
             onPress={this.goHome}
             accessibilityRole="button"
             accessibilityLabel={t.home}
             style={({ pressed }) => [styles.ghost, { opacity: pressed ? 0.7 : 1 }]}
           >
             <Text style={[styles.buttonText, { color: c.ghost }]}>{t.home}</Text>
-          </Pressable>
+          </Press>
         ) : null}
       </View>
     );

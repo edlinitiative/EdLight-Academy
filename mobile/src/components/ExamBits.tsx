@@ -1,3 +1,4 @@
+import { Press } from './bd';
 /**
  * Small Boards pieces shared by the exam screens (taking, overview, results).
  * They follow src/styles/boards.css: quiet fill controls, one ink-blue
@@ -20,7 +21,7 @@ export function QuietButton({
   const { colors } = useTheme();
   const off = disabled || loading;
   return (
-    <Pressable
+    <Press
       testID={testID}
       onPress={off ? undefined : onPress}
       disabled={off}
@@ -45,7 +46,7 @@ export function QuietButton({
           {trailingIcon}
         </>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -67,7 +68,7 @@ export function OptionRow({
   const ring = tone === 'ok' ? colors.successInk : tone === 'bad' ? colors.dangerInk : colors.azure;
   const on = selected || !!tone;
   return (
-    <Pressable
+    <Press
       onPress={() => { select(); onPress(); }}
       accessibilityRole={role}
       accessibilityState={role === 'button' ? { selected } : { checked: selected }}
@@ -89,7 +90,7 @@ export function OptionRow({
           <MathText text={label} style={{ fontSize: 16, lineHeight: 23, color: colors.ink }} />
         </View>
       )}
-    </Pressable>
+    </Press>
   );
 }
 

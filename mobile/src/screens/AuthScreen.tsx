@@ -12,7 +12,7 @@ import { Eye, EyeOff, Check, AlertCircle, ChevronDown, ChevronUp, PartyPopper, T
 import useStore from '../contexts/store';
 import { useTheme, useColorScheme, touch } from '../theme/theme';
 import Button from '../components/ui/Button';
-import { Tabs, TextLink } from '../components/bd';
+import { Tabs, TextLink, Press } from '../components/bd';
 import {
   loginWithEmailPassword,
   registerWithEmailPassword,
@@ -298,7 +298,7 @@ export default function AuthScreen() {
 
           <View style={{ marginTop: 20, gap: 16 }}>
             {/* Google: a quiet outlined button, not a second solid one. */}
-            <Pressable
+            <Press
               onPress={() => promptAsync()}
               disabled={loading}
               accessibilityRole="button"
@@ -313,7 +313,7 @@ export default function AuthScreen() {
             >
               <Text style={{ color: '#4285F4', fontFamily: fonts.heading, fontSize: 17 }}>G</Text>
               <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 16 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
-            </Pressable>
+            </Press>
 
             {/* Sign in with Apple — required by App Store guideline 4.8 alongside
                 Google. iOS only, using Apple's own button per their HIG. */}

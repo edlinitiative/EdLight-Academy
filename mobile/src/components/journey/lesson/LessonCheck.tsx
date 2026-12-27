@@ -14,7 +14,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Check, X } from 'lucide-react-native';
-import { Fill, TextLink } from '../../bd';
+import { Fill, TextLink, Press } from '../../bd';
 import { useTheme } from '../../../theme/theme';
 import { selectCardsScoped, type PracticeCard } from '../../../utils/practiceCards';
 import { tapLight } from '../../../utils/haptics';
@@ -93,7 +93,7 @@ export default function LessonCheck({
           const isWrong = answered && i === picked && !isRight;
           const dim = answered && !isRight && !isWrong;
           return (
-            <Pressable
+            <Press
               key={`${i}-${opt}`}
               disabled={answered}
               onPress={() => { tapLight(); setPicked(i); }}
@@ -118,7 +118,7 @@ export default function LessonCheck({
                     : <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.faint }}>{LETTERS[i]}</Text>}
               </View>
               <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{opt}</Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
