@@ -1,13 +1,13 @@
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { Check } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 import { normalizeOptions } from '../utils/examOptions';
 import { parseMatchingKey } from '../utils/examUtils';
 import { select } from '../utils/haptics';
 import MathText from './MathText';
 import PressableScale from './ui/PressableScale';
+import { OptionRow } from './ExamBits';
 
 /**
  * The two exam inputs the web had and the phone did not (src/pages/ExamTake.tsx
@@ -29,7 +29,6 @@ export function MultiSelectAnswer({ question, value, onChange }: {
   onChange: (v: string) => void;
 }) {
   const colors = useColors();
-  const { radius } = useTheme();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const entries = normalizeOptions(question?.options);
@@ -39,41 +38,23 @@ export function MultiSelectAnswer({ question, value, onChange }: {
   }, [value]);
 
   const toggle = (key: string) => {
-    select();
     const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key];
     onChange(next.length ? JSON.stringify(next) : '');
   };
 
   return (
-    <View style={{ gap: 10 }}>
-      <Text style={[typeScale.label, { color: colors.muted }]}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
-      {entries.map(({ key, label }) => {
-        const on = picked.includes(key);
-        return (
-          <PressableScale
-            key={key}
-            onPress={() => toggle(key)}
-            pressedScale={0.98}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={`${key.toUpperCase()}. ${label}`}
-            style={{
-              flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 52, borderRadius: radius.card,
-              borderWidth: 1.5, borderColor: on ? colors.azure : colors.border, backgroundColor: on ? colors.azureSoft : colors.surface,
-            }}
-          >
-            <View style={{
-              width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
-              borderWidth: on ? 0 : 1.5, borderColor: colors.border, backgroundColor: on ? colors.azureFill : 'transparent',
-            }}>
-              {on ? <Check color="#ffffff" size={16} strokeWidth={3} /> : null}
-            </View>
-            <View style={{ flex: 1 }}>
-              <MathText text={label} style={{ fontSize: 15, lineHeight: 20, color: colors.ink }} />
-            </View>
-          </PressableScale>
-        );
-      })}
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
+      {entries.map(({ key, label }) => (
+        <OptionRow
+          key={key}
+          role="checkbox"
+          letter={key.toUpperCase()}
+          label={label}
+          selected={picked.includes(key)}
+          onPress={() => toggle(key)}
+        />
+      ))}
     </View>
   );
 }
@@ -90,7 +71,6 @@ export function MatchingAnswer({ question, value, onChange }: {
   onChange: (v: string) => void;
 }) {
   const colors = useColors();
-  const { radius } = useTheme();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const parsed = useMemo(() => parseMatchingKey(question), [question]);
@@ -112,11 +92,11 @@ export function MatchingAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 14 }}>
-      <Text style={[typeScale.label, { color: colors.muted }]}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, fontVariant: ['tabular-nums'] }}>
         {matched}/{leftItems.length} {t('associés', 'asosye')}
       </Text>
       {showLegend ? (
-        <View style={{ gap: 6, padding: 14, borderRadius: radius.card, backgroundColor: colors.surfaceAlt }}>
+        <View style={{ gap: 6, padding: 16, backgroundColor: colors.surface }}>
           {rightOptions.map((o) => (
             <View key={o.key} style={{ flexDirection: 'row', gap: 6 }}>
               <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{o.key.toUpperCase()}.</Text>
@@ -142,11 +122,12 @@ export function MatchingAnswer({ question, value, onChange }: {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${t("Correspondance pour l'élément", 'Korespondans pou eleman')} ${it.key} : ${o.key.toUpperCase()}`}
                   style={{
-                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
+                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
+                    borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent',
+                    backgroundColor: on ? colors.azureSoft : colors.surface,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: on ? '#ffffff' : colors.ink }}>{o.key.toUpperCase()}</Text>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: on ? colors.azure : colors.ink }}>{o.key.toUpperCase()}</Text>
                 </PressableScale>
               );
             })}

@@ -1,178 +1,79 @@
 /**
- * The Cours tab's cards (DIRECTION §3, Stitch 03-cours):
+ * The Cours tab's pieces (Boards, web /courses):
  *
- *  - LevelPill        the class filter: 44 tall, solid azure when selected,
- *                     white with elevation otherwise. No outline.
- *  - ChapterCard      one chapter of the selected class's course, in a subject
- *                     shelf: 260 wide, the chapter's own first lesson still,
- *                     an opaque "Chapitre n" pill, chapter-level progress.
- *  - CourseShelfCard  a course of ANOTHER class ("Autres niveaux"): 240 wide,
- *                     the course cover with its level badge.
- *  - CourseResultRow  a search result: still + name + level.
- *  - PracticeTile     the two "S'entraîner" entries, side by side.
+ *  - CourseTile       a course in the two-up grid: its hand-picked board
+ *                     (sharp, the level tab when asked), the name in bold
+ *                     and a real lesson count; a thin bar once started.
+ *  - CourseResultRow  a search result: one row of the sheet, small board,
+ *                     name, level and count, chevron.
  *
- * Opaque cards, no rings, real stills only; zero-progress meters are hidden
- * (a grey 0 bar reads as a failed render — mastery-model).
+ * No cards, no shadows, no pills: the boards carry the page.
  */
 import React from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Pressable, type DimensionValue } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
-import PressableScale from '../ui/PressableScale';
-import VideoCover from '../ui/VideoCover';
+import { Row } from '../bd';
 import { useTheme } from '../../theme/theme';
-import { useCourseThumb } from '../../hooks/useCourseThumb';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
-import { chapterMeta, type ChapterCard as ChapterFacts } from './courseOutline';
+import BoardCover, { Bar, boardCropFor, withBoardCover } from './BoardCover';
 
-/** Opaque night pill on stills (white 14 = 15.4:1). */
-const STILL_PILL = '#12213A';
-
-export const CHAPTER_CARD_WIDTH = 220;
-export const COURSE_CARD_WIDTH = 204;
-
-export function LevelPill({ label, active, onPress, accessibilityLabel }: {
-  label: string; active: boolean; onPress: () => void; accessibilityLabel?: string;
+export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width }: {
+  course: any;
+  levelLabel: string;
+  /** Print the level tab on the board (other levels); the class grid omits it. */
+  showLevel: boolean;
+  lessons: number;
+  /** Lessons with completion evidence; 0 hides the bar. */
+  done: number;
+  isCreole: boolean;
+  mine?: boolean;
+  onPress: () => void;
+  width: DimensionValue;
 }) {
-  const { colors, fonts, elevation } = useTheme();
-  return (
-    <PressableScale
-      onPress={onPress}
-      pressedScale={0.96}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={accessibilityLabel ?? label}
-      style={[
-        {
-          minHeight: 44, paddingHorizontal: 14, borderRadius: 8,
-          alignItems: 'center', justifyContent: 'center',
-          backgroundColor: active ? colors.azureFill : colors.surface,
-        },
-        active ? null : elevation.thumb,
-      ]}
-    >
-      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: active ? '#ffffff' : colors.ink }}>
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
-
-/** The progress row: "2/5 leçons" in azure, the percent right, a 6px bar. */
-function ProgressRow({ done, total, isCreole }: { done: number; total: number; isCreole: boolean }) {
-  const { colors, fonts, typeScale } = useTheme();
-  const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-  return (
-    <View style={{ marginTop: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
-          {done}/{total} {isCreole ? 'leson' : 'leçons'}
-        </Text>
-        <Text style={[typeScale.caption, { color: colors.muted }]}>{pct}%</Text>
-      </View>
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginTop: 6, overflow: 'hidden' }}>
-        <View style={{ width: `${Math.max(pct, 4)}%`, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
-      </View>
-    </View>
-  );
-}
-
-export function ChapterCard({ card, isCreole, onPress }: { card: ChapterFacts; isCreole: boolean; onPress: () => void }) {
-  const { colors, typeScale, cardSurface, fonts } = useTheme();
-  const n = card.index + 1;
-  const chapter = isCreole ? `Chapit ${n}` : `Chapitre ${n}`;
-  const meta = chapterMeta(card, isCreole);
-  return (
-    <PressableScale
-      onPress={onPress}
-      pressedScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${chapter}, ${card.title}. ${meta}${card.started ? `. ${card.done}/${card.lessonCount}` : ''}`}
-      style={[cardSurface, { width: CHAPTER_CARD_WIDTH }]}
-    >
-      <VideoCover uris={card.thumbs} play={false}>
-        <View style={{ position: 'absolute', left: 10, top: 10, backgroundColor: STILL_PILL, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}>
-          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>{chapter}</Text>
-        </View>
-      </VideoCover>
-      <View style={{ padding: 16 }}>
-        <Text numberOfLines={2} style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 21, minHeight: 46 }]}>{card.title}</Text>
-        <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]}>{meta}</Text>
-        {card.started ? <ProgressRow done={card.done} total={card.lessonCount} isCreole={isCreole} /> : null}
-      </View>
-    </PressableScale>
-  );
-}
-
-export function CourseShelfCard({ course, levelLabel, mine, lessons, isCreole, onPress }: {
-  course: any; levelLabel: string; mine: boolean; lessons: number; isCreole: boolean; onPress: () => void;
-}) {
-  const { colors, typeScale, cardSurface, fonts } = useTheme();
-  const { uri, onError } = useCourseThumb(course);
+  const { colors, fonts } = useTheme();
   const name = displayCourseName(course.name);
-  const meta = mine
-    ? (isCreole ? 'Klas mwen' : 'Ma classe')
-    : `${lessons} ${isCreole ? 'leson' : 'leçons'}`;
+  const uris = React.useMemo(() => withBoardCover(course, courseVideoThumbs(course)), [course]);
+  const unit = isCreole ? 'leson' : (lessons > 1 ? 'leçons' : 'leçon');
+  const meta = done > 0
+    ? (isCreole ? `${done} leson sou ${lessons}` : `${done} ${done > 1 ? 'leçons' : 'leçon'} sur ${lessons}`)
+    : mine ? (isCreole ? 'Klas mwen' : 'Ma classe') : `${lessons} ${unit}`;
+  const pct = lessons > 0 ? Math.round((done / lessons) * 100) : 0;
   return (
-    <PressableScale
+    <Pressable
       onPress={onPress}
-      pressedScale={0.98}
       accessibilityRole="button"
-      accessibilityLabel={`${name}. ${levelLabel}, ${meta}`}
-      style={[cardSurface, { width: COURSE_CARD_WIDTH }]}
+      accessibilityLabel={`${name}. ${showLevel ? `${levelLabel}, ` : ''}${meta}`}
+      style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : 1 })}
     >
-      <VideoCover uri={uri} onError={onError} levelLabel={levelLabel} play={false} />
-      <View style={{ padding: 16 }}>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>
-        <Text style={[typeScale.caption, { color: mine ? colors.azureInk : colors.muted, marginTop: 4 }]}>{meta}</Text>
-      </View>
-    </PressableScale>
+      <BoardCover uris={uris} level={showLevel ? levelLabel : null} crop={boardCropFor(course)} />
+      {done > 0 ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
+      <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
+        {name}
+      </Text>
+      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+        {meta}
+      </Text>
+    </Pressable>
   );
 }
 
 export function CourseResultRow({ course, levelLabel, lessons, isCreole, onPress }: {
   course: any; levelLabel: string; lessons: number; isCreole: boolean; onPress: () => void;
 }) {
-  const { colors, typeScale, cardSurface, fonts } = useTheme();
+  const { colors, fonts } = useTheme();
   const name = displayCourseName(course.name);
-  const thumbs = React.useMemo(() => courseVideoThumbs(course), [course]);
+  const uris = React.useMemo(() => withBoardCover(course, courseVideoThumbs(course)), [course]);
+  const meta = `${levelLabel}, ${lessons} ${isCreole ? 'leson' : 'leçons'}`;
   return (
-    <PressableScale
+    <Row
       onPress={onPress}
-      pressedScale={0.985}
-      accessibilityRole="button"
-      accessibilityLabel={`${name}. ${levelLabel}, ${lessons} ${isCreole ? 'leson' : 'leçons'}`}
-      style={[cardSurface, { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12 }]}
-    >
-      <View style={{ width: 112 }}>
-        <VideoCover uris={thumbs} play={false} radiusTop={12} radiusBottom={12} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>
-        <Text style={[typeScale.caption, { color: colors.muted, marginTop: 3 }]}>
-          {levelLabel} · {lessons} {isCreole ? 'leson' : 'leçons'}
-        </Text>
-      </View>
-      <ChevronRight color={colors.faint} size={18} />
-    </PressableScale>
-  );
-}
-
-export function PracticeTile({ title, subtitle, onPress }: { title: string; subtitle: string; onPress: () => void }) {
-  const { colors, typeScale, cardSurface } = useTheme();
-  return (
-    <PressableScale
-      onPress={onPress}
-      pressedScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${subtitle}`}
-      style={[cardSurface, { flex: 1, minHeight: 112, padding: 14, justifyContent: 'space-between' }]}
-    >
-      <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 20 }]}>{title}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 10 }}>
-        <Text style={[typeScale.caption, { color: colors.muted, flex: 1 }]}>{subtitle}</Text>
-        <ChevronRight color={colors.azureInk} size={18} />
-      </View>
-    </PressableScale>
+      accessibilityLabel={`${name}. ${meta}`}
+      left={<View style={{ width: 96 }}><BoardCover uris={uris} crop={boardCropFor(course)} /></View>}
+      title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
+      subtitle={meta}
+      right={<ChevronRight color={colors.faint} size={18} />}
+      style={{ paddingVertical: 12 }}
+    />
   );
 }

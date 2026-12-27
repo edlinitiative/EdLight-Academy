@@ -12,7 +12,7 @@ import { View, Text, Linking, TouchableOpacity } from 'react-native';
 import { Instagram, ChevronRight, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import PressableScale from './ui/PressableScale';
-import { useTheme, radius, typeScale } from '../theme/theme';
+import { useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
 
 const IG_USERNAME = 'edlightacademy';
@@ -43,15 +43,15 @@ export async function openInstagram() {
  * an ignored banner that reappears forever reads as spam, not community.
  */
 export function FollowInstagramPrompt() {
-  const { colors, cardSurface, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const { language, igPromptSeen, setIgPromptSeen } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   if (igPromptSeen) return null;
 
   return (
-    // Home's one solid colour is the next-step button, so this nudge is
-    // tonal (opaque grey + brand text) and leads with no icon tile.
-    <View style={{ ...cardSurface, padding: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
+    // Home's one solid colour is the next-step button and its one fill is
+    // the hero, so this nudge is plain: hairlines above and below, a text link.
+    <View style={{ paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}>
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Instagram color={IG_MAGENTA} size={18} />
@@ -67,10 +67,8 @@ export function FollowInstagramPrompt() {
           onPress={() => { setIgPromptSeen(true); openInstagram(); }}
           accessibilityRole="button"
           accessibilityLabel={t('Suivre @edlightacademy', 'Swiv @edlightacademy')}
-          style={{
-            alignSelf: 'flex-start', marginTop: 10, borderRadius: radius.control,
-            backgroundColor: colors.surfaceAlt, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center',
-          }}
+          pressedScale={1}
+          style={{ alignSelf: 'flex-start', marginTop: 4, minHeight: 44, justifyContent: 'center' }}
         >
           <Text style={[typeScale.action, { color: isDark ? IG_MAGENTA : IG_FILL }]}>
             {t('Suivre @edlightacademy', 'Swiv @edlightacademy')}
@@ -91,7 +89,7 @@ export function FollowInstagramPrompt() {
 }
 
 export default function FollowInstagram() {
-  const { colors, cardSurface } = useTheme();
+  const { colors } = useTheme();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
 
@@ -100,11 +98,10 @@ export default function FollowInstagram() {
       onPress={openInstagram}
       accessibilityRole="button"
       accessibilityLabel={t('Suis-nous sur Instagram, @edlightacademy', 'Swiv nou sou Instagram, @edlightacademy')}
-      style={{ ...cardSurface, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}
+      pressedScale={1}
+      style={{ paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 14 }}
     >
-      <View style={{ width: 42, height: 42, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
-        <Instagram color={IG_MAGENTA} size={20} />
-      </View>
+      <Instagram color={IG_MAGENTA} size={22} />
       <View style={{ flex: 1 }}>
         <Text style={[typeScale.titleSm, { color: colors.ink }]}>{t('Suis-nous sur Instagram', 'Swiv nou sou Instagram')}</Text>
         <Text style={[typeScale.caption, { color: colors.muted, marginTop: 1 }]} numberOfLines={1}>@edlightacademy</Text>

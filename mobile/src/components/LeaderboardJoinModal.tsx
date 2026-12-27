@@ -234,7 +234,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
             accessibilityRole="button"
             accessibilityLabel={t('Confirmer', 'Konfime')}
             accessibilityState={{ disabled: saving || !aliasOk }}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azure, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: 999, paddingVertical: 14, marginTop: 4 }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azureFill, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: 8, paddingVertical: 14, marginTop: 4 }}
           >
             <Check size={17} color="#fff" />
             <Text style={[typeScale.titleSm, { color: '#fff' }]}>

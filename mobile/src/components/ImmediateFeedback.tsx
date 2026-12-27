@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, Pressable } from 'react-native';
 import { Check, CircleDashed, Lock, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, typeScale, fonts } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
+import { usePq } from './journey/practice/bdPractice';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
 import MathText from './MathText';
 import MathRunsText from './MathRunsText';
-import PressableScale from './ui/PressableScale';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -17,19 +17,21 @@ import PressableScale from './ui/PressableScale';
  */
 export default function ImmediateFeedback({ result, question }: { result: any; question: any }) {
   const colors = useColors();
+  const pq = usePq();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [open, setOpen] = useState(false);
   const status: string = result?.status ?? 'manual';
 
+  // Boards (web pq-correction): one tinted fill per verdict, status in words.
   const cfg: Record<string, { label: string; bg: string; ink: string; Icon: any }> = {
-    correct: { label: t('Correct', 'Kòrèk'), bg: colors.successSoft, ink: colors.successInk, Icon: Check },
-    'scaffold-complete': { label: t('Complété', 'Konplè'), bg: colors.successSoft, ink: colors.successInk, Icon: Check },
-    partial: { label: t('Partiellement correct', 'Kòrèk an pati'), bg: colors.warnSoft, ink: colors.warnInk, Icon: CircleDashed },
-    incorrect: { label: t('Incorrect', 'Pa kòrèk'), bg: colors.dangerSoft, ink: colors.dangerInk, Icon: X },
-    ungraded: { label: t('Pas encore corrigée', 'Poko korije'), bg: colors.surfaceAlt, ink: colors.muted, Icon: CircleDashed },
-    manual: { label: t('Évaluation manuelle', 'Koreksyon alamen'), bg: colors.surfaceAlt, ink: colors.muted, Icon: CircleDashed },
-    unanswered: { label: t('Sans réponse', 'San repons'), bg: colors.surfaceAlt, ink: colors.muted, Icon: CircleDashed },
+    correct: { label: t('Correct', 'Kòrèk'), bg: pq.okTint, ink: pq.ok, Icon: Check },
+    'scaffold-complete': { label: t('Complété', 'Konplè'), bg: pq.okTint, ink: pq.ok, Icon: Check },
+    partial: { label: t('Partiellement correct', 'Kòrèk an pati'), bg: pq.warnTint, ink: pq.warn, Icon: CircleDashed },
+    incorrect: { label: t('Incorrect', 'Pa kòrèk'), bg: pq.badTint, ink: pq.bad, Icon: X },
+    ungraded: { label: t('Pas encore corrigée', 'Poko korije'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
+    manual: { label: t('Évaluation manuelle', 'Koreksyon alamen'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
+    unanswered: { label: t('Sans réponse', 'San repons'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
   };
   const c = cfg[status] ?? cfg.manual;
   const awarded = result?.result?.awarded ?? 0;
@@ -46,63 +48,61 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
   })();
   const explanation = String(question?.explanation || question?.model_answer || '').trim();
 
+  const label = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint } as const;
   return (
-    <View style={{ borderRadius: 8, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-      <View accessible accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: c.bg }}>
-        <c.Icon color={c.ink} size={18} strokeWidth={2.6} />
-        <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 15, color: c.ink }}>{c.label}</Text>
+    <View style={{ backgroundColor: c.bg, paddingVertical: 18, paddingHorizontal: 18, gap: 12 }}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <c.Icon color={c.ink} size={17} strokeWidth={2.6} />
+        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>{c.label}</Text>
         {status !== 'ungraded' ? (
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: c.ink, fontVariant: ['tabular-nums'] }}>{awarded}/{maxPts} pt{maxPts > 1 ? 's' : ''}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{` / ${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
       </View>
 
-      <View style={{ padding: 14, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Lock color={colors.faint} size={13} />
-          <Text style={[typeScale.caption, { color: colors.muted }]}>{t('Réponse vérifiée : elle ne peut plus être modifiée.', 'Repons verifye : ou pa ka chanje l ankò.')}</Text>
+      {essay && !essayOk ? (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>{t('La correction automatique n’a pas abouti. Tu pourras la relancer depuis tes résultats.', 'Koreksyon otomatik la pa t mache. W ap ka relanse l nan rezilta ou yo.')}</Text>
+      ) : null}
+      {essayOk ? (
+        <View style={{ gap: 2 }}>
+          <Text style={label}>{t('Note IA', 'Nòt IA')}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: colors.ink }}>{String(essay.score)}</Text>
+          {essay.feedback ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink, marginTop: 4 }}>{String(essay.feedback)}</Text> : null}
         </View>
+      ) : null}
 
-        {essay && !essayOk ? (
-          <Text style={[typeScale.bodyMd, { color: colors.muted }]}>{t('La correction automatique n’a pas abouti. Tu pourras la relancer depuis tes résultats.', 'Koreksyon otomatik la pa t mache. W ap ka relanse l nan rezilta ou yo.')}</Text>
-        ) : null}
-        {essayOk ? (
-          <View style={{ gap: 6 }}>
-            <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
-              <Text style={{ fontFamily: fonts.bold }}>{t('Note IA : ', 'Nòt IA : ')}</Text>{String(essay.score)}
-            </Text>
-            {essay.feedback ? <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{String(essay.feedback)}</Text> : null}
-          </View>
-        ) : null}
+      {correctText ? (
+        <View style={{ gap: 2 }}>
+          <Text style={label}>{t('Bonne réponse', 'Bon repons')}</Text>
+          <MathText text={correctText} style={{ fontSize: 15, lineHeight: 22, color: pq.ok, fontFamily: fonts.bold }} />
+        </View>
+      ) : null}
 
-        {correctText ? (
-          <View style={{ gap: 4 }}>
-            <Text style={[typeScale.label, { color: colors.muted }]}>{t('Réponse correcte :', 'Bon repons :')}</Text>
-            <MathText text={correctText} style={{ fontSize: 15, lineHeight: 21, color: colors.ink, fontFamily: fonts.bold }} />
-          </View>
-        ) : null}
+      {blanks.length ? (
+        <View style={{ gap: 6 }}>
+          {blanks.map((b, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
+              {b.correct ? <Check color={pq.ok} size={15} style={{ marginTop: 3 }} /> : <X color={pq.bad} size={15} style={{ marginTop: 3 }} />}
+              <MathRunsText
+                text={`${b.label ? `${b.label} : ` : ''}${b.correct ? String(b.userValue ?? '') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`}
+                style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, flex: 1, color: colors.ink }}
+              />
+            </View>
+          ))}
+        </View>
+      ) : null}
 
-        {blanks.length ? (
-          <View style={{ gap: 6 }}>
-            {blanks.map((b, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
-                {b.correct ? <Check color={colors.successInk} size={15} style={{ marginTop: 3 }} /> : <X color={colors.dangerInk} size={15} style={{ marginTop: 3 }} />}
-                <MathRunsText
-                  text={`${b.label ? `${b.label} : ` : ''}${b.correct ? String(b.userValue ?? '') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`}
-                  style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]}
-                />
-              </View>
-            ))}
-          </View>
-        ) : null}
+      {explanation ? (
+        <View style={{ gap: 4 }}>
+          <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
+          </Pressable>
+          {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 23, color: colors.ink }} /> : null}
+        </View>
+      ) : null}
 
-        {explanation ? (
-          <View style={{ gap: 6 }}>
-            <PressableScale onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-              <Text style={[typeScale.label, { color: colors.azureInk }]}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
-            </PressableScale>
-            {open ? <MathText text={explanation} style={{ fontSize: 14, lineHeight: 20, color: colors.ink }} /> : null}
-          </View>
-        ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Lock color={colors.faint} size={13} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, flex: 1 }}>{t('Réponse vérifiée : elle ne peut plus être modifiée.', 'Repons verifye : ou pa ka chanje l ankò.')}</Text>
       </View>
     </View>
   );

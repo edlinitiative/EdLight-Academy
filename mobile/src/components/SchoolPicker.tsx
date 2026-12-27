@@ -151,7 +151,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
-              style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+              style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
               <X color={colors.muted} size={20} />
             </TouchableOpacity>
@@ -159,7 +159,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
 
           {/* Search */}
           <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.pill, paddingLeft: 14, minHeight: 48 }, elevation.thumb]}>
+            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.control, paddingLeft: 14, minHeight: 48 }]}>
               <Search color={colors.muted} size={20} />
               <TextInput
                 value={q}

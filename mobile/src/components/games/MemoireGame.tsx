@@ -11,7 +11,7 @@ import { CAPITAL_PAIRS } from '../../data/triviaData';
 import { buildMemoryDeck, MemoryCard } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
 import { typeScale } from '../../theme/theme';
-import { useArenaColors, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';

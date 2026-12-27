@@ -1,4 +1,10 @@
 /**
+ * Boards (2026-12-27): these pieces now draw the website's light system: the
+ * row is a hairline row (no box), the section head is the Boards head, the
+ * round icon button is a quiet square-cornered control. The names stay so the
+ * Jeux screens keep compiling. Colours read `arenaBoard`, which follows the
+ * app theme.
+ *
  * The Jeux tab's night kit — the small pieces every Jeux screen (hub segments,
  * trivia, duels, arcade games, results) is built from, on the Arène's night
  * (theme/arenaTheme.ts). Same world in light and dark OS mode.
@@ -15,7 +21,7 @@ import React from 'react';
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ChevronRight, X } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 
 export { C as night };
@@ -28,8 +34,8 @@ export function groupDigits(n: number | string): string {
 /** Night type ramp additions (arenaType covers body/status/num). */
 export const nightType: Record<'page' | 'section' | 'cardTitle' | 'feature' | 'meta' | 'big', TextStyle> = {
   page: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
-  section: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.3 },
-  cardTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, letterSpacing: -0.2 },
+  section: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
+  cardTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   feature: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
   meta: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 18 },
   big: { fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
@@ -68,9 +74,9 @@ export function NightPill({
 /** Section title with an optional right-hand meta ("6 disponibles"). */
 export function NightSection({ title, meta, style }: { title: string; meta?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, rowGap: 2, marginTop: 24, marginBottom: 14 }, style]}>
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, rowGap: 2, marginTop: 28, marginBottom: 10 }, style]}>
       <Text accessibilityRole="header" style={[nightType.section, { color: C.ink, flexShrink: 1 }]}>{title}</Text>
-      {meta ? <Text style={[nightType.meta, { color: C.muted }]}>{meta}</Text> : null}
+      {meta ? <Text style={[nightType.meta, { color: C.faint, fontVariant: ['tabular-nums'] }]}>{meta}</Text> : null}
     </View>
   );
 }
@@ -93,22 +99,25 @@ export function NightRow({
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={[nightType.cardTitle, { color: C.ink }]}>{title}</Text>
-        {meta ? <Text numberOfLines={2} style={[arenaType.status, { fontSize: 14, lineHeight: 18, color: C.muted }]}>{meta}</Text> : null}
+        {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint }}>{meta}</Text> : null}
       </View>
       {trailing}
-      {onPress ? <ChevronRight color={C.muted} size={20} /> : null}
+      {onPress ? <ChevronRight color={C.faint} size={18} /> : null}
     </>
   );
+  // A hairline row of a sheet (Boards), never a box. `raised` (a fresh item)
+  // gets the one fill.
   const rowStyle: StyleProp<ViewStyle> = [{
-    flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-    paddingHorizontal: 14, paddingVertical: 14, borderRadius: 8,
-    backgroundColor: tone === 'raised' ? C.surfaceRaised : C.surface,
+    flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64,
+    paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.hairline,
+    backgroundColor: tone === 'raised' ? C.surface : 'transparent',
+    paddingHorizontal: tone === 'raised' ? 12 : 0,
   }, style];
   if (!onPress) return <View style={rowStyle}>{body}</View>;
   return (
     <PressableScale
       onPress={onPress}
-      pressedScale={0.98}
+      pressedScale={1}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [title, meta].filter(Boolean).join('. ')}
       style={rowStyle}
@@ -129,7 +138,7 @@ export function NightIconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
+      style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
     >
       {icon ?? <X color={C.ink} size={20} />}
     </PressableScale>
@@ -145,9 +154,9 @@ export function NightLink({ label, onPress, accessibilityLabel }: { label: strin
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel ?? label}
       hitSlop={8}
-      style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}
+      style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
     >
-      <Text style={[arenaType.body, { fontFamily: fonts.medium, color: C.inkSoft, textDecorationLine: 'underline' }]}>{label}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: C.signal }}>{label}</Text>
     </PressableScale>
   );
 }

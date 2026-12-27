@@ -19,7 +19,6 @@ import { deriveSignals, selectAdaptiveItems } from '../services/adaptiveEngine';
 import { useColors, useTheme, fonts } from '../theme/theme';
 import { ErrorState, EmptyState, Skeleton } from '../components/StateViews';
 import SearchField from '../components/ui/SearchField';
-import Segmented from '../components/ui/Segmented';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -70,7 +69,7 @@ function ExamRow({
   showSubject,
   showYear,
   first,
-  last,
+  last: _last,
 }: {
   exam: any;
   attemptInfo?: { percentage: number | null; attempted: boolean } | null;
@@ -81,7 +80,7 @@ function ExamRow({
   last: boolean;
 }) {
   const language = useStore((s) => s.language);
-  const { colors, typeScale, isDark } = useTheme();
+  const { colors } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -109,33 +108,32 @@ function ExamRow({
       accessibilityRole="button"
       accessibilityLabel={a11y}
       style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 68,
-        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-        borderTopWidth: first ? 0 : 1, borderTopColor: colors.border,
-        borderTopLeftRadius: first ? 10 : 0, borderTopRightRadius: first ? 10 : 0,
-        borderBottomLeftRadius: last ? 10 : 0, borderBottomRightRadius: last ? 10 : 0,
+        // Boards: one sheet of hairline rows on the white page (no fill card).
+        flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 68,
+        backgroundColor: pressed ? colors.surface : 'transparent',
+        borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
       })}
     >
       {showYear ? (
         <Text
           maxFontSizeMultiplier={1.3}
-          style={{ width: 46, fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.azureInk, fontVariant: ['tabular-nums'] }}
+          style={{ width: 46, fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.faint, fontVariant: ['tabular-nums'] }}
         >
           {yearNum ? String(yearNum) : t('Type', 'Tip')}
         </Text>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
-        {meta ? <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={2}>{meta}</Text> : null}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
+        {meta ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={2}>{meta}</Text> : null}
       </View>
       {/* A finished paper shows its score: the number is the reason to come back. */}
       {done ? (
         pct !== null ? (
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: good ? (isDark ? colors.success : colors.successFill) : (isDark ? colors.warn : '#9A5B00'), fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 14, lineHeight: 18, color: good ? colors.successInk : colors.warnInk, fontVariant: ['tabular-nums'] }}>
             {pct} %
           </Text>
         ) : (
-          <CheckCircle2 color={isDark ? colors.success : colors.successFill} size={20} />
+          <CheckCircle2 color={colors.successInk} size={20} />
         )
       ) : (
         <ChevronRight color={colors.faint} size={20} />
@@ -156,7 +154,7 @@ export default function ExamBrowserScreen() {
   const { user, language } = useStore();
   const grade = useStore((s) => s.grade);
   const colors = useColors();
-  const { typeScale, cardSurface, isDark } = useTheme();
+  const { typeScale, isDark } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
   const reduceMotion = useReduceMotion();
   const isCreole = language === 'ht';
@@ -402,11 +400,11 @@ export default function ExamBrowserScreen() {
           accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 6,
-            borderRadius: 8, backgroundColor: activeFilterCount > 0 ? colors.azureSoft : colors.surfaceAlt,
+            borderRadius: 8, backgroundColor: colors.surface,
           }}
         >
-          <SlidersHorizontal color={activeFilterCount > 0 ? colors.azureInk : colors.ink} size={17} />
-          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: activeFilterCount > 0 ? colors.azureInk : colors.ink }}>
+          <SlidersHorizontal color={activeFilterCount > 0 ? colors.azure : colors.ink} size={17} />
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: activeFilterCount > 0 ? colors.azure : colors.ink }}>
             {activeFilterCount > 0 ? String(activeFilterCount) : t('Filtres', 'Filt')}
           </Text>
         </TouchableOpacity>
@@ -419,12 +417,12 @@ export default function ExamBrowserScreen() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
         {headerRow(false)}
         <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
-          <Skeleton height={56} radius={999} />
+          <Skeleton height={44} radius={10} />
         </View>
         {/* Card skeletons match the real ExamCard so nothing resizes on load. */}
-        <View style={{ marginHorizontal: 16, marginTop: 16, ...cardSurface, overflow: 'hidden' }}>
+        <View style={{ marginHorizontal: 16, marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
           {Array.from({ length: 7 }).map((_, i) => (
-            <View key={i} style={{ paddingHorizontal: 16, paddingVertical: 14, minHeight: 68, gap: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
+            <View key={i} style={{ paddingVertical: 14, minHeight: 68, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
               <Skeleton width="55%" height={16} />
               <Skeleton width="40%" height={14} />
             </View>
@@ -455,12 +453,12 @@ export default function ExamBrowserScreen() {
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 12,
-              paddingLeft: 16, paddingRight: 8, paddingVertical: 8, borderRadius: 8,
-              backgroundColor: colors.azureSoft,
+              paddingLeft: 16, paddingRight: 8, paddingVertical: 8,
+              backgroundColor: colors.surface,
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azureInk }} numberOfLines={1}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
                 {curatedChipLabel}
               </Text>
               <Text style={[typeScale.label, { color: colors.muted }]} numberOfLines={1}>
@@ -477,9 +475,9 @@ export default function ExamBrowserScreen() {
                   ? t('Voir tous les niveaux', 'Wè tout nivo')
                   : t('Revenir à mon niveau', 'Retounen nan nivo mwen')
               }
-              style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 6, backgroundColor: colors.surface, justifyContent: 'center' }}
+              style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azure }}>
                 {activeLevel === curatedLevel ? t('Tous les niveaux', 'Tout nivo') : t('Mon niveau', 'Nivo mwen')}
               </Text>
             </TouchableOpacity>
@@ -509,11 +507,11 @@ export default function ExamBrowserScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={{
-                  minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center',
-                  backgroundColor: active ? colors.ink : colors.surfaceAlt,
+                  minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center',
+                  backgroundColor: active ? colors.azureFill : colors.surface,
                 }}
               >
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: active ? colors.bg : colors.ink }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: active ? '#ffffff' : colors.ink }}>
                   {s === 'Tout' ? t('Toutes', 'Tout') : subjectDisplayName(s)}
                 </Text>
               </TouchableOpacity>
@@ -530,24 +528,24 @@ export default function ExamBrowserScreen() {
               onPress={() => setYearFilter('Tout')}
               accessibilityRole="button"
               accessibilityLabel={t(`Retirer le filtre ${yearFilter}`, `Retire filt ${yearFilter}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 6, backgroundColor: colors.azureSoft }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.surface }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{yearFilter}</Text>
-              <X color={colors.azureInk} size={14} />
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{yearFilter}</Text>
+              <X color={colors.muted} size={14} />
             </TouchableOpacity>
           )}
           {statusFilter !== 'all' && (
             <TouchableOpacity
               onPress={() => setStatusFilter('all')}
               accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 6, backgroundColor: colors.azureSoft }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.surface }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
-              <X color={colors.azureInk} size={14} />
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
+              <X color={colors.muted} size={14} />
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={() => { setYearFilter('Tout'); setStatusFilter('all'); }} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 6 }}>
-            <Text style={[typeScale.label, { color: colors.azureInk }]}>{t('Effacer tout', 'Efase tout')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{t('Effacer tout', 'Efase tout')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -556,7 +554,7 @@ export default function ExamBrowserScreen() {
         className="flex-1"
         data={listItems}
         keyExtractor={(item) => item.key}
-        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 110 }, centerColumn]}
+        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 110 }, centerColumn]}
         refreshControl={
           <RefreshControl
             refreshing={false}
@@ -587,8 +585,8 @@ export default function ExamBrowserScreen() {
         renderItem={({ item }) => {
           if (item.kind === 'year') {
             return (
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 16, marginBottom: 10 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: fonts.headingBold, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{item.label}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 24, marginBottom: 8 }}>
+                <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{item.label}</Text>
                 <Text style={[typeScale.meta, { color: colors.muted }]}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
               </View>
             );
@@ -619,9 +617,9 @@ export default function ExamBrowserScreen() {
         />
         <View
           accessibilityViewIsModal
-          style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
+          style={{ backgroundColor: colors.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
         >
-          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginBottom: 14 }} />
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 14 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
             <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Filtres', 'Filt')}</Text>
             <TouchableOpacity
@@ -645,9 +643,9 @@ export default function ExamBrowserScreen() {
                   onPress={() => setYearFilter(y)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center', backgroundColor: on ? colors.ink : colors.surfaceAlt }}
+                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
                 >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? colors.surface : colors.ink }}>{y === 'Tout' ? t('Toutes', 'Tout') : y}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{y === 'Tout' ? t('Toutes', 'Tout') : y}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -655,18 +653,28 @@ export default function ExamBrowserScreen() {
 
           {/* Status filter */}
           <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]}>{t('Statut', 'Eta')}</Text>
-          <Segmented<'all' | 'todo' | 'done'>
-            options={[
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 24 }}>
+            {([
               { key: 'all', label: t('Tous', 'Tout') },
               { key: 'todo', label: t('À faire', 'Pou fè') },
               { key: 'done', label: t('Terminés', 'Fini') },
-            ]}
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ marginBottom: 20 }}
-          />
+            ] as const).map((o) => {
+              const on = statusFilter === o.key;
+              return (
+                <TouchableOpacity
+                  key={o.key}
+                  onPress={() => setStatusFilter(o.key)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
+                >
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{o.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-          <Button label={t('Appliquer', 'Aplike')} onPress={() => setShowFilters(false)} size="lg" fullWidth />
+          <Button label={t('Appliquer', 'Aplike')} onPress={() => setShowFilters(false)} size="lg" fullWidth style={{ borderRadius: 10 }} />
         </View>
       </Modal>
     </SafeAreaView>

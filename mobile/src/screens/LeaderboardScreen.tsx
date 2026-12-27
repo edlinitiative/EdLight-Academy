@@ -8,7 +8,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import SchoolRace from '../components/trivia/SchoolRace';
 import { NightIconButton, nightType } from '../components/games/night';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
-import { arenaColors as C, arenaType } from '../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import useStore from '../contexts/store';
@@ -21,7 +21,7 @@ import useStore from '../contexts/store';
  * form (period + scope tabs, join footer, drill-downs all included).
  */
 export default function LeaderboardScreen({ onClose }: { onClose: () => void }) {
-  useNightStatusBar();
+  useNightStatusBar(false);
   const centerColumn = useContentContainerStyle('readable');
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
@@ -50,7 +50,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       {/* Header — back + title, no band. */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 14 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 10 }}>
         <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
         <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Classement', 'Klasman')}</Text>
       </View>
@@ -58,7 +58,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
-          { paddingHorizontal: 16, paddingBottom: showMeBar ? 110 : 40, paddingTop: 4, gap: 14 },
+          { paddingHorizontal: 16, paddingBottom: showMeBar ? 110 : 40, paddingTop: 4, gap: 28 },
           centerColumn,
         ]}
         showsVerticalScrollIndicator={false}
@@ -77,7 +77,9 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
             position: 'absolute', left: 16, right: 16, bottom: 16,
             flexDirection: 'row', alignItems: 'center', gap: 12,
             minHeight: 56, paddingHorizontal: 14, borderRadius: 8,
-            backgroundColor: C.surfaceRaised,
+            // Floating UI: the one place Boards allows a shadow.
+            backgroundColor: C.bg, borderWidth: 1, borderColor: C.hairline,
+            shadowColor: '#0E1A33', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
           }}
         >
           <Text style={[arenaType.num, { fontSize: 16, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}{t('e', 'yèm')}</Text>
@@ -88,7 +90,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
             </Text>
             {nudge ? <Text style={[arenaType.status, { color: C.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{nudge}</Text> : null}
           </View>
-          <Text style={[arenaType.num, { color: myRank === 1 ? C.gold : C.ink }]} maxFontSizeMultiplier={1.3}>
+          <Text style={[arenaType.num, { color: C.ink }]} maxFontSizeMultiplier={1.3}>
             {(myEntry as any)?.xp ?? 0} XP
           </Text>
         </View>

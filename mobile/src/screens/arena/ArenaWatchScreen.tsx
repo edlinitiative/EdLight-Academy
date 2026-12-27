@@ -24,7 +24,7 @@ import {
   FOLLOW_STORAGE_KEY, parseFollowPref, serializeFollowPref, resolveFollowKey, toggleFollowPref, type FollowPref,
 } from '../../utils/arenaWatch';
 import { deriveStories, pickStory, storyText, type StorySnapshot, type WatchStory } from '../../utils/arenaStory';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { useColors, fonts } from '../../theme/theme';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -237,7 +237,7 @@ export default function ArenaWatchScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('Quitter le direct', 'Kite dirèk la')}
             pressedScale={0.92}
-            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
+            style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
           >
             <X color={C.ink} size={20} />
           </PressableScale>
@@ -321,7 +321,7 @@ export default function ArenaWatchScreen() {
             </Text>
           </ArenaPanel>
         ) : question && (phase === 'question' || phase === 'interval') ? (
-          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surface }}>
+          <Animated.View key={`q-${question.index}`} entering={motion.enter} style={{ padding: 16, gap: 14, backgroundColor: C.surface }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>{t('Question en cours', 'Kesyon k ap jwe a')}</Text>
               {secondsLeft != null ? (
@@ -398,7 +398,7 @@ export default function ArenaWatchScreen() {
         ) : null}
 
         {/* ── The board, collapsed: top three + the followed school ── */}
-        <View style={{ padding: 8, gap: 4, borderRadius: 8, backgroundColor: C.surface }}>
+        <View style={{ padding: 8, gap: 4, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 }}>
             <Text style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
             {state === 'live' ? <Text style={[arenaType.status, { color: C.muted }]}>{t('après chaque question', 'apre chak kesyon')}</Text> : null}
@@ -458,7 +458,7 @@ export default function ArenaWatchScreen() {
 
         {/* ── Who is playing for the followed school (the real five) ── */}
         {followed && followed.top5.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}>
             <Users color={C.muted} size={18} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[arenaType.name, { fontSize: 14, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
@@ -468,7 +468,7 @@ export default function ArenaWatchScreen() {
             </View>
             <View style={{ flexDirection: 'row' }}>
               {followed.top5.slice(0, 5).map((uid, i) => (
-                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 8, backgroundColor: C.surface, padding: 2 }}>
+                <View key={uid} style={{ marginLeft: i === 0 ? 0 : -10, backgroundColor: C.surface, padding: 2 }}>
                   <Avatar seed={uid} config={avatarOf(uid)} size={32} />
                 </View>
               ))}

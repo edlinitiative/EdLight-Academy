@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
 import Button from '../ui/Button';
 import PressableScale from '../ui/PressableScale';
-import { useTheme } from '../../theme/theme';
+import { useTheme, fonts } from '../../theme/theme';
 import { classRequest } from '../../services/classService';
 import { fetchCatalogIndex } from '../../utils/examCatalog';
 import { CLASS_PRIVACY, FIXTURE_LIMITS, HOUSE_COLORS, HOUSE_LIMITS, classErrorMessage, houseHex, type ClassAnalytics, type ClassDetail, type FixturePreview } from '../../../../shared/classes';
@@ -17,16 +17,20 @@ import { operationId } from '../../../../shared/competition/client';
 type Act = (action: string, values?: Record<string, unknown>) => Promise<boolean>;
 export type PanelProps = { detail: ClassDetail; busy: boolean; act: Act; t: Tr; ht: boolean };
 
+/**
+ * Boards (2026-12-27): a panel is a section, not a box: a hairline above, the
+ * Plus Jakarta head, Source Sans text; inputs sit on the one fill.
+ */
 function useStyles() {
-  const { colors, cardSurface } = useTheme();
-  const text: TextStyle = { color: colors.ink, fontSize: 15, lineHeight: 22 };
+  const { colors } = useTheme();
+  const text: TextStyle = { color: colors.ink, fontSize: 15, lineHeight: 22, fontFamily: fonts.regular };
   return {
     colors, text,
     muted: { ...text, color: colors.muted } as TextStyle,
-    heading: { ...text, fontSize: 18, fontWeight: '700' } as TextStyle,
-    sub: { ...text, fontWeight: '700' } as TextStyle,
-    card: { ...cardSurface, padding: 16, gap: 12 } as ViewStyle,
-    input: { ...text, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 14 } as TextStyle,
+    heading: { color: colors.ink, fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 } as TextStyle,
+    sub: { ...text, fontFamily: fonts.bold } as TextStyle,
+    card: { gap: 12, paddingTop: 20, borderTopWidth: 1, borderColor: colors.hairline } as ViewStyle,
+    input: { ...text, backgroundColor: colors.surface, borderRadius: 8, padding: 14 } as TextStyle,
     row: { gap: 4, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border } as ViewStyle,
     wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as ViewStyle,
   };
@@ -38,7 +42,7 @@ export function Chip({ label, selected, onPress, disabled, radio }: { label: str
   return <PressableScale accessibilityRole={radio ? 'radio' : 'button'} accessibilityLabel={label}
     accessibilityState={radio ? { checked: selected, disabled } : { selected, disabled }} disabled={disabled} onPress={onPress}
     style={{ minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: selected ? colors.azureFill : colors.border, backgroundColor: selected ? colors.azureFill : 'transparent', opacity: disabled ? 0.5 : 1 }}>
-    <Text maxFontSizeMultiplier={1.6} style={{ color: selected ? '#fff' : colors.ink, fontSize: 14, fontWeight: '600' }}>{label}</Text>
+    <Text maxFontSizeMultiplier={1.6} style={{ color: selected ? '#fff' : colors.ink, fontSize: 14, fontFamily: fonts.bold }}>{label}</Text>
   </PressableScale>;
 }
 
@@ -70,7 +74,7 @@ export function TeacherInvite({ detail, busy, act, t }: PanelProps) {
   const c = detail.classroom;
   if (!detail.teacher || c.archived) return null;
   return <View style={s.card}><Text accessibilityRole="header" style={s.heading}>{t('Inviter la classe', 'Envite klas la')}</Text>
-    <Text style={s.text}>{t('Code à transmettre aux élèves', 'Kòd pou bay elèv yo')} : <Text style={{ fontWeight: '700', letterSpacing: 2 }}>{c.code}</Text></Text>
+    <Text style={s.text}>{t('Code à transmettre aux élèves', 'Kòd pou bay elèv yo')} : <Text style={{ fontFamily: fonts.heading, letterSpacing: 2 }}>{c.code}</Text></Text>
     <Text style={s.muted}>{t('Chaque demande nécessite ton approbation.', 'Ou dwe apwouve chak demann.')}</Text>
     <Text accessibilityRole="header" style={s.sub}>{t('Demandes', 'Demann yo')}</Text>
     {!detail.pending.length && <Text style={s.text}>{t('Aucune demande en attente.', 'Pa gen demann k ap tann.')}</Text>}
@@ -126,7 +130,7 @@ export function HousesPanel({ detail, busy, act, t, ht }: PanelProps) {
     return draft[i].color;
   };
   return <View style={s.card}><Text accessibilityRole="header" style={s.heading}>{t('Maisons', 'Kay yo')}</Text>
-    {!detail.teacher && detail.myHouse && <Text style={s.text}>{t('Ta maison', 'Kay ou')} : <Text style={{ fontWeight: '700' }}>{houses.find((h) => h.id === detail.myHouse)?.name}</Text></Text>}
+    {!detail.teacher && detail.myHouse && <Text style={s.text}>{t('Ta maison', 'Kay ou')} : <Text style={{ fontFamily: fonts.bold }}>{houses.find((h) => h.id === detail.myHouse)?.name}</Text></Text>}
     {houses.length > 0 && <Text style={s.muted}>{t('Total des XP de pratique de la semaine, par maison.', 'Total XP pratik semèn nan, pou chak kay.')}</Text>}
     {houses.map((h) => <View key={h.id} style={s.row} accessible accessibilityLabel={`${h.rank}. ${h.name}, ${h.xp} XP, ${h.members} ${t('élèves', 'elèv')}`}>
       <View style={[s.wrap, { alignItems: 'center' }]}><Dot color={h.color} /><Text style={s.sub}>{h.rank}. {h.name}{detail.myHouse === h.id ? ` · ${t('Ta maison', 'Kay ou')}` : ''}</Text></View>
@@ -173,9 +177,9 @@ export function FixturesPanel({ detail, busy, act, t, ht, onOpen }: PanelProps &
     {fixtures.map((f) => <View key={f.id} style={s.row}>
       <Text style={s.sub}>{f.title}</Text>
       <Text style={s.text}>{f.opponent ? `${t('Contre', 'Kont')} ${f.opponent.title}${f.opponent.school ? ` · ${f.opponent.school}` : ''}` : t('Adversaire à confirmer', 'Advèsè pou konfime')}</Text>
-      <Text style={{ ...s.text, color: s.colors.azureInk, fontWeight: '700' }}>{fixturePhaseLabel(f, t)}</Text>
+      <Text style={{ ...s.text, color: s.colors.azureInk, fontFamily: fonts.bold }}>{fixturePhaseLabel(f, t)}</Text>
       <Text style={s.muted}>{aggregateLabel(f.aggregate, f.teamSize, t)} · {haitiTime(f.startsAt, ht)}</Text>
-      {f.code && <Text style={s.text}>{t('Code pour l’autre professeur', 'Kòd pou lòt pwofesè a')} : <Text style={{ fontWeight: '700', letterSpacing: 2 }}>{f.code}</Text></Text>}
+      {f.code && <Text style={s.text}>{t('Code pour l’autre professeur', 'Kòd pou lòt pwofesè a')} : <Text style={{ fontFamily: fonts.heading, letterSpacing: 2 }}>{f.code}</Text></Text>}
       {f.state === 'accepted' && <><Text style={s.text}>{t('Ta classe', 'Klas ou')} : {teamScoreLine(f.mine, f.teamSize, t)}</Text><Text style={s.text}>{f.opponent?.title} : {teamScoreLine(f.theirs, f.teamSize, t)}</Text></>}
       <View style={s.wrap}>
         {!detail.teacher && f.tid && (f.phase === 'open' || f.phase === 'upcoming') && !f.joined && <Button size="sm" label={t('Rejoindre le match', 'Antre nan match la')} disabled={busy || c.archived} onPress={async () => { if (await act('fixture-join', { id: c.id, fixtureId: f.id })) onOpen(f.tid!); }} />}
@@ -243,7 +247,7 @@ export function AnalyticsPanel({ detail, t, ht }: { detail: ClassDetail; t: Tr; 
       {a.shared === 0 ? <Text style={s.text}>{t('Aucune donnée partagée pour l’instant.', 'Poko gen done pataje.')}</Text> : a.chapters.map((ch) => <View key={ch.id} style={s.row}>
         <PressableScale accessibilityRole="button" accessibilityLabel={`${ch.title}, ${ch.avgPoints}/100`} accessibilityState={{ expanded: open === ch.id }} onPress={() => setOpen(open === ch.id ? null : ch.id)} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={s.sub}>{ch.title} · {ch.avgPoints}/100</Text></PressableScale>
-        <View accessible={false} style={{ flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: s.colors.surfaceAlt }}>{LEVELS.map((l) => ch.percent[l] > 0 ? <View key={l} style={{ width: `${ch.percent[l]}%`, backgroundColor: LEVEL_HEX[l] }} /> : null)}</View>
+        <View accessible={false} style={{ flexDirection: 'row', height: 8, overflow: 'hidden', backgroundColor: s.colors.surfaceAlt }}>{LEVELS.map((l) => ch.percent[l] > 0 ? <View key={l} style={{ width: `${ch.percent[l]}%`, backgroundColor: LEVEL_HEX[l] }} /> : null)}</View>
         <Text style={s.text}>{LEVELS.filter((l) => ch.counts[l]).map((l) => `${levelLabel(l, ht)} ${ch.counts[l]} (${ch.percent[l]} %)`).join(' · ')}</Text>
         {open === ch.id && ch.lessonRows.map((l) => <Text key={l.id} style={s.muted}>{l.title} : {LEVELS.filter((x) => l.counts[x]).map((x) => `${levelLabel(x, ht)} ${l.counts[x]}`).join(' · ')}</Text>)}
       </View>)}

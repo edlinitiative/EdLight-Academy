@@ -11,7 +11,7 @@ import { buildVraiFauxItems } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
 import { useRoundTimer, TimeBar } from './RoundTimer';
 import { typeScale, radius } from '../../theme/theme';
-import { useArenaColors, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
@@ -208,7 +208,7 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, backgroundColor: C.dangerSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 8, backgroundColor: C.dangerSoft, opacity: feedback ? 0.55 : 1 }}
         >
           <X color={C.danger} size={20} />
           <Text style={[typeScale.title, { color: C.danger }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
@@ -218,7 +218,7 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, backgroundColor: C.successSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 8, backgroundColor: C.successSoft, opacity: feedback ? 0.55 : 1 }}
         >
           <Check color={C.success} size={20} />
           <Text style={[typeScale.title, { color: C.success }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>

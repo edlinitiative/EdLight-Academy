@@ -2,7 +2,7 @@ import React from 'react';
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import MathText from './MathText';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale } from '../theme/theme';
+import { useColors, typeScale, fonts } from '../theme/theme';
 import { mathToText } from '../utils/mathText';
 
 /**
@@ -85,7 +85,7 @@ export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
             width: 44,
             height: 44,
             borderRadius: 8,
-            backgroundColor: colors.surfaceAlt,
+            backgroundColor: colors.surface,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -101,7 +101,6 @@ export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
 
 export function MathPreview({ value }: { value: string }) {
   const colors = useColors();
-  const { radius } = useTheme();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -109,15 +108,13 @@ export function MathPreview({ value }: { value: string }) {
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: radius.control,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
+        borderLeftWidth: 0,
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        paddingTop: 10,
       }}
     >
-      <Text style={[typeScale.overline, { color: colors.muted, marginBottom: 4 }]}>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.faint, marginBottom: 4 }}>
         {t('Aperçu', 'Apèsi')}
       </Text>
       <MathText text={value} style={{ fontSize: 14, color: colors.ink }} />
@@ -137,7 +134,6 @@ export function WordCountAnswer({ value, onChangeText, type }: {
   type: 'essay' | 'short_answer';
 }) {
   const colors = useColors();
-  const { shadow, radius } = useTheme();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -146,21 +142,25 @@ export function WordCountAnswer({ value, onChangeText, type }: {
   const targetWords = isShort ? SHORT_ANSWER_TARGET_WORDS : ESSAY_TARGET_WORDS;
   const wc = countWords(value);
   const reachedMin = wc >= minWords;
+  const [focused, setFocused] = React.useState(false);
+  // Boards input: a quiet fill; focus draws the ink-blue outline.
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
+    borderWidth: 1.5,
+    borderColor: focused ? colors.azure : 'transparent',
+    borderRadius: 8,
     padding: 16,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.ink,
   } as const;
 
   return (
     <View style={{ gap: 6 }}>
       <TextInput
-        style={[inputStyle, shadow.sm, { minHeight: isShort ? 100 : 140 }]}
+        style={[inputStyle, { minHeight: isShort ? 100 : 140 }]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         multiline
@@ -168,7 +168,7 @@ export function WordCountAnswer({ value, onChangeText, type }: {
         placeholder={t('Rédigez votre réponse…', 'Ekri repons ou…')}
         placeholderTextColor={colors.faint}
       />
-      <Text style={[typeScale.caption, { color: reachedMin ? colors.success : colors.muted, paddingLeft: 4 }]}>
+      <Text style={[typeScale.caption, { color: reachedMin ? colors.successInk : colors.faint, fontVariant: ['tabular-nums'] }]}>
         {wc} {t(wc !== 1 ? 'mots' : 'mot', 'mo')} · {t('minimum', 'minimòm')} {minWords}
         {reachedMin && wc < targetWords ? ` · ${t('visez', 'vize')} ~${targetWords}` : ''}
       </Text>
@@ -192,25 +192,28 @@ export default function ExamAnswerInput({
   mathy?: boolean;
 }) {
   const colors = useColors();
-  const { shadow, radius } = useTheme();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const [focused, setFocused] = React.useState(false);
+  // Boards input: a quiet fill; focus draws the ink-blue outline.
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
+    borderWidth: 1.5,
+    borderColor: focused ? colors.azure : 'transparent',
+    borderRadius: 8,
     padding: 16,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 23,
     color: colors.ink,
   } as const;
   return (
     <View style={{ gap: 8 }}>
       {mathy ? <MathChips onInsert={(c) => onChangeText(value + c)} /> : null}
       <TextInput
-        style={[inputStyle, shadow.sm, { minHeight }]}
+        style={[inputStyle, { minHeight }]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         multiline

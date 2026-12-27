@@ -16,7 +16,7 @@ import { tierRing } from '../../services/arenaService';
 import { useFocusLossCounter, useBlockScreenCapture, useScreenshotNotice } from '../../utils/integrity';
 import { classifyAnswerResult, type AnswerReceiptStatus } from '../../utils/arenaAnswerReceipt';
 import { useColors, typeScale, fonts } from '../../theme/theme';
-import { useArenaColors, arenaType, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaType, arenaBoard as C } from '../../theme/arenaTheme';
 import { warn } from '../../utils/haptics';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import { ArenaScreen, ArenaStateView, ArenaPanel, StaleBanner } from '../../components/arena/ArenaKit';
@@ -306,7 +306,7 @@ export default function ArenaLiveScreen() {
                   <MathText text={prompt} />
                 </View>
               ) : (
-                <View style={{ borderRadius: 8, padding: 14, gap: 10, backgroundColor: C.surfaceRaised }}>
+                <View style={{ padding: 14, gap: 10, backgroundColor: C.surfaceRaised }}>
                   {/* The category already sits under "Question n / N" in the
                       head, so the card carries the prompt alone. */}
                   <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: C.ink }}>{prompt}</Text>

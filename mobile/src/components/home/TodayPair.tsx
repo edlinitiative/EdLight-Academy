@@ -1,107 +1,102 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { ChevronRight } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
-import { useStreak } from '../../hooks/useStreak';
 import { useOpenArenaTournament, useActiveArenaTournament, useArenaMyRegistration } from '../../hooks/useArena';
-import PressableScale from '../ui/PressableScale';
-import StreakFlame from '../celebration/StreakFlame';
-import { SchoolCrest } from '../arena/art';
+import { Sheet, Row } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { tapLight } from '../../utils/haptics';
 import { arenaTile } from './homeLayout';
 
-/** The Arène tile's night ground, in both themes (Stitch 01: opaque marine). */
-const NIGHT = '#12213A';
-const NIGHT_MUTED = '#9FB3D1'; // 7.0:1 on NIGHT
+/** Row dots, as on the web dashboard: blue = learning, amber = review, violet = Arène. */
+const DOT = { review: '#D97706', arena: '#7C3AED' } as const;
 
 /**
- * "Aujourd'hui" — the two-up row under the next-step card (DIRECTION §1.3):
- * the daily challenge on a white card and the Arène on a night card. It
- * replaces the old stack of icon-tile rows (MissionCard, ArenaAnnounceCard,
- * ReviewCard, weekly goal), which all read the same.
+ * "Pour aujourd'hui" (Boards, web dashboard): one sheet of rows — the daily
+ * challenge, the missed questions due today, and the Arène. Each row is a
+ * coloured dot, a title, one honest line and a chevron; no tiles, no night
+ * card. Real state only: the challenge says "Fait" once today's run is
+ * recorded, the review row appears only when questions are due, and the
+ * Arène line names a real tournament date or says none is planned.
  *
- * Both tiles are real-state only: the challenge pill flips to "Fait" once
- * today's run is recorded; the Arène line names a real tournament date or
- * says "Aucun championnat prévu" — never an invented one.
+ * (Kept under its old name so the import site stays stable.)
  */
-export default function TodayPair({ onStartDaily, school, hideArena = false }: {
+export default function TodayPair({ onStartDaily, school, hideArena = false, reviewDue = 0, onOpenReview }: {
   onStartDaily: () => void;
   school?: string | null;
-  /**
-   * The Arène event is already the first card on Home (SpotlightCard): the
-   * small tile would repeat it, so the daily challenge takes the full row.
-   */
+  /** The Arène event is already the first block on Home (SpotlightCard). */
   hideArena?: boolean;
+  /** Missed questions due today; the row hides at 0. */
+  reviewDue?: number;
+  onOpenReview?: () => void;
 }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'stretch' }}>
-      <DailyTile onStart={onStartDaily} />
-      {hideArena ? null : <ArenaTile school={school ?? null} />}
-    </View>
+    <Sheet>
+      <DailyRow onStart={onStartDaily} />
+      {reviewDue > 0 && onOpenReview ? <ReviewRow count={reviewDue} onOpen={onOpenReview} /> : null}
+      {hideArena ? null : <ArenaRow school={school ?? null} />}
+    </Sheet>
   );
 }
 
-function DailyTile({ onStart }: { onStart: () => void }) {
-  const { colors, cardSurface, typeScale, fonts, radius, isDark } = useTheme();
+function Dot({ color }: { color: string }) {
+  return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />;
+}
+
+function Chevron() {
+  const { colors } = useTheme();
+  return <ChevronRight color={colors.faint} size={18} />;
+}
+
+function DailyRow({ onStart }: { onStart: () => void }) {
+  const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const { daily } = useTrivia();
-  const { streak } = useStreak();
-  const streakDays = streak?.currentStreak ?? 0;
   const done = !!daily.completedToday;
-
-  const status = done
-    ? { bg: colors.successSoft, fg: isDark ? colors.success : colors.successFill, label: t('Fait', 'Fini') }
-    : { bg: colors.coralSoft, fg: isDark ? colors.coral : '#B5401F', label: t('À prendre', 'Pou pran') };
   const meta = done
-    ? (daily.xpEarned > 0 ? t(`+${daily.xpEarned} XP · reviens demain`, `+${daily.xpEarned} XP · tounen demen`) : t('Reviens demain', 'Tounen demen'))
-    : t('Quiz éclair · 2 min', 'Quiz rapid · 2 min');
-
+    ? (daily.xpEarned > 0 ? t(`Fait, +${daily.xpEarned} XP. Reviens demain`, `Fini, +${daily.xpEarned} XP. Tounen demen`) : t('Fait. Reviens demain', 'Fini. Tounen demen'))
+    : t('Quiz éclair, 2 min', 'Quiz rapid, 2 min');
   return (
-    <PressableScale
+    <Row
       onPress={() => { tapLight(); onStart(); }}
-      pressedScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${status.label}. ${meta}${streakDays > 0 ? `. ${t('Série', 'Seri')} ${streakDays} j` : ''}`}
-      style={{ ...cardSurface, borderRadius: radius.hero - 4, flex: 1, minHeight: 132, padding: 16, justifyContent: 'space-between' }}
-    >
-      <View>
-        {/* Status as a word in its colour, never a capsule (Ted: no pills). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: status.fg }} />
-          <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: status.fg }}>{status.label}</Text>
-        </View>
-        <Text style={[typeScale.cardTitle, { color: colors.ink, marginTop: 8 }]} numberOfLines={2}>
-          {t('Défi du jour', 'Defi jodi a')}
-        </Text>
-        <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]} numberOfLines={3}>{meta}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, gap: 8 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
-          {done ? t('Rejouer', 'Rejwe') : t('Jouer', 'Jwe')}
-        </Text>
-        {streakDays > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-            <StreakFlame size={16} alive={done} leapKey={streakDays} />
-            <Text style={[typeScale.meta, { color: colors.muted }]}>{`${streakDays} j`}</Text>
-          </View>
-        ) : null}
-      </View>
-    </PressableScale>
+      accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${meta}`}
+      left={<Dot color={done ? colors.success : colors.azure} />}
+      title={t('Défi du jour', 'Defi jodi a')}
+      subtitle={<Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{meta}</Text>}
+      right={<Chevron />}
+    />
   );
 }
 
-function ArenaTile({ school }: { school: string | null }) {
+function ReviewRow({ count, onOpen }: { count: number; onOpen: () => void }) {
+  const { colors, fonts } = useTheme();
+  const language = useStore((s) => s.language);
+  const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const title = count === 1 ? t('1 erreur à revoir', '1 erè pou revize') : t(`${count} erreurs à revoir`, `${count} erè pou revize`);
+  const meta = count === 1 ? t('Elle revient aujourd’hui', 'Li tounen jodi a') : t('Elles reviennent aujourd’hui', 'Yo tounen jodi a');
+  return (
+    <Row
+      onPress={() => { tapLight(); onOpen(); }}
+      accessibilityLabel={`${title}. ${meta}`}
+      left={<Dot color={DOT.review} />}
+      title={title}
+      subtitle={<Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{meta}</Text>}
+      right={<Chevron />}
+    />
+  );
+}
+
+function ArenaRow({ school }: { school: string | null }) {
   const navigation = useNavigation<any>();
-  const { typeScale, fonts, radius, elevation } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  // Same three reads, in the same unconditional order, as ArenaAnnounceCard
-  // (Jeux owns that card; this tile is its Home-shaped twin).
+  // Same three reads, in the same unconditional order, as ArenaAnnounceCard.
   const { data: open } = useOpenArenaTournament();
   const { data: active } = useActiveArenaTournament();
   const activeId = !open && active ? active.id : null;
@@ -117,31 +112,17 @@ function ArenaTile({ school }: { school: string | null }) {
     const { screen, ...params } = tile.target as any;
     navigation.navigate(screen, Object.keys(params).length ? params : undefined);
   };
+  const title = tile.title || t('Arène', 'Arèn');
+  const line = [tile.line, school].filter(Boolean).join(', ');
 
   return (
-    <PressableScale
+    <Row
       onPress={go}
-      pressedScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${t('Arène', 'Arèn')}. ${school ? `${school}. ` : ''}${tile.line}`}
-      style={{ flex: 1, minHeight: 132, padding: 16, borderRadius: radius.hero - 4, backgroundColor: NIGHT, justifyContent: 'space-between', ...elevation.card }}
-    >
-      <View>
-        {school ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <SchoolCrest name={school} size={28} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: '#ffffff' }}>{school}</Text>
-          </View>
-        ) : null}
-        <Text style={[typeScale.cardTitle, { color: '#ffffff' }]}>{t('Arène', 'Arèn')}</Text>
-        {tile.title ? (
-          <Text style={[typeScale.meta, { color: '#ffffff', marginTop: 4 }]} numberOfLines={2}>{tile.title}</Text>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-        {tile.live ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF6A45' }} /> : null}
-        <Text style={[typeScale.meta, { color: NIGHT_MUTED, flex: 1 }]} numberOfLines={3}>{tile.line}</Text>
-      </View>
-    </PressableScale>
+      accessibilityLabel={`${t('Arène', 'Arèn')}. ${title !== t('Arène', 'Arèn') ? `${title}. ` : ''}${line}`}
+      left={<Dot color={tile.live ? (isDark ? colors.coral : '#E0532F') : DOT.arena} />}
+      title={title}
+      subtitle={<Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{line}</Text>}
+      right={<Chevron />}
+    />
   );
 }

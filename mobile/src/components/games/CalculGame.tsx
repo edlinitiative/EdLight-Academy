@@ -11,7 +11,7 @@ import { nextCalcProblem } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
 import { useRoundTimer, TimeBar } from './RoundTimer';
 import { typeScale } from '../../theme/theme';
-import { useArenaColors, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
 
@@ -222,7 +222,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Sote pwoblèm nan' : 'Passer le problème'}
           activeOpacity={0.85}
           className="flex-1 items-center justify-center"
-          style={{ minHeight: 48, borderRadius: 999, backgroundColor: C.secondary }}
+          style={{ minHeight: 48, borderRadius: 8, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Sote' : 'Passer'}
@@ -235,7 +235,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Valide repons lan' : 'Valider la réponse'}
           activeOpacity={0.85}
           className="flex-1 flex-row items-center justify-center gap-2"
-          style={{ minHeight: 48, borderRadius: 999, backgroundColor: okDisabled ? '#76362D' : C.coral }}
+          style={{ minHeight: 48, borderRadius: 8, backgroundColor: C.coral, opacity: okDisabled ? 0.5 : 1 }}
         >
           <CornerDownLeft color={C.onCoral} size={16} />
           <Text style={[typeScale.title, { color: C.onCoral }]}>OK</Text>

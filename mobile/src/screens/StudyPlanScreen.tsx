@@ -15,11 +15,11 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Alert, AppState } from 'react-native';
+import { View, Text, ScrollView, Alert, AppState, Pressable, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import {
-  ChevronLeft, ChevronRight, Lock, Sparkles, Check, FileText, ClipboardList, PlayCircle, Bell, WifiOff, Clock,
+  ChevronLeft, ChevronRight, Lock, Check, Bell, WifiOff, Clock,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { auth } from '../services/firebase';
@@ -38,7 +38,8 @@ import {
   type NotificationAskResult,
 } from '../services/notificationService';
 import { STUDY_REMINDER_HOURS, formatHour } from '../settings/notificationPermission';
-import PressableScale from '../components/ui/PressableScale';
+import { Fill, Stats, TextLink } from '../components/bd';
+import { Bar, usePq } from '../components/journey/practice/bdPractice';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { ErrorState, Skeleton } from '../components/StateViews';
@@ -57,8 +58,6 @@ const WEEK_OPTIONS = [4, 6, 8, 12];
 const MINUTE_OPTIONS = [30, 60, 90, 120];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const GUTTER = 16;
-
-const TASK_TYPE_ICON: Record<string, any> = { exam: FileText, practice: ClipboardList, video: PlayCircle };
 
 const DAYS_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const DAYS_HT = ['Len', 'Mad', 'Mèk', 'Jed', 'Van', 'Sam', 'Dim'];
@@ -115,22 +114,22 @@ function taskKey(task: PlanTask, i: number): string {
 
 // ─── Small building blocks ────────────────────────────────────────────────────
 
+/** A section of the page: no box, just its place in the rhythm (Boards). */
 function Card({ children, style }: { children: React.ReactNode; style?: any }) {
-  const { cardSurface } = useTheme();
-  return <View style={[cardSurface, { borderRadius: 8, padding: 16, marginBottom: 16 }, style]}>{children}</View>;
+  return <View style={[{ marginTop: 32 }, style]}>{children}</View>;
 }
 
 function CardTitle({ title, right }: { title: string; right?: string | null }) {
-  const { colors, typeScale } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-      <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, flexShrink: 1 }]}>{title}</Text>
-      {right ? <Text style={[typeScale.meta, { color: colors.muted }]}>{right}</Text> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{title}</Text>
+      {right ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
     </View>
   );
 }
 
-/** Pill choices for the setup form + reminder: opaque, the active one azure. */
+/** Choices for the setup form + reminder: quiet fills, the chosen one tinted with a blue ring. */
 function ChoicePills<T extends string | number | null>({
   options,
   value,
@@ -146,28 +145,29 @@ function ChoicePills<T extends string | number | null>({
   a11yOf?: (v: T) => string;
   disabled?: boolean;
 }) {
-  const { colors, fonts, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {options.map((opt) => {
         const active = opt === value;
         return (
-          <PressableScale
+          <Pressable
             key={String(opt)}
             onPress={() => onChange(opt)}
             disabled={disabled}
-            pressedScale={0.96}
             accessibilityRole="radio"
             accessibilityState={{ selected: active, checked: active, disabled }}
             accessibilityLabel={a11yOf ? a11yOf(opt) : labelOf(opt)}
-            style={{
+            style={({ pressed }) => ({
               minHeight: touch.min, minWidth: touch.min + 12, paddingHorizontal: 16,
-              alignItems: 'center', justifyContent: 'center', borderRadius: 8,
-              backgroundColor: active ? colors.azureFill : isDark ? colors.surfaceAlt : colors.surfaceAlt,
-            }}
+              alignItems: 'center', justifyContent: 'center', borderRadius: 10,
+              backgroundColor: active ? colors.azureSoft : pressed ? colors.border : colors.surface,
+              borderWidth: 1.5, borderColor: active ? colors.azure : 'transparent',
+              opacity: disabled ? 0.6 : 1,
+            })}
           >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: active ? '#ffffff' : colors.ink }}>{labelOf(opt)}</Text>
-          </PressableScale>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{labelOf(opt)}</Text>
+          </Pressable>
         );
       })}
     </View>
@@ -187,8 +187,8 @@ function TaskRow({
   done: boolean;
   onPress?: () => void;
 }) {
-  const { colors, typeScale, fonts } = useTheme();
-  const TypeIcon = TASK_TYPE_ICON[task.type || 'exam'] || FileText;
+  const { colors, fonts } = useTheme();
+  const pq = usePq();
   // Late = due on a day that has passed, never "earlier today".
   const overdue = !done && isTaskOverdue(task);
   const lastScore = task.history && task.history.length > 0 ? task.history[task.history.length - 1].scorePct : null;
@@ -201,54 +201,50 @@ function TaskRow({
   }
   if (task.aiFocusArea) secondary = task.aiFocusArea;
   const line = taskLine(task, title, isCreole);
+  const metaParts = [task.subject, !done ? secondary : ''].filter(Boolean).join(' · ');
 
   return (
-    <PressableScale
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
-      pressedScale={0.985}
-      haptic={!!onPress}
       accessibilityRole="button"
       accessibilityLabel={`${task.subject}, ${line}, ${done ? (isCreole ? 'fini' : 'terminée') : isCreole ? 'pou fè' : 'à faire'}`}
       accessibilityState={{ selected: done, disabled: !onPress }}
-      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 10 }}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, minHeight: 56,
+        borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent',
+      })}
     >
       {done ? (
-        <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
-          <Check size={16} color="#ffffff" strokeWidth={3} />
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: pq.ok, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+          <Check size={13} color={pq.onKey} strokeWidth={3} />
         </View>
       ) : (
-        <View style={{ width: 28, height: 28, borderRadius: 10, borderWidth: 2, borderColor: colors.surfaceAlt, backgroundColor: colors.surface, marginTop: 2 }} />
+        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, marginTop: 1 }} />
       )}
 
       <View style={{ flex: 1, gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <TypeIcon size={16} color={colors.muted} strokeWidth={2} />
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{task.subject}</Text>
-        </View>
         <Text
           numberOfLines={3}
           style={{
-            fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21,
+            fontFamily: fonts.bold, fontSize: 15, lineHeight: 20,
             color: done ? colors.muted : colors.ink,
             textDecorationLine: done ? 'line-through' : 'none',
           }}
         >
           {line}
         </Text>
-        {overdue ? (
-          <Text style={[typeScale.status, { color: colors.dangerInk }]}>{isCreole ? 'Pou ratrape' : 'À rattraper'}</Text>
-        ) : null}
-        {!!secondary && !done ? (
-          <Text numberOfLines={2} style={[typeScale.caption, { color: colors.muted }]}>{secondary}</Text>
-        ) : null}
+        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
+          {metaParts}
+          {overdue ? <Text style={{ fontFamily: fonts.medium, color: pq.warn }}>{`${metaParts ? ' · ' : ''}${isCreole ? 'Pou ratrape' : 'À rattraper'}`}</Text> : null}
+        </Text>
       </View>
 
       {lastScore !== null && lastScore !== undefined ? (
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink, marginTop: 4 }}>{lastScore}%</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
       ) : null}
-      {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 5 }} /> : null}
-    </PressableScale>
+      {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 1 }} /> : null}
+    </Pressable>
   );
 }
 
@@ -257,38 +253,34 @@ function TaskRow({
  * today card, progress card) so the page doesn't jump when content arrives.
  */
 function PlanSkeleton({ label }: { label?: string }) {
-  const { colors, typeScale } = useTheme();
+  const { colors, fonts } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
   return (
-    <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
+    <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 40 }, centerColumn]}>
       {label ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.azureSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 }}>
-          <Sparkles size={18} color={colors.azureInk} />
-          <Text accessibilityLiveRegion="polite" style={[typeScale.status, { flex: 1, color: colors.ink }]}>{label}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <ActivityIndicator size="small" color={colors.azure} />
+          <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 15, flex: 1, color: colors.ink }}>{label}</Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+      <Skeleton height={120} radius={0} />
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 28 }}>
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <Skeleton key={i} height={88} radius={16} style={{ flex: 1 }} />
+          <Skeleton key={i} height={52} radius={0} style={{ flex: 1 }} />
         ))}
       </View>
-      <Card>
-        <Skeleton width={180} height={20} style={{ marginBottom: 18 }} />
+      <View style={{ marginTop: 28 }}>
+        <Skeleton width={180} height={20} style={{ marginBottom: 14 }} />
         {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 14, paddingVertical: 10 }}>
-            <Skeleton width={28} height={28} radius={14} />
+          <View key={i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Skeleton width={22} height={22} radius={11} />
             <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width="35%" height={14} />
-              <Skeleton width="85%" height={17} />
+              <Skeleton width="85%" height={16} />
+              <Skeleton width="35%" height={12} />
             </View>
           </View>
         ))}
-        <Skeleton height={52} radius={12} style={{ marginTop: 12 }} />
-      </Card>
-      <Card>
-        <Skeleton width={150} height={20} style={{ marginBottom: 14 }} />
-        <Skeleton height={8} radius={4} />
-      </Card>
+      </View>
     </ScrollView>
   );
 }
@@ -305,7 +297,8 @@ function PlanSkeleton({ label }: { label?: string }) {
  * the hour choices in place.
  */
 function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
-  const { colors, typeScale, fonts, cardSurface } = useTheme();
+  const { colors, fonts } = useTheme();
+  const pq = usePq();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   // undefined = never chosen, null = off
   const [hour, setHour] = useState<number | null | undefined>(undefined);
@@ -374,38 +367,35 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
   }
 
   return (
-    <View style={[cardSurface, { borderRadius: 8, marginBottom: 16, paddingHorizontal: 16, paddingVertical: 8 }]}>
-      <PressableScale
+    <View style={{ marginTop: 32, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
+      <Pressable
         onPress={() => setOpen((v) => !v)}
-        pressedScale={0.985}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${t('Rappel', 'Rapèl')}, ${value}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, backgroundColor: pressed ? colors.surface : 'transparent' })}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-          <Bell size={20} color={colors.ink} strokeWidth={2} />
-        </View>
+        <Bell size={18} color={colors.muted} strokeWidth={2} />
         <View style={{ flex: 1 }}>
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Rappel', 'Rapèl')}</Text>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{value}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Rappel', 'Rapèl')}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{value}</Text>
         </View>
-        <ChevronRight size={20} color={colors.faint} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
-      </PressableScale>
+        <ChevronRight size={18} color={colors.faint} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
+      </Pressable>
 
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={[typeScale.status, { color: colors.dangerInk, marginTop: 4, marginBottom: 6 }]}>{problem}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: pq.bad, marginBottom: 8 }}>{problem}</Text>
       ) : null}
       {result === 'blocked' ? (
-        <Button size="sm" variant="secondary" label={t('Ouvrir les réglages', 'Louvri paramèt yo')} onPress={openNotificationSettings} style={{ alignSelf: 'flex-start', marginBottom: 10 }} />
+        <View style={{ marginBottom: 12 }}><TextLink small label={t('Ouvrir les réglages', 'Louvri paramèt yo')} onPress={openNotificationSettings} /></View>
       ) : null}
       {result === 'declined' && typeof hour === 'number' ? (
-        <Button size="sm" variant="secondary" label={t('Activer les notifications', 'Aktive notifikasyon yo')} onPress={() => choose(hour)} style={{ alignSelf: 'flex-start', marginBottom: 10 }} />
+        <View style={{ marginBottom: 12 }}><TextLink small label={t('Activer les notifications', 'Aktive notifikasyon yo')} onPress={() => choose(hour)} /></View>
       ) : null}
 
       {open ? (
-        <View style={{ paddingBottom: 12, paddingTop: 4 }}>
-          <Text style={[typeScale.body, { color: colors.muted, marginBottom: 12 }]}>
+        <View style={{ paddingBottom: 14, paddingTop: 2 }}>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginBottom: 10 }}>
             {t('À quelle heure veux-tu réviser ?', 'Ki lè ou vle revize ?')}
           </Text>
           <ChoicePills
@@ -426,7 +416,8 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
 
 export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const { user, isAuthenticated, language, track, setTrack, toggleAuthModal } = useStore();
-  const { colors, typeScale, fonts, cardSurface, featureSurface, radius } = useTheme();
+  const { colors, fonts } = useTheme();
+  const pq = usePq();
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable');
   const isCreole = language === 'ht';
@@ -632,33 +623,29 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   });
 
   // ── Shared header ───────────────────────────────────────────────────
+  const trackShort = plan?.track ? (TRACKS as any[]).find((x) => x.code === plan.track)?.shortLabel : null;
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: onClose ? 8 : GUTTER, paddingRight: 12, paddingTop: 8, paddingBottom: 12 }}>
+    <View style={{ paddingHorizontal: GUTTER, paddingTop: onClose ? 4 : 20 }}>
       {onClose ? (
-        <PressableScale
+        <Pressable
           onPress={onClose}
-          haptic={false}
           accessibilityRole="button"
           accessibilityLabel={t('Retour', 'Retounen')}
-          style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: touch.min, height: touch.min, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}
         >
           <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
-        </PressableScale>
+        </Pressable>
       ) : null}
-      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink, flex: 1 }]}>
-        {t('Mon plan', 'Plan mwen')}
-      </Text>
-      {plan && !generating ? (
-        <PressableScale
-          onPress={handleRegenerate}
-          haptic={false}
-          accessibilityRole="button"
-          accessibilityLabel={t('Modifier mon plan', 'Modifye plan mwen')}
-          style={{ minHeight: touch.min, paddingHorizontal: 8, justifyContent: 'center' }}
-        >
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
-        </PressableScale>
-      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.7, color: colors.ink, flexShrink: 1 }}>
+          {t('Mon plan', 'Plan mwen')}
+        </Text>
+        {trackShort ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.faint }}>{trackShort}</Text> : null}
+        <View style={{ flex: 1 }} />
+        {plan && !generating ? (
+          <TextLink small label={t('Refaire mon plan', 'Refè plan mwen')} accessibilityLabel={t('Modifier mon plan', 'Modifye plan mwen')} onPress={handleRegenerate} />
+        ) : null}
+      </View>
     </View>
   );
 
@@ -667,22 +654,17 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
-        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
-          <View style={[featureSurface, { padding: 20, alignItems: 'center' }]}>
-            <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-              <Lock size={26} color="#ffffff" strokeWidth={2.2} />
-            </View>
-            <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
-              {t('Connecte-toi pour voir ton plan', 'Konekte pou wè plan ou')}
-            </Text>
-            <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 8, marginBottom: 16 }]}>
-              {t(
-                "Un compte garde ton plan d'étude personnalisé et ta progression.",
-                'Yon kont kenbe plan etid pèsonalize ou ak pwogrè ou.',
-              )}
-            </Text>
-            <Button label={t('Se connecter', 'Konekte')} onPress={openSignIn} fullWidth />
-          </View>
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, color: colors.ink }}>
+            {t('Connecte-toi pour voir ton plan', 'Konekte pou wè plan ou')}
+          </Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 6, marginBottom: 20 }}>
+            {t(
+              "Un compte garde ton plan d'étude personnalisé et ta progression.",
+              'Yon kont kenbe plan etid pèsonalize ou ak pwogrè ou.',
+            )}
+          </Text>
+          <Button label={t('Se connecter', 'Konekte')} onPress={openSignIn} size="lg" fullWidth />
         </View>
       </SafeAreaView>
     );
@@ -724,18 +706,18 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
     );
   }
 
-  // ── Error banner (generation) — an opaque wash, no outline ─────────
+  // ── Error banner (generation): one tinted fill, no outline ─────────
   const errorBanner = genError && (
-    <View style={{ backgroundColor: colors.dangerSoft, borderRadius: 8, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+    <View style={{ backgroundColor: pq.badTint, paddingVertical: 16, paddingHorizontal: 16, marginTop: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
       {genError.kind === 'limit' ? (
-        <Clock size={20} color={colors.danger} />
+        <Clock size={18} color={pq.bad} style={{ marginTop: 2 }} />
       ) : genError.kind === 'auth' ? (
-        <Lock size={20} color={colors.danger} />
+        <Lock size={18} color={pq.bad} style={{ marginTop: 2 }} />
       ) : (
-        <WifiOff size={20} color={colors.danger} />
+        <WifiOff size={18} color={pq.bad} style={{ marginTop: 2 }} />
       )}
-      <View style={{ flex: 1, gap: 10 }}>
-        <Text accessibilityRole="alert" style={[typeScale.status, { color: colors.ink }]}>
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text accessibilityRole="alert" style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.ink }}>
           {genError.kind === 'limit'
             ? genError.message ||
               t('Trop de demandes. Réessaie dans une heure.', 'Twòp demann. Eseye ankò nan yon èdtan.')
@@ -744,16 +726,10 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
               : t('Erreur de connexion. Vérifie ton internet et réessaie.', 'Pwoblèm koneksyon. Tcheke entènèt ou epi eseye ankò.')}
         </Text>
         {genError.kind === 'network' ? (
-          <Button
-            size="sm"
-            variant="outline"
-            label={t('Réessayer', 'Eseye ankò')}
-            onPress={plan ? handleRegenerate : handleGenerateFromForm}
-            style={{ alignSelf: 'flex-start' }}
-          />
+          <TextLink small label={t('Réessayer', 'Eseye ankò')} onPress={plan ? handleRegenerate : handleGenerateFromForm} />
         ) : null}
         {genError.kind === 'auth' ? (
-          <Button size="sm" variant="outline" label={t('Se connecter', 'Konekte')} onPress={openSignIn} style={{ alignSelf: 'flex-start' }} />
+          <TextLink small label={t('Se connecter', 'Konekte')} onPress={openSignIn} />
         ) : null}
       </View>
     </View>
@@ -767,44 +743,36 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
           {errorBanner}
 
-          <Text style={[typeScale.body, { color: colors.muted, marginBottom: 16 }]}>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 6 }}>
             {t(
               'Pas encore de plan. Sandra en crée un pour toi selon ta filière et tes résultats.',
               'Ou poko gen plan. Sandra ap kreye youn pou ou selon filyè ou ak rezilta ou.',
             )}
           </Text>
 
-          <Card>
+          <Card style={{ marginTop: 28 }}>
             <CardTitle title={t('Ta filière', 'Filyè ou')} />
-            <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+            <View accessibilityRole="radiogroup" style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
               {TRACKS.map((trk: any) => {
                 const active = selTrack === trk.code;
                 return (
-                  <PressableScale
+                  <Pressable
                     key={trk.code}
                     onPress={() => setSelTrack(trk.code)}
-                    pressedScale={0.985}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active, checked: active }}
                     accessibilityLabel={`${trk.shortLabel}, ${trk.label}`}
-                    style={{
-                      flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52,
-                      paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.tile,
-                      backgroundColor: active ? colors.azureSoft : colors.surfaceAlt,
-                    }}
+                    style={({ pressed }) => ({
+                      flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 12,
+                      borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent',
+                    })}
                   >
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: active ? colors.azureInk : colors.ink, minWidth: 54 }}>
-                      {trk.shortLabel}
-                    </Text>
-                    <Text numberOfLines={2} style={[typeScale.caption, { color: active ? colors.ink : colors.muted, flex: 1 }]}>
-                      {trk.label}
-                    </Text>
-                    {active ? (
-                      <View style={{ width: 24, height: 24, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
-                        <Check size={14} color="#ffffff" strokeWidth={3} />
-                      </View>
-                    ) : null}
-                  </PressableScale>
+                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: active ? colors.azure : colors.border, alignItems: 'center', justifyContent: 'center' }}>
+                      {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.azure }} /> : null}
+                    </View>
+                    <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, minWidth: 54 }}>{trk.shortLabel}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, flex: 1 }}>{trk.label}</Text>
+                  </Pressable>
                 );
               })}
             </View>
@@ -825,11 +793,11 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
             fullWidth
             disabled={!selTrack}
             label={t('Créer mon plan', 'Kreye plan mwen')}
-            icon={<Sparkles size={18} color="#ffffff" />}
             onPress={handleGenerateFromForm}
+            style={{ marginTop: 32 }}
           />
           {!selTrack ? (
-            <Text style={[typeScale.instruction, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, textAlign: 'center', marginTop: 10 }}>
               {t("Choisis ta filière d'abord.", 'Chwazi filyè ou anvan.')}
             </Text>
           ) : null}
@@ -848,105 +816,98 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const cardHead = nRows > 0
     ? `${dayName} · ${nRows} ${nRows > 1 ? t('tâches', 'travay') : t('tâche', 'travay')}`
     : dayName;
+  const nextLabel = nextTask ? taskLine(nextTask, labels.get(planTaskKey(nextTask)) || taskBaseTitle(nextTask, isCreole), isCreole) : '';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 48 }, centerColumn]}>
         {errorBanner}
+        {!!plan.description && (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.faint, marginTop: 6 }}>{plan.description}</Text>
+        )}
 
-        {/* Week strip — Monday to Sunday. A dot = something to do (or done) that day. */}
-        <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }} accessibilityRole="tablist">
+        {/* The next task: the one fill, with the screen's one primary. */}
+        <Fill style={{ marginTop: 20 }}>
+          {nextTask ? (
+            <>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint }}>{t('Prochaine tâche', 'Pwochen travay')}</Text>
+              <Text numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 4 }}>{nextLabel}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 6 }}>
+                {[nextTask.subject, nextTask.type === 'practice' && nextTask.questionCount ? `${nextTask.questionCount} ${t('questions', 'kesyon')}` : nextTask.type === 'video' && nextTask.duration ? `${nextTask.duration} min` : ''].filter(Boolean).join(' · ')}
+              </Text>
+              <Button size="lg" fullWidth label={t('Commencer', 'Kòmanse')} accessibilityLabel={t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la')} onPress={() => openTask(nextTask)} style={{ marginTop: 16 }} />
+            </>
+          ) : (
+            <>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, color: colors.ink }}>{t('Tu es à jour', 'Ou ajou')}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 6 }}>{t("Rien de prévu aujourd'hui.", 'Pa gen anyen pou jodi a.')}</Text>
+            </>
+          )}
+        </Fill>
+
+        <Stats
+          style={{ marginTop: 24, flexWrap: 'wrap', rowGap: 12 }}
+          items={[
+            { label: t('Maîtrisé', 'Metrize'), value: `${progressPct} %` },
+            { label: t('Tâches', 'Travay'), value: `${masteredCount}/${totalTasks}` },
+            { label: t('Par jour', 'Pa jou'), value: `${plan.dailyTargetMinutes || 90} min` },
+          ]}
+        />
+
+        {/* Week strip: Monday to Sunday, underlined like tabs. A dot = something that day. */}
+        <View style={{ flexDirection: 'row', marginTop: 32, borderBottomWidth: 1, borderBottomColor: colors.border }} accessibilityRole="tablist">
           {weekDays.map((d) => {
             const selected = d.start === dayStart;
             const today = d.start === todayStart;
-            const fg = selected ? '#ffffff' : colors.ink;
             return (
-              <PressableScale
+              <Pressable
                 key={d.i}
                 onPress={() => setDayStart(d.start)}
-                pressedScale={0.95}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`${(isCreole ? DAYS_LONG_HT : DAYS_LONG_FR)[d.i]} ${d.date}${today ? `, ${t("aujourd'hui", 'jodi a')}` : ''}${d.hasTasks ? `, ${t('tâches prévues', 'gen travay')}` : ''}`}
-                style={[
-                  cardSurface,
-                  {
-                    flex: 1, borderRadius: 8, minHeight: 88, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 10,
-                    backgroundColor: selected ? colors.azureFill : colors.surface,
-                  },
-                  selected ? { shadowOpacity: 0, elevation: 0 } : null,
-                ]}
+                style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: selected ? colors.azure : 'transparent', marginBottom: -1 }}
               >
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: selected ? '#ffffff' : colors.muted }}>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: today ? colors.azure : colors.faint }}>
                   {(isCreole ? DAYS_HT : DAYS_FR)[d.i]}
                 </Text>
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: fg }}>{d.date}</Text>
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: d.hasTasks ? (selected ? '#ffffff' : colors.faint) : 'transparent' }} />
-              </PressableScale>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: selected ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{d.date}</Text>
+                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: d.hasTasks ? colors.faint : 'transparent' }} />
+              </Pressable>
             );
           })}
         </View>
 
         {/* The selected day's tasks. */}
-        <Card>
+        <Card style={{ marginTop: 20 }}>
           <CardTitle
             title={cardHead}
             right={nRows > 0 && dayStart <= todayStart ? t(`${doneCount}/${nRows} ${doneCount > 1 ? 'terminées' : 'terminée'}`, `${doneCount}/${nRows} fini`) : null}
           />
           {nRows > 0 ? (
-            dayRows.map(({ task, done }, i) => (
-              <TaskRow
-                key={`${done ? 'd' : 'a'}-${taskKey(task, i)}`}
-                task={task}
-                title={labels.get(planTaskKey(task)) || taskBaseTitle(task, isCreole)}
-                isCreole={isCreole}
-                done={done}
-                onPress={done || !actionFor(task) ? undefined : () => openTask(task)}
-              />
-            ))
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+              {dayRows.map(({ task, done }, i) => (
+                <TaskRow
+                  key={`${done ? 'd' : 'a'}-${taskKey(task, i)}`}
+                  task={task}
+                  title={labels.get(planTaskKey(task)) || taskBaseTitle(task, isCreole)}
+                  isCreole={isCreole}
+                  done={done}
+                  onPress={done || !actionFor(task) ? undefined : () => openTask(task)}
+                />
+              ))}
+            </View>
           ) : (
-            <Text style={[typeScale.body, { color: colors.muted }]}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>
               {isToday
                 ? t("Tu es à jour, rien de prévu aujourd'hui.", 'Ou ajou, pa gen anyen pou jodi a.')
                 : t('Rien de prévu ce jour-là.', 'Pa gen anyen pou jou sa a.')}
             </Text>
           )}
-          {nextTask ? (
-            <Button
-              size="lg"
-              fullWidth
-              label={t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la')}
-              onPress={() => openTask(nextTask)}
-              style={{ marginTop: 14 }}
-            />
-          ) : null}
         </Card>
 
-        {/* Plan progress. */}
-        <Card>
-          <CardTitle
-            title={t('Ton plan', 'Plan ou')}
-            right={totalTasks > 0 ? t(`${masteredCount} tâches sur ${totalTasks}`, `${masteredCount} travay sou ${totalTasks}`) : null}
-          />
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-            <View style={{ width: `${progressPct}%`, height: 8, borderRadius: 4, backgroundColor: colors.azure }} />
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, gap: 12 }}>
-            <Text style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>
-              {[
-                plan.weeklyGoals ? t(`${plan.weeklyGoals} semaines`, `${plan.weeklyGoals} semèn`) : null,
-                plan.dailyTargetMinutes ? t(`${plan.dailyTargetMinutes} min par jour`, `${plan.dailyTargetMinutes} min pa jou`) : null,
-              ].filter(Boolean).join(' · ') || t('Tâches maîtrisées', 'Travay metrize')}
-            </Text>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{progressPct}%</Text>
-          </View>
-          {!!plan.description && (
-            <Text style={[typeScale.body, { color: colors.muted, marginTop: 12 }]}>{plan.description}</Text>
-          )}
-        </Card>
-
-        {/* Study reminder — the ONLY place a study reminder (and therefore the
+        {/* Study reminder: the ONLY place a study reminder (and therefore the
             notification permission) is offered from a choice the student makes. */}
         <StudyReminderCard isCreole={isCreole} />
 
@@ -960,12 +921,10 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 return (
                   <View key={subject} style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{subject}</Text>
-                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{pct}%</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.ink }}>{subject}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
                     </View>
-                    <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-                      <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
-                    </View>
+                    <Bar pct={pct} />
                   </View>
                 );
               })}
@@ -977,11 +936,11 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         {!!plan.tips?.length && (
           <Card>
             <CardTitle title={t('Conseils de Sandra', 'Konsèy Sandra')} />
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: 8 }}>
               {plan.tips.slice(0, 3).map((tip, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-                  <Text style={[typeScale.body, { color: colors.azureInk }]}>•</Text>
-                  <Text style={[typeScale.body, { flex: 1, color: colors.ink }]}>{tip}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.faint }}>•</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, flex: 1, color: colors.muted }}>{tip}</Text>
                 </View>
               ))}
             </View>

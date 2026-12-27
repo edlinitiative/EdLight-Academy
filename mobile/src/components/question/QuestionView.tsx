@@ -75,8 +75,8 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
   const numeric = widget.kind === 'numeric';
   const field = {
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: text ? colors.azure : colors.border,
+    borderWidth: 1.5,
+    borderColor: text ? colors.azure : 'transparent',
     borderRadius: radius.control,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -213,7 +213,6 @@ export default function QuestionView({ question, response, onChange, mathy, head
    *  so header, sentence and blanks sit in ONE card as on the web. */
   header?: React.ReactNode;
 }) {
-  const { cardSurface } = useTheme();
 
   // Widgets already placed in the prompt are answered there; the rest get a
   // field below it.
@@ -224,7 +223,9 @@ export default function QuestionView({ question, response, onChange, mathy, head
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ ...cardSurface, padding: 16, gap: 14 }}>
+      {/* Boards (2026-12-27): the stem sits straight on the page, as on the
+          web's exam screen — no card around it. */}
+      <View style={{ gap: 14 }}>
         {header}
         <Prompt
           blocks={question.prompt}

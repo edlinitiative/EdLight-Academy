@@ -16,7 +16,7 @@ import { collection, getDocs, query, where, limit as fbLimit } from 'firebase/fi
 import { db } from '../services/firebase';
 import useStore from '../contexts/store';
 import { useTheme, typeScale } from '../theme/theme';
-import SectionHeader from './ui/SectionHeader';
+import { SectionHead } from './bd';
 
 interface Instructor {
   id: string;
@@ -36,7 +36,7 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const { colors, cardSurface, fonts } = useTheme();
+  const { colors, fonts } = useTheme();
 
   const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -64,9 +64,10 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
   if (instructors.length === 0) return null;
 
   return (
-    <View>
-      <SectionHeader title={instructors.length > 1 ? t('Tes enseignants', 'Pwofesè ou yo') : t('Ton enseignant', 'Pwofesè ou')} />
-      <View style={{ gap: 12 }}>
+    <View style={{ marginTop: 32 }}>
+      <SectionHead title={instructors.length > 1 ? t('Tes enseignants', 'Pwofesè ou yo') : t('Ton enseignant', 'Pwofesè ou')} />
+      {/* Boards: one sheet of hairline rows, never a stack of cards. */}
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
         {instructors.map((i) => {
           const bio = (isCreole ? i.bio_ht : i.bio_fr) || i.bio_fr || '';
           const isOpen = expanded === i.id;
@@ -77,7 +78,7 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
               onPress={() => bio && setExpanded(isOpen ? null : i.id)}
               accessibilityRole={bio ? 'button' : undefined}
               accessibilityState={bio ? { expanded: isOpen } : undefined}
-              style={{ ...cardSurface, padding: 16 }}
+              style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 {i.photoUrl ? (

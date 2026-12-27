@@ -1,11 +1,10 @@
 /**
- * Profil settings primitives (Stitch 11): one opaque card holding 56pt rows.
+ * Profil settings on the Boards system: a section title, then ONE sheet of
+ * hairline rows (the website's /profile settings list). No card, no fill, no
+ * row icons; a row's action is its chevron or its control.
  *
- *  - The icon is a bare 22pt line glyph in `muted` (no tinted tile).
- *  - Label 17 ink; an optional 14pt sublabel; the accessory sits right.
- *  - Rows are separated by space only, never a hairline divider.
- *
- * Shared by the guest and signed-in Profil so both read as one page.
+ * Shared by the guest and signed-in Profil (and the edit sheet) so every list
+ * reads the same.
  */
 
 import React from 'react';
@@ -23,21 +22,23 @@ export function SettingsCard({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { cardSurface, colors, typeScale } = useTheme();
+  const { colors, fonts } = useTheme();
   return (
-    <View style={[cardSurface, { paddingHorizontal: 16, paddingTop: title ? 20 : 8, paddingBottom: 8 }, style]}>
+    <View style={style}>
       {title ? (
-        <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 4 }]}>
+        <Text
+          accessibilityRole="header"
+          style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}
+        >
           {title}
         </Text>
       ) : null}
-      {children}
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>{children}</View>
     </View>
   );
 }
 
 export function SettingsRow({
-  icon: Icon,
   label,
   sublabel,
   value,
@@ -48,37 +49,42 @@ export function SettingsRow({
   chevron,
   accessibilityLabel,
 }: {
+  /** Accepted for older call sites; Boards rows carry no icon. */
   icon?: React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
   label: string;
   sublabel?: string | null;
   /** Right-aligned muted value ("Activées", "Français"). */
   value?: string | null;
-  /** Right-aligned control (Switch, Segmented). Replaces value/chevron. */
+  /** Right-aligned control (Switch, choice). Replaces value/chevron. */
   accessory?: React.ReactNode;
   onPress?: () => void;
-  /** 'danger' paints label + icon red (account deletion). */
+  /** 'danger' paints the label red (account deletion). */
   tone?: 'danger';
   /** 'status' = the sublabel is an essential state: danger tint. */
   sublabelTone?: 'status';
   chevron?: boolean;
   accessibilityLabel?: string;
 }) {
-  const { colors, typeScale, fonts } = useTheme();
-  const ink = tone === 'danger' ? colors.danger : colors.ink;
-  const iconColor = tone === 'danger' ? colors.danger : colors.muted;
+  const { colors, fonts, isDark } = useTheme();
+  const dangerInk = isDark ? colors.danger : '#B91C1C';
+  const ink = tone === 'danger' ? dangerInk : colors.ink;
   const showChevron = chevron ?? (!!onPress && !accessory);
 
-  const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 8, gap: 14 }}>
-      {Icon ? <Icon color={iconColor} size={22} strokeWidth={1.9} /> : null}
+  const body = () => (
+    <View
+      style={{
+        flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 12, gap: 14,
+        borderBottomWidth: 1, borderBottomColor: colors.border,
+      }}
+    >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 20, color: ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
-            style={[
-              sublabelTone === 'status' ? typeScale.status : typeScale.caption,
-              { color: sublabelTone === 'status' ? colors.danger : colors.muted, marginTop: 1 },
-            ]}
+            style={{
+              fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, marginTop: 2,
+              color: sublabelTone === 'status' ? dangerInk : colors.faint,
+            }}
           >
             {sublabel}
           </Text>
@@ -86,7 +92,7 @@ export function SettingsRow({
       </View>
       {accessory}
       {!accessory && value ? (
-        <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted, flexShrink: 1, textAlign: 'right' }]}>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, flexShrink: 1, maxWidth: '50%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}
@@ -94,16 +100,61 @@ export function SettingsRow({
     </View>
   );
 
-  if (!onPress) return body;
+  if (!onPress) return body();
   return (
     <PressableScale
       onPress={onPress}
-      pressedScale={0.985}
+      pressedScale={1}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? [label, sublabel, value].filter(Boolean).join(', ')}
     >
-      {body}
+      {body()}
     </PressableScale>
+  );
+}
+
+/**
+ * Two or three exclusive choices as underlined text (Boards tabs, not a pill
+ * segmented control): "Jour  Nuit", "Kreyòl  Français".
+ */
+export function SettingsChoice<K extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+}: {
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+  accessibilityLabel: string;
+}) {
+  const { colors, fonts } = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', gap: 16 }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <PressableScale
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            pressedScale={1}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, checked: on }}
+            accessibilityLabel={o.label}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text
+              style={{
+                fontFamily: fonts.bold, fontSize: 15, color: on ? colors.ink : colors.faint,
+                paddingVertical: 4, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent',
+              }}
+            >
+              {o.label}
+            </Text>
+          </PressableScale>
+        );
+      })}
+    </View>
   );
 }
 
@@ -129,6 +180,8 @@ export function SettingsSwitch({
       trackColor={{ false: colors.surfaceAlt, true: colors.azureFill }}
       thumbColor="#ffffff"
       ios_backgroundColor={colors.surfaceAlt}
+      // react-native-web paints the ON thumb from its own prop (teal by default).
+      {...({ activeThumbColor: '#ffffff' } as object)}
     />
   );
 }

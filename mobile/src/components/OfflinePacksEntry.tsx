@@ -8,7 +8,7 @@ import { View, Text } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { ChevronRight, Download } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 import PressableScale from './ui/PressableScale';
 import { tapLight } from '../utils/haptics';
 import { formatPackSize, type StoredPack } from '../../../shared/offlinePacks';
@@ -18,7 +18,6 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
   const { language, user } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const colors = useColors();
-  const { cardSurface } = useTheme();
   const [packs, setPacks] = useState<StoredPack[]>([]);
   const [pending, setPending] = useState(0);
 
@@ -50,15 +49,14 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={[t('Hors ligne', 'San entènèt'), subtitle, waiting].filter(Boolean).join('. ')}
-      style={{ ...cardSurface, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, minHeight: 72 }}
+      // A hairline row (Boards): no card, no tinted icon tile.
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 64, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Download color={colors.azureInk} size={20} strokeWidth={2.2} />
-      </View>
+      <Download color={colors.muted} size={20} strokeWidth={2} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
-        <Text style={[typeScale.meta, { color: colors.muted }]}>{subtitle}</Text>
-        {waiting ? <Text style={[typeScale.label, { color: colors.warnInk }]}>{waiting}</Text> : null}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{subtitle}</Text>
+        {waiting ? <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.warnInk }}>{waiting}</Text> : null}
       </View>
       <ChevronRight color={colors.faint} size={20} />
     </PressableScale>

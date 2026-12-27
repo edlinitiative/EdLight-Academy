@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Play, RotateCcw } from 'lucide-react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
 import Button from './ui/Button';
-import VideoCover from './ui/VideoCover';
+import { Fill, TextLink } from './bd';
+import BoardCover, { boardCropFor } from './courses/BoardCover';
+import { videoPositionsKey } from '../utils/videoPositions';
 import { displayCourseName } from '../utils/courseName';
 import { masteryNextStep } from '../utils/mastery';
 import type { NextStep, LessonStep } from '../utils/nextStep';
@@ -48,11 +49,7 @@ export default function NextStepCard({
   thumbs?: string[];
 }) {
   const navigation = useNavigation<Nav>();
-  const { colors, featureSurface, radius, typeScale, fonts } = useTheme();
-  const [thumbAttempt, setThumbAttempt] = React.useState(0);
-  const firstThumb = thumbs?.[0];
-  React.useEffect(() => { setThumbAttempt(0); }, [firstThumb]);
-  const thumb = thumbs?.[thumbAttempt] ?? null;
+  const { colors, fonts } = useTheme();
   // How far into the paper the student already is — "4 réponses" says more
   // than a title next to a generic glyph.
   const [examProgress, setExamProgress] = React.useState<{ done: number; total: number } | null>(null);
@@ -81,6 +78,23 @@ export default function NextStepCard({
     return () => { active = false; };
   }, [examPath, user?.uid]);
   const language = useStore((s) => s.language);
+  // The opened lesson's saved video position (LessonPlayer's bridge writes it).
+  const watchLesson = step.kind === 'lesson' ? step : step.kind === 'welcome-back' ? (step.target ?? null) : null;
+  const watchKey = watchLesson ? `${watchLesson.courseId}:${watchLesson.lessonId}` : null;
+  const [watch, setWatch] = React.useState<{ t: number; d: number } | null>(null);
+  React.useEffect(() => {
+    if (!watchKey) { setWatch(null); return; }
+    let active = true;
+    AsyncStorage.getItem(videoPositionsKey(user?.uid))
+      .then((raw) => {
+        if (!active) return;
+        const rec = raw ? JSON.parse(raw)?.[watchKey] : null;
+        const t = Number(rec?.t); const d = Number(rec?.d);
+        setWatch(Number.isFinite(t) && t >= 15 && Number.isFinite(d) && d > t ? { t, d } : null);
+      })
+      .catch(() => { if (active) setWatch(null); });
+    return () => { active = false; };
+  }, [watchKey, user?.uid]);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -117,20 +131,17 @@ export default function NextStepCard({
   const openCatalogue = () => resetTabToRoot(navigation, 'Courses', 'CourseList', { resetAt: Date.now() });
   const chooseClass = () => setGradeChosen(false); // the always-mounted WelcomeGradeModal opens
 
-  /** "Chapitre 2 · Fonctions" — where the lesson sits. */
-  const placeOf = (s: LessonStep) => {
-    const parts: string[] = [];
-    if (s.unitIndex != null) parts.push(`${t('Chapitre', 'Chapit')} ${s.unitIndex + 1}`);
-    if (s.unitTitle) parts.push(s.unitTitle);
-    return parts.join(' · ');
-  };
+  /** "chapitre 2" — where the lesson sits (the board and title say the rest). */
+  const placeOf = (s: LessonStep) => (s.unitIndex != null ? `${t('chapitre', 'chapit')} ${s.unitIndex + 1}` : '');
   /** Status in the shared evidence words, plus what the ladder still asks. */
   const statusOf = (s: LessonStep) => {
     const parts: string[] = [];
-    if (s.evidence) parts.push(evidenceLabel(s.evidence, isCreole));
+    // Nothing recorded yet: the button already says "Commencer".
+    if (!s.evidence) return '';
+    parts.push(evidenceLabel(s.evidence, isCreole));
     const ask = masteryNextStep(s.level, isCreole);
-    if (ask) parts.push(ask);
-    return parts.join(' · ');
+    if (ask) parts.push(ask.charAt(0).toLowerCase() + ask.slice(1));
+    return parts.join(', ');
   };
   const lessonCta = (s: LessonStep) => {
     if (s.action === 'practice' || s.action === 'perfect') return t("S'entraîner sur cette leçon", 'Antrene w sou leson sa a');
@@ -230,7 +241,6 @@ export default function NextStepCard({
       onPress = () => openLesson(step, 'lesson');
       lessonDuration = step.duration ?? null;
       showImagery = !step.fromSaved;
-      secondary = [{ label: t('Voir tous les cours', 'Wè tout kou yo'), onPress: openCatalogue }];
       break;
     }
     case 'uncovered': {
@@ -311,13 +321,23 @@ export default function NextStepCard({
       break;
   }
 
-  const showThumb = showImagery && !!thumb;
-  // The duration chip only states what the catalogue knows (no watch position
-  // is stored on mobile, so no invented "7 min restantes").
-  const durationChip = showThumb && lessonDuration ? `${lessonDuration} min` : null;
-  if (!showThumb && lessonDuration) meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' · ');
-  // ReviewCard folds into this card as a quiet link (web parity), unless the
-  // card already IS the review.
+  const showThumb = showImagery && (thumbs?.length ?? 0) > 0;
+  // The lesson the card opens, for its watch position and level tab.
+  const lessonTarget: LessonStep | null = step.kind === 'lesson'
+    ? step
+    : step.kind === 'welcome-back' ? (step.target ?? null)
+      : step.kind === 'choose-class' ? (step.suggestion ?? null) : null;
+  // "il te reste 4 min": the saved video position (utils/videoPositions) over
+  // its real duration — only when both are stored, never estimated.
+  const remainingMin = watch && watch.d > 0 ? Math.max(1, Math.ceil((watch.d - watch.t) / 60)) : null;
+  const watchPct = watch && watch.d > 0 ? Math.round((watch.t / watch.d) * 100) : null;
+  if (remainingMin != null) {
+    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(', ');
+  } else if (lessonDuration) {
+    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(', ');
+  }
+  // Missed questions live in "Pour aujourd'hui" on Home; elsewhere (no list)
+  // they fold into this block as a quiet link, unless the block IS the review.
   if (step.kind !== 'review' && reviewDue > 0) {
     secondary = [
       {
@@ -335,85 +355,74 @@ export default function NextStepCard({
   }
   const press = () => { tapLight(); onPress(); };
 
-  return (
-    <View style={{ ...featureSurface, padding: 16 }}>
-      {showThumb && (
-        <VideoCover
-          uri={thumb}
-          onError={() => setThumbAttempt((a) => a + 1)}
-          play={false}
-          radiusTop={18}
-          radiusBottom={18}
-          onPress={press}
-          accessibilityLabel={`${cta}. ${title}`}
-        >
-          {durationChip ? (
-            <View style={{ position: 'absolute', top: 12, right: 12, backgroundColor: '#12213A', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12 }}>
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>{durationChip}</Text>
-            </View>
-          ) : null}
-        </VideoCover>
-      )}
-      <View style={showThumb ? { paddingHorizontal: 4, paddingTop: 16, paddingBottom: 4 } : null}>
-        <View accessible accessibilityLabel={[eyebrow, title, course, place, meta, tag, note].filter(Boolean).join('. ')}>
-          {eyebrow ? (
-            <Text style={[typeScale.meta, { fontFamily: fonts.medium, color: colors.azureInk, marginBottom: 6 }]} numberOfLines={1}>
-              {eyebrow}
-            </Text>
-          ) : null}
-          {course || place ? (
-            <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 4 }]} numberOfLines={2}>
-              {[course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ')}
-            </Text>
-          ) : null}
-          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 18, lineHeight: 23, letterSpacing: -0.3 }]} numberOfLines={3}>
-            {title}
+  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(', ');
+  const levelTab = lessonTarget?.courseLevel ? (LEVEL_LABEL[lessonTarget.courseLevel] ?? null) : null;
+
+  const text = (
+    <View>
+      <View accessible accessibilityLabel={[eyebrow, title, where, meta, tag, note].filter(Boolean).join('. ')}>
+        {eyebrow ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted }} numberOfLines={1}>
+            {eyebrow}
           </Text>
-          {meta ? (
-            <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]} numberOfLines={2}>
-              {meta}
-            </Text>
-          ) : null}
-          {tag ? (
-            <View style={{ alignSelf: 'flex-start', marginTop: 10 }}>
-              <Text style={[typeScale.label, { color: colors.ink }]}>{tag}</Text>
-            </View>
-          ) : null}
-          {note ? (
-            <Text style={[typeScale.instruction, { color: colors.muted, marginTop: 8 }]}>
-              {note}
-            </Text>
-          ) : null}
-        </View>
-
-        {/* The page's one solid azure. */}
-        <Button
-          label={cta}
-          onPress={onPress}
-          size="lg"
-          fullWidth
-          accessibilityLabel={`${cta}. ${title}`}
-          icon={<Play color="#ffffff" size={16} fill="#ffffff" strokeWidth={0} />}
-          style={{ marginTop: 16 }}
-        />
-
-        {secondary.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, marginTop: 4 }}>
-            {secondary.map((s) => (
-              <TouchableOpacity
-                key={s.label}
-                onPress={() => { tapLight(); s.onPress(); }}
-                accessibilityRole="button"
-                accessibilityLabel={s.label}
-                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-              >
-                {s.review ? <RotateCcw color={colors.azureInk} size={16} strokeWidth={2.4} /> : null}
-                <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: s.review ? colors.azureInk : colors.muted }}>{s.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        ) : null}
+        <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.6, color: colors.ink, marginTop: 4 }} numberOfLines={3}>
+          {title}
+        </Text>
+        {where || meta ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 4 }} numberOfLines={3}>
+            {[where, meta].filter(Boolean).join(', ')}
+          </Text>
+        ) : null}
+        {tag ? (
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink, marginTop: 8 }}>{tag}</Text>
+        ) : null}
+        {note ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 8 }}>
+            {note}
+          </Text>
         ) : null}
       </View>
+
+      {/* The page's one solid action. */}
+      <Button
+        label={cta}
+        onPress={onPress}
+        size="lg"
+        fullWidth
+        accessibilityLabel={`${cta}. ${title}`}
+        style={{ marginTop: 16 }}
+      />
+
+      {secondary.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20, rowGap: 4, marginTop: 6 }}>
+          {secondary.map((s) => (
+            <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  if (!showThumb) {
+    return <Fill style={{ marginHorizontal: 16 }}>{text}</Fill>;
+  }
+  return (
+    <View>
+      {/* The real lesson board, edge to edge — the signature (Boards). */}
+      <BoardCover
+        uris={thumbs ?? []}
+        play
+        level={levelTab}
+        progress={watchPct}
+        crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
+        onPress={press}
+        accessibilityLabel={`${cta}. ${title}`}
+        style={{ borderLeftWidth: 0, borderRightWidth: 0 }}
+      />
+      <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>{text}</View>
     </View>
   );
 }

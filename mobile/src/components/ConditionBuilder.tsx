@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import MathText from './MathText';
 import useStore from '../contexts/store';
-import { useColors } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 
 /**
  * Guided condition builder for domain / sign / inequality answers (PWA parity).
@@ -53,7 +53,7 @@ export default function ConditionBuilder({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted }}>
         {t('Complétez chaque condition :', 'Konplete chak kondisyon :')}
       </Text>
       {conditions.map((cond, i) => (
@@ -70,18 +70,19 @@ export default function ConditionBuilder({
                   onPress={() => update(i, { operator: op })}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
+                  accessibilityLabel={`${t('Opérateur', 'Operatè')} ${op}`}
                   style={{
-                    width: 36,
-                    height: 40,
+                    width: 38,
+                    height: 44,
                     borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: selected ? colors.azure : colors.border,
-                    backgroundColor: selected ? colors.azure : colors.surface,
+                    borderWidth: 1.5,
+                    borderColor: selected ? colors.azure : 'transparent',
+                    backgroundColor: selected ? colors.azureSoft : colors.surface,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: selected ? '#ffffff' : colors.ink }}>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>
                     {op}
                   </Text>
                 </TouchableOpacity>
@@ -99,12 +100,12 @@ export default function ConditionBuilder({
               minWidth: 80,
               flexGrow: 1,
               maxWidth: 160,
-              height: 40,
-              borderWidth: 1,
-              borderColor: colors.border,
+              height: 44,
+              borderWidth: 1.5,
+              borderColor: rows[i].value ? colors.azure : 'transparent',
               borderRadius: 8,
-              paddingHorizontal: 10,
-              fontSize: 14,
+              paddingHorizontal: 12,
+              fontSize: 15,
               color: colors.ink,
               backgroundColor: colors.surface,
             }}

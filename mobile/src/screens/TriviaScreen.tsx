@@ -18,7 +18,7 @@ import { useTrivia } from '../hooks/useTrivia';
 import { useStreak } from '../hooks/useStreak';
 import PressableScale from '../components/ui/PressableScale';
 import { fonts } from '../theme/theme';
-import { arenaColors as C, arenaType } from '../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import { success, warn, select, tapMedium, tapLight } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { shuffleAligned } from '../utils/shuffleAligned';
@@ -33,7 +33,7 @@ import { logAnswerEvent } from '../services/answerEventsService';
 import JeuxHub from '../components/games/JeuxHub';
 import DailyChallengeBanner from '../components/games/DailyChallengeBanner';
 import NightResult, { RewardChip } from '../components/games/NightResult';
-import { NightIconButton, NightRow, NightSection, nightType } from '../components/games/night';
+import { NightIconButton, NightLink, NightRow, NightSection, nightType } from '../components/games/night';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../components/share/ShareCardCapture';
 import ShareCard from '../components/share/ShareCard';
 import { createChallenge, shareChallenge } from '../services/challengeService';
@@ -177,12 +177,12 @@ function PhaseHeader({ title, subtitle, onBack, backLabel }: { title: string; su
 
 // ─── CategoryPicker ───────────────────────────────────────────────────────────
 
-// Two columns of opaque night tiles, the illustration (the tab's best imagery)
-// at the left and the theme's name beside it — the web's "choisis un thème".
+// Boards (2026-12-27): two columns of hairline rows, the theme's small art at
+// the left and its name beside it — the website's "choisis un thème".
 const GRID_W = Math.min(Dimensions.get('window').width, 720);
-const COL_GAP = 12;
+const COL_GAP = 16;
 const TILE_W = Math.floor((GRID_W - SIDE * 2 - COL_GAP) / 2);
-const ART = 52;
+const ART = 32;
 const ASSET_BASE_URL = 'https://edlight-academy.web.app';
 
 /**
@@ -194,13 +194,13 @@ function CategoryArt({ image, name, size }: { image?: string; name: string; size
   const [failed, setFailed] = useState(false);
   if (!image || failed) {
     return (
-      <View style={{ width: size, height: size, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: C.inkSoft }}>{(name || '?').charAt(0).toUpperCase()}</Text>
+      <View style={{ width: size, height: size, borderRadius: 6, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: Math.round(size * 0.45), color: C.signal }}>{(name || '?').charAt(0).toUpperCase()}</Text>
       </View>
     );
   }
   return (
-    <View style={{ width: size, height: size, borderRadius: 8, overflow: 'hidden', backgroundColor: C.surfaceRaised }}>
+    <View style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden', backgroundColor: C.surface }}>
       <SvgUri
         uri={`${ASSET_BASE_URL}${image}`}
         width={size}
@@ -268,7 +268,7 @@ function CategoryPicker({
       data={orderedCategories}
       keyExtractor={(cat: any) => cat.id}
       numColumns={2}
-      columnWrapperStyle={{ gap: COL_GAP, paddingHorizontal: SIDE, marginBottom: COL_GAP }}
+      columnWrapperStyle={{ gap: COL_GAP, paddingHorizontal: SIDE }}
       ListHeaderComponent={
         <View>
           <PhaseHeader
@@ -280,10 +280,8 @@ function CategoryPicker({
           <View style={{ paddingHorizontal: SIDE, paddingTop: 8, gap: 12 }}>
             {copy.explainer ? (
               // The async duel format, said once, before the choice.
-              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
-                <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
-                  <Swords color={C.ink} size={18} />
-                </View>
+              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 18, backgroundColor: C.surface }}>
+                <Swords color={C.signal} size={20} />
                 <View style={{ flex: 1, gap: 8 }}>
                   <Text style={[arenaType.body, { color: C.inkSoft }]}>{copy.explainer}</Text>
                   {!isAuthed ? (
@@ -291,7 +289,7 @@ function CategoryPicker({
                       <Text style={[arenaType.status, { color: C.warn }]}>
                         {t('Connecte-toi pour pouvoir envoyer le défi.', 'Konekte pou w ka voye defi a.')}
                       </Text>
-                      {onSignIn ? <ArenaButton variant="secondary" label={t('Se connecter', 'Konekte')} onPress={onSignIn} style={{ alignSelf: 'flex-start', backgroundColor: C.surfaceRaised }} /> : null}
+                      {onSignIn ? <NightLink label={t('Se connecter', 'Konekte')} onPress={onSignIn} /> : null}
                     </>
                   ) : null}
                 </View>
@@ -309,7 +307,7 @@ function CategoryPicker({
               />
             ) : null}
           </View>
-          <NightSection title={t('Les thèmes', 'Tèm yo')} meta={t(`${orderedCategories.length} thèmes`, `${orderedCategories.length} tèm`)} style={{ marginHorizontal: SIDE }} />
+          <NightSection title={t('Les thèmes', 'Tèm yo')} meta={t(`${orderedCategories.length} thèmes`, `${orderedCategories.length} tèm`)} style={{ marginHorizontal: SIDE, marginBottom: 0, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }} />
         </View>
       }
       renderItem={({ item: cat }: { item: any }) => {
@@ -318,18 +316,18 @@ function CategoryPicker({
         return (
           <PressableScale
             onPress={() => onSelect(cat.id)}
-            pressedScale={0.96}
+            pressedScale={1}
             accessibilityRole="button"
             accessibilityLabel={`${name}${recommended ? t(', recommandé pour ta filière', ', rekòmande pou filyè w') : ''}`}
             style={{
-              width: TILE_W, minHeight: 80, flexDirection: 'row', alignItems: 'center', gap: 10,
-              padding: 12, borderRadius: 8, backgroundColor: C.surface,
+              width: TILE_W, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10,
+              paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline,
             }}
           >
             <CategoryArt image={cat.image} name={name} size={ART} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text numberOfLines={3} style={[arenaType.name, { fontSize: 14, lineHeight: 17, color: C.ink }]}>{name}</Text>
-              {recommended ? <Text style={[arenaType.status, { color: C.coral }]}>{t('Pour toi', 'Pou ou')}</Text> : null}
+              <Text numberOfLines={3} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: C.ink }}>{name}</Text>
+              {recommended ? <Text style={[arenaType.status, { fontSize: 13, color: C.signal }]}>{t('Pour toi', 'Pou ou')}</Text> : null}
             </View>
           </PressableScale>
         );
@@ -427,9 +425,10 @@ function AnswerOption({
   // pick = danger wash, the rest step back.
   const right = confirmed && isCorrectOpt;
   const wrong = confirmed && isPicked && !isCorrectOpt;
-  const bg = right ? C.successSoft : wrong ? C.dangerSoft : C.surface;
-  const squareBg = right ? C.success : wrong ? C.danger : C.surfaceRaised;
-  const squareInk = right || wrong ? C.marine : C.ink;
+  const bg = right ? C.successSoft : wrong ? C.dangerSoft : C.bg;
+  const edge = right ? C.success : wrong ? C.danger : C.hairline;
+  const squareBg = right ? C.success : wrong ? C.danger : C.surface;
+  const squareInk = right || wrong ? C.bg : C.ink;
   const quiet = confirmed && !right && !wrong;
 
   return (
@@ -442,12 +441,13 @@ function AnswerOption({
         accessibilityState={{ disabled: confirmed, selected: isPicked }}
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={{
-          flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: bg,
+          flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60,
+          paddingHorizontal: 12, paddingVertical: 12, borderRadius: 8, backgroundColor: bg,
+          borderWidth: 1, borderColor: edge,
           opacity: quiet ? 0.6 : 1,
         }}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: squareInk }}>{label}</Text>
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{opt}</Text>
@@ -596,22 +596,23 @@ export function QuizPlayer({
           accessibilityRole="timer"
           accessibilityLabel={t(`${timeLeft} secondes`, `${timeLeft} segonn`)}
           accessibilityLiveRegion={urgent ? 'polite' : 'none'}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 4 }}
         >
-          <Clock color={urgent ? C.danger : C.coral} size={18} />
+          <Clock color={urgent ? C.danger : C.muted} size={18} />
           <Text style={[arenaType.num, { fontSize: 16, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
         </View>
       </View>
       {/* The countdown bar: the clock's proportion, coral on a night track. */}
-      <View style={{ height: 6, borderRadius: 3, backgroundColor: C.surface, marginHorizontal: SIDE, marginTop: 14, overflow: 'hidden' }}>
-        <View style={{ height: 6, borderRadius: 3, width: `${timeFrac * 100}%`, backgroundColor: urgent ? C.danger : C.coral }} />
+      <View style={{ height: 4, backgroundColor: C.surface, marginHorizontal: SIDE, marginTop: 12, overflow: 'hidden' }}>
+        <View style={{ height: 4, width: `${timeFrac * 100}%`, backgroundColor: urgent ? C.danger : C.signal }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 20, gap: 14 }} showsVerticalScrollIndicator={false}>
-        {/* Score strip: you (and, in a duel, the score you are chasing). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 8, backgroundColor: C.surface }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: 20, gap: 16 }} showsVerticalScrollIndicator={false}>
+        {/* Score strip: you (and, in a duel, the score you are chasing). A
+            hairline row, not a box (Boards). */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={48} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
+            <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={40} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
             <View>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Toi', 'Ou')}</Text>
               <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 18, lineHeight: 22, color: C.ink }} />
@@ -627,13 +628,13 @@ export function QuizPlayer({
                   <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{opponent.name}</Text>
                   <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{opponent.score}</Text>
                 </View>
-                <Avatar seed={opponent.seed} config={opponent.avatar} size={48} />
+                <Avatar seed={opponent.seed} config={opponent.avatar} size={40} />
               </View>
             </>
           ) : (
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Série', 'Seri')}</Text>
-              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: run > 1 ? C.coral : C.ink }]}>{run}</Text>
+              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: run > 1 ? C.signal : C.ink }]}>{run}</Text>
             </View>
           )}
         </View>
@@ -647,11 +648,11 @@ export function QuizPlayer({
 
         {/* Question card */}
         <StageEnter playKey={idx} index={0} springy>
-          <View style={{ padding: 22, gap: 10, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
+          <View style={{ paddingVertical: 8, gap: 10 }}>
             {/* No category eyebrow here: every caller's header title already
                 names the round ("Défi du jour", "Trivia · Sciences",
                 "Défi · Sciences"), so a dot-label repeated it. */}
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 28, letterSpacing: -0.3, color: C.ink }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: C.ink }}>
               {questionText}
             </Text>
           </View>
@@ -679,7 +680,7 @@ export function QuizPlayer({
 
         {/* Verdict — the word, the right answer when missed, the why. */}
         {confirmed ? (
-          <PopIn from={0.9} style={{ padding: 14, gap: 6, borderRadius: 8, backgroundColor: C.surface }}>
+          <PopIn from={0.9} style={{ padding: 18, gap: 6, backgroundColor: C.surface }}>
             <Text accessibilityLiveRegion="polite" style={[arenaType.title, { color: isCorrect ? C.success : C.danger }]}>
               {isCorrect
                 ? t('Bonne réponse', 'Bon repons')
@@ -694,9 +695,8 @@ export function QuizPlayer({
             {explanation ? <Text style={[arenaType.body, { color: C.muted }]}>{explanation}</Text> : null}
           </PopIn>
         ) : (
-          <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 6, backgroundColor: C.surface }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.coral }} />
-            <Text style={[arenaType.status, { color: C.inkSoft }]}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: C.faint }}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
           </View>
         )}
       </ScrollView>
@@ -852,7 +852,7 @@ function TriviaResults({
               const correct = isCreole && m.q.optionsHt && m.q.correctAnswerHt ? m.q.correctAnswerHt : m.q.correctAnswer;
               const expl = isCreole ? (m.q.explanationHt ?? m.q.explanation) : m.q.explanation;
               return (
-                <View key={i} style={{ padding: 14, gap: 8, borderRadius: 8, backgroundColor: C.surface }}>
+                <View key={i} style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
                   <Text style={[arenaType.name, { fontSize: 15, lineHeight: 20, color: C.ink }]}>{mathToText(isCreole ? m.q.qHt : m.q.q)}</Text>
                   <Text style={[arenaType.status, { color: C.danger }]}>
                     {t('Toi : ', 'Ou : ')}{m.chosen ?? t('temps écoulé', 'tan an fini')}
@@ -890,7 +890,7 @@ export default function TriviaScreen() {
   const { user, language, incrementGuestInteraction, setFocusMode, pendingDailyChallenge, setPendingDailyChallenge, quizAttempts, recordQuizAttempt } = useStore();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  useNightStatusBar();
+  useNightStatusBar(false);
 
   const { profile, recordResult, recordGameResult, daily, isAuthed } = useTrivia();
   const { recordActivity } = useStreak();

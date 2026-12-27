@@ -13,13 +13,12 @@
  */
 
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { Check, CircleSlash, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
-import { arenaColors as C, arenaType, arenaRadius, ARENA_TOUCH } from '../../theme/arenaTheme';
-import { fonts } from '../../theme/theme';
-import ArenaWorld from './art/environment/ArenaWorld';
+import { arenaBoard as C, arenaType, arenaRadius, ARENA_TOUCH } from '../../theme/arenaTheme';
+import { fonts, useColorScheme } from '../../theme/theme';
 import type { Occasion } from './art/environment/ArenaWorld';
 import type { EventStatus, LivePhase } from '../../utils/arenaViewState';
 import useNightStatusBar from './useNightStatusBar';
@@ -39,17 +38,15 @@ export function ArenaScreen({
   edges?: Edge[];
   style?: StyleProp<ViewStyle>;
 }) {
-  // Night in both OS themes → light-content status bar while focused.
-  useNightStatusBar();
+  // Boards (2026-12-27): a white page that follows the app theme. The night
+  // art no longer sits behind content: a screen shows it once, contained, as
+  // a band (ArenaCity on the hub). `world` and `occasion` are kept so callers
+  // compile; they no longer paint a backdrop.
+  void world; void occasion;
+  useNightStatusBar(false);
+  useColorScheme();
   return (
     <View style={[{ flex: 1, backgroundColor: C.bg }, style]}>
-      {world ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.38 }]}>
-          <ArenaWorld occasion={occasion} still />
-          {/* A scrim from the top third down, so cards always sit on night. */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(4, 10, 28, 0.35)' }]} />
-        </View>
-      ) : null}
       <SafeAreaView style={{ flex: 1 }} edges={edges}>{children}</SafeAreaView>
     </View>
   );
@@ -125,7 +122,8 @@ export function ArenaButton({
         // A rounded rectangle, never a capsule (no pills anywhere).
         borderRadius: arenaRadius.control,
         // Opaque grounds only — a translucent fill under a hairline read as generic.
-        backgroundColor: primary ? (off ? '#76362D' : C.coral) : C.secondary,
+        backgroundColor: primary ? C.coral : C.secondary,
+        opacity: off && !busy ? 0.5 : 1,
       }, style]}
     >
       {busy ? (

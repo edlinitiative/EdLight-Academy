@@ -16,7 +16,7 @@ import { MO_KACHE_WORDS, WORD_LENGTH, isPlayableWordShape } from '../../data/moK
 import { todayStr } from '../../services/streakService';
 import useStore from '../../contexts/store';
 import { typeScale } from '../../theme/theme';
-import { useArenaColors, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { success, warn } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import { useReduceMotion } from '../../utils/motion';
@@ -244,7 +244,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           accessibilityLabel={isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
           activeOpacity={0.85}
           className="items-center justify-center px-8"
-          style={{ minHeight: 50, borderRadius: 999, backgroundColor: C.secondary }}
+          style={{ minHeight: 50, borderRadius: 8, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
@@ -261,7 +261,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const finalScore = state === 'won' ? MAX_GUESSES - guesses.length + 1 : 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ marginHorizontal: 16, marginTop: 8, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
+        <View style={{ marginHorizontal: 16, marginTop: 8, padding: 16, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={[typeScale.body, { color: colors.muted }]}>
@@ -321,14 +321,16 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
       showsVerticalScrollIndicator={false}
     >
       {/* Mode tabs */}
-      <View className="flex-row gap-2 mb-4">
+      <View className="flex-row mb-4" style={{ gap: 22 }}>
         <TouchableOpacity
           onPress={() => setMode('daily')}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Mo jou a' : 'Mot du jour'}
           activeOpacity={0.85}
-          className="flex-row items-center gap-1.5 rounded-full px-4 py-2"
-          style={{ backgroundColor: mode === 'daily' ? C.surfaceRaised : C.surface, minHeight: 44 }}
+          accessibilityState={{ selected: mode === 'daily' }}
+          className="flex-row items-center gap-1.5"
+          // Boards: an underlined tab, not a capsule.
+          style={{ minHeight: 44, borderBottomWidth: 2, borderBottomColor: mode === 'daily' ? C.signal : 'transparent' }}
         >
           <CalendarCheck color={mode === 'daily' ? C.ink : colors.muted} size={16} />
           <Text style={[typeScale.label, { color: mode === 'daily' ? C.ink : colors.muted }]}>
@@ -340,8 +342,10 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Antrennman' : 'Entraînement'}
           activeOpacity={0.85}
-          className="flex-row items-center gap-1.5 rounded-full px-4 py-2"
-          style={{ backgroundColor: mode === 'practice' ? C.surfaceRaised : C.surface, minHeight: 44 }}
+          accessibilityState={{ selected: mode === 'practice' }}
+          className="flex-row items-center gap-1.5"
+          // Boards: an underlined tab, not a capsule.
+          style={{ minHeight: 44, borderBottomWidth: 2, borderBottomColor: mode === 'practice' ? C.signal : 'transparent' }}
         >
           <Shuffle color={mode === 'practice' ? C.ink : colors.muted} size={16} />
           <Text style={[typeScale.label, { color: mode === 'practice' ? C.ink : colors.muted }]}>

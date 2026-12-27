@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronUp, BookOpen } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
+import { useColors, typeScale, fonts } from '../theme/theme';
 import MathText from './MathText';
 
 /**
@@ -53,32 +53,21 @@ const LONG_INSTRUCTIONS = 280;
 
 function PassageCard({ passage, label = 'Texte à lire' }: { passage: string; label?: string }) {
   const colors = useColors();
-  const { shadow, radius } = useTheme();
+  // The reading passage as the one fill block on the screen: square, no
+  // shadow, height-capped so the question stays in view.
   return (
-    <View
-      style={[
-        {
-          backgroundColor: colors.surface,
-          borderRadius: radius.card,
-          maxHeight: 240,
-          overflow: 'hidden',
-        },
-        shadow.sm,
-      ]}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingTop: 12 }}>
-        <BookOpen color={colors.azureInk} size={14} />
-        <Text style={[typeScale.overline, { color: colors.muted }]}>
-          {label}
-        </Text>
+    <View style={{ backgroundColor: colors.surface, maxHeight: 260, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14 }}>
+        <BookOpen color={colors.muted} size={15} />
+        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{label}</Text>
       </View>
       <ScrollView
         nestedScrollEnabled
         showsVerticalScrollIndicator
-        style={{ maxHeight: 200 }}
-        contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14 }}
+        style={{ maxHeight: 216 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 }}
       >
-        <MathText text={passage} style={[typeScale.body, { lineHeight: 20, color: colors.muted }]} />
+        <MathText text={passage} style={[typeScale.body, { fontSize: 15, lineHeight: 23, color: colors.ink }]} />
       </ScrollView>
     </View>
   );
@@ -129,7 +118,7 @@ export default function ExamSectionContext({
   const displayTitle = numeral ? t(`Section ${numeral} · ${name}`, `Seksyon ${numeral} · ${name}`) : safeTitle;
 
   return (
-    <View style={{ marginBottom: 16, gap: 10 }}>
+    <View style={{ marginBottom: 20, paddingBottom: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {safeTitle ? (
         <TouchableOpacity
           activeOpacity={shortInstructions ? 0.6 : 1}
@@ -142,7 +131,7 @@ export default function ExamSectionContext({
             ? `${displayTitle}. ${collapsed ? t('Afficher les instructions', 'Montre konsiy yo') : t('Masquer les instructions', 'Kache konsiy yo')}`
             : displayTitle}
         >
-          <Text style={[typeScale.titleSm, { flex: 1, color: colors.ink, fontFamily: fonts.headingBold }]}>{displayTitle}</Text>
+          <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.muted }}>{displayTitle}</Text>
           {shortInstructions
             ? (collapsed ? <ChevronDown color={colors.muted} size={18} /> : <ChevronUp color={colors.muted} size={18} />)
             : null}
@@ -150,7 +139,7 @@ export default function ExamSectionContext({
       ) : null}
 
       {shortInstructions && !collapsed ? (
-        <MathText text={shortInstructions} style={[typeScale.bodyMd, { lineHeight: 20, color: colors.muted }]} />
+        <MathText text={shortInstructions} style={[typeScale.bodyMd, { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.faint }]} />
       ) : null}
 
       {panelText ? (

@@ -22,7 +22,7 @@ import {
   WorkspacePanel,
   arenaInputStyle,
 } from '../../components/arena/WorkspaceKit';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { competitionRequest } from '../../services/competitionService';
 import {
   workspaceError,

@@ -16,7 +16,7 @@ import {
   ArenaPanel,
   ArenaButton,
 } from '../../components/arena/ArenaKit';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import * as service from '../../services/tournoisService';
 import type { Match } from '../../../../shared/tournois/bracket';
 import TournoisCreateForm, {

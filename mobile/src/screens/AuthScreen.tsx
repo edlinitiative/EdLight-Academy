@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, ScrollView,
-  KeyboardAvoidingView, Platform, Image, 
+  View, Text, TextInput, TouchableOpacity, ScrollView, Pressable,
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
-import { Mail, Lock, User, Eye, EyeOff, Check, AlertCircle, Gift, ChevronDown, ChevronUp, PartyPopper, ThumbsUp } from 'lucide-react-native';
+import { Eye, EyeOff, Check, AlertCircle, ChevronDown, ChevronUp, PartyPopper, ThumbsUp } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, useColorScheme, touch } from '../theme/theme';
 import Button from '../components/ui/Button';
-import Segmented from '../components/ui/Segmented';
+import { Tabs, TextLink } from '../components/bd';
 import {
   loginWithEmailPassword,
   registerWithEmailPassword,
@@ -30,7 +30,8 @@ WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthScreen() {
   const { setUser, setActiveTab, activeTab, language } = useStore();
-  const { colors, fonts, radius, featureSurface, elevation } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
+  const dangerInk = isDark ? colors.danger : '#B91C1C';
   // Rendered only inside AuthModal (an RN Modal): pad by the root provider's
   // insets instead of a native SafeAreaView, which can measure 0 in a Modal.
   const insets = useSafeAreaInsets();
@@ -42,7 +43,6 @@ export default function AuthScreen() {
   const AZURE = colors.azure;
   const INK = colors.ink;
   const MUTED = colors.muted;
-  const FIELD = colors.surfaceAlt;
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -236,21 +236,28 @@ export default function AuthScreen() {
 
   const isSignIn = activeTab === 'signin';
 
-  // Field: 56 tall, radius 12, opaque grey; while focused it lifts to the
-  // surface with an azure focus ring (a control state, not a card outline).
+  // Boards fields: white ground, 1px hairline, square-ish corner; the focus
+  // state is an azure border (a control state, not a card outline).
   const fieldStyle = (key: 'name' | 'email' | 'password' | 'referral') => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    minHeight: 52,
-    borderRadius: radius.control,
-    paddingHorizontal: 16,
-    borderWidth: 1.5,
-    backgroundColor: focused === key ? colors.surface : FIELD,
-    borderColor: focused === key ? AZURE : 'transparent',
+    minHeight: 50,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    borderWidth: focused === key ? 2 : 1,
+    backgroundColor: colors.bg,
+    borderColor: focused === key ? AZURE : colors.border,
   });
-  const inputStyle = { flex: 1, minHeight: 54, marginLeft: 12, color: INK, fontFamily: fonts.regular, fontSize: 16 } as const;
+  const inputStyle = { flex: 1, minHeight: 48, color: INK, fontFamily: fonts.regular, fontSize: 16 } as const;
   const FieldLabel = ({ children }: { children: string }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: MUTED, marginBottom: 6 }}>{children}</Text>
+    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: INK, marginBottom: 6 }}>{children}</Text>
+  );
+  const Divider = ({ label }: { label: string }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+      <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 14 }}>{label}</Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+    </View>
   );
 
   return (
@@ -262,46 +269,74 @@ export default function AuthScreen() {
         <ScrollView
           style={{ flex: 1 }}
           // paddingTop clears AuthModal's floating close button.
-          contentContainerStyle={[{ flexGrow: 1, justifyContent: 'center', paddingTop: 72, paddingBottom: 28 }, centerColumn]}
+          contentContainerStyle={[{ flexGrow: 1, paddingTop: 64, paddingBottom: 28, paddingHorizontal: 16 }, centerColumn]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Header — the brand mark on the page ground. No glow, no eyebrow. */}
-          <View style={{ alignItems: 'center', paddingHorizontal: 20, marginBottom: 20 }}>
-            <View
-              style={{
-                width: 72, height: 72, borderRadius: 8, backgroundColor: colors.surface,
-                alignItems: 'center', justifyContent: 'center', marginBottom: 18, ...elevation.card,
-              }}
-            >
-              <Image source={require('../../assets/logo.png')} style={{ width: 52, height: 52 }} resizeMode="contain" />
-            </View>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, letterSpacing: -1, color: INK, textAlign: 'center' }}>
-              {isSignIn ? t('Bon retour', 'Byenveni tounen') : t('Crée ton compte', 'Kreye kont ou')}
-            </Text>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: MUTED, marginTop: 6, textAlign: 'center' }}>
-              {isSignIn
-                ? t('Continue là où tu t’es arrêté.', 'Kontinye kote ou te rive a.')
-                : t('Gratuit, et ta progression reste sauvegardée.', 'Gratis, epi pwogrè ou ap konsève.')}
-            </Text>
-          </View>
+          {/* Header: a plain title, the web's "Bienvenue sur EdLight". */}
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: INK }}>
+            {t('Bienvenue sur EdLight', 'Byenveni sou EdLight')}
+          </Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: MUTED, marginTop: 4 }}>
+            {isSignIn
+              ? t('Continue là où tu t’es arrêté.', 'Kontinye kote ou te rive a.')
+              : t('Gratuit, et ta progression reste sauvegardée.', 'Gratis, epi pwogrè ou ap konsève.')}
+          </Text>
 
-          {/* Card */}
-          <View style={[featureSurface, { marginHorizontal: 16, padding: 16, gap: 14 }]}>
-            <Segmented
-              options={[
-                { key: 'signin', label: t('Connexion', 'Koneksyon') },
-                { key: 'signup', label: t('Inscription', 'Enskripsyon') },
+          {/* Underlined tabs, on a hairline. */}
+          <View style={{ marginTop: 20, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Tabs
+              items={[
+                { key: 'signin', label: t('Se connecter', 'Konekte') },
+                { key: 'signup', label: t('Créer un compte', 'Kreye yon kont') },
               ]}
               value={isSignIn ? 'signin' : 'signup'}
               onChange={(k) => switchTab(k as 'signin' | 'signup')}
+              style={{ marginBottom: -1 }}
             />
+          </View>
+
+          <View style={{ marginTop: 20, gap: 16 }}>
+            {/* Google: a quiet outlined button, not a second solid one. */}
+            <Pressable
+              onPress={() => promptAsync()}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
+              accessibilityState={{ disabled: loading }}
+              style={({ pressed }) => ({
+                minHeight: 50, borderRadius: 8, borderWidth: 1, borderColor: colors.border,
+                backgroundColor: pressed ? colors.surface : colors.bg,
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+                opacity: loading ? 0.6 : 1,
+              })}
+            >
+              <Text style={{ color: '#4285F4', fontFamily: fonts.heading, fontSize: 17 }}>G</Text>
+              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 16 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
+            </Pressable>
+
+            {/* Sign in with Apple — required by App Store guideline 4.8 alongside
+                Google. iOS only, using Apple's own button per their HIG. */}
+            {appleAvailable && (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={
+                  colorScheme === 'dark'
+                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                }
+                cornerRadius={8}
+                style={{ height: 50, width: '100%' }}
+                onPress={handleAppleSignIn}
+              />
+            )}
+
+            <Divider label={t('ou avec ton email', 'oswa ak imèl ou')} />
 
             {!isSignIn && (
               <View>
                 <FieldLabel>{t('Nom complet', 'Non konplè')}</FieldLabel>
                 <View style={fieldStyle('name')}>
-                  <User color={focused === 'name' ? AZURE : colors.muted} size={20} />
                   <TextInput
                     style={inputStyle}
                     placeholder={t('Prénom et nom', 'Non ak siyati')}
@@ -321,7 +356,6 @@ export default function AuthScreen() {
             <View>
               <FieldLabel>{t('Adresse email', 'Adrès imèl')}</FieldLabel>
               <View style={fieldStyle('email')}>
-                <Mail color={focused === 'email' ? AZURE : colors.muted} size={20} />
                 <TextInput
                   style={inputStyle}
                   placeholder="nom@exemple.com"
@@ -340,9 +374,20 @@ export default function AuthScreen() {
             </View>
 
             <View>
-              <FieldLabel>{t('Mot de passe', 'Modpas')}</FieldLabel>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <FieldLabel>{t('Mot de passe', 'Modpas')}</FieldLabel>
+                {isSignIn ? (
+                  resetSent ? (
+                    <View accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      <Check color={colors.success} size={15} />
+                      <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 14 }}>{t('Email envoyé', 'Imèl voye')}</Text>
+                    </View>
+                  ) : (
+                    <TextLink small label={t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')} onPress={handleReset} />
+                  )
+                ) : null}
+              </View>
               <View style={fieldStyle('password')}>
-                <Lock color={focused === 'password' ? AZURE : colors.muted} size={20} />
                 <TextInput
                   style={inputStyle}
                   placeholder={isSignIn ? t('Ton mot de passe', 'Modpas ou') : t('6 caractères minimum', '6 karaktè minimòm')}
@@ -369,6 +414,11 @@ export default function AuthScreen() {
                   {showPw ? <EyeOff color={colors.muted} size={20} /> : <Eye color={colors.muted} size={20} />}
                 </TouchableOpacity>
               </View>
+              {!isSignIn ? (
+                <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 13, marginTop: 6 }}>
+                  {t('Au moins 6 caractères.', 'Omwen 6 karaktè.')}
+                </Text>
+              ) : null}
             </View>
 
             {/* Optional referral code — secondary, collapsible, signup only. */}
@@ -377,19 +427,17 @@ export default function AuthScreen() {
                 <TouchableOpacity
                   onPress={() => setShowReferral((v) => !v)}
                   activeOpacity={0.7}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: touch.min, alignSelf: 'flex-start' }}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showReferral }}
                 >
-                  <Gift color={colors.azureInk} size={18} />
-                  <Text style={{ flex: 1, color: MUTED, fontFamily: fonts.medium, fontSize: 14 }}>
+                  <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 14 }}>
                     {t('Un ami t’a invité ? Entre son code', 'Yon zanmi envite w ? Antre kòd li')}
                   </Text>
-                  {showReferral ? <ChevronUp color={colors.faint} size={18} /> : <ChevronDown color={colors.faint} size={18} />}
+                  {showReferral ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
                 </TouchableOpacity>
                 {showReferral && (
-                  <View style={[fieldStyle('referral'), { marginTop: 6 }]}>
-                    <Gift color={focused === 'referral' ? AZURE : colors.muted} size={20} />
+                  <View style={[fieldStyle('referral'), { marginTop: 4 }]}>
                     <TextInput
                       style={[inputStyle, { letterSpacing: 2 }]}
                       placeholder={t('Code d’invitation', 'Kòd envitasyon')}
@@ -408,33 +456,15 @@ export default function AuthScreen() {
               </View>
             )}
 
-            {isSignIn && (
-              <TouchableOpacity
-                onPress={handleReset}
-                style={{ alignSelf: 'flex-end', minHeight: touch.min, justifyContent: 'center' }}
-                hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
-                accessibilityRole="button"
-              >
-                {resetSent ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Check color={colors.azureInk} size={16} />
-                    <Text style={{ color: colors.azureInk, fontFamily: fonts.bold, fontSize: 14 }}>{t('Email envoyé', 'Imèl voye')}</Text>
-                  </View>
-                ) : (
-                  <Text style={{ color: colors.azureInk, fontFamily: fonts.bold, fontSize: 14 }}>{t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')}</Text>
-                )}
-              </TouchableOpacity>
-            )}
-
-            {/* Inline error — an opaque wash, tells you what to fix */}
+            {/* Inline error: a red line that says what to fix, no wash. */}
             {error && (
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: colors.dangerSoft, borderRadius: radius.control, padding: 14 }}>
-                <AlertCircle color={colors.danger} size={18} style={{ marginTop: 1 }} />
-                <Text accessibilityRole="alert" style={{ flex: 1, color: INK, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 }}>{error}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                <AlertCircle color={dangerInk} size={17} style={{ marginTop: 1 }} />
+                <Text accessibilityRole="alert" style={{ flex: 1, color: dangerInk, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 }}>{error}</Text>
               </View>
             )}
 
-            {/* Primary CTA — the page's one solid azure. */}
+            {/* The page's one solid action. */}
             <Button
               size="lg"
               fullWidth
@@ -443,42 +473,17 @@ export default function AuthScreen() {
               label={isSignIn ? t('Se connecter', 'Konekte') : t('Créer mon compte', 'Kreye kont mwen')}
             />
 
-            <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 14, textAlign: 'center' }}>{t('ou', 'oswa')}</Text>
-
-            {/* Google */}
-            <Button
-              size="lg"
-              fullWidth
-              variant="outline"
-              disabled={loading}
-              onPress={() => promptAsync()}
-              label={t('Continuer avec Google', 'Kontinye ak Google')}
-              icon={<Text style={{ color: '#4285F4', fontFamily: fonts.heading, fontSize: 16 }}>G</Text>}
-            />
-
-            {/* Sign in with Apple — required by App Store guideline 4.8 alongside
-                Google. iOS only, using Apple's own button per their HIG. */}
-            {appleAvailable && (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-                buttonStyle={
-                  colorScheme === 'dark'
-                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
-                }
-                cornerRadius={radius.control}
-                style={{ height: 52, width: '100%' }}
-                onPress={handleAppleSignIn}
-              />
-            )}
+            <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 14, textAlign: 'center' }}>
+              {isSignIn ? t('Pas encore de compte ? ', 'Ou pa gen kont ? ') : t('Déjà un compte ? ', 'Ou deja gen yon kont ? ')}
+              <Text
+                accessibilityRole="link"
+                onPress={() => switchTab(isSignIn ? 'signup' : 'signin')}
+                style={{ color: colors.azure, fontFamily: fonts.bold }}
+              >
+                {isSignIn ? t('Crée-le ici', 'Kreye l la a') : t('Connecte-toi', 'Konekte')}
+              </Text>
+            </Text>
           </View>
-
-          {/* Reassurance footer */}
-          <Text style={{ textAlign: 'center', color: colors.muted, fontFamily: fonts.regular, fontSize: 13, marginTop: 16, paddingHorizontal: 28, lineHeight: 18 }}>
-            {isSignIn
-              ? t('Ravi de te revoir sur EdLight.', 'Kontan wè ou ankò sou EdLight.')
-              : t('En continuant, tu rejoins des milliers d’élèves qui révisent sur EdLight.', 'Lè ou kontinye, ou jwenn dè milye elèv k’ap revize sou EdLight.')}
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
 

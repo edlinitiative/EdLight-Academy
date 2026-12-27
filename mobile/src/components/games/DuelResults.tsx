@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import PressableScale from '../ui/PressableScale';
 import { Avatar } from '../arena/art';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
 import { useMyChallenges, type Challenge } from '../../hooks/useMyChallenges';
 import { duelOutcome } from '../../utils/duels';

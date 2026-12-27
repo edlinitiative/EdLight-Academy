@@ -62,7 +62,8 @@ describe('type + surfaces', () => {
   });
 
   it('web radii and ringless cards', () => {
-    expect(radius).toMatchObject({ chip: 4, control: 8, tile: 8, card: 8, hero: 10 });
+    // Boards (2026-12-27): fill blocks and the feature block are square, like the website.
+    expect(radius).toMatchObject({ chip: 4, control: 8, tile: 8, card: 0, hero: 0 });
     expect(cardSurfaceFor('light').borderWidth).toBe(0);
     expect(cardSurfaceFor('dark').borderWidth).toBe(0);
     // Flat, as in EdLight Code: no drop shadow on cards in either theme.

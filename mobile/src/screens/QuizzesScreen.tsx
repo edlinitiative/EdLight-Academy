@@ -16,7 +16,7 @@
  * swap. Mounted in the Courses stack and in the Exams tab stack (ExamsNavigator).
  */
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { ChevronRight, ChevronLeft } from 'lucide-react-native';
@@ -25,13 +25,12 @@ import { logAnswerEvent } from '../services/answerEventsService';
 import { useCrowdOrderedQuestions } from '../hooks/useCrowdOrderedQuestions';
 import useStore from '../contexts/store';
 import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
-import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
-import PageTitle from '../components/ui/PageTitle';
+import { useColors, typeScale, fonts } from '../theme/theme';
+import { Title, Tabs, Sheet, Fill, TextLink } from '../components/bd';
+import { Seg, Bar, usePq } from '../components/journey/practice/bdPractice';
+import { summarize, type ProgressMap } from '../utils/mastery';
 import OfflinePacksEntry from '../components/OfflinePacksEntry';
-import Segmented from '../components/ui/Segmented';
-import StatNumeral from '../components/ui/StatNumeral';
 import Button from '../components/ui/Button';
-import PressableScale from '../components/ui/PressableScale';
 import { tapLight, success, warn } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import BeatMyScoreCard from '../components/share/BeatMyScoreCard';
@@ -52,7 +51,7 @@ import { questionsLabel } from '../components/journey/practice/copy';
 import type { ReviewScope } from '../components/journey/practice/reviewScope';
 import { recordPlanEvent } from '../services/planEvents';
 import {
-  buildDeck, chooseNextAction, fisherYates, itemFromQuizQuestion, reviewIdsOf, sessionSlice, tally,
+  DEFAULT_QUIZ_LENGTH, QUIZ_LENGTHS, buildDeck, chooseNextAction, fisherYates, itemFromQuizQuestion, reviewIdsOf, sessionSlice, tally,
   type LogEntry, type SessionItem, type SessionMode,
 } from '../components/journey/practice/session';
 import {
@@ -61,6 +60,17 @@ import {
 } from '../components/journey/practice/practiceScope';
 
 type Translate = (fr: string, ht: string) => string;
+
+/** A subject tab's words: the full name the website uses, never a bank code. */
+const SUBJECT_TAB: Record<string, [string, string]> = {
+  hist: ['Histoire', 'Istwa'], histoire: ['Histoire', 'Istwa'],
+  maths: ['Mathématiques', 'Matematik'], math: ['Mathématiques', 'Matematik'],
+  chem: ['Chimie', 'Chimi'], phys: ['Physique', 'Fizik'], econ: ['Économie', 'Ekonomi'],
+};
+function subjectTabLabel(baseName: string, isCreole: boolean): string {
+  const hit = SUBJECT_TAB[baseName.trim().toLowerCase()];
+  return hit ? hit[isCreole ? 1 : 0] : baseName;
+}
 
 /** Pretty subject name — the part before " — " in a grouped quiz title. */
 function subjectNameOf(quiz: any): string {
@@ -79,10 +89,11 @@ function subjectParts(quiz: any): { baseName: string; baseCode: string; levelLab
   const dash = code.indexOf('-');
   const baseCode = (dash >= 0 ? code.slice(0, dash) : code) || fullName.toLowerCase();
   const levelRaw = dash >= 0 ? code.slice(dash + 1) : '';
-  const levelLabel = levelRaw ? levelRaw.toUpperCase() : null;
-  const baseName = levelRaw
+  const suffix = fullName.match(/\s+(NS\s*(?:IV|III|II|I|[1-4]))$/i);
+  const levelLabel = levelRaw ? levelRaw.toUpperCase() : suffix ? suffix[1].replace(/\s+/g, '').toUpperCase() : null;
+  const baseName = (levelRaw
     ? (fullName.replace(new RegExp(`\\s*${levelRaw}\\s*$`, 'i'), '').trim() || fullName)
-    : fullName;
+    : fullName).replace(/\s+NS\s*(IV|III|II|I|[1-4])$/i, '').trim() || fullName;
   return { baseName, baseCode, levelLabel };
 }
 
@@ -130,7 +141,8 @@ export default function QuizzesScreen() {
   const grade = useStore((s) => s.grade);
   const quizAttempts = useStore((s) => s.quizAttempts);
   const colors = useColors();
-  const { cardSurface } = useTheme();
+  const pq = usePq();
+  const progress = useStore((s) => s.progress);
   const centerColumn = useContentContainerStyle('readable');
   const online = useOnline();
   const isCreole = language === 'ht';
@@ -263,10 +275,12 @@ export default function QuizzesScreen() {
   // ── Session state ──────────────────────────────────────────────────────────
   const [notice, setNotice] = useState<ResolvedScope | null>(null);
   const [entry, setEntry] = useState<Entry | null>(null);
-  const [mode, setMode] = useState<SessionMode>('quiz');
+  const [mode, setMode] = useState<SessionMode>('practice');
   const [session, setSession] = useState<Session | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [hubReview, setHubReview] = useState<ReviewScope | null>(null);
+  const [quizLength, setQuizLength] = useState<number>(DEFAULT_QUIZ_LENGTH);
   const sessionSeq = useRef(0);
 
   const phase: 'browse' | 'entry' | 'taking' | 'results' = result ? 'results' : session ? 'taking' : entry ? 'entry' : 'browse';
@@ -339,20 +353,25 @@ export default function QuizzesScreen() {
   }, [subjectLabelOf, t]);
 
   // ── Starting, answering, finishing ─────────────────────────────────────────
-  const start = useCallback((m: SessionMode) => {
-    if (!entry) return;
-    const deck = buildDeck(entry.pool, m, fisherYates);
+  /** Start a session on `e` (the hub starts straight from a chapter row). */
+  const launch = useCallback((e: Entry, m: SessionMode) => {
+    const deck = buildDeck(e.pool, m, fisherYates, quizLength);
     if (deck.length === 0) return;
     sessionSeq.current += 1;
+    setNotice(null);
+    setEntry(e);
+    setMode(m);
     setResult(null);
     setSession({ id: sessionSeq.current, deck, mode: m });
+    const entry = e;
     trackJourney('practice_started', {
       mode: m, source: entry.origin, from: entry.from ?? null,
       course: entry.scope.course?.id ?? entry.scope.courseCode ?? null,
       unit: entry.scope.unit?.value ?? null, count: deck.length,
       scope: entry.scope.unit?.value === '*' ? 'course' : 'chapter',
     });
-  }, [entry]);
+  }, [quizLength]);
+  const start = useCallback((m: SessionMode) => { if (entry) launch(entry, m); }, [entry, launch]);
 
   const onAnswer = useCallback((item: SessionItem, _e: LogEntry, outcome: boolean | null) => {
     if (outcome == null) return; // ungraded: nothing learned, nothing stored
@@ -436,7 +455,7 @@ export default function QuizzesScreen() {
   // Mounted only while open: Révision rebuilds cards from the full app data,
   // which the bank tab otherwise never needs to load.
   const reviewModal = reviewOpen ? (
-    <ReviewSession visible onClose={() => setReviewOpen(false)} isCreole={isCreole} scope={reviewScope} />
+    <ReviewSession visible onClose={() => setReviewOpen(false)} isCreole={isCreole} scope={phase === 'browse' ? hubReview : reviewScope} />
   ) : null;
 
   if (phase === 'taking' && session && entry) {
@@ -452,7 +471,7 @@ export default function QuizzesScreen() {
             context={contextOf(entry.scope)}
             onAnswer={onAnswer}
             onFinish={onFinish}
-            onExit={() => setSession(null)}
+            onExit={() => { setSession(null); if (entry.origin === 'browse') setEntry(null); }}
             explainSurface="practice"
           />
         </ExplainProvider>
@@ -513,6 +532,7 @@ export default function QuizzesScreen() {
           scope={entry.scope}
           subjectLabel={subjectLabelOf(entry.scope)}
           mode={mode}
+          quizLength={quizLength}
           onMode={setMode}
           signedIn={!!isAuthenticated}
           online={online}
@@ -564,23 +584,60 @@ export default function QuizzesScreen() {
     </Text>
   ) : null;
 
-  // ── Browse: subject chips → (level switch) → this course's chapters ───────
-  // Opens straight on chapters (web /quizzes): no subject → level → chapter
-  // drill. The level switch only appears when a subject spans several levels.
+  // ── Browse (web /practice): subjects as tabs, the mode chosen once at the
+  // top, chapters as one sheet of rows with a mastery bar and one text action,
+  // and the errors to review in the one fill with the screen's one primary.
   const levelOptions = (activeBase?.levels ?? []).map((l) => ({
     key: l.code,
     label: displayCourseName(readableCourseMeta(l.levelLabel ?? l.name, isCreole)),
   }));
-  const chapterAttempted = (ch: BrowseChapter) =>
-    (quizAttempts?.[`bank:${ch.subjectCode}|${ch.unitNo != null ? `U${ch.unitNo}` : ch.key}`]?.length ?? 0) > 0;
-  const currentKey = levelChapters.find((ch) => ch.items.length > 0 && !chapterAttempted(ch))?.key ?? null;
   const dueAll = dueQuestionIds(review).length;
+  const activeCourse = activeLevel ? findCourse(courses, activeLevel.code) : undefined;
+  const unitLessons = new Map<number, string[]>();
+  for (const m of (Array.isArray(activeCourse?.modules) ? activeCourse.modules : [])) {
+    const n = Number(m?.unit_no || m?.order);
+    if (Number.isFinite(n) && n > 0) unitLessons.set(n, (m?.lessons || []).map((l: any) => l?.id).filter(Boolean));
+  }
+  const dueIds = new Set(dueQuestionIds(review));
+  const courseItemIds = new Set(levelChapters.flatMap((ch) => ch.items.map((it) => it.id)).filter(Boolean));
+  const courseDue = Array.from(courseItemIds).filter((id) => dueIds.has(id)).length;
+  const chapterDue = (ch: BrowseChapter) => ch.items.filter((it) => it.id && dueIds.has(it.id)).length;
+  const weakest = levelChapters
+    .map((ch) => ({ ch, due: chapterDue(ch) }))
+    .filter((x) => x.due > 0)
+    .sort((a, b) => b.due - a.due)[0] ?? null;
+  const courseName = activeLevel
+    ? displayCourseName(readableCourseMeta(`${activeBase?.baseName ?? ''} · ${activeLevel.levelLabel ?? ''}`, isCreole))
+    : '';
 
-  const openChapter = (ch: BrowseChapter, wanted?: SessionMode) => {
+  const openChapter = (ch: BrowseChapter) => {
     tapLight();
     setNotice(null);
-    openEntry(scopeForChapter(ch, courses, allItems), ch.items, 'browse', undefined, wanted);
+    const scope = scopeForChapter(ch, courses, allItems);
+    const m: SessionMode = mode === 'quiz' && scope.quizCount > 0 ? 'quiz' : 'practice';
+    launch({ scope, pool: ch.items, origin: 'browse' }, m);
   };
+  const openCourseReview = () => {
+    tapLight();
+    trackJourney('learning_next_action_selected', { action: 'review', source: 'quiz_tab' });
+    setHubReview(activeLevel ? {
+      subjectCode: activeLevel.code, unitNo: null, ids: Array.from(courseItemIds).filter((id) => dueIds.has(id)),
+      label: courseName, source: 'practice_hub',
+    } : null);
+    setReviewOpen(true);
+  };
+  const openAllReview = () => {
+    tapLight();
+    trackJourney('learning_next_action_selected', { action: 'review', source: 'quiz_tab' });
+    setHubReview(null);
+    setReviewOpen(true);
+  };
+
+  const lead = mode === 'quiz'
+    ? t(`Choisis un chapitre. ${quizLength} questions à la suite, un essai par question, et ton score à la fin. Pas de chrono.`,
+      `Chwazi yon chapit. ${quizLength} kesyon youn apre lòt, yon esè pou chak kesyon, epi nòt ou nan fen. Pa gen kwonomèt.`)
+    : t('Choisis un chapitre. Les questions sont corrigées tout de suite, et tes erreurs reviennent plus tard.',
+      'Chwazi yon chapit. Kesyon yo korije touswit, epi erè ou yo ap tounen pita.');
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -588,7 +645,7 @@ export default function QuizzesScreen() {
       <ScrollView
         className="flex-1"
         refreshControl={<RefreshControl refreshing={quizzesQ.isFetching} onRefresh={quizzesQ.refetch} />}
-        contentContainerStyle={[{ paddingBottom: 110 }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
       >
         {/* Gate the back arrow on THIS stack's depth, not canGoBack(): canGoBack()
             also counts the parent tab navigator's history, so it stays true when
@@ -600,12 +657,42 @@ export default function QuizzesScreen() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('Retour', 'Tounen')}
-            style={{ marginLeft: 10, marginTop: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            style={{ marginLeft: 6, marginTop: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
             <ChevronLeft color={colors.ink} size={26} />
           </TouchableOpacity>
         ) : null}
-        <PageTitle title={t('Entraînement et quiz', 'Antrènman ak quiz')} />
+
+        <View style={{ paddingHorizontal: 16, paddingTop: stackDepth > 1 ? 4 : 20 }}>
+          <Title sub={lead}>{t('S’entraîner', 'Antrene')}</Title>
+
+          <Seg<SessionMode>
+            label={t('Activité', 'Aktivite')}
+            style={{ marginTop: 16 }}
+            options={[
+              { key: 'practice', label: t('Entraînement libre', 'Pratik lib') },
+              { key: 'quiz', label: t(`Quiz noté (${quizLength})`, `Kwiz ak nòt (${quizLength})`), accessibilityLabel: t(`Quiz noté, ${quizLength} questions`, `Kwiz ak nòt, ${quizLength} kesyon`) },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+          {mode === 'quiz' ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('Nombre de questions', 'Kantite kesyon')}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Questions', 'Kesyon')}</Text>
+              {QUIZ_LENGTHS.map((n) => {
+                const on = quizLength === n;
+                return (
+                  <Pressable key={n} onPress={() => { tapLight(); setQuizLength(n); }} accessibilityRole="radio"
+                    accessibilityState={{ checked: on }} accessibilityLabel={questionsLabel(n, t)}
+                    style={{ minHeight: 44, minWidth: 32, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? colors.ink : colors.muted, fontVariant: ['tabular-nums'], paddingBottom: 2, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>{n}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
 
         {subjectGroups.length === 0 ? (
           <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
@@ -618,125 +705,144 @@ export default function QuizzesScreen() {
           </View>
         ) : (
           <>
-            {/* Subject chips — ink-filled when active, the web's subject chip. */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 14 }}
-            >
-              {subjectGroups.map((b) => {
-                const on = activeBase?.baseName === b.baseName;
-                return (
-                  <TouchableOpacity
-                    key={b.baseName}
-                    onPress={() => {
-                      if (on) return;
-                      tapLight();
-                      setNotice(null);
-                      setSelectedSubject(b.baseName);
-                      setSelectedLevel(pickLevel(b));
-                    }}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${b.baseName}, ${questionsLabel(b.questionCount, t)}`}
-                    style={{
-                      minHeight: 40, paddingHorizontal: 16, borderRadius: 6, justifyContent: 'center',
-                      backgroundColor: on ? colors.ink : colors.surfaceAlt,
-                    }}
-                  >
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? colors.bg : colors.ink }}>{b.baseName}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <View style={{ marginTop: mode === 'quiz' ? 10 : 20, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Tabs
+              items={subjectGroups.map((b) => ({ key: b.baseName, label: subjectTabLabel(b.baseName, isCreole) }))}
+              value={activeBase?.baseName ?? ''}
+              onChange={(k) => {
+                const b = subjectGroups.find((x) => x.baseName === k);
+                if (!b) return;
+                tapLight();
+                setNotice(null);
+                setSelectedSubject(b.baseName);
+                setSelectedLevel(pickLevel(b));
+              }}
+            />
+            </View>
 
-            <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+            <View style={{ paddingHorizontal: 16 }}>
               {levelOptions.length > 1 && activeLevel ? (
-                <Segmented
+                <Seg
+                  label={t('Niveau', 'Nivo')}
+                  style={{ marginTop: 12, alignSelf: 'flex-start', minWidth: Math.min(360, levelOptions.length * 72) }}
                   options={levelOptions}
                   value={activeLevel.code}
                   onChange={(k) => { setNotice(null); setSelectedLevel(k); }}
-                  scroll={levelOptions.length > 3}
-                  style={{ marginBottom: 16 }}
                 />
               ) : null}
-              {noticeView}
+              <View style={{ marginTop: 14 }}>{noticeView}</View>
               {offlineLine}
 
-              {activeLevel ? (
-                <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 14 }]}>
-                  {`${countOf(levelChapters.length, 'chapitre', 'chapit')} · ${questionsLabel(activeLevel.questionCount, t)}`}
+              {activeLevel && levelChapters.length === 0 ? (
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
+                  {t(`Pas encore de questions pour ${courseName || 'ce cours'}. Choisis une autre matière ou un autre niveau.`,
+                    `Poko gen kesyon pou ${courseName || 'kou sa a'}. Chwazi yon lòt matyè oswa yon lòt nivo.`)}
                 </Text>
               ) : null}
 
-              {levelChapters.map((ch, i) => {
-                const current = ch.key === currentKey;
-                const numeral = String(ch.unitNo ?? i + 1).padStart(2, '0');
-                const n = ch.items.length;
-                const canQuiz = countQuizzable(ch.items) > 0;
-                return (
-                  <PressableScale
-                    key={ch.key}
-                    onPress={() => openChapter(ch)}
-                    pressedScale={0.985}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('Chapitre', 'Chapit')} ${numeral}, ${ch.title}, ${questionsLabel(n, t)}`}
-                    style={{ ...cardSurface, padding: 16, marginBottom: 14 }}
-                  >
-                    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-                      <Text
-                        style={[typeScale.numeral, { fontSize: 30, lineHeight: 37, color: current ? colors.coral : colors.azureInk }]}
-                        accessibilityElementsHidden
-                        importantForAccessibility="no"
+              {levelChapters.length > 0 ? (
+                <Sheet>
+                  {levelChapters.map((ch, i) => {
+                    const n = ch.items.length;
+                    const lessons = ch.unitNo != null ? unitLessons.get(ch.unitNo) ?? [] : [];
+                    const mastery = isAuthenticated && lessons.length ? summarize(lessons, progress as ProgressMap) : null;
+                    const started = !!mastery && mastery.started > 0;
+                    const due = chapterDue(ch);
+                    const blockedQuiz = mode === 'quiz' && n > 0 && countQuizzable(ch.items) === 0;
+                    const act = started ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse');
+                    return (
+                      <Pressable
+                        key={ch.key}
+                        onPress={n > 0 && !blockedQuiz ? () => openChapter(ch) : undefined}
+                        disabled={n === 0 || blockedQuiz}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${questionsLabel(n, t)}${mastery && started ? `, ${mastery.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
                       >
-                        {numeral}
-                      </Text>
-                      <View style={{ flex: 1, gap: 4, paddingTop: 2 }}>
-                        <Text numberOfLines={3} style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{ch.title}</Text>
-                        <Text style={[typeScale.meta, { color: colors.muted }]}>{questionsLabel(n, t)}</Text>
-                      </View>
-                      {!current ? <ChevronRight color={colors.faint} size={20} style={{ marginTop: 10 }} /> : null}
-                    </View>
-                    {current ? (
-                      <View style={{ flexDirection: 'row', gap: 12, marginTop: 18 }}>
-                        <Button
-                          label={t('S’entraîner', 'Antrene')}
-                          variant="secondary"
-                          onPress={() => openChapter(ch, 'practice')}
-                          style={{ flex: 1 }}
-                        />
-                        {canQuiz ? (
-                          <Button label={t('Quiz', 'Kwiz')} onPress={() => openChapter(ch, 'quiz')} style={{ flex: 1 }} />
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </PressableScale>
-                );
-              })}
-
-              {/* Tes erreurs à revoir — the whole Révision pile, one tap away. */}
-              {dueAll > 0 ? (
-                <PressableScale
-                  onPress={() => { tapLight(); trackJourney('learning_next_action_selected', { action: 'review', source: 'quiz_tab' }); setReviewOpen(true); }}
-                  pressedScale={0.985}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`Tes erreurs à revoir, ${questionsLabel(dueAll, t)}`, `Erè ou pou revize, ${dueAll} kesyon`)}
-                  style={{ ...cardSurface, padding: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 16 }}
-                >
-                  <StatNumeral value={dueAll} color={colors.coral} size={30} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Tes erreurs à revoir', 'Erè ou pou revize')}</Text>
-                    <Text style={[typeScale.meta, { color: colors.muted }]}>
-                      {t('Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.', 'Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.')}
-                    </Text>
-                  </View>
-                  <ChevronRight color={colors.faint} size={20} />
-                </PressableScale>
+                        {({ pressed }) => (
+                          <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent' }}>
+                            <Text style={{ width: 26, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.faint, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
+                              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2 }}>
+                                {n ? questionsLabel(n, t) : t('Bientôt', 'Talè')}
+                                {due > 0 ? <Text style={{ fontFamily: fonts.medium, color: pq.warn }}>{` · ${t(`${due} à revoir`, `${due} pou revize`)}`}</Text> : null}
+                              </Text>
+                              {mastery && n > 0 ? (
+                                started ? (
+                                  <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                    <Bar pct={mastery.points} style={{ width: 120 }} />
+                                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{t(`${mastery.points} % maîtrisé`, `${mastery.points} % metrize`)}</Text>
+                                  </View>
+                                ) : (
+                                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginTop: 4 }}>{t('Pas encore commencé', 'Poko kòmanse')}</Text>
+                                )
+                              ) : null}
+                            </View>
+                            {n > 0 ? (
+                              blockedQuiz ? (
+                                <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, paddingTop: 1, maxWidth: 90, textAlign: 'right' }}>{t('Pas de quiz ici', 'Pa gen kwiz isit')}</Text>
+                              ) : (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 1 }}>
+                                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.azure }}>{act}</Text>
+                                  <ChevronRight color={colors.azure} size={16} />
+                                </View>
+                              )
+                            ) : null}
+                          </View>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </Sheet>
               ) : null}
+
+              {/* Tes erreurs: the one fill, with the screen's one primary. */}
+              <Fill style={{ marginTop: 28 }}>
+                {courseDue > 0 ? (
+                  <>
+                    <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>
+                      {t(`${courseDue} erreur${courseDue > 1 ? 's' : ''} à revoir`, `${courseDue} erè pou revize`)}
+                    </Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6 }}>
+                      {t('Des questions que tu as ratées. Elles reviennent après 1, 3 puis 7 jours, jusqu’à ce que tu les réussisses.',
+                        'Kesyon ou te rate. Yo tounen apre 1, 3 epi 7 jou, jiskaske ou reyisi yo.')}
+                      {weakest ? <Text>{` ${t('Surtout dans', 'Sitou nan')} `}<Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{weakest.ch.title}</Text>{` (${weakest.due}).`}</Text> : null}
+                    </Text>
+                    <Button label={t('Revoir mes erreurs', 'Revize erè m yo')} onPress={openCourseReview} size="lg" fullWidth style={{ marginTop: 16 }} />
+                    {weakest ? (
+                      <TextLink small style={{ marginTop: 14 }} label={t('Travailler ce chapitre', 'Travay chapit sa a')}
+                        onPress={() => { tapLight(); const scope = scopeForChapter(weakest.ch, courses, allItems); launch({ scope, pool: weakest.ch.items, origin: 'browse' }, 'practice'); }} />
+                    ) : null}
+                  </>
+                ) : !isAuthenticated ? (
+                  <>
+                    <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Garde tes erreurs', 'Kenbe erè ou yo')}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6 }}>
+                      {t('Connecte-toi : les questions que tu rates reviennent après 1, 3 puis 7 jours, sur tous tes appareils, jusqu’à ce que tu les réussisses.',
+                        'Konekte : kesyon ou rate yo tounen apre 1, 3 epi 7 jou, sou tout aparèy ou, jiskaske ou reyisi yo.')}
+                    </Text>
+                    <Button label={t('Se connecter', 'Konekte')} onPress={() => setShowAuthModal(true)} size="lg" fullWidth style={{ marginTop: 16 }} />
+                    {dueAll > 0 ? <TextLink small style={{ marginTop: 14 }} label={t(`Revoir mes erreurs (${dueAll})`, `Revize erè m yo (${dueAll})`)} onPress={openAllReview} /> : null}
+                  </>
+                ) : (
+                  <>
+                    <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Aucune erreur à revoir', 'Pa gen erè pou revize')}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 6 }}>
+                      {t(`Rien en attente${courseName ? ` en ${courseName}` : ''}. Les questions que tu rates reviendront ici.`,
+                        `Anyen k ap tann${courseName ? ` nan ${courseName}` : ''}. Kesyon ou rate yo ap tounen isit la.`)}
+                    </Text>
+                    {dueAll > 0 ? <TextLink small style={{ marginTop: 14 }} label={t(`Ouvrir ma Révision (${dueAll})`, `Louvri Revizyon mwen (${dueAll})`)} onPress={openAllReview} /> : null}
+                  </>
+                )}
+              </Fill>
+
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted, marginTop: 20 }}>
+                {t('Un quiz n’est pas un examen : pas de chrono, et tu vois la correction de chaque question.', 'Yon kwiz se pa yon egzamen : pa gen kwonomèt, epi ou wè koreksyon chak kesyon.')}
+              </Text>
 
               {/* Hors ligne: keep this bank's questions on the phone. The Exams
                   tab holds the OfflinePacks route on every grade's stack. */}
-              <View style={{ marginTop: 18 }}>
+              <View style={{ marginTop: 20 }}>
                 <OfflinePacksEntry kind="practice" onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'practice' }, initial: false })} />
               </View>
             </View>

@@ -45,8 +45,10 @@ export const BOUNDARY_COPY = {
 };
 
 const PALETTE = {
-  light: { bg: '#FFFFFF', text: '#1F2937', muted: '#4B5563', button: '#004AAD', buttonText: '#FFFFFF', ghost: '#003A86' },
-  dark: { bg: '#0F172A', text: '#F1F5F9', muted: '#CBD5E1', button: '#004AAD', buttonText: '#FFFFFF', ghost: '#7DB4F8' },
+  // The Boards palette (src/styles/boards.css), hard-coded: the boundary must
+  // render even when the theme module is what crashed.
+  light: { bg: '#FFFFFF', text: '#0E1A33', muted: '#586480', button: '#004AAD', buttonText: '#FFFFFF', ghost: '#004AAD' },
+  dark: { bg: '#0B1220', text: '#E8EDF6', muted: '#A3AEC4', button: '#2A67CC', buttonText: '#FFFFFF', ghost: '#6FA0EA' },
 };
 
 function readPrefs(): { lang: 'fr' | 'ht'; dark: boolean } {
@@ -142,8 +144,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontFamily: 'PlusJakartaSans-Bold',
+    fontSize: 22,
+    letterSpacing: -0.5,
     textAlign: 'center',
     marginBottom: 10,
   },

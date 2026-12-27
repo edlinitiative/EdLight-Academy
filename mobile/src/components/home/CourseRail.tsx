@@ -1,21 +1,21 @@
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
-import PressableScale from '../ui/PressableScale';
-import VideoCover from '../ui/VideoCover';
-import SkeletonCover from '../ui/SkeletonCover';
+import { View, Text } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
+import { Sheet, Row } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
+import BoardCover, { Bar, boardCropFor, withBoardCover } from '../courses/BoardCover';
 import { railMeta, type RailCourse } from './homeLayout';
 
-const CARD_W = 208;
+const THUMB_W = 96;
 
 /**
- * "Mes cours" (Stitch 01 §5): a horizontal rail of course cards, each the
- * course's hand-picked real still (utils/courseCovers) over its name and a
- * real lesson count. Bleeds to the screen edge; the first card aligns with
- * the 20pt gutter.
+ * "Mes cours" (Boards, web dashboard): one sheet of rows, each the course's
+ * hand-picked real board at small size, its name, a thin progress bar and a
+ * real lesson count ("12 leçons sur 19"). The bar shows only once work exists:
+ * an empty grey bar reads as a failed render.
  */
 export default function CourseRail({
   rows, isCreole, onOpenCourse,
@@ -24,50 +24,61 @@ export default function CourseRail({
   isCreole: boolean;
   onOpenCourse: (course: any) => void;
 }) {
-  const { colors, cardSurface, typeScale } = useTheme();
+  const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      // Room for the card shadow, which a horizontal ScrollView would clip.
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 20, gap: 14 }}
-      style={{ marginBottom: -20 }}
-    >
+    <Sheet>
       {rows.map(({ course, summary }) => {
         const name = displayCourseName(course.name);
-        const meta = railMeta(summary, t);
+        const started = summary.completed > 0;
+        const pct = summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : 0;
+        const meta = started
+          ? t(`${summary.completed} leçon${summary.completed > 1 ? 's' : ''} sur ${summary.total}`, `${summary.completed} leson sou ${summary.total}`)
+          : railMeta(summary, t);
         return (
-          <PressableScale
+          <Row
             key={course.id}
             onPress={() => onOpenCourse(course)}
-            pressedScale={0.98}
-            accessibilityRole="button"
-            accessibilityLabel={summary.completed > 0 ? `${name}. ${evidenceLine(summary, isCreole)}` : `${name}${meta ? `. ${meta}` : ''}`}
-            style={{ ...cardSurface, width: CARD_W, overflow: 'hidden' }}
-          >
-            <VideoCover uris={courseVideoThumbs(course)} play={false} />
-            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>
-              <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 16, lineHeight: 20 }]} numberOfLines={2}>
-                {name}
-              </Text>
-              {meta ? (
-                <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]} numberOfLines={1}>{meta}</Text>
-              ) : null}
-            </View>
-          </PressableScale>
+            accessibilityLabel={started ? `${name}. ${evidenceLine(summary, isCreole)}` : `${name}${meta ? `. ${meta}` : ''}`}
+            left={(
+              <View style={{ width: THUMB_W }}>
+                <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} />
+              </View>
+            )}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
+            subtitle={(
+              <View>
+                {started ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
+                {meta ? (
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: started ? 6 : 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                    {meta}
+                  </Text>
+                ) : null}
+              </View>
+            )}
+            right={<ChevronRight color={colors.faint} size={18} />}
+            style={{ paddingVertical: 12 }}
+          />
         );
       })}
-    </ScrollView>
+    </Sheet>
   );
 }
 
-/** Loading twin: two skeleton cards at rail width. */
+/** Loading twin: three placeholder rows at the same rhythm. */
 export function CourseRailSkeleton() {
+  const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 16 }}>
-      <SkeletonCover width={CARD_W} />
-      <SkeletonCover width={CARD_W} />
-    </View>
+    <Sheet>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <View style={{ width: THUMB_W, aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <View style={{ height: 14, width: '60%', backgroundColor: colors.surface }} />
+            <View style={{ height: 10, width: '35%', backgroundColor: colors.surface }} />
+          </View>
+        </View>
+      ))}
+    </Sheet>
   );
 }

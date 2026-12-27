@@ -1,16 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Modal, View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { X, Check } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, radius, fonts } from '../theme/theme';
+import { useColors, typeScale, fonts } from '../theme/theme';
+import { Stats } from './bd';
+import { Status } from './journey/practice/bdPractice';
 import { toPracticeCard, type PracticeCard } from '../utils/practiceCards';
 import type { ReviewMap } from '../utils/review';
 import { trackJourney } from '../utils/learningJourney';
 import { Exercices } from './LessonPractice';
 import Button from './ui/Button';
-import { AnswerStatus } from './journey/practice/Answer';
 import { dueIdsInScope, dueRowsInScope, type ReviewScope } from './journey/practice/reviewScope';
 import { modalAnimation, isReduceMotionOn } from '../utils/motion';
 import { ExplainProvider } from './sandra/ExplainSheet';
@@ -104,27 +104,28 @@ export default function ReviewSession({
       <SafeAreaProvider>
         <ExplainProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
+          {/* Top: the topic, and a quiet close. White, one hairline under it. */}
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-              paddingLeft: 16, paddingRight: 10, paddingVertical: 10, backgroundColor: colors.surface, zIndex: 1,
-              shadowColor: '#0B296B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2,
+              paddingLeft: 16, paddingRight: 6, paddingVertical: 8, backgroundColor: colors.bg,
+              borderBottomWidth: 1, borderBottomColor: colors.border,
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text accessibilityRole="header" style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>
+              <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>
                 {t('Révision', 'Revizyon')}
               </Text>
-              <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted, marginTop: 1 }]}>{scopeLine}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginTop: 1 }}>{scopeLine}</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              style={{ minWidth: 44, height: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' }}
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
             >
-              <X color={colors.ink} size={24} />
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>{t('Fermer', 'Fèmen')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -191,23 +192,22 @@ function CaughtUp({ t, scoped, otherDue, onWide, onClose }: {
 }) {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 14 }}>
-      <View style={{ width: 56, height: 56, borderRadius: radius.chip, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' }}>
-        <Check color={colors.successFill} size={28} strokeWidth={2.6} />
-      </View>
-      <Text style={[typeScale.cardTitle, { color: colors.ink, textAlign: 'center' }]}>
-        {scoped ? t('Rien à réviser dans ce chapitre', 'Anyen pou revize nan chapit sa a') : t('Rien à réviser', 'Anyen pou revize')}
-      </Text>
-      <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center' }]}>
+    <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 32 }}>
+      <Status kind="correct" words={scoped ? t('Rien à réviser dans ce chapitre', 'Anyen pou revize nan chapit sa a') : t('Rien à réviser', 'Anyen pou revize')} size={17} />
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 10 }}>
         {scoped
           ? t('Tu as corrigé les erreurs de ce chapitre.', 'Ou korije erè chapit sa a yo.')
           : t('Tu as corrigé toutes tes erreurs. Les prochaines questions ratées apparaîtront ici.', 'Ou korije tout erè ou yo. Pwochen kesyon ou rate yo ap parèt isit la.')}
       </Text>
-      {scoped && otherDue > 0 ? (
-        <Button label={t(`Réviser mes autres erreurs · ${otherDue}`, `Revize lòt erè m yo · ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
-      ) : (
-        <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />
-      )}
+      <View style={{ marginTop: 24 }}>
+        {scoped && otherDue > 0 ? (
+          <>
+            <Button label={t(`Réviser mes autres erreurs · ${otherDue}`, `Revize lòt erè m yo · ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
+          </>
+        ) : (
+          <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />
+        )}
+      </View>
     </View>
   );
 }
@@ -222,36 +222,35 @@ function ReviewDone({ t, fixed, missed, remaining, onMore, onClose, onReport }: 
   onReport: () => void;
 }) {
   const colors = useColors();
-  const { cardSurface } = useTheme();
   const reported = useRef(false);
   React.useEffect(() => { if (!reported.current) { reported.current = true; onReport(); } }, [onReport]);
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Révision terminée', 'Revizyon fini')}</Text>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ ...cardSurface, flex: 1, padding: 14, gap: 8 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{fixed}</Text>
-          <AnswerStatus kind="correct" t={t} label={t('Corrigées', 'Korije')} />
-        </View>
-        <View style={{ ...cardSurface, flex: 1, padding: 14, gap: 8 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>{missed}</Text>
-          <AnswerStatus kind="incorrect" t={t} label={t('Encore ratées', 'Rate ankò')} />
-        </View>
-      </View>
-      <Text style={[typeScale.body, { color: colors.ink }]}>
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: colors.ink }}>{t('Révision terminée', 'Revizyon fini')}</Text>
+      <Text accessibilityLabel={t(`${fixed} corrigées sur ${fixed + missed}`, `${fixed} korije sou ${fixed + missed}`)}
+        style={{ marginTop: 16, fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+        {fixed}<Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{` / ${fixed + missed}`}</Text>
+      </Text>
+      <Stats style={{ marginTop: 18 }} items={[
+        { label: t('Corrigées', 'Korije'), value: String(fixed) },
+        { label: t('Encore ratées', 'Rate ankò'), value: String(missed) },
+        { label: t('Encore à revoir', 'Rete pou revize'), value: String(remaining) },
+      ]} />
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: remaining > 0 ? colors.muted : colors.ink, marginTop: 18 }}>
         {remaining > 0
-          ? t(`Il reste ${remaining} question${remaining > 1 ? 's' : ''} à revoir. Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.`,
-            `Rete ${remaining} kesyon pou revize. Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.`)
+          ? t(`Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.`,
+            `Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.`)
           : t('Plus rien à revoir ici pour l’instant.', 'Pa gen anyen ankò pou revize isit la pou kounye a.')}
       </Text>
-      {remaining > 0 ? (
-        <>
-          <Button label={t('Continuer la révision', 'Kontinye revizyon an')} onPress={onMore} size="lg" fullWidth />
-          <Button label={t('Fermer', 'Fèmen')} onPress={onClose} variant="secondary" size="lg" fullWidth />
-        </>
-      ) : (
-        <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />
-      )}
+      <View style={{ marginTop: 24 }}>
+        {remaining > 0 ? (
+          <>
+            <Button label={t('Continuer la révision', 'Kontinye revizyon an')} onPress={onMore} size="lg" fullWidth />
+          </>
+        ) : (
+          <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />
+        )}
+      </View>
     </ScrollView>
   );
 }

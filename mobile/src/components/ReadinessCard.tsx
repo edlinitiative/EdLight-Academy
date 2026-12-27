@@ -79,16 +79,16 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={`${t('Score de préparation', 'Nòt preparasyon')}. ${t('Commencer un examen blanc', 'Kòmanse yon egzamen blan')}`}
-        style={{ ...cardSurface, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        // Boards: one hairline row with a chevron, not a boxed card.
+        style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}
       >
-        <Target color={colors.azure} size={20} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[typeScale.titleSm, { color: colors.ink }]}>{t('Score de préparation', 'Nòt preparasyon')}</Text>
           <Text style={[typeScale.caption, { color: colors.muted }]} numberOfLines={2}>
             {t('Un examen blanc te donne ton score, matière par matière.', 'Yon egzamen blan ba ou nòt ou, matyè pa matyè.')}
           </Text>
         </View>
-        <ChevronRight color={colors.muted} size={18} />
+        <ChevronRight color={colors.faint} size={18} />
       </TouchableOpacity>
     );
   }

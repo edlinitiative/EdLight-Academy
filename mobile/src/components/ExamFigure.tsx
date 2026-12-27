@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { useColors } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 
 /**
  * Renders an exam figure by loading the web app's FigureRenderer through the
@@ -25,9 +25,9 @@ export default function ExamFigure({ description }: ExamFigureProps) {
   // outline made a card-inside-a-card (and the embed draws a third panel around
   // the figure itself). Ted circled exactly that stack — "why all these extra
   // borders". A tinted ground is enough to separate the figure from the prose.
+  // Boards: the figure is the screen's fill block — square, no outline.
   const card = {
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
   } as const;
   const [height, setHeight] = useState(120);
   const [width, setWidth] = useState(0);
@@ -60,10 +60,10 @@ export default function ExamFigure({ description }: ExamFigureProps) {
     <View style={{ marginTop: 14 }}>
       <Text
         style={{
-          fontSize: 13,
-          fontWeight: '600',
+          fontSize: 14,
+          fontFamily: fonts.heading,
           color: colors.muted,
-          marginBottom: 6,
+          marginBottom: 8,
         }}
       >
         Figure
@@ -71,8 +71,8 @@ export default function ExamFigure({ description }: ExamFigureProps) {
 
       {failed ? (
         // Offline / embed unavailable → plain description, neutral card.
-        <View style={[card, cardShadow, { padding: 14 }]}>
-          <Text style={{ fontSize: 14, color: colors.ink, lineHeight: 20 }}>
+        <View style={[card, cardShadow, { padding: 16 }]}>
+          <Text style={{ fontSize: 15, color: colors.ink, lineHeight: 22 }}>
             {String(description ?? '')}
           </Text>
         </View>
@@ -85,7 +85,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
             key={width > 0 ? `w${Math.round(width)}` : 'init'}
             source={{ uri }}
             injectedJavaScript={viewportFix}
-            style={{ height, backgroundColor: colors.surfaceAlt }}
+            style={{ height, backgroundColor: colors.surface }}
             onMessage={(e) => {
               const h = Number(e.nativeEvent?.data);
               if (Number.isFinite(h) && h > 0) {
@@ -109,7 +109,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
                 bottom: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: colors.surfaceAlt,
+                backgroundColor: colors.surface,
               }}
             >
               <ActivityIndicator size="small" color={colors.azure} />

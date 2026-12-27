@@ -37,7 +37,7 @@ export default function EditProfileSheet({
   onChoose: (field: ProfileField) => void;
   onClose: () => void;
 }) {
-  const { colors, radius, typeScale } = useTheme();
+  const { colors, fonts } = useTheme();
   const reduce = useReduceMotion();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const pending = useRef<ProfileField | null>(null);
@@ -73,9 +73,10 @@ export default function EditProfileSheet({
       <View
         accessibilityViewIsModal
         style={{
-          backgroundColor: colors.surface,
-          borderTopLeftRadius: radius.hero,
-          borderTopRightRadius: radius.hero,
+          // A floating sheet: the page ground, a small top corner.
+          backgroundColor: colors.bg,
+          borderTopLeftRadius: 12,
+          borderTopRightRadius: 12,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 34,
@@ -87,7 +88,7 @@ export default function EditProfileSheet({
           style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 }}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
             {t('Modifier mon profil', 'Modifye pwofil mwen')}
           </Text>
           <PressableScale
@@ -101,6 +102,7 @@ export default function EditProfileSheet({
           </PressableScale>
         </View>
 
+        <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
         <SettingsRow
           icon={UserIcon}
           label={t('Nom complet', 'Non konplè')}
@@ -128,6 +130,7 @@ export default function EditProfileSheet({
           onPress={() => pick('avatar')}
           accessibilityLabel={t('Modifier mon avatar', 'Modifye avatar mwen')}
         />
+        </View>
       </View>
     </Modal>
   );

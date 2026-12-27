@@ -34,7 +34,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
   onChange: (v: string) => void;
 }) {
   const colors = useColors();
-  const { radius, isDark } = useTheme();
+  const { isDark } = useTheme();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const subtype = useMemo(() => detectProofSubtype(questionText), [questionText]);
@@ -50,18 +50,18 @@ export default function ProofAnswer({ questionText, value, onChange }: {
   const done = steps.filter((x) => x.math?.trim()).length;
 
   const field = {
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control,
-    paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.ink, minHeight: 48,
+    backgroundColor: colors.surface, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 8,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, minHeight: 48,
   } as const;
 
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{}}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: colors.azureInk }}>{subtype.label}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{subtype.label}</Text>
         </View>
-        <View style={{ flex: 1, height: 6, borderRadius: 999, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-          <View style={{ width: `${steps.length ? Math.round((done / steps.length) * 100) : 0}%`, height: 6, backgroundColor: colors.azureFill }} />
+        <View style={{ flex: 1, height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
+          <View style={{ width: `${steps.length ? Math.round((done / steps.length) * 100) : 0}%`, height: 3, backgroundColor: colors.azure }} />
         </View>
         <Text style={[typeScale.meta, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{done}/{steps.length}</Text>
       </View>
@@ -71,8 +71,8 @@ export default function ProofAnswer({ questionText, value, onChange }: {
         const hint = subtype.scaffoldSteps[i]?.hint || '';
         return (
           <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ width: 28, height: 28, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: ok ? colors.successSoft : colors.surfaceAlt, marginTop: 2 }}>
-              {ok ? <Check color={colors.success} size={15} strokeWidth={3} /> : <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: colors.ink }}>{i + 1}</Text>}
+            <View style={{ width: 22, alignItems: 'flex-start', paddingTop: 2 }}>
+              {ok ? <Check color={colors.successInk} size={16} strokeWidth={3} /> : <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>}
             </View>
             <View style={{ flex: 1, gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -89,9 +89,9 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                 ) : null}
               </View>
               {i < hints && hint && !ok ? (
-                <View style={{ flexDirection: 'row', gap: 6, padding: 10, borderRadius: 8, backgroundColor: colors.warnSoft }}>
-                  <Lightbulb color={colors.warnInk} size={14} />
-                  <Text style={[typeScale.caption, { flex: 1, color: colors.warnInk }]}>{hint}</Text>
+                <View style={{ flexDirection: 'row', gap: 6, padding: 12, backgroundColor: colors.surface }}>
+                  <Lightbulb color={colors.azure} size={14} />
+                  <Text style={[typeScale.caption, { flex: 1, color: colors.ink }]}>{hint}</Text>
                 </View>
               ) : null}
               <MathChips onInsert={(c) => setStep(i, 'math', (step.math || '') + c)} />
@@ -105,7 +105,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                 placeholder={t('Écris ton expression ici…', 'Ekri ekspresyon ou an isit la…')}
                 placeholderTextColor={colors.faint}
                 accessibilityLabel={t(`Étape ${i + 1} : expression`, `Etap ${i + 1} : ekspresyon`)}
-                style={[field, { borderColor: ok ? colors.azure : colors.border }]}
+                style={[field, { borderColor: ok ? colors.azure : 'transparent' }]}
               />
               <MathPreview value={step.math} />
               {justifyOpen === i || step.justification ? (
@@ -119,16 +119,16 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={j}
-                        style={{ paddingHorizontal: 10, minHeight: 36, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? colors.azureFill : colors.surfaceAlt }}
+                        style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent', backgroundColor: on ? colors.azureSoft : colors.surface }}
                       >
-                        <Text style={{ fontSize: 13, color: on ? '#ffffff' : colors.ink }}>{j}</Text>
+                        <Text style={{ fontSize: 14, fontFamily: on ? fonts.bold : fonts.regular, color: on ? colors.azure : colors.ink }}>{j}</Text>
                       </PressableScale>
                     );
                   })}
                 </View>
               ) : (
                 <PressableScale onPress={() => setJustifyOpen(i)} accessibilityRole="button" accessibilityLabel={t('Ajouter une justification', 'Ajoute yon jistifikasyon')} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-                  <Text style={[typeScale.label, { color: colors.azureInk }]}>+ {t('Justification', 'Jistifikasyon')}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>+ {t('Justification', 'Jistifikasyon')}</Text>
                 </PressableScale>
               )}
             </View>
@@ -141,7 +141,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
           onPress={() => save([...steps, { math: '', justification: '' }], finalAnswer)}
           accessibilityRole="button"
           accessibilityLabel={t('Ajouter une étape', 'Ajoute yon etap')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 8, backgroundColor: colors.surfaceAlt }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 44, borderRadius: 10, backgroundColor: colors.surface }}
         >
           <Plus color={colors.ink} size={16} />
           <Text style={[typeScale.label, { color: colors.ink }]}>{t('Ajouter une étape', 'Ajoute yon etap')}</Text>
@@ -151,16 +151,16 @@ export default function ProofAnswer({ questionText, value, onChange }: {
             onPress={() => setHints((h) => h + 1)}
             accessibilityRole="button"
             accessibilityLabel={t('Obtenir un indice', 'Jwenn yon endis')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44, borderRadius: 8, backgroundColor: colors.azureSoft }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, minHeight: 44 }}
           >
-            <Lightbulb color={colors.azureInk} size={16} />
-            <Text style={[typeScale.label, { color: colors.azureInk }]}>{t('Obtenir un indice', 'Jwenn yon endis')}</Text>
+            <Lightbulb color={colors.azure} size={16} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Obtenir un indice', 'Jwenn yon endis')}</Text>
           </PressableScale>
         ) : null}
       </View>
 
       {subtype.askFinalAnswer ? (
-        <View style={{ gap: 8, padding: 14, borderRadius: radius.card, backgroundColor: colors.surfaceAlt }}>
+        <View style={{ gap: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={[typeScale.label, { flex: 1, color: colors.ink, fontFamily: fonts.headingBold }]}>{subtype.finalLabel || t('Résultat final', 'Rezilta final')}</Text>
             <Text style={[typeScale.caption, { color: colors.muted }]}>{t('Vérifié automatiquement', 'Verifye otomatikman')}</Text>
