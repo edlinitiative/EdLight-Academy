@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { isOtherAccountDraft } from '../../shared/examDraft';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight, ChevronRight, CheckCircle2, Eye, PlayCircle, RotateCcw, Save, LogIn,
-} from '../components/icons';
+import { ArrowRight, ChevronRight, Eye, PlayCircle, RotateCcw } from '../components/icons';
 import useStore from '../contexts/store';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { fetchSingleExam, normalizeExamCatalog, resolveExamFromCatalog } from '../utils/examCatalog';
@@ -13,10 +11,10 @@ import { durationLabel } from './examHubParts';
 import { TRACK_BY_CODE } from '../config/trackConfig';
 import { loadExamAttemptDraft } from '../services/examAttempts';
 import { LEVEL_SLUG_LABELS, levelToSlug } from '../utils/examLevels';
-import { Skeleton, SkeletonText } from '../components/Skeleton';
+import { SkeletonText } from '../components/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 import InstructionRenderer from '../components/InstructionRenderer';
-import './examPremium.css';
+import '../styles/bd-exams.css';
 
 /**
  * ExamOverview — /exams/:level/:examId
@@ -140,19 +138,21 @@ export default function ExamOverview() {
     navigate(`/exams/${slug}/${examKey}/take`, autostart ? { state: { autostart: true } } : undefined);
 
   const frame = (children: React.ReactNode, docked = false) => (
-    <div className="xp"><div className={`xp-page${docked ? ' xp-page--docked' : ''}`}>{children}</div></div>
+    <div className={`bd-wrap bd-page bd-exams-ov${docked ? ' bd-exams-ov--docked' : ''}`}>{children}</div>
   );
 
   // ── Loading / not found ────────────────────────────────────────────────────
   if (catalogLoading) {
     return frame(
-      <LoadingState className="xp-skel" label={L('Chargement de l’examen…', 'N ap chaje egzamen an…')}>
-        <Skeleton width={180} height={16} radius={999} />
-        <Skeleton width="65%" height={40} radius={12} />
-        <div className="xp-facts">
-          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={96} radius={18} />)}
+      <LoadingState className="bd-exams-skel" label={L('Chargement de l’examen…', 'N ap chaje egzamen an…')}>
+        <div className="bd-skel" style={{ width: 200, height: 13 }} />
+        <div className="bd-skel" style={{ width: '55%', height: 34, marginTop: 12 }} />
+        <div className="bd-skel" style={{ width: 320, height: 44, marginTop: 24 }} />
+        <div style={{ marginTop: 40 }}>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bd-exams-skel__line"><span className="bd-skel" /></div>
+          ))}
         </div>
-        <SkeletonText lines={4} lastWidth="60%" />
       </LoadingState>,
     );
   }
@@ -164,6 +164,7 @@ export default function ExamOverview() {
       <ErrorState
         page
         headingLevel={1}
+        className="bd-exams-state"
         title={L('Catalogue indisponible', 'Katalòg la pa disponib')}
         message={L('Nous n’avons pas pu charger cet examen. Vérifie ta connexion, puis réessaie.', 'Nou pa t ka chaje egzamen an. Tcheke koneksyon ou, epi eseye ankò.')}
         offlineTitle={L('Hors ligne', 'Pa sou entènèt')}
@@ -180,6 +181,7 @@ export default function ExamOverview() {
       <EmptyState
         page
         headingLevel={1}
+        className="bd-exams-state"
         title={L('Examen introuvable', 'Nou pa jwenn egzamen an')}
         message={L('Cet examen n’existe pas ou n’est plus disponible.', 'Egzamen sa a pa egziste oswa li pa disponib ankò.')}
         action={{ label: L('Voir les examens', 'Gade egzamen yo'), onClick: () => navigate(`/exams/${slug}`) }}
@@ -214,7 +216,7 @@ export default function ExamOverview() {
   const PrimaryIcon = resumable ? PlayCircle : attempt ? RotateCcw : ArrowRight;
 
   const durationText = duration > 0 ? durationLabel(duration, ht) : '';
-  const metaLine = [levelLabel, exam.school || '', subjectName, exam.year, diff ? (ht ? diff.ht : diff.fr) : '', exam.language && exam.language !== 'fr' ? (LANG_LABEL[exam.language] || String(exam.language).toUpperCase()) : '']
+  const metaLine = [exam.nickname ? String(title).replace(`${subjectName} · `, '') : '', levelLabel, exam.school || '', exam.nickname ? '' : subjectName, exam.nickname ? '' : exam.year, diff ? (ht ? diff.ht : diff.fr) : '', exam.language && exam.language !== 'fr' ? (LANG_LABEL[exam.language] || String(exam.language).toUpperCase()) : '']
     .filter(Boolean).join(' · ');
 
   /** "PARTIE A.- Recopier…" → letter A + "Recopier…". */
@@ -226,183 +228,167 @@ export default function ExamOverview() {
 
   return frame(
     <>
-      <div className="xp-ov">
-        <div className="xp-ov__main">
-          <header className="xp-head">
-            <div>
-              {/* The trail mirrors how the student got here (niveau → matière). */}
-              <nav className="xp-crumbs" aria-label={L('Fil d’Ariane', 'Chemen')}>
-                <Link to="/exams">{L('Examens', 'Egzamen')}</Link>
-                <span aria-hidden>›</span>
-                <Link to={`/exams/${slug}`}>{levelLabel}</Link>
-                {subjectName && (
-                  <>
-                    <span aria-hidden>›</span>
-                    <Link to={`/exams/${slug}/matiere/${encodeURIComponent(subjectName)}`}>{subjectName}</Link>
-                  </>
-                )}
-              </nav>
-              <h1 className="xp-title xp-title--md">{title}</h1>
-              <p className="xp-lede">{metaLine}</p>
-            </div>
-          </header>
+      <div className="bd-cols">
+        <div>
+          {/* The trail mirrors how the student got here (niveau → matière). */}
+          <nav className="bd-crumb" aria-label={L('Fil d’Ariane', 'Chemen')}>
+            <Link to="/exams">{L('Examens', 'Egzamen')}</Link>
+            {' · '}
+            <Link to={`/exams/${slug}`}>{levelLabel}</Link>
+            {subjectName && (
+              <>
+                {' · '}
+                <Link to={`/exams/${slug}/matiere/${encodeURIComponent(subjectName)}`}>{subjectName}</Link>
+              </>
+            )}
+          </nav>
+          <h1 className="bd-h1" style={{ marginTop: 6 }}>
+            {exam.nickname ? `${subjectName ? `${subjectName} ` : ''}« ${String(exam.nickname).trim()} »` : title}
+          </h1>
+          <p className="bd-lead" style={{ marginTop: 6, fontSize: 16 }}>{metaLine}</p>
 
           {/* Three facts, numerals first. Only the ones the data has. */}
-          <ul className="xp-facts">
-            <li className="xp-fact">
-              <span className="xp-fact__num">{durationText || '—'}</span>
-              <span className="xp-fact__label">{duration > 0 ? L('Durée', 'Dire') : L('Sans chronomètre', 'San kwonomèt')}</span>
-            </li>
-            <li className="xp-fact">
-              <span className="xp-fact__num">{qCount || '—'}</span>
-              <span className="xp-fact__label">{L('questions', 'kesyon')}</span>
-            </li>
-            <li className="xp-fact">
-              <span className="xp-fact__num">{points > 0 ? points : (sectionRows.length || (fullLoading ? '…' : '—'))}</span>
-              <span className="xp-fact__label">{points > 0 ? L('points', 'pwen') : L('parties', 'pati')}</span>
-            </li>
-          </ul>
+          <div className="bd-stats">
+            <div className="bd-stat">
+              <div className="bd-stat__label">{duration > 0 ? L('Durée', 'Dire') : L('Chronomètre', 'Kwonomèt')}</div>
+              <div className="bd-stat__value">{durationText || L('Aucun', 'Okenn')}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{L('Questions', 'Kesyon')}</div>
+              <div className="bd-stat__value">{qCount || '—'}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{points > 0 ? L('Points', 'Pwen') : L('Parties', 'Pati')}</div>
+              <div className="bd-stat__value">{points > 0 ? points : (sectionRows.length || (fullLoading ? '…' : '—'))}</div>
+            </div>
+          </div>
 
-          <section className="xp-card" aria-labelledby="xp-struct">
-            <h2 id="xp-struct" className="xp-card__title">{L('Structure de l’épreuve', 'Estrikti egzamen an')}</h2>
+          <section className="bd-sec" aria-labelledby="bd-ov-struct">
+            <div className="bd-sech"><h2 id="bd-ov-struct" className="bd-h2">{L('Structure de l’épreuve', 'Estrikti egzamen an')}</h2></div>
             {fullLoading ? (
               <SkeletonText lines={3} lastWidth="55%" />
             ) : sectionRows.length > 0 ? (
-              <ol className="xp-struct">
+              <ol className="bd-sheet bd-exams-struct" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 {sectionRows.map((sec, i) => {
                   const { letter, name } = splitSection(sec.title, i);
                   return (
-                    <li key={i}>
-                      <span className="xp-struct__disc" aria-hidden>{letter}</span>
-                      <span className="xp-struct__body">
-                        <strong>{name}</strong>
-                        <span>{sec.count} {L(sec.count > 1 ? 'questions' : 'question', 'kesyon')}</span>
-                      </span>
+                    <li key={i} className="bd-row">
+                      <span className="bd-exams-struct__letter" aria-hidden>{letter}</span>
+                      <span className="bd-row__main bd-row__title">{name}</span>
+                      <span className="bd-exams-struct__count">{sec.count} {L(sec.count > 1 ? 'questions' : 'question', 'kesyon')}</span>
                     </li>
                   );
                 })}
               </ol>
             ) : (
-              <p className="xp-meta">{L('Structure indisponible.', 'Estrikti pa disponib.')}</p>
+              <p className="bd-small bd-mute">{L('Structure indisponible.', 'Estrikti pa disponib.')}</p>
             )}
           </section>
 
-          {topics.length > 0 && (
-            <section className="xp-section" aria-labelledby="xp-topics" style={{ gap: 12 }}>
-              <h2 id="xp-topics" className="xp-card__title" style={{ margin: 0 }}>{L('Thèmes abordés', 'Tèm yo abòde')}</h2>
-              <div className="xp-chips">
-                {topics.map((tp: string) => <span key={tp} className="xp-chip xp-chip--plain">{tp}</span>)}
-              </div>
-            </section>
-          )}
-
-          {(typeEntries.length > 0 || tracks.length > 0) && (
-            <section className="xp-section" aria-labelledby="xp-types" style={{ gap: 12 }}>
-              <h2 id="xp-types" className="xp-card__title" style={{ margin: 0 }}>{L('Types de questions', 'Kalite kesyon')}</h2>
-              <div className="xp-chips">
-                {typeEntries.map(([type, count]) => {
-                  const meta = (QUESTION_TYPE_META as Record<string, any>)[type] || (QUESTION_TYPE_META as any).unknown;
-                  return <span key={type} className="xp-chip xp-chip--plain">{meta.label} <b>{String(count)}</b></span>;
-                })}
-                {tracks.map((tr: string) => (
-                  <span key={tr} className="xp-chip xp-chip--plain">{L('Filière', 'Filyè')} {TRACK_BY_CODE[tr]?.shortLabel || tr}</span>
-                ))}
-              </div>
+          {(topics.length > 0 || typeEntries.length > 0 || tracks.length > 0) && (
+            <section className="bd-sec bd-split" style={{ gap: 40 }}>
+              {topics.length > 0 && (
+                <div>
+                  <h2 className="bd-h3">{L('Thèmes abordés', 'Tèm yo abòde')}</h2>
+                  <p className="bd-exams-words" style={{ marginTop: 8 }}>{topics.join(' · ')}</p>
+                </div>
+              )}
+              {(typeEntries.length > 0 || tracks.length > 0) && (
+                <div>
+                  <h2 className="bd-h3">{L('Types de questions', 'Kalite kesyon')}</h2>
+                  <p className="bd-exams-words" style={{ marginTop: 8 }}>
+                    {typeEntries.map(([type, count]) => {
+                      const meta = (QUESTION_TYPE_META as Record<string, any>)[type] || (QUESTION_TYPE_META as any).unknown;
+                      return `${meta.label} ${String(count)}`;
+                    }).concat(tracks.map((tr: string) => `${L('Filière', 'Filyè')} ${TRACK_BY_CODE[tr]?.shortLabel || tr}`)).join(' · ')}
+                  </p>
+                </div>
+              )}
             </section>
           )}
 
           {sample && (
-            <section className="xp-card" aria-labelledby="xp-sample">
-              <h2 id="xp-sample" className="xp-card__title">{L('Aperçu d’une question', 'Apèsi yon kesyon')}</h2>
-              <div className="xp-sample">
+            <section className="bd-sec" aria-labelledby="bd-ov-sample">
+              <div className="bd-sech"><h2 id="bd-ov-sample" className="bd-h2">{L('Aperçu d’une question', 'Apèsi yon kesyon')}</h2></div>
+              <div className="bd-exams-sample">
                 <InstructionRenderer text={sample.question} inline={false} />
               </div>
-              <p className="xp-meta" style={{ marginTop: 12 }}>
+              <p className="bd-small bd-mute" style={{ marginTop: 12 }}>
                 {ht ? `Kòmanse egzamen an pou wè tout ${qCount} kesyon yo.` : `Commence l’examen pour voir les ${qCount} questions.`}
               </p>
             </section>
           )}
         </div>
 
-        {/* Action rail: the page's one solid button. */}
-        <aside className="xp-ov__rail">
-          <div className="xp-card xp-rail">
-            {attempt ? (
-              <>
-                <p className="xp-label">{L('Ta dernière correction', 'Dènye koreksyon ou')}</p>
-                <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                  {pct != null ? (
-                    <p className="xp-score"><span className="xp-score__num">{pct}</span><span className="xp-score__of">%</span></p>
-                  ) : (
-                    <p className="xp-score"><span className="xp-score__num" style={{ fontSize: 28 }}>{L('Déjà tenté', 'Deja eseye')}</span></p>
-                  )}
-                  <Link className="xp-link" to={`/exams/${slug}/${examKey}/results`}>{L('Voir la correction', 'Wè koreksyon an')} <ChevronRight size={16} aria-hidden /></Link>
-                </div>
-                {attemptDate && <p className="xp-meta">{attemptDate}</p>}
-              </>
-            ) : resumable ? (
-              <>
-                <span className="xp-pill" style={{ alignSelf: 'flex-start' }}>{L('En cours', 'Ap fèt')}</span>
-                <p className="xp-meta">
-                  {L(
-                    `${answeredCount} réponse${answeredCount > 1 ? 's' : ''} enregistrée${answeredCount > 1 ? 's' : ''}${qCount ? ` sur ${qCount}` : ''}.`,
-                    `${answeredCount} repons anrejistre${qCount ? ` sou ${qCount}` : ''}.`,
-                  )}
-                </p>
-                {qCount > 0 && (
-                  <div className="xp-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round((answeredCount / qCount) * 100))}%` }} /></div>
+        {/* Action rail: one fill block, the page's one solid button. */}
+        <aside className="bd-fill bd-exams-rail">
+          {attempt ? (
+            <>
+              <p className="bd-tiny">{L('Ta dernière correction', 'Dènye koreksyon ou')}{attemptDate ? ` · ${attemptDate}` : ''}</p>
+              {pct != null ? (
+                <p className="bd-exams-rail__score">{pct}<small>%</small></p>
+              ) : (
+                <p className="bd-h3" style={{ marginTop: 6 }}>{L('Déjà tenté', 'Deja eseye')}</p>
+              )}
+              <Link className="bd-link bd-link--sm" to={`/exams/${slug}/${examKey}/results`}>{L('Voir la correction', 'Wè koreksyon an')} <ChevronRight size={16} aria-hidden /></Link>
+            </>
+          ) : resumable ? (
+            <>
+              <p className="bd-h3">{L('En cours', 'Ap fèt')}</p>
+              <p className="bd-small bd-mute">
+                {L(
+                  `${answeredCount} réponse${answeredCount > 1 ? 's' : ''} enregistrée${answeredCount > 1 ? 's' : ''}${qCount ? ` sur ${qCount}` : ''}.`,
+                  `${answeredCount} repons anrejistre${qCount ? ` sou ${qCount}` : ''}.`,
                 )}
-              </>
-            ) : null}
+              </p>
+              {qCount > 0 && (
+                <div className="bd-bar" style={{ marginTop: 10 }} aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((answeredCount / qCount) * 100))}%` }} /></div>
+              )}
+            </>
+          ) : (
+            <p className="bd-h3">{L('Prêt à composer ?', 'Pare pou konpoze ?')}</p>
+          )}
 
-            <button type="button" className="xp-btn xp-btn--block xp-rail__solid" onClick={() => goTake(true)}>
-              <PrimaryIcon size={18} aria-hidden />
-              {primaryLabel}
-            </button>
-            {/* Say what the primary button will actually do. */}
-            <p className="xp-rail__hint">
-              {resumable
-                ? L('Tu pourras reprendre où tu en étais ou recommencer.', 'Ou ka kontinye kote ou te ye a oswa rekòmanse.')
-                : duration > 0
-                  ? L(`Chronométré : ${durationText}, remis automatiquement à la fin.`, `Ak kwonomèt : ${durationText}, li voye otomatikman nan fen an.`)
-                  : L('Sans chronomètre : prends le temps qu’il te faut.', 'San kwonomèt : pran tan ou bezwen an.')}
-            </p>
-            <button type="button" className="xp-btn xp-btn--tonal xp-btn--block" onClick={() => goTake(false)}>
+          <button type="button" className="bd-btn bd-btn--primary bd-btn--block bd-exams-rail__solid" onClick={() => goTake(true)}>
+            <PrimaryIcon size={18} aria-hidden />
+            {primaryLabel}
+          </button>
+          {/* Say what the primary button will actually do. */}
+          <p className="bd-exams-rail__hint">
+            {resumable
+              ? L('Tu pourras reprendre où tu en étais ou recommencer.', 'Ou ka kontinye kote ou te ye a oswa rekòmanse.')
+              : duration > 0
+                ? L(`Chronométré : ${durationText}, remis automatiquement à la fin.`, `Ak kwonomèt : ${durationText}, li voye otomatikman nan fen an.`)
+                : L('Sans chronomètre : prends le temps qu’il te faut.', 'San kwonomèt : pran tan ou bezwen an.')}
+          </p>
+          <div className="bd-exams-rail__alt">
+            <button type="button" className="bd-link bd-link--sm" onClick={() => goTake(false)}>
               <Eye size={16} aria-hidden /> {L('Lire l’épreuve d’abord', 'Li egzamen an anvan')}
             </button>
           </div>
 
           {/* What taking this exam involves — every line read from real data:
-              the timer only exists when duration_minutes > 0, and answers are
-              only persisted for a signed-in student. */}
-          <div className="xp-card">
-            <ul className="xp-list-plain">
-              <li>
-                {userId ? <Save size={16} aria-hidden /> : <LogIn size={16} aria-hidden />}
-                <span>
-                  <strong>{userId ? L('Réponses enregistrées', 'Repons yo anrejistre') : L('Résultat non enregistré', 'Rezilta a pa anrejistre')}</strong>
-                  {userId
-                    ? L('Tes réponses sont sauvegardées pendant que tu travailles.', 'Repons ou yo anrejistre pandan w ap travay.')
-                    : L('Connecte-toi pour garder tes réponses et retrouver ce résultat.', 'Konekte pou kenbe repons ou yo epi jwenn rezilta a.')}
-                </span>
-              </li>
-              {autoGradable > 0 && (
-                <li>
-                  <CheckCircle2 size={16} aria-hidden />
-                  <span>
-                    <strong>{L('Correction automatique', 'Koreksyon otomatik')}</strong>
-                    {ht
-                      ? `${autoGradable} kesyon korije otomatikman apre ou remèt egzamen an.`
-                      : `${autoGradable} question${autoGradable !== 1 ? 's' : ''} corrigée${autoGradable !== 1 ? 's' : ''} automatiquement après la remise.`}
-                  </span>
-                </li>
-              )}
-            </ul>
+              answers are only persisted for a signed-in student. */}
+          <div className="bd-exams-rail__facts">
+            <div>
+              <b>{userId ? L('Réponses enregistrées', 'Repons yo anrejistre') : L('Résultat non enregistré', 'Rezilta a pa anrejistre')}</b>
+              {userId
+                ? L('Tes réponses sont sauvegardées pendant que tu travailles.', 'Repons ou yo anrejistre pandan w ap travay.')
+                : L('Connecte-toi pour garder tes réponses et retrouver ce résultat.', 'Konekte pou kenbe repons ou yo epi jwenn rezilta a.')}
+            </div>
+            {autoGradable > 0 && (
+              <div>
+                <b>{L('Correction automatique', 'Koreksyon otomatik')}</b>
+                {ht
+                  ? `${autoGradable} kesyon korije otomatikman apre ou remèt egzamen an.`
+                  : `${autoGradable} question${autoGradable !== 1 ? 's' : ''} corrigée${autoGradable !== 1 ? 's' : ''} automatiquement après la remise.`}
+              </div>
+            )}
           </div>
         </aside>
       </div>
-      <div className="xp-dock">
-        <button type="button" className="xp-btn xp-btn--block" onClick={() => goTake(true)}>
+      <div className="bd-exams-dock">
+        <button type="button" className="bd-btn bd-btn--primary bd-btn--block" onClick={() => goTake(true)}>
           <PrimaryIcon size={18} aria-hidden />
           {primaryLabel}
         </button>

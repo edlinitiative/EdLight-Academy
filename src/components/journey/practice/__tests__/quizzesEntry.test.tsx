@@ -41,7 +41,7 @@ it('a lesson handoff confirms the topic instead of asking to reselect it', () =>
   expect(screen.getByRole('radio', { name: /Quiz · 3 questions/ })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Commencer/ })).toBeInTheDocument();
   // No subject/level/unit pickers on the confirmation.
-  expect(screen.queryByText('Entraînement et quiz')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { level: 1, name: 'S’entraîner' })).not.toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'Matière' })).not.toBeInTheDocument();
   expect(mockTrack).toHaveBeenCalledWith('practice_handoff_opened', expect.objectContaining({ status: 'ok', course: 'CHEM-NSI', unit: 'U1' }));
 });
@@ -74,14 +74,14 @@ it('never claims 0 questions while the bank is loading', () => {
 it('the general hub never flashes "no exercises" before its selection settles', () => {
   const { container } = renderAt('/quizzes');
   expect(container.textContent).not.toMatch(/Aucun exercice disponible/);
-  expect(screen.getByText('Entraînement et quiz')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'S’entraîner' })).toBeInTheDocument();
 });
 
 it('a stale unit is explained and the choice stays with the student', () => {
   renderAt('/quizzes?course=chem-ns1&unit=U9&from=lesson');
   expect(screen.getByText(/Le chapitre demandé n’existe plus dans Chimie NS I/)).toBeInTheDocument();
   // Full selectors remain, and no session started behind the student's back.
-  expect(screen.getByText('Entraînement et quiz')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'S’entraîner' })).toBeInTheDocument();
   expect(screen.queryByText(/Question 1 sur/)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /tout le cours · 4 questions/ })).toBeInTheDocument();
 });

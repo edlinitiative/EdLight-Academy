@@ -26,26 +26,22 @@ function setup(extra: any = {}, props: any = {}) {
   return { onStart, onSelectLesson };
 }
 
-test('no stock band, generated summary hidden, one solid action named after the lesson', () => {
+test('compact header: the course board, generated opener dropped, one solid action named after the lesson', () => {
   const { onStart } = setup();
-  expect(document.querySelector('img.course-overview__cover')).toBeNull();
+  expect(document.querySelector('.bd-co__board img')).toHaveAttribute('src', expect.stringContaining('i.ytimg.com'));
   expect(screen.queryByText(/enseigné en vidéo par EdLight/)).not.toBeInTheDocument();
-  expect(screen.getByText('5 leçons')).toBeInTheDocument();
-  expect(screen.getByText('35 min')).toBeInTheDocument();
+  expect(screen.getByText('Vous y étudierez…')).toBeInTheDocument();
+  expect(screen.getByText('35 min de vidéo')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Commencer : Leçon 1.1/ }));
   expect(onStart).toHaveBeenCalled();
-  expect(document.querySelectorAll('.co__solid')).toHaveLength(1);
+  expect(document.querySelectorAll('.bd-btn--primary')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'S’entraîner sur ce cours' })).toHaveClass('bd-link');
 });
 
-test('the side card says what the course covers, without the generated opener', () => {
-  setup();
-  expect(screen.getByRole('heading', { name: 'À propos du cours' })).toBeInTheDocument();
-  expect(screen.getByText('Vous y étudierez…')).toBeInTheDocument();
-});
-
-test('chapters sit on subject frames; the resumed one is open, others toggle; lessons open', () => {
+test('chapters are numbered rows of one sheet; they toggle; lessons open', () => {
   const { onSelectLesson } = setup();
-  expect(document.querySelectorAll('.co__thumb .sf.sf--chem')).toHaveLength(2);
+  expect(screen.getByRole('heading', { name: '2 chapitres' })).toBeInTheDocument();
+  expect(screen.getByText('3 leçons, 21 min')).toBeInTheDocument();
   const ch2 = screen.getByRole('button', { name: /Chapitre 2 : L’atome/ });
   expect(ch2).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(ch2);
@@ -60,16 +56,17 @@ test('outcomes only when authored; evidence only when there is some', () => {
   expect(screen.queryByText(/terminée/)).not.toBeInTheDocument();
 });
 
-test('enrolled: progress card with the evidence triple and authored outcomes', () => {
+test('enrolled: progress bar and count, chapter evidence, Continuer, authored outcomes', () => {
   setup(
     { outcomes: ['Calculer une masse volumique'] },
     { isEnrolled: true, hasProgress: true, progress: { completedLessons: ['C-U1-L1', 'C-U1-L2'] }, mastery: { 'C-U1-L1': { bestPct: 80 } }, resumeTarget: { module: 0, lesson: 2 } },
   );
-  expect(screen.getByText('Ta progression')).toBeInTheDocument();
-  expect(screen.getByText('2/5')).toBeInTheDocument();
-  expect(screen.getAllByText('2 terminées · 1 pratiquée').length).toBeGreaterThan(0);
+  expect(screen.getByRole('progressbar', { name: 'Ta progression' })).toHaveAttribute('aria-valuenow', '40');
+  expect(screen.getByText('2 leçons sur 5 · 1 pratiquée')).toBeInTheDocument();
+  expect(screen.getByText(/2 terminées · 1 pratiquée/)).toBeInTheDocument();
   expect(screen.getByText('Calculer une masse volumique')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /Reprendre : Leçon 1.3/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Continuer : Leçon 1.3/ })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Chapitre 1 :/ }));
   expect(screen.getByRole('button', { name: /En cours/ })).toHaveAttribute('aria-current', 'step');
 });
 
@@ -77,7 +74,7 @@ test('a failed progress read shows failed + retry, never 0/N', () => {
   const onRetryProgress = jest.fn();
   setup({}, { isEnrolled: true, progressFailed: true, onRetryProgress });
   expect(screen.getByText(/Ta progression n’a pas pu se charger/)).toBeInTheDocument();
-  expect(screen.queryByText('0/5')).not.toBeInTheDocument();
+  expect(screen.queryByText(/0 leçon sur 5/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
   expect(onRetryProgress).toHaveBeenCalled();
 });
@@ -87,4 +84,3 @@ test('authored outcomes from the course document are shown', () => {
   expect(screen.getByRole('heading', { name: 'Ce que tu sauras faire' })).toBeInTheDocument();
   expect(screen.getByText('Convertir des unités')).toBeInTheDocument();
 });
-

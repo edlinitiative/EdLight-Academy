@@ -10,6 +10,7 @@ import useStore from '../contexts/store';
 import RouteMeta from '../components/RouteMeta';
 import { ARENA_WEB_PLAY } from '../../shared/arena/webPlay';
 import { trackOutbound, trackThenLeave } from '../utils/analytics';
+import '../styles/bd-static.css';
 
 /**
  * /download — device-detecting smart link (the QR-code target).
@@ -106,17 +107,6 @@ export default function Download() {
     );
   }, [platform]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const wrap: React.CSSProperties = {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    fontFamily: "'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif",
-    background: 'var(--background)',
-    color: 'var(--text-900)',
-  };
-
   /* This route sits OUTSIDE <Layout> on purpose — a scanned QR should resolve
      instantly, with no navbar or footer to paint. Layout is also what mounts
      <RouteMeta />, so this page was the one route left with a bare "EdLight
@@ -126,9 +116,9 @@ export default function Download() {
   if (platform) {
     // Redirecting — brief message in case the store is slow to open.
     return (
-      <div style={wrap}>
+      <div className="bd-static-dl">
         <RouteMeta />
-        <p style={{ fontSize: 16, color: 'var(--text-500)' }}>
+        <p className="bd-mute" style={{ fontSize: 16 }}>
           {t('Ouverture de la boutique…', 'Ap louvri boutik la…')}
         </p>
       </div>
@@ -137,67 +127,45 @@ export default function Download() {
 
   // Desktop
   return (
-    <div style={wrap}>
+    <div className="bd-static-dl">
       <RouteMeta />
-      <div
-        style={{
-          background: 'var(--surface)',
-          borderRadius: 24,
-          border: '1px solid var(--border)',
-          boxShadow: 'var(--shadow-lg)',
-          padding: 32,
-          maxWidth: 420,
-          width: '100%',
-          textAlign: 'center',
-        }}
-      >
-        <img src="/assets/logo.png" alt="EdLight Academy" style={{ width: 64, height: 64, margin: '0 auto 16px' }} />
-        <h1 style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.25, margin: '0 0 10px' }}>
-          {origin ? t(origin.title[0], origin.title[1]) : t('Emporte EdLight partout', 'Pote EdLight tout kote')}
-        </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-500)', lineHeight: 1.5, margin: '0 0 24px' }}>
-          {origin
-            ? t(origin.body[0], origin.body[1])
-            : t(
-              'Scanne le code avec ton téléphone pour installer l’application.',
-              'Eskane kòd la ak telefòn ou pou enstale aplikasyon an.',
-            )}
-        </p>
-        <div
-          style={{
-            display: 'inline-flex',
-            padding: 12,
-            borderRadius: 16,
-            border: '1px solid var(--border)',
-            /* QR needs a light ground to stay scannable in either theme. */
-            background: '#fff',
-            marginBottom: 24,
-          }}
-        >
-          <img src="/assets/download-qr.svg" alt={t('Code QR de téléchargement', 'Kòd QR pou telechaje')} width={180} height={180} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
-          <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackOutbound('app_download_click', { platform: 'download-page-ios' })} aria-label="Download on the App Store">
-            <img src="/assets/appstore-badge.svg" alt="Download on the App Store" style={{ height: 48 }} />
-          </a>
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackOutbound('app_download_click', { platform: 'download-page-android' })} aria-label="Get it on Google Play">
-            <img src="/assets/googleplay-badge.png" alt="Get it on Google Play" style={{ height: 48 }} />
-          </a>
-        </div>
+      <div className="bd-static-dl__in">
+        <div>
+          <img className="bd-static-dl__logo" src="/assets/logo.png" alt="EdLight Academy" />
+          <h1 className="bd-h1">
+            {origin ? t(origin.title[0], origin.title[1]) : t('Emporte EdLight partout', 'Pote EdLight tout kote')}
+          </h1>
+          <p className="bd-lead" style={{ marginTop: 12 }}>
+            {origin
+              ? t(origin.body[0], origin.body[1])
+              : t(
+                'Scanne le code avec ton téléphone pour installer l’application.',
+                'Eskane kòd la ak telefòn ou pou enstale aplikasyon an.',
+              )}
+          </p>
+          <div className="bd-static-dl__badges">
+            <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackOutbound('app_download_click', { platform: 'download-page-ios' })} aria-label="Download on the App Store">
+              <img src="/assets/appstore-badge.svg" alt="Download on the App Store" />
+            </a>
+            <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackOutbound('app_download_click', { platform: 'download-page-android' })} aria-label="Get it on Google Play">
+              <img src="/assets/googleplay-badge.png" alt="Get it on Google Play" />
+            </a>
+          </div>
 
-        {/* This route renders without the app shell, so it has no back button
-            unless it brings one. Without this the page is a dead end. */}
-        <Link
-          to={origin ? origin.backTo : '/'}
-          style={{
-            display: 'inline-block', marginTop: 20, fontSize: 14,
-            color: 'var(--primary-600)', textDecoration: 'underline',
-          }}
-        >
-          {origin
-            ? t(origin.backLabel[0], origin.backLabel[1])
-            : t('Retour au site', 'Tounen sou sit la')}
-        </Link>
+          {/* This route renders without the app shell, so it has no back button
+              unless it brings one. Without this the page is a dead end. */}
+          <p style={{ marginTop: 28 }}>
+            <Link className="bd-link" to={origin ? origin.backTo : '/'}>
+              ← {origin
+                ? t(origin.backLabel[0], origin.backLabel[1])
+                : t('Retour au site', 'Tounen sou sit la')}
+            </Link>
+          </p>
+        </div>
+        {/* QR needs a light ground to stay scannable in either theme. */}
+        <div className="bd-static-dl__qr">
+          <img src="/assets/download-qr.svg" alt={t('Code QR de téléchargement', 'Kòd QR pou telechaje')} width={200} height={200} />
+        </div>
       </div>
     </div>
   );

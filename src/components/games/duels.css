@@ -161,60 +161,9 @@
   font-family: var(--font-heading, sans-serif); font-size: 1rem; font-weight: 800;
 }
 .defi__back { justify-self: start; }
-body.arena-night .defi { background: transparent; }
-body.arena-night .defi__card { position: relative; border: 0; border-radius: 10px; background: #13243F; box-shadow: none; }
-body.arena-night .defi__eyebrow { background: #1F3456; color: #FFD27A; font-size: 0.875rem; letter-spacing: 0; text-transform: none; }
-body.arena-night .defi__title { font-family: var(--font-heading, sans-serif); font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.375rem); letter-spacing: -0.012em; line-height: 1.1; color: #F5F8FF; }
-body.arena-night .defi__text { color: #C1CFE4; }
-body.arena-night .defi__text strong { color: #F5F8FF; }
-body.arena-night .defi__facts li { background: #1C3254; box-shadow: none; color: #F5F8FF; font-size: 0.9375rem; }
-body.arena-night .defi__secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; color: #A7BAD5; font-size: 0.9375rem; }
-body.arena-night .defi__secondary a { color: #9DC4FF; }
-body.arena-night .defi__xp { background: #4A3610; color: #FFD27A; box-shadow: none; }
-body.arena-night .defi__error { color: #FFB8C3; }
-body.arena-night .defi__playhead { color: #F5F8FF; }
-body.arena-night .duel-pill { border-radius: 10px; font-family: var(--font-heading, sans-serif); font-weight: 750; font-size: 1rem; transition: background-color 0.15s ease; }
-body.arena-night .duel-pill:active { transform: scale(0.98); }
-body.arena-night .duel-pill--primary { background: #FF6A45; color: #12213A; box-shadow: none; }
-body.arena-night .duel-pill--primary:hover:not(:disabled) { background: #FF7D5C; }
-body.arena-night .duel-pill--soft { background: #1F3456; color: #F5F8FF; box-shadow: none; }
-body.arena-night .duel-pill--soft:hover:not(:disabled) { background: #284068; }
-body.arena-night .duel-pill:disabled { opacity: 1; background: #1F3456; color: #A7BAD5; }
-body.arena-night .duel-pill:focus-visible, body.arena-night .duel-row:focus-visible { outline: 3px solid #FFC24A; outline-offset: 2px; }
-body.arena-night .duel-link { color: #9DC4FF; }
 
-/* Head-to-head: each side a solid tile with the student's face. */
-body.arena-night .duel-board__side { background: #1C3254; gap: 0.35rem; }
-body.arena-night .duel-board__side.is-win { background: #4A3610; }
-body.arena-night .duel-board__name { color: #C1CFE4; }
-body.arena-night .duel-board__score { color: #F5F8FF; }
-body.arena-night .duel-board__score small { color: #A7BAD5; }
-body.arena-night .duel-board__crown { color: #FFD27A; }
-body.arena-night .duel-board__vs { color: #A7BAD5; }
 .duel-board__face { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-chip, 6px); background: #13243F; }
 
-/* Share sheet + end-of-round panel + chips. */
-body.arena-night .duel-panel { background: #13243F; }
-body.arena-night .duel-panel__icon { background: #1F3456; color: #9DC4FF; box-shadow: none; }
-body.arena-night .duel-panel__title { color: #F5F8FF; font-size: 1.25rem; }
-body.arena-night .duel-panel__sub, body.arena-night .duel-panel__note { color: #C1CFE4; font-size: 1rem; }
-body.arena-night .duel-panel__error { color: #FFB8C3; }
-body.arena-night .duel-sheet__label { color: #C1CFE4; font-size: 0.9375rem; }
-body.arena-night .duel-sheet__link { border-radius: 10px; background: #0D1A30; color: #F5F8FF; }
-body.arena-night .duel-sheet__code { color: #C1CFE4; font-size: 0.9375rem; }
-body.arena-night .duel-sheet__code strong { color: #F5F8FF; }
-body.arena-night .duel-chip { font-size: 0.875rem; }
-body.arena-night .duel-chip--azure { background: #1D3D70; color: #CFE2FF; }
-body.arena-night .duel-chip--green { background: #0E3A2C; color: #8BF0C4; }
-body.arena-night .duel-chip--rose { background: #46192A; color: #FFB8C3; }
-body.arena-night .duel-chip--amber { background: #4A3610; color: #FFD27A; }
-body.arena-night .duel-chip--slate { background: #1F3456; color: #C1CFE4; }
-body.arena-night .duel-row { background: #13243F; color: #F5F8FF; }
-body.arena-night .duel-row:hover { background: #1C3254; }
-body.arena-night .duel-row__icon { width: 40px; height: 40px; background: #1C3254; color: #9DC4FF; overflow: hidden; }
-body.arena-night .duel-row__line, body.arena-night .duel-row__total { color: #A7BAD5; }
-body.arena-night .duel-pickbar { background: #13243F; }
-body.arena-night .duel-pickbar p { color: #C1CFE4; }
 @media (max-width: 480px) {
   .defi__vs-p > .defi__vs-face { width: 76px; height: 76px; }
 }

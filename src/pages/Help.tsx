@@ -1,33 +1,30 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import useStore from '../contexts/store';
+import '../styles/bd-static.css';
 
 export default function Help() {
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   return (
-    <section className="section">
-      <div className="container">
-        <div className="page-header">
-          <div>
-            <h1>{isCreole ? 'Èd' : 'Aide'}</h1>
-            <p className="text-muted">
+    <div className="bd-wrap bd-page">
+        <header className="bd-static-head">
+            <h1 className="bd-h1">{isCreole ? 'Èd' : 'Aide'}</h1>
+            <p className="bd-lead">
               {isCreole
                 ? 'Ti gid pou kòmanse vit, plis konsèy pou rezoud pwoblèm.'
                 : 'Des guides pour démarrer rapidement, plus des conseils de dépannage.'}
             </p>
-          </div>
-        </div>
+          </header>
 
-        <div className="practice-layout">
-          <div className="practice-main">
-            <div className="card card--compact" style={{ marginBottom: '0.75rem' }}>
-              <h3 className="card__title">{isCreole ? 'Kòmanse' : 'Bien démarrer'}</h3>
-              <ul className="list--bulleted text-muted">
+        <div className="bd-static-end">
+            <section className="bd-static-sec">
+              <h2 className="bd-static-sech">{isCreole ? 'Kòmanse' : 'Bien démarrer'}</h2>
+              <ul className="bd-static-list">
                 <li>
                   {isCreole
-                    ? <>Ale nan <Link className="footer__link" to="/courses">Kou yo</Link> epi chwazi matyè a ak nivo NS la.</>
-                    : <>Allez dans <Link className="footer__link" to="/courses">Cours</Link> puis choisissez la matière et le niveau NS.</>}
+                    ? <>Ale nan <Link to="/courses">Kou yo</Link> epi chwazi matyè a ak nivo NS la.</>
+                    : <>Allez dans <Link to="/courses">Cours</Link> puis choisissez la matière et le niveau NS.</>}
                 </li>
                 <li>
                   {isCreole
@@ -40,15 +37,15 @@ export default function Help() {
                     : 'Cliquez sur Pratique pour des questions adaptées à votre sélection.'}
                 </li>
               </ul>
-            </div>
+            </section>
 
-            <div className="card card--compact" style={{ marginBottom: '0.75rem' }}>
-              <h3 className="card__title">{isCreole ? 'Pratik & quiz inite' : 'Pratique et quiz d’unité'}</h3>
-              <ul className="list--bulleted text-muted">
+            <section className="bd-static-sec">
+              <h2 className="bd-static-sech">{isCreole ? 'Pratik & quiz inite' : 'Pratique et quiz d’unité'}</h2>
+              <ul className="bd-static-list">
                 <li>
                   {isCreole
-                    ? <>Pratik: chwazi kou, nivo (NS I–IV), ak inite sou paj <Link className="footer__link" to="/quizzes">Quiz yo</Link>.</>
-                    : <>Pratique : choisissez le cours, le niveau (NS I–IV) et l’unité sur la page <Link className="footer__link" to="/quizzes">Quiz</Link>.</>}
+                    ? <>Pratik: chwazi kou, nivo (NS I–IV), ak inite sou paj <Link to="/quizzes">Quiz yo</Link>.</>
+                    : <>Pratique : choisissez le cours, le niveau (NS I–IV) et l’unité sur la page <Link to="/quizzes">Quiz</Link>.</>}
                 </li>
                 <li>
                   {isCreole
@@ -61,11 +58,11 @@ export default function Help() {
                     : 'Vous avez jusqu’à 3 essais avec des indices progressifs ; l’explication apparaît après le 3e essai.'}
                 </li>
               </ul>
-            </div>
+            </section>
 
-            <div className="card card--compact">
-              <h3 className="card__title">{isCreole ? 'Depanaj' : 'Dépannage'}</h3>
-              <ul className="list--bulleted text-muted">
+            <section className="bd-static-sec">
+              <h2 className="bd-static-sech">{isCreole ? 'Depanaj' : 'Dépannage'}</h2>
+              <ul className="bd-static-list">
                 <li>
                   {isCreole
                     ? 'Videyo pa chaje: eseye rafrechi paj la oswa verifye koneksyon ou.'
@@ -78,26 +75,21 @@ export default function Help() {
                 </li>
                 <li>
                   {isCreole
-                    ? <>Ou bezwen èd? <Link className="footer__link" to="/contact">Kontakte nou</Link> epi bay detay kou a ak inite a.</>
-                    : <>Besoin d’aide ? <Link className="footer__link" to="/contact">Contactez-nous</Link> en précisant le cours et l’unité.</>}
+                    ? <>Ou bezwen èd? <Link to="/contact">Kontakte nou</Link> epi bay detay kou a ak inite a.</>
+                    : <>Besoin d’aide ? <Link to="/contact">Contactez-nous</Link> en précisant le cours et l’unité.</>}
                 </li>
               </ul>
-            </div>
-          </div>
-
-          <aside className="practice-aside">
-            <div className="card card--compact">
-              <h3 className="card__title">{isCreole ? 'Aksè rapid' : 'Raccourcis'}</h3>
-              <ul className="list--bulleted text-muted">
-                <li><Link className="footer__link" to="/courses">{isCreole ? 'Gade kou yo' : 'Explorer les cours'}</Link></li>
-                <li><Link className="footer__link" to="/quizzes">{isCreole ? 'Pratik quiz' : 'Quiz de pratique'}</Link></li>
-                <li><Link className="footer__link" to="/contact">{isCreole ? 'Kontakte sipò' : 'Contacter le support'}</Link></li>
-                <li><Link className="footer__link" to="/faq">{isCreole ? 'Gade kesyon yo (FAQ)' : 'Voir la FAQ'}</Link></li>
+            </section>
+          <section className="bd-static-sec">
+              <h2 className="bd-static-sech">{isCreole ? 'Aksè rapid' : 'Raccourcis'}</h2>
+              <ul className="bd-static-list">
+                <li><Link to="/courses">{isCreole ? 'Gade kou yo' : 'Explorer les cours'}</Link></li>
+                <li><Link to="/quizzes">{isCreole ? 'Pratik quiz' : 'Quiz de pratique'}</Link></li>
+                <li><Link to="/contact">{isCreole ? 'Kontakte sipò' : 'Contacter le support'}</Link></li>
+                <li><Link to="/faq">{isCreole ? 'Gade kesyon yo (FAQ)' : 'Voir la FAQ'}</Link></li>
               </ul>
-            </div>
-          </aside>
+            </section>
         </div>
       </div>
-    </section>
   );
 }

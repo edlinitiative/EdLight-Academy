@@ -128,7 +128,7 @@ it('due questions in the chapter: review is the one primary action, with the top
   });
   const link = screen.getByRole('link', { name: 'Réviser mon erreur' });
   expect(link).toHaveAttribute('href', '/revision?course=CHEM-NSI&unit=U1&from=result');
-  expect(document.querySelectorAll('.qr-actions .button--primary')).toHaveLength(1);
+  expect(document.querySelectorAll('.qr-actions .bd-btn--primary')).toHaveLength(1);
 });
 
 describe('an interrupted quiz', () => {

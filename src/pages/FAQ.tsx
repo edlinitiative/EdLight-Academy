@@ -1,5 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import useStore from '../contexts/store';
+import '../styles/bd-static.css';
 
 const faqsFr = [
   {
@@ -53,28 +55,29 @@ export default function FAQ() {
   const faqs = isCreole ? faqsHt : faqsFr;
 
   return (
-    <section className="section">
-      <div className="container">
-        <div className="page-header">
-          <div>
-            <h1>{isCreole ? 'Kesyon yo poze souvan (FAQ)' : 'Foire aux questions (FAQ)'}</h1>
-            <p className="text-muted">
-              {isCreole
-                ? 'Repons pou kesyon moun poze souvan sou kou yo, pratik la, ak jan pou kòmanse.'
-                : 'Réponses aux questions fréquentes sur les cours, la pratique et le démarrage.'}
-            </p>
-          </div>
-        </div>
+    <div className="bd-wrap bd-page">
+      <header className="bd-static-head">
+        <h1 className="bd-h1">{isCreole ? 'Kesyon yo poze souvan' : 'Questions fréquentes'}</h1>
+        <p className="bd-lead">
+          {isCreole
+            ? 'Repons pou kesyon moun poze souvan sou kou yo, pratik la, ak jan pou kòmanse.'
+            : 'Réponses aux questions fréquentes sur les cours, la pratique et le démarrage.'}
+        </p>
+      </header>
 
-        <div className="grid" style={{ gap: '0.75rem' }}>
-          {faqs.map((item, idx) => (
-            <details key={idx} className="card" style={{ padding: '1rem' }}>
-              <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{item.q}</summary>
-              <p className="text-muted" style={{ marginTop: '0.75rem' }}>{item.a}</p>
-            </details>
-          ))}
-        </div>
+      <div className="bd-static-faq bd-sheet" style={{ maxWidth: '68ch' }}>
+        {faqs.map((item, idx) => (
+          <details key={idx}>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
       </div>
-    </section>
+
+      <p className="bd-mute" style={{ marginTop: 28 }}>
+        {isCreole ? 'Ou pa jwenn repons ou? ' : 'Vous ne trouvez pas votre réponse ? '}
+        <Link className="bd-link" to="/contact">{isCreole ? 'Ekri nou' : 'Écrivez-nous'}</Link>
+      </p>
+    </div>
   );
 }

@@ -5,6 +5,8 @@ import './index.css';
 import './mobile-fixes.css';
 import './mobile-first.css';
 import './mobile-premium.css';
+// The "Boards" design system, loaded last on purpose (see its header).
+import './styles/boards.css';
 import { initI18n } from './utils/i18n';
 import useStore from './contexts/store';
 import { registerServiceWorker } from './utils/registerServiceWorker';

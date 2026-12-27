@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useKatex, renderWithKatex } from '../utils/shared';
+import useStore from '../contexts/store';
+import '../styles/bd-practice.css';
 
 interface EssayQuizProps {
   item: any;
@@ -8,6 +10,9 @@ interface EssayQuizProps {
 
 export default function EssayQuiz({ item, onScore }: EssayQuizProps) {
   const katexReady = useKatex();
+  const isCreole = useStore((st) => st.language) === 'ht';
+  const tx = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const [tooShort, setTooShort] = useState(false);
   const [textAns, setTextAns] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -15,9 +20,10 @@ export default function EssayQuiz({ item, onScore }: EssayQuizProps) {
 
   const handleSubmit = async () => {
     if (textAns.trim().length < 20) {
-      alert('Please provide a more detailed answer.');
+      setTooShort(true);
       return;
     }
+    setTooShort(false);
     setIsLoading(true);
     setSubmitted(true);
     try {
@@ -46,8 +52,8 @@ export default function EssayQuiz({ item, onScore }: EssayQuizProps) {
     } catch (error) {
       console.error('Error grading essay:', error);
       setFeedback({
-        feedback: 'Could not grade this essay automatically. A human will review it.',
-        score: 'N/A',
+        feedback: tx('Cette réponse n’a pas pu être corrigée automatiquement. Compare-la avec la réponse modèle et ta leçon.', 'Repons sa a pa t ka korije otomatikman. Konpare l ak repons modèl la ak leson ou.'),
+        score: '—',
       });
     } finally {
       setIsLoading(false);
@@ -59,52 +65,60 @@ export default function EssayQuiz({ item, onScore }: EssayQuizProps) {
   }, [item]);
 
   return (
-    <div className="essay-quiz">
-      <div className="quiz-card__header" style={{ marginBottom: '0.5rem' }}>
-        <div className="quiz-card__title">
-          <span className="quiz-card__label">Essay Question</span>
-        </div>
-      </div>
-
+    <div className="essay-quiz bd-q">
       <div className="quiz-card__question" dangerouslySetInnerHTML={renderWithKatex(item.stem, katexReady)} />
 
       {item.context && (
-        <div className="reference-text" style={{ marginBottom: '1rem', padding: '1rem', backgroundColor: 'var(--surface-muted)', border: '1px solid var(--border)', borderRadius: '0.25rem', color: 'var(--text-800)' }}>
-          <h5 style={{ marginTop: 0 }}>Reference Text</h5>
+        <div className="hint-box">
           <div dangerouslySetInnerHTML={renderWithKatex(item.context, katexReady)} />
         </div>
       )}
 
-      <textarea
-        className="input-field"
-        placeholder="Compose your answer here (12-15 lines recommended)..."
-        rows={10}
-        value={textAns}
-        onChange={(e) => setTextAns(e.target.value)}
-        disabled={submitted || isLoading}
-        style={{ width: '100%', resize: 'vertical' }}
-      />
-
-      <div className="quiz-card__controls">
-        <button
-          type="button"
-          className="button button--primary button--sm"
-          onClick={handleSubmit}
-          disabled={submitted || isLoading || textAns.trim().length === 0}
-        >
-          {isLoading ? 'Grading...' : (submitted ? 'Submitted' : 'Submit for Grading')}
-        </button>
+      <div className="exam-take__short-answer-wrap">
+        <textarea
+          className="exam-take__short-answer-input"
+          placeholder={tx('Rédige ta réponse ici (12 à 15 lignes).', 'Ekri repons ou isit la (12 a 15 liy).')}
+          aria-label={tx('Ta réponse', 'Repons ou')}
+          rows={10}
+          value={textAns}
+          onChange={(e) => setTextAns(e.target.value)}
+          disabled={submitted || isLoading}
+        />
+        {tooShort && <p className="pq-correction__next" role="status">{tx('Développe un peu plus ta réponse avant de l’envoyer.', 'Devlope repons ou yon ti kras plis anvan ou voye l.')}</p>}
       </div>
 
+      {!submitted && (
+        <div className="quiz-card__controls">
+          <button
+            type="button"
+            className="bd-btn bd-btn--primary bd-btn--lg"
+            onClick={handleSubmit}
+            disabled={isLoading || textAns.trim().length === 0}
+            aria-busy={isLoading || undefined}
+          >
+            {tx('Envoyer pour correction', 'Voye pou koreksyon')}
+          </button>
+        </div>
+      )}
+      {isLoading && <p className="pq-correction__next" role="status">{tx('Correction en cours…', 'N ap korije…')}</p>}
+
       {submitted && feedback && (
-        <div className="quiz-card__explanation" style={{ marginTop: '0.75rem' }}>
-          <h4>Grading Feedback</h4>
-          <p>{feedback.feedback}</p>
-          <p><strong>Score:</strong> {feedback.score}</p>
-          <hr />
-          <div style={{ marginTop: '1rem' }}>
-            <strong>Model Answer:</strong>
-            <div dangerouslySetInnerHTML={renderWithKatex(correctAnswerDisplay, katexReady)} />
+        <div className="pq-live" aria-live="polite">
+          <div className="pq-correction">
+            <p className="pq-why__label">{tx('Correction', 'Koreksyon')}</p>
+            <p className="pq-why">{feedback.feedback}</p>
+            <dl className="pq-rows">
+              <div className="pq-row">
+                <dt>{tx('Note', 'Nòt')}</dt>
+                <dd>{feedback.score}</dd>
+              </div>
+              {correctAnswerDisplay && (
+                <div className="pq-row">
+                  <dt>{tx('Réponse modèle', 'Repons modèl')}</dt>
+                  <dd dangerouslySetInnerHTML={renderWithKatex(correctAnswerDisplay, katexReady)} />
+                </div>
+              )}
+            </dl>
           </div>
         </div>
       )}

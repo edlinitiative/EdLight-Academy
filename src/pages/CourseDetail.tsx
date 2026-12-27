@@ -1,14 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { Check, BookOpen, MessageCircle, ChevronLeft, ChevronRight, ChevronDown, WifiOff, Lock } from '../components/icons';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, WifiOff, Lock } from '../components/icons';
 import { useAppData, useCourses } from '../hooks/useData';
 import { useCourseProgress } from '../hooks/useProgress';
 import YouTubePlayer, { getYouTubeVideoId } from '../components/YouTubePlayer';
 import CourseSidebar from '../components/CourseSidebar';
-import CourseOverview from '../components/CourseOverview';
+import CourseOverview, { levelTag } from '../components/CourseOverview';
 import { ErrorState, LoadingState } from '../components/StateViews';
-import { Skeleton, SkeletonText } from '../components/Skeleton';
 import { useFocusMode } from '../hooks/useFocusMode';
 import useStore, { FREE_VIDEO_LIMIT } from '../contexts/store';
 import { chapterTestLessonMap, lessonMastery, masteryNextStep, summarize } from '../../shared/mastery';
@@ -18,20 +18,18 @@ import MasteryBadge from '../components/MasteryBadge';
 import ChapterTestCard from '../components/ChapterTestCard';
 import { useAskSandra, SandraFocusPanel } from '../components/SandraWidget';
 import { useTranslation } from 'react-i18next';
-import './CourseDetail.css';
+import '../styles/bd-course.css';
 import LessonVideoFrame, { lessonVideoWatchUrl } from '../components/LessonVideoFrame';
 import { displayCourseName } from '../utils/courseName';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { EVIDENCE, trackJourney } from '../utils/learningJourney';
-import { useLessonCompletion, PENDING } from '../components/journey/lesson/useLessonCompletion';
+import { useLessonCompletion } from '../components/journey/lesson/useLessonCompletion';
 import LessonCompleteAction from '../components/journey/lesson/LessonCompleteAction';
 import LessonPracticeCard from '../components/journey/lesson/LessonPracticeCard';
 import { pickPreviewQuestion, sessionQuestionCount } from '../components/journey/lesson/previewQuestion';
-import SubjectFrame from '../components/journey/media/SubjectFrame';
-import { lessonFrame } from '../utils/lessonFrames';
+import { courseCover, courseCoverStyle } from '../utils/courseCovers';
 import { authoredDescription } from '../utils/lessonCopy';
 import { practiceHref } from '../utils/learningJourney';
-import '../components/journey/lesson/lessonPage.css';
 import { chapterPractice, lessonQuestionCount } from '../components/journey/lesson/chapterPractice';
 import { catalogReturnPath, levelFromCourseId } from '../components/journey/lesson/catalogReturn';
 
@@ -124,13 +122,9 @@ export default function CourseDetail() {
   const pendingRestoreRef = useRef<string | null>(null);
   const [showQuiz, setShowQuiz] = useState(false);
   const [showFlashcards, setShowFlashcards] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(false); // Mobile sidebar toggle
   const [showComments, setShowComments] = useState(false); // Mobile comments toggle
   // Bumped by the video's "Réessayer": remounts the frame, nothing else.
   const [videoRetry, setVideoRetry] = useState(0);
-  // Whether the real provider player is on screen (after the press).
-  const [videoPlaying, setVideoPlaying] = useState(false);
-  useEffect(() => { setVideoPlaying(false); }, [activeModule, activeLesson, courseId]);
   const { isAuthenticated, enrolledCourses, user } = useStore();
   // Sandra's own public API (`src/components/SandraWidget`): it composes the
   // grounding, and it is the thing that knows whether she is allowed to help
@@ -398,18 +392,6 @@ export default function CourseDetail() {
     useStore.getState().recordFreeVideoView(currentVideoKey);
   }, [view, hydrated, isAuthenticated, isVideoLesson, currentVideoKey, isCurrentVideoCounted, freeVideoIds.length]);
 
-  // Prevent background page scrolling when the mobile course drawer is open
-  useEffect(() => {
-    const isMobile = typeof window !== 'undefined'
-      ? window.matchMedia?.('(max-width: 960px)')?.matches
-      : false;
-
-    if (isMobile && showSidebar) document.body.classList.add('no-scroll');
-    else document.body.classList.remove('no-scroll');
-
-    return () => document.body.classList.remove('no-scroll');
-  }, [showSidebar]);
-
   // Declared BEFORE the restore below, which it must precede: it hands the
   // new course a clean slate, and the restore then opens the linked lesson.
   // It also re-arms that restore. React's StrictMode (dev) runs every mount
@@ -540,21 +522,6 @@ export default function CourseDetail() {
     if (!activeLessonData?.id) return;
     completion.complete(activeLessonData.id);
   };
-
-  /** The next lesson, as the completion panel names it; null at the end of a course. */
-  const nextUp = useMemo(() => {
-    if (!nextTarget) return null;
-    const lesson = getModuleLessons(nextTarget.module)[nextTarget.lesson];
-    if (!lesson) return null;
-    return {
-      title: lesson.title || (isCreole ? 'Pwochen leson' : 'Leçon suivante'),
-      unit: modules[nextTarget.module]?.title || undefined,
-      chapter: nextTarget.module + 1,
-      still: lessonFrame(lesson.videoUrl),
-      minutes: realMinutes(lesson.duration),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nextTarget?.module, nextTarget?.lesson, modules, isCreole]);
 
   const goToNextLesson = () => {
     if (!nextTarget) return;
@@ -721,51 +688,65 @@ export default function CourseDetail() {
     }
   }, [activeLessonData, user, isEnrolled, youtubeVideoId]);
 
+  // The course's own curated board: the poster for lesson videos whose every
+  // still is covered by the teacher's tablet menu (never a plain block).
+  const posterFallback = useMemo(() => {
+    const src = courseCover(courseId);
+    return src ? { src, style: courseCoverStyle(courseId) as React.CSSProperties | undefined } : null;
+  }, [courseId]);
+  const level = levelTag(courseId);
+
+  // Whether the live question was answered before the handoff (analytics).
+  const previewAnsweredRef = useRef(false);
+  useEffect(() => { previewAnsweredRef.current = false; }, [activeModule, activeLesson, courseId]);
+  const openPractice = () => {
+    if (practice.status !== 'ready') return;
+    trackJourney('practice_handoff_opened', {
+      source: 'lesson',
+      course: course?.code || undefined,
+      course_id: courseId,
+      unit: practice.unit,
+      lesson_id: activeLessonData?.id,
+      mode: 'quiz',
+      count: practice.count,
+      scope: 'unit',
+      preview_answered: previewAnsweredRef.current,
+    });
+  };
+
   if (isLoading && !course) {
     return (
-      <div className="section course-detail">
-        <div className="container course-detail__container">
-          <LoadingState className="course-overview" label={L('Chargement du cours…', 'N ap chaje kou a…')}>
-            <Skeleton width={120} height={16} radius={999} style={{ marginBottom: '1.25rem' }} />
-            <header className="course-overview__hero">
-              <div className="skeleton-row" style={{ marginBottom: '0.9rem' }}>
-                <Skeleton width={96} height={24} radius={999} />
-                <Skeleton width={64} height={24} radius={999} />
-              </div>
-              <Skeleton width="70%" height={34} style={{ marginBottom: '0.9rem' }} />
-              <SkeletonText lines={2} lastWidth="80%" />
-              <div className="skeleton-row" style={{ marginTop: '1.1rem', gap: '1.25rem' }}>
-                <Skeleton width={110} height={18} />
-                <Skeleton width={110} height={18} />
-                <Skeleton width={90} height={18} />
-              </div>
-              <Skeleton width="100%" height={48} radius={12} style={{ marginTop: '1.5rem', maxWidth: 320 }} />
-            </header>
-            <section className="course-overview__content">
-              <Skeleton width={180} height={24} style={{ marginBottom: '1rem' }} />
-              <div className="skeleton-lines" style={{ gap: '0.75rem' }}>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} width="100%" height={64} radius={12} />
-                ))}
-              </div>
-            </section>
-          </LoadingState>
-        </div>
+      <div className="bd-wrap bd-page">
+        <LoadingState className="bd-co bd-co--loading" label={L('Chargement du cours…', 'N ap chaje kou a…')}>
+          <div className="bd-co__head">
+            <div className="bd-co__intro">
+              <div className="bd-skel" style={{ width: 140, height: 14 }} />
+              <div className="bd-skel" style={{ width: '70%', height: 38, marginTop: 12 }} />
+              <div className="bd-skel" style={{ width: '90%', height: 16, marginTop: 16 }} />
+              <div className="bd-skel" style={{ width: '75%', height: 16, marginTop: 8 }} />
+              <div className="bd-skel" style={{ width: 280, height: 44, marginTop: 24 }} />
+            </div>
+            <div className="bd-board bd-skel" />
+          </div>
+          <div className="bd-sec">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="bd-row"><div className="bd-skel" style={{ width: '60%', height: 20 }} /></div>
+            ))}
+          </div>
+        </LoadingState>
       </div>
     );
   }
 
   if (isError && !data && !course) {
     return (
-      <div className="section">
-        <div className="container">
-          <ErrorState
-            page
-            onRetry={() => refetch()}
-            retrying={isFetching}
-            action={{ label: L('Tous les cours', 'Tout kou yo'), onClick: () => navigate('/courses') }}
-          />
-        </div>
+      <div className="bd-wrap bd-page">
+        <ErrorState
+          page
+          onRetry={() => refetch()}
+          retrying={isFetching}
+          action={{ label: L('Tous les cours', 'Tout kou yo'), onClick: () => navigate('/courses') }}
+        />
       </div>
     );
   }
@@ -781,198 +762,318 @@ export default function CourseDetail() {
     // on the way back, rather than dropping them on an unfiltered catalogue.
     const backTo = catalogReturnPath(location.state, levelFromCourseId(courseId));
     return (
-      <div className="section">
-        <div className="container">
-          <div className="card card--message">
-            <h2 className="section__title">{t('courses.notAvailableTitle', L('Ce cours n\'est pas disponible', 'Kou sa a pa disponib'))}</h2>
-            <p className="text-muted">{t('courses.notAvailableBody', L('Nous n\'avons pas trouvé le cours que vous cherchez.', 'Nou pa jwenn kou w ap chèche a.'))}</p>
-            <button className="button button--primary" onClick={() => navigate(backTo)}>
-              {t('courses.returnToCatalog', L('Retour au catalogue', 'Retounen nan katalòg la'))}
-            </button>
-          </div>
+      <div className="bd-wrap bd-page">
+        <div className="bd-empty">
+          <h1 className="bd-h2">{t('courses.notAvailableTitle', L('Ce cours n\'est pas disponible', 'Kou sa a pa disponib'))}</h1>
+          <p className="bd-mute" style={{ margin: '8px 0 20px' }}>{t('courses.notAvailableBody', L('Nous n\'avons pas trouvé le cours que vous cherchez.', 'Nou pa jwenn kou w ap chèche a.'))}</p>
+          <button className="bd-btn bd-btn--primary" onClick={() => navigate(backTo)}>
+            {t('courses.returnToCatalog', L('Retour au catalogue', 'Retounen nan katalòg la'))}
+          </button>
         </div>
       </div>
     );
   }
 
   const lessonTitle = activeLessonData?.title || activeModuleData?.title || course.name;
+  const courseName = displayCourseName(course.name || course.title);
+  const isQuizLesson = activeLessonData?.type === 'quiz';
+  const lessonMins = realMinutes(activeLessonData?.duration);
+  const lessonCount = lessonBreakdown.length;
+  const watchUrl = primaryVideo ? lessonVideoWatchUrl(primaryVideo) : null;
+
+  // The ONE solid action: this chapter's exercises; the next lesson when the
+  // chapter has none. The exhausted-preview gate owns the screen's solid
+  // button while it shows, so the exercises step down to quiet.
+  const primaryKind: 'practice' | 'loading' | 'next' | null = isQuizLesson
+    ? null
+    : practice.status === 'ready'
+      ? 'practice'
+      : practice.status === 'loading'
+        ? 'loading'
+        : nextTarget ? 'next' : null;
+  const primaryClass = `bd-btn ${videoLocked ? 'bd-btn--quiet' : 'bd-btn--primary'} bd-lsn__primary`;
+  const exercisesLabel = L('Faire les exercices', 'Fè egzèsis yo');
+
+  const lessonMeta = [
+    lessonCount > 0 ? L(`Leçon ${activeLesson + 1} sur ${lessonCount}`, `Leson ${activeLesson + 1} sou ${lessonCount}`) : '',
+    lessonMins > 0 ? `${lessonMins} min` : '',
+  ].filter(Boolean).join(', ');
 
   return (
-    <div className={`section course-detail${view === 'lesson' ? ' course-detail--lesson' : ''}`}>
-      <div className="container course-detail__container">
-        {view === 'overview' ? (
-          <CourseOverview
-            course={course}
-            modules={modules}
-            progress={progressView}
-            mastery={mastery}
-            isEnrolled={isEnrolled}
-            resumeTarget={resumeTarget}
-            hasProgress={hasProgress}
-            staleLesson={staleLesson}
-            backTo={catalogReturnPath(location.state)}
-            progressFailed={progressFailed || !!masteryFailed}
-            onRetryProgress={() => {
-              if (progressFailed) retryProgress();
-              if (masteryFailed) void refreshMastery();
-            }}
-            onStart={() => {
-              const target = getModuleLessons(resumeTarget.module)[resumeTarget.lesson];
-              if (hasProgress) {
-                trackJourney('lesson_resume_resolved', { source: 'overview', course_id: courseId, lesson_id: target?.id, outcome: 'opened' });
-              }
-              setStaleLesson(false);
-              goToLesson(resumeTarget.module, resumeTarget.lesson);
-              setView('lesson');
-            }}
-            onSelectLesson={(mIdx, lIdx) => {
-              setStaleLesson(false);
-              goToLesson(mIdx, lIdx);
-              setView('lesson');
-              const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-              window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-            }}
-            onSelectModule={(mIdx) => {
-              // Opening a chapter RESUMES it: the first lesson of that chapter
-              // the student hasn't finished, not lesson 1 again.
-              setStaleLesson(false);
-              goToLesson(mIdx, firstUnfinishedIn(mIdx));
-              setView('lesson');
-            }}
-          />
-        ) : (
-        <Suspense fallback={<div className="course-detail__layout"><SkeletonText lines={6} /></div>}>
-        <div className="course-detail__layout">
-          <div className="course-detail__column">
-            {/* The way back to the course, and — on constrained widths — the
-                labelled way into the outline sheet, side by side. */}
-            <div className="lesson-stage__crumbs">
-              <button
-                type="button"
-                className="course-detail__back"
-                onClick={() => setView('overview')}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-                <span className="course-detail__back-label">{L('Retour au cours', 'Retounen nan kou a')}<span className="qz__sr-only"> : </span></span>
-                <span className="course-detail__back-name">{displayCourseName(course.name || course.title)}</span>
-              </button>
-              <button
-                className="lx-tonal lx-tonal--sm lesson-card__sidebar-toggle"
-                onClick={() => setShowSidebar(true)}
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={showSidebar}
-                aria-controls="lesson-outline"
-              >
-                <BookOpen size={16} aria-hidden="true" /> {L('Sommaire', 'Plan kou a')}
-              </button>
-            </div>
-
-            <article className="lesson-card lesson-stage">
-              {/* ── 1. Which lesson this is, and where it sits ──────────────
-                  BEFORE the player, in reading order and on screen (PRD
-                  LJ-04): one meta line, the title, and the lesson's own
-                  authored text when it has any. */}
-              <header className="lesson-card__header lesson-stage__head">
-                <div className="lesson-card__header-content">
-                  <p className="lesson-stage__meta">
-                    <span className="lesson-card__eyebrow">
-                      {activeModuleData?.title || course.name}
-                      {lessonBreakdown.length > 0
-                        ? ` · ${isCreole
-                            ? `Leson ${activeLesson + 1} sou ${lessonBreakdown.length}`
-                            : `Leçon ${activeLesson + 1} sur ${lessonBreakdown.length}`}`
-                        : ''}
+    <div className={`bd-course${view === 'lesson' ? ' bd-course--lesson' : ''}`}>
+      {view === 'overview' ? (
+        <CourseOverview
+          course={course}
+          modules={modules}
+          progress={progressView}
+          mastery={mastery}
+          isEnrolled={isEnrolled}
+          resumeTarget={resumeTarget}
+          hasProgress={hasProgress}
+          staleLesson={staleLesson}
+          backTo={catalogReturnPath(location.state)}
+          progressFailed={progressFailed || !!masteryFailed}
+          onRetryProgress={() => {
+            if (progressFailed) retryProgress();
+            if (masteryFailed) void refreshMastery();
+          }}
+          onStart={() => {
+            const target = getModuleLessons(resumeTarget.module)[resumeTarget.lesson];
+            if (hasProgress) {
+              trackJourney('lesson_resume_resolved', { source: 'overview', course_id: courseId, lesson_id: target?.id, outcome: 'opened' });
+            }
+            setStaleLesson(false);
+            goToLesson(resumeTarget.module, resumeTarget.lesson);
+            setView('lesson');
+            window.scrollTo({ top: 0 });
+          }}
+          onSelectLesson={(mIdx, lIdx) => {
+            setStaleLesson(false);
+            goToLesson(mIdx, lIdx);
+            setView('lesson');
+            window.scrollTo({ top: 0 });
+          }}
+          onSelectModule={(mIdx) => {
+            // Opening a chapter RESUMES it: the first lesson of that chapter
+            // the student hasn't finished, not lesson 1 again.
+            setStaleLesson(false);
+            goToLesson(mIdx, firstUnfinishedIn(mIdx));
+            setView('lesson');
+          }}
+        />
+      ) : (
+        <Suspense fallback={<div className="bd-wrap bd-page"><div className="bd-board bd-skel" /></div>}>
+          <div className="bd-wrap bd-page bd-lsn">
+            <div className="bd-lsn__cols">
+              <div className="bd-lsn__main">
+                {/* Where this lesson sits; the course name is the way back. */}
+                <p className="bd-crumb bd-lsn__crumb">
+                  <button type="button" className="bd-lsn__back" onClick={() => setView('overview')}>
+                    <span className="qz__sr-only">{L('Retour au cours', 'Retounen nan kou a')} : </span>
+                    {courseName}
+                  </button>
+                  {L(`, chapitre ${activeModule + 1}`, `, chapit ${activeModule + 1}`)}
+                  {lessonCount > 0 && (
+                    <span className="bd-lsn__crumb-lesson">
+                      {L(`, leçon ${activeLesson + 1} sur ${lessonCount}`, `, leson ${activeLesson + 1} sou ${lessonCount}`)}
                     </span>
-                    {isEnrolled && lessonBreakdown.length > 0 && unitCompletedCount > 0 && (
-                      <span className="lesson-stage__state-text">
-                        {L(
-                          `${unitCompletedCount}/${lessonBreakdown.length} terminées dans ce chapitre`,
-                          `${unitCompletedCount}/${lessonBreakdown.length} fini nan chapit sa a`,
-                        )}
-                      </span>
-                    )}
-                    {videoLocked && (
-                      <span className="lesson-stage__chip lesson-stage__chip--locked">
-                        {L('Vidéo verrouillée', 'Videyo fèmen')}
-                      </span>
-                    )}
-                    {/* The next step for this lesson, where the lesson is
-                        named. Hidden at `none`: telling someone who just
-                        opened a lesson to watch it is noise. */}
-                    {isEnrolled && activeLessonData?.type !== 'quiz' && activeLessonLevel !== 'none' && (
-                      <span className="lesson-stage__mastery">
-                        <MasteryBadge level={activeLessonLevel} isCreole={isCreole} />
-                        <span className="lesson-stage__state-text">
-                          {nextStepLabel || t('courses.masteryDone', L('Rien à revoir ici.', 'Pa gen anyen pou revize isit.'))}
+                  )}
+                </p>
+
+                {/* ── The lesson itself: its real board, edge to edge ─────── */}
+                <div className="bd-lsn__media" aria-busy={enriching && !primaryVideo ? true : undefined}>
+                  {videoLocked ? (
+                    <div className="bd-fill bd-lsn-gate">
+                      <Lock size={22} aria-hidden="true" />
+                      <h2 className="bd-h2">
+                        {t('courses.gateTitle', L('Créez un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye'))}
+                      </h2>
+                      <p className="bd-mute">
+                        {t('courses.gateText', L(
+                          `Vous avez profité de vos ${FREE_VIDEO_LIMIT} vidéos gratuites. Inscrivez-vous gratuitement pour débloquer tous les cours, quiz et examens.`,
+                          `Ou gade ${FREE_VIDEO_LIMIT} videyo gratis ou yo. Enskri gratis pou louvri tout kou, quiz ak egzamen yo.`,
+                        ))}
+                      </p>
+                      <button className="bd-btn bd-btn--primary" onClick={() => useStore.getState().setShowAuthModal(true)}>
+                        {t('courses.gateCta', L('Créer un compte gratuit', 'Kreye yon kont gratis'))}
+                      </button>
+                    </div>
+                  ) : isQuizLesson ? null : primaryVideo ? (
+                    youtubeVideoId ? (
+                      <div className="bd-lsn-video">
+                        <div className="bd-board bd-lsn-video__board">
+                          <YouTubePlayer
+                            key={`${youtubeVideoId}:${restart.token}`}
+                            videoId={youtubeVideoId}
+                            title={lessonTitle}
+                            onTimeUpdate={handleVideoTimeUpdate}
+                            onEnded={handleVideoEnded}
+                            startSeconds={startedFrom}
+                          />
+                        </div>
+                        {/* Continuity, stated plainly: where playback picked
+                            up, and the start of the video back if unwanted. */}
+                        <div className="bd-player bd-lsn-video__bar">
+                          <span className="bd-num">
+                            {startedFrom > 0
+                              ? L(`Reprise à ${formatClock(startedFrom)}`, `Nou repran nan ${formatClock(startedFrom)}`)
+                              : lessonMins > 0 ? `${lessonMins} min` : L('Vidéo de la leçon', 'Videyo leson an')}
+                          </span>
+                          <span className="bd-player__track" aria-hidden="true" />
+                          {startedFrom > 0 && (
+                            <button type="button" className="bd-lsn-video__barlink" onClick={restartVideo}>
+                              {L('Recommencer depuis le début', 'Rekòmanse depi nan konmansman')}
+                            </button>
+                          )}
+                          {watchUrl && (
+                            <a className="bd-lsn-video__barlink" href={watchUrl} target="_blank" rel="noopener noreferrer">
+                              {L('Ouvrir sur YouTube', 'Louvri sou YouTube')}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <LessonVideoFrame
+                        key={`${primaryVideo}:${videoRetry}`}
+                        src={primaryVideo}
+                        title={lessonTitle}
+                        isCreole={isCreole}
+                        offline={offline}
+                        onRetry={() => setVideoRetry((n) => n + 1)}
+                        minutes={lessonMins}
+                        fallback={posterFallback}
+                        level={level}
+                      />
+                    )
+                  ) : enriching ? (
+                    // Video URL is still loading (catalog paint, appData in flight).
+                    <div className="bd-lsn-video"><div className="bd-board bd-skel" /><div className="bd-player" /></div>
+                  ) : (
+                    <div className="bd-fill bd-lsn-novideo">
+                      <p>{t('courses.videoPlaceholder', L(
+                        'Le contenu vidéo apparaîtra ici dès qu’il sera disponible.',
+                        'Kontni videyo a ap parèt isit la lè li disponib.',
+                      ))}</p>
+                    </div>
+                  )}
+                  {offline && isVideoLesson && (
+                    <p className="bd-tiny bd-lsn__notice">
+                      <WifiOff size={14} aria-hidden="true" />
+                      {L(
+                        'Tu es hors ligne. La vidéo a besoin d’une connexion ; le texte de cette leçon reste lisible.',
+                        'Ou pa gen koneksyon. Videyo a bezwen entènèt ; tèks leson sa a rete la.',
+                      )}
+                    </p>
+                  )}
+                </div>
+
+                {/* ── Title row: the lesson, and its ONE next step ───────── */}
+                <div className="bd-lsn__head">
+                  <div className="bd-lsn__titles">
+                    <h1 className="bd-h1 bd-lsn__title">{lessonTitle}</h1>
+                    <p className="bd-lsn__meta">
+                      {lessonMeta && <span>{lessonMeta}.</span>}
+                      {isEnrolled && lessonCount > 0 && unitCompletedCount > 0 && (
+                        <span>
+                          {L(
+                            `${unitCompletedCount}/${lessonCount} terminées dans ce chapitre.`,
+                            `${unitCompletedCount}/${lessonCount} fini nan chapit sa a.`,
+                          )}
                         </span>
-                      </span>
-                    )}
-                  </p>
-                  <h1 className="lesson-card__title">{lessonTitle}</h1>
-                  {/* Authored lesson text only (utils/lessonCopy). Through the
-                      maths renderer when it carries markup; `InstructionRenderer`
-                      has an EXAM helper that breaks "(Partie 1)" onto its own
-                      line, so plain prose stays prose. */}
-                  {activeDescription && (
-                    <div className="lesson-card__description lesson-stage__text lx-desc">
-                      {hasRichText(activeDescription) ? (
-                        <InstructionRenderer text={activeDescription} />
-                      ) : (
-                        <p className="lesson-stage__prose">{activeDescription}</p>
+                      )}
+                      {/* The next step for this lesson, where the lesson is
+                          named. Hidden at `none`. */}
+                      {isEnrolled && !isQuizLesson && activeLessonLevel !== 'none' && (
+                        <span className="bd-lsn__mastery">
+                          <MasteryBadge level={activeLessonLevel} isCreole={isCreole} />
+                          <span>{nextStepLabel || t('courses.masteryDone', L('Rien à revoir ici.', 'Pa gen anyen pou revize isit.'))}</span>
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  {(primaryKind || nextTarget) && (
+                    <div className="bd-lsn__acts">
+                      {nextTarget && primaryKind !== 'next' && (
+                        <button type="button" className="bd-link bd-link--sm bd-lsn__next" onClick={goToNextLesson}>
+                          {L('Leçon suivante', 'Pwochen leson')}
+                        </button>
+                      )}
+                      {primaryKind === 'practice' && practice.status === 'ready' && (
+                        <Link to={practice.href} className={primaryClass} onClick={openPractice}>
+                          {exercisesLabel}
+                        </Link>
+                      )}
+                      {primaryKind === 'loading' && (
+                        <button type="button" className={primaryClass} disabled aria-busy="true">{exercisesLabel}</button>
+                      )}
+                      {primaryKind === 'next' && (
+                        <button type="button" className={primaryClass} onClick={goToNextLesson}>
+                          {L('Leçon suivante', 'Pwochen leson')}
+                        </button>
                       )}
                     </div>
                   )}
                 </div>
-              </header>
 
-              {offline && isVideoLesson && (
-                <p className="lesson-stage__notice lesson-stage__notice--offline">
-                  <WifiOff size={15} aria-hidden="true" />
-                  {L(
-                    'Tu es hors ligne. La vidéo a besoin d’une connexion ; le texte de cette leçon reste lisible.',
-                    'Ou pa gen koneksyon. Videyo a bezwen entènèt ; tèks leson sa a rete la.',
-                  )}
-                </p>
-              )}
-
-              {/* ── 2. The lesson itself ──────────────────────────────────── */}
-              <div
-                className={`lesson-card__media ${activeLessonData?.type === 'quiz' ? 'lesson-card__media--quiz' : ''}`}
-                aria-busy={enriching && !primaryVideo ? true : undefined}
-              >
-                {videoLocked ? (
-                  <div className="lesson-card__gate">
-                    <Lock size={28} className="lesson-card__gate-icon" aria-hidden="true" />
-                    <h2 className="lesson-card__gate-title">
-                      {t('courses.gateTitle', L('Créez un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye'))}
-                    </h2>
-                    <p className="lesson-card__gate-text">
-                      {t('courses.gateText', L(
-                        `Vous avez profité de vos ${FREE_VIDEO_LIMIT} vidéos gratuites. Inscrivez-vous gratuitement pour débloquer tous les cours, quiz et examens.`,
-                        `Ou gade ${FREE_VIDEO_LIMIT} videyo gratis ou yo. Enskri gratis pou louvri tout kou, quiz ak egzamen yo.`,
-                      ))}
-                    </p>
-                    <button
-                      className="lx-solid"
-                      onClick={() => useStore.getState().setShowAuthModal(true)}
-                    >
-                      {t('courses.gateCta', L('Créer un compte gratuit', 'Kreye yon kont gratis'))}
-                    </button>
+                {/* Authored lesson text only (utils/lessonCopy). */}
+                {activeDescription && (
+                  <div className="bd-lsn__desc">
+                    {hasRichText(activeDescription) ? (
+                      <InstructionRenderer text={activeDescription} />
+                    ) : (
+                      <p>{activeDescription}</p>
+                    )}
                   </div>
-                ) : activeLessonData?.type === 'quiz' ? (
-                  <div className="lesson-card__quizwrap">
-                    {/* THE CHAPTER TEST. A quiz-type lesson draws from the whole
-                        unit (no subchapterNumber), which is exactly the
-                        condition the top rung asks for: passing chapterTestLessons
-                        lets every lesson the test happened to draw from be
-                        promoted, so `mastered` means the student still knew it
-                        when it wasn't the only thing in front of them. */}
+                )}
+
+                {/* ── Everything else, as text links ─────────────────────── */}
+                {!isQuizLesson && (
+                  <div className="bd-lsn__tools">
+                    {!isAuthenticated && !videoLocked && isVideoLesson && (
+                      <span className="bd-tiny">
+                        {freeVideosRemaining > 0
+                          ? L(
+                              `Aperçu gratuit : ${freeVideosRemaining} vidéo${freeVideosRemaining > 1 ? 's' : ''} restante${freeVideosRemaining > 1 ? 's' : ''}`,
+                              `Apèsi gratis : ${freeVideosRemaining} videyo ki rete`,
+                            )
+                          : L('Aperçu gratuit : dernière vidéo', 'Apèsi gratis : dènye videyo')}
+                      </span>
+                    )}
+                    {lessonPrimary === 'complete' && (
+                      <LessonCompleteAction entry={activeEntry} isCreole={isCreole} onComplete={handleMarkComplete} />
+                    )}
+                    {isLessonCompleted && (
+                      <span className={`bd-lsn__done${completion.freshId === activeLessonData?.id ? ' is-fresh' : ''}`}>
+                        <span className="bd-lsn__done-word">
+                          <Check size={15} weight="bold" aria-hidden="true" />
+                          {isCreole ? EVIDENCE.completed.ht : EVIDENCE.completed.fr}
+                        </span>
+                        <span className="bd-tiny">{L('La maîtrise se construit avec la pratique.', 'Metriz la bati ak pratik.')}</span>
+                      </span>
+                    )}
+                    {prevTarget && (
+                      <button type="button" className="bd-link bd-link--sm" onClick={() => goToLesson(prevTarget.module, prevTarget.lesson)}>
+                        {L('Précédente', 'Anvan')}
+                      </button>
+                    )}
+                    {lessonQuestions != null && lessonQuestions > 0 && (
+                      <button type="button" className="bd-link bd-link--sm" onClick={() => setShowQuiz(true)}>
+                        {L(`Exercices de la leçon · ${lessonQuestions}`, `Egzèsis leson an · ${lessonQuestions}`)}
+                      </button>
+                    )}
+                    {hasQuiz && (
+                      <button type="button" className="bd-link bd-link--sm" onClick={() => setShowFlashcards(true)}>
+                        {L('Flashcards', 'Kat etid')}
+                      </button>
+                    )}
+                    {/* Sandra, from inside the lesson. She receives the page
+                        and the titles, never the student's answers. */}
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        className="bd-link bd-link--sm"
+                        disabled={!sandraAvailable}
+                        title={sandraAvailable
+                          ? L('Elle voit le nom de la leçon, jamais tes réponses.', 'Li wè non leson an, jamè repons ou yo.')
+                          : sandraReason || undefined}
+                        onClick={() => askSandra({
+                          question: isCreole ? 'Ede m konprann leson sa a' : 'Aide-moi à comprendre cette leçon',
+                          topic: lessonAskTopic,
+                          course: course?.name || course?.title || undefined,
+                        })}
+                      >
+                        {L('Demander à Sandra', 'Mande Sandra')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* A chapter-test lesson IS the test. */}
+                {isQuizLesson && (
+                  <div className="bd-lsn-open">
+                    {/* Remount per unit+lesson: the frozen draw otherwise
+                        survived a jump to another unit's quiz lesson. */}
                     <UnitQuiz
-                      /* Remount per unit+lesson: the frozen question draw and
-                         run state otherwise survived a jump to another unit's
-                         quiz lesson, and the chapter test then promoted unit
-                         2's lessons with unit 1's answers (P0 validation). */
                       key={`quiz:${activeModuleData?.id ?? ''}:${activeLessonData?.id ?? ''}`}
                       subjectCode={course?.code}
                       unitId={undefined}
@@ -984,354 +1085,134 @@ export default function CourseDetail() {
                       onClose={undefined}
                     />
                   </div>
-                ) : primaryVideo ? (
-                  youtubeVideoId ? (
-                    <YouTubePlayer
-                      key={`${youtubeVideoId}:${restart.token}`}
-                      videoId={youtubeVideoId}
-                      title={lessonTitle}
-                      onTimeUpdate={handleVideoTimeUpdate}
-                      onEnded={handleVideoEnded}
-                      startSeconds={startedFrom}
-                    />
-                  ) : (
-                    <LessonVideoFrame
-                      key={`${primaryVideo}:${videoRetry}`}
-                      src={primaryVideo}
-                      title={lessonTitle}
-                      isCreole={isCreole}
-                      offline={offline}
-                      onRetry={() => setVideoRetry((n) => n + 1)}
-                      onPlayingChange={setVideoPlaying}
-                      minutes={realMinutes(activeLessonData?.duration)}
-                    />
-                  )
-                ) : enriching ? (
-                  // Video URL is still loading (catalog paint, appData in flight).
-                  <Skeleton width="100%" height="100%" radius={0} />
-                ) : (
-                  <div className="lesson-card__placeholder lesson-stage__placeholder">
-                    <span>{t('courses.videoPlaceholder', L(
-                      'Le contenu vidéo apparaîtra ici dès qu’il sera disponible.',
-                      'Kontni videyo a ap parèt isit la lè li disponib.',
-                    ))}</span>
-                    {/* An empty region still owes the student a next step —
-                        the practice card below holds it; this is a shortcut. */}
-                    {nextTarget && (
-                      <span className="lesson-stage__placeholder-actions">
-                        <button
-                          type="button"
-                          className="lx-tonal lx-tonal--sm"
-                          onClick={() => goToLesson(nextTarget.module, nextTarget.lesson)}
-                        >
-                          {L('Leçon suivante', 'Pwochen leson')}
-                        </button>
-                      </span>
-                    )}
-                  </div>
                 )}
-              </div>
 
-              {/* ── 3. One compact row under the player ───────────────────
-                  Left: the guest's free-preview count, or the signed-in
-                  student's completion (tonal; "Terminée" once the server has
-                  confirmed it). Right: quiet lesson-to-lesson paging. The
-                  page's one solid button is on the practice card below. */}
-              {activeLessonData?.type !== 'quiz' && (
-                <div className="lesson-stage__bar lx-row">
-                  <div className="lx-row__left">
-                    {!isAuthenticated && !videoLocked && isVideoLesson && (
-                      <span className="lx-pill">
-                        {freeVideosRemaining > 0
-                          ? L(
-                              `Aperçu gratuit · ${freeVideosRemaining} vidéo${freeVideosRemaining > 1 ? 's' : ''} restante${freeVideosRemaining > 1 ? 's' : ''}`,
-                              `Apèsi gratis · ${freeVideosRemaining} videyo ki rete`,
-                            )
-                          : L('Aperçu gratuit · dernière vidéo', 'Apèsi gratis · dènye videyo')}
-                      </span>
-                    )}
-                    {lessonPrimary === 'complete' && (
-                      <LessonCompleteAction
-                        entry={activeEntry}
+                {/* ── "Vérifie que tu as compris", or the set it opened ──── */}
+                {!isQuizLesson && (
+                  <div className="bd-lsn__practice" ref={practiceRef}>
+                    {!practiceOpen ? (
+                      <LessonPracticeCard
                         isCreole={isCreole}
-                        onComplete={handleMarkComplete}
-                      />
-                    )}
-                    {isLessonCompleted && (
-                      <span className={`lx-done${completion.freshId === activeLessonData?.id ? ' is-fresh' : ''}`}>
-                        <span className="lx-done__pill">
-                          <Check size={15} weight="bold" aria-hidden="true" />
-                          {isCreole ? EVIDENCE.completed.ht : EVIDENCE.completed.fr}
-                        </span>
-                        <span className="lx-done__help">{L('La maîtrise se construit avec la pratique.', 'Metriz la bati ak pratik.')}</span>
-                      </span>
+                        practice={practice}
+                        sessionCount={sessionCount}
+                        unitTitle={activeModuleData?.title}
+                        question={previewQuestion}
+                        otherPracticeHref={course?.code ? practiceHref({ course: course.code, from: 'lesson' }) : null}
+                        onOpenPractice={openPractice}
+                        onAnswered={() => { previewAnsweredRef.current = true; }}
+                      >
+                        {/* The chapter test — the only route to `mastered`. */}
+                        {isEnrolled && (
+                          <ChapterTestCard summary={unitMastery} unitTitle={activeModuleData?.title} onStart={startChapterTest} />
+                        )}
+                      </LessonPracticeCard>
+                    ) : (
+                      <section className="bd-lsn-open" aria-labelledby="lesson-practice-open-title">
+                        <h2 id="lesson-practice-open-title" className="bd-h3">
+                          {showChapterTest
+                            ? L('Test du chapitre', 'Tès chapit la')
+                            : showFlashcards
+                              ? L('Flashcards', 'Kat etid')
+                              : L('S’exercer sur cette leçon', 'Egzèse sou leson sa a')}
+                        </h2>
+                        {showChapterTest && (
+                          <UnitQuiz
+                            key={`test:${activeModuleData?.id ?? ''}`}
+                            subjectCode={course?.code}
+                            unitId={undefined}
+                            chapterNumber={activeModuleData?.unit_no}
+                            /* No subchapterNumber: the test draws from the WHOLE unit. */
+                            subchapterNumber={undefined}
+                            courseId={courseId}
+                            /* Not a lesson, so it scores no lesson of its own. */
+                            lessonId={undefined}
+                            chapterTestLessons={chapterTestLessons}
+                            limit={12}
+                            onClose={() => { setShowChapterTest(false); refreshMastery(); }}
+                          />
+                        )}
+                        {showQuiz && hasQuiz && (
+                          /* lessonId attributes the score to the lesson. */
+                          <UnitQuiz
+                            key={`practice:${activeModuleData?.id ?? ''}:${activeLessonData?.id ?? ''}`}
+                            subjectCode={course?.code}
+                            unitId={undefined}
+                            chapterNumber={activeModuleData?.unit_no}
+                            subchapterNumber={activeLessonData?.lesson_no}
+                            courseId={courseId}
+                            lessonId={activeLessonData?.id}
+                            onClose={() => { setShowQuiz(false); refreshMastery(); }}
+                          />
+                        )}
+                        {showFlashcards && hasQuiz && (
+                          <FlashcardDeck
+                            subjectCode={course?.code}
+                            chapterNumber={activeModuleData?.unit_no}
+                            subchapterNumber={activeLessonData?.lesson_no}
+                            onClose={() => setShowFlashcards(false)}
+                          />
+                        )}
+                      </section>
                     )}
                   </div>
+                )}
 
-                  {(prevTarget || nextTarget) && (
-                    <nav className="lx-row__nav lesson-stage__pager" aria-label={L('Leçons', 'Leson yo')}>
-                      {prevTarget && (
-                        <button
-                          type="button"
-                          className="lx-nav lx-nav--prev"
-                          onClick={() => goToLesson(prevTarget.module, prevTarget.lesson)}
-                        >
-                          <ChevronLeft size={18} aria-hidden="true" />
-                          <span className="lx-nav__text">{L('Précédente', 'Anvan')}</span>
-                        </button>
-                      )}
-                      {nextTarget && (
-                        <button
-                          type="button"
-                          className="lx-nav lx-nav--next"
-                          onClick={goToNextLesson}
-                        >
-                          <span className="lx-nav__text">
-                            {L('Suivante', 'Apre')}
-                            {nextUp?.title && <span className="lx-nav__title"> : {nextUp.title}</span>}
-                          </span>
-                          <ChevronRight size={18} aria-hidden="true" />
-                        </button>
-                      )}
-                    </nav>
-                  )}
-                </div>
-              )}
+                {/* A quiet account prompt, after the learning. */}
+                {!isAuthenticated && !videoLocked && (
+                  <p className="bd-small bd-mute bd-lsn__signup">
+                    {L('Garde ta progression d’un appareil à l’autre.', 'Kenbe pwogrè ou sou tout aparèy ou yo.')}{' '}
+                    <button type="button" className="bd-link bd-link--sm" onClick={() => useStore.getState().setShowAuthModal(true)}>
+                      {t('courses.signUpFree', L('Créer un compte gratuit', 'Kreye yon kont gratis'))}
+                    </button>
+                  </p>
+                )}
 
-              {/* The provider's player can fail in ways we can't see from here.
-                  Its fallbacks sit under it, never over its controls. */}
-              {videoPlaying && !youtubeVideoId && primaryVideo && lessonVideoWatchUrl(primaryVideo) && (
-                <p className="lesson-stage__notice lesson-stage__notice--video">
-                  {L('Un problème de lecture ?', 'Videyo a pa mache ?')}
-                  <button type="button" className="lesson-stage__notice-link" onClick={() => setVideoRetry((n) => n + 1)}>
-                    {L('Recharger la vidéo', 'Rechaje videyo a')}
-                  </button>
-                  <a
-                    className="lesson-stage__notice-link"
-                    href={lessonVideoWatchUrl(primaryVideo) as string}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {L('Ouvrir sur YouTube', 'Louvri sou YouTube')}
-                  </a>
-                </p>
-              )}
-
-              {/* Continuity, stated plainly. The position is kept per lesson
-                  in this browser — so say where playback picked up, and give
-                  the student the start of the video back if that isn't what
-                  they wanted. */}
-              {startedFrom > 0 && !videoLocked && (
-                <p className="lesson-stage__notice">
-                  {L(
-                    `Reprise à ${formatClock(startedFrom)}.`,
-                    `Nou repran nan ${formatClock(startedFrom)}.`,
-                  )}
-                  <button type="button" className="lesson-stage__notice-link" onClick={restartVideo}>
-                    {L('Recommencer depuis le début', 'Rekòmanse depi nan konmansman')}
-                  </button>
-                </p>
-              )}
-
-              {/* Sandra, from inside the lesson — in the flow, never floating
-                  over the player. She receives the page and the titles, never
-                  the student's answers. */}
-              {isAuthenticated && activeLessonData?.type !== 'quiz' && (
-                <div className="lesson-stage__sandra">
+                {/* Discussion — secondary, collapsed until asked for. */}
+                <div className={`bd-lsn-disc${showComments ? ' is-open' : ''}`}>
                   <button
+                    className="bd-lsn-disc__row"
+                    onClick={() => setShowComments(!showComments)}
                     type="button"
-                    className="lx-tonal lx-tonal--sm"
-                    disabled={!sandraAvailable}
-                    title={sandraReason || undefined}
-                    onClick={() => askSandra({
-                      question: isCreole
-                        ? 'Ede m konprann leson sa a'
-                        : 'Aide-moi à comprendre cette leçon',
-                      topic: lessonAskTopic,
-                      course: course?.name || course?.title || undefined,
-                    })}
+                    aria-expanded={showComments}
+                    aria-controls="lesson-discussion"
                   >
-                    <MessageCircle size={16} aria-hidden="true" />
-                    {L('Demander à Sandra', 'Mande Sandra')}
+                    <span>{L('Questions et discussion', 'Kesyon ak diskisyon')}</span>
+                    <ChevronDown size={18} className="bd-lsn-disc__chev" aria-hidden="true" />
                   </button>
-                  <span className="lesson-stage__sandra-note">
-                    {sandraAvailable
-                      ? L(
-                          'Elle voit le nom de la leçon, jamais tes réponses.',
-                          'Li wè non leson an, jamè repons ou yo.',
-                        )
-                      : sandraReason}
-                  </span>
+                  <div id="lesson-discussion">
+                    {/* Mounted on demand: a thread nobody opened shouldn't
+                        cost a read on a phone connection. */}
+                    {showComments && (
+                      <Comments
+                        threadKey={threadKey}
+                        isAuthenticated={isAuthenticated}
+                        onRequireAuth={() => useStore.getState().toggleAuthModal()}
+                      />
+                    )}
+                  </div>
                 </div>
-              )}
-            </article>
-
-            {/* ── 4. Practice, first after the video (RECHECK item 3) ───── */}
-            {activeLessonData?.type !== 'quiz' && (
-              <div className="lx-practice-slot" ref={practiceRef}>
-                {!practiceOpen ? (
-                  <LessonPracticeCard
-                    isCreole={isCreole}
-                    practice={practice}
-                    sessionCount={sessionCount}
-                    unitTitle={activeModuleData?.title}
-                    question={previewQuestion}
-                    signedIn={isAuthenticated}
-                    solid={!videoLocked}
-                    lessonQuestions={lessonQuestions}
-                    courseCode={course?.code}
-                    courseId={String(courseId)}
-                    lessonId={activeLessonData?.id}
-                    onLessonExercises={() => setShowQuiz(true)}
-                    onFlashcards={() => setShowFlashcards(true)}
-                    otherPracticeHref={course?.code ? practiceHref({ course: course.code, from: 'lesson' }) : null}
-                  >
-                    {/* The chapter test for this unit — the only route to
-                        `mastered`. A unit-level action rather than a row in
-                        the lesson list: a test isn't a lesson. */}
-                    {isEnrolled && (
-                      <ChapterTestCard
-                        summary={unitMastery}
-                        unitTitle={activeModuleData?.title}
-                        onStart={startChapterTest}
-                      />
-                    )}
-                  </LessonPracticeCard>
-                ) : (
-                  <section className="lx-practice lx-practice--open" aria-labelledby="lesson-practice-open-title">
-                    <h2 id="lesson-practice-open-title" className="lx-practice__title">
-                      {showChapterTest
-                        ? L('Test du chapitre', 'Tès chapit la')
-                        : showFlashcards
-                          ? L('Flashcards', 'Kat etid')
-                          : L('S’exercer sur cette leçon', 'Egzèse sou leson sa a')}
-                    </h2>
-                    {showChapterTest && (
-                      <UnitQuiz
-                        key={`test:${activeModuleData?.id ?? ''}`}
-                        subjectCode={course?.code}
-                        unitId={undefined}
-                        chapterNumber={activeModuleData?.unit_no}
-                        /* No subchapterNumber: the test draws from the WHOLE unit,
-                           which is what makes passing it worth the top rung. */
-                        subchapterNumber={undefined}
-                        courseId={courseId}
-                        /* Not a lesson, so it scores no lesson of its own. */
-                        lessonId={undefined}
-                        chapterTestLessons={chapterTestLessons}
-                        limit={12}
-                        onClose={() => { setShowChapterTest(false); refreshMastery(); }}
-                      />
-                    )}
-                    {showQuiz && hasQuiz && (
-                      /* The exercises for THIS lesson. lessonId is what attributes
-                         the score to the lesson, so it can climb the mastery
-                         ladder. */
-                      <UnitQuiz
-                        key={`practice:${activeModuleData?.id ?? ''}:${activeLessonData?.id ?? ''}`}
-                        subjectCode={course?.code}
-                        unitId={undefined}
-                        chapterNumber={activeModuleData?.unit_no}
-                        subchapterNumber={activeLessonData?.lesson_no}
-                        courseId={courseId}
-                        lessonId={activeLessonData?.id}
-                        onClose={() => { setShowQuiz(false); refreshMastery(); }}
-                      />
-                    )}
-                    {showFlashcards && hasQuiz && (
-                      <FlashcardDeck
-                        subjectCode={course?.code}
-                        chapterNumber={activeModuleData?.unit_no}
-                        subchapterNumber={activeLessonData?.lesson_no}
-                        onClose={() => setShowFlashcards(false)}
-                      />
-                    )}
-                  </section>
-                )}
               </div>
-            )}
 
-            {/* ── 5. Phone: what comes next, as a row (the desktop has it in
-                the row under the player). */}
-            {nextUp && activeLessonData?.type !== 'quiz' && (
-              <button type="button" className="lx-next" onClick={goToNextLesson}>
-                <SubjectFrame subject={course?.subject || course?.code || ''} still={nextUp.still} size="sm" className="lx-next__frame" />
-                <span className="lx-next__body">
-                  <span className="lx-next__kicker">{L('Leçon suivante', 'Pwochen leson')}</span>
-                  <span className="lx-next__title">{nextUp.title}</span>
-                  <span className="lx-next__meta">
-                    {L(`Chapitre ${nextUp.chapter}`, `Chapit ${nextUp.chapter}`)}
-                    {nextUp.minutes > 0 ? ` · ${nextUp.minutes} min` : ''}
-                  </span>
-                </span>
-                <ChevronRight size={20} className="lx-next__chev" aria-hidden="true" />
-              </button>
-            )}
-
-            {/* ── 6. A quiet account prompt, after the learning. The preview
-                limit and its counter are unchanged; only weight and place. */}
-            {!isAuthenticated && !videoLocked && (
-              <div className="lx-signup">
-                <p className="lx-signup__text">{L('Garde ta progression d’un appareil à l’autre.', 'Kenbe pwogrè ou sou tout aparèy ou yo.')}</p>
-                <button
-                  type="button"
-                  className="lx-tonal"
-                  onClick={() => useStore.getState().setShowAuthModal(true)}
-                >
-                  {t('courses.signUpFree', L('Créer un compte gratuit', 'Kreye yon kont gratis'))}
-                </button>
-              </div>
-            )}
-
-            {/* ── 7. Discussion — secondary to the learning, and collapsed
-                until asked for, on every screen size. */}
-            <div className={`lesson-card lesson-card--comments ${showComments ? 'lesson-card--comments-open' : ''}`}>
-              <button
-                className="lesson-card__comments-toggle"
-                onClick={() => setShowComments(!showComments)}
-                type="button"
-                aria-expanded={showComments}
-              >
-                <span className="lesson-card__comments-title">
-                  <MessageCircle size={20} aria-hidden="true" /> {L('Discussion', 'Diskisyon')}
-                </span>
-                <ChevronDown size={20} className="lesson-card__comments-chevron" aria-hidden="true" />
-              </button>
-
-              <div className="lesson-card__comments-content">
-                {/* Mounted on demand: a thread nobody opened shouldn't cost a
-                    read on a phone connection. */}
-                {showComments && (
-                  <Comments
-                    threadKey={threadKey}
-                    isAuthenticated={isAuthenticated}
-                    onRequireAuth={() => useStore.getState().toggleAuthModal()}
-                  />
-                )}
-              </div>
+              <CourseSidebar
+                courseId={courseId}
+                modules={modules}
+                activeModule={activeModule}
+                activeLesson={activeLesson}
+                progress={progressView}
+                isEnrolled={isEnrolled}
+                onSelectLesson={(moduleIdx, lessonIdx) => {
+                  goToLesson(moduleIdx, lessonIdx);
+                  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+                  if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+                }}
+              />
             </div>
           </div>
-
-          <CourseSidebar
-            courseId={courseId}
-            modules={modules}
-            activeModule={activeModule}
-            activeLesson={activeLesson}
-            progress={progressView}
-            mastery={mastery}
-            isEnrolled={isEnrolled}
-            isOpen={showSidebar}
-            onOpenChange={setShowSidebar}
-            onSelectLesson={(moduleIdx, lessonIdx) => goToLesson(moduleIdx, lessonIdx)}
-          />
-        </div>
         </Suspense>
-        )}
-      </div>
+      )}
 
       {/* Layout unmounts the global Sandra widget in focus mode, so the lesson
-          hosts the panel its "Demander à Sandra" opens. No launcher of its
-          own: nothing floats over the player or the lesson's controls. */}
+          hosts the panel its "Demander à Sandra" opens. */}
       {view === 'lesson' && <SandraFocusPanel />}
     </div>
   );

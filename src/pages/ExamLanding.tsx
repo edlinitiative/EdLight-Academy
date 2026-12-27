@@ -6,16 +6,15 @@ import { useQuery } from '@tanstack/react-query';
 import { History, ChevronRight, Search, ArrowRight } from '../components/icons';
 import useStore from '../contexts/store';
 import { GRADES, gradeProfile, examLandingLevel, getCoefficient, DEFAULT_SUBJECT_ORDER } from '../config/trackConfig';
-import { Skeleton } from '../components/Skeleton';
 import { ErrorState, LoadingState } from '../components/StateViews';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { levelToSlug } from '../utils/examLevels';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { buildExamIndex, displayStoredExamTitle, isListedExam } from '../utils/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
-import { HUB_LEVELS, durationLabel, paperKey, type PaperStatus } from './examHubParts';
+import { HUB_LEVELS, durationLabel, paperKey, paperSeries, scoreTone, seriesText, type PaperStatus } from './examHubParts';
 import { listRecentExamAttempts } from '../services/userActivity';
-import './examPremium.css';
+import '../styles/bd-exams.css';
 
 // Offline revision packs: its own chunk, loaded after the landing renders.
 const OfflinePacksPanel = React.lazy(() => import(/* webpackChunkName: "offline-packs-panel" */ '../components/OfflinePacksPanel'));
@@ -234,29 +233,34 @@ const ExamLanding = () => {
     const st = statusOf(e);
     const key = paperKey(e);
     const year = yearOf(e);
-    const meta = [name.title, name.subtitle, durationLabel(e.duration_minutes, ht)].filter(Boolean).join(' · ');
+    const nick = String(e.nickname || '').trim();
+    const series = seriesText(paperSeries(e), ht);
+    const qText = e._questionCount ? `${e._questionCount} ${L('questions', 'kesyon')}` : '';
+    const dur = e.duration_minutes ? durationLabel(e.duration_minutes, ht) : '';
+    const what = [nick ? `« ${name.title} »` : name.title, withYear ? year : ''].filter(Boolean).join(' · ');
     const to = st.kind === 'done' ? `/exams/${slug}/${key}/results` : `/exams/${slug}/${key}`;
+    const tone = st.kind === 'done' ? scoreTone(st.pct) : '';
     return (
       <li>
-        <Link to={to} className="xp-row xp-prow">
-          {withYear && (
-            <span className={`xp-row__lead${st.kind === 'done' ? ' xp-row__lead--mint' : ''}`} aria-hidden={!year}>{year || '—'}</span>
-          )}
-          <span className="xp-row__body xp-prow__body">
-            <span className="xp-row__title xp-prow__subject">{e._subject}</span>
-            <span className="xp-row__meta">{meta}</span>
-            {st.kind === 'draft' && (
-              <span className="xp-pill xp-row__status">{L(`En cours · ${st.answered} rép.`, `Ap fèt · ${st.answered} rep.`)}</span>
-            )}
-            {st.kind === 'done' && (
-              <span className="xp-pill xp-pill--mint xp-row__status">{st.pct == null ? L('Fait', 'Fèt') : L(`Score ${st.pct} %`, `Nòt ${st.pct} %`)}</span>
-            )}
+        <Link to={to} className="bd-row bd-row--link bd-exams-row">
+          <span className="bd-exams-row__name">
+            <b>{e._subject}</b>
+            {what && <span className="bd-mute">{what}</span>}
+            <span className="bd-exams-row__meta">{[series, qText, dur].filter(Boolean).join(' · ')}</span>
           </span>
-          <span className="xp-row__end">
-            <span className="xp-prow__go" aria-hidden="true">
-              {st.kind === 'done' ? L('Voir', 'Wè') : st.kind === 'draft' ? L('Reprendre', 'Kontinye') : L('Démarrer', 'Kòmanse')}
+          <span className="bd-exams-row__col bd-exams-row__col--series">{series}</span>
+          <span className="bd-exams-row__col bd-exams-row__col--q">{qText}</span>
+          <span className="bd-exams-row__col bd-exams-row__col--dur">{dur}</span>
+          <span className="bd-exams-row__go">
+            {st.kind === 'done' && st.pct != null && (
+              <span className={`bd-exams-row__score${tone ? ` bd-exams-row__score--${tone}` : ''}`}>{st.pct} %</span>
+            )}
+            {st.kind === 'draft' && st.answered > 0 && (
+              <span className="bd-exams-row__score">{L(`${st.answered} rép.`, `${st.answered} rep.`)}</span>
+            )}
+            <span className="bd-link">
+              {st.kind === 'done' ? L('Voir la correction', 'Wè koreksyon an') : st.kind === 'draft' ? L('Reprendre', 'Kontinye') : L('Passer le sujet', 'Fè sijè a')}
             </span>
-            <ChevronRight size={18} className="xp-row__chev" aria-hidden="true" />
           </span>
         </Link>
       </li>
@@ -281,199 +285,195 @@ const ExamLanding = () => {
   });
   const [lead, ...moreDrafts] = resumeRows;
   const resumeGo = (href: string) => navigate(href, { state: { autostart: true, resume: true } });
+  const levelName = HUB_LEVELS.find((l) => l.raw === level);
 
   return (
-    <div className="xp xp-landing">
-      <div className="xp-page">
-        {/* One title row and its controls, then content. No band. */}
-        <header className="xp-head">
-          <div>
-            <div className="xp-head__row">
-              <h1 className="xp-title">{L('Examens', 'Egzamen')}</h1>
-              <Link to="/exams/resultats" className="xp-link">
-                <History size={16} aria-hidden="true" /> {t('examLanding.myResults')}
-              </Link>
-            </div>
-            <p className="xp-lede">
-              {L('Les vrais sujets, en conditions réelles.', 'Vrè sijè yo, nan vrè kondisyon.')}
-              {levelPapers.length > 0 && (
-                <>
-                  {' '}
-                  <span className="xp-lede__facts">
-                    {L(`${levelPapers.length} sujet${levelPapers.length > 1 ? 's' : ''} dans ${subjects.length} matière${subjects.length > 1 ? 's' : ''}${levelSpan ? `, ${levelSpan.includes('–') ? `de ${levelSpan.replace(' – ', ' à ')}` : `en ${levelSpan}`}` : ''}.`,
-                      `${levelPapers.length} sijè nan ${subjects.length} matyè${levelSpan ? `, ${levelSpan.includes('–') ? `soti ${levelSpan.replace(' – ', ' rive ')}` : `an ${levelSpan}`}` : ''}.`)}
-                  </span>
-                </>
-              )}
-              {!userId && (
-                <>
-                  {' '}
-                  <button type="button" className="xp-link" onClick={() => setShowAuthModal(true)}>
-                    {L('Connecte-toi', 'Konekte')}
-                  </button>
-                  {L(' pour garder tes résultats.', ' pou w kenbe rezilta ou.')}
-                </>
-              )}
-            </p>
-          </div>
-          <div className="xp-tools">
-            <div className="xp-seg" role="group" aria-label={L('Niveau', 'Nivo')}>
-              {HUB_LEVELS.map((l) => (
-                <button key={l.raw} type="button" aria-pressed={level === l.raw}
-                  onClick={() => { setLevel(l.raw); setQuery(''); }}>
-                  {ht ? l.ht : l.fr}
-                </button>
-              ))}
-            </div>
-            <label className="xp-search">
-              <Search size={18} aria-hidden="true" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-                placeholder={L('Matière, année, notion…', 'Matyè, ane, nosyon…')}
-                aria-label={L('Rechercher un sujet', 'Chèche yon sijè')} />
-            </label>
-          </div>
-        </header>
-
-        {offLevel && (
-          <section className="xp-note">
-            <div>
-              <strong>{L('Pas encore d’examen national pour ta classe', 'Poko gen egzamen nasyonal pou klas ou')}</strong>
-              <span>
-                {L(`${gradeLabel ? `En ${gradeLabel}, ` : ''}les quiz et les cours sont plus utiles pour l’instant. Voici les sujets de ton prochain examen, pour voir à quoi ils ressemblent.`,
-                  `${gradeLabel ? `Nan ${gradeLabel}, ` : ''}kiz ak kou yo pi itil pou kounye a. Men sijè pwochen egzamen ou, pou w wè jan yo ye.`)}
-              </span>
-            </div>
-            <Link to="/quizzes" className="xp-btn xp-btn--tonal xp-btn--sm">{L('Quiz rapides', 'Quiz rapid')}</Link>
-          </section>
-        )}
-
-        {/* Examen en cours — the page's one solid button lives here, and the
-            card is gone when nothing is in progress. */}
-        {lead && !results && (
-          <section className="xp-card xp-resume" aria-labelledby="xp-resume-title">
-            <div className="xp-resume__top">
-              <span className="xp-pill">{L('En cours', 'Ap fèt')}</span>
-              {lead.levelLabel && <span className="xp-meta">{lead.levelLabel}</span>}
-            </div>
-            <h2 id="xp-resume-title" className="xp-resume__title">{lead.title}</h2>
-            <p className="xp-meta">
-              {lead.total > 0
-                ? L(`${lead.d.answered} question${lead.d.answered > 1 ? 's' : ''} répondue${lead.d.answered > 1 ? 's' : ''} sur ${lead.total}`,
-                  `${lead.d.answered} kesyon reponn sou ${lead.total}`)
-                : t('examLanding.resumeAnswered', { count: lead.d.answered })}
-            </p>
-            {lead.total > 0 && (
-              <div className="xp-bar" role="progressbar" aria-label={L('Progression', 'Pwogrè')}
-                aria-valuemin={0} aria-valuemax={lead.total} aria-valuenow={Math.min(lead.d.answered, lead.total)}>
-                <span style={{ width: `${Math.min(100, Math.round((lead.d.answered / lead.total) * 100))}%` }} />
-              </div>
+    <div className="bd-wrap bd-page">
+      {/* One title row; the level switch and the search share one bar. */}
+      <header className="bd-exams-head">
+        <div className="bd-exams-head__main">
+          <h1 className="bd-h1">{L('Examens', 'Egzamen')}</h1>
+          <p className="bd-lead">
+            {L('Les vrais sujets, en conditions réelles.', 'Vrè sijè yo, nan vrè kondisyon.')}
+            {levelPapers.length > 0 && (
+              <>
+                {' '}
+                {L(`${levelPapers.length} sujet${levelPapers.length > 1 ? 's' : ''} dans ${subjects.length} matière${subjects.length > 1 ? 's' : ''}${levelSpan ? `, ${levelSpan.includes('–') ? `de ${levelSpan.replace(' – ', ' à ')}` : `en ${levelSpan}`}` : ''}.`,
+                  `${levelPapers.length} sijè nan ${subjects.length} matyè${levelSpan ? `, ${levelSpan.includes('–') ? `soti ${levelSpan.replace(' – ', ' rive ')}` : `an ${levelSpan}`}` : ''}.`)}
+              </>
             )}
-            <div className="xp-resume__foot">
-              <button type="button" className="xp-btn" onClick={() => resumeGo(lead.href)}>
-                {L('Reprendre', 'Kontinye')} <ArrowRight size={18} aria-hidden="true" />
+          </p>
+          {!userId && (
+            <p className="bd-exams-note">
+              <button type="button" className="bd-link" onClick={() => setShowAuthModal(true)}>
+                {L('Connecte-toi', 'Konekte')}
               </button>
+              {L(' pour garder tes résultats.', ' pou w kenbe rezilta ou.')}
+            </p>
+          )}
+        </div>
+        <Link to="/exams/resultats" className="bd-link">
+          <History size={16} aria-hidden="true" /> {t('examLanding.myResults')}
+        </Link>
+      </header>
+
+      <div className="bd-exams-bar bd-exams-bar--rule">
+        <div className="bd-tabs" role="tablist" aria-label={L('Niveau', 'Nivo')}>
+          {HUB_LEVELS.map((l) => (
+            <button key={l.raw} type="button" role="tab" className="bd-tab" aria-selected={level === l.raw}
+              onClick={() => { setLevel(l.raw); setQuery(''); }}>
+              {ht ? l.ht : l.fr}
+            </button>
+          ))}
+        </div>
+        <label className="bd-search bd-exams-search">
+          <Search size={18} aria-hidden="true" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={L('Matière, année, notion…', 'Matyè, ane, nosyon…')}
+            aria-label={L('Rechercher un sujet', 'Chèche yon sijè')} />
+        </label>
+      </div>
+
+      {offLevel && (
+        <p className="bd-exams-note" style={{ marginTop: 16 }}>
+          <b>{L('Pas encore d’examen national pour ta classe.', 'Poko gen egzamen nasyonal pou klas ou.')}</b>{' '}
+          {L(`${gradeLabel ? `En ${gradeLabel}, ` : ''}les quiz et les cours sont plus utiles pour l’instant. Voici les sujets de ton prochain examen, pour voir à quoi ils ressemblent.`,
+            `${gradeLabel ? `Nan ${gradeLabel}, ` : ''}kiz ak kou yo pi itil pou kounye a. Men sijè pwochen egzamen ou, pou w wè jan yo ye.`)}{' '}
+          <Link to="/quizzes" className="bd-link">{L('Quiz rapides', 'Quiz rapid')}</Link>
+        </p>
+      )}
+
+      {/* Examen en cours — the page's one solid button lives here, and the
+          block is gone when nothing is in progress. */}
+      {lead && !results && (
+        <section className="bd-fill" style={{ marginTop: 28 }} aria-labelledby="bd-exams-resume-title">
+          <div className="bd-exams-resume">
+            <div className="bd-exams-resume__main">
+              <p className="bd-tiny">{[L('En cours', 'Ap fèt'), lead.levelLabel].filter(Boolean).join(' · ')}</p>
+              <h2 id="bd-exams-resume-title" className="bd-h3" style={{ marginTop: 4 }}>{lead.title}</h2>
+              <p className="bd-small bd-mute" style={{ marginTop: 2 }}>
+                {lead.total > 0
+                  ? L(`${lead.d.answered} question${lead.d.answered > 1 ? 's' : ''} répondue${lead.d.answered > 1 ? 's' : ''} sur ${lead.total}`,
+                    `${lead.d.answered} kesyon reponn sou ${lead.total}`)
+                  : t('examLanding.resumeAnswered', { count: lead.d.answered })}
+              </p>
+              {lead.total > 0 && (
+                <div className="bd-bar" role="progressbar" aria-label={L('Progression', 'Pwogrè')}
+                  aria-valuemin={0} aria-valuemax={lead.total} aria-valuenow={Math.min(lead.d.answered, lead.total)}>
+                  <i style={{ width: `${Math.min(100, Math.round((lead.d.answered / lead.total) * 100))}%` }} />
+                </div>
+              )}
             </div>
-            {moreDrafts.length > 0 && (
-              <div className="xp-resume__more">
-                <p className="xp-label">{L('Aussi en cours', 'Lòt ki ap fèt')}</p>
-                <ul className="xp-rows">
-                  {moreDrafts.map((r) => (
-                    <li key={r.d.examId}>
-                      <button type="button" className="xp-row" onClick={() => resumeGo(r.href)}>
-                        <span className="xp-row__lead">{r.d.answered}<small>{r.total ? `/${r.total}` : ''}</small></span>
-                        <span className="xp-row__body">
-                          <span className="xp-row__title">{r.title}</span>
-                          <span className="xp-row__meta">{t('examLanding.resumeAnswered', { count: r.d.answered })}</span>
-                        </span>
-                        <span className="xp-row__end">
-                          <span className="xp-btn xp-btn--tonal xp-btn--sm" aria-hidden="true">{L('Reprendre', 'Kontinye')}</span>
-                          <ChevronRight size={18} className="xp-row__chev" aria-hidden="true" />
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-        )}
+            <button type="button" className="bd-btn bd-btn--primary" onClick={() => resumeGo(lead.href)}>
+              {L('Reprendre', 'Kontinye')} <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {moreDrafts.length > 0 && (
+            <ul className="bd-exams-resume__more" style={{ listStyle: 'none', margin: '18px 0 0', padding: 0 }} aria-label={L('Aussi en cours', 'Lòt ki ap fèt')}>
+              {moreDrafts.map((r) => (
+                <li key={r.d.examId} className="bd-row">
+                  <span className="bd-row__main">
+                    <span className="bd-row__title">{r.title}</span>
+                    <span className="bd-tiny" style={{ display: 'block' }}>
+                      {r.total ? L(`${r.d.answered} sur ${r.total} répondues`, `${r.d.answered} sou ${r.total} reponn`) : t('examLanding.resumeAnswered', { count: r.d.answered })}
+                    </span>
+                  </span>
+                  <button type="button" className="bd-link bd-link--sm" onClick={() => resumeGo(r.href)}>{L('Reprendre', 'Kontinye')}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
-        {catalogError && (
-          <ErrorState
-            headingLevel={2}
-            title={L('Liste des examens indisponible', 'Lis egzamen yo pa disponib')}
-            message={L('Impossible de charger la liste des examens.', 'Nou pa t ka chaje lis egzamen yo.')}
-            offlineMessage={L('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil.', 'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a.')}
-            onRetry={() => { void refetchCatalog(); }}
-            retryLabel={L('Réessayer', 'Eseye ankò')}
-          />
-        )}
+      {catalogError && (
+        <ErrorState
+          headingLevel={2}
+          className="bd-exams-state"
+          title={L('Liste des examens indisponible', 'Lis egzamen yo pa disponib')}
+          message={L('Impossible de charger la liste des examens.', 'Nou pa t ka chaje lis egzamen yo.')}
+          offlineMessage={L('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil.', 'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a.')}
+          onRetry={() => { void refetchCatalog(); }}
+          retryLabel={L('Réessayer', 'Eseye ankò')}
+        />
+      )}
 
-        {catalogPending && (
-          <LoadingState className="xp-tiles" label={L('Chargement des examens…', 'N ap chaje egzamen yo…')}>
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} height={112} radius={10} />)}
-          </LoadingState>
-        )}
+      {catalogPending && (
+        <LoadingState className="bd-exams-skel" label={L('Chargement des examens…', 'N ap chaje egzamen yo…')}>
+          <div style={{ marginTop: 40 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="bd-exams-skel__line"><span className="bd-skel" /></div>
+            ))}
+          </div>
+        </LoadingState>
+      )}
 
-        {results && (
-          <section className="xp-section" aria-labelledby="xp-results">
-            <h2 id="xp-results" className="xp-h2">
+      {results && (
+        <section className="bd-sec" aria-labelledby="bd-exams-results" style={{ marginTop: 32 }}>
+          <div className="bd-sech">
+            <h2 id="bd-exams-results" className="bd-h2">
               {results.length
                 ? L(`${results.length} sujet${results.length > 1 ? 's' : ''} trouvé${results.length > 1 ? 's' : ''}`, `${results.length} sijè jwenn`)
                 : L('Aucun sujet ne correspond.', 'Okenn sijè pa koresponn.')}
             </h2>
-            {results.length > 0 && <ul className="xp-rows">{results.map((e) => <PaperRow key={paperKey(e)} e={e} withYear />)}</ul>}
-          </section>
-        )}
+            <button type="button" className="bd-link bd-link--sm" onClick={() => setQuery('')}>{L('Effacer la recherche', 'Efase rechèch la')}</button>
+          </div>
+          {results.length > 0 && (
+            <ul className="bd-sheet" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {results.map((e) => <PaperRow key={paperKey(e)} e={e} withYear />)}
+            </ul>
+          )}
+        </section>
+      )}
 
-        {!results && !catalogPending && !catalogError && (
-          <>
-            <section className="xp-section" aria-labelledby="xp-subjects">
-              <h2 id="xp-subjects" className="xp-h2">{L('Choisis une matière', 'Chwazi yon matyè')}</h2>
-              <ul className="xp-index">
-                {subjects.map((s) => (
-                  <li key={s.subject}>
-                    <Link to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="xp-index__cell">
-                      <span className="xp-index__name">{s.subject}</span>
-                      <span className="xp-index__line">
-                        <span className="xp-index__num">{s.count}</span>
-                        <span className="xp-index__meta">
-                          {L(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}{s.years ? ` · ${s.years}` : ''}
-                        </span>
+      {!results && !catalogPending && !catalogError && (
+        <>
+          <section className="bd-sec" aria-labelledby="bd-exams-subjects" style={{ marginTop: lead ? 48 : 32 }}>
+            <div className="bd-sech">
+              <h2 id="bd-exams-subjects" className="bd-h2">{L('Choisis une matière', 'Chwazi yon matyè')}</h2>
+              {levelName && (
+                <Link to={`/exams/${slug}`} className="bd-link bd-link--sm">{L('Toutes les épreuves', 'Tout epwèv yo')}</Link>
+              )}
+            </div>
+            <ul className="bd-exams-index" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {subjects.map((s) => (
+                <li key={s.subject}>
+                  <Link to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="bd-row bd-row--link">
+                    <span className="bd-exams-index__name">{s.subject}</span>
+                    <span className="bd-exams-index__count">
+                      {L(`${s.count} sujet${s.count > 1 ? 's' : ''}`, `${s.count} sijè`)}{s.years ? ` · ${s.years}` : ''}
+                    </span>
+                    {s.done > 0 && (
+                      <span className="bd-exams-index__mine" title={L('Sujets faits · moyenne', 'Sijè fèt · mwayèn')}>
+                        {L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}
                       </span>
-                      {s.done > 0 && (
-                        <span className="xp-index__mine">
-                          {L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}
-                        </span>
-                      )}
-                      {s.done > 0 && (
-                        <span className="xp-index__bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (s.done / s.count) * 100)}%` }} /></span>
-                      )}
-                    </Link>
-                  </li>
-                ))}
+                    )}
+                    <ChevronRight size={16} className="bd-exams-chev" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {latest && (
+            <section className="bd-sec" aria-labelledby="bd-exams-latest">
+              <div className="bd-sech">
+                <div>
+                  <h2 id="bd-exams-latest" className="bd-h2">{L(`Session ${latest.year}`, `Sesyon ${latest.year}`)}</h2>
+                  <p className="bd-small bd-mute" style={{ marginTop: 4 }}>{L('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}</p>
+                </div>
+              </div>
+              <ul className="bd-sheet" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {latest.papers.map((e) => <PaperRow key={paperKey(e)} e={e} />)}
               </ul>
             </section>
+          )}
 
-            {latest && (
-              <section className="xp-section" aria-labelledby="xp-latest">
-                <div className="xp-section__head">
-                  <div>
-                    <h2 id="xp-latest" className="xp-h2">{L(`Session ${latest.year}`, `Sesyon ${latest.year}`)}</h2>
-                    <p className="xp-meta xp-sub">{L('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}</p>
-                  </div>
-                  <Link to={`/exams/${slug}`} className="xp-link">{L('Tous les sujets', 'Tout sijè yo')} <ChevronRight size={16} aria-hidden="true" /></Link>
-                </div>
-                <ul className="xp-rows">{latest.papers.map((e) => <PaperRow key={paperKey(e)} e={e} />)}</ul>
-              </section>
-            )}
-
-            <React.Suspense fallback={null}>
-              <OfflinePacksPanel level={level} ht={ht} />
-            </React.Suspense>
-          </>
-        )}
-      </div>
+          <React.Suspense fallback={null}>
+            <OfflinePacksPanel level={level} ht={ht} />
+          </React.Suspense>
+        </>
+      )}
     </div>
   );
 };

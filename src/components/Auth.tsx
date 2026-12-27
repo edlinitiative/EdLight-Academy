@@ -9,6 +9,7 @@ import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useSwipeToDismiss } from '../hooks/useSwipeToDismiss';
 import { TRACK_BY_CODE } from '../config/trackConfig';
+import '../styles/bd-auth.css';
 
 export function AuthModal({ onClose }) {
   const { t } = useTranslation();
@@ -287,9 +288,9 @@ export function AuthModal({ onClose }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div className="modal-overlay bd-auth-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div
-        className="auth-modal"
+        className="auth-modal bd-auth"
         onClick={(e) => e.stopPropagation()}
         ref={modalRef}
         tabIndex={-1}
@@ -524,7 +525,7 @@ export function UserDropdown({ user, onLogout }) {
 
   return (
     <>
-      <div className="dropdown__menu">
+      <div className="dropdown__menu bd-auth-menu">
         <div className="dropdown__item dropdown__item--muted">
           <strong>{user.name}</strong>
           <span className="text-muted" style={{ fontSize: '0.85rem' }}>{user.email}</span>

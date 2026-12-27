@@ -3,17 +3,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search, X, SlidersHorizontal, ChevronRight, ChevronDown } from '../components/icons';
 import useStore from '../contexts/store';
-import { TRACKS, TRACK_BY_CODE, getCoefficient, DEFAULT_SUBJECT_ORDER, gradeProfile } from '../config/trackConfig';
+import { TRACKS, getCoefficient, DEFAULT_SUBJECT_ORDER, gradeProfile } from '../config/trackConfig';
 import TrackSelector from '../components/TrackSelector';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { buildExamIndex, subjectColor } from '../utils/examUtils';
-import { examTopicTags, isListedExam } from '../../shared/examUtils';
+import { isListedExam } from '../../shared/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { URL_LEVEL_TO_RAW, RAW_LEVEL_TO_URL, LEVEL_SLUG_LABELS, levelToSlug } from '../utils/examLevels';
-import './examPremium.css';
+import '../styles/bd-exams.css';
+import { durationLabel, paperSeries, scoreTone, seriesText } from './examHubParts';
 import { deriveSignals, selectAdaptiveItems, type AttemptEvent } from '../services/adaptiveEngine';
-import { Skeleton } from '../components/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
 
 const PAGE_SIZE = 24;
@@ -38,26 +38,6 @@ const DIFFICULTY_LABEL_HT = { easy: 'Fasil', medium: 'Mwayen', hard: 'Difisil' }
 
 function difficultyMeta(d) {
   return DIFFICULTY_META[d] || null;
-}
-
-/**
- * The filière/série a paper was set for.
- *
- * `tracks` is `['ALL']` on essentially every catalog entry, so the filière that
- * `sessionRowName` would print is usually empty — and eight Bac 2022 maths
- * papers came out as eight rows reading "Bac permanent". `_series` (parsed off
- * the records-office title in `buildExamIndex`) is the real separator. Shown
- * only when `tracks` is empty so the two never duplicate each other.
- */
-function seriesLabel(exam, isCreole) {
-  const tracks = (Array.isArray(exam?.tracks) ? exam.tracks : []).filter((tr) => tr && tr !== 'ALL');
-  if (tracks.length > 0) return '';
-  const raw = String(exam?._series || '').trim();
-  if (!raw) return '';
-  const parts = [...new Set(raw.split(/[,·/]+/).map((x) => x.trim().toUpperCase()).filter(Boolean))].slice(0, 3);
-  if (parts.length === 0) return '';
-  const label = isCreole ? 'Seri' : parts.length > 1 ? 'Séries' : 'Série';
-  return `${label} ${parts.join(' · ')}`;
 }
 
 /** Fetch and cache the slim browse index (metadata only, ~280 KB).
@@ -406,290 +386,299 @@ const ExamBrowser = () => {
 
   if (isLoading) {
     return (
-      <div className="xp">
-        <div className="xp-page xp-page--narrow">
-          <LoadingState className="xp-skel" label={t('Chargement des examens…', 'N ap chaje egzamen yo…')}>
-            <Skeleton width={200} height={16} radius={999} />
-            <Skeleton width="45%" height={40} radius={12} />
-            {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} width="100%" height={84} radius={18} />)}
-          </LoadingState>
-        </div>
+      <div className="bd-wrap bd-page">
+        <LoadingState className="bd-exams-skel" label={t('Chargement des examens…', 'N ap chaje egzamen yo…')}>
+          <div className="bd-skel" style={{ width: 160, height: 13 }} />
+          <div className="bd-skel" style={{ width: 300, height: 34, marginTop: 12 }} />
+          <div style={{ marginTop: 40 }}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="bd-exams-skel__line"><span className="bd-skel" /></div>
+            ))}
+          </div>
+        </LoadingState>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="xp">
-        <div className="xp-page xp-page--narrow">
-          <h1 className="xp-title">{t('Examens', 'Egzamen')}</h1>
-          {/* Plain language + a safe recovery action (§8). Offline is its own
-              state: the service worker keeps this index in DATA_CACHE. */}
-          <ErrorState
-            headingLevel={2}
-            title={isOffline ? t('Hors ligne', 'Pa sou entènèt') : t('Catalogue indisponible', 'Katalòg la pa disponib')}
-            message={isOffline
-              ? t('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil. Connecte-toi une fois pour la charger : ensuite elle reste consultable hors ligne.',
-                'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a. Konekte yon fwa pou chaje l : apre sa ou ka gade l san entènèt.')
-              : t('Nous n’avons pas pu charger le catalogue d’examens. Vérifie ta connexion, puis réessaie.',
-                'Nou pa t ka chaje katalòg egzamen an. Tcheke koneksyon ou, epi eseye ankò.')}
-            offlineTitle={t('Hors ligne', 'Pa sou entènèt')}
-            offlineMessage={t('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil. Connecte-toi une fois pour la charger : ensuite elle reste consultable hors ligne.',
-              'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a. Konekte yon fwa pou chaje l : apre sa ou ka gade l san entènèt.')}
-            onRetry={() => { void refetch(); }}
-            retryLabel={t('Réessayer', 'Eseye ankò')}
-            action={{ label: t('Tous les niveaux', 'Tout nivo yo'), onClick: () => navigate('/exams') }}
-          />
-        </div>
+      <div className="bd-wrap bd-page">
+        <h1 className="bd-h1">{t('Examens', 'Egzamen')}</h1>
+        {/* Plain language + a safe recovery action (§8). Offline is its own
+            state: the service worker keeps this index in DATA_CACHE. */}
+        <ErrorState
+          headingLevel={2}
+          className="bd-exams-state"
+          title={isOffline ? t('Hors ligne', 'Pa sou entènèt') : t('Catalogue indisponible', 'Katalòg la pa disponib')}
+          message={isOffline
+            ? t('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil. Connecte-toi une fois pour la charger : ensuite elle reste consultable hors ligne.',
+              'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a. Konekte yon fwa pou chaje l : apre sa ou ka gade l san entènèt.')
+            : t('Nous n’avons pas pu charger le catalogue d’examens. Vérifie ta connexion, puis réessaie.',
+              'Nou pa t ka chaje katalòg egzamen an. Tcheke koneksyon ou, epi eseye ankò.')}
+          offlineTitle={t('Hors ligne', 'Pa sou entènèt')}
+          offlineMessage={t('Tu es hors ligne et la liste des examens n’est pas encore enregistrée sur cet appareil. Connecte-toi une fois pour la charger : ensuite elle reste consultable hors ligne.',
+            'Ou pa sou entènèt e lis egzamen yo poko anrejistre sou aparèy sa a. Konekte yon fwa pou chaje l : apre sa ou ka gade l san entènèt.')}
+          onRetry={() => { void refetch(); }}
+          retryLabel={t('Réessayer', 'Eseye ankò')}
+          action={{ label: t('Tous les niveaux', 'Tout nivo yo'), onClick: () => navigate('/exams') }}
+        />
       </div>
     );
   }
 
   return (
-    <div className="xp">
-      <div className="xp-page xp-page--narrow">
-        <header className="xp-head">
-          <div>
-            {/* Same trail as the subject and exam pages. */}
-            <nav className="xp-crumbs" aria-label={t('Fil d’Ariane', 'Chemen')}>
-              <Link to="/exams">{t('Examens', 'Egzamen')}</Link>
-              <span aria-hidden>›</span>
-              <span aria-current="page">{levelTitle}</span>
-            </nav>
-            <h1 className="xp-title">{levelTitle}</h1>
-            {/* What the rows lead to, and whether a result is kept — once. */}
-            <p className="xp-lede">
-              {t('Des épreuves complètes, pas des quiz rapides.', 'Epwèv konplè, se pa ti kiz.')}
-              {' '}
-              {userId
-                ? t('Tes résultats sont enregistrés.', 'Rezilta ou yo anrejistre.')
-                : <>
-                    {t('Sans compte, tes résultats ne sont pas gardés.', 'San kont, rezilta ou pa kenbe.')}{' '}
-                    <button type="button" className="xp-link" onClick={() => setShowAuthModal(true)}>{t('Se connecter', 'Konekte')}</button>
-                  </>}
-            </p>
-          </div>
+    <div className="bd-wrap bd-page">
+      {/* Same trail as the subject and exam pages. */}
+      <nav className="bd-crumb" aria-label={t('Fil d’Ariane', 'Chemen')}>
+        <Link to="/exams">{t('Examens', 'Egzamen')}</Link>
+        {' · '}
+        <span aria-current="page">{levelTitle}</span>
+      </nav>
 
-          {/* Grade-curated level context, with a one-tap escape. */}
-          {curatedLevel && (
-            <div className="xp-note" role="status">
-              <div>
-                <strong>{activeLevel === curatedLevel ? slugLabel(curatedLevel) : t('Tous les niveaux', 'Tout nivo')}</strong>
-                <span>{activeLevel === curatedLevel ? t('Adapté à ton profil', 'Adapte pou pwofil ou') : t('Affichage de tous les examens', 'N ap montre tout egzamen')}</span>
-              </div>
-              <button type="button" className="xp-btn xp-btn--tonal xp-btn--sm" onClick={toggleLevel}>
-                {activeLevel === curatedLevel ? t('Voir tous les niveaux', 'Wè tout nivo') : t('Mon niveau', 'Nivo mwen')}
+      <header className="bd-exams-head">
+        <div className="bd-exams-head__main">
+          <h1 className="bd-h1">{levelTitle}</h1>
+          {/* What the rows lead to, and whether a result is kept — once. */}
+          <p className="bd-lead">
+            {t('Des épreuves complètes, pas des quiz rapides.', 'Epwèv konplè, se pa ti kiz.')}
+            {' '}
+            {userId
+              ? t('Tes résultats sont enregistrés.', 'Rezilta ou yo anrejistre.')
+              : <>
+                  {t('Sans compte, tes résultats ne sont pas gardés.', 'San kont, rezilta ou pa kenbe.')}{' '}
+                  <button type="button" className="bd-link" onClick={() => setShowAuthModal(true)}>{t('Se connecter', 'Konekte')}</button>
+                </>}
+          </p>
+        </div>
+        <div className="bd-stats" aria-live="polite">
+          <div className="bd-stat">
+            <div className="bd-stat__label">{t('Épreuves', 'Epwèv')}</div>
+            <div className="bd-stat__value">{summary.exams}</div>
+          </div>
+          {summary.done > 0 && (
+            <div className="bd-stat">
+              <div className="bd-stat__label">{t('Terminées', 'Fini')}</div>
+              <div className="bd-stat__value">{summary.done}</div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Grade-curated level context, with a one-tap escape. */}
+      {curatedLevel && (
+        <p className="bd-exams-note" role="status">
+          <b>{activeLevel === curatedLevel ? slugLabel(curatedLevel) : t('Tous les niveaux', 'Tout nivo')}</b>
+          {' · '}
+          {activeLevel === curatedLevel ? t('Adapté à ton profil.', 'Adapte pou pwofil ou.') : t('Affichage de tous les examens.', 'N ap montre tout egzamen.')}{' '}
+          <button type="button" className="bd-link" onClick={toggleLevel}>
+            {activeLevel === curatedLevel ? t('Voir tous les niveaux', 'Wè tout nivo') : t('Mon niveau', 'Nivo mwen')}
+          </button>
+        </p>
+      )}
+
+      {offLevel && (
+        <p className="bd-exams-note" role="status">
+          <b>{t('Pas encore ton niveau.', 'Poko nivo ou.')}</b>{' '}
+          {t('Les examens nationaux commencent en 9ᵉ AF. Tu peux consulter ces épreuves librement.', 'Egzamen nasyonal yo kòmanse nan 9yèm ane. Ou lib pou gade epwèv sa yo.')}{' '}
+          <Link to="/quizzes" className="bd-link">{t('Faire un quiz', 'Fè yon kiz')}</Link>
+        </p>
+      )}
+
+      {/* Toolbar: filière (Bac only) on the left; search and status on the right. */}
+      <div className="bd-exams-bar">
+        {isTerminale ? (
+          <div className="bd-seg" role="group" aria-label={t('Filière', 'Filyè')}>
+            <button className="bd-seg__opt" aria-pressed={!trackFilter} onClick={() => setTrackFilter('')} type="button">{t('Toutes filières', 'Tout filyè')}</button>
+            {TRACKS.map((tr) => (
+              <button key={tr.code} className="bd-seg__opt" aria-pressed={trackFilter === tr.code}
+                onClick={() => setTrackFilter(trackFilter === tr.code ? '' : tr.code)} type="button">
+                {tr.shortLabel}
               </button>
-            </div>
-          )}
-
-          {offLevel && (
-            <div className="xp-note" role="status">
-              <div>
-                <strong>{t('Pas encore ton niveau', 'Poko nivo ou')}</strong>
-                <span>{t('Les examens nationaux commencent en 9ᵉ AF. Tu peux consulter ces épreuves librement.', 'Egzamen nasyonal yo kòmanse nan 9yèm ane. Ou lib pou gade epwèv sa yo.')}</span>
-              </div>
-              <Link to="/quizzes" className="xp-btn xp-btn--tonal xp-btn--sm">{t('Faire un quiz', 'Fè yon kiz')}</Link>
-            </div>
-          )}
-
-          {/* Toolbar: search, status, filters, live count. */}
-          <div className="xp-tools">
-            <label className="xp-search">
-              <Search size={18} aria-hidden="true" />
-              <input
-                type="search"
-                placeholder={t('Rechercher une épreuve…', 'Chèche yon egzamen…')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label={t('Rechercher un examen', 'Chèche yon egzamen')}
-                enterKeyHint="search"
-                autoCapitalize="none"
-                autoCorrect="off"
-              />
-              {search && (
-                <button type="button" className="xp-search__clear" onClick={() => setSearch('')} aria-label={t('Effacer la recherche', 'Efase rechèch la')}>
-                  <X size={15} aria-hidden="true" />
-                </button>
-              )}
-            </label>
-            <div className="xp-seg" role="group" aria-label={t('Filtrer par statut', 'Filtre dapre eta')}>
-              <button type="button" aria-pressed={!statusFilter} onClick={() => setStatusFilter('')}>{t('Tous', 'Tout')}</button>
-              <button type="button" aria-pressed={statusFilter === 'todo'} onClick={() => setStatusFilter(statusFilter === 'todo' ? '' : 'todo')}>{t('À faire', 'Pou fè')}</button>
-              <button type="button" aria-pressed={statusFilter === 'done'} onClick={() => setStatusFilter(statusFilter === 'done' ? '' : 'done')}
-                disabled={summary.done === 0 && statusFilter !== 'done'}>{t('Terminés', 'Fini')}</button>
-            </div>
+            ))}
           </div>
-          <div className="xp-tools">
-            <div className="xp-chips">
-              <button type="button" className="xp-chip" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
-                <SlidersHorizontal size={15} aria-hidden="true" /> {t('Filtres', 'Filt')}{dropdownCount > 0 ? <b>{dropdownCount}</b> : null}
-              </button>
-              {hasActiveFilters && (
-                <button className="xp-chip" onClick={clearFilters} type="button">
-                  <X size={14} aria-hidden="true" /> {t('Effacer', 'Efase')}
-                </button>
-              )}
-            </div>
-            <span className="xp-meta">
-              {summary.exams} {t('examen', 'egzamen')}{summary.exams !== 1 ? t('s', '') : ''}
-              {summary.done > 0 && <> · {summary.done} {t('terminé', 'fini')}{summary.done !== 1 ? t('s', '') : ''}</>}
-            </span>
+        ) : <span />}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="bd-seg" role="group" aria-label={t('Filtrer par statut', 'Filtre dapre eta')}>
+            <button type="button" className="bd-seg__opt" aria-pressed={!statusFilter} onClick={() => setStatusFilter('')}>{t('Tous', 'Tout')}</button>
+            <button type="button" className="bd-seg__opt" aria-pressed={statusFilter === 'todo'} onClick={() => setStatusFilter(statusFilter === 'todo' ? '' : 'todo')}>{t('À faire', 'Pou fè')}</button>
+            <button type="button" className="bd-seg__opt" aria-pressed={statusFilter === 'done'} onClick={() => setStatusFilter(statusFilter === 'done' ? '' : 'done')}
+              disabled={summary.done === 0 && statusFilter !== 'done'}>{t('Terminés', 'Fini')}</button>
           </div>
+        </div>
+      </div>
 
-          {showFilters && (
-            <div className="xp-chips">
-              <select className="xp-select" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label={t('Filtrer par matière', 'Filtre dapre matyè')}>
-                <option value="">{t('Toutes les matières', 'Tout matyè')}</option>
-                {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-              <select className="xp-select" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} aria-label={t('Filtrer par année', 'Filtre dapre ane')}>
-                <option value="">{t('Toutes les années', 'Tout ane')}</option>
-                {years.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-              {schools.length > 1 && (
-                <select className="xp-select" value={schoolFilter} onChange={(e) => setSchoolFilter(e.target.value)} aria-label={t('Filtrer par école', 'Filtre dapre lekòl')}>
-                  <option value="">{t('Toutes les écoles', 'Tout lekòl')}</option>
-                  {schools.map((sc) => <option key={sc} value={sc}>{sc}</option>)}
-                </select>
-              )}
-              <select className="xp-select" value={difficultyFilter} onChange={(e) => setDifficultyFilter(e.target.value)} aria-label={t('Filtrer par difficulté', 'Filtre dapre difikilte')}>
-                <option value="">{t('Toute difficulté', 'Tout difikilte')}</option>
-                <option value="easy">{t('Facile', 'Fasil')}</option>
-                <option value="medium">{t('Moyen', 'Mwayen')}</option>
-                <option value="hard">{t('Difficile', 'Difisil')}</option>
-              </select>
-            </div>
+      <div className="bd-exams-bar" style={{ marginTop: 12 }}>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', paddingBottom: 10 }}>
+          <button type="button" className="bd-link bd-link--sm" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+            <SlidersHorizontal size={15} aria-hidden="true" /> {t('Filtres', 'Filt')}{dropdownCount > 0 ? ` (${dropdownCount})` : ''}
+          </button>
+          {hasActiveFilters && (
+            <button className="bd-link bd-link--sm" onClick={clearFilters} type="button">
+              <X size={14} aria-hidden="true" /> {t('Effacer', 'Efase')}
+            </button>
           )}
-
-          {/* Filière chips — Baccalauréat only. */}
-          {isTerminale && (
-            <div className="xp-chips" role="group" aria-label={t('Filière', 'Filyè')}>
-              <span className="xp-label">{t('Filière', 'Filyè')}</span>
-              <button className="xp-chip" aria-pressed={!trackFilter} onClick={() => setTrackFilter('')} type="button">{t('Toutes', 'Tout')}</button>
-              {TRACKS.map((tr) => (
-                <button key={tr.code} className="xp-chip" aria-pressed={trackFilter === tr.code}
-                  onClick={() => setTrackFilter(trackFilter === tr.code ? '' : tr.code)} type="button">
-                  {tr.shortLabel}
-                </button>
-              ))}
-              {!userTrack && isAuthenticated && (
-                <button className="xp-link" onClick={() => setShowTrackSelector(true)} type="button">{t('Définir ma filière', 'Chwazi filyè m')}</button>
-              )}
-            </div>
+          {!userTrack && isAuthenticated && isTerminale && (
+            <button className="bd-link bd-link--sm" onClick={() => setShowTrackSelector(true)} type="button">{t('Définir ma filière', 'Chwazi filyè m')}</button>
           )}
-        </header>
+        </div>
+        <label className="bd-search bd-exams-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            placeholder={t('Rechercher une épreuve…', 'Chèche yon egzamen…')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t('Rechercher un examen', 'Chèche yon egzamen')}
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
+          />
+        </label>
+      </div>
 
-        {/* Clean browse: one row per subject, led by its real paper count. */}
-        {subjectCardView && groups.length > 0 && (
-          <ul className="xp-rows">
-            {groups.map((g) => {
-              const done = g.exams.reduce((n, e) => n + (attempts[examKeyOf(e)] ? 1 : 0), 0);
-              const best = g.exams.reduce((mx, e) => {
-                const p = attempts[examKeyOf(e)]?.percentage;
-                return typeof p === 'number' && p > mx ? p : mx;
-              }, -1);
-              const span = yearRange(g.exams);
-              // The row's own level, not the :level segment (a curated 9ᵉ page
-              // must not send the student to Bac papers).
-              const groupSlug = RAW_LEVEL_TO_URL[g.rawLevel] || activeLevel || level;
-              const groupLevel = oneLevel ? '' : rawLevelLabel(g.rawLevel);
-              const meta = [
-                groupLevel,
-                span,
-                g.coef != null ? `${t('coef.', 'koef.')} ${g.coef}` : '',
-                done > 0 ? `${done}/${g.exams.length} ${t('terminés', 'fini')}${best >= 0 ? ` · ${t('meilleur', 'pi bon')} ${best} %` : ''}` : '',
-              ].filter(Boolean).join(' · ');
-              return (
-                <li key={g.key}>
-                  <Link className="xp-row" to={`/exams/${groupSlug}/matiere/${encodeURIComponent(g.subject)}`}>
-                    <span className="xp-row__lead">{g.exams.length}<small>{g.exams.length === 1 ? t('sujet', 'sijè') : t('sujets', 'sijè')}</small></span>
-                    <span className="xp-row__body">
-                      <span className="xp-row__title">{g.subject}</span>
-                      {meta && <span className="xp-row__meta">{meta}</span>}
+      {showFilters && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+          <select className="bd-exams-select" value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label={t('Filtrer par matière', 'Filtre dapre matyè')}>
+            <option value="">{t('Toutes les matières', 'Tout matyè')}</option>
+            {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+          <select className="bd-exams-select" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)} aria-label={t('Filtrer par année', 'Filtre dapre ane')}>
+            <option value="">{t('Toutes les années', 'Tout ane')}</option>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          {schools.length > 1 && (
+            <select className="bd-exams-select" value={schoolFilter} onChange={(e) => setSchoolFilter(e.target.value)} aria-label={t('Filtrer par école', 'Filtre dapre lekòl')}>
+              <option value="">{t('Toutes les écoles', 'Tout lekòl')}</option>
+              {schools.map((sc) => <option key={sc} value={sc}>{sc}</option>)}
+            </select>
+          )}
+          <select className="bd-exams-select" value={difficultyFilter} onChange={(e) => setDifficultyFilter(e.target.value)} aria-label={t('Filtrer par difficulté', 'Filtre dapre difikilte')}>
+            <option value="">{t('Toute difficulté', 'Tout difikilte')}</option>
+            <option value="easy">{t('Facile', 'Fasil')}</option>
+            <option value="medium">{t('Moyen', 'Mwayen')}</option>
+            <option value="hard">{t('Difficile', 'Difisil')}</option>
+          </select>
+        </div>
+      )}
+
+      {/* Clean browse: one sheet, one row per subject. */}
+      {subjectCardView && groups.length > 0 && (
+        <ul className="bd-sheet" style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
+          {groups.map((g) => {
+            const done = g.exams.reduce((n, e) => n + (attempts[examKeyOf(e)] ? 1 : 0), 0);
+            const best = g.exams.reduce((mx, e) => {
+              const p = attempts[examKeyOf(e)]?.percentage;
+              return typeof p === 'number' && p > mx ? p : mx;
+            }, -1);
+            const span = yearRange(g.exams);
+            // The row's own level, not the :level segment (a curated 9ᵉ page
+            // must not send the student to Bac papers).
+            const groupSlug = RAW_LEVEL_TO_URL[g.rawLevel] || activeLevel || level;
+            const groupLevel = oneLevel ? '' : rawLevelLabel(g.rawLevel);
+            return (
+              <li key={g.key}>
+                <Link className="bd-row bd-row--link bd-exams-row" to={`/exams/${groupSlug}/matiere/${encodeURIComponent(g.subject)}`}>
+                  <span className="bd-exams-row__name">
+                    <b>{g.subject}</b>
+                    {groupLevel && <span className="bd-mute">{groupLevel}</span>}
+                    <span className="bd-exams-row__meta">
+                      {[`${g.exams.length} ${g.exams.length === 1 ? t('sujet', 'sijè') : t('sujets', 'sijè')}`, span, g.coef != null ? `${t('coef.', 'koef.')} ${g.coef}` : ''].filter(Boolean).join(' · ')}
                     </span>
-                    <ChevronRight size={18} className="xp-row__chev" aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  </span>
+                  <span className="bd-exams-row__col bd-exams-row__col--q">{g.exams.length} {g.exams.length === 1 ? t('sujet', 'sijè') : t('sujets', 'sijè')}</span>
+                  <span className="bd-exams-row__col bd-exams-row__col--q">{span}</span>
+                  <span className="bd-exams-row__col bd-exams-row__col--q">{g.coef != null ? `${t('Coef.', 'Koef.')} ${g.coef}` : ''}</span>
+                  <span className="bd-exams-row__go">
+                    {done > 0 && (
+                      <span className="bd-exams-row__score bd-exams-row__score--ok">
+                        {done}/{g.exams.length}{best >= 0 ? ` · ${best} %` : ''}
+                      </span>
+                    )}
+                    <ChevronRight size={16} className="bd-exams-chev" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-        {/* An empty pool says what happened and offers a way out (§8). */}
-        {subjectCardView && groups.length === 0 && (
-          <EmptyState
-            headingLevel={2}
-            title={trackFilter
-              ? t('Aucune épreuve pour cette filière à ce niveau.', 'Pa gen egzamen pou filyè sa a nan nivo sa a.')
-              : t('Aucune épreuve disponible pour ce niveau pour le moment.', 'Pa gen egzamen disponib pou nivo sa a pou kounye a.')}
-            action={trackFilter
-              ? { label: t('Voir toutes les filières', 'Wè tout filyè yo'), onClick: () => setTrackFilter(''), variant: 'secondary' }
-              : { label: t('Choisir un autre niveau', 'Chwazi yon lòt nivo'), onClick: () => navigate('/exams'), variant: 'secondary' }}
-          />
-        )}
+      {/* An empty pool says what happened and offers a way out (§8). */}
+      {subjectCardView && groups.length === 0 && (
+        <EmptyState
+          headingLevel={2}
+          className="bd-exams-state"
+          title={trackFilter
+            ? t('Aucune épreuve pour cette filière à ce niveau.', 'Pa gen egzamen pou filyè sa a nan nivo sa a.')
+            : t('Aucune épreuve disponible pour ce niveau pour le moment.', 'Pa gen egzamen disponib pou nivo sa a pou kounye a.')}
+          action={trackFilter
+            ? { label: t('Voir toutes les filières', 'Wè tout filyè yo'), onClick: () => setTrackFilter(''), variant: 'secondary' }
+            : { label: t('Choisir un autre niveau', 'Chwazi yon lòt nivo'), onClick: () => navigate('/exams'), variant: 'secondary' }}
+        />
+      )}
 
-        {/* Detailed results — active search / filters */}
-        {!subjectCardView && (filtered.length === 0 ? (
-          <EmptyState
-            headingLevel={2}
-            title={t('Aucun examen trouvé', 'Nou pa jwenn okenn egzamen')}
-            message={t('Essaie de modifier tes filtres.', 'Eseye chanje filt ou yo.')}
-            action={hasActiveFilters
-              ? { label: t('Réinitialiser les filtres', 'Reyinisyalize filt yo'), onClick: clearFilters, variant: 'secondary' }
-              : { label: t('Choisir un autre niveau', 'Chwazi yon lòt nivo'), onClick: () => navigate('/exams'), variant: 'secondary' }}
-          />
-        ) : (
-          <div className="xp-section">
-            {groups.length > 1 && !forceOpen && (
-              <button type="button" className="xp-link" style={{ alignSelf: 'flex-end' }} onClick={() => setAllOpen(!allOpen)}>
+      {/* Detailed results — active search / filters */}
+      {!subjectCardView && (filtered.length === 0 ? (
+        <EmptyState
+          headingLevel={2}
+          className="bd-exams-state"
+          title={t('Aucun examen trouvé', 'Nou pa jwenn okenn egzamen')}
+          message={t('Essaie de modifier tes filtres.', 'Eseye chanje filt ou yo.')}
+          action={hasActiveFilters
+            ? { label: t('Réinitialiser les filtres', 'Reyinisyalize filt yo'), onClick: clearFilters, variant: 'secondary' }
+            : { label: t('Choisir un autre niveau', 'Chwazi yon lòt nivo'), onClick: () => navigate('/exams'), variant: 'secondary' }}
+        />
+      ) : (
+        <div className="bd-exams-list" style={{ marginTop: 12 }}>
+          {groups.length > 1 && !forceOpen && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="bd-link bd-link--sm" onClick={() => setAllOpen(!allOpen)}>
                 {allOpen ? t('Tout réduire', 'Fèmen tout') : t('Tout développer', 'Louvri tout')}
               </button>
-            )}
-            {groups.map((g) => {
-              const open = isSectionOpen(g.key);
-              const groupLevel = oneLevel ? '' : rawLevelLabel(g.rawLevel);
-              return (
-                <section key={g.key} className="xp-section" style={{ gap: 12 }}>
-                  <button type="button" className="xp-group__head" onClick={() => toggleSection(g.key)} aria-expanded={open} disabled={forceOpen}>
-                    <span className="xp-group__name">{g.subject}</span>
-                    <span className="xp-pill">{g.exams.length}</span>
-                    {groupLevel && <span className="xp-meta">{groupLevel}</span>}
-                    {g.coef != null && <span className="xp-meta">{t('Coef.', 'Koef.')} {g.coef}</span>}
-                    {g.adaptive && <span className="xp-meta">{t('Trié pour ton niveau', 'Klase pou nivo ou')}</span>}
-                    <ChevronDown size={18} className={`xp-group__chev ${open ? 'is-open' : ''}`} aria-hidden="true" />
-                  </button>
-                  {open && (
-                    <ul className="xp-rows">
-                      {g.exams.map((exam) => (
-                        <ExamRow
-                          key={exam.exam_id || exam._idx}
-                          exam={exam}
-                          attempt={attempts[examKeyOf(exam)]}
-                          // The paper's own level, so the overview's crumb names it.
-                          onClick={() => navigate(`/exams/${levelToSlug(exam.level) || level}/${examKeyOf(exam)}`)}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        ))}
+            </div>
+          )}
+          {groups.map((g) => {
+            const open = isSectionOpen(g.key);
+            const groupLevel = oneLevel ? '' : rawLevelLabel(g.rawLevel);
+            return (
+              <section key={g.key}>
+                <button type="button" className="bd-exams-group" onClick={() => toggleSection(g.key)} aria-expanded={open} disabled={forceOpen}>
+                  <span className="bd-h3">{g.subject}</span>
+                  <span className="bd-tiny">
+                    {[`${g.exams.length} ${g.exams.length === 1 ? t('sujet', 'sijè') : t('sujets', 'sijè')}`, groupLevel, g.coef != null ? `${t('Coef.', 'Koef.')} ${g.coef}` : '', g.adaptive ? t('Trié pour ton niveau', 'Klase pou nivo ou') : ''].filter(Boolean).join(' · ')}
+                  </span>
+                  <ChevronDown size={18} className={`bd-exams-group__chev${open ? ' is-open' : ''}`} aria-hidden="true" />
+                </button>
+                {open && (
+                  <ul className="bd-sheet" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {g.exams.map((exam) => (
+                      <ExamRow
+                        key={exam.exam_id || exam._idx}
+                        exam={exam}
+                        attempt={attempts[examKeyOf(exam)]}
+                        // The paper's own level, so the overview's crumb names it.
+                        onClick={() => navigate(`/exams/${levelToSlug(exam.level) || level}/${examKeyOf(exam)}`)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ))}
 
-        {showTrackSelector && (
-          <TrackSelector
-            mode="modal"
-            currentTrack={userTrack}
-            onSelect={(code) => {
-              setShowTrackSelector(false);
-              setTrackFilter(code);
-            }}
-            onClose={() => setShowTrackSelector(false)}
-          />
-        )}
-      </div>
+      {showTrackSelector && (
+        <TrackSelector
+          mode="modal"
+          currentTrack={userTrack}
+          onSelect={(code) => {
+            setShowTrackSelector(false);
+            setTrackFilter(code);
+          }}
+          onClose={() => setShowTrackSelector(false)}
+        />
+      )}
     </div>
   );
 };
@@ -697,10 +686,9 @@ const ExamBrowser = () => {
 // ── Exam Row Component ──────────────────────────────────────────────────────
 
 /**
- * One row per paper, led by its year — the same row the subject page uses.
- * The session name, série, question count, real timing and the topics in the
- * paper are what tell same-session papers apart. Nothing is estimated: a
- * paper with no `duration_minutes` says it has no timer.
+ * One row per paper, led by its year — the same columns the subject page
+ * uses. Nothing is estimated: a paper with no `duration_minutes` says it has
+ * no timer.
  */
 function ExamRow({ exam, onClick, attempt }) {
   const language = useStore((s) => s.language);
@@ -708,44 +696,40 @@ function ExamRow({ exam, onClick, attempt }) {
   const t = (fr, ht) => (isCreole ? ht : fr);
   const subject = exam._subject || 'Examen';
   const name = sessionRowName(exam, isCreole ? 'ht' : 'fr');
+  const nick = String(exam.nickname || '').trim();
 
   const qCount = exam._questionCount || 0;
   const duration = exam.duration_minutes || 0;
   const diff = difficultyMeta(exam.difficulty);
-  const topicTags = examTopicTags(exam.topics);
   const year = /^\d{4}$/.test(String(exam.year)) ? String(exam.year) : '';
-
-  const meta = [
-    name.subtitle,
-    seriesLabel(exam, isCreole),
-    qCount > 0 ? `${qCount} ${t('question', 'kesyon')}${qCount !== 1 ? t('s', '') : ''}` : '',
-    duration > 0 ? `${duration} min` : t('non chronométré', 'san kwonomèt'),
-    diff ? t(diff.label, DIFFICULTY_LABEL_HT[diff.tier]) : '',
-  ].filter(Boolean).join(' · ');
+  const series = seriesText(paperSeries(exam), isCreole);
+  const qText = qCount > 0 ? `${qCount} ${t('question', 'kesyon')}${qCount !== 1 ? t('s', '') : ''}` : '';
+  const dur = duration > 0 ? durationLabel(duration, isCreole) : t('Sans chrono', 'San kwonomèt');
+  const diffText = diff ? t(diff.label, DIFFICULTY_LABEL_HT[diff.tier]) : '';
 
   const pct = attempt && typeof attempt.percentage === 'number' ? attempt.percentage : null;
+  const tone = scoreTone(pct);
 
   return (
     <li>
       <button
         type="button"
-        className="xp-row"
+        className="bd-row bd-row--link bd-exams-row"
         onClick={onClick}
         aria-label={`${subject} — ${name.title}${attempt ? t(', déjà fait', ', deja fèt') : ''}`}
       >
-        <span className={`xp-row__lead${attempt ? ' xp-row__lead--mint' : ''}`}>{year || '—'}</span>
-        <span className="xp-row__body">
-          <span className="xp-row__title">{name.title}</span>
-          <span className="xp-row__meta">{meta}</span>
-          {topicTags.length > 0 && (
-            <span className="xp-row__tags">
-              {topicTags.map((tag) => <span key={tag} className="xp-row__tag">{tag}</span>)}
-            </span>
-          )}
-          {attempt && <span className="xp-pill xp-pill--mint xp-row__status">{pct != null ? t(`Score ${pct} %`, `Nòt ${pct} %`) : t('Fait', 'Fèt')}</span>}
+        <span className="bd-exams-row__lead bd-exams-row__lead--mute">{year || '—'}</span>
+        <span className="bd-exams-row__name">
+          <b>{nick ? `« ${name.title} »` : name.title}</b>
+          {diffText && <span className="bd-mute">{diffText.toLowerCase()}</span>}
+          <span className="bd-exams-row__meta">{[series, qText, dur].filter(Boolean).join(' · ')}</span>
         </span>
-        <span className="xp-row__end">
-          <ChevronRight size={18} className="xp-row__chev" aria-hidden="true" />
+        <span className="bd-exams-row__col bd-exams-row__col--series">{series}</span>
+        <span className="bd-exams-row__col bd-exams-row__col--q">{qText}</span>
+        <span className="bd-exams-row__col bd-exams-row__col--dur">{dur}</span>
+        <span className="bd-exams-row__go">
+          {attempt && pct != null && <span className={`bd-exams-row__score${tone ? ` bd-exams-row__score--${tone}` : ''}`}>{pct} %</span>}
+          <span className="bd-link">{attempt ? t('Revoir', 'Revize') : t('Passer le sujet', 'Fè sijè a')}</span>
         </span>
       </button>
     </li>

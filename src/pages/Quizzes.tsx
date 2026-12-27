@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal } from '../components/icons';
+import { ChevronLeft, ChevronRight } from '../components/icons';
 import DirectBankQuiz, { MAX_ATTEMPTS } from '../components/DirectBankQuiz';
 import QuizResult, { entryStatus, type QuizLogEntry } from '../components/QuizResult';
 import LearnSwitch from '../components/LearnSwitch';
 import { ErrorState, LoadingState } from '../components/StateViews';
-import { Skeleton, SkeletonText } from '../components/Skeleton';
-import PracticeEntry, { ModeRules, ScopeNotice, type PracticeMode } from '../components/journey/practice/PracticeEntry';
+import PracticeEntry, { ScopeNotice, type PracticeMode } from '../components/journey/practice/PracticeEntry';
 import {
   COURSE_WIDE, countQuizzable, findCourse, isGradable, matchUnit, poolRows, resolvePracticeScope, unitOptionsFor,
 } from '../components/journey/practice/practiceScope';
@@ -21,8 +20,8 @@ import { gradeProfile } from '../config/trackConfig';
 import { useTranslation } from 'react-i18next';
 import { subjectThumbs } from './home/content';
 import { loadDueReviewIds } from '../services/reviewService';
-import '../components/journey/practice/practice.css';
-import './Quizzes.css';
+import { summarize, type MasterySummary, type ProgressMap } from '../../shared/mastery';
+import '../styles/bd-practice.css';
 
 /**
  * Two activities live on this page, and §6.4 requires them to be told apart:
@@ -293,11 +292,29 @@ const Quizzes = () => {
     return { count: rows.length, quizzable: countQuizzable(rows, toDirectItemFromRow) };
   }, [quizBank, courseCode, unit]);
 
+  // Per-lesson mastery (users/{uid}/mastery/lessons, shared with the app),
+  // summed per chapter for the bar on each row. Signed out: none, and the
+  // rows show no bar rather than a made-up 0 %.
+  const [masteryMap, setMasteryMap] = useState<ProgressMap | null>(null);
+  const currentCourseId = currentCourse?.id ? String(currentCourse.id) : '';
+  useEffect(() => {
+    let live = true;
+    if (!userId || !currentCourseId) { setMasteryMap(null); return undefined; }
+    import('../services/masteryService')
+      .then((m) => m.readCourseMasteryResult(userId, currentCourseId))
+      .then((res) => { if (live) setMasteryMap(res.status === 'ok' ? res.data : null); })
+      .catch(() => { if (live) setMasteryMap(null); });
+    return () => { live = false; };
+  }, [userId, currentCourseId]);
+
   const unitRows = useMemo(() => unitOptions.map((o) => {
     const rows = poolRows(quizBank, courseCode, o.value);
     const due = dueIds ? rows.filter((r) => r?.id && dueIds.has(String(r.id))).length : null;
-    return { ...o, count: rows.length, due };
-  }), [unitOptions, quizBank, courseCode, dueIds]);
+    const mod = (currentCourse?.modules || []).find((m) => String(m?.id || '') === o.moduleId);
+    const lessonIds: string[] = (mod?.lessons || []).map((l) => l?.id).filter(Boolean);
+    const mastery: MasterySummary | null = masteryMap && lessonIds.length ? summarize(lessonIds, masteryMap) : null;
+    return { ...o, count: rows.length, quizzable: countQuizzable(rows, toDirectItemFromRow), due, mastery };
+  }), [unitOptions, quizBank, courseCode, dueIds, currentCourse, masteryMap]);
   const courseDue = useMemo(() => {
     if (!dueIds || !courseCode) return null;
     const rows = poolRows(quizBank, courseCode, COURSE_WIDE);
@@ -540,7 +557,6 @@ const Quizzes = () => {
 
   const subjectLabel = subjectOptions.find((o) => o.value === subjectBase)?.label || subjectBase;
   const levelLabel = level ? level.replace(/^NS(.*)$/i, 'NS $1') : '';
-  const unitLabel = unitOptions.find((o) => o.value === unit)?.label || '';
   const countLabel = t('quizzes.questionsAvailable', '{{count}} question disponible', { count: counts.count });
   const hasQuestions = counts.count > 0;
   const pageTitle = t('quizzes.curriculumPractice', 'Quiz du programme');
@@ -568,44 +584,33 @@ const Quizzes = () => {
 
   /** The three dropdowns — shown in the in-practice disclosure. */
   const selectors = (
-    <div className="qz-fields">
-      <div className="qz-field">
-        <label className="qz-field__label" htmlFor="qz-subject">{t('quizzes.course', 'Matière')}</label>
-        <span className="qz-field__control">
-          <select id="qz-subject" className="qz-field__select" value={subjectBase} onChange={(e) => setSubjectBase(e.target.value)}>
-            {subjectOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
-          </select>
-          <ChevronDown size={16} className="qz-field__chevron" aria-hidden="true" />
-        </span>
+    <div className="bd-practice-fields">
+      <div className="bd-practice-field">
+        <label htmlFor="qz-subject">{t('quizzes.course', 'Matière')}</label>
+        <select id="qz-subject" value={subjectBase} onChange={(e) => setSubjectBase(e.target.value)}>
+          {subjectOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+        </select>
       </div>
-      <div className="qz-field">
-        <label className="qz-field__label" htmlFor="qz-level">{t('quizzes.gradeLevel', 'Niveau')}</label>
-        <span className="qz-field__control">
-          <select id="qz-level" className="qz-field__select" value={level} onChange={(e) => setLevel(e.target.value)}>
-            {levelOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
-          </select>
-          <ChevronDown size={16} className="qz-field__chevron" aria-hidden="true" />
-        </span>
+      <div className="bd-practice-field">
+        <label htmlFor="qz-level">{t('quizzes.gradeLevel', 'Niveau')}</label>
+        <select id="qz-level" value={level} onChange={(e) => setLevel(e.target.value)}>
+          {levelOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+        </select>
       </div>
-      <div className="qz-field qz-field--wide">
-        <label className="qz-field__label" htmlFor="qz-unit">{t('quizzes.unit', 'Unité')}</label>
-        <span className="qz-field__control">
-          <select id="qz-unit" className="qz-field__select" value={unit} onChange={(e) => setUnit(e.target.value)}>
-            {unitOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
-          </select>
-          <ChevronDown size={16} className="qz-field__chevron" aria-hidden="true" />
-        </span>
+      <div className="bd-practice-field">
+        <label htmlFor="qz-unit">{t('quizzes.unit', 'Unité')}</label>
+        <select id="qz-unit" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          {unitOptions.map((opt) => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+        </select>
       </div>
     </div>
   );
 
   if (isError && !appData) {
     return (
-      <section className="section qz">
-        <div className="container qz__container">
-          <ErrorState onRetry={() => refetch()} retrying={isFetching} />
-        </div>
-      </section>
+      <div className="bd-wrap bd-page">
+        <ErrorState onRetry={() => refetch()} retrying={isFetching} />
+      </div>
     );
   }
 
@@ -614,42 +619,36 @@ const Quizzes = () => {
     // until the bank has answered, so "0 questions" never flashes (LJ-06).
     if (handoff) {
       return (
-        <section className="section qz qz--entry">
-          <LoadingState className="container qz__container" label={tx('Chargement de ta pratique…', 'N ap chaje pratik ou…')}>
-            <div className="pe">
-              <Skeleton width={180} height={14} />
-              <Skeleton width="70%" height={34} />
-              <Skeleton width="45%" height={16} />
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <Skeleton width={150} height={44} radius={999} />
-                <Skeleton width={170} height={44} radius={999} />
-              </div>
-              <SkeletonText lines={3} lastWidth="55%" />
-              <Skeleton width={220} height={52} radius={12} />
+        <LoadingState className="bd-wrap bd-page" label={tx('Chargement de ta pratique…', 'N ap chaje pratik ou…')}>
+          <div className="pe" aria-hidden="true">
+            <div className="pe__topic">
+              <div className="bd-skel" style={{ width: 180, height: 14 }} />
+              <div className="bd-skel" style={{ width: '70%', height: 34 }} />
+              <div className="bd-skel" style={{ width: '45%', height: 16 }} />
             </div>
-          </LoadingState>
-        </section>
+            <div className="bd-skel" style={{ height: 260 }} />
+          </div>
+        </LoadingState>
       );
     }
     return (
-      <section className="section qz">
-        <LoadingState className="container qz__container" label={tx('Chargement…', 'Ap chaje…')}>
-          <Skeleton width={260} height={34} style={{ marginBottom: '0.75rem' }} />
-          <SkeletonText lines={2} lastWidth="60%" />
-          <div className="qz-setup" style={{ marginTop: '1.75rem' }}>
-            <Skeleton width="100%" height={56} radius={12} style={{ marginBottom: '1.25rem' }} />
-            <div className="qz-fields">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="qz-field">
-                  <Skeleton width={70} height={12} style={{ marginBottom: '0.45rem' }} />
-                  <Skeleton width="100%" height={42} radius={10} />
+      <LoadingState className="bd-wrap bd-page" label={tx('Chargement…', 'Ap chaje…')}>
+        <div aria-hidden="true">
+          <div className="bd-skel" style={{ width: 220, height: 34 }} />
+          <div className="bd-skel" style={{ width: '55%', height: 16, marginTop: 12 }} />
+          <div className="bd-skel" style={{ width: 420, maxWidth: '100%', height: 20, marginTop: 32 }} />
+          <div className="bd-practice-grid" style={{ marginTop: 16 }}>
+            <div className="bd-sheet">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="bd-row bd-practice-chap">
+                  <div className="bd-row__main"><div className="bd-skel" style={{ width: '60%', height: 16 }} /></div>
                 </div>
               ))}
             </div>
-            <Skeleton width="100%" height={46} radius={10} style={{ marginTop: '1.25rem' }} />
+            <div className="bd-skel" style={{ height: 180 }} />
           </div>
-        </LoadingState>
-      </section>
+        </div>
+      </LoadingState>
     );
   }
 
@@ -658,36 +657,34 @@ const Quizzes = () => {
     const isQuiz = session.mode === 'quiz';
     const next = fromLesson && scope?.nextLesson ? { title: scope.nextLesson.title, href: lessonHref(scope.nextLesson.id) || '' } : null;
     return (
-      <section className="section qz qz--result">
+      <div className="bd-wrap bd-page">
         <SandraFocusPanel />
-        <div className="container qz__container">
-          <QuizResult
-            deck={completedDeck}
-            log={completedLog || []}
-            mode={session.mode}
-            title={isQuiz
-              ? (quizEndedEarly ? tx('Quiz interrompu', 'Kwiz la kanpe anvan fen') : tx('Quiz terminé', 'Kwiz fini'))
-              : tx('Entraînement terminé', 'Pratik fini')}
-            interrupted={isQuiz && quizEndedEarly}
-            context={sessionContext}
-            tx={tx}
-            signedIn={!!userId}
-            uid={userId}
-            onSignIn={toggleAuthModal}
-            onReplay={() => (isQuiz
-              ? startQuiz(session.courseCode, session.unit, session.source, quizDeck?.length || quizLength)
-              : startPractice(session.courseCode, session.unit, session.source))}
-            onChangeUnit={() => { endSession(); setEntryDismissed(true); }}
-            examHref={examsRelevant ? examHref : null}
-            sessionStart={session.start}
-            reviewHref={reviewHrefFor(session)}
-            scopeIds={scopeIdsFor(session)}
-            nextLesson={next && next.href ? next : null}
-            backHref={fromLesson ? (lessonHref(scope?.lesson?.id) || '/practice') : '/practice'}
-            backLabel={fromLesson ? tx('Retour à la leçon', 'Retounen nan leson an') : undefined}
-          />
-        </div>
-      </section>
+        <QuizResult
+          deck={completedDeck}
+          log={completedLog || []}
+          mode={session.mode}
+          title={isQuiz
+            ? (quizEndedEarly ? tx('Quiz interrompu', 'Kwiz la kanpe anvan fen') : tx('Quiz terminé', 'Kwiz fini'))
+            : tx('Entraînement terminé', 'Pratik fini')}
+          interrupted={isQuiz && quizEndedEarly}
+          context={sessionContext}
+          tx={tx}
+          signedIn={!!userId}
+          uid={userId}
+          onSignIn={toggleAuthModal}
+          onReplay={() => (isQuiz
+            ? startQuiz(session.courseCode, session.unit, session.source, quizDeck?.length || quizLength)
+            : startPractice(session.courseCode, session.unit, session.source))}
+          onChangeUnit={() => { endSession(); setEntryDismissed(true); }}
+          examHref={examsRelevant ? examHref : null}
+          sessionStart={session.start}
+          reviewHref={reviewHrefFor(session)}
+          scopeIds={scopeIdsFor(session)}
+          nextLesson={next && next.href ? next : null}
+          backHref={fromLesson ? (lessonHref(scope?.lesson?.id) || '/practice') : '/practice'}
+          backLabel={fromLesson ? tx('Retour à la leçon', 'Retounen nan leson an') : undefined}
+        />
+      </div>
     );
   }
 
@@ -697,77 +694,74 @@ const Quizzes = () => {
     const isLast = quizIdx === quizDeck.length - 1;
     const answeredCount = quizLog.filter((e) => e && (e.tries > 0 || e.ungraded)).length;
     return (
-      <section className="section qz qz--taking">
-        <div className="container qz__container">
-          <div className="qz-top qz-top--session">
-            <button type="button" onClick={requestLeaveQuiz} className="qz-top__quit" aria-expanded={confirmLeave} aria-controls="qz-leave">
-              <ChevronLeft size={18} aria-hidden="true" />
-              {tx('Quitter', 'Kite')}
-            </button>
-            {/* The one quiet orientation line is also the page heading, so a
-                screen reader hears the same "Quiz · Chimie · NS I · …". */}
-            <h1 className="qz-top__where">
-              <span className="qz__sr-only">{tx('Quiz', 'Kwiz')} · </span>
-              {sessionContext || pageTitle}
-            </h1>
-            <span className="qz-top__count">
-              {tx(`Question ${quizIdx + 1} sur ${quizDeck.length}`, `Kesyon ${quizIdx + 1} sou ${quizDeck.length}`)}
-            </span>
-          </div>
+      <div className="bd-wrap bd-page bd-practice-run">
+        <div className="bd-practice-run__top">
+          <button type="button" onClick={requestLeaveQuiz} className="bd-link bd-practice-run__quit" aria-expanded={confirmLeave} aria-controls="qz-leave">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {tx('Quitter', 'Kite')}
+          </button>
+          {/* The one quiet orientation line is also the page heading, so a
+              screen reader hears the same "Quiz · Chimie · NS I · …". */}
+          <h1 className="bd-practice-run__where">
+            <span className="bd-practice-run__sr">{tx('Quiz', 'Kwiz')} · </span>
+            {sessionContext || pageTitle}
+          </h1>
+          <span className="bd-practice-run__count">
+            {tx(`Question ${quizIdx + 1} sur ${quizDeck.length}`, `Kesyon ${quizIdx + 1} sou ${quizDeck.length}`)}
+          </span>
+        </div>
 
-          <div
-            className="qz-bar"
-            role="progressbar"
-            aria-label={tx('Progression du quiz', 'Pwogrè kwiz la')}
-            aria-valuemin={0}
-            aria-valuemax={quizDeck.length}
-            aria-valuenow={quizIdx + 1}
-          >
-            <div className="qz-bar__fill" style={{ width: `${((quizIdx + 1) / quizDeck.length) * 100}%` }} />
-          </div>
+        <div
+          className="bd-bar"
+          role="progressbar"
+          aria-label={tx('Progression du quiz', 'Pwogrè kwiz la')}
+          aria-valuemin={0}
+          aria-valuemax={quizDeck.length}
+          aria-valuenow={quizIdx + 1}
+        >
+          <i style={{ width: `${((quizIdx + 1) / quizDeck.length) * 100}%` }} />
+        </div>
 
-          {confirmLeave && (
-            <div className="pq-leave" id="qz-leave" role="region" aria-labelledby="qz-leave-title">
-              <p className="pq-leave__title" id="qz-leave-title">{tx('Quitter le quiz ?', 'Kite kwiz la ?')}</p>
-              <p>
-                {tx(`Tu as répondu à ${answeredCount} question${answeredCount > 1 ? 's' : ''} sur ${quizDeck.length}. Le quiz ne reprendra pas plus tard.`,
-                  `Ou reponn ${answeredCount} kesyon sou ${quizDeck.length}. Kwiz la p ap rekòmanse pita.`)}
-                {' '}
-                {userId
-                  ? tx('Les erreurs déjà faites au premier essai vont quand même dans ta Révision.', 'Erè ou deja fè premye fwa yo ale nan Revizyon ou kanmenm.')
-                  : tx('Sans compte, rien n’est gardé.', 'San kont, anyen pa kenbe.')}
-              </p>
-              <div className="pq-leave__actions">
-                <button type="button" className="button button--primary" onClick={() => setConfirmLeave(false)}>
-                  {tx('Continuer le quiz', 'Kontinye kwiz la')}
-                </button>
-                <button type="button" className="button button--ghost" onClick={() => { setConfirmLeave(false); setQuizEndedEarly(true); setQuizFinished(true); }}>
-                  {tx('Voir mon bilan maintenant', 'Wè rezilta m kounye a')}
-                </button>
-                <button type="button" className="qr-actions__text" onClick={endSession}>
-                  {tx('Quitter sans bilan', 'Kite san rezilta')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="qz-question">
-            <DirectBankQuiz item={item} onScore={handleQuizScore} onNext={undefined} onClose={undefined} />
-          </div>
-
-          {canAdvance ? (
-            <div className="qz-next">
-              <button ref={nextRef} type="button" onClick={goNextQuizQuestion} className="button button--primary button--lg qz-next__primary">
-                {isLast ? tx('Voir mon bilan', 'Wè rezilta m') : t('quizzes.nextQuestion', 'Question suivante')}
+        {confirmLeave && (
+          <div className="pq-leave" id="qz-leave" role="region" aria-labelledby="qz-leave-title">
+            <p className="pq-leave__title" id="qz-leave-title">{tx('Quitter le quiz ?', 'Kite kwiz la ?')}</p>
+            <p>
+              {tx(`Tu as répondu à ${answeredCount} question${answeredCount > 1 ? 's' : ''} sur ${quizDeck.length}. Le quiz ne reprendra pas plus tard.`,
+                `Ou reponn ${answeredCount} kesyon sou ${quizDeck.length}. Kwiz la p ap rekòmanse pita.`)}
+              {' '}
+              {userId
+                ? tx('Les erreurs déjà faites au premier essai vont quand même dans ta Révision.', 'Erè ou deja fè premye fwa yo ale nan Revizyon ou kanmenm.')
+                : tx('Sans compte, rien n’est gardé.', 'San kont, anyen pa kenbe.')}
+            </p>
+            <div className="pq-leave__actions">
+              <button type="button" className="bd-btn bd-btn--primary" onClick={() => setConfirmLeave(false)}>
+                {tx('Continuer le quiz', 'Kontinye kwiz la')}
+              </button>
+              <button type="button" className="bd-btn bd-btn--quiet" onClick={() => { setConfirmLeave(false); setQuizEndedEarly(true); setQuizFinished(true); }}>
+                {tx('Voir mon bilan maintenant', 'Wè rezilta m kounye a')}
+              </button>
+              <button type="button" className="bd-link" onClick={endSession}>
+                {tx('Quitter sans bilan', 'Kite san rezilta')}
               </button>
             </div>
-          ) : (
-            <p className="qz-hint">
-              {tx(`${MAX_ATTEMPTS} essais, avec un indice après chaque erreur. Pas de chrono.`, `${MAX_ATTEMPTS} esè, ak yon endis apre chak erè. Pa gen kwonomèt.`)}
-            </p>
-          )}
-        </div>
-      </section>
+          </div>
+        )}
+
+        <DirectBankQuiz item={item} onScore={handleQuizScore} onNext={undefined} onClose={undefined} />
+
+        {canAdvance ? (
+          <div className="bd-practice-run__next">
+            <button ref={nextRef} type="button" onClick={goNextQuizQuestion} className="bd-btn bd-btn--primary bd-btn--lg">
+              {isLast ? tx('Voir mon bilan', 'Wè rezilta m') : t('quizzes.nextQuestion', 'Question suivante')}
+              <ChevronRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <p className="bd-practice-run__hint">
+            {tx(`${MAX_ATTEMPTS} essais, avec un indice après chaque erreur. Pas de chrono.`, `${MAX_ATTEMPTS} esè, ak yon endis apre chak erè. Pa gen kwonomèt.`)}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -778,75 +772,69 @@ const Quizzes = () => {
     const resolved = !!current && (current.solved || current.ungraded || (current.tries >= MAX_ATTEMPTS));
     const seen = practiceDeck.length;
     return (
-      <section className="section qz qz--taking">
+      <div className="bd-wrap bd-page bd-practice-run">
         {/* Practice runs in focus mode, where Layout does not mount the
             global Sandra widget: this host serves "Explique-moi". */}
         <SandraFocusPanel />
-        <div className="container qz__container">
-          <h1 className="qz__sr-only">{sessionHeading}</h1>
-          <div className="qz-top">
-            <button type="button" onClick={finishPractice} className="qz-top__quit">
-              <ChevronLeft size={18} aria-hidden="true" />
-              {tx('Terminer', 'Fini')}
-            </button>
-            <span className="qz-top__where">{sessionContext}</span>
-            <span className="qz-top__count">
-              {tx(`Entraînement libre · ${seen} vue${seen > 1 ? 's' : ''}`, `Pratik lib · ${seen} wè`)}
-            </span>
-          </div>
+        <h1 className="bd-practice-run__sr">{sessionHeading}</h1>
+        <div className="bd-practice-run__top">
+          <button type="button" onClick={finishPractice} className="bd-link bd-practice-run__quit">
+            <ChevronLeft size={16} aria-hidden="true" />
+            {tx('Terminer', 'Fini')}
+          </button>
+          <span className="bd-practice-run__where">{sessionContext}</span>
+          <button
+            type="button"
+            className="bd-link bd-link--sm"
+            onClick={() => setShowSelectors((v) => !v)}
+            aria-expanded={showSelectors}
+            aria-controls="qz-selection-panel"
+          >
+            {tx('Changer de chapitre', 'Chanje chapit')}
+          </button>
+        </div>
+        <div className="bd-bar" aria-hidden="true"><i style={{ width: resolved ? '100%' : '0%' }} /></div>
 
-          <div className="qz-context qz-context--slim">
-            <div className="qz-context__text">
-              <span className="qz-context__subject">{session.subjectLabel}{session.levelLabel ? ` · ${session.levelLabel}` : ''}</span>
-              {session.unitLabel && <span className="qz-context__unit">{session.unitLabel}</span>}
-            </div>
-            <button
-              type="button"
-              className="qz-context__toggle"
-              onClick={() => setShowSelectors((v) => !v)}
-              aria-expanded={showSelectors}
-              aria-controls="qz-selection-panel"
-              aria-label={t('quizzes.selectArea', 'Choisir une zone d\'exercice')}
-            >
-              <SlidersHorizontal size={15} aria-hidden="true" />
-              <span className="qz-context__toggle-label">{t('quizzes.selectArea', 'Choisir une zone d\'exercice')}</span>
-            </button>
-          </div>
-
-          {showSelectors && (
-            <div className="qz-setup qz-setup--tight" id="qz-selection-panel">
-              {selectors}
-              <p className="qz-count">{hubReady ? countLabel : t('common.loading', 'Chargement…')}</p>
-              <p className="qz-config__note">{tx('Changer de chapitre recommence un nouvel entraînement.', 'Chanje chapit rekòmanse yon nouvo pratik.')}</p>
-              <button type="button" onClick={() => startPractice(courseCode, unit, session.source)} className="button button--ghost qz-cta" disabled={!hasQuestions}>
+        {showSelectors && (
+          <div className="bd-fill bd-practice-run__panel" id="qz-selection-panel">
+            {selectors}
+            <p className="bd-practice-msg">
+              {hubReady ? countLabel : t('common.loading', 'Chargement…')}
+              {' · '}
+              {tx('Changer de chapitre recommence un nouvel entraînement.', 'Chanje chapit rekòmanse yon nouvo pratik.')}
+            </p>
+            <div className="bd-practice-run__panel-acts">
+              <button type="button" onClick={() => startPractice(courseCode, unit, session.source)} className="bd-btn bd-btn--quiet" disabled={!hasQuestions}>
                 {tx('Recommencer sur ce chapitre', 'Rekòmanse sou chapit sa a')}
               </button>
             </div>
-          )}
-
-          <div className="qz-question">
-            <DirectBankQuiz item={bankDirectItem} onScore={handlePracticeScore} onNext={undefined} onClose={undefined} explainSurface="practice" />
           </div>
+        )}
 
-          {bankMessage && <p className="qz-message" role="status">{bankMessage}</p>}
+        <DirectBankQuiz item={bankDirectItem} onScore={handlePracticeScore} onNext={undefined} onClose={undefined} explainSurface="practice" />
 
-          <div className="qz-next">
-            <button
-              type="button"
-              onClick={nextPracticeQuestion}
-              className={`button ${resolved ? 'button--primary' : 'button--ghost'} button--lg qz-next__primary`}
-            >
-              {resolved ? tx('Autre question', 'Lòt kesyon') : tx('Passer : autre question', 'Sote : lòt kesyon')}
+        {bankMessage && <p className="bd-practice-msg" role="status">{bankMessage}</p>}
+
+        <div className="bd-practice-run__next">
+          {resolved ? (
+            <button type="button" onClick={nextPracticeQuestion} className="bd-btn bd-btn--primary bd-btn--lg">
+              {tx('Autre question', 'Lòt kesyon')}
               <ChevronRight size={17} aria-hidden="true" />
             </button>
-          </div>
-          <p className="qz-hint">
-            {st === 'unanswered'
-              ? tx('Une question passée compte « sans réponse », pas comme une erreur.', 'Yon kesyon ou sote konte « san repons », pa tankou yon erè.')
-              : tx('« Autre question » tire une nouvelle question du même chapitre.', '« Lòt kesyon » bay yon nouvo kesyon nan menm chapit la.')}
-          </p>
+          ) : (
+            <button type="button" onClick={nextPracticeQuestion} className="bd-link">
+              {tx('Passer : autre question', 'Sote : lòt kesyon')}
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
-      </section>
+        <p className="bd-practice-run__hint">
+          {tx(`${seen} question${seen > 1 ? 's' : ''} vue${seen > 1 ? 's' : ''}. `, `${seen} kesyon ou wè. `)}
+          {st === 'unanswered'
+            ? tx('Une question passée compte « sans réponse », pas comme une erreur.', 'Yon kesyon ou sote konte « san repons », pa tankou yon erè.')
+            : tx('« Autre question » tire une nouvelle question du même chapitre.', '« Lòt kesyon » bay yon nouvo kesyon nan menm chapit la.')}
+        </p>
+      </div>
     );
   }
 
@@ -856,192 +844,202 @@ const Quizzes = () => {
     const effectiveMode: PracticeMode = quizMax > 0 ? entryMode : 'practice';
     const labels = labelsFor(scope.courseCode, scope.unit.value);
     return (
-      <section className="section qz qz--entry">
-        <div className="container qz__container">
-          <LearnSwitch />
-          {bankMessage && <p className="qz-message" role="status">{bankMessage}</p>}
-          <PracticeEntry
-            scope={scope}
-            subjectLabel={labels.subjectLabel}
-            levelLabel={labels.levelLabel}
-            thumb={subjectThumbs[scope.course?.subject] || undefined}
-            mode={effectiveMode}
-            onMode={setEntryMode}
-            quizLength={quizMax}
-            tries={MAX_ATTEMPTS}
-            signedIn={!!userId}
-            onSignIn={toggleAuthModal}
-            onStart={() => (effectiveMode === 'quiz'
-              ? startQuiz(scope.courseCode, scope.unit!.value, source, QUIZ_LENGTH)
-              : startPractice(scope.courseCode, scope.unit!.value, source))}
-            onChange={() => setEntryDismissed(true)}
-            backHref={fromLesson ? lessonHref(scope.lesson?.id) : null}
-            tx={tx}
-          />
-        </div>
-      </section>
+      <div className="bd-wrap bd-page">
+        <LearnSwitch />
+        {bankMessage && <p className="bd-practice-msg" role="status">{bankMessage}</p>}
+        <PracticeEntry
+          scope={scope}
+          subjectLabel={labels.subjectLabel}
+          levelLabel={labels.levelLabel}
+          thumb={subjectThumbs[scope.course?.subject] || undefined}
+          mode={effectiveMode}
+          onMode={setEntryMode}
+          quizLength={quizMax}
+          tries={MAX_ATTEMPTS}
+          signedIn={!!userId}
+          onSignIn={toggleAuthModal}
+          onStart={() => (effectiveMode === 'quiz'
+            ? startQuiz(scope.courseCode, scope.unit!.value, source, QUIZ_LENGTH)
+            : startPractice(scope.courseCode, scope.unit!.value, source))}
+          onChange={() => setEntryDismissed(true)}
+          backHref={fromLesson ? lessonHref(scope.lesson?.id) : null}
+          tx={tx}
+        />
+      </div>
     );
   }
 
   const showNotice = !!scope && ['unknown-course', 'unknown-unit', 'empty-unit'].includes(scope.status);
-  const quizMaxHub = Math.min(quizLength, counts.quizzable);
+  const courseEmpty = hubReady && (unitRows.length === 0 || unitRows.every((r) => !r.count));
+  const courseName = [subjectLabel, levelLabel].filter(Boolean).join(' ');
+  const lead = mode === 'quiz'
+    ? tx(`Choisis un chapitre. ${quizLength} questions à la suite, ${MAX_ATTEMPTS} essais par question, et ton score à la fin. Pas de chrono.`,
+      `Chwazi yon chapit. ${quizLength} kesyon youn apre lòt, ${MAX_ATTEMPTS} esè pou chak kesyon, epi nòt ou nan fen. Pa gen kwonomèt.`)
+    : userId
+      ? tx('Choisis un chapitre. Les questions sont corrigées tout de suite, et tes erreurs reviennent plus tard.',
+        'Chwazi yon chapit. Kesyon yo korije touswit, epi erè ou yo ap tounen pita.')
+      : tx('Choisis un chapitre. Les questions sont corrigées tout de suite, avec un indice après chaque erreur.',
+        'Chwazi yon chapit. Kesyon yo korije touswit, ak yon endis apre chak erè.');
+  const startRow = (value: string) => {
+    setUnit(value);
+    if (mode === 'quiz') startQuiz(courseCode, value, source);
+    else startPractice(courseCode, value, source);
+  };
 
   return (
-    <section className="section qz">
-      <div className="container qz__container">
-        <LearnSwitch />
-        {/* One title line, then the filters as chips — no hero (Ted). */}
-        <header className="qz-top">
-          <h1 className="qz-top__title">{tx('Entraînement et quiz', 'Antrènman ak kwiz')}</h1>
-          <div className="qz-top__chips">
-            <div className="qz-chips" role="group" aria-label={t('quizzes.course', 'Matière')}>
-              {subjectOptions.map((o) => (
-                <button key={o.value} type="button" aria-pressed={subjectBase === o.value} className={subjectBase === o.value ? 'is-on' : ''} onClick={() => setSubjectBase(o.value)}>{o.label}</button>
-              ))}
-            </div>
-            <div className="qz-chips" role="group" aria-label={t('quizzes.gradeLevel', 'Niveau')}>
-              {levelOptions.map((o) => (
-                <button key={o.value} type="button" aria-pressed={level === o.value} className={level === o.value ? 'is-on' : ''} onClick={() => setLevel(o.value)}>
-                  {o.label}{myLevel === o.value && <small>{tx('ta classe', 'klas ou')}</small>}
-                </button>
-              ))}
-            </div>
-          </div>
-        </header>
-
-        {showNotice && (
-          <ScopeNotice
-            scope={scope!}
-            courseLabel={scope?.courseCode ? [labelsFor(scope.courseCode, '').subjectLabel, labelsFor(scope.courseCode, '').levelLabel].filter(Boolean).join(' ') : ''}
-            onCourseWide={scope?.courseCode ? () => startPractice(scope.courseCode!, COURSE_WIDE, source) : undefined}
-            tx={tx}
-          />
-        )}
-
-        <div className="qz-hub">
-          <div className="qz-hub__main">
-            {hubReady && !hasQuestions && (
-              <p className="qz-note" role="status">
-                {t('quizzes.noPractice', 'Aucun exercice disponible pour cette sélection pour le moment.')}{' '}
-                {tx('Choisissez une autre unité.', 'Chwazi yon lòt inite.')}
-              </p>
-            )}
-            {bankMessage && <p className="qz-hint" role="status">{bankMessage}</p>}
-
-            {unitRows.length > 0 && (
-              <section className="qz-shelf" aria-labelledby="qz-chapters-title">
-                <div className="qz-chapters__head">
-                  <h2 id="qz-chapters-title">{tx('Les chapitres', 'Chapit yo')}</h2>
-                  <span>{subjectLabel}{levelLabel ? ` · ${levelLabel}` : ''}</span>
-                </div>
-                <ol className="qz-chaps">
-                  {unitRows.map((r, i) => (
-                    <li key={r.value} className={`qz-chap${unit === r.value ? ' is-current' : ''}${!r.count ? ' is-empty' : ''}`}>
-                      <button type="button" className="qz-chap__pick" onClick={() => setUnit(r.value)} aria-pressed={unit === r.value} disabled={!r.count}>
-                        <span className="qz-chap__no">{String(i + 1).padStart(2, '0')}</span>
-                        <span className="qz-chap__name">{r.label}</span>
-                        <span className="qz-chap__meta">
-                          {r.count ? tx(`${r.count} questions`, `${r.count} kesyon`) : tx('Bientôt', 'Talè')}
-                          {r.due && r.due > 0 ? <em>{tx(`${r.due} à revoir`, `${r.due} pou revize`)}</em> : null}
-                        </span>
-                      </button>
-                      <span className="qz-chap__acts">
-                        <button type="button" className="qz-act" disabled={!r.count} onClick={() => startPractice(courseCode, r.value, source)}>
-                          {tx('S’entraîner', 'Pratike')}
-                        </button>
-                        <button type="button" className="qz-act qz-act--primary" disabled={!r.count} onClick={() => startQuiz(courseCode, r.value, source)}>
-                          {tx('Quiz', 'Kwiz')}
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-          </div>
-
-          <aside className="qz-hub__side">
-            <section className="qz-card qz-diag" aria-labelledby="qz-diag-title">
-              <span className="qz-card__eyebrow">{tx('Diagnostic', 'Dyagnostik')}</span>
-              <h2 id="qz-diag-title" className="qz-card__title">{tx('Tes erreurs à revoir', 'Erè ou pou revize')}</h2>
-              {!userId ? (
-                <p className="qz-card__sub">{tx('Connecte-toi : tes erreurs seront gardées et reviendront ici.', 'Konekte : erè ou yo ap kenbe epi y ap tounen isit la.')}</p>
-              ) : courseDue === null ? (
-                <p className="qz-card__sub">{t('common.loading', 'Chargement…')}</p>
-              ) : courseDue === 0 ? (
-                <p className="qz-card__sub">{tx('Aucune question ratée en attente dans ce cours.', 'Pa gen kesyon ou rate k ap tann nan kou sa a.')}</p>
-              ) : (
-                <>
-                  <p className="qz-diag__big"><strong>{courseDue}</strong> {tx(courseDue === 1 ? 'question ratée' : 'questions ratées', 'kesyon ou rate')}</p>
-                  {weakest && (
-                    <p className="qz-diag__weak">
-                      {tx('Surtout dans ', 'Sitou nan ')}<strong>{weakest.label}</strong> ({weakest.due})
-                    </p>
-                  )}
-                  <div className="qz-diag__actions">
-                    <Link className="button button--primary button--sm" to={`/revision?${new URLSearchParams({ course: courseCode, from: 'practice' }).toString()}`}>{tx('Revoir mes erreurs', 'Revize erè m yo')}</Link>
-                    {weakest && (
-                      <button type="button" className="button button--ghost button--sm" onClick={() => startPractice(courseCode, weakest.value, source)}>
-                        {tx('Travailler ce chapitre', 'Travay chapit sa a')}
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
-            </section>
-
-            {/* Configurator — only what the two activities really support. */}
-            <section className="qz-card qz-config" aria-labelledby="qz-config-title">
-              <span className="qz-card__eyebrow">{tx('Sur mesure', 'Sou mezi')}</span>
-              <h2 id="qz-config-title" className="qz-card__title">{tx('Ta session', 'Sesyon ou')}</h2>
-              <p className="qz-config__label">{tx('Activité', 'Aktivite')}</p>
-              <div className="qz-seg" role="radiogroup" aria-label={tx('Activité', 'Aktivite')}>
-                <button type="button" role="radio" aria-checked={mode === 'practice'} className={mode === 'practice' ? 'is-on' : ''} onClick={() => setMode('practice')}>{tx('Entraînement libre', 'Pratik lib')}</button>
-                <button type="button" role="radio" aria-checked={mode === 'quiz'} className={mode === 'quiz' ? 'is-on' : ''} onClick={() => setMode('quiz')}>{tx('Quiz avec score', 'Kwiz ak nòt')}</button>
-              </div>
-              {mode === 'quiz' && (
-                <>
-                  <p className="qz-config__label">{tx('Nombre de questions', 'Kantite kesyon')}</p>
-                  <div className="qz-seg" role="radiogroup" aria-label={tx('Nombre de questions', 'Kantite kesyon')}>
-                    {[5, 10, 20].map((n) => (
-                      <button key={n} type="button" role="radio" aria-checked={quizLength === n} className={quizLength === n ? 'is-on' : ''} onClick={() => setQuizLength(n)}>{n}</button>
-                    ))}
-                  </div>
-                  {hubReady && counts.quizzable > 0 && counts.quizzable < quizLength && (
-                    <p className="qz-config__note">{tx(`Cette unité a ${counts.quizzable} questions corrigeables : le quiz en aura ${counts.quizzable}.`, `Inite sa a gen ${counts.quizzable} kesyon ki ka korije : kwiz la ap genyen ${counts.quizzable}.`)}</p>
-                  )}
-                </>
-              )}
-              {hubReady && (
-                <div className="qz-config__rules">
-                  <ModeRules mode={mode} count={quizMaxHub || quizLength} tries={MAX_ATTEMPTS} tx={tx} />
-                </div>
-              )}
-              <button
-                type="button"
-                className="button button--primary qz-cta"
-                disabled={!hubReady || !hasQuestions || (mode === 'quiz' && counts.quizzable === 0)}
-                onClick={() => (mode === 'quiz' ? startQuiz(courseCode, unit, source) : startPractice(courseCode, unit, source))}
-              >
-                {mode === 'quiz' ? tx('Lancer le quiz', 'Lanse kwiz la') : tx('Commencer l’entraînement', 'Kòmanse pratik la')}
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-              {unitLabel && <p className="qz-config__note">{tx('Sur : ', 'Sou : ')}{unitLabel}{hubReady ? ` · ${countLabel}` : ''}</p>}
-            </section>
-
-            <section className="qz-card qz-examlink" aria-label={tx('Examens', 'Egzamen')}>
-              <p className="qz-card__sub qz-examlink__line">
-                {tx('Un quiz n’est pas un examen : rien n’est chronométré ni noté.', 'Yon kwiz se pa yon egzamen : pa gen kwonomèt ni nòt.')}
-              </p>
-              <Link to={examHref} className="qz-examlink__cta">
-                {examsRelevant ? tx('Passer un examen blanc', 'Pase yon egzamen blan') : tx('Voir les épreuves officielles', 'Wè eprèv ofisyèl yo')}
-                <ChevronRight size={15} aria-hidden="true" />
-              </Link>
-            </section>
-          </aside>
+    <div className="bd-wrap bd-page">
+      <LearnSwitch />
+      <header className="bd-practice-head">
+        <div>
+          <h1 className="bd-h1">{tx('S’entraîner', 'Antrene')}</h1>
+          <p className="bd-practice-head__lead">{lead}</p>
         </div>
+        <div className="bd-practice-mode">
+          <div className="bd-seg" role="radiogroup" aria-label={tx('Activité', 'Aktivite')}>
+            <button type="button" role="radio" aria-checked={mode === 'practice'} className={`bd-seg__opt${mode === 'practice' ? ' is-on' : ''}`} onClick={() => setMode('practice')}>
+              {tx('Entraînement libre', 'Pratik lib')}
+            </button>
+            <button type="button" role="radio" aria-checked={mode === 'quiz'} className={`bd-seg__opt${mode === 'quiz' ? ' is-on' : ''}`} onClick={() => setMode('quiz')}>
+              {tx(`Quiz noté (${quizLength} questions)`, `Kwiz ak nòt (${quizLength} kesyon)`)}
+            </button>
+          </div>
+          {mode === 'quiz' && (
+            <div className="bd-practice-len" role="group" aria-label={tx('Nombre de questions', 'Kantite kesyon')}>
+              <span>{tx('Questions', 'Kesyon')}</span>
+              {[5, 10, 20].map((n) => (
+                <button key={n} type="button" aria-pressed={quizLength === n} onClick={() => setQuizLength(n)}>{n}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {showNotice && (
+        <ScopeNotice
+          scope={scope!}
+          courseLabel={scope?.courseCode ? [labelsFor(scope.courseCode, '').subjectLabel, labelsFor(scope.courseCode, '').levelLabel].filter(Boolean).join(' ') : ''}
+          onCourseWide={scope?.courseCode ? () => startPractice(scope.courseCode!, COURSE_WIDE, source) : undefined}
+          tx={tx}
+        />
+      )}
+
+      <div className="bd-practice-bar">
+        <div className="bd-tabs" role="group" aria-label={t('quizzes.course', 'Matière')}>
+          {subjectOptions.map((o) => (
+            <button key={o.value} type="button" aria-pressed={subjectBase === o.value} className={`bd-tab${subjectBase === o.value ? ' is-on' : ''}`} onClick={() => setSubjectBase(o.value)}>{o.label}</button>
+          ))}
+        </div>
+        {levelOptions.length > 0 && (
+          <div className="bd-seg" role="group" aria-label={t('quizzes.gradeLevel', 'Niveau')}>
+            {levelOptions.map((o) => (
+              <button key={o.value} type="button" aria-pressed={level === o.value} className={`bd-seg__opt${level === o.value ? ' is-on' : ''}`} onClick={() => setLevel(o.value)}>
+                {o.label}{myLevel === o.value && <small>{tx('ta classe', 'klas ou')}</small>}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-    </section>
+
+      <div className="bd-practice-grid">
+        <div>
+          {courseEmpty && (
+            <p className="bd-practice-msg" role="status">
+              {tx(`Pas encore de questions pour ${courseName || 'ce cours'}. Choisis une autre matière ou un autre niveau.`,
+                `Poko gen kesyon pou ${courseName || 'kou sa a'}. Chwazi yon lòt matyè oswa yon lòt nivo.`)}
+            </p>
+          )}
+          {bankMessage && <p className="bd-practice-msg" role="status">{bankMessage}</p>}
+
+          {unitRows.length > 0 && (
+            <ol className="bd-sheet bd-practice-chaps" aria-label={tx(`Chapitres · ${courseName}`, `Chapit · ${courseName}`)}>
+              {unitRows.map((r, i) => {
+                const started = !!r.mastery && r.mastery.started > 0;
+                const actLabel = started ? tx('Continuer', 'Kontinye') : tx('Commencer', 'Kòmanse');
+                const blockedQuiz = mode === 'quiz' && r.count > 0 && r.quizzable === 0;
+                return (
+                  <li key={r.value} className={`bd-row bd-practice-chap${!r.count ? ' is-empty' : ''}`}>
+                    <span className="bd-row__num">{i + 1}</span>
+                    <div className="bd-row__main">
+                      <div className="bd-row__title">{r.label}</div>
+                      <div className="bd-practice-chap__meta">
+                        {r.count ? tx(`${r.count} question${r.count > 1 ? 's' : ''}`, `${r.count} kesyon`) : tx('Bientôt', 'Talè')}
+                        {r.due && r.due > 0 ? <> · <em>{tx(`${r.due} à revoir`, `${r.due} pou revize`)}</em></> : null}
+                      </div>
+                    </div>
+                    <div className="bd-practice-chap__mastery">
+                      {r.count > 0 && r.mastery && (started ? (
+                        <>
+                          <div className="bd-bar" aria-hidden="true"><i style={{ width: `${r.mastery.points}%` }} /></div>
+                          {tx(`${r.mastery.points} % maîtrisé`, `${r.mastery.points} % metrize`)}
+                        </>
+                      ) : tx('Pas encore commencé', 'Poko kòmanse'))}
+                    </div>
+                    <div className="bd-practice-chap__act">
+                      {r.count > 0 && (blockedQuiz ? (
+                        <span className="bd-tiny">{tx('Pas de quiz ici', 'Pa gen kwiz isit')}</span>
+                      ) : (
+                        <button type="button" className="bd-link" aria-label={`${actLabel} · ${r.label}`} disabled={!hubReady} onClick={() => startRow(r.value)}>
+                          {actLabel}
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+
+        <aside className="bd-practice-side" aria-label={tx('Tes erreurs', 'Erè ou yo')}>
+          <section className="bd-fill" aria-labelledby="qz-diag-title">
+            {!userId ? (
+              <>
+                <h2 id="qz-diag-title" className="bd-practice-side__title">{tx('Garde tes erreurs', 'Kenbe erè ou yo')}</h2>
+                <p className="bd-practice-side__text">{tx('Connecte-toi : les questions que tu rates reviennent après 1, 3 puis 7 jours, jusqu’à ce que tu les réussisses.', 'Konekte : kesyon ou rate yo tounen apre 1, 3 epi 7 jou, jiskaske ou reyisi yo.')}</p>
+                <button type="button" className="bd-btn bd-btn--primary bd-btn--block" onClick={toggleAuthModal}>{tx('Se connecter', 'Konekte')}</button>
+              </>
+            ) : courseDue === null ? (
+              <>
+                <h2 id="qz-diag-title" className="bd-practice-side__title">{tx('Erreurs à revoir', 'Erè pou revize')}</h2>
+                <p className="bd-practice-side__text">{t('common.loading', 'Chargement…')}</p>
+              </>
+            ) : courseDue === 0 ? (
+              <>
+                <h2 id="qz-diag-title" className="bd-practice-side__title">{tx('Aucune erreur à revoir', 'Pa gen erè pou revize')}</h2>
+                <p className="bd-practice-side__text">{tx(`Rien en attente${courseName ? ` en ${courseName}` : ''}. Les questions que tu rates reviendront ici.`, `Anyen k ap tann${courseName ? ` nan ${courseName}` : ''}. Kesyon ou rate yo ap tounen isit la.`)}</p>
+                <div className="bd-practice-side__more"><Link className="bd-link bd-link--sm" to="/revision">{tx('Ouvrir ma Révision', 'Louvri Revizyon mwen')}</Link></div>
+              </>
+            ) : (
+              <>
+                <h2 id="qz-diag-title" className="bd-practice-side__title">{tx(`${courseDue} erreur${courseDue > 1 ? 's' : ''} à revoir`, `${courseDue} erè pou revize`)}</h2>
+                <p className="bd-practice-side__text">
+                  {tx('Des questions que tu as ratées. Elles reviennent après 1, 3 puis 7 jours, jusqu’à ce que tu les réussisses.', 'Kesyon ou te rate. Yo tounen apre 1, 3 epi 7 jou, jiskaske ou reyisi yo.')}
+                  {weakest && <>{' '}{tx('Surtout dans ', 'Sitou nan ')}<strong>{weakest.label}</strong> ({weakest.due}).</>}
+                </p>
+                <Link className="bd-btn bd-btn--primary bd-btn--block" to={`/revision?${new URLSearchParams({ course: courseCode, from: 'practice' }).toString()}`}>{tx('Revoir mes erreurs', 'Revize erè m yo')}</Link>
+                {weakest && (
+                  <div className="bd-practice-side__more">
+                    <button type="button" className="bd-link bd-link--sm" onClick={() => startPractice(courseCode, weakest.value, source)}>
+                      {tx('Travailler ce chapitre', 'Travay chapit sa a')}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          <p className="bd-practice-side__note">
+            {tx('Un quiz n’est pas un examen : pas de chrono, et le score n’est pas enregistré.', 'Yon kwiz se pa yon egzamen : pa gen kwonomèt, epi nòt la pa anrejistre.')}
+            <br />
+            <Link to={examHref} className="bd-link">
+              {examsRelevant ? tx('Passer un examen blanc', 'Pase yon egzamen blan') : tx('Voir les épreuves officielles', 'Wè eprèv ofisyèl yo')}
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+          </p>
+        </aside>
+      </div>
+    </div>
   );
 };
 

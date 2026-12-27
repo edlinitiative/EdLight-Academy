@@ -7,7 +7,7 @@ import { trackJourney } from '../utils/learningJourney';
 import AnswerStatus, { type AnswerStatusKind } from './journey/practice/AnswerStatus';
 import { useReviewConfirmation, type FlushReview } from './journey/practice/useReviewConfirmation';
 import { ExplainWithSandra } from './SandraWidget';
-import './journey/practice/practice.css';
+import '../styles/bd-practice.css';
 
 /** One session question as the quiz page recorded it. */
 export interface QuizLogEntry {
@@ -187,25 +187,25 @@ export default function QuizResult({
   let secondary: React.ReactNode = null;
   if (signedIn && dueNow > 0) {
     primary = (
-      <Link className="button button--primary button--lg" to={reviewHref}>
+      <Link className="bd-btn bd-btn--primary bd-btn--lg" to={reviewHref}>
         {tx(`Réviser ${dueNow > 1 ? `mes ${dueNow} erreurs` : 'mon erreur'}`, `Revize ${dueNow > 1 ? `${dueNow} erè m yo` : 'erè m nan'}`)}
       </Link>
     );
-    secondary = <button type="button" className="button button--ghost button--lg" onClick={onReplay}>{replayLabel}</button>;
+    secondary = <button type="button" className="bd-btn bd-btn--quiet bd-btn--lg" onClick={onReplay}>{replayLabel}</button>;
   } else if (!signedIn && corrections > 0) {
-    primary = <button type="button" className="button button--primary button--lg" onClick={goCorrections}>{tx('Voir les corrections', 'Wè koreksyon yo')}</button>;
-    secondary = <button type="button" className="button button--ghost button--lg" onClick={onReplay}>{replayLabel}</button>;
+    primary = <button type="button" className="bd-btn bd-btn--primary bd-btn--lg" onClick={goCorrections}>{tx('Voir les corrections', 'Wè koreksyon yo')}</button>;
+    secondary = <button type="button" className="bd-btn bd-btn--quiet bd-btn--lg" onClick={onReplay}>{replayLabel}</button>;
   } else if (nextLesson) {
     primary = (
-      <Link className="button button--primary button--lg" to={nextLesson.href}>
+      <Link className="bd-btn bd-btn--primary bd-btn--lg" to={nextLesson.href}>
         {tx('Leçon suivante', 'Leson swivan')} <ArrowRight size={17} aria-hidden="true" />
       </Link>
     );
-    secondary = <button type="button" className="button button--ghost button--lg" onClick={onReplay}>{replayLabel}</button>;
+    secondary = <button type="button" className="bd-btn bd-btn--quiet bd-btn--lg" onClick={onReplay}>{replayLabel}</button>;
   } else {
-    primary = <button type="button" className="button button--primary button--lg" onClick={onReplay}>{replayLabel}</button>;
+    primary = <button type="button" className="bd-btn bd-btn--primary bd-btn--lg" onClick={onReplay}>{replayLabel}</button>;
     if (examHref && mode === 'quiz') {
-      secondary = <Link className="button button--ghost button--lg" to={examHref}>{tx('Passer un examen blanc', 'Pase yon egzamen blan')}</Link>;
+      secondary = <Link className="bd-btn bd-btn--quiet bd-btn--lg" to={examHref}>{tx('Passer un examen blanc', 'Pase yon egzamen blan')}</Link>;
     }
   }
 
@@ -261,14 +261,14 @@ export default function QuizResult({
 
   return (
     <div className="qr">
-      <Link className="qz__back" to={backHref}>
-        <ChevronLeft size={15} aria-hidden="true" />
-        {backLabel || tx('Pratiquer', 'Pratike')}
+      <Link className="bd-crumb bd-practice-back" to={backHref}>
+        <ChevronLeft size={14} aria-hidden="true" />
+        {backLabel || tx('S’entraîner', 'Pratike')}
       </Link>
 
       <section className="qr-score" aria-labelledby="qr-title">
         <p className="qr-score__context">{context}</p>
-        <h1 id="qr-title" className="qr-score__title">{title}</h1>
+        <h1 id="qr-title" className="bd-h1 qr-score__title">{title}</h1>
         {earlyStop ? (
           // Participation first, the score second — and the score keeps its
           // meaning (first-try answers out of the deck), only smaller, so an
@@ -297,17 +297,17 @@ export default function QuizResult({
         )}
         {verdict && <p className="qr-score__verdict">{verdict}</p>}
 
-        <ul className="qr-tally" aria-label={tx('Détail', 'Detay')}>
+        <ul className="bd-stats qr-tally" aria-label={tx('Détail', 'Detay')}>
           {mode === 'practice' && (
-            <li className="qr-tally__item"><strong>{firstTry}</strong> {tx('du premier coup', 'premye fwa')}</li>
+            <li className="bd-stat qr-tally__item"><strong className="bd-stat__value">{firstTry}</strong> {tx('du premier coup', 'premye fwa')}</li>
           )}
-          <li className="qr-tally__item"><strong>{afterRetry}</strong> {tx('après un indice', 'apre yon endis')}</li>
-          <li className="qr-tally__item"><strong>{missed}</strong> {tx(missed === 1 ? 'ratée' : 'ratées', 'rate')}</li>
+          <li className="bd-stat qr-tally__item"><strong className="bd-stat__value">{afterRetry}</strong> {tx('après un indice', 'apre yon endis')}</li>
+          <li className="bd-stat qr-tally__item"><strong className="bd-stat__value">{missed}</strong> {tx(missed === 1 ? 'ratée' : 'ratées', 'rate')}</li>
           {unanswered > 0 && (
-            <li className="qr-tally__item"><strong>{unanswered}</strong> {tx('sans réponse', 'san repons')}</li>
+            <li className="bd-stat qr-tally__item"><strong className="bd-stat__value">{unanswered}</strong> {tx('sans réponse', 'san repons')}</li>
           )}
           {ungraded > 0 && (
-            <li className="qr-tally__item"><strong>{ungraded}</strong> {tx('non corrigée' + (ungraded > 1 ? 's' : '') + ' automatiquement', 'pa korije otomatikman')}</li>
+            <li className="bd-stat qr-tally__item"><strong className="bd-stat__value">{ungraded}</strong> {tx('non corrigée' + (ungraded > 1 ? 's' : '') + ' automatiquement', 'pa korije otomatikman')}</li>
           )}
         </ul>
         {(unanswered > 0 || ungraded > 0) && (
@@ -321,11 +321,11 @@ export default function QuizResult({
           {primary}
           {secondary}
           {corrections > 0 && signedIn && (
-            <button type="button" className="qr-actions__text" onClick={goCorrections}>
+            <button type="button" className="bd-link" onClick={goCorrections}>
               {tx('Voir les corrections', 'Wè koreksyon yo')}
             </button>
           )}
-          <button type="button" className="qr-actions__text" onClick={onChangeUnit}>
+          <button type="button" className="bd-link" onClick={onChangeUnit}>
             {tx('Changer de chapitre', 'Chanje chapit')}
           </button>
         </div>
@@ -341,7 +341,7 @@ export default function QuizResult({
 
       {total > 0 && (
         <section className="qr-review" ref={reviewRef} tabIndex={-1} aria-labelledby="qr-review-title">
-          <h2 id="qr-review-title" className="qr-review__title">{tx('Question par question', 'Kesyon pa kesyon')}</h2>
+          <h2 id="qr-review-title" className="bd-h2 qr-review__title">{tx('Question par question', 'Kesyon pa kesyon')}</h2>
           <ol className="qr-list">
             {deck.map((item, i) => {
               const entry = log[i];

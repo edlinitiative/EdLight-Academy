@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, LogIn, School as SchoolIcon, Users, Copy, Share2, Plus } from '../icons';
+import { Check, Share2 } from '../icons';
 import useStore from '../../contexts/store';
 import SchoolField from './SchoolField';
-import SchoolBuilding from './SchoolBuilding';
+import SchoolCrest from '../../arena-art/crest/SchoolCrest';
 import { setMySchool } from '../../services/triviaService';
 import { inviteRef, schoolInviteMessage, sendInvite, canNativeShare } from '../../utils/schoolInvite';
 import { trackEvent } from '../../utils/telemetry';
@@ -81,100 +81,90 @@ export default function ArenaJoin({
   };
 
   const steps = [
-    { n: 1, label: t('Connecte-toi', 'Konekte'), icon: <LogIn size={18} aria-hidden="true" /> },
-    { n: 2, label: t('Choisis ton école', 'Chwazi lekòl ou'), icon: <SchoolIcon size={18} aria-hidden="true" /> },
-    { n: 3, label: t(`Forme l’équipe de ${TEAM_SIZE}`, `Fòme ekip ${TEAM_SIZE} la`), icon: <Users size={18} aria-hidden="true" /> },
+    { n: 1, label: t('Connecte-toi', 'Konekte') },
+    { n: 2, label: t('Choisis ton école', 'Chwazi lekòl ou') },
+    { n: 3, label: t(`Forme l’équipe de ${TEAM_SIZE}`, `Fòme ekip ${TEAM_SIZE} la`) },
   ];
 
   return (
-    <section id="ah-team" className="aj" aria-labelledby="aj-title">
-      <div className="container">
-        <div className="aj-card">
-          <header className="aj-head">
+    <section id="ah-team" className="bd-sec bd-fill bd-arena-join" aria-labelledby="aj-title">
+      <div className="bd-arena-join__head">
+        <h2 id="aj-title" className="bd-h2">
+          {step === 3
+            ? t(`Encore ${missing} pour que ${school} entre au classement`, `Ankò ${missing} pou ${school} antre nan klasman an`)
+            : t('Mets ton école dans la course', 'Mete lekòl ou nan kous la')}
+        </h2>
+        <ol className="bd-arena-steps" aria-label={t('Étapes', 'Etap yo')}>
+          {steps.map((s) => (
+            <li key={s.n} className={`${step > s.n ? 'is-done' : ''}${step === s.n ? ' is-now' : ''}`} aria-current={step === s.n ? 'step' : undefined}>
+              <span className="bd-arena-steps__n">{step > s.n ? <Check size={14} aria-hidden="true" /> : s.n}</span>
+              {s.label}
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {step === 1 && (
+        <div className="bd-arena-join__body">
+          <p className="bd-mute">{t('Tes points comptent pour ton école.', 'Pwen ou konte pou lekòl ou.')}</p>
+          <button type="button" className="bd-link" onClick={onSignIn}>
+            {t('Se connecter', 'Konekte')}
+          </button>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="bd-arena-join__pick">
+          <div>
+            <p className="bd-mute">{t('Cherche-la, ou ajoute-la.', 'Chèche l, oswa ajoute l.')}</p>
+            {saving && <p className="bd-tiny">{t('Enregistrement…', 'N ap anrejistre…')}</p>}
+            {changing && school && (
+              <button type="button" className="bd-link bd-link--sm" onClick={() => setChanging(false)}>{t(`Garder ${school}`, `Kenbe ${school}`)}</button>
+            )}
+          </div>
+          <div className="bd-arena-join__field">
+            <SchoolField picked={picked} onPick={save} isCreole={isCreole} signedIn={signedIn} variant="onboarding" />
+          </div>
+        </div>
+      )}
+
+      {step === 3 && school && (
+        <div className="bd-arena-join__team">
+          <div className="bd-arena-join__school">
+            <SchoolCrest name={school} size={40} />
             <div>
-              <h2 id="aj-title" className="aj-title">
-                {step === 3
-                  ? t(`Encore ${missing} pour que ${school} entre au classement`, `Ankò ${missing} pou ${school} antre nan klasman an`)
-                  : t('Mets ton école dans la course', 'Mete lekòl ou nan kous la')}
-              </h2>
+              <p className="bd-tiny">{t('Ton école', 'Lekòl ou')}</p>
+              <strong>{school}</strong>
+              <button type="button" className="bd-link bd-link--sm" onClick={() => setChanging(true)}>{t('Changer d’école', 'Chanje lekòl')}</button>
             </div>
-            <ol className="aj-steps" aria-label={t('Étapes', 'Etap yo')}>
-              {steps.map((s) => (
-                <li key={s.n} className={`aj-step${step > s.n ? ' is-done' : ''}${step === s.n ? ' is-now' : ''}`} aria-current={step === s.n ? 'step' : undefined}>
-                  <span className="aj-step__n">{step > s.n ? <Check size={16} aria-hidden="true" /> : s.n}</span>
-                  <span className="aj-step__label">{s.label}</span>
-                </li>
+          </div>
+          <div>
+            <ol className="bd-arena-seats" aria-label={t(`${seated} joueurs sur ${TEAM_SIZE}`, `${seated} jwè sou ${TEAM_SIZE}`)}>
+              {Array.from({ length: TEAM_SIZE }, (_, i) => (
+                <li key={i} className={i < seated ? 'is-on' : ''} />
               ))}
             </ol>
-          </header>
-
-          {step === 1 && (
-            <div className="aj-body aj-body--row">
-              <div className="aj-copy">
-                <p>{t('Tes points comptent pour ton école.', 'Pwen ou konte pou lekòl ou.')}</p>
-              </div>
-              <button type="button" className="aj-go" onClick={onSignIn}>
-                <LogIn size={18} aria-hidden="true" /> {t('Se connecter', 'Konekte')}
+            <p className="bd-small bd-mute">
+              {members === 0
+                ? t('Tes points comptent dès ta première partie. Invite tes camarades : il faut cinq élèves pour que l’école soit classée.', 'Pwen ou konte depi premye pati ou. Envite kamarad ou yo : fò gen senk elèv pou lekòl la klase.')
+                : t(`${seated} sur ${TEAM_SIZE} déjà là. Les cinq meilleurs de l’école forment son score.`, `${seated} sou ${TEAM_SIZE} deja la. Senk pi bon nan lekòl la fè nòt li.`)}
+            </p>
+            <div className="bd-arena-join__share">
+              <button type="button" className="bd-btn bd-btn--quiet bd-btn--sm" onClick={() => share('whatsapp')}>
+                <Share2 size={16} aria-hidden="true" /> {t('Inviter sur WhatsApp', 'Envite sou WhatsApp')}
+              </button>
+              {canNativeShare() && (
+                <button type="button" className="bd-link bd-link--sm" onClick={() => share('native')}>
+                  {t('Partager', 'Pataje')}
+                </button>
+              )}
+              <button type="button" className="bd-link bd-link--sm" onClick={() => share('copy')}>
+                {copied ? t('Copié', 'Kopye') : t('Copier le lien', 'Kopye lyen an')}
               </button>
             </div>
-          )}
-
-          {step === 2 && (
-            <div className="aj-body aj-body--pick">
-              <div className="aj-copy">
-                <p>{t('Cherche-la, ou ajoute-la.', 'Chèche l, oswa ajoute l.')}</p>
-                {saving && <p className="aj-saving">{t('Enregistrement…', 'N ap anrejistre…')}</p>}
-                {changing && school && (
-                  <button type="button" className="aj-link" onClick={() => setChanging(false)}>{t(`Garder ${school}`, `Kenbe ${school}`)}</button>
-                )}
-              </div>
-              <div className="aj-field">
-                <SchoolField picked={picked} onPick={save} isCreole={isCreole} signedIn={signedIn} variant="onboarding" />
-              </div>
-            </div>
-          )}
-
-          {step === 3 && school && (
-            <div className="aj-body aj-body--team">
-              <div className="aj-school">
-                <SchoolBuilding name={school} cell={5} night />
-                <div>
-                  <p className="aj-school__label">{t('Ton école', 'Lekòl ou')}</p>
-                  <strong>{school}</strong>
-                  <button type="button" className="aj-link" onClick={() => setChanging(true)}>{t('Changer d’école', 'Chanje lekòl')}</button>
-                </div>
-              </div>
-              <div className="aj-team">
-                <ol className="aj-seats" aria-label={t(`${seated} joueurs sur ${TEAM_SIZE}`, `${seated} jwè sou ${TEAM_SIZE}`)}>
-                  {Array.from({ length: TEAM_SIZE }, (_, i) => (
-                    <li key={i} className={`aj-seat${i < seated ? ' is-on' : ''}`}>
-                      {i < seated ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-                    </li>
-                  ))}
-                </ol>
-                <p className="aj-team__line">
-                  {members === 0
-                    ? t('Tes points comptent dès ta première partie. Invite tes camarades : il faut cinq élèves pour que l’école soit classée.', 'Pwen ou konte depi premye pati ou. Envite kamarad ou yo : fò gen senk elèv pou lekòl la klase.')
-                    : t(`${seated} sur ${TEAM_SIZE} déjà là. Les cinq meilleurs de l’école forment son score.`, `${seated} sou ${TEAM_SIZE} deja la. Senk pi bon nan lekòl la fè nòt li.`)}
-                </p>
-                <div className="aj-share">
-                  <button type="button" className="aj-go" onClick={() => share('whatsapp')}>
-                    <Share2 size={18} aria-hidden="true" /> {t('Inviter sur WhatsApp', 'Envite sou WhatsApp')}
-                  </button>
-                  {canNativeShare() && (
-                    <button type="button" className="aj-ghost" onClick={() => share('native')}>
-                      <Share2 size={16} aria-hidden="true" /> {t('Partager', 'Pataje')}
-                    </button>
-                  )}
-                  <button type="button" className="aj-ghost" onClick={() => share('copy')}>
-                    {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} {copied ? t('Copié', 'Kopye') : t('Copier le lien', 'Kopye lyen an')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

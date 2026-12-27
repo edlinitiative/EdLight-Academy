@@ -180,12 +180,9 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
   );
 
   return (
-    <section className="comments card">
+    <section className="comments bd-comments">
       <div className="comments__header">
-        <h3 className="section__title" style={{ fontSize: '1.1rem' }}>
-          {isCreole ? 'Kesyon & Diskisyon' : 'Questions & échanges'}
-        </h3>
-        <p className="text-muted" style={{ marginTop: '0.25rem' }}>
+        <p className="bd-small bd-mute" style={{ margin: 0 }}>
           {isCreole
             ? 'Poze yon kesyon oswa pataje yon ide sou leson sa a.'
             : 'Posez une question ou partagez une idée sur cette leçon.'}
@@ -194,7 +191,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
 
       <div className="comments__form">
         <textarea
-          className="form-input"
+          className="bd-comments__input"
           rows={3}
           aria-label={isCreole ? 'Kòmantè ou' : 'Votre commentaire'}
           placeholder={isAuthenticated
@@ -206,12 +203,12 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
         />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
           {!isAuthenticated ? (
-            <button className="button button--primary button--sm" type="button" onClick={onRequireAuth}>
+            <button className="bd-btn bd-btn--quiet bd-btn--sm" type="button" onClick={onRequireAuth}>
               {isCreole ? 'Konekte pou kòmante' : 'Se connecter pour commenter'}
             </button>
           ) : (
             <button
-              className="button button--primary button--sm"
+              className="bd-btn bd-btn--quiet bd-btn--sm"
               type="button"
               onClick={handleAddComment}
               disabled={!draft.trim() || posting}
@@ -255,7 +252,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                   <div className="comment__text">{c.text}</div>
                   <div className="comment__actions">
                     <button
-                      className="button button--ghost button--sm"
+                      className="bd-link bd-link--sm"
                       type="button"
                       onClick={() => {
                         if (!isAuthenticated) return onRequireAuth();
@@ -266,7 +263,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                     </button>
                     {currentUid && c.authorId === currentUid ? (
                       <button
-                        className="button button--ghost button--sm"
+                        className="bd-link bd-link--sm"
                         type="button"
                         title={isCreole ? 'Efase' : 'Supprimer'}
                         onClick={() => handleDelete(c)}
@@ -276,7 +273,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                     ) : (
                       <>
                         <button
-                          className="button button--ghost button--sm"
+                          className="bd-link bd-link--sm"
                           type="button"
                           title={isCreole ? 'Siyale' : 'Signaler'}
                           onClick={() => handleReport(c)}
@@ -284,7 +281,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                           <Flag size={14} /> {isCreole ? 'Siyale' : 'Signaler'}
                         </button>
                         <button
-                          className="button button--ghost button--sm"
+                          className="bd-link bd-link--sm"
                           type="button"
                           title={isCreole ? 'Bloke' : 'Bloquer'}
                           onClick={() => handleBlock(c)}
@@ -315,7 +312,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                   {replyOpen[c.id] && (
                     <div className="comment__reply-form">
                       <textarea
-                        className="form-input"
+                        className="bd-comments__input"
                         rows={2}
                         aria-label={isCreole ? 'Repons ou' : 'Votre réponse'}
                         placeholder={isCreole ? 'Ekri yon repons…' : 'Écrivez une réponse…'}
@@ -325,7 +322,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                       />
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
                         <button
-                          className="button button--ghost button--sm"
+                          className="bd-link bd-link--sm"
                           type="button"
                           onClick={() => setReplyOpen((o) => ({ ...o, [c.id]: false }))}
                           disabled={posting}
@@ -333,7 +330,7 @@ export default function Comments({ threadKey, isAuthenticated, onRequireAuth }) 
                           {isCreole ? 'Anile' : 'Annuler'}
                         </button>
                         <button
-                          className="button button--primary button--sm"
+                          className="bd-btn bd-btn--quiet bd-btn--sm"
                           type="button"
                           onClick={() => handleAddReply(c.id)}
                           disabled={!isAuthenticated || !(replyDrafts[c.id] || '').trim() || posting}

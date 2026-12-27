@@ -120,7 +120,8 @@ it('opens the linked lesson when the catalogue, then the enriched course, arrive
   await later(30);
   await publish({ app: { courses: [enrichedCourse()], quizBank: { byUnit: {}, bySubject: {} } }, loading: false });
   expect(lessonTitle()).toBe('Le tableau périodique');
-  expect(screen.getByText(/Structure de la matière · Leçon 2 sur 3/)).toBeInTheDocument();
+  expect(screen.getByText(/^Leçon 2 sur 3/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Chapitre 2 · Structure de la matière/ })).toHaveAttribute("aria-expanded", "true");
   expect(currentSearch).toBe('?lesson=CHEM-NSI-U2-L2');
 });
 

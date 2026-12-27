@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Users, Crown, Star, ChevronRight, Lock, Sparkles } from '../../components/icons';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
@@ -8,52 +7,34 @@ import { useSchoolRace } from '../../hooks/useSchoolRace';
 import { useOpenArena } from '../../hooks/useOpenArena';
 import { useStoryProgress } from '../../hooks/useStoryProgress';
 import { normalizeName, rankTeams, teamStandingFor, TEAM_SIZE, type TeamStanding } from '../../../shared/leaderboardAgg';
-import { STORY_CHAPTERS, MAX_STARS, nextStage, totalStars, chapterCleared, isUnlocked } from '../../../shared/arenaStory';
+import { STORY_CHAPTERS, MAX_STARS, nextStage, totalStars } from '../../../shared/arenaStory';
 import { DEMO_SCHOOLS } from '../../../shared/arena/demo';
-import { cityLineup, farSkyline, MORNES_PATH, towerTag } from '../../../shared/arena/arcadeCity';
-import { departmentPath, departmentCentroid, MAPPED_DEPARTMENTS, MAP_WIDTH, MAP_HEIGHT } from '../../data/haitiMapGeometry';
-import SchoolBuilding from '../../components/arena/SchoolBuilding';
-import SchoolCrest from '../../arena-art/crest/SchoolCrest';
 import ArenaJoin from '../../components/arena/ArenaJoin';
 import ArenaWorld from '../../arena-art/environment/ArenaWorld';
 import LobbyStrip, { DUEL_STATE, SCHOOL_TO, type LobbySchool } from '../../components/arena/lobby/LobbyStrip';
 import LobbyLanes from '../../components/arena/lobby/LobbyLanes';
 import { splitPodium } from '../../components/arena/lobby/podium';
 import { pickRival, schoolLadder, type WeeklyEntry } from '../../components/arena/lobby/rival';
-import '../../components/arena/lobby/lobby.css';
-import './ArenaArcade.css';
-import './ArenaHome.css';
-import './arenaPremium.css';
+import '../../styles/bd-arena.css';
 
 /**
- * /arena — the Arène as a night arcade (Ted, 2026-10-10: "it should almost
- * feel like an arcade game"; 2026-10-11: "5 times more beautiful, 10 times
- * more premium").
+ * /arena — the Arène, in the EdLight family (Boards, 2026-12-27).
  *
- * One continuous night, top to bottom — the page never drops back into a
- * light dashboard:
+ * A white Academy page like every other: the title, then the lobby — the
+ * Arène's night city as ONE contained board beside a fill block holding
+ * the student's real standing and the one primary action, "Jouer une
+ * partie" (a real round, no account needed). Then "Trois façons de gagner"
+ * and the supporting modes as rows, the schools as one sheet of ranked rows
+ * with tabular numbers, and the way in (sign in → school → team of five).
  *
- *   lobby     (2026-10-17, roadmap #1/#6/#8/#10) the student's strip leads
- *             the city: player card, real weekly place, the school's place in
- *             the race, ONE "Jouer une partie" (a real round, no account
- *             needed) and the rival (lobby/rival.ts — never invented)
- *   city      a deep sky, a far skyline, the mornes, and the real schools of
- *             the all-time board as lit pixel buildings on a street; a
- *             scoreboard ticker of the real standings runs under it
- *   lanes     Défier un ami · Dans mon école · Représenter mon école — keys 1–3
- *   select    the supporting modes: Histoire, Tournoi privé, Mini-jeux — 4–6
- *   podium    the top three schools on podium blocks, the rest as a list
- *
- * Every number is read from the board or the student's own progress.
- * `?demo=1` fills the city with the fictional demo schools, for previewing a
- * board that has no data (local dev); it is labelled as a demo on screen.
+ * Every number is read from the board or the student's own progress; keys
+ * 1–6 still open the six modes. `?demo=1` fills the board with the fictional
+ * demo schools, for previewing a board that has no data (local dev); it is
+ * labelled as a demo on screen.
  */
 
-const FAR = farSkyline();
 /** Weekly entries the lobby reads (the rival rule needs to know the page size). */
 const BOARD_PAGE = 50;
-const ISLAND = MAPPED_DEPARTMENTS.map((d) => departmentPath(d) || '').join('');
-const CHAPTER_AT = STORY_CHAPTERS.map((c) => departmentCentroid(c.dept) || { x: 0, y: 0 });
 
 function demoStandings(): TeamStanding[] {
   return DEMO_SCHOOLS.map((d, i) => ({
@@ -104,10 +85,6 @@ export default function ArenaArcade() {
   const raceLeader = race[0] ? { name: race[0].label, qualified: race[0].qualified, teamXp: race[0].teamXp, members: race[0].members } : null;
   const pseudo = (profile?.leaderboard?.displayName || myEntry?.displayName || '').trim() || null;
 
-  // The skyline: the top schools by team score, tallest in the middle so the
-  // city reads as a podium. Your school joins it even when it is not top 7.
-  const skyline = useMemo(() => cityLineup(standings, myTeam), [standings, myTeam]);
-
   // The join card stays until the school's team counts on the board.
   const teamIncomplete = !mySchool || !myTeam?.qualified;
   const showJoin = !demo && teamIncomplete;
@@ -147,63 +124,32 @@ export default function ArenaArcade() {
     return () => window.removeEventListener('keydown', onKey);
   }, [modes, navigate]);
 
-  // ── Parallax: the far city and the mornes drift with the pointer ──
-  const heroRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let raf = 0;
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--px', String((e.clientX - r.left) / r.width - 0.5));
-        el.style.setProperty('--py', String((e.clientY - r.top) / r.height - 0.5));
-      });
-    };
-    el.addEventListener('pointermove', onMove);
-    return () => { el.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
-  }, []);
-
+  const storyAction = storyStars > 0 ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse');
 
   return (
-    <div className="ah">
-      <nav aria-label={t("Compétitions", "Konpetisyon")} className="container" style={{ paddingTop: 12, paddingBottom: 12 }}><Link className="an-ghost" to="/arena/competitions">{t("Mon activité · Équipes et compétitions", "Aktivite mwen · Ekip ak konpetisyon")}</Link></nav>
-      {/* ═══ The city ═══════════════════════════════════════════════════════ */}
-      <section ref={heroRef} className="ah-hero" aria-labelledby="ah-title">
-        <div className="ah-sky" aria-hidden="true">
-          <span className="ah-stars ah-stars--a" />
-          <span className="ah-stars ah-stars--b" />
-          <span className="ah-moon" />
-          <span className="ah-horizon" />
+    <div className="bd-wrap bd-page bd-arena">
+      <header className="bd-arena-head">
+        <div>
+          <h1 id="ah-title" className="bd-h1">{t('L’Arène', 'Arèn nan')}</h1>
+          <p className="bd-lead bd-arena-head__lead">{t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}</p>
         </div>
-        {/* The shared Arène world as the setting (everyday; championship dress
-            only while an official event is open). It sits behind the strip. */}
-        <div className="lb-world" aria-hidden="true">
-          <ArenaWorld occasion={open ? 'championship' : 'everyday'} layout="wide" className="lb-world__wide" />
-          <ArenaWorld occasion={open ? 'championship' : 'everyday'} layout="tall" className="lb-world__tall" />
-        </div>
-        <svg className="ah-far" viewBox="0 0 1600 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-          {FAR.map((b, i) => <rect key={i} x={b.x} y={220 - b.h} width={b.w} height={b.h} />)}
-          {FAR.flatMap((b) => b.lit).map((w, i) => <rect key={`w${i}`} className="ah-far__lit" x={w.x} y={w.y} width="4" height="5" />)}
-        </svg>
-        <svg className="ah-mornes" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
-          <path d={MORNES_PATH} />
-        </svg>
+        <nav className="bd-arena-head__links" aria-label={t('Compétitions', 'Konpetisyon')}>
+          {open && (
+            <Link to={champTo} className="bd-link bd-link--sm">
+              <span className="bd-arena-live" aria-hidden="true" />
+              {open.state === 'doors' ? t('Championnat · portes ouvertes', 'Chanpyona · pòt yo louvri') : t('Championnat · inscriptions ouvertes', 'Chanpyona · enskripsyon ouvè')}
+            </Link>
+          )}
+          <Link to="/arena/competitions" className="bd-link bd-link--sm">{t('Mon activité et mes compétitions', 'Aktivite mwen ak konpetisyon mwen')}</Link>
+        </nav>
+      </header>
 
-        <div className="container ah-hero__inner lb-hero">
-          <header className="lb-head">
-            <div>
-              <h1 id="ah-title" className="ah-title lb-title">{t('L’Arène', 'Arèn nan')}</h1>
-              <p className="lb-tagline">{t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}</p>
-            </div>
-            {open && (
-              <Link to={champTo} className="ah-chip lb-chip">
-                <span className="ah-live" aria-hidden="true" />
-                {open.state === 'doors' ? t('Championnat · portes ouvertes', 'Chanpyona · pòt yo louvri') : t('Championnat · inscriptions ouvertes', 'Chanpyona · enskripsyon ouvè')}
-              </Link>
-            )}
-          </header>
+      {/* ═══ The lobby: the Arène's one night moment, beside the one action ═══ */}
+      <section className="bd-arena-hero" aria-labelledby="ah-title">
+        <div className="bd-arena-hero__art bd-night" aria-hidden="true">
+          <ArenaWorld occasion={open ? 'championship' : 'everyday'} layout="wide" className="bd-arena-hero__world" />
+        </div>
+        <div className="bd-fill bd-arena-hero__fill">
           <LobbyStrip
             isCreole={isCreole}
             signedIn={signedIn}
@@ -219,138 +165,98 @@ export default function ArenaArcade() {
             onSignIn={toggleAuthModal}
           />
         </div>
+      </section>
+      {demo && <p className="bd-tiny bd-arena-demo">{t('Aperçu avec des écoles fictives', 'Apèsi ak lekòl fiktif')}</p>}
 
-        <div className="ah-street">
-          <div className={`ah-skyline${skyline.length === 0 ? ' is-empty' : ''}`} role="list" aria-label={t('Les écoles en tête', 'Lekòl ki an tèt yo')}>
-            {skyline.map((s, i) => (
-              <div key={s.key} role="listitem" className={`ah-tower${myTeam?.key === s.key ? ' is-mine' : ''}`} style={{ '--i': i } as React.CSSProperties}>
-                <span className="ah-tower__tag">
-                  <strong>{towerTag(s, TEAM_SIZE)}</strong>
-                  <span>{s.label}</span>
-                </span>
-                <SchoolBuilding name={s.label} floors={s.floors} night cell={6} />
+      <div className="bd-split bd-arena-split">
+        <div>
+          {/* ═══ The three lanes ═══ */}
+          <LobbyLanes
+            isCreole={isCreole}
+            uid={user?.uid || null}
+            school={lobbySchool}
+            ladder={ladder}
+            open={open}
+            champLine={champLine}
+            targets={{ duel: modes[0], school: modes[1], champ: modes[2] }}
+          />
+
+          {/* ═══ Supporting modes ═══ */}
+          <section className="bd-sec" aria-labelledby="ah-select-title">
+            <div className="bd-sech">
+              <h2 id="ah-select-title" className="bd-h2">{t('Pour t’entraîner', 'Pou antrene')}</h2>
+            </div>
+            <div className="bd-sheet">
+              <Link to="/arena/histoire" className="bd-row bd-row--link">
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Le tour d’Ayiti', 'Tou Ayiti a')}</div>
+                  <div className="bd-small bd-mute">
+                    {storyChapter
+                      ? t(`Prochaine étape : ${storyChapter.dept}`, `Pwochen etap : ${storyChapter.dept}`)
+                      : t('Campagne terminée', 'Kanpay la fini')}
+                  </div>
+                </div>
+                <span className="bd-small bd-mute bd-num" aria-label={t(`${storyStars} étoiles sur ${MAX_STARS}`, `${storyStars} zetwal sou ${MAX_STARS}`)}>{storyStars} / {MAX_STARS}</span>
+                <span className="bd-link bd-link--sm">{storyAction}</span>
+              </Link>
+              <div className="bd-row">
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Tournoi privé', 'Tounwa prive')}</div>
+                  <div className="bd-small bd-mute">{t('Avec ta classe, par code.', 'Ak klas ou, ak yon kòd.')}</div>
+                </div>
+                <Link to="/tournois/rejoindre" className="bd-link bd-link--sm">{t('Rejoindre', 'Antre')}</Link>
+                <Link to="/tournois/nouveau" className="bd-link bd-link--sm">{t('Créer', 'Kreye')}</Link>
               </div>
-            ))}
-          </div>
-          <div className="ah-road" aria-hidden="true"><span /></div>
+              <Link to="/jeux#arcade" className="bd-row bd-row--link">
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Mini-jeux', 'Mini jwèt')}</div>
+                  <div className="bd-small bd-mute">{t('Cinq jeux courts. Bats ton record.', 'Senk ti jwèt. Bat rekò ou.')}</div>
+                </div>
+                <span className="bd-link bd-link--sm">{t('Jouer', 'Jwe')}</span>
+              </Link>
+            </div>
+          </section>
         </div>
 
-        {standings.length > 0 && (
-          <div className="ah-ticker" aria-hidden="true">
-            <div className="ah-ticker__track">
-              {[0, 1].map((copy) => (
-                <span key={copy} className="ah-ticker__run">
-                  {standings.slice(0, 12).map((s) => (
-                    <span key={s.key} className="ah-ticker__item">
-                      <b>{s.qualified ? `#${s.rank}` : `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE}`}</b> {s.label}
-                      {s.qualified && <i>{nf(s.teamXp)} XP</i>}
-                    </span>
-                  ))}
-                </span>
+        {/* ═══ The schools: one sheet, qualified first, then those forming ═══ */}
+        <section className="bd-sec" aria-labelledby="ah-podium-title">
+          <div className="bd-sech">
+            <h2 id="ah-podium-title" className="bd-h2 bd-h2--lg">{t('Les écoles en tête', 'Lekòl ki an tèt yo')}</h2>
+            <Link to="/classement" className="bd-link bd-link--sm">{t('Classement complet', 'Tout klasman an')}</Link>
+          </div>
+          {board.ranked.length > 0 ? (
+            <ol className="bd-sheet bd-arena-board" aria-label={t('Écoles qualifiées', 'Lekòl ki kalifye')}>
+              {board.ranked.slice(0, 8).map((s) => (
+                <li key={s.key} className={`bd-row${myTeam?.key === s.key ? ' is-mine' : ''}`}>
+                  <span className={`bd-row__num${s.rank === 1 ? ' bd-row__num--on' : ''}`}>{s.rank}</span>
+                  <span className="bd-row__main bd-arena-board__name">{s.label}</span>
+                  <span className="bd-arena-board__xp">{nf(s.teamXp)} XP</span>
+                </li>
               ))}
+            </ol>
+          ) : (
+            <p className="bd-small bd-mute bd-arena-board__none">{t(`Aucune école n’a encore ses ${TEAM_SIZE} joueurs : la première place est à prendre.`, `Poko gen lekòl ki gen ${TEAM_SIZE} jwè li : premye plas la lib.`)}</p>
+          )}
+          {board.forming.length > 0 && (
+            <div className="bd-arena-forming" data-testid="forming">
+              <h3 className="bd-h3">{t('En formation', 'Ap fòme')}</h3>
+              <p className="bd-tiny">{t(`Pas encore classées : une école compte à partir de ${TEAM_SIZE} joueurs.`, `Poko klase : yon lekòl konte apati ${TEAM_SIZE} jwè.`)}</p>
+              <ul className="bd-sheet">
+                {board.forming.slice(0, 6).map((s) => (
+                  <li key={s.key} className={`bd-row${myTeam?.key === s.key ? ' is-mine' : ''}`}>
+                    <span className="bd-row__main bd-arena-board__name">{s.label}</span>
+                    <span className="bd-tiny bd-num">
+                      {`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')}`} · {t(`il manque ${s.needed}`, `manke ${s.needed}`)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
-        )}
-        {demo && <p className="ah-demo-flag">{t('Aperçu avec des écoles fictives', 'Apèsi ak lekòl fiktif')}</p>}
-      </section>
+          )}
+        </section>
+      </div>
 
-      {/* ═══ The three lanes ═════════════════════════════════════════════════ */}
-      <LobbyLanes
-        isCreole={isCreole}
-        uid={user?.uid || null}
-        school={lobbySchool}
-        ladder={ladder}
-        open={open}
-        champLine={champLine}
-        targets={{ duel: modes[0], school: modes[1], champ: modes[2] }}
-      />
-
-      {/* ═══ Supporting modes ═══════════════════════════════════════════════ */}
-      <section id="ah-select" className="ah-select" aria-labelledby="ah-select-title">
-        <div className="container">
-          <header className="ah-select__head">
-            <div>
-              <h2 id="ah-select-title" className="ah-h2">{t('Pour t’entraîner', 'Pou antrene')}</h2>
-            </div>
-          </header>
-
-          <div className="ah-bento lb-bento">
-            {/* 4 · Mode Histoire — the real map, lit by the student's progress */}
-            <Link to="/arena/histoire" className="ah-game ah-game--story">
-              <div className="ah-game__art ah-art-map" aria-hidden="true">
-                <svg viewBox={`-20 -20 ${MAP_WIDTH + 40} ${MAP_HEIGHT + 40}`}>
-                  <defs>
-                    <linearGradient id="ah-land" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#2FD18C" />
-                      <stop offset="1" stopColor="#0E7A55" />
-                    </linearGradient>
-                  </defs>
-                  <path d={ISLAND} className="ah-art-map__glow" />
-                  {STORY_CHAPTERS.map((c, i) => (
-                    <path key={c.id} d={departmentPath(c.dept) || ''}
-                      className={`ah-art-map__dept${chapterCleared(progress, i) ? ' is-done' : isUnlocked(progress, i, 0) ? ' is-open' : ''}`} />
-                  ))}
-                  <polyline className="ah-art-map__route" points={CHAPTER_AT.map((p) => `${p.x},${p.y}`).join(' ')} />
-                  {CHAPTER_AT.map((p, i) => (
-                    <circle key={i} cx={p.x} cy={p.y} r={storyNext?.chapter === i ? 16 : 9}
-                      className={`ah-art-map__pin${storyNext?.chapter === i ? ' is-next' : chapterCleared(progress, i) ? ' is-done' : ''}`} />
-                  ))}
-                </svg>
-              </div>
-              <div className="ah-game__body">
-                <h3>{t('Le tour d’Ayiti', 'Tou Ayiti a')}</h3>
-                <p>
-                  {storyChapter
-                    ? t(`Prochaine étape : ${storyChapter.dept}`, `Pwochen etap : ${storyChapter.dept}`)
-                    : t('Campagne terminée', 'Kanpay la fini')}
-                </p>
-                <div className="ah-game__foot">
-                  <span className="ah-stars-count"><Star size={18} aria-hidden="true" /> {storyStars}<small>/{MAX_STARS}</small></span>
-                  <span className="ah-cta">{storyStars > 0 ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse')} <ChevronRight size={18} aria-hidden="true" /></span>
-                </div>
-              </div>
-            </Link>
-
-            {/* 5 · Tournoi privé — the PIN board */}
-            <div className="ah-game ah-game--room">
-              <div className="ah-game__art ah-art-pin" aria-hidden="true">
-                <span className="ah-pin__label">PIN</span>
-                <span className="ah-pin__cells">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} style={{ '--d': `${i * 0.12}s` } as React.CSSProperties} />)}</span>
-                <span className="ah-pin__crowd"><Users size={22} /> <Users size={22} /> <Users size={22} /></span>
-              </div>
-              <div className="ah-game__body">
-                <h3>{t('Tournoi privé', 'Tounwa prive')}</h3>
-                <p>{t('Avec ta classe, par code.', 'Ak klas ou, ak yon kòd.')}</p>
-                <div className="ah-game__foot">
-                  <Link to="/tournois/nouveau" className="ah-cta ah-cta--btn">{t('Créer', 'Kreye')} <ChevronRight size={18} aria-hidden="true" /></Link>
-                  <Link to="/tournois/rejoindre" className="ah-cta ah-cta--quiet">{t('Rejoindre', 'Antre')}</Link>
-                </div>
-              </div>
-            </div>
-
-            {/* 6 · Mini-jeux — five little screens */}
-            <Link to="/jeux#arcade" className="ah-game ah-game--mini">
-              <div className="ah-game__art ah-art-mini" aria-hidden="true">
-                <span className="ah-mini ah-mini--a">V/F</span>
-                <span className="ah-mini ah-mini--b">MO</span>
-                <span className="ah-mini ah-mini--c">+ −</span>
-                <span className="ah-mini ah-mini--d">1 2 3</span>
-                <span className="ah-mini ah-mini--e"><Sparkles size={22} /></span>
-              </div>
-              <div className="ah-game__body">
-                <h3>{t('Mini-jeux', 'Mini jwèt')}</h3>
-                <p>{t('Cinq jeux courts. Bats ton record.', 'Senk ti jwèt. Bat rekò ou.')}</p>
-                <span className="ah-cta">{t('Jouer', 'Jwe')} <ChevronRight size={18} aria-hidden="true" /></span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ The way in: sign in → school → team of five ════════════════════
-          After the games, not before them (spec S12): a guest who came to
-          play sees the modes first; the hero card's "Commencer en 3 étapes"
-          still jumps here. */}
+      {/* ═══ The way in: sign in → school → team of five ═══ */}
       {showJoin && (
         <ArenaJoin
           signedIn={signedIn}
@@ -362,90 +268,14 @@ export default function ArenaArcade() {
         />
       )}
 
-      {/* ═══ The podium ═════════════════════════════════════════════════════
-          Qualified schools only, in their official rank. With fewer than
-          three qualified, the ranked ones are a plain numbered list — no
-          ceremonial steps — and every school still short of five sits in
-          "En formation", with its roster count and no number. */}
-      {(board.ranked.length > 0 || board.forming.length > 0) && (
-        <section className="ah-podium-sec" aria-labelledby="ah-podium-title">
-          <div className="container">
-            <header className="ah-select__head">
-              <div>
-                <p className="ah-over">{t('Toutes saisons', 'Tout sezon')}</p>
-                <h2 id="ah-podium-title" className="ah-h2">{t('Les écoles en tête', 'Lekòl ki an tèt yo')}</h2>
-              </div>
-              <Link to="/classement" className="ah-ghost">{t('Classement complet', 'Tout klasman an')} <ChevronRight size={18} aria-hidden="true" /></Link>
-            </header>
-            <div className="ah-podium-wrap">
-              {board.podium.length === 3 && (
-                <ol className="ah-podium" aria-label={t('Les trois premières écoles qualifiées', 'Twa premye lekòl ki kalifye yo')}>
-                  {[board.podium[1], board.podium[0], board.podium[2]].map((s, i) => {
-                    const place = [2, 1, 3][i];
-                    return (
-                      <li key={s.key} className={`ah-step ah-step--${place}`}>
-                        <SchoolBuilding name={s.label} floors={[5, 7, 4][i]} night cell={place === 1 ? 8 : 7} />
-                        <div className="ah-step__block">
-                          <span className="ah-step__place">{place === 1 && <Crown size={22} weight="fill" aria-hidden="true" />}{s.rank}</span>
-                          <strong>{s.label}</strong>
-                          <span>{nf(s.teamXp)} XP</span>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-              {board.rest.length > 0 && (
-                <ol className="ah-rest" aria-label={t('Écoles qualifiées', 'Lekòl ki kalifye')}>
-                  {board.rest.map((s) => (
-                    <li key={s.key} className={myTeam?.key === s.key ? 'is-mine' : ''}>
-                      <span className="ah-rest__n">{s.rank}</span>
-                      <span className="ah-rest__b"><SchoolBuilding name={s.label} floors={3} night cell={3} /></span>
-                      <strong>{s.label}</strong>
-                      <span>{nf(s.teamXp)} XP</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {board.ranked.length === 0 && (
-                <p className="ah-forming__none">{t(`Aucune école n’a encore ses ${TEAM_SIZE} joueurs : la première place est à prendre.`, `Poko gen lekòl ki gen ${TEAM_SIZE} jwè li : premye plas la lib.`)}</p>
-              )}
-              {board.forming.length > 0 && (
-                <div className="ah-forming" data-testid="forming">
-                  <h3 className="ah-forming__title">{t('En formation', 'Ap fòme')}</h3>
-                  <p className="ah-forming__lede">{t(`Pas encore classées : une école compte à partir de ${TEAM_SIZE} joueurs.`, `Poko klase : yon lekòl konte apati ${TEAM_SIZE} jwè.`)}</p>
-                  <ul className="ah-forming__list">
-                    {board.forming.map((s) => (
-                      <li key={s.key} className={myTeam?.key === s.key ? 'is-mine' : ''}>
-                        <SchoolCrest name={s.label} size={32} />
-                        <strong>{s.label}</strong>
-                        <span className="ah-forming__count">
-                          {`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')}`}
-                          <small>{t(`il manque ${s.needed}`, `manke ${s.needed}`)}</small>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* The join band already says all of this while it is on the page. */}
       {!showJoin && (
-      <section className="ah-close">
-        <div className="container ah-close__inner">
-          {!signedIn ? (
-            <p><Lock size={18} aria-hidden="true" /> {t('Tu peux jouer sans compte. Connecte-toi pour que tes points comptent pour ton école.', 'Ou ka jwe san kont. Konekte pou pwen ou konte pou lekòl ou.')}</p>
-          ) : !mySchool ? (
-            <p><Sparkles size={18} aria-hidden="true" /> {t('Ajoute ton école : son bâtiment apparaîtra dans la ville.', 'Ajoute lekòl ou : batiman l ap parèt nan vil la.')}</p>
-          ) : (
-            <p><Sparkles size={18} aria-hidden="true" /> {t('Chaque partie compte pour ton école. Ramène ta classe.', 'Chak pati konte pou lekòl ou. Mennen klas ou vini.')}</p>
-          )}
-        </div>
-      </section>
+        <p className="bd-small bd-mute bd-sec">
+          {!signedIn
+            ? t('Tu peux jouer sans compte. Connecte-toi pour que tes points comptent pour ton école.', 'Ou ka jwe san kont. Konekte pou pwen ou konte pou lekòl ou.')
+            : !mySchool
+              ? t('Ajoute ton école pour qu’elle entre dans la course.', 'Ajoute lekòl ou pou l antre nan kous la.')
+              : t('Chaque partie compte pour ton école. Ramène ta classe.', 'Chak pati konte pou lekòl ou. Mennen klas ou vini.')}
+        </p>
       )}
     </div>
   );

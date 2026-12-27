@@ -102,12 +102,12 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
   };
 
   return (
-    <section className="xp-section xp-offline" aria-labelledby="xp-offline-title">
-      <details className="xp-card xp-offline__card" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary className="xp-offline__summary">
-          <span className="xp-offline__summary-text">
-            <span id="xp-offline-title" className="xp-card__title xp-offline__title">{L('Hors ligne', 'San entènèt')}</span>
-            <span className="xp-meta">
+    <section className="bd-sec bd-exams-offline" aria-labelledby="xp-offline-title">
+      <details className="bd-exams-offline__card" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary className="bd-exams-offline__summary">
+          <span className="bd-exams-offline__summary-text">
+            <span id="xp-offline-title" className="bd-h2">{L('Hors ligne', 'San entènèt')}</span>
+            <span className="bd-mute bd-small">
               {stored.length
                 ? L(`${stored.length} paquet${stored.length > 1 ? 's' : ''} sur cet appareil · ${formatPackSize(used)}`, `${stored.length} pake sou aparèy sa a · ${formatPackSize(used)}`)
                 : L('Télécharge des sujets pour réviser sans connexion.', 'Telechaje sijè pou revize san entènèt.')}
@@ -115,19 +115,19 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
           </span>
         </summary>
 
-        <div className="xp-offline__body">
-          <p className="xp-meta">
+        <div className="bd-exams-offline__body">
+          <p className="bd-mute bd-small">
             {L(
               'Les corrections automatiques marchent sans connexion. Tes résultats sont envoyés à ton compte dès que tu te reconnectes. Les scores hors ligne restent des entraînements : ils ne comptent ni pour l’Arène ni pour les classements.',
               'Koreksyon otomatik yo mache san entènèt. Rezilta ou yo ap voye sou kont ou depi ou rekonekte. Nòt san entènèt yo se pratik sèlman : yo pa konte pou Arèn nan ni pou klasman yo.',
             )}
           </p>
 
-          <div className="xp-offline__controls">
-            <span className="xp-meta" aria-live="polite">
+          <div className="bd-exams-offline__controls">
+            <span className="bd-mute bd-small" aria-live="polite">
               {L(`${formatPackSize(used)} utilisés sur ${formatPackSize(WEB_PACK_BUDGET_BYTES).replace('≈ ', '')}`, `${formatPackSize(used)} itilize sou ${formatPackSize(WEB_PACK_BUDGET_BYTES).replace('≈ ', '')}`)}
             </span>
-            <label className="xp-offline__toggle">
+            <label className="bd-exams-offline__toggle">
               <input
                 type="checkbox"
                 role="switch"
@@ -139,14 +139,14 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
             </label>
           </div>
 
-          {message && <p className="xp-meta xp-offline__msg" role="status">{message}</p>}
+          {message && <p className="bd-tiny" role="status">{message}</p>}
 
           {!manifest && open && (
-            <p className="xp-meta" role="status">{L('Liste des paquets indisponible pour l’instant.', 'Lis pake yo pa disponib kounye a.')}</p>
+            <p className="bd-mute bd-small" role="status">{L('Liste des paquets indisponible pour l’instant.', 'Lis pake yo pa disponib kounye a.')}</p>
           )}
 
           {levelPacks.length > 0 && (
-            <ul className="xp-rows">
+            <ul className="bd-sheet bd-exams-offline__list">
               {levelPacks.map((p) => {
                 const status = packLibrary.statusOf(p, stored);
                 const label = packTitle(p, ht);
@@ -154,25 +154,25 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
                   ? L(`${formatPackSize(p.sizeBytes)} sur l’appareil · téléchargement ${formatPackSize(p.downloadBytes)}`, `${formatPackSize(p.sizeBytes)} sou aparèy la · telechajman ${formatPackSize(p.downloadBytes)}`)
                   : formatPackSize(p.sizeBytes);
                 return (
-                  <li key={p.id} className="xp-row xp-offline__row">
-                    <span className="xp-row__body">
-                      <span className="xp-row__title">{label}</span>
-                      <span className="xp-row__meta">
+                  <li key={p.id} className="bd-row">
+                    <span className="bd-row__main">
+                      <span className="bd-row__title">{label}</span>
+                      <span className="bd-tiny" style={{ display: 'block' }}>
                         {L(`${p.items} sujet${p.items > 1 ? 's' : ''}`, `${p.items} sijè`)} · {size}
                       </span>
                       {status !== 'absent' && (
-                        <span className="xp-row__tags">
-                          <span className={`xp-row__tag${status === 'current' ? ' xp-offline__tag--ok' : ' xp-offline__tag--update'}`}>
+                        <span className="bd-tiny" style={{ display: 'block' }}>
+                          <span className={status === 'current' ? 'bd-exams-offline__ok' : 'bd-exams-offline__upd'}>
                             {status === 'current' ? L('Sur cet appareil', 'Sou aparèy sa a') : L('Mise à jour disponible', 'Mizajou disponib')}
                           </span>
                         </span>
                       )}
                     </span>
-                    <span className="xp-row__end">
+                    <span className="bd-exams-offline__acts">
                       {status !== 'current' && (
                         <button
                           type="button"
-                          className="button button--secondary button--sm"
+                          className="bd-link bd-link--sm"
                           disabled={busy !== null}
                           aria-label={`${status === 'update' ? L('Mettre à jour', 'Mete ajou') : L('Télécharger', 'Telechaje')} : ${label}`}
                           onClick={() => act(p.id, () => downloadPack(p), L('Paquet prêt hors ligne.', 'Pake a pare pou san entènèt.'))}
@@ -183,7 +183,7 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
                       {status !== 'absent' && (
                         <button
                           type="button"
-                          className="button button--ghost button--sm"
+                          className="bd-link bd-link--sm bd-exams-offline__del"
                           disabled={busy !== null}
                           aria-label={`${L('Supprimer', 'Efase')} : ${label}`}
                           onClick={() => act(p.id, () => removePack(p.id), L('Paquet supprimé.', 'Pake a efase.'))}
@@ -199,15 +199,15 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
           )}
 
           {retired.length > 0 && (
-            <ul className="xp-rows" aria-label={L('Paquets retirés du catalogue', 'Pake ki retire nan katalòg la')}>
+            <ul className="bd-sheet bd-exams-offline__list" aria-label={L('Paquets retirés du catalogue', 'Pake ki retire nan katalòg la')}>
               {retired.map((p) => (
-                <li key={p.id} className="xp-row xp-offline__row">
-                  <span className="xp-row__body">
-                    <span className="xp-row__title">{packTitle(p, ht)}</span>
-                    <span className="xp-row__meta">{L('N’est plus publié · gardé jusqu’à ce que tu le supprimes', 'Pa pibliye ankò · n ap kenbe l jiskaske ou efase l')} · {formatPackSize(p.sizeBytes)}</span>
+                <li key={p.id} className="bd-row">
+                  <span className="bd-row__main">
+                    <span className="bd-row__title">{packTitle(p, ht)}</span>
+                    <span className="bd-tiny" style={{ display: 'block' }}>{L('N’est plus publié · gardé jusqu’à ce que tu le supprimes', 'Pa pibliye ankò · n ap kenbe l jiskaske ou efase l')} · {formatPackSize(p.sizeBytes)}</span>
                   </span>
-                  <span className="xp-row__end">
-                    <button type="button" className="button button--ghost button--sm" disabled={busy !== null}
+                  <span className="bd-exams-offline__acts">
+                    <button type="button" className="bd-link bd-link--sm bd-exams-offline__del" disabled={busy !== null}
                       aria-label={`${L('Supprimer', 'Efase')} : ${packTitle(p, ht)}`}
                       onClick={() => act(p.id, () => removePack(p.id), L('Paquet supprimé.', 'Pake a efase.'))}>
                       {L('Supprimer', 'Efase')}
@@ -219,20 +219,20 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
           )}
 
           {stored.length > 0 && (
-            <div className="xp-offline__controls">
+            <div className="bd-exams-offline__controls">
               {confirmAll ? (
                 <>
-                  <span className="xp-meta">{L('Supprimer tous les paquets de cet appareil ?', 'Efase tout pake ki sou aparèy sa a?')}</span>
-                  <button type="button" className="button button--danger button--sm" disabled={busy !== null}
+                  <span className="bd-mute bd-small">{L('Supprimer tous les paquets de cet appareil ?', 'Efase tout pake ki sou aparèy sa a?')}</span>
+                  <button type="button" className="bd-link bd-link--sm bd-exams-offline__del" disabled={busy !== null}
                     onClick={() => { setConfirmAll(false); act('all', removeAllPacks, L('Tous les paquets sont supprimés.', 'Tout pake yo efase.')); }}>
                     {L('Oui, tout supprimer', 'Wi, efase tout')}
                   </button>
-                  <button type="button" className="button button--ghost button--sm" onClick={() => setConfirmAll(false)}>
+                  <button type="button" className="bd-link bd-link--sm" onClick={() => setConfirmAll(false)}>
                     {L('Annuler', 'Anile')}
                   </button>
                 </>
               ) : (
-                <button type="button" className="button button--ghost button--sm" disabled={busy !== null} onClick={() => setConfirmAll(true)}>
+                <button type="button" className="bd-link bd-link--sm bd-exams-offline__del" disabled={busy !== null} onClick={() => setConfirmAll(true)}>
                   {L('Tout supprimer', 'Efase tout')}
                 </button>
               )}

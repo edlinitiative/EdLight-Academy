@@ -37,10 +37,9 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Brain, Check, Info } from '../components/icons';
+import { Check } from '../components/icons';
 import DirectBankQuiz, { MAX_ATTEMPTS } from '../components/DirectBankQuiz';
-import { Skeleton, SkeletonText } from '../components/Skeleton';
-import { EmptyState, ErrorState } from '../components/StateViews';
+import { ErrorState } from '../components/StateViews';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { toDirectItemFromRow } from '../services/quizBank';
@@ -48,7 +47,7 @@ import { loadReviewMapResult } from '../services/reviewService';
 import { dueQuestionIds, soonestReviewAt, type ReviewMap } from '../utils/review';
 import { findCourse, isGradable, normalizeCourseCode, unitOptionsFor } from '../components/journey/practice/practiceScope';
 import { useJourneyOnce } from '../components/journey/practice/useJourneyOnce';
-import './Revision.css';
+import '../styles/bd-practice.css';
 
 const SESSION_LIMIT = 10;
 
@@ -235,43 +234,40 @@ export default function Revision() {
   };
 
   const header = (
-    <div className="page-header">
-      <h1 className="page-header__title">
-        <Brain size={26} style={{ verticalAlign: '-4px', marginRight: '0.5rem' }} aria-hidden />
-        {t('Révision', 'Revizyon')}
-      </h1>
-      <p className="page-header__subtitle text-muted">
+    <header>
+      <h1 className="bd-h1">{t('Révision', 'Revizyon')}</h1>
+      <p className="bd-practice-head__lead">
         {t('Les questions ratées reviennent après 1 jour, puis 3, puis 7, jusqu\'à ce qu\'elles soient acquises.',
           'Kesyon ou rate yo tounen apre 1 jou, apre 3, apre 7, jiskaske ou konnen yo byen.')}
       </p>
       {scoped && topic.label && (
-        <p className="rv-topic">
+        <p className="bd-rev-topic">
           {t('Sujet : ', 'Sijè : ')}<strong>{topic.label}</strong>
         </p>
       )}
-    </div>
+    </header>
   );
 
   const shell = (body: React.ReactNode) => (
-    <section className="section revision-page">
-      <div className="container">
-        {header}
-        {body}
-      </div>
-    </section>
+    <div className="bd-wrap bd-page">
+      {header}
+      {body}
+    </div>
   );
 
   if (!user?.uid) {
     return shell(
-      <EmptyState
-        title={t('Connectez-vous pour réviser', 'Konekte pou revize')}
-        message={t('Connectez-vous pour retrouver les questions que vous avez ratées.',
-          'Konekte pou w jwenn kesyon ou te rate yo.')}
-        action={{
-          label: t('Se connecter', 'Konekte'),
-          onClick: () => useStore.getState().toggleAuthModal(),
-        }}
-      />,
+      <div className="bd-practice-empty">
+        <h2 className="bd-h2">{t('Connecte-toi pour réviser', 'Konekte pou revize')}</h2>
+        <p>{t('Tes questions ratées sont gardées sur ton compte, sur le web comme sur le téléphone.',
+          'Kesyon ou rate yo kenbe sou kont ou, sou web la tankou sou telefòn lan.')}</p>
+        <div className="bd-practice-acts">
+          <button type="button" className="bd-btn bd-btn--primary" onClick={() => useStore.getState().toggleAuthModal()}>
+            {t('Se connecter', 'Konekte')}
+          </button>
+          <Link className="bd-link" to="/practice">{t('S’entraîner sans compte', 'Pratike san kont')}</Link>
+        </div>
+      </div>,
     );
   }
 
@@ -289,21 +285,14 @@ export default function Revision() {
   }
 
   if (dataLoading || items === null) {
-    // Question-card-shaped skeleton (label + heading + question + options) so
-    // the layout doesn't jump when the deck arrives.
+    // Question-shaped skeleton so the layout doesn't jump when the deck arrives.
     return shell(
-      <div className="card unit-quiz" aria-busy="true">
-        <div className="unit-quiz__header">
-          <div className="unit-quiz__heading" style={{ display: 'grid', gap: '0.4rem' }}>
-            <Skeleton variant="text" width={90} />
-            <Skeleton variant="text" width={150} height="1.2rem" />
-          </div>
-          <Skeleton width={64} height={26} radius={999} />
-        </div>
-        <SkeletonText lines={2} lastWidth="45%" />
-        <div style={{ display: 'grid', gap: '0.6rem', marginTop: '1.1rem' }}>
+      <div aria-busy="true" style={{ marginTop: 32, maxWidth: 760 }}>
+        <div className="bd-skel" style={{ height: 4 }} />
+        <div className="bd-skel" style={{ width: '80%', height: 24, marginTop: 28 }} />
+        <div style={{ display: 'grid', gap: 8, marginTop: 20 }}>
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} height={48} radius={12} />
+            <div key={i} className="bd-skel" style={{ height: 56, borderRadius: 10 }} />
           ))}
         </div>
       </div>,
@@ -314,17 +303,17 @@ export default function Revision() {
     // Nothing due in the requested topic, but elsewhere there is: say so and
     // let the student choose — do not swap topics behind their back.
     return shell(
-      <div className="rv-card" role="status">
-        <p className="rv-card__title"><Check size={18} aria-hidden /> {t('Rien à revoir dans ce sujet pour le moment.', 'Anyen pou revize nan sijè sa a kounye a.')}</p>
-        <p className="rv-card__text">
+      <div className="bd-practice-empty" role="status">
+        <h2 className="bd-h2">{t('Rien à revoir dans ce sujet pour le moment.', 'Anyen pou revize nan sijè sa a kounye a.')}</h2>
+        <p>
           {t(`Tu as ${otherDue} autre${otherDue > 1 ? 's' : ''} question${otherDue > 1 ? 's' : ''} à revoir dans d’autres chapitres.`,
             `Ou gen ${otherDue} lòt kesyon pou revize nan lòt chapit.`)}
         </p>
-        <div className="rv-card__actions">
-          <button type="button" className="button button--primary" onClick={() => { setWidened(true); setItems(null); }}>
+        <div className="bd-practice-acts">
+          <button type="button" className="bd-btn bd-btn--primary" onClick={() => { setWidened(true); setItems(null); }}>
             {t('Réviser les autres chapitres', 'Revize lòt chapit yo')}
           </button>
-          <Link className="button button--ghost" to="/quizzes">{t('Faire des exercices', 'Fè egzèsis')}</Link>
+          <Link className="bd-link" to="/quizzes">{t('Faire des exercices', 'Fè egzèsis')}</Link>
         </div>
       </div>,
     );
@@ -338,24 +327,24 @@ export default function Revision() {
      * read no longer reaches it — `loadReviewMapResult` reports it and the
      * failed + retry state above renders instead.)
      *
-     * The old copy picked the flattering one — "tu as corrigé toutes tes
-     * erreurs !" — which §13 lists as a generic success message before
-     * confirmation. "Nothing to review right now" is true in all three cases,
-     * and the next action works in all three too.
+     * "Nothing to review right now" is true in every case, and the next
+     * action works in every case too — never a flattering "all fixed!".
      */
     return shell(
-      <EmptyState
-        icon={<span style={{ fontSize: '1.6rem' }} aria-hidden>✓</span>}
-        title={t('Rien à réviser pour le moment',
-          'Anyen pou revize kounye a')}
-        message={nextReturn != null
-          ? t(`Ta prochaine question à revoir revient ${nextReturn <= 1 ? 'demain' : `dans ${nextReturn} jours`}.`,
-            `Pwochen kesyon pou revize a ap tounen ${nextReturn <= 1 ? 'demen' : `nan ${nextReturn} jou`}.`)
-          : t('Les questions que vous ratez dans les exercices arrivent ici, puis reviennent à quelques jours d\'écart jusqu\'à ce qu\'elles soient acquises.',
-            'Kesyon ou rate nan egzèsis yo ap vini isit la, epi y ap tounen kèk jou apre jiskaske ou konnen yo byen.')}
-        action={{ label: t('Faire des exercices', 'Fè egzèsis'), href: '/quizzes' }}
-        secondaryAction={{ label: t('Retour au tableau de bord', 'Tounen sou tablo a'), href: '/dashboard' }}
-      />,
+      <div className="bd-practice-empty">
+        <h2 className="bd-h2">{t('Rien à réviser pour le moment', 'Anyen pou revize kounye a')}</h2>
+        <p>
+          {nextReturn != null
+            ? t(`Ta prochaine question à revoir revient ${nextReturn <= 1 ? 'demain' : `dans ${nextReturn} jours`}.`,
+              `Pwochen kesyon pou revize a ap tounen ${nextReturn <= 1 ? 'demen' : `nan ${nextReturn} jou`}.`)
+            : t('Les questions que tu rates dans les exercices arrivent ici, puis reviennent à quelques jours d\'écart jusqu\'à ce qu\'elles soient acquises.',
+              'Kesyon ou rate nan egzèsis yo ap vini isit la, epi y ap tounen kèk jou apre jiskaske ou konnen yo byen.')}
+        </p>
+        <div className="bd-practice-acts">
+          <Link className="bd-btn bd-btn--primary" to="/quizzes">{t('Faire des exercices', 'Fè egzèsis')}</Link>
+          <Link className="bd-link" to="/dashboard">{t('Retour au tableau de bord', 'Tounen sou tablo a')}</Link>
+        </div>
+      </div>,
     );
   }
 
@@ -376,17 +365,16 @@ export default function Revision() {
     };
 
     return shell(
-      <div className="rv-card" role="status">
-        <p className="rv-card__title">
+      <div className="bd-rev-done" role="status">
+        <h2 className="bd-h2">
           {resolved === items.length
-            ? <><Check size={18} aria-hidden /> {t('Toutes réussies.', 'Tout reyisi.')}</>
-            : <><Info size={18} aria-hidden /> {t('Révision terminée.', 'Revizyon fini.')}</>}
+            ? <><Check size={20} aria-hidden /> {t('Toutes réussies.', 'Tout reyisi.')}</>
+            : t('Révision terminée.', 'Revizyon fini.')}
+        </h2>
+        <p className="bd-rev-done__figure" aria-label={t(`${resolved} question${resolved > 1 ? 's' : ''} réussie${resolved > 1 ? 's' : ''} sur ${items.length}.`, `${resolved} kesyon reyisi sou ${items.length}.`)}>
+          {resolved}<span>/ {items.length} {t(resolved > 1 ? 'réussies' : 'réussie', 'reyisi')}</span>
         </p>
-        <p className="rv-card__figure">
-          {t(`${resolved} question${resolved > 1 ? 's' : ''} réussie${resolved > 1 ? 's' : ''} sur ${items.length}.`,
-            `${resolved} kesyon reyisi sou ${items.length}.`)}
-        </p>
-        <p className="rv-card__text">
+        <p>
           {missed > 0
             ? t(
               missed > 1
@@ -400,7 +388,7 @@ export default function Revision() {
         </p>
         {/* What is left — stated only once it has actually been re-read. */}
         {remainingDue != null && (
-          <p className="rv-card__text rv-card__text--strong">
+          <p className="is-strong">
             {remainingDue > 0
               ? t(`Il te reste ${remainingDue} question${remainingDue > 1 ? 's' : ''} à revoir${scoped ? ' dans ce sujet' : ''}.`,
                 `Ou gen ${remainingDue} kesyon ki rete pou revize${scoped ? ' nan sijè sa a' : ''}.`)
@@ -409,17 +397,17 @@ export default function Revision() {
                 : t('Ta liste de révision est vide pour le moment.', 'Lis revizyon ou vid kounye a.')}
           </p>
         )}
-        <div className="rv-card__actions">
+        <div className="bd-practice-acts">
           {canContinue ? (
-            <button type="button" className="button button--primary" onClick={startNewSession}>
+            <button type="button" className="bd-btn bd-btn--primary" onClick={startNewSession}>
               {t('Continuer la révision', 'Kontinye revizyon an')}
             </button>
           ) : (
-            <Link className="button button--primary" to={topic.course ? `/quizzes?course=${encodeURIComponent(topic.course)}${topic.unit ? `&unit=${encodeURIComponent(topic.unit)}` : ''}&from=review` : '/quizzes'}>
+            <Link className="bd-btn bd-btn--primary" to={topic.course ? `/quizzes?course=${encodeURIComponent(topic.course)}${topic.unit ? `&unit=${encodeURIComponent(topic.unit)}` : ''}&from=review` : '/quizzes'}>
               {topic.course ? t('S’entraîner sur ce chapitre', 'Pratike sou chapit sa a') : t('Faire des exercices', 'Fè egzèsis')}
             </Link>
           )}
-          <Link className="button button--ghost" to="/dashboard">
+          <Link className="bd-link" to="/dashboard">
             {t('Retour au tableau de bord', 'Tounen sou tablo a')}
           </Link>
         </div>
@@ -428,25 +416,20 @@ export default function Revision() {
   }
 
   const progress = `${idx + 1} / ${items.length}`;
+  const status = outcome === 'correct'
+    ? t('Correct', 'Kòrèk')
+    : outcome === 'out'
+      ? t('Plus d\'essais', 'Pa gen esè ankò')
+      : t(`${attemptsLeft} essai${attemptsLeft > 1 ? 's' : ''} restant${attemptsLeft > 1 ? 's' : ''}`, `${attemptsLeft} esè ki rete`);
   return shell(
-    <div className="card unit-quiz">
-      <div className="unit-quiz__header">
-        <div className="unit-quiz__heading">
-          <span className="quiz-card__label">{t('Révision', 'Revizyon')}</span>
-          <h3 className="quiz-card__heading">{t(`Question ${idx + 1}`, `Kesyon ${idx + 1}`)}</h3>
-        </div>
-        <div className="unit-quiz__meta">
-          <span className="chip chip--ghost">{progress}</span>
-          {outcome === 'correct' ? (
-            <span className="chip chip--success"><Check size={14} /> {t('Correct', 'Kòrèk')}</span>
-          ) : outcome === 'out' ? (
-            <span className="chip chip--danger">{t('Plus d\'essais', 'Pa gen esè ankò')}</span>
-          ) : (
-            <span className="chip chip--ghost">
-              {t(`${attemptsLeft} essai${attemptsLeft > 1 ? 's' : ''} restant${attemptsLeft > 1 ? 's' : ''}`, `${attemptsLeft} esè ki rete`)}
-            </span>
-          )}
-        </div>
+    <div style={{ marginTop: 28, maxWidth: 760 }}>
+      <div className="bd-practice-run__top">
+        <span className="bd-practice-run__where bd-rev-q">{t(`Question ${idx + 1}`, `Kesyon ${idx + 1}`)}</span>
+        <span className="bd-tiny" aria-live="polite">{status}</span>
+        <span className="bd-practice-run__count">{progress}</span>
+      </div>
+      <div className="bd-bar" style={{ marginTop: 12 }} aria-hidden="true">
+        <i style={{ width: `${((idx + (canAdvance ? 1 : 0)) / items.length) * 100}%` }} />
       </div>
 
       <DirectBankQuiz

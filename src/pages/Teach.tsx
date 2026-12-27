@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, MessageCircle, Video, CheckCircle2 } from '../components/icons';
 import useStore from '../contexts/store';
 import { HAITI_DEPARTMENTS } from '../data/haitiGeo';
-import './Teach.css';
+import '../styles/bd-static.css';
 
 // Option values are stable keys (stored in Firestore); labels are bilingual.
 const SUBJECTS = [
@@ -78,97 +77,93 @@ export default function Teach() {
 
   if (status === 'sent') {
     return (
-      <section className="section">
-        <div className="container teach-container">
-          <div className="card teach-success" role="status">
-            <CheckCircle2 size={44} aria-hidden />
-            <h1>{L('Candidature envoyée !', 'Aplikasyon ou an ale !')}</h1>
-            <p className="text-muted">
-              {L(
-                'Merci ! Notre équipe examine chaque candidature et vous contactera sur WhatsApp, généralement sous une à deux semaines.',
-                'Mèsi ! Ekip nou an gade chak aplikasyon epi n ap kontakte ou sou WhatsApp, anjeneral nan 1 a 2 semèn.'
-              )}
-            </p>
-            <Link to="/" className="button button--primary">{L('Retour à l’accueil', 'Tounen nan akèy')}</Link>
+      <div className="bd-wrap bd-page">
+        <div className="bd-static-404" role="status">
+          <h1 className="bd-h1">{L('Candidature envoyée', 'Aplikasyon ou an ale')}</h1>
+          <p className="bd-lead" style={{ marginTop: 12 }}>
+            {L(
+              'Merci ! Notre équipe examine chaque candidature et vous contactera sur WhatsApp, généralement sous une à deux semaines.',
+              'Mèsi ! Ekip nou an gade chak aplikasyon epi n ap kontakte ou sou WhatsApp, anjeneral nan 1 a 2 semèn.'
+            )}
+          </p>
+          <div className="bd-static-actions">
+            <Link to="/" className="bd-btn bd-btn--primary">{L('Retour à l’accueil', 'Tounen nan akèy')}</Link>
           </div>
         </div>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className="section">
-      <div className="container teach-container">
-        <div className="page-header teach-hero">
-          <div>
-            <span className="teach-eyebrow">{L('Bénévolat · Enseignement', 'Benevola · Anseyman')}</span>
-            <h1>
-              {L('Enseignez à des milliers d’élèves, où que vous soyez.', 'Anseye plizyè milye elèv, kèlkeswa kote ou ye.')}
-            </h1>
-            <p className="text-muted teach-lede">
-              {L(
-                'EdLight Academy recrute des enseignants bénévoles pour créer des leçons vidéo et des exercices dans leur matière. Votre salle de classe devient tout le pays — sur le site et sur l’application mobile.',
-                'EdLight Academy ap chèche pwofesè volontè pou kreye leson videyo ak egzèsis nan matyè yo. Klas ou a vin tout peyi a — sou sit la ak nan aplikasyon mobil lan.'
-              )}
-            </p>
-          </div>
-        </div>
+    <div className="bd-wrap bd-page">
+        <header className="bd-static-head">
+          <p className="bd-static-date" style={{ margin: '0 0 10px' }}>{L('Bénévolat, enseignement', 'Benevola, anseyman')}</p>
+          <h1 className="bd-h1">
+            {L('Enseignez à des milliers d’élèves, où que vous soyez', 'Anseye plizyè milye elèv, kèlkeswa kote ou ye')}
+          </h1>
+          <p className="bd-lead">
+            {L(
+              'EdLight Academy recrute des enseignants bénévoles pour créer des leçons vidéo et des exercices dans leur matière. Votre salle de classe devient tout le pays, sur le site et sur l’application mobile.',
+              'EdLight Academy ap chèche pwofesè volontè pou kreye leson videyo ak egzèsis nan matyè yo. Klas ou a vin tout peyi a, sou sit la ak nan aplikasyon mobil lan.'
+            )}
+          </p>
+        </header>
 
-        <ol className="teach-steps" aria-label={L('Comment ça marche', 'Kijan sa mache')}>
-          <li className="card card--compact teach-step">
-            <GraduationCap aria-hidden />
-            <h3>{L('1. Postulez', '1. Aplike')}</h3>
-            <p className="text-muted">{L('Dites-nous votre matière, vos niveaux et votre expérience.', 'Di nou matyè ou, nivo ou yo ak eksperyans ou.')}</p>
+        <ol className="bd-static-steps bd-static-steps--3" aria-label={L('Comment ça marche', 'Kijan sa mache')}>
+          <li>
+            <span className="bd-row__num">1</span>
+            <h3 className="bd-h3">{L('Postulez', 'Aplike')}</h3>
+            <p>{L('Dites-nous votre matière, vos niveaux et votre expérience.', 'Di nou matyè ou, nivo ou yo ak eksperyans ou.')}</p>
           </li>
-          <li className="card card--compact teach-step">
-            <MessageCircle aria-hidden />
-            <h3>{L('2. On vous contacte', '2. Nou kontakte ou')}</h3>
-            <p className="text-muted">{L('Notre équipe échange avec vous sur WhatsApp pour faire connaissance.', 'Ekip nou an pale ak ou sou WhatsApp pou nou fè konesans.')}</p>
+          <li>
+            <span className="bd-row__num">2</span>
+            <h3 className="bd-h3">{L('On vous contacte', 'Nou kontakte ou')}</h3>
+            <p>{L('Notre équipe échange avec vous sur WhatsApp pour faire connaissance.', 'Ekip nou an pale ak ou sou WhatsApp pou nou fè konesans.')}</p>
           </li>
-          <li className="card card--compact teach-step">
-            <Video aria-hidden />
-            <h3>{L('3. Vous enseignez', '3. Ou anseye')}</h3>
-            <p className="text-muted">{L('Vous créez des leçons et obtenez votre profil d’enseignant sur la plateforme.', 'Ou kreye leson epi ou jwenn pwofil pwofesè ou sou platfòm lan.')}</p>
+          <li>
+            <span className="bd-row__num">3</span>
+            <h3 className="bd-h3">{L('Vous enseignez', 'Ou anseye')}</h3>
+            <p>{L('Vous créez des leçons et obtenez votre profil d’enseignant sur la plateforme.', 'Ou kreye leson epi ou jwenn pwofil pwofesè ou sou platfòm lan.')}</p>
           </li>
         </ol>
 
-        <form className="card teach-form" onSubmit={handleSubmit}>
-          <h2>{L('Formulaire de candidature', 'Fòm aplikasyon')}</h2>
+        <form className="bd-static-form bd-sec" onSubmit={handleSubmit}>
+          <h2 className="bd-h2">{L('Formulaire de candidature', 'Fòm aplikasyon')}</h2>
 
-          <div className="contact-form-row">
-            <div className="field">
-              <label className="label" htmlFor="teach-name">{L('Nom complet', 'Non konplè')} *</label>
-              <input id="teach-name" className="input-field" type="text" value={name}
+          <div className="bd-static-2">
+            <div className="bd-static-field">
+              <label htmlFor="teach-name">{L('Nom complet', 'Non konplè')} *</label>
+              <input id="teach-name" className="bd-static-input" type="text" value={name}
                 onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={120} />
             </div>
-            <div className="field">
-              <label className="label" htmlFor="teach-email">Email *</label>
-              <input id="teach-email" className="input-field" type="email" value={email}
+            <div className="bd-static-field">
+              <label htmlFor="teach-email">Email *</label>
+              <input id="teach-email" className="bd-static-input" type="email" value={email}
                 onChange={(e) => setEmail(e.target.value)} autoComplete="email" required maxLength={200} />
             </div>
           </div>
 
-          <div className="contact-form-row teach-row-gap">
-            <div className="field">
-              <label className="label" htmlFor="teach-whatsapp">WhatsApp *</label>
-              <input id="teach-whatsapp" className="input-field" type="tel" value={whatsapp}
+          <div className="bd-static-2">
+            <div className="bd-static-field">
+              <label htmlFor="teach-whatsapp">WhatsApp *</label>
+              <input id="teach-whatsapp" className="bd-static-input" type="tel" value={whatsapp}
                 onChange={(e) => setWhatsapp(e.target.value)} placeholder="+509 …"
                 autoComplete="tel" required maxLength={40} />
-              <span className="field__hint">{L('C’est là que nous vous répondrons.', 'Se la n ap reponn ou.')}</span>
+              <span className="bd-static-hint">{L('C’est là que nous vous répondrons.', 'Se la n ap reponn ou.')}</span>
             </div>
-            <div className="field">
-              <label className="label" htmlFor="teach-school">{L('École actuelle', 'Lekòl kote w ap anseye kounye a')} *</label>
-              <input id="teach-school" className="input-field" type="text" value={school}
+            <div className="bd-static-field">
+              <label htmlFor="teach-school">{L('École actuelle', 'Lekòl kote w ap anseye kounye a')} *</label>
+              <input id="teach-school" className="bd-static-input" type="text" value={school}
                 onChange={(e) => setSchool(e.target.value)} required maxLength={200}
                 placeholder={L('Nom de l’établissement', 'Non etablisman an')} />
             </div>
           </div>
 
-          <fieldset className="field teach-row-gap teach-fieldset">
-            <legend className="label">{L('Matières que vous voulez enseigner', 'Matyè ou vle anseye')} *</legend>
-            <div className="teach-chips" role="group">
+          <fieldset className="bd-static-field bd-static-fieldset">
+            <legend>{L('Matières que vous voulez enseigner', 'Matyè ou vle anseye')} *</legend>
+            <div className="bd-static-checks" role="group">
               {SUBJECTS.map((s) => (
-                <label key={s.value} className={`teach-chip${subjects.includes(s.value) ? ' teach-chip--on' : ''}`}>
+                <label key={s.value} className="bd-static-check">
                   <input type="checkbox" checked={subjects.includes(s.value)}
                     onChange={() => toggle(subjects, setSubjects, s.value)} />
                   {ht ? s.ht : s.fr}
@@ -177,11 +172,11 @@ export default function Teach() {
             </div>
           </fieldset>
 
-          <fieldset className="field teach-row-gap teach-fieldset">
-            <legend className="label">{L('Niveaux', 'Nivo yo')} *</legend>
-            <div className="teach-chips" role="group">
+          <fieldset className="bd-static-field bd-static-fieldset">
+            <legend>{L('Niveaux', 'Nivo yo')} *</legend>
+            <div className="bd-static-checks" role="group">
               {LEVELS.map((l) => (
-                <label key={l.value} className={`teach-chip${levels.includes(l.value) ? ' teach-chip--on' : ''}`}>
+                <label key={l.value} className="bd-static-check">
                   <input type="checkbox" checked={levels.includes(l.value)}
                     onChange={() => toggle(levels, setLevels, l.value)} />
                   {ht ? l.ht : l.fr}
@@ -190,10 +185,10 @@ export default function Teach() {
             </div>
           </fieldset>
 
-          <div className="contact-form-row teach-row-gap">
-            <div className="field">
-              <label className="label" htmlFor="teach-exp">{L('Années d’expérience', 'Ane eksperyans')} *</label>
-              <select id="teach-exp" className="input-field" value={experience}
+          <div className="bd-static-2">
+            <div className="bd-static-field">
+              <label htmlFor="teach-exp">{L('Années d’expérience', 'Ane eksperyans')} *</label>
+              <select id="teach-exp" className="bd-static-input" value={experience}
                 onChange={(e) => setExperience(e.target.value)} required>
                 <option value="" disabled>{L('Choisissez…', 'Chwazi…')}</option>
                 {EXPERIENCE.map((x) => (
@@ -201,9 +196,9 @@ export default function Teach() {
                 ))}
               </select>
             </div>
-            <div className="field">
-              <label className="label" htmlFor="teach-dept">{L('Département', 'Depatman')}</label>
-              <select id="teach-dept" className="input-field" value={department}
+            <div className="bd-static-field">
+              <label htmlFor="teach-dept">{L('Département', 'Depatman')}</label>
+              <select id="teach-dept" className="bd-static-input" value={department}
                 onChange={(e) => setDepartment(e.target.value)}>
                 <option value="">{L('Facultatif', 'Si ou vle')}</option>
                 {HAITI_DEPARTMENTS.map((d: { name: string }) => (
@@ -214,39 +209,38 @@ export default function Teach() {
             </div>
           </div>
 
-          <div className="field teach-row-gap">
-            <label className="label" htmlFor="teach-motivation">{L('Pourquoi voulez-vous enseigner sur EdLight ?', 'Poukisa ou vle anseye sou EdLight ?')}</label>
-            <textarea id="teach-motivation" className="input-field" rows={5} value={motivation}
+          <div className="bd-static-field">
+            <label htmlFor="teach-motivation">{L('Pourquoi voulez-vous enseigner sur EdLight ?', 'Poukisa ou vle anseye sou EdLight ?')}</label>
+            <textarea id="teach-motivation" className="bd-static-input" rows={5} value={motivation}
               onChange={(e) => setMotivation(e.target.value)} maxLength={2000}
               placeholder={L('Quelques phrases suffisent.', 'Kèk fraz sifi.')} />
           </div>
 
           {/* Honeypot: visually hidden from humans, present for bots. */}
-          <div className="teach-hp" aria-hidden="true">
+          <div className="bd-static-hp" aria-hidden="true">
             <label htmlFor="teach-website">Website</label>
             <input id="teach-website" type="text" tabIndex={-1} autoComplete="off"
               value={website} onChange={(e) => setWebsite(e.target.value)} />
           </div>
 
           {status === 'error' && (
-            <p className="teach-error" role="alert">
+            <p className="bd-static-error" role="alert">
               {L('L’envoi a échoué. Vérifiez votre connexion, puis réessayez.', 'Voye a echwe. Tcheke koneksyon ou, epi eseye ankò.')}
             </p>
           )}
 
-          <div className="quiz-card__controls teach-row-gap">
-            <button type="submit" className="button button--primary" disabled={!canSubmit}>
+          <div className="bd-static-actions" style={{ marginTop: 4 }}>
+            <button type="submit" className="bd-btn bd-btn--primary" disabled={!canSubmit}>
               {status === 'sending' ? L('Envoi…', 'Ap voye…') : L('Envoyer ma candidature', 'Voye aplikasyon mwen')}
             </button>
           </div>
-          <p className="field__hint teach-disclaimer">
+          <p className="bd-static-hint">
             {L(
               'Postuler ne garantit pas une place : chaque candidature est examinée par notre équipe. L’enseignement sur EdLight est bénévole.',
               'Aplike pa garanti yon plas : ekip nou an gade chak aplikasyon. Anseye sou EdLight se yon travay volontè.'
             )}
           </p>
         </form>
-      </div>
-    </section>
+    </div>
   );
 }
