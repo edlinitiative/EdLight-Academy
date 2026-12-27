@@ -57,12 +57,23 @@ export default function ConditionBuilder({
         {t('Complétez chaque condition :', 'Konplete chak kondisyon :')}
       </Text>
       {conditions.map((cond, i) => (
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <View style={{ minWidth: 44 }}>
-            <MathText text={`$${cond.left}$`} style={{ fontSize: 16, color: colors.ink }} />
+        // One block per condition, stacked (Boards, 2026-12-27): the maths on
+        // its own line, the operators as one full-width segmented control,
+        // then a full-width value field. The old single wrapping row let the
+        // maths renderer's late height push the lines on top of each other.
+        <View key={i} style={{ backgroundColor: colors.surface, padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {conditions.length > 1 ? (
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.faint }}>
+                {t(`Condition ${i + 1}`, `Kondisyon ${i + 1}`)}
+              </Text>
+            ) : null}
+            <View style={{ flex: 1, minHeight: 24, justifyContent: 'center' }}>
+              <MathText text={`$${cond.left}$`} style={{ fontSize: 17, color: colors.ink }} />
+            </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {OPS.map((op) => {
+          <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }}>
+            {OPS.map((op, k) => {
               const selected = rows[i].operator === op;
               return (
                 <TouchableOpacity
@@ -72,19 +83,16 @@ export default function ConditionBuilder({
                   accessibilityState={{ selected }}
                   accessibilityLabel={`${t('Opérateur', 'Operatè')} ${op}`}
                   style={{
-                    width: 38,
-                    height: 44,
-                    borderRadius: 8,
-                    borderWidth: 1.5,
-                    borderColor: selected ? colors.azure : 'transparent',
-                    backgroundColor: selected ? colors.azureSoft : colors.surface,
+                    flex: 1,
+                    height: 46,
                     alignItems: 'center',
                     justifyContent: 'center',
+                    backgroundColor: selected ? colors.azureFill : 'transparent',
+                    borderLeftWidth: k ? 1 : 0,
+                    borderLeftColor: colors.border,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>
-                    {op}
-                  </Text>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 18, color: selected ? '#fff' : colors.ink }}>{op}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -92,22 +100,19 @@ export default function ConditionBuilder({
           <TextInput
             value={rows[i].value}
             onChangeText={(v) => update(i, { value: v })}
-            placeholder={t('valeur', 'valè')}
+            placeholder={t('Valeur', 'Valè')}
             placeholderTextColor={colors.faint}
             autoCapitalize="none"
             autoCorrect={false}
             style={{
-              minWidth: 80,
-              flexGrow: 1,
-              maxWidth: 160,
-              height: 44,
-              borderWidth: 1.5,
-              borderColor: rows[i].value ? colors.azure : 'transparent',
-              borderRadius: 8,
-              paddingHorizontal: 12,
-              fontSize: 15,
+              height: 48,
+              borderWidth: 1,
+              borderColor: rows[i].value ? colors.azure : colors.border,
+              paddingHorizontal: 14,
+              fontFamily: fonts.regular,
+              fontSize: 16,
               color: colors.ink,
-              backgroundColor: colors.surface,
+              backgroundColor: colors.bg,
             }}
           />
         </View>

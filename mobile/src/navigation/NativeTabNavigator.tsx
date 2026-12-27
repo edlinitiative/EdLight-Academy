@@ -58,10 +58,10 @@ export default function NativeTabNavigator() {
       // The system bar tints exactly like SwiftUI's `.tint()`.
       tabBarActiveTintColor={dark ? darkColors.azure : lightColors.azure}
       tabBarInactiveTintColor={dark ? darkColors.muted : lightColors.muted}
-      // Icons only (Ted, 2026-08-31) — the SF glyphs are unambiguous and the
-      // bar reads calmer without five captions. tabBarLabel stays set below:
-      // it still feeds accessibility and the iPad sidebar.
-      labeled={false}
+      // Captions under the icons (Boards review, 2026-12-27): with icons only,
+      // the five glyphs read as decoration in the simulator review. The same
+      // tabBarLabel values feed accessibility and the iPad sidebar.
+      labeled
       // iOS 26 can minimize the bar as content scrolls down. That was the first
       // read of "can you make it disappear on scrolling?" (2026-08-17), but the
       // OS doesn't hide it — it shrinks it to a single floating glyph, and Ted
@@ -121,7 +121,7 @@ export default function NativeTabNavigator() {
       <Tab.Screen
         name="Trivia"
         component={TriviaTab}
-        options={{ tabBarLabel: t('Jeux', 'Jwèt'), tabBarIcon: icon(SF.games) }}
+        options={{ tabBarLabel: t('Arène', 'Arèn'), tabBarIcon: icon(SF.games) }}
       />
       <Tab.Screen
         name="Profile"

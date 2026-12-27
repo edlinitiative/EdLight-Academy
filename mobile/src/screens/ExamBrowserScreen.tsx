@@ -1,3 +1,4 @@
+import { Press } from '../components/bd';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, Pressable, RefreshControl, Modal, FlatList,
@@ -103,7 +104,7 @@ function ExamRow({
   const a11y = [subjectLabel, yearNum ? String(yearNum) : '', named.title, named.subtitle, duration, pct != null ? `${pct}%` : ''].filter(Boolean).join(', ');
 
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y}
@@ -138,7 +139,7 @@ function ExamRow({
       ) : (
         <ChevronRight color={colors.faint} size={20} />
       )}
-    </Pressable>
+    </Press>
   );
 }
 

@@ -12,7 +12,7 @@
 import React from 'react';
 import { View, Text, Pressable, type DimensionValue } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
-import { Row } from '../bd';
+import { Row, Press } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
@@ -40,7 +40,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
     : mine ? (isCreole ? 'Klas mwen' : 'Ma classe') : `${lessons} ${unit}`;
   const pct = lessons > 0 ? Math.round((done / lessons) * 100) : 0;
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name}. ${showLevel ? `${levelLabel}, ` : ''}${meta}`}
@@ -54,7 +54,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
         {meta}
       </Text>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -15,7 +15,7 @@
  * is a TextLink or a quiet button.
  */
 import React from 'react';
-import { View, Text, Image, Pressable, StyleProp, ViewStyle, TextStyle, ScrollView } from 'react-native';
+import { View, Text, Image, Pressable, StyleProp, ViewStyle, TextStyle, ScrollView, StyleSheet } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
@@ -160,5 +160,40 @@ export function Title({ children, sub, style }: { children: React.ReactNode; sub
       <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: colors.ink }}>{children}</Text>
       {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 4 }}>{sub}</Text> : null}
     </View>
+  );
+}
+
+/* ── Press ─────────────────────────────────────────────────────────────────
+ * A Pressable whose `style` may be a function of `pressed`, safely.
+ * NativeWind's JSX interop drops function styles on a native Pressable, so a
+ * row laid out that way loses flexDirection/padding on iOS and Android (the
+ * web preview hid it). Press resolves the style itself: placement keys
+ * (flex, size, margins, position) stay on the Pressable, everything else goes
+ * on an inner View that fills it.
+ */
+const OUTER_KEYS = new Set(['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'width', 'minWidth', 'maxWidth',
+  'height', 'minHeight', 'maxHeight', 'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal',
+  'marginVertical', 'position', 'top', 'left', 'right', 'bottom', 'zIndex', 'aspectRatio']);
+type PressStyle = StyleProp<ViewStyle> | ((s: { pressed: boolean }) => StyleProp<ViewStyle>);
+export function Press({ style, children, ...rest }: Omit<React.ComponentProps<typeof Pressable>, 'style' | 'children'> & {
+  style?: PressStyle; children?: React.ReactNode | ((s: { pressed: boolean }) => React.ReactNode);
+}) {
+  const split = (pressed: boolean) => {
+    const flat = (StyleSheet.flatten(typeof style === "function" ? style({ pressed }) : style) || {}) as Record<string, unknown>;
+    const outer: Record<string, unknown> = {}; const inner: Record<string, unknown> = {};
+    for (const k of Object.keys(flat)) (OUTER_KEYS.has(k) ? outer : inner)[k] = flat[k];
+    if (outer.height != null || outer.minHeight != null || outer.flex != null || outer.flexGrow != null) inner.flexGrow = 1;
+    if (outer.minHeight != null) inner.minHeight = outer.minHeight;
+    return { outer, inner };
+  };
+  const base = split(false).outer;
+  return (
+    <Pressable {...rest} style={base as ViewStyle}>
+      {({ pressed }) => (
+        <View style={split(pressed).inner as ViewStyle}>
+          {typeof children === 'function' ? children({ pressed }) : children}
+        </View>
+      )}
+    </Pressable>
   );
 }

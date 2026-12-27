@@ -38,7 +38,7 @@ import {
   type NotificationAskResult,
 } from '../services/notificationService';
 import { STUDY_REMINDER_HOURS, formatHour } from '../settings/notificationPermission';
-import { Fill, Stats, TextLink } from '../components/bd';
+import { Fill, Stats, TextLink, Press } from '../components/bd';
 import { Bar, usePq } from '../components/journey/practice/bdPractice';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -151,7 +151,7 @@ function ChoicePills<T extends string | number | null>({
       {options.map((opt) => {
         const active = opt === value;
         return (
-          <Pressable
+          <Press
             key={String(opt)}
             onPress={() => onChange(opt)}
             disabled={disabled}
@@ -167,7 +167,7 @@ function ChoicePills<T extends string | number | null>({
             })}
           >
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{labelOf(opt)}</Text>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -204,7 +204,7 @@ function TaskRow({
   const metaParts = [task.subject, !done ? secondary : ''].filter(Boolean).join(' · ');
 
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
@@ -244,7 +244,7 @@ function TaskRow({
         <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
       ) : null}
       {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 1 }} /> : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -368,7 +368,7 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
 
   return (
     <View style={{ marginTop: 32, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
-      <Pressable
+      <Press
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -381,7 +381,7 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{value}</Text>
         </View>
         <ChevronRight size={18} color={colors.faint} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
-      </Pressable>
+      </Press>
 
       {problem ? (
         <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: pq.bad, marginBottom: 8 }}>{problem}</Text>
@@ -756,7 +756,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
               {TRACKS.map((trk: any) => {
                 const active = selTrack === trk.code;
                 return (
-                  <Pressable
+                  <Press
                     key={trk.code}
                     onPress={() => setSelTrack(trk.code)}
                     accessibilityRole="radio"
@@ -772,7 +772,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                     </View>
                     <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, minWidth: 54 }}>{trk.shortLabel}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, flex: 1 }}>{trk.label}</Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>

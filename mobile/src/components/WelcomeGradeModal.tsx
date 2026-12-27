@@ -213,7 +213,7 @@ export default function WelcomeGradeModal() {
         {!showMission ? (
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={styles.header}>
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.6, color: colors.azureInk }}>EdLight</Text>
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.6, color: colors.azureInk }}>EdLight Academy</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {isFirstRun ? (
                 <View
@@ -239,7 +239,7 @@ export default function WelcomeGradeModal() {
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
             <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { fontSize: 24, lineHeight: 30, color: colors.ink, marginTop: 4 }]}>
-                {isFirstRun ? t('Bienvenue sur EdLight', 'Byenvini sou EdLight') : t('Ta classe', 'Klas ou')}
+                {isFirstRun ? t('Bienvenue sur EdLight Academy', 'Byenvini sou EdLight Academy') : t('Ta classe', 'Klas ou')}
               </Text>
               <Text style={[typeScale.body, { color: colors.muted, marginTop: 8 }]}>
                 {isFirstRun
