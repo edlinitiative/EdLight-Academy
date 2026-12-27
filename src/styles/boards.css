@@ -281,3 +281,13 @@ body { background: var(--bd-paper); color: var(--bd-ink); }
   .navbar .logo__text { display: none !important; }
   .navbar .nav-links { margin-left: 16px; }
 }
+
+/* Header geometry: the inner row is exactly the header's 64px (legacy padding
+   made it 79px, so the active underline hung 8px below the header). The
+   underline is drawn inside the tab, flush with the header's bottom edge. */
+@media (min-width: 768px) {
+  .navbar .navbar__inner { height: 64px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; display: flex; align-items: center; }
+  .navbar .nav-links { height: 64px !important; align-self: stretch; top: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; padding: 0 !important; display: flex; align-items: stretch; }
+  .navbar .nav-link { height: 64px !important; margin: 0 !important; border-bottom: 0 !important; box-shadow: none !important; position: relative; }
+  .navbar .nav-link.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--bd-blue); }
+}

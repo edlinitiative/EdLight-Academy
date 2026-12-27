@@ -208,3 +208,8 @@
 
 /* Facts row: labels stay on one line. */
 .bd-home-facts .bd-stat__label, .bd-stats .bd-stat__label { white-space: nowrap; }
+
+/* Four live numbers in a tidy two-by-two grid at every width. */
+.bd-home-facts { display: grid !important; grid-template-columns: 1fr 1fr; row-gap: 18px; max-width: 440px; }
+.bd-home-facts .bd-stat + .bd-stat { margin-left: 0; padding-left: 0; border-left: 0; }
+.bd-home-facts .bd-stat:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--bd-rule); }

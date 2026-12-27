@@ -6,6 +6,10 @@
   "framework": null,
   "crons": [
     {
+      "path": "/api/cron-public-stats",
+      "schedule": "7 * * * *"
+    },
+    {
       "path": "/api/send-reminders",
       "schedule": "*/15 * * * *"
     },

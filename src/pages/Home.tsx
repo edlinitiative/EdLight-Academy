@@ -12,6 +12,22 @@ import { resolveExamCountdown } from '../components/ExamCountdown';
 import { useT, useCatalogSummary, type TFn } from './home/content';
 import '../styles/bd-home.css';
 
+/** Registered students, counted hourly by api/cron-public-stats into
+ *  siteStats/public.students_total. Firestore loads only when this runs. */
+function useStudentsTotal(): number {
+  const { data } = useQuery({
+    queryKey: ['home', 'studentsTotal'],
+    staleTime: 30 * 60 * 1000,
+    queryFn: async () => {
+      const [{ doc, getDoc }, { db }] = await Promise.all([import('firebase/firestore'), import('../services/firebase')]);
+      const snap = await getDoc(doc(db, 'siteStats', 'public'));
+      const n = Number(snap.exists() ? snap.data().students_total : 0);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    },
+  });
+  return data || 0;
+}
+
 /**
  * Marketing landing page, "Boards" redesign (Ted, 2026-12-27).
  *
@@ -156,6 +172,7 @@ export default function Home() {
   const { paper, papers, questions } = useNewestPaper();
   const examCount = papers;
   const lessons = summary?.lessons || 0;
+  const students = useStudentsTotal();
   const countdown = resolveExamCountdown(grade);
 
   const signup = () => { setActiveTab('signup'); setShowAuthModal(true); };
@@ -231,6 +248,7 @@ export default function Home() {
                 { key: 'lessons', n: lessons, label: t('leçons filmées', 'leson filme') },
                 { key: 'papers', n: papers, label: t('sujets d’examen', 'sijè egzamen') },
                 { key: 'questions', n: questions, label: t('questions corrigées', 'kesyon korije') },
+                { key: 'students', n: students, label: t('élèves inscrits', 'elèv enskri') },
               ].map((f) => (
                 <div key={f.key} className="bd-stat">
                   <div className="bd-stat__value">

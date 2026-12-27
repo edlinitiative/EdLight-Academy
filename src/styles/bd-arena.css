@@ -253,3 +253,15 @@ body.arena-night .arena-champ .arena-national__cta { background: #fff !important
 .arena-play .arena-play__overline { color: var(--bd-mute); font-weight: 600; font-size: 13px; }
 .arena-play :is(.arena-play__lead, .arena-play__hint, .arena-play__muted) { color: var(--bd-slate); }
 .arena-play :is(.arena-play__score, .arena-play__countdown, .arena-play__ring-num, .arena-play__qnum) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Hero geometry fix (2026-12-27): the art took its width from the row height
+   through aspect-ratio and ran under the fill. The columns now never exceed
+   their share; the art fills its column and matches the fill's height. */
+.bd-arena-hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.bd-arena-hero__art { aspect-ratio: auto; min-width: 0; width: 100%; height: 100%; min-height: 300px; }
+.bd-arena-hero__art .bd-arena-hero__world { object-fit: cover; }
+@media (max-width: 899px) {
+  .bd-arena-hero { grid-template-columns: 1fr; }
+  .bd-arena-hero__art { min-height: 0; aspect-ratio: 16 / 9; height: auto; }
+}
+.bd-arena-hero__art { background: #0F1B44; }
