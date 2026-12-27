@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Alert, Image, AppState, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Flame, Trophy, Zap, Target, Sprout, Brain } from 'lucide-react-native';
+import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import * as Notifications from 'expo-notifications';
@@ -12,7 +12,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
-import { Stats, Fill, TextLink, SectionHead, Title } from '../components/bd';
+import { Stats, Fill, TextLink, Title, Row } from '../components/bd';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import { useQueryClient } from '@tanstack/react-query';
@@ -40,7 +40,7 @@ import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { useTheme, touch } from '../theme/theme';
 import { usePreference } from '../settings/preferences';
 import { countLessonEvidence } from '../settings/profileEvidence';
-import { EVIDENCE, evidenceLabel } from '../utils/learningJourney';
+import { evidenceLabel } from '../utils/learningJourney';
 import { select as hapticSelect } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import {
@@ -136,12 +136,6 @@ export default function ProfileScreen() {
   const totalQuizzes = allAttempts.length;
   const firstName = getFirstName(user);
   const isAmbassador = useIsAmbassador(user?.uid);
-
-  const avgPct: number | null = (() => {
-    if (allAttempts.length === 0) return null;
-    const avg = allAttempts.reduce((sum, a) => sum + (a.total > 0 ? a.score / a.total : 0), 0) / allAttempts.length;
-    return Math.round(avg * 100);
-  })();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   // Refused at the OS level: the switch can't fix it, only the system settings can.
@@ -462,11 +456,6 @@ export default function ProfileScreen() {
   };
 
   const xp = Number((profile as any)?.xp) || 0;
-  const rankLine = myRank
-    ? showingLastWeek
-      ? t(`${ordinal(myRank, false)} la semaine dernière`, `${ordinal(myRank, true)} semèn pase`)
-      : t(`${ordinal(myRank, false)} cette semaine`, `${ordinal(myRank, true)} semèn sa a`)
-    : t('Pas encore classé', 'Poko klase');
   const sectionTitle = { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink } as const;
 
   return (
@@ -561,93 +550,38 @@ export default function ProfileScreen() {
                   `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP vers le niveau ${level.level + 1}`,
                   `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP pou nivo ${level.level + 1}`,
                 )}
-                {totalQuizzes > 0
-                  ? t(
-                    ` · ${totalQuizzes} quiz${avgPct !== null ? `, ${avgPct} % de moyenne` : ''}`,
-                    ` · ${totalQuizzes} quiz${avgPct !== null ? `, mwayèn ${avgPct} %` : ''}`,
-                  )
-                  : ''}
               </Text>
             </PressableScale>
           ) : null}
         </View>
 
-        {/* Ton classement: real ranks only, in the page's one fill block. */}
+        {/* Ton école: one row, no explanations (Ted, TestFlight 2026-12-27:
+            "be conservative with the amount of explanatory text"). The row
+            opens the leaderboard; with no school yet it opens the picker. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <SectionHead
-            title={t('Ton classement', 'Klasman ou')}
-            action={school ? t('Voir le classement', 'Wè klasman an') : undefined}
-            onAction={goLeaderboard}
-          />
-          <Fill>
-            <PressableScale
-              onPress={openSchoolPicker}
-              haptic={false}
-              pressedScale={1}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('Ton école', 'Lekòl ou')}, ${schoolRank?.label || school || t('Pas encore d’école', 'Poko gen lekòl')}`}
-              accessibilityHint={changeSchoolLabel}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min }}
-            >
-              {school ? <SchoolCrest name={schoolRank?.label || school} size={40} /> : (
-                <View style={{ width: 40, height: 40, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Trophy color={colors.muted} size={20} strokeWidth={1.9} />
-                </View>
-              )}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Ton école', 'Lekòl ou')}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
-                  {schoolRank?.label || school || t('Pas encore choisie', 'Poko chwazi')}
-                </Text>
+          <Row
+            onPress={school ? goLeaderboard : openSchoolPicker}
+            accessibilityLabel={school
+              ? `${schoolRank?.label || school}${schoolRank ? `, ${t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`)}` : ''}`
+              : changeSchoolLabel}
+            left={school ? <SchoolCrest name={schoolRank?.label || school} size={36} /> : (
+              <View style={{ width: 36, height: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Trophy color={colors.muted} size={18} strokeWidth={1.9} />
               </View>
-            </PressableScale>
-
-            <View style={{ marginTop: 14 }}>
-              {school ? (
-                schoolRank ? (
-                  <Stats
-                    items={[
-                      { label: t('Ton école', 'Lekòl ou'), value: t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`) },
-                      { label: t('Toi, au national', 'Ou menm, nasyonal'), value: rankLine },
-                    ]}
-                  />
-                ) : (
-                  <>
-                    <Text style={[typeScale.body, { color: colors.ink }]}>
-                      {t(
-                        'Ton école n’a pas encore de points cette semaine. Joue pour la faire entrer au classement.',
-                        'Lekòl ou poko gen pwen semèn sa a. Jwe pou fè l antre nan klasman an.',
-                      )}
-                    </Text>
-                    <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>
-                      {t('Toi, au national : ', 'Ou menm, nasyonal : ')}{rankLine}
-                    </Text>
-                  </>
-                )
-              ) : (
-                <>
-                  <Text style={[typeScale.body, { color: colors.ink }]}>
-                    {t(
-                      'Choisis ton école pour la faire gagner contre les autres écoles du pays.',
-                      'Chwazi lekòl ou pou fè l genyen kont lòt lekòl nan peyi a.',
-                    )}
+            )}
+            title={school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}
+            right={
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {school && schoolRank ? (
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                    {t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`)}
                   </Text>
-                  <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>
-                    {t('Toi, au national : ', 'Ou menm, nasyonal : ')}{rankLine}
-                  </Text>
-                </>
-              )}
-            </View>
-            {/* The school is chosen from the same picker as everywhere else
-                (seed + added schools + "mon école n'est pas dans la liste"). */}
-            <View style={{ marginTop: 12, minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' }}>
-              <TextLink
-                small
-                label={savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel}
-                onPress={openSchoolPicker}
-              />
-            </View>
-          </Fill>
+                ) : null}
+                <ChevronRight color={colors.faint} size={18} />
+              </View>
+            }
+            style={{ borderTopWidth: 1, borderTopColor: colors.border }}
+          />
         </View>
 
         {/* Leçons: evidence, the same words as the lesson and course screens. */}
@@ -669,9 +603,6 @@ export default function ProfileScreen() {
                   value: String(evidence[e]),
                 }))}
               />
-              <Text style={[typeScale.caption, { color: colors.muted, marginTop: 10 }]}>
-                {isCreole ? EVIDENCE.mastered.helpHt : EVIDENCE.mastered.helpFr}
-              </Text>
             </View>
           ) : (
             <View style={{ gap: 14 }}>
