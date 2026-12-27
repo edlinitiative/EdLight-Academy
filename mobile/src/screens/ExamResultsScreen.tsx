@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,15 +23,16 @@ import PressableScale from '../components/ui/PressableScale';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import Button from '../components/ui/Button';
 import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
-import ProgressBar from '../components/ProgressBar';
 import Confetti from '../components/ui/Confetti';
-import Segmented from '../components/ui/Segmented';
 import { useReduceMotion } from '../utils/motion';
 import { success as hapticSuccess, tapMedium, tapLight } from '../utils/haptics';
 import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
 import DefiHandoffCard from '../components/DefiHandoffCard';
+import { Fill, Sheet, SectionHead, Tabs, TextLink } from '../components/bd';
+import { QuietButton } from '../components/ExamBits';
+import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 
@@ -61,14 +62,22 @@ function isUnansweredResult(item: any, answer: any): boolean {
   return given == null || given === '';
 }
 
+/** 14.5 → "14,5" (French decimal comma), whole numbers stay whole. */
+function frNum(n: number): string {
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : String(r).replace('.', ',');
+}
+
 /**
- * The score card (Stitch 06b register): "Score", a 56pt numeral, the verdict as
- * an azure tonal pill and an 8pt bar. Opaque, no gradient, no glow. Counts up
- * from 0 unless the OS asks for reduced motion.
+ * The result, the web's way: the verdict, then one stats row (points, note
+ * /20, justes, fausses) with hairlines between, and a flat 3px bar. No card,
+ * no pill. The note counts up from 0 unless the OS asks for reduced motion.
  */
-function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage: number; scoreLine?: string; pendingOnly?: boolean }) {
+function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOnly = false }: {
+  percentage: number; scored: number; maxScore: number; correct: number; incorrect: number; pendingOnly?: boolean;
+}) {
   const language = useStore((s) => s.language);
-  const { colors, cardSurface } = useTheme();
+  const { colors } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const reduceMotion = useReduceMotion();
@@ -85,7 +94,7 @@ function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage:
     const tick = () => {
       const p = Math.min(1, (Date.now() - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
-      setDisplay(Math.round(percentage * eased));
+      setDisplay(percentage * eased);
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -95,42 +104,49 @@ function ScoreCard({ percentage, scoreLine, pendingOnly = false }: { percentage:
   const phrase = pendingOnly
     ? t('Correction en attente', 'Koreksyon ap tann')
     : percentage >= 70 ? t('Excellent !', 'Ekselan !') : percentage >= 50 ? t('Bien essayé !', 'Byen eseye !') : t('Continue à réviser !', 'Kontinye revize !');
-  // One spoken node for the whole score — "Score : 78 pour cent, Bien essayé".
-  // Nothing graded yet is never read (or shown) as 0.
+  const note = frNum((display / 100) * 20);
+  // One spoken node for the whole score. Nothing graded yet is never read
+  // (or shown) as 0.
   const scoreA11y = pendingOnly
     ? `${t('Score', 'Nòt')} : ${t('pas encore corrigé', 'poko korije')}`
-    : `${t('Score', 'Nòt')} : ${percentage} ${t('pour cent', 'pou san')}, ${phrase}`;
+    : `${t('Note', 'Nòt')} : ${frNum((percentage / 100) * 20)} ${t('sur 20', 'sou 20')}, ${percentage} ${t('pour cent', 'pou san')}. ${phrase}`;
+
+  const items = [
+    { label: t('Points', 'Pwen'), value: pendingOnly ? '–' : maxScore > 0 ? `${scored}/${maxScore}` : `${Math.round(display)} %` },
+    { label: t('Note /20', 'Nòt /20'), value: pendingOnly ? '–' : note },
+    { label: t('Justes', 'Bon'), value: String(correct), color: correct > 0 ? colors.successInk : colors.ink },
+    { label: t('Fausses', 'Fo'), value: String(incorrect), color: incorrect > 0 ? colors.dangerInk : colors.ink },
+  ];
 
   return (
-    <View style={{ ...cardSurface, borderRadius: 8, padding: 16, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <View accessible accessibilityLabel={scoreA11y} style={{ gap: 2 }}>
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
-          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-            {pendingOnly ? '–' : display}
-            {pendingOnly ? null : <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}> %</Text>}
-          </Text>
-          {scoreLine ? <Text style={[typeScale.meta, { color: colors.muted }]}>{scoreLine}</Text> : null}
-        </View>
-        <View importantForAccessibility="no" style={{ marginTop: 4, flexShrink: 1 }}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{phrase}</Text>
-        </View>
+    <View style={{ gap: 16 }}>
+      <Text accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink }}>{phrase}</Text>
+      <View style={{ flexDirection: 'row' }}>
+        {items.map((it, i) => (
+          <View
+            key={it.label}
+            accessible
+            accessibilityLabel={`${it.label} : ${it.value}`}
+            style={{ flex: i === 0 ? 1.25 : 1, paddingLeft: i ? 12 : 0, marginLeft: i ? 12 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border }}
+          >
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 21, letterSpacing: -0.4, marginTop: 2, color: it.color ?? colors.ink, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+          </View>
+        ))}
       </View>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 8, borderRadius: 99, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-        <View style={{ height: 8, borderRadius: 99, width: `${pendingOnly ? 0 : Math.max(0, Math.min(100, percentage))}%`, backgroundColor: colors.azureFill }} />
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 3, backgroundColor: colors.border }}>
+        <View style={{ height: 3, width: `${pendingOnly ? 0 : Math.max(0, Math.min(100, percentage))}%`, backgroundColor: colors.azure }} />
       </View>
     </View>
   );
 }
 
-function QuestionReviewItem({ question, index, answer, result, subject, level, examId, first = false }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean }) {
+function QuestionReviewItem({ question, index, answer, result, subject, level, examId }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean }) {
   const language = useStore((s) => s.language);
   const colors = useColors();
-  const { isDark } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [expanded, setExpanded] = useState(false);
-  const okInk = isDark ? colors.success : colors.successFill;
   const correctAnswer = question.correct;
   const given = answer?.given ?? answer;
   const isUnanswered = isUnansweredResult(result, answer);
@@ -159,56 +175,53 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
       accessibilityState={{ expanded }}
       accessibilityLabel={`${t('Question', 'Kesyon')} ${index + 1}, ${statusLabel}. ${questionText}`}
       accessibilityHint={t('Toucher pour voir le détail', 'Manyen pou wè detay')}
-      // A row of the review sheet: hairline between rows, no card per question.
-      style={{ borderTopWidth: first ? 0 : 1, borderTopColor: colors.border }}
+      // A row of the review sheet: hairline under each row, no card per question.
+      style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, minHeight: 56 }}>
-        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft }}>
-          {isUnanswered
-            ? <Circle color={colors.muted} size={16} strokeWidth={2.4} />
-            : isPending
-              ? <HelpCircle color={colors.muted} size={18} strokeWidth={2.4} />
-              : isCorrect
-              ? <CheckCircle2 color={okInk} size={18} strokeWidth={2.4} />
-              : <XCircle color={colors.danger} size={18} strokeWidth={2.4} />}
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 56 }}>
+        <Text style={{ width: 26, fontFamily: fonts.heading, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{index + 1}</Text>
         <View style={{ flex: 1, gap: 2 }}>
           <MathRunsText
             text={rawQuestionText}
-            style={[typeScale.bodyMd, { color: colors.ink }]}
+            style={[typeScale.bodyMd, { fontFamily: fonts.regular, fontSize: 15, color: colors.ink }]}
             numberOfLines={expanded ? undefined : 1}
           />
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{t(`Question ${index + 1}`, `Kesyon ${index + 1}`)} · {statusLabel}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            {isUnanswered
+              ? <Circle color={colors.faint} size={13} strokeWidth={2.4} />
+              : isPending
+                ? <HelpCircle color={colors.faint} size={14} strokeWidth={2.4} />
+                : isCorrect
+                ? <CheckCircle2 color={colors.successInk} size={14} strokeWidth={2.4} />
+                : <XCircle color={isPartial ? colors.warnInk : colors.dangerInk} size={14} strokeWidth={2.4} />}
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: neutral ? colors.faint : isCorrect ? colors.successInk : isPartial ? colors.warnInk : colors.dangerInk }}>
+              {statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}
+            </Text>
+          </View>
         </View>
         {expanded
-          ? <ChevronUp color={colors.azureInk} size={18} />
-          : <ChevronDown color={colors.azureInk} size={18} />}
+          ? <ChevronUp color={colors.muted} size={18} />
+          : <ChevronDown color={colors.muted} size={18} />}
       </View>
       {expanded && (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 12 }}>
-          <View style={{ gap: 6 }}>
-            <Text style={[typeScale.body, { color: colors.muted }]}>{t('Ta réponse :', 'Repons ou :')}</Text>
-            <View style={{ backgroundColor: neutral ? colors.surfaceAlt : isCorrect ? colors.successSoft : colors.dangerSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
-              <MathRunsText
-                text={isUnanswered ? t('Sans réponse', 'San repons') : String(given)}
-                style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: isUnanswered ? colors.muted : isPending ? colors.ink : isCorrect ? okInk : colors.danger }}
-              />
-            </View>
+        <View style={{ paddingLeft: 40, paddingBottom: 18, gap: 14 }}>
+          <View style={{ gap: 3 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Ta réponse', 'Repons ou')}</Text>
+            <MathRunsText
+              text={isUnanswered ? t('Sans réponse', 'San repons') : String(given)}
+              style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: isUnanswered ? colors.muted : isPending ? colors.ink : isCorrect ? colors.successInk : colors.dangerInk }}
+            />
           </View>
           {!isCorrect && correctAnswer != null && (
-            <View style={{ gap: 6 }}>
-              <Text style={[typeScale.body, { color: colors.muted }]}>{t('Bonne réponse :', 'Bon repons :')}</Text>
-              <View style={{ backgroundColor: colors.successSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10 }}>
-                <MathText text={String(correctAnswer)} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: okInk }} />
-              </View>
+            <View style={{ gap: 3 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Bonne réponse', 'Bon repons')}</Text>
+              <MathText text={String(correctAnswer)} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.successInk }} />
             </View>
           )}
           {question.explanation && (
-            <View style={{ gap: 8 }}>
-              <Text style={[typeScale.body, { color: colors.muted }]}>{t('Explication :', 'Eksplikasyon :')}</Text>
-              <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 8 }}>
-                <MathText text={String(question.explanation)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
-              </View>
+            <View style={{ padding: 16, gap: 6, backgroundColor: colors.surface }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{t('Explication', 'Eksplikasyon')}</Text>
+              <MathText text={String(question.explanation)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
             </View>
           )}
           {essay ? <EssayFeedbackBlock feedback={essay} t={t} /> : null}
@@ -238,11 +251,11 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
   const ideas = expectedIdeas(question);
   if (!ideas.length) return null;
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 8, backgroundColor: colors.azureSoft }}>
-      <Text style={[typeScale.label, { color: colors.ink, fontFamily: fonts.headingBold }]}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
+    <View style={{ gap: 8, padding: 16, backgroundColor: colors.surface }}>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
       {ideas.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-          <Text style={{ fontFamily: fonts.headingBold, color: colors.azureInk }}>{i + 1}.</Text>
+          <Text style={{ fontFamily: fonts.heading, color: colors.azure }}>{i + 1}.</Text>
           <Text style={[typeScale.body, { flex: 1, color: colors.ink }]}>
             {x.label ? <Text style={{ fontFamily: fonts.bold }}>{x.label} : </Text> : null}
             {x.idea}
@@ -257,7 +270,6 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
  *  first, then opens the teacher's model text to compare with their own. */
 function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: string) => string }) {
   const colors = useColors();
-  const { isDark } = useTheme();
   const [open, setOpen] = useState(false);
   const text = String(question?.model_answer || '').trim();
   if (!text) return null;
@@ -269,13 +281,13 @@ function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: stri
         accessibilityState={{ expanded: open }}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
       >
-        <Text style={[typeScale.bodyMd, { color: colors.azureInk, fontFamily: fonts.bold }]}>
+        <Text style={{ fontSize: 15, color: colors.azure, fontFamily: fonts.bold }}>
           {open ? t('Masquer le corrigé', 'Kache koreksyon an') : t('Voir le corrigé', 'Wè koreksyon an')}
         </Text>
-        {open ? <ChevronUp size={18} color={colors.azureInk} /> : <ChevronDown size={18} color={colors.azureInk} />}
+        {open ? <ChevronUp size={18} color={colors.azure} /> : <ChevronDown size={18} color={colors.azure} />}
       </TouchableOpacity>
       {open ? (
-        <View style={{ padding: 16, backgroundColor: isDark ? colors.surfaceAlt : colors.bg, borderRadius: 8 }}>
+        <View style={{ padding: 16, backgroundColor: colors.surface }}>
           <MathText text={text} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
         </View>
       ) : null}
@@ -285,11 +297,10 @@ function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: stri
 
 function EssayFeedbackBlock({ feedback, t }: { feedback: any; t: (fr: string, ht: string) => string }) {
   const colors = useColors();
-  const { isDark } = useTheme();
   const strengths: string[] = Array.isArray(feedback?.strengths) ? feedback.strengths : [];
   const improvements: string[] = Array.isArray(feedback?.improvements) ? feedback.improvements : [];
   return (
-    <View style={{ gap: 8, padding: 16, borderRadius: 8, backgroundColor: isDark ? colors.surfaceAlt : colors.bg }}>
+    <View style={{ gap: 8, padding: 16, backgroundColor: colors.surface }}>
       <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
         {t('Note IA (indicative) : ', 'Nòt IA (endikatif) : ')}{String(feedback.score ?? '')}
       </Text>
@@ -330,17 +341,17 @@ function MasteryBar({ section, pct, correct, total }: { section: string; pct: nu
   const colors = useColors();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const color = pct >= 75 ? colors.successFill : pct >= 50 ? colors.warn : colors.danger;
+  // A row of the sheet: name, x/y, a flat ink-blue bar. One colour only.
   return (
-    <View style={{ marginBottom: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
-        <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]} numberOfLines={1}>{section === 'Général' ? t('Général', 'Jeneral') : section}</Text>
-        <Text style={{ marginLeft: 8, color: colors.ink, fontFamily: fonts.headingBold, fontSize: 14, fontVariant: ['tabular-nums'] }}>{pct}%</Text>
+    <View style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{section === 'Général' ? t('Général', 'Jeneral') : calmTitle(section)}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{correct}/{total} {t('justes', 'bon')}</Text>
+        <Text style={{ minWidth: 40, textAlign: 'right', color: colors.ink, fontFamily: fonts.heading, fontSize: 14, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
       </View>
-      <View style={{ height: 6, backgroundColor: colors.surfaceAlt, borderRadius: 99, overflow: 'hidden' }}>
-        <View style={{ width: `${pct}%` as any, height: 6, backgroundColor: color, borderRadius: 99 }} />
+      <View style={{ height: 3, backgroundColor: colors.border }}>
+        <View style={{ width: `${pct}%` as any, height: 3, backgroundColor: colors.azure }} />
       </View>
-      <Text style={[typeScale.meta, { color: colors.muted, marginTop: 4 }]}>{correct}/{total} {t('correctes', 'kòrèk')}</Text>
     </View>
   );
 }
@@ -351,7 +362,6 @@ export default function ExamResultsScreen() {
   const { level, examId } = route.params;
   const { user, incrementGuestInteraction, language, setShowAuthModal } = useStore();
   const colors = useColors();
-  const { cardSurface, isDark } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -568,102 +578,85 @@ export default function ExamResultsScreen() {
       {/* Celebration burst for a passing result (skipped under reduce-motion) */}
       {Math.round(percentage) >= 70 && !pendingOnly && <Confetti />}
 
-      <ScrollView className="flex-1" contentContainerStyle={[{ paddingBottom: 100 }, centerColumn]}>
-        {/* Score — the 06b score card, opaque */}
-        <View style={{ marginHorizontal: 16, marginTop: 8 }}>
-          <ScoreCard
-            percentage={Math.round(percentage)}
-            pendingOnly={pendingOnly}
-            scoreLine={maxScore > 0 ? t(`${scored} points sur ${maxScore}`, `${scored} pwen sou ${maxScore}`) : undefined}
-          />
-        </View>
+      <ScrollView className="flex-1" contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 100 }, centerColumn]}>
+        {/* The paper */}
+        {result ? (
+          <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]} numberOfLines={2}>
+            {[result.title, result.subject && !String(result.title ?? '').includes(result.subject) ? result.subject : '', result.level].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
+
+        {/* Verdict + stats row (points, note /20, justes, fausses) */}
+        <ScoreCard
+          percentage={Math.round(percentage)}
+          pendingOnly={pendingOnly}
+          scored={scored}
+          maxScore={maxScore}
+          correct={correct}
+          incorrect={incorrect}
+        />
+
+        {/* Share the score — doubles as a referral invite. Not while nothing is graded. */}
+        {pendingOnly ? null : (
+          <Pressable
+            onPress={() => shareScore({
+              title: t('Bac blanc', 'Bak blan'),
+              score: Math.round(percentage),
+              asPercent: true,
+              lang: isCreole ? 'ht' : 'fr',
+            })}
+            accessibilityRole="button"
+            accessibilityLabel={t('Partager mon score', 'Pataje nòt mwen')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, marginTop: 6 }}
+          >
+            <Share2 color={colors.azure} size={16} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Partager mon score', 'Pataje nòt mwen')}</Text>
+          </Pressable>
+        )}
 
         {/* Submitted offline: graded on the phone, waiting for the account. */}
         {result?._queued ? (
-          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14, gap: 8 }]} accessibilityLiveRegion="polite">
-            <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
-            <Text style={[typeScale.body, { color: colors.muted }]}>
-              {t(
-                'Corrigé sur ce téléphone. Ton résultat sera envoyé à ton compte dès que tu seras connecté. C’est un entraînement : il ne compte ni pour l’Arène ni pour les classements.',
-                'Korije sou telefòn sa a. Rezilta ou ap voye sou kont ou depi ou konekte. Se yon pratik : li pa konte pou Arèn nan ni pou klasman yo.',
-              )}
-            </Text>
-          </View>
+          <Fill style={{ marginTop: 20, gap: 6 }}>
+            <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
+              <Text style={[typeScale.body, { color: colors.muted }]}>
+                {t(
+                  'Corrigé sur ce téléphone. Ton résultat sera envoyé à ton compte dès que tu seras connecté. C’est un entraînement : il ne compte ni pour l’Arène ni pour les classements.',
+                  'Korije sou telefòn sa a. Rezilta ou ap voye sou kont ou depi ou konekte. Se yon pratik : li pa konte pou Arèn nan ni pou klasman yo.',
+                )}
+              </Text>
+            </View>
+          </Fill>
         ) : null}
 
         {/* Written answers not graded yet: "Correction provisoire", never a 0. */}
         {regradableCount > 0 || grading ? (
-          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14, gap: 12 }]} accessibilityLiveRegion="polite">
-            <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
-            <Text style={[typeScale.body, { color: colors.muted }]}>
-              {grading
-                ? t('Correction de ta rédaction en cours… Ton score se mettra à jour tout seul.', 'N ap korije redaksyon ou… Nòt ou ap mete l ajou poukont li.')
-                : regradableCount === 1
-                  ? t('Une réponse rédigée n’est pas encore corrigée : elle ne compte pas encore dans ton score.', 'Yon repons ekri poko korije : li poko konte nan nòt ou.')
-                  : t(`${regradableCount} réponses rédigées ne sont pas encore corrigées : elles ne comptent pas encore dans ton score.`, `${regradableCount} repons ekri poko korije : yo poko konte nan nòt ou.`)}
-            </Text>
-            {gradeMessage && !grading ? <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{gradeMessage}</Text> : null}
-            {user?.uid && !grading && !result?._queued ? (
-              <Button
-                onPress={gradeNow}
-                variant="secondary"
-                size="md"
-                icon={<RefreshCw color={colors.azureInk} size={18} />}
-                label={t('Corriger maintenant', 'Korije kounye a')}
-                accessibilityLabel={t('Corriger maintenant', 'Korije kounye a')}
-                style={{ alignSelf: 'flex-start' }}
-              />
-            ) : null}
-          </View>
+          <Fill style={{ marginTop: 20 }}>
+            <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
+              <Text style={[typeScale.body, { color: colors.muted }]}>
+                {grading
+                  ? t('Correction de ta rédaction en cours… Ton score se mettra à jour tout seul.', 'N ap korije redaksyon ou… Nòt ou ap mete l ajou poukont li.')
+                  : regradableCount === 1
+                    ? t('Une réponse rédigée n’est pas encore corrigée : elle ne compte pas encore dans ton score.', 'Yon repons ekri poko korije : li poko konte nan nòt ou.')
+                    : t(`${regradableCount} réponses rédigées ne sont pas encore corrigées : elles ne comptent pas encore dans ton score.`, `${regradableCount} repons ekri poko korije : yo poko konte nan nòt ou.`)}
+              </Text>
+              {gradeMessage && !grading ? <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{gradeMessage}</Text> : null}
+              {user?.uid && !grading && !result?._queued ? (
+                <QuietButton
+                  onPress={gradeNow}
+                  icon={<RefreshCw color={colors.ink} size={16} />}
+                  label={t('Corriger maintenant', 'Korije kounye a')}
+                  accessibilityLabel={t('Corriger maintenant', 'Korije kounye a')}
+                  style={{ alignSelf: 'flex-start', backgroundColor: colors.bg }}
+                />
+              ) : null}
+            </View>
+          </Fill>
         ) : null}
 
-        {/* Share the score — doubles as a referral invite. Not while nothing is graded. */}
-        {pendingOnly ? null : <Button
-          onPress={() => shareScore({
-            title: t('Bac blanc', 'Bak blan'),
-            score: Math.round(percentage),
-            asPercent: true,
-            lang: isCreole ? 'ht' : 'fr',
-          })}
-          variant="secondary"
-          size="lg"
-          fullWidth
-          icon={<Share2 color={colors.azureInk} size={18} />}
-          accessibilityLabel={t('Partager mon score', 'Pataje nòt mwen')}
-          label={t('Partager mon score', 'Pataje nòt mwen')}
-          style={{ marginHorizontal: 16, marginTop: 16 }}
-        />}
-
-        {/* Handoff into the XP loop — an exam just finished is the moment a
-            content-only user is most likely to try the Défi (falls back to
-            the ×2 weekly game once today's défi is done). */}
-        <View className="mt-4" style={{ marginHorizontal: 16 }}>
-          <DefiHandoffCard showWeeklyWhenDone />
-        </View>
-
-        {/* Stats */}
-        <View className="flex-row mt-4" style={{ marginHorizontal: 16, ...cardSurface, overflow: 'hidden' }}>
-          {[
-            { label: t('Correctes', 'Kòrèk'), value: String(correct), color: isDark ? colors.success : colors.successFill },
-            { label: t('Incorrectes', 'Pa kòrèk'), value: String(incorrect), color: colors.danger },
-            { label: t('Points', 'Pwen'), value: maxScore > 0 ? `${scored}/${maxScore}` : `${Math.round(percentage)}%`, color: colors.ink },
-          ].map((stat, si) => (
-            // One sheet of three figures, numerals first, the verdict in the
-            // number's colour (no icon tiles).
-            <View
-              key={stat.label}
-              accessible
-              accessibilityLabel={`${stat.label}: ${stat.value}`}
-              style={{ flex: 1, paddingVertical: 16, paddingHorizontal: 14, gap: 2, borderLeftWidth: si ? 1 : 0, borderLeftColor: colors.border }}
-            >
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, color: stat.color, fontVariant: ['tabular-nums'] }}>{stat.value}</Text>
-              <Text style={[typeScale.label, { color: colors.muted }]}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
         {contentChanged && (
-          <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 12 }]}>
+          <Text style={[typeScale.meta, { color: colors.muted, marginTop: 16 }]}>
             {t(
               'Cette épreuve a été corrigée après votre passage. Votre score est conservé, mais la correction question par question n’est plus disponible.',
               'Yo korije egzamen sa a apre ou te fè l. Nòt ou a rete, men koreksyon kesyon pa kesyon an pa disponib ankò.',
@@ -671,55 +664,42 @@ export default function ExamResultsScreen() {
           </Text>
         )}
 
-        {/* Mastery by section */}
+        {/* Mastery by section — one sheet of rows */}
         {questions.length > 0 && (() => {
           const mastery = computeMastery(questions, answers, gradedResults);
           if (mastery.length <= 1) return null;
           return (
-            <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14 }]}>
-              <Text style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 14 }]}>{t('Par section', 'Dapre seksyon')}</Text>
-              {mastery.map((m) => (
-                <MasteryBar key={m.section} section={m.section} pct={m.pct} correct={m.correct} total={m.total} />
-              ))}
+            <View style={{ marginTop: 32 }}>
+              <SectionHead title={t('Par partie', 'Pa pati')} />
+              <Sheet>
+                {mastery.map((m) => (
+                  <MasteryBar key={m.section} section={m.section} pct={m.pct} correct={m.correct} total={m.total} />
+                ))}
+              </Sheet>
             </View>
           );
         })()}
 
-        {/* Exam info */}
-        {result && (
-          <View style={[cardSurface, { marginHorizontal: 16, marginTop: 16, padding: 14 }]}>
-            <Text style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 4 }]} numberOfLines={2}>{result.title ?? t('Examen', 'Egzamen')}</Text>
-            {result.subject && <Text style={[typeScale.body, { color: colors.muted }]}>{t('Matière', 'Matyè')} : {result.subject}</Text>}
-            {result.level && <Text style={[typeScale.body, { color: colors.muted }]}>{t('Niveau', 'Nivo')} : {result.level}</Text>}
-          </View>
-        )}
-
-        {/* Question review */}
+        {/* Question review — each question a row of one sheet, its correction under it */}
         {questions.length > 0 && (
-          <View className="mt-4" style={{ marginHorizontal: 16 }}>
-            <View className="flex-row items-center justify-between mb-3">
-              <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{t('Revue des questions', 'Revi kesyon yo')}</Text>
-              <Text style={[typeScale.meta, { color: colors.muted }]}>{questions.length} {t('questions', 'kesyon')}</Text>
-            </View>
-
-            {/* Filter — the shared pill switch */}
-            <Segmented<'all' | 'wrong' | 'correct'>
-              options={[
-                { key: 'all', label: t('Toutes', 'Tout') },
+          <View style={{ marginTop: 32 }}>
+            <SectionHead title={t('Correction', 'Koreksyon')} />
+            <Tabs<'all' | 'wrong' | 'correct'>
+              items={[
+                { key: 'all', label: `${t('Toutes', 'Tout')} ${questions.length}` },
                 { key: 'wrong', label: t('À revoir', 'Pou revize') },
                 { key: 'correct', label: t('Réussies', 'Reyisi') },
               ]}
               value={reviewFilter}
               onChange={setReviewFilter}
-              style={{ marginBottom: 16 }}
             />
 
             {filteredQuestions.length === 0 ? (
-              <View className="items-center py-5">
+              <View style={{ paddingVertical: 20, borderTopWidth: 1, borderTopColor: colors.border }}>
                 <Text style={[typeScale.body, { color: colors.faint }]}>{t('Aucune question dans ce filtre.', 'Pa gen kesyon nan filt sa a.')}</Text>
               </View>
             ) : (
-              <View style={{ ...cardSurface, overflow: 'hidden' }}>
+              <Sheet>
               {filteredQuestions.map((q, i) => {
                 const originalIdx = questions.indexOf(q);
                 return (
@@ -736,13 +716,20 @@ export default function ExamResultsScreen() {
                   />
                 );
               })}
-              </View>
+              </Sheet>
             )}
           </View>
         )}
 
-        {/* Actions */}
-        <View className="mt-4 gap-3" style={{ paddingHorizontal: 16 }}>
+        {/* Handoff into the XP loop — an exam just finished is the moment a
+            content-only user is most likely to try the Défi (falls back to
+            the ×2 weekly game once today's défi is done). */}
+        <View style={{ marginTop: 32 }}>
+          <DefiHandoffCard showWeeklyWhenDone />
+        </View>
+
+        {/* Actions — one solid primary, the rest a text link */}
+        <View style={{ marginTop: 28, gap: 6, alignItems: 'center' }}>
           <Button
             onPress={() => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); }}
             variant="primary"
@@ -751,15 +738,15 @@ export default function ExamResultsScreen() {
             icon={<RefreshCw color="#fff" size={18} />}
             accessibilityLabel={t('Recommencer', 'Rekòmanse')}
             label={t('Recommencer', 'Rekòmanse')}
+            style={{ borderRadius: 10 }}
           />
-          <Button
-            onPress={() => { tapLight(); navigation.navigate('ExamBrowser', { level }); }}
-            variant="secondary"
-            size="lg"
-            fullWidth
-            accessibilityLabel={t("Voir d'autres examens", 'Wè lòt egzamen')}
-            label={t("Voir d'autres examens", 'Wè lòt egzamen')}
-          />
+          <View style={{ minHeight: 44, justifyContent: 'center' }}>
+            <TextLink
+              onPress={() => { tapLight(); navigation.navigate('ExamBrowser', { level }); }}
+              accessibilityLabel={t("Voir d'autres examens", 'Wè lòt egzamen')}
+              label={t("Voir d'autres examens", 'Wè lòt egzamen')}
+            />
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>

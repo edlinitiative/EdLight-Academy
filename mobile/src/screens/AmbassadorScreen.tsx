@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import useStore from '../contexts/store';
-import { useTheme } from '../theme/theme';
+import { useTheme, fonts } from '../theme/theme';
 import Button from '../components/ui/Button';
 import { ambassadorRequest } from '../services/ambassadorService';
 import { logInviteSent } from '../services/referralService';
@@ -32,7 +32,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   const card = { ...cardSurface, padding: 16, gap: 12 };
   const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
   const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
-  const heading = { ...text, fontSize: 20, fontWeight: '700' as const };
+  const heading = { ...text, fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 };
   const invite = async () => {
     if (!data?.link) return;
     const message = isCreole
@@ -45,7 +45,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
       {[[t('Recrues', 'Rekri'), s.recruits], [t('Recrues actives', 'Rekri aktif'), s.retained], [t('En cours', 'An kou'), s.pending]].map(([label, value]) => (
         <View key={String(label)} style={{ minWidth: 90 }} accessible accessibilityLabel={`${label} : ${value}`}>
           <Text style={muted}>{label}</Text>
-          <Text style={{ ...text, fontSize: 23, fontWeight: '700' }}>{value}</Text>
+          <Text style={{ ...text, fontFamily: fonts.heading, fontSize: 21, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
       ))}
     </View>
@@ -74,16 +74,16 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
     {error != null && <View style={card}><Text accessibilityRole="alert" style={{ ...text, color: colors.dangerInk }}>{ambassadorErrorMessage(error, language)}</Text><Button label={t('Réessayer', 'Eseye ankò')} variant="secondary" disabled={loading} onPress={() => load()} /></View>}
     {data && <>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontWeight: '700' }}>{t('Mon invitation', 'Envitasyon mwen')}</Text>
+        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Mon invitation', 'Envitasyon mwen')}</Text>
         {data.code ? <>
-          <Text style={text}>{t('Ton code', 'Kòd ou')} : <Text style={{ fontWeight: '700', letterSpacing: 2 }}>{data.code}</Text></Text>
+          <Text style={text}>{t('Ton code', 'Kòd ou')} : <Text style={{ fontFamily: fonts.heading, letterSpacing: 2 }}>{data.code}</Text></Text>
           <Button label={t('Inviter mon école', 'Envite lekòl mwen')} onPress={invite} />
         </> : <Text style={text}>{t('Code indisponible pour le moment. Réessaie plus tard.', 'Kòd la pa disponib kounye a. Eseye pita.')}</Text>}
       </View>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontWeight: '700' }}>{t('Ce mois-ci', 'Mwa sa a')} ({data.period})</Text>
+        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Ce mois-ci', 'Mwa sa a')} ({data.period})</Text>
         <Figures s={data.thisPeriod} />
-        <Text style={{ ...text, fontWeight: '700' }}>{t('Depuis le début', 'Depi nan kòmansman')}</Text>
+        <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Depuis le début', 'Depi nan kòmansman')}</Text>
         <Figures s={data.total} />
         <Text style={muted}>{t(
           `Une recrue active est un nouveau compte inscrit avec ton code qui a étudié au moins ${AMBASSADOR_RULES.retainedMinDays} jours différents pendant ses ${AMBASSADOR_RULES.retentionWindowDays} premiers jours. Les chiffres sont calculés par EdLight.`,
@@ -91,7 +91,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
         <Text style={muted}>{t('Les récompenses sont décidées et remises par l’équipe EdLight, en dehors de l’application.', 'Ekip EdLight deside epi remèt rekonpans yo, andeyò aplikasyon an.')}</Text>
       </View>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontWeight: '700' }}>{t('Mon école au classement', 'Lekòl mwen nan klasman an')}</Text>
+        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Mon école au classement', 'Lekòl mwen nan klasman an')}</Text>
         {standing(t('Cette semaine', 'Semèn sa a'), data.schoolProgress.week)}
         {standing(t('Depuis le début', 'Depi nan kòmansman'), data.schoolProgress.allTime)}
       </View>

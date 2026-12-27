@@ -35,7 +35,7 @@ import { displayLevel } from '../../utils/courseName';
 import { groupDigits } from '../games/night';
 import Avatar from './art/avatars/Avatar';
 import type { ArenaTournament } from '../../services/arenaService';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { ArenaPanel, ArenaButton, StatusPill, StaleBanner, stateCopy } from './ArenaKit';
 import SchoolCrest from './art/crest/SchoolCrest';
@@ -124,7 +124,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
   // the school context, then the honest "nothing scheduled".
   const noEvent = hub.status !== 'loading' && !fault && !tour;
   const playCard = (
-    <View style={{ padding: 14, gap: 12, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
+    <View style={{ padding: 14, gap: 12, backgroundColor: C.surfaceRaised }}>
       <Text style={[arenaType.label, { fontSize: 14, color: C.muted }]}>{t('Jouer maintenant', 'Jwe kounye a')}</Text>
       <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
         {schoolName
@@ -166,7 +166,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           standing && standing.rank > 0 ? t(`${standing.rank}e sur ${qualifiedCount} écoles cette semaine`, `${standing.rank}yèm sou ${qualifiedCount} lekòl semèn sa a`) : null,
           standing ? `${standing.teamXp} XP` : null,
         ].filter(Boolean).join(' · ')}
-        style={{ padding: 14, gap: 18, borderRadius: 8, backgroundColor: C.surfaceRaised }}
+        style={{ padding: 14, gap: 18, backgroundColor: C.surfaceRaised }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           {schoolName ? (
@@ -188,7 +188,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
         {schoolName ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 8, backgroundColor: C.surface }}>
+            <View style={{ flex: 1, padding: 14, gap: 2, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Position', 'Pozisyon')}</Text>
               {standing && standing.rank > 0 ? (
                 <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>
@@ -203,7 +203,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
                 </Text>
               )}
             </View>
-            <View style={{ flex: 1, padding: 14, gap: 2, borderRadius: 8, backgroundColor: C.surface }}>
+            <View style={{ flex: 1, padding: 14, gap: 2, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Score d’équipe', 'Nòt ekip la')}</Text>
               <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink, fontVariant: ['tabular-nums'] }}>
                 {standing ? groupDigits(standing.teamXp) : '0'}
@@ -227,7 +227,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             {mates.length > 0 ? (
               <View style={{ flexDirection: 'row' }}>
                 {mates.map((m, i) => (
-                  <View key={m.id || i} style={{ marginLeft: i === 0 ? 0 : -10, borderRadius: 8, padding: 2, backgroundColor: C.surfaceRaised }}>
+                  <View key={m.id || i} style={{ marginLeft: i === 0 ? 0 : -10, padding: 2, backgroundColor: C.surfaceRaised }}>
                     <Avatar seed={m.id || m.uid || m.displayName || String(i)} config={m.avatar} size={36} />
                   </View>
                 ))}
@@ -257,7 +257,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           <ArenaButton label={t('Réessayer', 'Eseye ankò')} onPress={hub.retry} />
         </ArenaPanel>
       ) : tour && copy ? (
-        <View style={{ padding: 14, gap: 12, borderRadius: 8, backgroundColor: C.surface }}>
+        <View style={{ padding: 14, gap: 12, backgroundColor: C.surface }}>
           {hub.stale ? <StaleBanner t={t} onRetry={hub.retry} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[arenaType.name, { fontSize: 13, color: C.coral, flex: 1 }]}>{t('Tournoi inter-écoles', 'Tounwa ant lekòl')}</Text>
@@ -287,7 +287,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
         // notifications are allowed, so until then the card says so and asks —
         // through the 'arena-event' pre-prompt, never the OS dialog cold.
         alerts === 'granted' || alerts === null ? (
-          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
+          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}>
             <CalendarDays color={C.muted} size={20} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[arenaType.name, { fontSize: 14, color: C.inkSoft }]}>
@@ -303,7 +303,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             onPress={askArenaAlerts}
             accessibilityRole="button"
             accessibilityLabel={t('Activer les alertes championnat', 'Aktive alèt chanpyona yo')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 8, backgroundColor: C.surface }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}
           >
             <Bell color={C.coral} size={20} />
             <View style={{ flex: 1, gap: 2 }}>

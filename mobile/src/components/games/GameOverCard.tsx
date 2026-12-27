@@ -9,7 +9,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Text } from 'react-native';
 import { Trophy, Star, Crown, RefreshCw, Share2 } from 'lucide-react-native';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { success } from '../../utils/haptics';
 import useStore from '../../contexts/store';
 import NightResult, { RewardChip } from './NightResult';

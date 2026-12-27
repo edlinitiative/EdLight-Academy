@@ -18,7 +18,7 @@ import { Share, Text, TextInput, View } from 'react-native';
 import { ArenaButton, ArenaPanel } from './ArenaKit';
 import { arenaInputStyle } from './WorkspaceKit';
 import {
-  arenaColors as C,
+  arenaBoard as C,
   arenaRadius,
   arenaType,
 } from '../../theme/arenaTheme';

@@ -4,16 +4,17 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useTheme } from '../../theme/theme';
 
 /**
- * The Jeux tab and every Arène screen are night in both OS themes, so the
- * status bar must be light-content while one is focused — and hand back the
- * app's own style (App.tsx: light in dark mode, dark in light mode) on blur.
+ * Status bar for the Arène family. Boards (2026-12-27): the Jeux tab and the
+ * Arène screens are white pages now, so they pass `night = false` and follow
+ * the app theme. A screen that still sits on the night (the Défi handoff)
+ * keeps the default and gets light content while focused.
  */
-export default function useNightStatusBar() {
+export default function useNightStatusBar(night = true) {
   const { isDark } = useTheme();
   useFocusEffect(
     useCallback(() => {
-      setStatusBarStyle('light', true);
+      setStatusBarStyle(night || isDark ? 'light' : 'dark', true);
       return () => setStatusBarStyle(isDark ? 'light' : 'dark', true);
-    }, [isDark]),
+    }, [isDark, night]),
   );
 }

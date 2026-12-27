@@ -10,7 +10,7 @@ import { HelpCircle } from 'lucide-react-native';
 import { buildSequenceRounds } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
 import { typeScale } from '../../theme/theme';
-import { useArenaColors, arenaColors as C } from '../../theme/arenaTheme';
+import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
 

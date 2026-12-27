@@ -1,10 +1,9 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Brain, ChevronRight } from 'lucide-react-native';
+import { View, Text, Pressable } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, typeScale } from '../theme/theme';
+import { useTheme, fonts } from '../theme/theme';
 import { dueQuestionIds } from '../utils/review';
-import PressableScale from './ui/PressableScale';
 import { tapLight } from '../utils/haptics';
 
 /**
@@ -14,7 +13,7 @@ import { tapLight } from '../utils/haptics';
  * time, so a mistake never silently disappears from view.)
  */
 export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
-  const { colors, cardSurface, radius } = useTheme();
+  const { colors } = useTheme();
   const review = useStore((s) => s.review);
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
@@ -24,35 +23,29 @@ export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
   // Self-hides — and takes its margin with it — when there's nothing to revise.
   if (dueCount === 0) return null;
 
+  // Boards: one row between hairlines, the count in the warn colour, a chevron.
   return (
-    <View className="px-4 mt-4">
-    <PressableScale
-      onPress={() => { tapLight(); onOpen(); }}
-      accessibilityRole="button"
-      accessibilityLabel={`${t('Révision', 'Revizyon')}. ${dueCount} ${t('questions à revoir', 'kesyon pou revize')}`}
-      style={{ ...cardSurface, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-    >
-      <View
-        style={{
-          width: 38, height: 38, borderRadius: radius.tile,
-          backgroundColor: colors.warn + '1A',
-          alignItems: 'center', justifyContent: 'center',
-        }}
+    <View style={{ paddingHorizontal: 16, marginTop: 16 }}>
+      <Pressable
+        onPress={() => { tapLight(); onOpen(); }}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('Révision', 'Revizyon')}. ${dueCount} ${t('questions à revoir', 'kesyon pou revize')}`}
+        style={({ pressed }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12,
+          borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent',
+        })}
       >
-        <Brain color={colors.warnInk} size={19} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
-          {t('Révision', 'Revizyon')}
-        </Text>
-        <Text style={[typeScale.caption, { color: colors.faint, marginTop: 1 }]}>
-          {dueCount === 1
-            ? t('1 question que tu as ratée', '1 kesyon ou te rate')
-            : `${dueCount} ${t('questions que tu as ratées', 'kesyon ou te rate')}`}
-        </Text>
-      </View>
-      <ChevronRight color={colors.faint} size={18} />
-    </PressableScale>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Révision', 'Revizyon')}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginTop: 2 }}>
+            <Text style={{ fontFamily: fonts.medium, color: colors.warnInk }}>
+              {dueCount === 1 ? t('1 question', '1 kesyon') : `${dueCount} ${t('questions', 'kesyon')}`}
+            </Text>
+            {dueCount === 1 ? t(' que tu as ratée', ' ou te rate') : t(' que tu as ratées', ' ou te rate')}
+          </Text>
+        </View>
+        <ChevronRight color={colors.faint} size={18} />
+      </Pressable>
     </View>
   );
 }

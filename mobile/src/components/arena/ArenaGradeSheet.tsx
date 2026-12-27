@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { GRADES } from '../../../../shared/trackConfig';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
 import { modalAnimation, isReduceMotionOn } from '../../utils/motion';
 

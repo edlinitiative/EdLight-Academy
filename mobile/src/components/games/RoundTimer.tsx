@@ -10,7 +10,7 @@ import {
   startTimer, remainingMs, isExpired, pauseTimer, resumeTimer, onBackground, onForeground,
   type BackgroundPolicy, type DeadlineTimer,
 } from '../../utils/deadlineTimer';
-import { arenaColors as C } from '../../theme/arenaTheme';
+import { arenaBoard as C } from '../../theme/arenaTheme';
 
 /** Seconds left at which the HUD flips to the danger colour. */
 export const URGENT_AT_SECONDS = 10;

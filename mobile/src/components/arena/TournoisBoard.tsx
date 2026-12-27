@@ -18,7 +18,7 @@ import PressableScale from '../ui/PressableScale';
 import { ArenaPanel } from './ArenaKit';
 import { PersonFace } from './WorkspaceKit';
 import SchoolCrest from './art/crest/SchoolCrest';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { useReduceMotion } from '../../utils/motion';
 import { arenaMotion, useBoardMoves } from './arenaMotion';
 import {

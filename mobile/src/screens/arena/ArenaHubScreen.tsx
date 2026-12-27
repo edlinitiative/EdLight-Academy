@@ -8,7 +8,7 @@ import PressableScale from '../../components/ui/PressableScale';
 import { ArenaScreen, ArenaButton } from '../../components/arena/ArenaKit';
 import ArenaArcade from '../../components/arena/ArenaArcade';
 import { ARENA_DEMO_URL } from '../../navigation/arenaLinks';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { TEAM_SIZE } from '../../../../shared/leaderboardAgg';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 
@@ -61,7 +61,7 @@ export default function ArenaHubScreen() {
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
         {section === 'demo' || section === 'championnat' ? (
-          <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, borderRadius: 8, backgroundColor: C.surface }}>
+          <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, backgroundColor: C.surface }}>
             {section === 'demo' ? (
               <>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

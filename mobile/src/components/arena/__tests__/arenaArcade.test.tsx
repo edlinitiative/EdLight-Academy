@@ -122,7 +122,8 @@ describe('ArenaArcade', () => {
   it('renders the city, every cabinet and the podium for a guest', async () => {
     const { root, tree } = await render();
     const text = textOf(root);
-    for (const label of ['Mode Histoire', 'Défi d’un ami', 'Partie rapide', 'Tournoi privé', 'Mini-jeux', 'Classement', 'Championnat']) {
+    // Boards (2026-12-27): the website's lanes and practice rows.
+    for (const label of ['Mode Histoire', 'Défier un ami', 'Partie rapide', 'Tournoi privé', 'Mini-jeux', 'Dans mon école', 'Représenter mon école', 'Jouer une partie', 'Trois façons de gagner']) {
       expect(text).toContain(label);
     }
     expect(text).toContain('Connecte-toi pour que tes points comptent');
@@ -131,7 +132,7 @@ describe('ArenaArcade', () => {
     expect(text).toContain('En formation');
     expect(text).toContain('École Espoir');
     // Every cabinet is a labelled button.
-    for (const key of ['story', 'duel', 'quick', 'room', 'mini', 'board']) {
+    for (const key of ['story', 'duel', 'quick', 'room', 'mini', 'board', 'champ']) {
       const [cab] = byTestId(root, `cabinet-${key}`);
       expect(cab).toBeTruthy();
       expect(cab.props.accessibilityRole).toBe('button');

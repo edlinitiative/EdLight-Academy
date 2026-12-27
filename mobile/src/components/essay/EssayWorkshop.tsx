@@ -79,11 +79,14 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   const set = (patch: Partial<WorkshopState>) => onState({ ...state, ...patch });
   const setIdea = (key: string, v: string) => set({ plan: { ...state.plan, ideas: { ...state.plan.ideas, [key]: v } } });
 
-  const card = { backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.border, padding: 14 } as const;
+  // Boards: sections are separated by a hairline, never boxed; inputs are
+  // the quiet fill. (Was a bordered card per section.)
+  const card = { paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border } as const;
   const field = {
-    backgroundColor: colors.surfaceAlt, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
-    fontSize: 15, lineHeight: 20, color: colors.ink, minHeight: 44,
+    backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: 16, lineHeight: 22, color: colors.ink, minHeight: 48,
   } as const;
+  const quietBtn = { minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface } as const;
 
   async function askFeedback() {
     if (busy || state.rounds >= MAX_ROUNDS) return;
@@ -108,7 +111,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {STEPS.map((s, i) => (
-          <View key={s.key} style={{ flex: 1, height: 4, borderRadius: 999, backgroundColor: i <= stepIdx ? colors.azureFill : colors.border }} />
+          <View key={s.key} style={{ flex: 1, height: 3, backgroundColor: i <= stepIdx ? colors.azure : colors.border }} />
         ))}
       </View>
       <View style={{ flexDirection: 'row' }}>
@@ -124,8 +127,8 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
               accessibilityLabel={`${i + 1}. ${tr(s)}`}
               style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
             >
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, color: i === stepIdx ? colors.azureInk : colors.muted }}>{i + 1}</Text>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: i === stepIdx ? colors.azureInk : reachable ? colors.ink : colors.faint }}>{tr(s)}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: i === stepIdx ? colors.azure : colors.faint }}>{i + 1}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: i === stepIdx ? colors.ink : reachable ? colors.muted : colors.faint }}>{tr(s)}</Text>
             </PressableScale>
           );
         })}
@@ -135,10 +138,10 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
 
   // ── Sujet card (always on top) ────────────────────────────────────────────
   const sujet = (
-    <View style={[card, { gap: 12 }]}>
+    <View style={{ gap: 12 }}>
       {header}
-      <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted }}>{t('Sujet', 'Sijè')}</Text>
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 25, color: colors.ink }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 18, color: colors.faint }}>{t('Sujet', 'Sijè')}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: colors.ink }}>
         {String(question?._displayText || question?.question || '')}
       </Text>
       {question?.has_figure && question?.figure_description ? <ExamFigure description={String(question.figure_description)} /> : null}
@@ -147,7 +150,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
           <Text style={[typeScale.caption, { color: colors.muted, alignSelf: 'center' }]}>{t('Mots-clés :', 'Mo kle :')}</Text>
           {terms.map((w) => (
             <View key={w} style={{}}>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: colors.azureInk }}>{w}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.ink }}>{w}</Text>
             </View>
           ))}
         </View>
@@ -162,7 +165,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         {stepBar}
         {sujet}
         <View style={[card, { gap: 10 }]}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Ta problématique en une phrase', 'Pwoblematik ou an yon fraz')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Ta problématique en une phrase', 'Pwoblematik ou an yon fraz')}</Text>
           <Text style={[typeScale.caption, { color: colors.muted }]}>{t('Quelle question précise le sujet te pose-t-il vraiment ?', 'Ki kesyon presi sijè a ap poze w vre ?')}</Text>
           <TextInput
             value={state.plan.problematique}
@@ -193,8 +196,8 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                 <View style={{ width: 28, alignItems: 'center' }}>
                   <View style={{
                     width: 28, height: 28, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: ok ? colors.azureSoft : current ? colors.azureFill : colors.surface,
-                    borderWidth: ok || current ? 0 : 2, borderColor: colors.border, marginTop: 18,
+                    backgroundColor: ok ? colors.azureSoft : current ? colors.azureFill : colors.bg,
+                    borderWidth: ok || current ? 0 : 1.5, borderColor: colors.border, marginTop: 14,
                   }}>
                     {ok ? <Check color={colors.azureInk} size={15} strokeWidth={3} /> : (
                       <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, color: current ? '#ffffff' : colors.muted }}>{i + 1}</Text>
@@ -202,20 +205,21 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                   </View>
                   {i < slots.length - 1 ? <View style={{ flex: 1, width: 2, backgroundColor: colors.border, marginTop: 4 }} /> : null}
                 </View>
-                <View style={[card, { flex: 1, marginBottom: 12, gap: 8, borderColor: current ? colors.azure : colors.border, borderWidth: current ? 1.5 : 1 }]}>
+                <View style={{ flex: 1, paddingVertical: 14, gap: 8, borderBottomWidth: i < slots.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{`${i + 1}. ${tr(s.label)}`}</Text>
+                    <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{`${i + 1}. ${tr(s.label)}`}</Text>
                     {ok ? (
-                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, color: colors.azureInk }}>{t('Validé', 'Valide')}</Text>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.successInk }}>{t('Validé', 'Valide')}</Text>
                     ) : (
                       <PressableScale
                         onPress={() => { select(); setStuck(stuck === s.key ? null : s.key); }}
                         accessibilityRole="button"
                         accessibilityLabel={t('Je bloque — un conseil de méthode', 'Mwen bloke — yon konsèy metòd')}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, minHeight: 32, borderRadius: 6, backgroundColor: colors.azureSoft }}
+                        hitSlop={{ top: 6, bottom: 6 }}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}
                       >
-                        <Lightbulb color={colors.azureInk} size={13} />
-                        <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, color: colors.azureInk }}>{t('Je bloque', 'Mwen bloke')}</Text>
+                        <Lightbulb color={colors.azure} size={14} />
+                        <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{t('Je bloque', 'Mwen bloke')}</Text>
                       </PressableScale>
                     )}
                   </View>
@@ -225,9 +229,9 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                       onPress={() => { select(); if (!idea.trim()) setIdea(s.key, tr(slotStarter(s.key)!)); }}
                       accessibilityRole="button"
                       accessibilityLabel={t('Utiliser ce début de phrase', 'Itilize kòmansman fraz sa a')}
-                      style={{ flexDirection: 'row', gap: 6, padding: 10, borderRadius: 8, backgroundColor: colors.azureSoft }}
+                      style={{ flexDirection: 'row', gap: 6, padding: 12, backgroundColor: colors.surface }}
                     >
-                      <Lightbulb color={colors.azureInk} size={14} style={{ marginTop: 2 }} />
+                      <Lightbulb color={colors.azure} size={14} style={{ marginTop: 2 }} />
                       <Text style={[typeScale.caption, { flex: 1, color: colors.ink }]}>
                         <Text style={{ fontFamily: fonts.bold }}>{t('Pour commencer : ', 'Pou kòmanse : ')}</Text>
                         {tr(slotStarter(s.key)!)}
@@ -258,9 +262,9 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
             onPress={() => { tapMedium(); set({ step: 'write' }); }}
             accessibilityRole="button"
             accessibilityLabel={t('Rédiger', 'Redije')}
-            style={{ paddingHorizontal: 22, minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}
+            style={[quietBtn, { paddingHorizontal: 20 }]}
           >
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: '#ffffff' }}>{t('Rédiger →', 'Redije →')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Rédiger →', 'Redije →')}</Text>
           </PressableScale>
         </View>
       </View>
@@ -280,7 +284,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
           <View style={card}>
             <PressableScale onPress={() => setPlanOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: planOpen }} accessibilityLabel={t('Ton plan', 'Plan ou')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
               <NotebookPen color={colors.azureInk} size={18} />
-              <Text style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Ton plan', 'Plan ou')}</Text>
+              <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Ton plan', 'Plan ou')}</Text>
               {planOpen ? <ChevronUp color={colors.muted} size={18} /> : <ChevronDown color={colors.muted} size={18} />}
             </PressableScale>
             {planOpen ? (
@@ -290,8 +294,8 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                 ) : null}
                 {planned.map((s, i) => (
                   <View key={s.key} style={{ flexDirection: 'row', gap: 10 }}>
-                    <View style={{ width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}>
-                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 12, color: colors.azureInk }}>{i + 1}</Text>
+                    <View style={{ width: 20, alignItems: 'flex-start' }}>
+                      <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.azure }}>{i + 1}</Text>
                     </View>
                     <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]}>
                       <Text style={{ fontFamily: fonts.bold }}>{tr(s.label)} : </Text>
@@ -305,7 +309,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         ) : null}
 
         <View style={[card, { gap: 12 }]}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted }}>{t('Ta rédaction', 'Redaksyon ou')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Ta rédaction', 'Redaksyon ou')}</Text>
           <TextInput
             value={value}
             onChangeText={onChange}
@@ -315,15 +319,15 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
             placeholderTextColor={colors.faint}
             keyboardAppearance={isDark ? 'dark' : 'light'}
             accessibilityLabel={t('Ta rédaction', 'Redaksyon ou')}
-            style={{ minHeight: 260, fontSize: 16, lineHeight: 24, color: colors.ink, textAlignVertical: 'top' }}
+            style={{ minHeight: 260, fontSize: 16, lineHeight: 24, color: colors.ink, textAlignVertical: 'top', backgroundColor: colors.surface, borderRadius: 8, padding: 14 }}
           />
-          <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.border }}>
+          <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row' }}>
               <Text style={[typeScale.caption, { flex: 1, color: colors.muted }]}>{t('Compteur de mots', 'Kantite mo')}</Text>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{words} / {target} {t('mots', 'mo')}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] }}>{words} / {target} {t('mots', 'mo')}</Text>
             </View>
-            <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-              <View style={{ width: `${Math.min(100, Math.round((words / target) * 100))}%`, height: 4, backgroundColor: colors.azureFill }} />
+            <View style={{ height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.min(100, Math.round((words / target) * 100))}%`, height: 3, backgroundColor: colors.azure }} />
             </View>
           </View>
         </View>
@@ -331,14 +335,14 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         <View style={[card, { gap: 8 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 }}>
             <ListChecks color={colors.ink} size={18} />
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Ta liste', 'Lis ou')}</Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Ta liste', 'Lis ou')}</Text>
           </View>
           {checklist.map((c) => (
             <View key={c.key} accessible accessibilityLabel={`${tr(c.label)} : ${c.ok ? t('fait', 'fèt') : t('pas encore', 'poko')}`} style={{
-              flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, minHeight: 44, borderRadius: 8,
-              backgroundColor: c.ok ? colors.azureSoft : 'transparent', borderWidth: 1, borderColor: c.ok ? 'transparent' : colors.border,
+              flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44,
+              borderBottomWidth: 1, borderBottomColor: colors.border,
             }}>
-              <View style={{ width: 20, height: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ok ? colors.azureFill : 'transparent', borderWidth: c.ok ? 0 : 1.5, borderColor: colors.border }}>
+              <View style={{ width: 20, height: 20, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ok ? colors.azureFill : 'transparent', borderWidth: c.ok ? 0 : 1.5, borderColor: colors.faint }}>
                 {c.ok ? <Check color="#ffffff" size={12} strokeWidth={3} /> : null}
               </View>
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink, fontFamily: c.ok ? fonts.bold : undefined }]}>{tr(c.label)}</Text>
@@ -352,9 +356,9 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
             onPress={() => set({ step: 'plan' })}
             accessibilityRole="button"
             accessibilityLabel={t('Revenir au plan', 'Retounen nan plan an')}
-            style={{ flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
+            style={[quietBtn, { flex: 1 }]}
           >
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{t('Plan', 'Plan')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Plan', 'Plan')}</Text>
           </PressableScale>
           {signedIn && left > 0 ? (
             <PressableScale
@@ -363,10 +367,10 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
               accessibilityRole="button"
               accessibilityState={{ disabled: busy || words < 30 }}
               accessibilityLabel={t('Obtenir un retour', 'Jwenn yon retou')}
-              style={{ flex: 2, flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: words < 30 ? colors.surfaceAlt : colors.azureFill }}
+              style={[quietBtn, { flex: 2, flexDirection: 'row', gap: 8, borderWidth: 1.5, borderColor: words < 30 ? 'transparent' : colors.azure, opacity: words < 30 ? 0.6 : 1 }]}
             >
-              {busy ? <ActivityIndicator color="#ffffff" /> : null}
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: words < 30 ? colors.muted : '#ffffff' }}>
+              {busy ? <ActivityIndicator color={colors.azure} /> : null}
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: words < 30 ? colors.muted : colors.azure }}>
                 {busy ? t('Lecture de ta copie…', 'N ap li kopi ou…') : state.rounds === 0 ? t('Obtenir un retour', 'Jwenn yon retou') : t('Nouveau retour (dernier)', 'Nouvo retou (dènye)')}
               </Text>
             </PressableScale>
@@ -391,10 +395,10 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   return (
     <View style={{ gap: 16 }}>
       {stepBar}
-      <View style={[card, { alignItems: 'center', gap: 6, paddingVertical: 22 }]}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted }}>{t('Retour sur ta copie', 'Retou sou kopi ou')}</Text>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 32, lineHeight: 42, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{String(fb.score ?? '—')}</Text>
-        <Text style={[typeScale.bodyMd, { color: colors.muted, textAlign: 'center' }]}>
+      <View style={[card, { gap: 4 }]}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{t('Retour sur ta copie', 'Retou sou kopi ou')}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{String(fb.score ?? '—')}</Text>
+        <Text style={[typeScale.bodyMd, { color: colors.muted }]}>
           {t('Retour d’entraînement — ta copie n’est pas encore remise et cette note ne compte pas.', 'Retou pou pratike — ou poko remèt kopi ou e nòt sa a pa konte.')}
         </Text>
       </View>
@@ -405,7 +409,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         <View style={[card, { gap: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <CircleCheck color={colors.azureInk} size={20} />
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Ce qui marche', 'Sa k mache')}</Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Ce qui marche', 'Sa k mache')}</Text>
           </View>
           {strengths.map((s, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
@@ -420,7 +424,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         <View style={[card, { gap: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <CircleAlert color={colors.warnInk} size={20} />
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('À améliorer', 'Pou amelyore')}</Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('À améliorer', 'Pou amelyore')}</Text>
           </View>
           {improvements.slice(1).map((s, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
@@ -433,14 +437,14 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
 
       {criteria.length ? (
         <View style={[card, { gap: 12 }]}>
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Critères', 'Kritè')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Critères', 'Kritè')}</Text>
           {criteria.map((c, i) => (
             <View key={i} accessible accessibilityLabel={`${c.label} : ${c.level} sur 2`} style={{ gap: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]}>{c.label}</Text>
                 <View style={{ flexDirection: 'row', gap: 4 }}>
                   {[0, 1, 2].map((d) => (
-                    <View key={d} style={{ width: 10, height: 10, borderRadius: 999, backgroundColor: d <= c.level ? colors.azureFill : colors.border }} />
+                    <View key={d} style={{ width: 14, height: 4, backgroundColor: d <= c.level ? colors.azure : colors.border }} />
                   ))}
                 </View>
               </View>
@@ -455,18 +459,18 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
           onPress={() => set({ step: 'write' })}
           accessibilityRole="button"
           accessibilityLabel={t('Garder ma copie', 'Kenbe kopi mwen')}
-          style={{ flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
+          style={[quietBtn, { flex: 1 }]}
         >
-          <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{t('Garder ma copie', 'Kenbe kopi mwen')}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Garder ma copie', 'Kenbe kopi mwen')}</Text>
         </PressableScale>
         {canRewrite ? (
           <PressableScale
             onPress={() => { tapMedium(); set({ step: 'write' }); }}
             accessibilityRole="button"
             accessibilityLabel={t('Réécrire', 'Reekri')}
-            style={{ flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}
+            style={[quietBtn, { flex: 1, borderWidth: 1.5, borderColor: colors.azure }]}
           >
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: '#ffffff' }}>{t('Réécrire (1 essai)', 'Reekri (1 esè)')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Réécrire (1 essai)', 'Reekri (1 esè)')}</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -485,10 +489,10 @@ function FixNow({ feedback, t }: { feedback: Record<string, any>; t: (fr: string
     : String(feedback?.feedback ?? '');
   if (!first.trim()) return null;
   return (
-    <View style={{ padding: 14, borderRadius: 8, backgroundColor: colors.azureSoft, gap: 6 }}>
+    <View style={{ padding: 16, backgroundColor: colors.surface, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Zap color={colors.azureInk} size={18} />
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, color: colors.ink }}>{t('Une chose à corriger maintenant', 'Yon bagay pou korije kounye a')}</Text>
+        <Zap color={colors.azure} size={18} />
+        <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Une chose à corriger maintenant', 'Yon bagay pou korije kounye a')}</Text>
       </View>
       <Text style={[typeScale.bodyMd, { color: colors.ink, lineHeight: 20 }]}>{first}</Text>
     </View>

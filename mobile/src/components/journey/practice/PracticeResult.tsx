@@ -8,9 +8,11 @@
  * state, and let the student read every correction before leaving.
  */
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp, X } from 'lucide-react-native';
-import { useTheme, typeScale, fonts } from '../../../theme/theme';
+import { View, Text, ScrollView, Pressable } from 'react-native';
+import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react-native';
+import { useTheme, fonts } from '../../../theme/theme';
+import { Stats, Sheet, Fill, SectionHead, TextLink } from '../../bd';
+import { usePq } from './bdPractice';
 import Button from '../../ui/Button';
 import { AnswerStatus, Correction } from './Answer';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
@@ -57,7 +59,7 @@ export default function PracticeResult({
   /** "Explique-moi" on each missed question (needs an ExplainProvider above). */
   explainSurface?: ExplainSurface;
 }) {
-  const { colors, cardSurface, isDark, elevation } = useTheme();
+  const { colors } = useTheme();
   const [open, setOpen] = useState(false);
 
   const slice = sessionSlice(items, log, mode);
@@ -122,193 +124,168 @@ export default function PracticeResult({
     .filter((m) => m.kind === 'incorrect' || m.kind === 'partial');
   const headerTitle = title ? `${mode === 'quiz' ? t('Quiz', 'Kwiz') : t('Pratique', 'Pratik')} · ${title}` : '';
 
-  const tallyChip = (k: 'correct' | 'incorrect' | 'unanswered' | 'ungraded', n: number, words: string) => (
-    <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <AnswerStatus kind={k} t={t} label={`${n} ${words}`} />
-    </View>
-  );
+  const pq = usePq();
+  const stats = [
+    { label: t(tl.correct > 1 ? 'Correctes' : 'Correcte', 'Kòrèk'), value: String(tl.correct) },
+    { label: t(tl.incorrect > 1 ? 'Ratées' : 'Ratée', 'Rate'), value: String(tl.incorrect) },
+    ...(tl.unanswered > 0 ? [{ label: t('Sans réponse', 'San repons'), value: String(tl.unanswered) }] : []),
+    ...(tl.ungraded > 0 ? [{ label: t('Non corrigées', 'Pa korije'), value: String(tl.ungraded) }] : []),
+  ];
+  const meta = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted } as const;
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-          {onClose ? (
-            <TouchableOpacity
-              onPress={onClose}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel={t('Fermer', 'Fèmen')}
-              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...(isDark ? null : elevation.card) }}
-            >
-              <X color={colors.ink} size={22} strokeWidth={2.2} />
-            </TouchableOpacity>
-          ) : null}
-          <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{headerTitle}</Text>
-            {context ? <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted }]}>{context}</Text> : null}
-          </View>
-        </View>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 28 }}>
+        {onClose ? (
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' }}>
+            {({ pressed }) => (
+              <>
+                <ChevronLeft color={pressed ? colors.ink : colors.muted} size={18} />
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: pressed ? colors.ink : colors.muted }}>{t('Fermer', 'Fèmen')}</Text>
+              </>
+            )}
+          </Pressable>
+        ) : null}
 
         {/* Score (quiz) or what happened (practice) */}
-        <View style={{ ...cardSurface, padding: 16, gap: 12 }}>
+        <View style={{ marginTop: 10 }}>
+          {context ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 4 }}>{context}</Text> : null}
+          <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: colors.ink }}>{headerTitle}</Text>
           {mode === 'quiz' ? (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                <View style={{ gap: 2 }}>
-                  <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
-                  <Text
-                    accessibilityLabel={t(`${tl.correct} sur ${tl.scored} bonnes réponses`, `${tl.correct} sou ${tl.scored} bon repons`)}
-                    style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}
-                  >
-                    {tl.correct}
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${tl.scored}`}</Text>
-                  </Text>
-                </View>
-                {tl.scored > 0 ? (
-                  <View style={{ marginTop: 4 }}>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct} %`}</Text>
-                  </View>
-                ) : null}
-              </View>
-              {tl.scored > 0 ? (
-                <View style={{ height: 8, borderRadius: 999, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-                  <View style={{ width: `${pct}%`, height: 8, borderRadius: 999, backgroundColor: colors.azureFill }} />
-                </View>
-              ) : null}
+              <Text
+                accessibilityLabel={t(`${tl.correct} sur ${tl.scored} bonnes réponses`, `${tl.correct} sou ${tl.scored} bon repons`)}
+                style={{ marginTop: 20, fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'] }}
+              >
+                {tl.correct}
+                <Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{` / ${tl.scored}`}</Text>
+              </Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
+                {tl.scored > 0 ? t(`bonnes réponses · ${pct} %`, `bon repons · ${pct} %`) : t('aucune question notée', 'pa gen kesyon ki gen nòt')}
+              </Text>
             </>
           ) : (
-            <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
-              {t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}. L’entraînement libre n’a pas de score.`, `${seen} kesyon ou wè. Pratik lib pa gen nòt.`)}
+            <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 16 }}>
+              {t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}`, `${seen} kesyon ou wè`)}
+              <Text style={{ fontFamily: fonts.medium, color: colors.muted }}>{t(' · l’entraînement libre n’a pas de score', ' · pratik lib pa gen nòt')}</Text>
             </Text>
           )}
-          {verdict ? <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{verdict}</Text> : null}
+          {verdict ? <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink, marginTop: 12 }}>{verdict}</Text> : null}
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {tallyChip('correct', tl.correct, t(tl.correct > 1 ? 'correctes' : 'correcte', 'kòrèk'))}
-            {tallyChip('incorrect', tl.incorrect, t(tl.incorrect > 1 ? 'ratées' : 'ratée', 'rate'))}
-            {tl.unanswered > 0 ? tallyChip('unanswered', tl.unanswered, t('sans réponse', 'san repons')) : null}
-            {tl.ungraded > 0 ? tallyChip('ungraded', tl.ungraded, t(tl.ungraded > 1 ? 'non corrigées' : 'non corrigée', 'pa korije')) : null}
-          </View>
+          <Stats items={stats} style={{ marginTop: 22, flexWrap: 'wrap', rowGap: 12 }} />
           {tl.unanswered > 0 || tl.ungraded > 0 ? (
-            <Text style={[typeScale.meta, { color: colors.muted }]}>
+            <Text style={[meta, { marginTop: 12 }]}>
               {t('Les questions sans réponse ou non corrigées ne comptent pas comme des erreurs et ne vont pas dans Révision.',
                 'Kesyon san repons oswa ki pa korije yo pa konte kòm erè e yo pa ale nan Revizyon.')}
             </Text>
           ) : null}
 
           {/* What was saved */}
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            <SavedIcon color={kind === 'unconfirmed' ? colors.warn : kind === 'confirmed' ? colors.azureInk : colors.muted} size={18} style={{ marginTop: 2 }} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={[typeScale.meta, { color: colors.muted }]}>
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16 }}>
+            <SavedIcon color={kind === 'unconfirmed' ? pq.warn : kind === 'confirmed' ? pq.ok : colors.faint} size={16} style={{ marginTop: 3 }} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={meta}>
                 {mode === 'quiz' ? t('Ton score est gardé sur ce téléphone. ', 'Nòt ou kenbe sou telefòn sa a. ') : ''}
                 {savedText}
               </Text>
-              {kind === 'unconfirmed' ? (
-                <TouchableOpacity onPress={onRecheck} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                  <Text style={[typeScale.bodyMd, { color: colors.azureInk }]}>{t('Réessayer maintenant', 'Eseye ankò kounye a')}</Text>
-                </TouchableOpacity>
-              ) : null}
-              {!signedIn && newErrors > 0 ? (
-                <TouchableOpacity onPress={onSignIn} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                  <Text style={[typeScale.bodyMd, { color: colors.azureInk }]}>{t('Connecte-toi', 'Konekte')}</Text>
-                </TouchableOpacity>
-              ) : null}
+              {kind === 'unconfirmed' ? <TextLink small label={t('Réessayer maintenant', 'Eseye ankò kounye a')} onPress={onRecheck} /> : null}
+              {!signedIn && newErrors > 0 ? <TextLink small label={t('Connecte-toi', 'Konekte')} onPress={onSignIn} /> : null}
             </View>
           </View>
         </View>
 
         {next.caughtUp ? (
-          <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.ink, marginTop: 20 }}>
             {t('Rien à réviser dans ce chapitre pour l’instant.', 'Pa gen anyen pou revize nan chapit sa a pou kounye a.')}
           </Text>
         ) : null}
 
-        {/* À revoir — every miss, each with its correction one tap away. */}
-        {misses.length > 0 ? (
-          <View style={{ gap: 12 }}>
-            <Text accessibilityRole="header" style={[typeScale.section, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>
-              {t(`À revoir · ${questionsLabel(misses.length, t)}`, `Pou revize · ${misses.length} kesyon`)}
-            </Text>
-            {misses.map((m) => {
-              const isOpen = openMiss === m.i;
-              return (
-                <View key={`${m.item.id}-${m.i}`} style={{ ...cardSurface, overflow: 'hidden' }}>
-                  <TouchableOpacity
-                    onPress={() => { const o = isOpen ? null : m.i; setOpenMiss(o); if (o != null) onCorrectionsOpened?.(1); }}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: isOpen }}
-                    accessibilityLabel={`${t(`Question ${m.i + 1}`, `Kesyon ${m.i + 1}`)}. ${m.item.question}. ${t('Voir la correction', 'Wè koreksyon an')}`}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 72 }}
-                  >
-                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <X color={colors.danger} size={18} strokeWidth={2.8} />
-                    </View>
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text numberOfLines={isOpen ? 4 : 1} style={[typeScale.bodyMd, { color: colors.ink }]}>{m.item.question}</Text>
-                      <Text style={[typeScale.meta, { color: colors.muted }]}>{t(`Question ${m.i + 1}`, `Kesyon ${m.i + 1}`)}</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                      <Text style={[typeScale.label, { fontFamily: fonts.bold, color: colors.azureInk }]}>
-                        {isOpen ? t('Masquer', 'Kache') : t('Correction', 'Koreksyon')}
-                      </Text>
-                      {isOpen ? <ChevronUp color={colors.azureInk} size={16} /> : <ChevronDown color={colors.azureInk} size={16} />}
-                    </View>
-                  </TouchableOpacity>
-                  {isOpen ? (
-                    <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
-                      <Correction item={m.item} entry={m.entry} t={t} explainSurface={explainSurface} />
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
+        {next.primary === 'nextLesson' && nextLessonTitle ? (
+          <Fill style={{ marginTop: 24 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Leçon conseillée', 'Leson konseye')}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: colors.ink, marginTop: 2 }}>{nextLessonTitle}</Text>
+          </Fill>
         ) : null}
 
-        {next.primary === 'nextLesson' && nextLessonTitle ? (
-          <View style={{ ...cardSurface, padding: 16, gap: 2 }}>
-            <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Leçon conseillée', 'Leson konseye')}</Text>
-            <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 16, lineHeight: 20, color: colors.ink }]}>{nextLessonTitle}</Text>
+        {/* À revoir: every miss, each with its correction one tap away. */}
+        {misses.length > 0 ? (
+          <View style={{ marginTop: 32 }}>
+            <SectionHead title={t(`À revoir · ${questionsLabel(misses.length, t)}`, `Pou revize · ${misses.length} kesyon`)} />
+            <Sheet>
+              {misses.map((m) => {
+                const isOpen = openMiss === m.i;
+                return (
+                  <View key={`${m.item.id}-${m.i}`} style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <Pressable
+                      onPress={() => { const o = isOpen ? null : m.i; setOpenMiss(o); if (o != null) onCorrectionsOpened?.(1); }}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: isOpen }}
+                      accessibilityLabel={`${t(`Question ${m.i + 1}`, `Kesyon ${m.i + 1}`)}. ${m.item.question}. ${t('Voir la correction', 'Wè koreksyon an')}`}
+                      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, minHeight: 56 }}
+                    >
+                      <Text style={{ width: 26, fontFamily: fonts.heading, fontSize: 15, lineHeight: 21, color: colors.faint, fontVariant: ['tabular-nums'] }}>{m.i + 1}</Text>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text numberOfLines={isOpen ? 6 : 2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.ink }}>{m.item.question}</Text>
+                        <AnswerStatus kind={m.kind} t={t} />
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 1 }}>
+                        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.azure }}>
+                          {isOpen ? t('Masquer', 'Kache') : t('Correction', 'Koreksyon')}
+                        </Text>
+                        {isOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+                      </View>
+                    </Pressable>
+                    {isOpen ? (
+                      <View style={{ paddingLeft: 38, paddingBottom: 16 }}>
+                        <Correction item={m.item} entry={m.entry} t={t} explainSurface={explainSurface} />
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </Sheet>
           </View>
         ) : null}
 
         {/* Every correction, readable before leaving */}
         {shownItems.length > 0 ? (
-          <View style={{ gap: 12 }}>
-            <TouchableOpacity
+          <View style={{ marginTop: 24 }}>
+            <Pressable
               onPress={() => { const o = !open; setOpen(o); if (o) onCorrectionsOpened?.(corrections); }}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}
             >
-              <Text style={[typeScale.bodyMd, { color: colors.azureInk }]}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
                 {open
                   ? t('Masquer la correction complète', 'Kache tout koreksyon an')
                   : t(`Voir la correction des ${questionsLabel(shownItems.length, t)}`, `Wè koreksyon ${shownItems.length} kesyon yo`)}
               </Text>
-              {open ? <ChevronUp color={colors.azureInk} size={20} /> : <ChevronDown color={colors.azureInk} size={20} />}
-            </TouchableOpacity>
-            {open ? shownItems.map((item, i) => (
-              <View key={`${item.id}-${i}`} style={{ ...cardSurface, padding: 14 }}>
-                <Correction item={item} entry={shownLog[i]} t={t} showQuestion index={i + 1} explainSurface={explainSurface} />
-              </View>
-            )) : null}
+              {open ? <ChevronUp color={colors.azure} size={18} /> : <ChevronDown color={colors.azure} size={18} />}
+            </Pressable>
+            {open ? (
+              <Sheet style={{ marginTop: 8 }}>
+                {shownItems.map((item, i) => (
+                  <View key={`${item.id}-${i}`} style={{ paddingVertical: 18, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <Correction item={item} entry={shownLog[i]} t={t} showQuestion index={i + 1} explainSurface={explainSurface} />
+                  </View>
+                ))}
+              </Sheet>
+            ) : null}
           </View>
         ) : null}
 
-        {children}
+        {children ? <View style={{ marginTop: 28, gap: 12 }}>{children}</View> : null}
       </ScrollView>
 
-      {/* One dominant next action, pinned; the alternative is tonal. */}
-      <View
-        style={{
-          paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 10, backgroundColor: colors.bg,
-        }}
-      >
+      {/* One primary, pinned; the alternative is a text link. */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'stretch' }}>
         <Button label={labelFor(next.primary)} onPress={() => run(next.primary)} size="lg" fullWidth />
         {next.secondary ? (
-          <Button label={labelFor(next.secondary)} onPress={() => run(next.secondary!)} variant="secondary" size="lg" fullWidth />
+          <View style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 }}>
+            <TextLink label={labelFor(next.secondary)} onPress={() => run(next.secondary!)} />
+          </View>
         ) : null}
       </View>
     </View>

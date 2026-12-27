@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
-import { CheckCircle2, CloudOff, AlertCircle, ArrowRight } from 'lucide-react-native';
+import { Check, CheckCircle2, CloudOff, AlertCircle } from 'lucide-react-native';
 import PressableScale from '../../ui/PressableScale';
 import { useTheme } from '../../../theme/theme';
 import { tapLight } from '../../../utils/haptics';
@@ -9,68 +9,44 @@ import type { CompletionEntry } from './completionController';
 import type { ChapterPractice } from './chapterPractice';
 
 /**
- * The lesson's one action region (PRD LJ-05), drawn as DIRECTION §5.4's white
- * card (radius 24, padding 24, no ring). It shows exactly what the persistence
- * layer can prove:
+ * The lesson's completion line (PRD LJ-05), Boards style: the lesson page's
+ * one solid action is "Faire les exercices" (or "Leçon suivante") in the
+ * title row, so completing the lesson is a QUIET action here, as on the web
+ * (LessonCompleteAction). It shows exactly what the persistence layer can
+ * prove:
  *
- *   idle       "Terminer la leçon" (primary) + "Leçon suivante" (tonal)
+ *   idle       "Terminer la leçon" (text action)
  *   saving     "Enregistrement…" — disabled, no celebration
  *   slow       still saving after 8 s — said plainly, still no celebration
  *   queued     offline: pending until the connection is back
- *   failed     not saved — the same button retries
- *   confirmed  check + "Terminée", the help line, then
- *              "Pratiquer ce chapitre · N questions" (primary) and
- *              "Leçon suivante : …" (tonal, may wrap to two lines)
+ *   failed     not saved — the same action retries
+ *   confirmed  check + "Terminée" and the help line
  *
- * A lesson already recorded as done on arrival goes straight to the confirmed
- * actions. Practice is labelled as the CHAPTER: the bank has no reliable
- * per-lesson mapping. Exactly one solid button at any time.
+ * A lesson already recorded as done on arrival goes straight to confirmed.
+ * `practice`, `nextTitle` and `onPractice`/`onNext` stay in the contract for
+ * callers; the screen renders those actions in its title row.
  */
 export default function LessonCompletionPanel({
-  entry, alreadyDone, isGuest, isCreole, practice, nextTitle, isLast, stepLine,
-  onComplete, onPractice, onNext,
+  entry, alreadyDone, isGuest, isCreole, isLast, stepLine, onComplete,
 }: {
   entry: CompletionEntry;
   alreadyDone: boolean;
   isGuest: boolean;
   isCreole: boolean;
-  practice: ChapterPractice;
-  nextTitle: string | null;
+  practice?: ChapterPractice;
+  nextTitle?: string | null;
   isLast: boolean;
-  /** "Pratiquée · Réussis 100% des exercices" — where the ladder stands; optional. */
+  /** "Pratiquée, réussis 100% des exercices" — where the ladder stands; optional. */
   stepLine?: string | null;
   onComplete: () => void;
-  onPractice: () => void;
-  onNext: () => void;
+  onPractice?: () => void;
+  onNext?: () => void;
 }) {
-  const { colors, radius, typeScale, fonts, featureSurface } = useTheme();
+  const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const confirmed = alreadyDone || entry.status === 'confirmed';
   const pending = entry.status === 'saving' || entry.status === 'slow' || entry.status === 'queued';
-
-  const base = {
-    minHeight: 48, borderRadius: radius.control, paddingHorizontal: 14, paddingVertical: 12,
-    flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8,
-  };
-  const primary = { ...base, backgroundColor: colors.azureFill };
-  const tonal = { ...base, backgroundColor: colors.azureSoft };
-  const primaryText = { fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: '#ffffff', textAlign: 'center' as const, flexShrink: 1 };
-  const tonalText = { ...primaryText, color: colors.azureInk };
-  // The button says what it does; the next title is read out in its label
-  // ("simply please, too long", TestFlight Nov 2026).
-  const nextLabel = nextTitle ? t('Leçon suivante', 'Pwochen leson') : null;
-  const nextA11y = nextTitle ? `${t('Leçon suivante', 'Pwochen leson')} : ${nextTitle}` : undefined;
-
-  const NextTonal = !isLast && nextLabel ? (
-    <PressableScale
-      onPress={() => { tapLight(); onNext(); }}
-      accessibilityRole="button"
-      accessibilityLabel={nextA11y}
-      style={{ ...tonal, marginTop: 12 }}
-    >
-      <Text style={tonalText} numberOfLines={2}>{nextLabel}</Text>
-    </PressableScale>
-  ) : null;
+  const small = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted } as const;
 
   if (!confirmed) {
     let status: { icon: React.ReactNode; text: string } | null = null;
@@ -84,7 +60,7 @@ export default function LessonCompletionPanel({
       };
     } else if (entry.status === 'queued') {
       status = {
-        icon: <CloudOff color={colors.warnInk} size={20} />,
+        icon: <CloudOff color={colors.warnInk} size={18} />,
         text: t(
           "Pas de connexion. L'enregistrement partira dès le retour du réseau — garde l'app ouverte.",
           'Pa gen koneksyon. Anrejistreman an ap pati depi rezo a tounen — kite aplikasyon an louvri.',
@@ -92,7 +68,7 @@ export default function LessonCompletionPanel({
       };
     } else if (entry.status === 'failed') {
       status = {
-        icon: <AlertCircle color={colors.danger} size={20} />,
+        icon: <AlertCircle color={colors.dangerInk} size={18} />,
         text: entry.reason === 'offline'
           ? t('Pas enregistré : la connexion a été perdue. Réessaie quand tu es en ligne.', 'Pa anrejistre : koneksyon an koupe. Eseye ankò lè w sou entènèt.')
           : t("Pas enregistré. Ta leçon n'a pas été perdue : réessaie.", 'Pa anrejistre. Leson ou an pa pèdi : eseye ankò.'),
@@ -104,85 +80,51 @@ export default function LessonCompletionPanel({
         ? t('Enregistrement…', 'N ap anrejistre…')
         : t('Terminer la leçon', 'Fini leson an');
 
-    // While watching the panel collapses to its buttons (DIRECTION §5.4).
     return (
-      <View style={{ ...featureSurface, padding: 16 }}>
-        {status ? (
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginBottom: 14 }}>
-            <View style={{ marginTop: 1 }}>{status.icon}</View>
-            <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{status.text}</Text>
-          </View>
-        ) : null}
-        {stepLine && !status ? (
-          <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 14 }]}>{stepLine}</Text>
-        ) : null}
+      <View>
         <PressableScale
           onPress={() => { if (!pending) { tapLight(); onComplete(); } }}
           disabled={pending}
+          haptic={false}
+          pressedScale={0.98}
           accessibilityRole="button"
           accessibilityState={{ disabled: pending, busy: pending }}
           accessibilityLabel={label}
-          style={{ ...primary, opacity: pending ? 0.7 : 1 }}
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', opacity: pending ? 0.7 : 1 }}
         >
-          {entry.status === 'saving' ? <ActivityIndicator size="small" color="#ffffff" /> : <CheckCircle2 color="#ffffff" size={20} />}
-          <Text style={primaryText}>{label}</Text>
+          {entry.status === 'saving'
+            ? <ActivityIndicator size="small" color={colors.azure} />
+            : <CheckCircle2 color={colors.azure} size={18} strokeWidth={2.2} />}
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }}>{label}</Text>
         </PressableScale>
-        {NextTonal}
+        {status ? (
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 2 }}>
+            <View style={{ marginTop: 1 }}>{status.icon}</View>
+            <Text style={[small, { color: colors.ink, flex: 1 }]}>{status.text}</Text>
+          </View>
+        ) : stepLine ? (
+          <Text style={small}>{stepLine}</Text>
+        ) : null}
       </View>
     );
   }
 
-  // ── Confirmed: acknowledge, then the next learning step ──────────────────
-  const ready = practice.status === 'ready';
-  const practiceLabel = ready
-    ? `${t('Pratiquer ce chapitre', 'Pratike chapit sa a')} · ${practice.count} ${t('questions', 'kesyon')}`
-    : t('Pratiquer ce chapitre', 'Pratike chapit sa a');
-  const showPractice = practice.status !== 'none';
+  // ── Confirmed: acknowledge in words; the next step is the title-row action ──
   const local = entry.outcome === 'local' || (alreadyDone && isGuest);
   const help = local
     ? t('Enregistrée sur cet appareil. Connecte-toi pour la garder partout.', 'Anrejistre sou aparèy sa a. Konekte w pou kenbe l toupatou.')
     : (isCreole ? EVIDENCE.completed.helpHt : EVIDENCE.completed.helpFr);
 
   return (
-    <View style={{ ...featureSurface, padding: 20 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}. ${help}`}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <CheckCircle2 color={colors.surface} fill={colors.success} size={24} strokeWidth={2.2} />
-          <Text style={[typeScale.cardTitle, { color: colors.ink, fontSize: 18, lineHeight: 23 }]}>{t('Terminée', 'Fini')}</Text>
-        </View>
-        <Text style={[typeScale.body, { color: colors.muted, marginTop: 8 }]}>{help}</Text>
-        {stepLine ? <Text style={[typeScale.meta, { color: colors.ink, marginTop: 6 }]}>{stepLine}</Text> : null}
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}. ${help}${stepLine ? `. ${stepLine}` : ''}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
+        <Check color={colors.successInk} size={18} strokeWidth={2.6} />
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.successInk }}>{t('Terminée', 'Fini')}</Text>
       </View>
-
-      {showPractice ? (
-        <PressableScale
-          onPress={() => { if (ready) { tapLight(); onPractice(); } }}
-          disabled={!ready}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready, busy: practice.status === 'loading' }}
-          accessibilityLabel={practiceLabel}
-          style={{ ...primary, marginTop: 16, opacity: ready ? 1 : 0.7 }}
-        >
-          {practice.status === 'loading' ? <ActivityIndicator size="small" color="#ffffff" /> : null}
-          <Text style={primaryText} numberOfLines={2}>{practiceLabel}</Text>
-        </PressableScale>
-      ) : null}
-
-      {!isLast && nextLabel ? (
-        showPractice ? NextTonal : (
-          // No practice for this chapter: the next lesson is the one primary.
-          <PressableScale
-            onPress={() => { tapLight(); onNext(); }}
-            accessibilityRole="button"
-            accessibilityLabel={nextA11y}
-            style={{ ...primary, marginTop: 16 }}
-          >
-            <Text style={primaryText} numberOfLines={2}>{nextLabel}</Text>
-            <ArrowRight color="#ffffff" size={18} />
-          </PressableScale>
-        )
-      ) : isLast ? (
-        <Text style={[typeScale.meta, { color: colors.muted, marginTop: 14 }]}>
+      <Text style={small}>{help}</Text>
+      {stepLine ? <Text style={[small, { color: colors.ink, marginTop: 2 }]}>{stepLine}</Text> : null}
+      {isLast ? (
+        <Text style={[small, { marginTop: 6 }]}>
           {t('Dernière leçon du cours. Le test de chapitre confirme la maîtrise.', 'Dènye leson kou a. Tès chapit la konfime metriz la.')}
         </Text>
       ) : null}

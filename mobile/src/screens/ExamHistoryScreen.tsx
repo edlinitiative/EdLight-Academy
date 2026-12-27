@@ -47,7 +47,7 @@ export default function ExamHistoryScreen() {
   const { user, language, toggleAuthModal } = useStore();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const { colors, cardSurface, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -148,12 +148,13 @@ export default function ExamHistoryScreen() {
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
         renderItem={({ item, index }) => {
           const first = index === 0;
-          const last = index === rows.length - 1;
           const pct = item.percentage == null ? null : Math.round(item.percentage);
-          const tone = pct == null ? { bg: colors.surfaceAlt, fg: colors.muted }
-            : pct >= 60 ? { bg: colors.successSoft, fg: isDark ? colors.success : colors.successFill }
-            : pct >= 40 ? { bg: colors.warnSoft, fg: isDark ? colors.warn : '#9A5B00' }
-            : { bg: colors.dangerSoft, fg: colors.danger };
+          // The score in a small square fill (the web's index), its colour
+          // carried by the number only.
+          const tone = pct == null ? { bg: colors.surface, fg: colors.muted }
+            : pct >= 60 ? { bg: colors.surface, fg: colors.successInk }
+            : pct >= 40 ? { bg: colors.surface, fg: colors.warnInk }
+            : { bg: colors.surface, fg: colors.dangerInk };
           const when = item.submittedAtMs
             ? new Date(item.submittedAtMs).toLocaleDateString(isCreole ? 'fr-HT' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
             : '';
@@ -168,21 +169,19 @@ export default function ExamHistoryScreen() {
               accessibilityLabel={[item.title, pct != null ? `${pct}%` : '', when].filter(Boolean).join(', ')}
               style={{
                 // One ruled sheet (EdLight Code's list), not a card per paper.
-                backgroundColor: cardSurface.backgroundColor, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76,
-                borderTopWidth: first ? 0 : 1, borderTopColor: colors.border,
-                borderTopLeftRadius: first ? 10 : 0, borderTopRightRadius: first ? 10 : 0,
-                borderBottomLeftRadius: last ? 10 : 0, borderBottomRightRadius: last ? 10 : 0,
+                paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
+                borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
               }}
             >
               {/* The score leads the row — the number is the reason to come back. */}
-              <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 56, height: 48, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: pct != null && pct >= 100 ? 15 : 17, lineHeight: 19, color: tone.fg, fontVariant: ['tabular-nums'] }}>
                   {pct != null ? `${pct}%` : '—'}
                 </Text>
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
-                <Text style={[typeScale.meta, { color: colors.muted }]} numberOfLines={1}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={1}>
                   {[item.meta, when].filter(Boolean).join(' · ')}
                 </Text>
               </View>

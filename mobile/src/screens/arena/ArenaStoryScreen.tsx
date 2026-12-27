@@ -31,7 +31,7 @@ import Avatar from '../../components/arena/art/avatars/Avatar';
 import StoryMapArt from '../../components/arena/city/StoryMapArt';
 import PressableScale from '../../components/ui/PressableScale';
 import PopIn from '../../components/ui/PopIn';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 
@@ -322,7 +322,7 @@ export default function ArenaStoryScreen() {
         </View>
 
         {!chapterOpen ? (
-          <View style={{ gap: 10, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
+          <View style={{ gap: 10, padding: 16, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>{t(`Bats le boss de ${prevDept} pour ouvrir ce chapitre.`, `Bat bòs ${prevDept} pou w louvri chapit sa a.`)}</Text>
             {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} style={{ backgroundColor: C.surfaceRaised }} /> : null}
           </View>

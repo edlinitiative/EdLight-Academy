@@ -31,10 +31,9 @@ export default function AuthModal() {
     >
       <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityViewIsModal>
         {!dismissable && (
-          // A tonal note above the form, not a coloured band (and no white text
-          // on `azure`, which is 2.9:1 in dark).
+          // The one fill block above the form (Boards), square, no colour band.
           <View style={{ paddingHorizontal: 16, paddingTop: insets.top + 12 }}>
-            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 8, padding: 16 }}>
+            <View style={{ backgroundColor: colors.surface, padding: 16 }}>
             <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>
               {t('Crée un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye')}
             </Text>
@@ -60,13 +59,11 @@ export default function AuthModal() {
               height: 44,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 8,
-              backgroundColor: colors.surfaceAlt,
             }}
             accessibilityRole="button"
             accessibilityLabel={t('Fermer', 'Fèmen')}
           >
-            <X color={colors.ink} size={20} />
+            <X color={colors.ink} size={22} strokeWidth={2} />
           </TouchableOpacity>
         )}
 

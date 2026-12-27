@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WifiOff, RefreshCw, CheckCircle2 } from 'lucide-react-native';
 import NetInfo from '@react-native-community/netinfo';
 import useStore from '../contexts/store';
-import { useColors } from '../theme/theme';
+import { useColors, useColorScheme, fonts } from '../theme/theme';
 import { isOnlineSnapshot } from '../lifecycle/connectivity';
 import { useReduceMotion } from '../utils/motion';
 import { syncMessage } from '../../../shared/syncStatus';
@@ -50,6 +50,7 @@ export default function NetworkStatus() {
   const isConnected = useConnectivity();
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const isDark = useColorScheme() === 'dark';
   const language = useStore((s) => s.language);
   const uid = useStore((s) => s.user?.uid ?? null);
   const pending = usePendingSyncCount(uid);
@@ -129,7 +130,11 @@ export default function NetworkStatus() {
       accessibilityLiveRegion="polite"
       accessibilityRole="text"
       style={[styles.banner, {
-        backgroundColor: offline ? colors.dangerFill : message?.tone === 'synced' ? colors.successFill : colors.azureFill,
+        // Boards: one quiet ink bar (the website's night tone) for every state;
+        // the icon says which state it is, not a red/green/blue band.
+        backgroundColor: isDark ? '#060B16' : '#0E1A33',
+        borderBottomWidth: isDark ? 1 : 0,
+        borderBottomColor: colors.border,
         paddingTop: 8 + insets.top,
         transform: [{ translateY }],
       }]}
@@ -155,7 +160,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '600',
+    fontFamily: fonts.medium,
+    fontSize: 13,
   },
 });

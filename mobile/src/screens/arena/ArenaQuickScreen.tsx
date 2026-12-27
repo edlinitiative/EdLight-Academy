@@ -20,7 +20,7 @@ import { useStreak } from '../../hooks/useStreak';
 import { QuizPlayer, prepareMixedQuestions, type PreparedQuestion } from '../TriviaScreen';
 import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 
 type Phase = 'play' | 'result';

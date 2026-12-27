@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { PlayCircle, WifiOff, RotateCcw } from 'lucide-react-native';
-import VideoCover from '../../ui/VideoCover';
+import BoardCover from '../../courses/BoardCover';
 import PressableScale from '../../ui/PressableScale';
 import { typeScale, fonts } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
@@ -35,15 +35,15 @@ const BRIDGE_JS = String.raw`(function(){
 })();`;
 
 /** Opaque night pill for the duration chip, readable in both themes. */
-const PILL_BG = '#12213A';
+const PILL_BG = '#0E1A33';
 /** The player's own ground (letterbox, offline, failure): marine, not pure black. */
 const PLAYER_BG = '#0F1E38';
-export const PLAYER_RADIUS = 12;
+export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
 
 /**
- * The lesson player (DIRECTION §5.3): an inline 16:9 box at radius 20.
+ * The lesson player (Boards): the lesson's board, sharp and edge to edge.
  *
- * Facade first — the lesson's real ytimg still plus the EdLight play disc.
+ * Facade first — the lesson's real ytimg still (BoardCover) plus the play disc.
  * The WebView (YouTube's chrome, cookies, red button) mounts only after the
  * tap, and always on youtube-nocookie.com/embed (memory: academy-video-url-
  * format). `autoStart` skips the facade when the student already pressed play
@@ -54,8 +54,12 @@ export const PLAYER_RADIUS = 12;
  * in place with a retry. Coming back online retries a player that failed.
  */
 export default function LessonPlayer({
-  videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid,
+  videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0, level,
 }: {
+  /** Pillarbox trim for the facade still (physics recordings). */
+  crop?: number;
+  /** Level tab on the facade ("NS I"). */
+  level?: string | null;
   videoUrl: string;
   thumbnail?: string | null;
   isCreole?: boolean;
@@ -150,7 +154,7 @@ export default function LessonPlayer({
             onPress={() => { setFailed(false); setAttempt((n) => n + 1); }}
             accessibilityRole="button"
             accessibilityLabel={t('Réessayer la vidéo', 'Eseye videyo a ankò')}
-            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 8, backgroundColor: '#1C3254' }}
+            style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16 }}
           >
             <RotateCcw color="#ffffff" size={16} />
             <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Réessayer', 'Eseye ankò')}</Text>
@@ -162,20 +166,22 @@ export default function LessonPlayer({
 
   if (!started) {
     return (
-      <VideoCover
+      <BoardCover
         uris={stills}
-        playPosition="center"
-        radiusTop={PLAYER_RADIUS}
-        radiusBottom={PLAYER_RADIUS}
+        play
+        crop={crop}
+        level={level}
+        playSize={60}
         onPress={() => setStarted(true)}
         accessibilityLabel={`${resumeAt > 0 ? t(`Reprendre la vidéo à ${formatResume(resumeAt)}`, `Kontinye videyo a nan ${formatResume(resumeAt)}`) : t('Lire la vidéo', 'Jwe videyo a')}${durationLabel ? `, ${durationLabel}` : ''}`}
+        style={{ borderLeftWidth: 0, borderRightWidth: 0 }}
       >
         {resumeAt > 0 ? (
           <View
             pointerEvents="none"
-            style={{ position: 'absolute', left: 12, bottom: 12, backgroundColor: PILL_BG, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}
+            style={{ position: 'absolute', right: 0, top: 0, backgroundColor: PILL_BG, paddingVertical: 5, paddingHorizontal: 8 }}
           >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 11, lineHeight: 14, color: '#ffffff' }}>
               {t(`Reprendre à ${formatResume(resumeAt)}`, `Kontinye nan ${formatResume(resumeAt)}`)}
             </Text>
           </View>
@@ -183,14 +189,14 @@ export default function LessonPlayer({
         {durationLabel ? (
           <View
             pointerEvents="none"
-            style={{ position: 'absolute', right: 12, bottom: 12, backgroundColor: PILL_BG, borderRadius: 8, paddingVertical: 4, paddingHorizontal: 12 }}
+            style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: PILL_BG, paddingVertical: 5, paddingHorizontal: 8 }}
           >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: '#ffffff' }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 11, lineHeight: 14, color: '#ffffff', fontVariant: ['tabular-nums'] }}>
               {durationLabel}
             </Text>
           </View>
         ) : null}
-      </VideoCover>
+      </BoardCover>
     );
   }
 

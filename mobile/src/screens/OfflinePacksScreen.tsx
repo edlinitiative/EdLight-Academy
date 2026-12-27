@@ -13,14 +13,13 @@
  * shared by every account on the phone; results never live in them.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ChevronLeft } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale } from '../theme/theme';
-import Segmented from '../components/ui/Segmented';
-import Button from '../components/ui/Button';
+import { useColors, typeScale, fonts } from '../theme/theme';
+import { Tabs, TextLink } from '../components/bd';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { ListSkeleton } from '../components/StateViews';
 import { tapLight } from '../utils/haptics';
@@ -87,7 +86,6 @@ export default function OfflinePacksScreen() {
   const ht = language === 'ht';
   const t: Translate = (fr, k) => (ht ? k : fr);
   const colors = useColors();
-  const { cardSurface } = useTheme();
   const column = useContentContainerStyle('readable');
 
   const [kind, setKind] = useState<PackKind>(route.params?.kind === 'practice' ? 'practice' : 'exam');
@@ -174,39 +172,40 @@ export default function OfflinePacksScreen() {
       () => (entry.kind === 'exam' ? downloadExamPack(entry) : savePracticePack({ entry, text: text as string })),
       t('Paquet prêt hors ligne.', 'Pake a pare pou san entènèt.'));
     return (
-      <View key={entry.id} style={[cardSurface, { padding: 16, gap: 10 }]}>
-        <View style={{ gap: 4 }}>
-          <Text style={[typeScale.titleSm, { color: colors.ink }]}>{title}</Text>
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{count} · {size}</Text>
+      // One row of the sheet: what it is, its size, its state; actions are text links.
+      <View key={entry.id} style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ gap: 2 }}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{title}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{count} · {size}</Text>
           {status !== 'absent' ? (
-            <View style={{ alignSelf: 'flex-start',}}>
-              <Text style={[typeScale.label, { color: status === 'current' ? colors.successInk : colors.warnInk }]}>
-                {status === 'current' ? t('Sur ce téléphone', 'Sou telefòn sa a') : t('Mise à jour disponible', 'Mizajou disponib')}
-              </Text>
-            </View>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: status === 'current' ? colors.successInk : colors.warnInk }}>
+              {status === 'current' ? t('Sur ce téléphone', 'Sou telefòn sa a') : t('Mise à jour disponible', 'Mizajou disponib')}
+            </Text>
           ) : null}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20, minHeight: 32 }}>
           {status !== 'current' ? (
-            <Button
-              onPress={download}
-              variant="secondary"
-              size="sm"
-              loading={busy === entry.id}
-              disabled={busy !== null}
-              label={status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')}
-              accessibilityLabel={`${status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')} : ${title}, ${formatPackSize(entry.sizeBytes)}`}
-            />
+            busy === entry.id ? <ActivityIndicator size="small" color={colors.azure} /> : (
+              <View style={{ opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
+                <TextLink
+                  small
+                  onPress={download}
+                  label={status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')}
+                  accessibilityLabel={`${status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')} : ${title}, ${formatPackSize(entry.sizeBytes)}`}
+                />
+              </View>
+            )
           ) : null}
           {status !== 'absent' ? (
-            <Button
-              onPress={() => act(entry.id, () => removePack(entry.id), t('Paquet supprimé.', 'Pake a efase.'))}
-              variant="ghost"
-              size="sm"
-              disabled={busy !== null}
-              label={t('Supprimer', 'Efase')}
-              accessibilityLabel={`${t('Supprimer', 'Efase')} : ${title}`}
-            />
+            <View style={{ opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
+              <TextLink
+                small
+                onPress={() => act(entry.id, () => removePack(entry.id), t('Paquet supprimé.', 'Pake a efase.'))}
+                label={t('Supprimer', 'Efase')}
+                accessibilityLabel={`${t('Supprimer', 'Efase')} : ${title}`}
+                style={{ color: colors.muted }}
+              />
+            </View>
           ) : null}
         </View>
       </View>
@@ -230,7 +229,7 @@ export default function OfflinePacksScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: 16, paddingBottom: 120, gap: 16 }, column]}>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 120, gap: 16 }, column]}>
         <Text style={[typeScale.body, { color: colors.muted }]}>
           {t(
             'Garde des sujets et des questions sur ce téléphone pour réviser sans connexion. La correction automatique marche hors ligne ; tes résultats sont envoyés à ton compte dès que tu te reconnectes. Les scores hors ligne restent des entraînements : ils ne comptent ni pour l’Arène ni pour les classements.',
@@ -239,12 +238,12 @@ export default function OfflinePacksScreen() {
         </Text>
 
         {/* Storage used */}
-        <View style={[cardSurface, { padding: 16, gap: 10 }]} accessible accessibilityLabel={t(`Espace utilisé : ${formatPackSize(used)} sur ${formatPackSize(PACK_BUDGET_BYTES)}`, `Plas itilize : ${formatPackSize(used)} sou ${formatPackSize(PACK_BUDGET_BYTES)}`)}>
-          <Text style={[typeScale.titleSm, { color: colors.ink }]}>
+        <View style={{ backgroundColor: colors.surface, padding: 18, gap: 10 }} accessible accessibilityLabel={t(`Espace utilisé : ${formatPackSize(used)} sur ${formatPackSize(PACK_BUDGET_BYTES)}`, `Plas itilize : ${formatPackSize(used)} sou ${formatPackSize(PACK_BUDGET_BYTES)}`)}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>
             {t(`${stored.length} paquet${stored.length > 1 ? 's' : ''} · ${formatPackSize(used)}`, `${stored.length} pake · ${formatPackSize(used)}`)}
           </Text>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-            <View style={{ width: `${pct}%`, height: 8, backgroundColor: colors.azure }} />
+          <View style={{ height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
+            <View style={{ width: `${pct}%`, height: 3, backgroundColor: colors.azure }} />
           </View>
           <Text style={[typeScale.meta, { color: colors.muted }]}>
             {t(`Maximum ${formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')} sur ce téléphone`, `Maksimòm ${formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')} sou telefòn sa a`)}
@@ -257,28 +256,44 @@ export default function OfflinePacksScreen() {
               onValueChange={(v) => { setWifiOnlyState(v); void setWifiOnly(v); }}
               accessibilityRole="switch"
               accessibilityLabel={t('Télécharger en Wi-Fi seulement', 'Telechaje sou Wi-Fi sèlman')}
-              trackColor={{ true: colors.azure, false: colors.surfaceAlt }}
+              trackColor={{ true: colors.azureFill, false: colors.border }}
             />
           </View>
           {stored.length > 0 ? (
-            <Button onPress={confirmRemoveAll} variant="ghost" size="sm" disabled={busy !== null} label={t('Tout supprimer', 'Efase tout')} style={{ alignSelf: 'flex-start' }} />
+            <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
+              <TextLink small onPress={confirmRemoveAll} label={t('Tout supprimer', 'Efase tout')} />
+            </View>
           ) : null}
         </View>
 
-        <Segmented
-          options={[
-            { key: 'exam', label: t('Examens', 'Egzamen') },
-            { key: 'practice', label: t('Pratique', 'Pratik') },
-          ]}
-          value={kind}
-          onChange={(k) => { setMessage(null); setKind(k as PackKind); }}
-        />
-        {kind === 'exam' ? (
-          <Segmented
-            options={LEVELS.map((l) => ({ key: l.key, label: ht ? l.ht : l.fr }))}
-            value={level}
-            onChange={(k) => setLevel(k)}
+        <View style={{ marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <Tabs<string>
+            items={[
+              { key: 'exam', label: t('Examens', 'Egzamen') },
+              { key: 'practice', label: t('Pratique', 'Pratik') },
+            ]}
+            value={kind}
+            onChange={(k) => { setMessage(null); setKind(k as PackKind); }}
+            style={{ marginBottom: -1 }}
           />
+        </View>
+        {kind === 'exam' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {LEVELS.map((l) => {
+              const on = level === l.key;
+              return (
+                <TouchableOpacity
+                  key={l.key}
+                  onPress={() => setLevel(l.key)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
+                >
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{ht ? l.ht : l.fr}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         ) : null}
 
         {message ? (
@@ -294,25 +309,28 @@ export default function OfflinePacksScreen() {
               : t('Les questions de pratique ne sont pas encore sur ce téléphone. Connecte-toi une fois pour les charger.', 'Kesyon pratik yo poko sou telefòn sa a. Konekte yon fwa pou chaje yo.')}
           </Text>
         ) : (
-          <View style={{ gap: 12 }}>{rows.map(renderRow)}</View>
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>{rows.map(renderRow)}</View>
         )}
 
         {retired.length > 0 ? (
-          <View style={{ gap: 12 }}>
-            <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Plus publiés', 'Pa pibliye ankò')}</Text>
+          <View>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>{t('Plus publiés', 'Pa pibliye ankò')}</Text>
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
             {retired.map((p) => (
-              <View key={p.id} style={[cardSurface, { padding: 16, gap: 10 }]}>
-                <Text style={[typeScale.titleSm, { color: colors.ink }]}>{packTitle(p, ht)}</Text>
-                <Text style={[typeScale.meta, { color: colors.muted }]}>
+              <View key={p.id} style={{ paddingVertical: 14, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{packTitle(p, ht)}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
                   {t('Gardé jusqu’à ce que tu le supprimes', 'N ap kenbe l jiskaske ou efase l')} · {formatPackSize(p.sizeBytes)}
                 </Text>
-                <Button
-                  onPress={() => act(p.id, () => removePack(p.id), t('Paquet supprimé.', 'Pake a efase.'))}
-                  variant="ghost" size="sm" disabled={busy !== null}
-                  label={t('Supprimer', 'Efase')}
-                  accessibilityLabel={`${t('Supprimer', 'Efase')} : ${packTitle(p, ht)}`}
-                  style={{ alignSelf: 'flex-start' }}
-                />
+                <View style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
+                  <TextLink
+                    small
+                    onPress={() => act(p.id, () => removePack(p.id), t('Paquet supprimé.', 'Pake a efase.'))}
+                    label={t('Supprimer', 'Efase')}
+                    accessibilityLabel={`${t('Supprimer', 'Efase')} : ${packTitle(p, ht)}`}
+                    style={{ color: colors.muted }}
+                  />
+                </View>
               </View>
             ))}
           </View>

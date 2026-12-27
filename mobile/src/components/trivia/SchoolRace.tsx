@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming } from 'react-native-reanimated';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import SchoolCrest from '../arena/art/crest/SchoolCrest';
 import { duration, easing, stagger } from '../../theme/motion';
@@ -44,8 +44,8 @@ function Lane({ team, leader, mine, index, isCreole }: {
   }, [share, index, reduceMotion, grow]);
 
   const bar = useAnimatedStyle(() => ({ width: `${grow.value * 100}%` }));
-  // Your school's lane is the coral one; the rest are a quiet tonal step.
-  const tone = mine ? C.coral : C.secondary;
+  // Your school's lane is the ink-blue one; the rest are quiet.
+  const tone = mine ? C.signal : C.faint;
 
   return (
     <View
@@ -61,16 +61,16 @@ function Lane({ team, leader, mine, index, isCreole }: {
         >
           {team.label}
         </Text>
-        <Text style={[arenaType.num, { fontSize: 14, color: index === 0 ? C.gold : mine ? C.ink : C.muted }]}>
+        <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>
           {team.teamXp}
         </Text>
       </View>
-      <View style={{ height: 6, borderRadius: 999, backgroundColor: C.surfaceAlt, overflow: 'hidden' }}>
-        <Animated.View style={[{ height: 6, borderRadius: 999, backgroundColor: tone }, bar]} />
+      <View style={{ height: 6, backgroundColor: C.bg, overflow: 'hidden' }}>
+        <Animated.View style={[{ height: 6, backgroundColor: tone }, bar]} />
       </View>
       {mine && !team.qualified ? (
         // The one number a student can act on tonight.
-        <Text style={[arenaType.status, { color: C.warn }]}>
+        <Text style={[arenaType.status, { color: C.warn, fontVariant: ['tabular-nums'] }]}>
           {isCreole
             ? `${team.needed} jwè ankò pou lekòl ou kalifye`
             : `Encore ${team.needed} joueur${team.needed > 1 ? 's' : ''} pour qualifier ton école`}
@@ -108,9 +108,9 @@ export default function SchoolRace({ isCreole, compact = false }: {
   const leader = lanes[0]?.teamXp ?? 0;
 
   return (
-    <View style={{ gap: 14, padding: 16, borderRadius: 8, backgroundColor: C.surface }}>
+    <View style={{ gap: 14, padding: 18, backgroundColor: C.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text accessibilityRole="header" style={[arenaType.name, { fontSize: 16, color: C.ink, flex: 1 }]}>
+        <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink, flex: 1 }]}>
           {t('La course des écoles', 'Kous lekòl yo')}
         </Text>
         <Text style={[arenaType.status, { color: C.muted }]}>

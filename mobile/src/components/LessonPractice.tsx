@@ -6,7 +6,7 @@ import { X, RotateCcw, ChevronLeft, ChevronRight, Info } from 'lucide-react-nati
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { useColors, fonts, type Palette } from '../theme/theme';
-import Segmented from './ui/Segmented';
+import { Tabs } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
 import PracticeRunner from './journey/practice/PracticeRunner';
 import { AnswerStatus, Rich } from './journey/practice/Answer';
@@ -246,16 +246,16 @@ export default function LessonPractice({
       {/* Own provider so safe-area insets resolve inside the RN Modal window. */}
       <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-        {/* Header — a white strip with the pill switch; no rule under it. */}
+        {/* Header — underlined tabs on the white page, a hairline under (Boards). */}
         <View style={styles.header}>
-          <Segmented<'flashcards' | 'exercices'>
-            options={[
+          <Tabs<'flashcards' | 'exercices'>
+            items={[
               { key: 'flashcards', label: isCreole ? 'Kat etid' : 'Flashcards' },
               { key: 'exercices', label: isCreole ? 'Egzèsis' : 'Exercices' },
             ]}
             value={mode}
             onChange={setMode}
-            style={{ flex: 1 }}
+            style={{ flex: 1, marginBottom: -1 }}
           />
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}>
             <X color={colors.ink} size={24} />
@@ -326,14 +326,13 @@ export default function LessonPractice({
 const makeStyles = (colors: Palette) => StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingLeft: 16, paddingRight: 10, paddingVertical: 10, backgroundColor: colors.surface,
-    shadowColor: '#0B296B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 2, zIndex: 1,
+    paddingLeft: 16, paddingRight: 10, paddingTop: 4, backgroundColor: colors.bg,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   counter: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.muted, marginBottom: 12, fontVariant: ['tabular-nums'] },
   card: {
-    flex: 1, backgroundColor: colors.surface, borderRadius: 8,
+    flex: 1, backgroundColor: colors.surface, borderRadius: 0,
     padding: 20, alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#0B296B', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.08, shadowRadius: 24, elevation: 4,
   },
   cardLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.azureInk, marginBottom: 16 },
   cardText: { fontFamily: fonts.headingBold, fontSize: 19, color: colors.ink, textAlign: 'center', lineHeight: 27 },

@@ -11,7 +11,7 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { AlertCircle, Inbox, WifiOff } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, useColorScheme, radius, typeScale, cardSurfaceFor } from '../theme/theme';
+import { useColors, useColorScheme, typeScale, fonts } from '../theme/theme';
 import { useReduceMotion } from '../utils/motion';
 import LoadingSpinner from './ui/LoadingSpinner';
 import Button from './ui/Button';
@@ -29,7 +29,7 @@ import { useOnline } from './journey/practice/useOnline';
 export function Skeleton({
   width,
   height = 14,
-  radius: blockRadius = 14,
+  radius: blockRadius = 0,
   style,
 }: {
   width?: number | string;
@@ -88,11 +88,11 @@ export function Skeleton({
 }
 
 /**
- * A list-of-cards skeleton for browse/detail screens on slow connections.
- * Mirrors the standard icon-tile + two-line card row (real `radius.card` corner
- * + soft shadow) so the layout doesn't jump when real content arrives.
- * Optionally renders a title/subtitle block on top. Announces "Chargement…" to
- * screen readers while the placeholder blocks stay decorative.
+ * A list skeleton for browse/detail screens on slow connections. Boards: one
+ * sheet of hairline rows (square thumb + two lines), the same shape as the
+ * real `Sheet`/`Row` lists, so nothing jumps when content arrives. Optionally
+ * a title block on top. Announces "Chargement…" while the blocks stay
+ * decorative.
  */
 export function ListSkeleton({
   rows = 5,
@@ -106,13 +106,11 @@ export function ListSkeleton({
 }) {
   const { language } = useStore();
   const colors = useColors();
-  const scheme = useColorScheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
     <View
-      className="flex-1 px-4 pt-4"
-      style={{ backgroundColor: colors.bg }}
+      style={{ flex: 1, paddingHorizontal: 16, paddingTop: 20, backgroundColor: colors.bg }}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label ?? t('Chargement…', 'Ap chaje…')}
@@ -120,25 +118,26 @@ export function ListSkeleton({
       accessibilityLiveRegion="polite"
     >
       {showHeader && (
-        <View className="mb-5" style={{ gap: 8 }}>
-          <Skeleton width={200} height={26} radius={8} />
+        <View style={{ gap: 8, marginBottom: 24 }}>
+          <Skeleton width={200} height={26} />
           <Skeleton width={150} height={14} />
         </View>
       )}
-      <View style={{ gap: 12 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
         {Array.from({ length: rows }).map((_, i) => (
           <View
             key={i}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 12,
-              ...cardSurfaceFor(scheme),
-              padding: 16,
+              gap: 14,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
             }}
           >
-            <Skeleton width={44} height={44} radius={radius.tile} />
-            <View className="flex-1" style={{ gap: 8 }}>
+            <Skeleton width={72} height={40} />
+            <View style={{ flex: 1, gap: 8 }}>
               <Skeleton width="70%" height={14} />
               <Skeleton width="40%" height={11} />
             </View>
@@ -150,25 +149,12 @@ export function ListSkeleton({
 }
 
 /**
- * The disc behind a state icon: one OPAQUE grey circle, the icon carries the
- * tint. (Was a translucent tint ring around a translucent gradient: tint on
- * tint, the look the founder rejected.) Decorative, hidden from assistive tech.
+ * The icon above a state's title: a bare line glyph, no disc or tile behind it
+ * (Boards: no decorative surfaces). Decorative, hidden from assistive tech.
  */
 function Medallion({ children }: { tint?: string; children: React.ReactNode }) {
-  const colors = useColors();
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: 88,
-        height: 88,
-        borderRadius: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.surfaceAlt,
-      }}
-    >
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {children}
     </View>
   );
@@ -182,8 +168,8 @@ export function LoadingState({ message }: { message?: string }) {
   const label = message ?? t('Chargement…', 'Ap chaje…');
   return (
     <View
-      className="flex-1 items-center justify-center gap-4 py-16"
-      style={{ backgroundColor: colors.bg }}
+      
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingVertical: 64, backgroundColor: colors.bg }}
       // One announcement for the whole state ("Chargement…, occupé") instead of
       // an unlabeled spinner followed by a separate text node.
       accessible
@@ -248,11 +234,11 @@ export function ErrorState({
     ? offlineDescription ?? t('Reconnecte-toi, puis réessaie.', 'Rekonekte, epi eseye ankò.')
     : description ?? t('Vérifie ta connexion et réessaie.', 'Tcheke koneksyon ou epi eseye ankò.');
   return (
-    <View className="flex-1 items-center justify-center py-16 px-8" style={{ backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 64, paddingHorizontal: 32, backgroundColor: colors.bg }}>
       <Medallion tint={colors.danger}>
         {offline
-          ? <WifiOff color={colors.muted} size={34} strokeWidth={1.75} />
-          : <AlertCircle color={colors.danger} size={34} strokeWidth={1.75} />}
+          ? <WifiOff color={colors.muted} size={30} strokeWidth={1.6} />
+          : <AlertCircle color={colors.danger} size={30} strokeWidth={1.6} />}
       </Medallion>
       {/* The message is announced as it appears (an error replaces content the
           student was waiting for), heading + explanation read as one alert. */}
@@ -263,7 +249,7 @@ export function ErrorState({
         accessibilityLabel={sub ? `${heading}. ${sub}` : heading}
         style={{ alignItems: 'center' }}
       >
-        <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 16 }]}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
           {heading}
         </Text>
         {sub ? (
@@ -336,7 +322,7 @@ export function InlineError({
         <Button
           label={t('Réessayer', 'Eseye ankò')}
           onPress={onRetry}
-          variant="secondary"
+          variant="ghost"
           size="sm"
           accessibilityLabel={t('Réessayer', 'Eseye ankò')}
         />
@@ -373,11 +359,11 @@ export function EmptyState({
   const tint = tone ?? colors.azure;
   const heading = title ?? message ?? t("Rien ici pour l'instant.", 'Pa gen anyen la pou kounye a.');
   return (
-    <View className="flex-1 items-center justify-center py-16 px-8" style={{ backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 64, paddingHorizontal: 32, backgroundColor: colors.bg }}>
       <Medallion tint={tint}>
-        {icon ?? <Inbox color={tint} size={34} strokeWidth={1.75} />}
+        {icon ?? <Inbox color={tint} size={30} strokeWidth={1.6} />}
       </Medallion>
-      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 16 }]}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
         {heading}
       </Text>
       {description ? (

@@ -14,7 +14,7 @@ import SchoolCrest from '../../components/arena/art/crest/SchoolCrest';
 import { ParticipationBadge } from '../../components/arena/art/emblems/RankEmblem';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import { celebrationKey, type ResultSummary } from '../../utils/arenaResultTier';
-import { arenaColors as C, arenaType, arenaRadius } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType, arenaRadius } from '../../theme/arenaTheme';
 import type { RootParamList } from '../../navigation/AppNavigator';
 
 /**
@@ -48,7 +48,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
       accessible
       accessibilityLabel={`${value} ${label}`}
       style={{
-        flex: 1, padding: 14, gap: 5, borderRadius: arenaRadius.card,
+        flex: 1, padding: 14, gap: 5,
         backgroundColor: C.surface,
       }}
     >

@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { defaultAlias, isAcceptableAliasInput } from '../../../../shared/alias';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { tapMedium } from '../../utils/haptics';
 import { ArenaButton } from './ArenaKit';

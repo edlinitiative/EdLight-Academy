@@ -2,11 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Alert, Image, AppState, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  Flame, Trophy, Zap, LogOut, Moon, Languages, Trash2, Target, Bell, GraduationCap,
-  Sprout, Brain, Mail, Vibrate, Palette, UserPlus, Eye, Info, Instagram, ChevronRight, Pencil,
-  School as SchoolIcon, Share2,
-} from 'lucide-react-native';
+import { Flame, Trophy, Zap, Target, Sprout, Brain } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import * as Notifications from 'expo-notifications';
@@ -14,12 +10,9 @@ import { Avatar as Face, SchoolCrest } from '../components/arena/art';
 import { schoolColors } from '../components/arena/art/crest/SchoolCrest';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
-import PageTitle from '../components/ui/PageTitle';
 import Button from '../components/ui/Button';
-import Segmented from '../components/ui/Segmented';
-import XpBar from '../components/ui/XpBar';
-import StreakFlame from '../components/ui/StreakFlame';
-import { SettingsCard, SettingsRow, SettingsSwitch } from '../components/profile/SettingsCard';
+import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
+import { Stats, Fill, TextLink, SectionHead, Title } from '../components/bd';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import { useQueryClient } from '@tanstack/react-query';
@@ -60,24 +53,26 @@ import {
 } from '../services/notificationService';
 
 /**
- * Profil (Stitch 11). Title row, then cards only — no band, no greeting:
+ * Profil on the Boards system (the website's redesigned /profile):
  *
- *   guest      the web's "Ton profil EdLight" feature card + a settings card
- *              (night mode and language work without an account).
- *   signed in  identity card → ranking (real ranks or an honest empty state)
- *              → lesson evidence → level → earned badges → Réglages → Compte
- *              → invite / sign-out links.
+ *   guest      title, one fill block saying what an account keeps (one solid
+ *              "Créer un compte", sign-in as a text link), then Réglages as a
+ *              sheet of rows (night mode and language work without an account).
+ *   signed in  avatar, name and class with Stats (Niveau / Points / Série),
+ *              then sections split by space: classement (one fill), leçons,
+ *              niveau, readiness, succès, Réglages and Compte as sheets of
+ *              rows, then invite / sign-out text links. At most one primary.
  */
 
 const GUTTER = 16;
-const GAP = 16;
+const GAP = 32;
 
 const ABOUT_URL = 'https://edlight.org';
 
 // ── main screen ───────────────────────────────────────────────────────────────
 
 export default function ProfileScreen() {
-  const { colors, cardSurface, featureSurface, typeScale, fonts, radius, isDark } = useTheme();
+  const { colors, typeScale, fonts, isDark } = useTheme();
   // `danger` (#ef4444) is 3.8:1 on white: too light for a text label. Deeper red in light.
   const dangerInk = isDark ? colors.danger : "#B91C1C";
   const {
@@ -323,32 +318,38 @@ export default function ProfileScreen() {
     );
   }
 
-  // Shared settings controls (guest + signed in).
+  // Shared settings controls (guest + signed in): underlined text choices.
   const languageControl = (
-    <Segmented
+    <SettingsChoice
+      accessibilityLabel={t('Langue', 'Lang')}
       options={[
         { key: 'ht', label: 'Kreyòl' },
         { key: 'fr', label: 'Français' },
       ]}
       value={isCreole ? 'ht' : 'fr'}
       onChange={handleLanguageChange}
-      style={{ width: 196 }}
     />
   );
   const themeControl = (
-    <Segmented
+    <SettingsChoice
+      accessibilityLabel={t('Thème', 'Tèm')}
       options={[
         { key: 'light', label: t('Jour', 'Jou') },
         { key: 'dark', label: t('Nuit', 'Nwit') },
       ]}
       value={theme === 'dark' ? 'dark' : 'light'}
       onChange={(k) => setTheme(k as 'light' | 'dark')}
-      style={{ width: 160 }}
     />
   );
 
   // ── Guest state ─────────────────────────────────────────────────────────────
   if (!isAuthenticated || !user) {
+    const keeps = [
+      t('Ta progression dans chaque cours', 'Pwogrè ou nan chak kou'),
+      t('Ton score de préparation au bac', 'Nòt preparasyon ou pou bak la'),
+      t('Ta série de jours et tes points', 'Seri jou ou ak pwen ou'),
+      t('Ta place au classement, avec ton école', 'Plas ou nan klasman an, ak lekòl ou'),
+    ];
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         <ScrollView
@@ -356,63 +357,54 @@ export default function ProfileScreen() {
           contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
           showsVerticalScrollIndicator={false}
         >
-          <PageTitle title={t('Profil', 'Pwofil')} />
+          <Title style={{ paddingHorizontal: GUTTER, paddingTop: 20 }}>{t('Profil', 'Pwofil')}</Title>
 
-          {/* The web's signed-out card, word for word. */}
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
-            <View style={[featureSurface, { padding: 20, alignItems: 'center' }]}>
-              <View
-                style={{
-                  width: 64, height: 64, borderRadius: 8, backgroundColor: colors.azureFill,
-                  alignItems: 'center', justifyContent: 'center', marginBottom: 18,
-                }}
-              >
-                <GraduationCap color="#ffffff" size={30} strokeWidth={2} />
-              </View>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+            <Fill style={{ padding: 20 }}>
               <Text
                 accessibilityRole="header"
-                style={{ fontFamily: fonts.heading, fontSize: 23, lineHeight: 29, letterSpacing: -0.8, color: colors.ink, textAlign: 'center' }}
+                style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}
               >
-                {t('Ton profil EdLight', 'Pwofil EdLight ou')}
+                {t('Ce qu’un compte garde pour toi', 'Sa yon kont kenbe pou ou')}
               </Text>
-              <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
-                {t(
-                  'Un compte garde ce que tu as déjà fait : ta progression, ton score de préparation, ta série et ta place au classement te suivent d’un appareil à l’autre.',
-                  'Kont ou kenbe sa w deja fè : pwogrè ou, nòt preparasyon ou, seri ou ak plas ou nan klasman an swiv ou sou tout aparèy.',
-                )}
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 12, alignSelf: 'stretch', marginTop: 22 }}>
-                <Button
-                  label={t('Créer un compte', 'Kreye yon kont')}
-                  onPress={() => openAuth('signup')}
-                  style={{ flex: 1, paddingHorizontal: 10 }}
-                />
-                <Button
-                  label={t('Se connecter', 'Konekte')}
-                  variant="outline"
-                  onPress={() => openAuth('signin')}
-                  style={{ flex: 1, paddingHorizontal: 10 }}
-                />
+              <View style={{ marginTop: 12, gap: 8 }}>
+                {keeps.map((k) => (
+                  <View key={k} style={{ flexDirection: 'row', gap: 10 }}>
+                    <View style={{ width: 6, height: 6, backgroundColor: colors.azure, marginTop: 8 }} />
+                    <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{k}</Text>
+                  </View>
+                ))}
               </View>
-              <Text style={[typeScale.meta, { color: colors.muted, textAlign: 'center', marginTop: 18 }]}>
-                {t('Sans compte, les cours et les vidéos restent accessibles. ', 'San kont, kou ak videyo yo rete aksesib. ')}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-                  style={{ fontFamily: fonts.bold, color: colors.azureInk }}
-                >
-                  {t('Voir les cours', 'Wè kou yo')}
-                </Text>
+              <Text style={[typeScale.meta, { color: colors.muted, marginTop: 12 }]}>
+                {t('Elle te suit d’un appareil à l’autre.', 'Li swiv ou sou tout aparèy.')}
               </Text>
-            </View>
+              <Button
+                label={t('Créer un compte', 'Kreye yon kont')}
+                onPress={() => openAuth('signup')}
+                fullWidth
+                style={{ marginTop: 20 }}
+              />
+              <View style={{ alignItems: 'center', marginTop: 14, minHeight: 28, justifyContent: 'center' }}>
+                <TextLink label={t('J’ai déjà un compte', 'Mwen gen yon kont deja')} onPress={() => openAuth('signin')} />
+              </View>
+            </Fill>
+            <Text style={[typeScale.meta, { color: colors.muted, marginTop: 14 }]}>
+              {t('Sans compte, les cours et les vidéos restent accessibles. ', 'San kont, kou ak videyo yo rete aksesib. ')}
+              <Text
+                accessibilityRole="link"
+                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+                style={{ fontFamily: fonts.bold, color: colors.azure }}
+              >
+                {t('Voir les cours', 'Wè kou yo')}
+              </Text>
+            </Text>
           </View>
 
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
             <SettingsCard title={t('Réglages', 'Paramèt')}>
-              <SettingsRow icon={Moon} label={t('Thème', 'Tèm')} accessory={themeControl} />
-              <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
+              <SettingsRow label={t('Thème', 'Tèm')} accessory={themeControl} />
+              <SettingsRow label={t('Langue', 'Lang')} accessory={languageControl} />
               <SettingsRow
-                icon={Vibrate}
                 label={t('Vibrations', 'Vibrasyon')}
                 accessory={
                   <SettingsSwitch
@@ -423,7 +415,6 @@ export default function ProfileScreen() {
                 }
               />
               <SettingsRow
-                icon={Info}
                 label={t('À propos d’EdLight', 'Konsènan EdLight')}
                 onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
               />
@@ -470,6 +461,14 @@ export default function ProfileScreen() {
     else goAvatar();
   };
 
+  const xp = Number((profile as any)?.xp) || 0;
+  const rankLine = myRank
+    ? showingLastWeek
+      ? t(`${ordinal(myRank, false)} la semaine dernière`, `${ordinal(myRank, true)} semèn pase`)
+      : t(`${ordinal(myRank, false)} cette semaine`, `${ordinal(myRank, true)} semèn sa a`)
+    : t('Pas encore classé', 'Poko klase');
+  const sectionTitle = { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink } as const;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView
@@ -478,254 +477,73 @@ export default function ProfileScreen() {
         contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
         showsVerticalScrollIndicator={false}
       >
-        <PageTitle title={t('Profil', 'Pwofil')} />
+        <Title style={{ paddingHorizontal: GUTTER, paddingTop: 20 }}>{t('Profil', 'Pwofil')}</Title>
 
-        {/* Identity — a card, not a band. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
-          <View style={[cardSurface, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
+        {/* Identity: avatar, name and class, then the three numbers. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             {/* The face is the way into the avatar editor. A chosen avatar wins over the photo. */}
             <PressableScale
               onPress={goAvatar}
               accessibilityRole="button"
               accessibilityLabel={t('Modifier mon avatar', 'Modifye avatar mwen')}
               pressedScale={0.95}
-              style={{ width: 64, height: 64 }}
+              style={{ width: 72, height: 72 }}
             >
               {photo && !myAvatar ? (
-                <Image source={{ uri: photo }} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surfaceAlt }} />
+                <Image source={{ uri: photo }} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface }} />
               ) : (
-                <Face seed={user.uid || displayName} config={myAvatar} colors={school ? schoolColors(school) : undefined} size={64} still />
+                <Face seed={user.uid || displayName} config={myAvatar} colors={school ? schoolColors(school) : undefined} size={72} still />
               )}
-              <View
-                style={{
-                  position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13,
-                  backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <Pencil size={13} color="#ffffff" strokeWidth={2.6} />
-              </View>
             </PressableScale>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
-                numberOfLines={1}
-                style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.6, color: colors.ink }}
+                numberOfLines={2}
+                style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: colors.ink }}
               >
                 {displayName}
+              </Text>
+              <Text numberOfLines={2} style={[typeScale.meta, { color: colors.muted, marginTop: 3 }]}>
+                {identityMeta || user.email}
               </Text>
               {isAmbassador && (
                 <Text
                   accessibilityRole="link"
                   onPress={() => navigation.navigate('Ambassador')}
-                  style={[typeScale.meta, { alignSelf: 'flex-start', marginTop: 4, color: colors.azure, fontFamily: fonts.bold, overflow: 'hidden' }]}
+                  style={[typeScale.meta, { alignSelf: 'flex-start', marginTop: 2, color: colors.azure, fontFamily: fonts.bold }]}
                 >
                   {isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr}
                 </Text>
               )}
-              <Text numberOfLines={2} style={[typeScale.meta, { color: colors.muted, marginTop: 2 }]}>
-                {identityMeta || user.email}
-              </Text>
-              <Text
-                accessibilityRole="link"
-                onPress={goAvatar}
-                suppressHighlighting
-                style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.azureInk, marginTop: 4, alignSelf: 'flex-start' }}
-              >
-                {t('Modifier mon avatar', 'Modifye avatar mwen')}
-              </Text>
-            </View>
-            <PressableScale
-              onPress={() => setEditOpen(true)}
-              haptic={false}
-              accessibilityRole="button"
-              accessibilityLabel={t('Modifier mon profil : nom, classe, école', 'Modifye pwofil mwen : non, klas, lekòl')}
-              hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
-              style={{ minHeight: touch.min, justifyContent: 'center' }}
-            >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azureInk }}>{t('Modifier', 'Modifye')}</Text>
-            </PressableScale>
-          </View>
-        </View>
-
-        {/* Ton classement — real ranks only. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <View style={[cardSurface, { padding: 16 }]}>
-            <PressableScale
-              onPress={openSchoolPicker}
-              haptic={false}
-              pressedScale={0.985}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('Ton classement', 'Klasman ou')}, ${schoolRank?.label || school || t('Pas encore d’école', 'Poko gen lekòl')}`}
-              accessibilityHint={changeSchoolLabel}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min }}
-            >
-              {school ? <SchoolCrest name={schoolRank?.label || school} size={40} /> : (
-                <View style={{ width: 40, height: 40, borderRadius: 8, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                  <Trophy color={colors.muted} size={20} strokeWidth={1.9} />
-                </View>
-              )}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Ton classement', 'Klasman ou')}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
-                  {schoolRank?.label || school || t('Classement national', 'Klasman nasyonal')}
-                </Text>
-              </View>
-              {gradeLabel ? (
-                <View style={{ }}>
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.ink }}>{gradeLabel}</Text>
-                </View>
-              ) : null}
-            </PressableScale>
-
-            <View style={{ backgroundColor: colors.azureSoft, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 16, marginTop: 16 }}>
-              {school ? (
-                schoolRank ? (
-                  <>
-                    <Text style={[typeScale.meta, { color: colors.muted }]}>
-                      {t('Ton école cette semaine', 'Lekòl ou semèn sa a')}
-                    </Text>
-                    <Text
-                      accessibilityLabel={t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of} écoles`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of} lekòl`)}
-                      style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 31, letterSpacing: -0.8, color: colors.azureInk, marginTop: 2 }}
-                    >
-                      {t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of} écoles`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of} lekòl`)}
-                    </Text>
-                  </>
-                ) : (
-                  <Text style={[typeScale.body, { color: colors.ink }]}>
-                    {t(
-                      'Ton école n’a pas encore de points cette semaine. Joue pour la faire entrer au classement.',
-                      'Lekòl ou poko gen pwen semèn sa a. Jwe pou fè l antre nan klasman an.',
-                    )}
-                  </Text>
-                )
-              ) : (
-                <Text style={[typeScale.body, { color: colors.ink }]}>
-                  {t(
-                    'Choisis ton école pour la faire gagner contre les autres écoles du pays.',
-                    'Chwazi lekòl ou pou fè l genyen kont lòt lekòl nan peyi a.',
-                  )}
-                </Text>
-              )}
-            </View>
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: myRank ? colors.azure : colors.faint }} />
-              <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>
-                {myRank
-                  ? showingLastWeek
-                    ? t(`${ordinal(myRank, false)} au classement national la semaine dernière`, `${ordinal(myRank, true)} nan klasman nasyonal semèn pase`)
-                    : t(`${ordinal(myRank, false)} au classement national`, `${ordinal(myRank, true)} nan klasman nasyonal la`)
-                  : t('Pas encore classé cette semaine', 'Poko klase semèn sa a')}
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 16, marginTop: 4 }}>
-              {school ? (
-                <PressableScale
-                  onPress={goLeaderboard}
-                  haptic={false}
-                  accessibilityRole="link"
-                  accessibilityLabel={t('Voir le classement', 'Wè klasman an')}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: touch.min }}
-                >
-                  <Text style={[typeScale.bodyMd, { color: colors.azureInk, fontFamily: fonts.bold }]}>
-                    {t('Voir le classement', 'Wè klasman an')}
-                  </Text>
-                  <ChevronRight color={colors.azureInk} size={18} strokeWidth={2.4} />
-                </PressableScale>
-              ) : null}
-              {/* The school is chosen from the same picker as everywhere else
-                  (seed + added schools + "mon école n'est pas dans la liste"). */}
-              <PressableScale
-                onPress={openSchoolPicker}
-                haptic={false}
-                accessibilityRole="button"
-                accessibilityLabel={changeSchoolLabel}
-                accessibilityState={{ busy: savingSchool }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: touch.min }}
-              >
-                <SchoolIcon color={colors.azureInk} size={17} strokeWidth={2.2} />
-                <Text style={[typeScale.bodyMd, { color: colors.azureInk, fontFamily: fonts.bold }]}>
-                  {savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel}
-                </Text>
-              </PressableScale>
             </View>
           </View>
-        </View>
-
-        {/* Leçons — evidence, the same words as the lesson and course screens. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <View
-            style={[cardSurface, { padding: 16 }]}
-            accessible={hasEvidence}
-            accessibilityLabel={hasEvidence ? [
-              t('Leçons', 'Leson'),
-              `${evidenceLabel('completed', isCreole)} ${evidence.completed}`,
-              `${evidenceLabel('practised', isCreole)} ${evidence.practised}`,
-              `${evidenceLabel('mastered', isCreole)} ${evidence.mastered}`,
-            ].join(', ') : undefined}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Leçons', 'Leson')}</Text>
-              {currentStreak > 0 ? (
-                <PressableScale
-                  onPress={() => navigation.navigate('Trivia')}
-                  haptic={false}
-                  accessibilityRole="button"
-                  accessibilityLabel={t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
-                >
-                  <StreakFlame count={currentStreak} color={colors.coral} size={16} />
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.ink }}>
-                    {t(`Série : ${currentStreak} ${currentStreak > 1 ? 'jours' : 'jour'}`, `Seri : ${currentStreak} jou`)}
-                  </Text>
-                </PressableScale>
-              ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4, marginTop: 12 }}>
+            <View style={{ minHeight: 32, justifyContent: 'center' }}>
+              <TextLink
+                small
+                label={t('Modifier le profil', 'Modifye pwofil la')}
+                accessibilityLabel={t('Modifier mon profil : nom, classe, école', 'Modifye pwofil mwen : non, klas, lekòl')}
+                onPress={() => setEditOpen(true)}
+              />
             </View>
-
-            {hasEvidence ? (
-              <>
-                <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-                  {(['completed', 'practised', 'mastered'] as const).map((e) => (
-                    <View
-                      key={e}
-                      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: 8, paddingVertical: 16, paddingHorizontal: 6, alignItems: 'center' }}
-                    >
-                      <Text
-                        maxFontSizeMultiplier={1.4}
-                        style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.9, color: e === 'mastered' ? colors.azureInk : colors.ink, fontVariant: ['tabular-nums'] }}
-                      >
-                        {evidence[e]}
-                      </Text>
-                      <Text numberOfLines={1} style={[typeScale.caption, { color: colors.muted, marginTop: 2 }]}>{evidenceLabel(e, isCreole)}</Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={[typeScale.caption, { color: colors.muted, marginTop: 12 }]}>
-                  {isCreole ? EVIDENCE.mastered.helpHt : EVIDENCE.mastered.helpFr}
-                </Text>
-              </>
-            ) : (
-              <View style={{ marginTop: 10, gap: 14 }}>
-                <Text style={[typeScale.body, { color: colors.muted }]}>
-                  {t('Ta première leçon remplira ce tableau.', 'Premye leson ou ap ranpli tablo sa a.')}
-                </Text>
-                <Button
-                  size="sm"
-                  label={t('Commencer', 'Kòmanse')}
-                  onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-                  style={{ alignSelf: 'flex-start' }}
-                />
-              </View>
-            )}
+            <View style={{ minHeight: 32, justifyContent: 'center' }}>
+              <TextLink small label={t('Modifier mon avatar', 'Modifye avatar mwen')} onPress={goAvatar} />
+            </View>
           </View>
-        </View>
 
-        {/* Level / XP, with the practice record underneath. */}
-        {profile && level ? (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <Stats
+            style={{ marginTop: 18 }}
+            items={[
+              { label: t('Niveau', 'Nivo'), value: level ? String(level.level) : '—' },
+              { label: t('Points', 'Pwen'), value: profile ? xp.toLocaleString('fr-FR') : '—' },
+              { label: t('Série', 'Seri'), value: t(`${currentStreak} ${currentStreak > 1 ? 'jours' : 'jour'}`, `${currentStreak} jou`) },
+            ]}
+          />
+          {profile && level ? (
             <PressableScale
               onPress={() => openPractice(navigation, grade)}
-              pressedScale={0.985}
+              pressedScale={1}
+              haptic={false}
               accessibilityRole="button"
               accessibilityLabel={[
                 `${t('Niveau', 'Nivo')} ${level.level}`,
@@ -733,26 +551,142 @@ export default function ProfileScreen() {
                 totalQuizzes ? `${totalQuizzes} quiz` : null,
               ].filter(Boolean).join(', ')}
               accessibilityHint={t('Ouvre les quiz et examens', 'Louvri quiz ak egzamen yo')}
-              style={[cardSurface, { padding: 16 }]}
+              style={{ marginTop: 16, paddingVertical: 4 }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-                <Text style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Niveau', 'Nivo')} {level.level}</Text>
-                <Text maxFontSizeMultiplier={1.3} style={[typeScale.meta, { color: colors.muted }]}>
-                  {level.xpIntoLevel.toLocaleString('fr-FR')} / {level.xpForNext.toLocaleString('fr-FR')} XP
+              <View style={{ height: 4, backgroundColor: colors.border }}>
+                <View style={{ height: 4, width: `${Math.max(0, Math.min(100, level.progressPct ?? 0))}%`, backgroundColor: colors.azure }} />
+              </View>
+              <Text maxFontSizeMultiplier={1.3} style={[typeScale.meta, { color: colors.muted, marginTop: 8, fontVariant: ['tabular-nums'] }]}>
+                {t(
+                  `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP vers le niveau ${level.level + 1}`,
+                  `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP pou nivo ${level.level + 1}`,
+                )}
+                {totalQuizzes > 0
+                  ? t(
+                    ` · ${totalQuizzes} quiz${avgPct !== null ? `, ${avgPct} % de moyenne` : ''}`,
+                    ` · ${totalQuizzes} quiz${avgPct !== null ? `, mwayèn ${avgPct} %` : ''}`,
+                  )
+                  : ''}
+              </Text>
+            </PressableScale>
+          ) : null}
+        </View>
+
+        {/* Ton classement: real ranks only, in the page's one fill block. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SectionHead
+            title={t('Ton classement', 'Klasman ou')}
+            action={school ? t('Voir le classement', 'Wè klasman an') : undefined}
+            onAction={goLeaderboard}
+          />
+          <Fill>
+            <PressableScale
+              onPress={openSchoolPicker}
+              haptic={false}
+              pressedScale={1}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('Ton école', 'Lekòl ou')}, ${schoolRank?.label || school || t('Pas encore d’école', 'Poko gen lekòl')}`}
+              accessibilityHint={changeSchoolLabel}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch.min }}
+            >
+              {school ? <SchoolCrest name={schoolRank?.label || school} size={40} /> : (
+                <View style={{ width: 40, height: 40, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Trophy color={colors.muted} size={20} strokeWidth={1.9} />
+                </View>
+              )}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Ton école', 'Lekòl ou')}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+                  {schoolRank?.label || school || t('Pas encore choisie', 'Poko chwazi')}
                 </Text>
               </View>
-              <XpBar pct={level.progressPct ?? 0} height={6} />
-              {totalQuizzes > 0 ? (
-                <Text style={[typeScale.meta, { color: colors.muted, marginTop: 12 }]}>
-                  {t(
-                    `${totalQuizzes} quiz terminés${avgPct !== null ? ` · ${avgPct} % de moyenne` : ''}`,
-                    `${totalQuizzes} quiz fini${avgPct !== null ? ` · mwayèn ${avgPct} %` : ''}`,
-                  )}
-                </Text>
-              ) : null}
             </PressableScale>
-          </View>
-        ) : null}
+
+            <View style={{ marginTop: 14 }}>
+              {school ? (
+                schoolRank ? (
+                  <Stats
+                    items={[
+                      { label: t('Ton école', 'Lekòl ou'), value: t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`) },
+                      { label: t('Toi, au national', 'Ou menm, nasyonal'), value: rankLine },
+                    ]}
+                  />
+                ) : (
+                  <>
+                    <Text style={[typeScale.body, { color: colors.ink }]}>
+                      {t(
+                        'Ton école n’a pas encore de points cette semaine. Joue pour la faire entrer au classement.',
+                        'Lekòl ou poko gen pwen semèn sa a. Jwe pou fè l antre nan klasman an.',
+                      )}
+                    </Text>
+                    <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>
+                      {t('Toi, au national : ', 'Ou menm, nasyonal : ')}{rankLine}
+                    </Text>
+                  </>
+                )
+              ) : (
+                <>
+                  <Text style={[typeScale.body, { color: colors.ink }]}>
+                    {t(
+                      'Choisis ton école pour la faire gagner contre les autres écoles du pays.',
+                      'Chwazi lekòl ou pou fè l genyen kont lòt lekòl nan peyi a.',
+                    )}
+                  </Text>
+                  <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>
+                    {t('Toi, au national : ', 'Ou menm, nasyonal : ')}{rankLine}
+                  </Text>
+                </>
+              )}
+            </View>
+            {/* The school is chosen from the same picker as everywhere else
+                (seed + added schools + "mon école n'est pas dans la liste"). */}
+            <View style={{ marginTop: 12, minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <TextLink
+                small
+                label={savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel}
+                onPress={openSchoolPicker}
+              />
+            </View>
+          </Fill>
+        </View>
+
+        {/* Leçons: evidence, the same words as the lesson and course screens. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <Text accessibilityRole="header" style={[sectionTitle, { marginBottom: 12 }]}>{t('Leçons', 'Leson')}</Text>
+          {hasEvidence ? (
+            <View
+              accessible
+              accessibilityLabel={[
+                t('Leçons', 'Leson'),
+                `${evidenceLabel('completed', isCreole)} ${evidence.completed}`,
+                `${evidenceLabel('practised', isCreole)} ${evidence.practised}`,
+                `${evidenceLabel('mastered', isCreole)} ${evidence.mastered}`,
+              ].join(', ')}
+            >
+              <Stats
+                items={(['completed', 'practised', 'mastered'] as const).map((e) => ({
+                  label: evidenceLabel(e, isCreole),
+                  value: String(evidence[e]),
+                }))}
+              />
+              <Text style={[typeScale.caption, { color: colors.muted, marginTop: 10 }]}>
+                {isCreole ? EVIDENCE.mastered.helpHt : EVIDENCE.mastered.helpFr}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ gap: 14 }}>
+              <Text style={[typeScale.body, { color: colors.muted }]}>
+                {t('Ta première leçon remplira cette section.', 'Premye leson ou ap ranpli pati sa a.')}
+              </Text>
+              {/* The page's one solid action, only while nothing has started. */}
+              <Button
+                label={t('Commencer un cours', 'Kòmanse yon kou')}
+                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            </View>
+          )}
+        </View>
 
         {/* Readiness (Bac track) or grade progress for everyone else. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
@@ -772,23 +706,17 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Succès — earned only; hidden until the first one. */}
+        {/* Succès: earned only; hidden until the first one. */}
         {earned.length > 0 ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <View style={[cardSurface, { padding: 16 }]}>
-              <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink, marginBottom: 14 }]}>
-                {t('Succès', 'Siksè')}
-              </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-                {earned.map((a) => (
-                  <View key={a.key} style={{ alignItems: 'center', width: 64, gap: 6 }} accessible accessibilityLabel={a.label}>
-                    <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                      <a.Icon color={colors.azureInk} size={24} strokeWidth={2} />
-                    </View>
-                    <Text numberOfLines={1} style={[typeScale.caption, { color: colors.ink, textAlign: 'center' }]}>{a.label}</Text>
-                  </View>
-                ))}
-              </View>
+            <Text accessibilityRole="header" style={[sectionTitle, { marginBottom: 12 }]}>{t('Succès', 'Siksè')}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }}>
+              {earned.map((a) => (
+                <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={a.label}>
+                  <a.Icon color={colors.azure} size={20} strokeWidth={2} />
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{a.label}</Text>
+                </View>
+              ))}
             </View>
           </View>
         ) : null}
@@ -797,7 +725,6 @@ export default function ProfileScreen() {
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Réglages', 'Paramèt')}>
             <SettingsRow
-              icon={Vibrate}
               label={t('Vibrations', 'Vibrasyon')}
               accessory={
                 <SettingsSwitch
@@ -811,7 +738,6 @@ export default function ProfileScreen() {
               // Refused at the OS level: a switch would only flip back. Offer the
               // one thing that works — the system settings — and never re-prompt.
               <SettingsRow
-                icon={Bell}
                 label={t('Notifications', 'Notifikasyon')}
                 sublabel={t('Désactivées dans les réglages du téléphone', 'Dezaktive nan paramèt telefòn nan')}
                 sublabelTone="status"
@@ -820,7 +746,6 @@ export default function ProfileScreen() {
               />
             ) : (
               <SettingsRow
-                icon={Bell}
                 label={t('Notifications', 'Notifikasyon')}
                 sublabel={t("Rappels d'étude et défi du jour", 'Rapèl etid ak defi jodi a')}
                 accessory={
@@ -835,7 +760,6 @@ export default function ProfileScreen() {
             {/* Server-side: api/_lib/competitionNotify.ts skips the push when this
                 is false. The "Mon activité" inbox records the item either way. */}
             <SettingsRow
-              icon={Trophy}
               label={t('Compétitions et équipes', 'Konpetisyon ak ekip')}
               sublabel={t(
                 "Invitations, changements d'horaire, annulations et résultats. Tout reste dans Mon activité.",
@@ -851,7 +775,6 @@ export default function ProfileScreen() {
             />
             {/* Server-side: api/arena/_announce.ts skips this student when false. */}
             <SettingsRow
-              icon={Bell}
               label={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
               sublabel={t(
                 'Quand un championnat est annoncé, et quand les portes ouvrent si tu es inscrit·e.',
@@ -865,16 +788,14 @@ export default function ProfileScreen() {
                 />
               }
             />
-            <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
-            <SettingsRow icon={Palette} label={t('Thème', 'Tèm')} accessory={themeControl} />
+            <SettingsRow label={t('Langue', 'Lang')} accessory={languageControl} />
+            <SettingsRow label={t('Thème', 'Tèm')} accessory={themeControl} />
             <SettingsRow
-              icon={GraduationCap}
               label={t('Classe', 'Klas')}
               value={gradeLabel || t('Non définie', 'Pa defini')}
               onPress={() => setGradeChosen(false)}
             />
             <SettingsRow
-              icon={SchoolIcon}
               label={t('École', 'Lekòl')}
               value={school || t('Non définie', 'Pa defini')}
               onPress={openSchoolPicker}
@@ -887,7 +808,6 @@ export default function ProfileScreen() {
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Compte', 'Kont')}>
             <SettingsRow
-              icon={Eye}
               label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
               accessory={
                 <SettingsSwitch
@@ -898,7 +818,6 @@ export default function ProfileScreen() {
               }
             />
             <SettingsRow
-              icon={Mail}
               label={t('Emails de rappel', 'Imèl rapèl')}
               sublabel={t('Un rappel le matin par email', 'Yon rapèl maten pa imèl')}
               accessory={
@@ -909,22 +828,20 @@ export default function ProfileScreen() {
                 />
               }
             />
+            <SettingsRow label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
+            <SettingsRow label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
+            <SettingsRow label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
+            <SettingsRow label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
             <SettingsRow
-              icon={GraduationCap}
-              label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')}
-              onPress={() => navigation.navigate('Teach')}
-            />
-            <SettingsRow icon={GraduationCap} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
-            <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
-            <SettingsRow icon={Trophy} label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
-            <SettingsRow
-              icon={Instagram}
               label={t('Suivre EdLight sur Instagram', 'Swiv EdLight sou Instagram')}
               value="@edlightacademy"
               onPress={openInstagram}
             />
             <SettingsRow
-              icon={Trash2}
+              label={t('À propos d’EdLight', 'Konsènan EdLight')}
+              onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
+            />
+            <SettingsRow
               tone="danger"
               chevron={false}
               label={t('Supprimer mon compte', 'Efase kont mwen')}
@@ -933,26 +850,16 @@ export default function ProfileScreen() {
           </SettingsCard>
         </View>
 
-        {/* Links under the cards. */}
-        <View style={{ alignItems: 'center', marginTop: 20, gap: 4 }}>
-          <PressableScale
-            onPress={() => setInviteOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={t('Inviter des amis', 'Envite zanmi')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16 }}
-          >
-            <UserPlus color={colors.azureInk} size={20} strokeWidth={2.2} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azureInk }}>{t('Inviter des amis', 'Envite zanmi')}</Text>
-          </PressableScale>
-          <PressableScale
-            onPress={handleLogout}
-            accessibilityRole="button"
-            accessibilityLabel={t('Déconnexion', 'Dekoneksyon')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16 }}
-          >
-            <LogOut color={dangerInk} size={20} strokeWidth={2.2} />
-            <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: dangerInk }}>{t('Déconnexion', 'Dekoneksyon')}</Text>
-          </PressableScale>
+        {/* Text links under the sheets. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 8 }}>
+          <View style={{ minHeight: 44, justifyContent: 'center' }}>
+            <TextLink label={t('Inviter des amis', 'Envite zanmi')} onPress={() => setInviteOpen(true)} />
+          </View>
+          <View style={{ minHeight: 44, justifyContent: 'center' }}>
+            <TextLink label={t('Déconnexion', 'Dekoneksyon')} onPress={handleLogout} style={{ color: dangerInk }} />
+          </View>
+        </View>
+        <View style={{ alignItems: 'flex-start' }}>
           <ReleaseLine lang={isCreole ? 'ht' : 'fr'} />
         </View>
       </ScrollView>

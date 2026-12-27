@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Modal, View, Text, TouchableOpacity, Dimensions, StyleSheet, findNodeHandle, UIManager,
 } from 'react-native';
-import { useColors, type Palette } from '../theme/theme';
+import { useColors, fonts, type Palette } from '../theme/theme';
 import { modalAnimation, isReduceMotionOn } from '../utils/motion';
 import Button from './ui/Button';
 
@@ -91,13 +91,14 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dim: { position: 'absolute', backgroundColor: DIM },
   tip: {
     position: 'absolute', left: 20, right: 20,
-    backgroundColor: colors.surface, borderRadius: 8, padding: 14,
+    backgroundColor: colors.bg, borderRadius: 10, padding: 18,
+    shadowColor: '#0E1A33', shadowOpacity: 0.28, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 12,
   },
-  title: { fontSize: 16, fontWeight: '800', color: colors.ink, marginBottom: 6 },
-  body: { fontSize: 13.5, lineHeight: 19, color: colors.muted, marginBottom: 14 },
+  title: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: 6 },
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted, marginBottom: 14 },
   arrow: {
     position: 'absolute', bottom: -9, left: '50%', marginLeft: -9,
     width: 0, height: 0, borderLeftWidth: 9, borderRightWidth: 9, borderTopWidth: 10,
-    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: colors.surface,
+    borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: colors.bg,
   },
 });

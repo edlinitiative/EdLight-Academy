@@ -11,14 +11,14 @@
  * under reduced motion.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, Alert, BackHandler, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, Alert, BackHandler, Pressable } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
-import { X } from 'lucide-react-native';
-import { useTheme, typeScale, fonts } from '../../../theme/theme';
+import { useTheme, fonts } from '../../../theme/theme';
+import { TextLink } from '../../bd';
 import { useReduceMotion } from '../../../utils/motion';
 import { select, tapMedium, success, warn } from '../../../utils/haptics';
 import Button from '../../ui/Button';
-import { AnswerOption, Correction, Rich, VerdictStrip } from './Answer';
+import { AnswerOption, Correction, Rich } from './Answer';
 import { questionsLabel, type Tx } from './copy';
 import { reviewOutcomeOf, statusOf, type LogEntry, type SessionItem, type SessionMode } from './session';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
@@ -34,8 +34,8 @@ function ProgressBar({ pct }: { pct: number }) {
   }, [pct, reduce, w]);
   const style = useAnimatedStyle(() => ({ width: `${w.value}%` }));
   return (
-    <View style={{ height: 6, borderRadius: 999, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
-      <Animated.View style={[style, { height: 6, borderRadius: 999, backgroundColor: colors.azureFill }]} />
+    <View style={{ height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.border, marginTop: 6 }}>
+      <Animated.View style={[style, { height: 4, borderRadius: 2, backgroundColor: colors.azure }]} />
     </View>
   );
 }
@@ -79,7 +79,7 @@ export default function PracticeRunner({
    */
   liveExplain?: boolean;
 }) {
-  const { colors, cardSurface, isDark } = useTheme();
+  const { colors } = useTheme();
   const [idx, setIdx] = useState(0);
   const [log, setLog] = useState<Array<LogEntry | null>>(() => items.map(() => null));
   const [pending, setPending] = useState<number | null>(null);
@@ -149,51 +149,53 @@ export default function PracticeRunner({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* Header: a white strip, no rule under it — a 0.04 drop only. */}
-      <View
-        style={{
-          paddingHorizontal: 16, paddingTop: chrome === 'full' ? 6 : 12, paddingBottom: 14, gap: 12,
-          backgroundColor: colors.surface, zIndex: 1,
-          shadowColor: '#0B296B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: isDark ? 0 : 0.04, shadowRadius: 8, elevation: 2,
-        }}
-      >
-        {chrome === 'full' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
-          <TouchableOpacity
-            onPress={requestExit}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={mode === 'quiz' ? t('Quitter le quiz', 'Kite kwiz la') : t('Quitter', 'Kite')}
-            style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <X color={colors.ink} size={24} strokeWidth={2.2} />
-          </TouchableOpacity>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
-            {headerTitle}
-          </Text>
-          {mode === 'practice' && answeredAny ? (
-            <Button
-              label={t('Terminer', 'Fini')}
-              accessibilityLabel={t('Terminer et voir mon bilan', 'Fini epi wè rezilta m')}
-              onPress={() => finish('stopped')}
-              variant="secondary"
-              size="sm"
-            />
-          ) : null}
-        </View> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-          <Text accessibilityRole="text" style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>{position}</Text>
-          {mode === 'quiz' ? (
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.azureInk, fontVariant: ['tabular-nums'] }}>{`${pct}%`}</Text>
-          ) : null}
-        </View>
-        {mode === 'quiz' ? <ProgressBar pct={pct} /> : null}
+      {/* Top (web bd-practice-run__top): Quitter · where · count, then the bar. */}
+      <View style={{ paddingHorizontal: 16, paddingTop: chrome === 'full' ? 6 : 12 }}>
+        {chrome === 'full' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
+            <Pressable
+              onPress={requestExit}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={mode === 'quiz' ? t('Quitter le quiz', 'Kite kwiz la') : t('Quitter', 'Kite')}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              {({ pressed }) => (
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: pressed ? colors.ink : colors.muted }}>{t('Quitter', 'Kite')}</Text>
+              )}
+            </Pressable>
+            <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.medium, fontSize: 13, color: colors.faint, textAlign: 'center' }}>
+              {headerTitle}
+            </Text>
+            {mode === 'practice' ? (
+              answeredAny ? (
+                <TextLink
+                  small
+                  label={t('Terminer', 'Fini')}
+                  accessibilityLabel={t('Terminer et voir mon bilan', 'Fini epi wè rezilta m')}
+                  onPress={() => finish('stopped')}
+                />
+              ) : <View style={{ width: 60 }} />
+            ) : (
+              <Text accessibilityLabel={position} style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                {`${idx + 1}`}<Text style={{ color: colors.faint }}>{` / ${items.length}`}</Text>
+              </Text>
+            )}
+          </View>
+        ) : (
+          <Text accessibilityRole="text" style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginBottom: 8 }}>{position}</Text>
+        )}
+        {mode === 'quiz' ? <ProgressBar pct={pct} /> : <View style={{ height: 1, backgroundColor: colors.border }} />}
       </View>
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-        {/* The question: its own card, context as a sentence-case meta line. */}
-        <View style={{ ...cardSurface, padding: 16, marginBottom: 18, gap: 10 }} accessibilityRole="header">
-          {context ? <Text numberOfLines={2} style={[typeScale.meta, { color: colors.azureInk }]}>{context}</Text> : null}
-          <Rich text={item.question} style={{ fontFamily: fonts.headingBold, fontSize: 18, lineHeight: 26, color: colors.ink }} />
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        {context || (mode === 'practice' && chrome === 'full') ? (
+          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginBottom: 6 }}>
+            {[context, mode === 'practice' && chrome === 'full' ? t(`Question ${idx + 1}`, `Kesyon ${idx + 1}`) : ''].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
+        <View accessibilityRole="header" style={{ marginBottom: 20 }}>
+          <Rich text={item.question} style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 27, letterSpacing: -0.25, color: colors.ink }} />
         </View>
 
         <View accessibilityRole="radiogroup">
@@ -213,7 +215,7 @@ export default function PracticeRunner({
 
         {checked ? (
           <View
-            style={{ ...cardSurface, padding: 16, marginTop: 8 }}
+            style={{ marginTop: 12 }}
             onLayout={(e) => {
               // Bring the correction up once it exists, keeping the options'
               // marks in view above it when they fit.
@@ -224,6 +226,7 @@ export default function PracticeRunner({
             }}
           >
             <Correction
+              live
               item={item}
               entry={entry}
               t={t}
@@ -233,17 +236,12 @@ export default function PracticeRunner({
         ) : null}
       </ScrollView>
 
-      {/* Pinned action on a white strip. */}
-      <View
-        style={{
-          paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface,
-          shadowColor: '#0B296B', shadowOffset: { width: 0, height: -4 }, shadowOpacity: isDark ? 0 : 0.05, shadowRadius: 10, elevation: 6,
-        }}
-      >
-        {checked ? <View style={{ marginBottom: 10 }}><VerdictStrip item={item} entry={entry} t={t} /></View> : null}
+      {/* The one primary, pinned above a hairline. */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
         {!checked ? (
           <Button
-            label={t('Vérifier ma réponse', 'Verifye repons mwen')}
+            label={t('Vérifier', 'Verifye')}
+            accessibilityLabel={t('Vérifier ma réponse', 'Verifye repons mwen')}
             onPress={check}
             disabled={pending == null}
             size="lg"
@@ -257,6 +255,11 @@ export default function PracticeRunner({
             fullWidth
           />
         )}
+        {!checked && pending == null ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, textAlign: 'center', marginTop: 8 }}>
+            {t('Choisis une réponse, puis vérifie.', 'Chwazi yon repons, epi verifye.')}
+          </Text>
+        ) : null}
       </View>
     </View>
   );

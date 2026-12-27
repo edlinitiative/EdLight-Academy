@@ -22,7 +22,7 @@ import { ArenaButton } from '../arena/ArenaKit';
 import Avatar from '../arena/art/avatars/Avatar';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import PopIn from '../ui/PopIn';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { NightIconButton, NightLink, nightType } from './night';
 
@@ -44,11 +44,11 @@ export interface ResultAction {
 export function RewardChip({ icon, label, earned = false }: { icon?: React.ReactNode; label: string; earned?: boolean }) {
   return (
     <View style={{
-      flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14,
-      borderRadius: 6, backgroundColor: earned ? C.goldSoft : C.surface,
+      // A figure in the text, never a capsule (Boards: no pills).
+      flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32,
     }}>
       {icon}
-      <Text style={[arenaType.name, { fontSize: 14, color: earned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
@@ -57,7 +57,7 @@ function Face({ person, size, winner, dim }: { person: ResultPerson; size: numbe
   return (
     <View style={{ alignItems: 'center', gap: 8, flex: 1, opacity: dim ? 0.8 : 1 }}>
       <View style={{ width: size, height: size }}>
-        <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           <Avatar seed={person.seed} config={person.avatar} size={size - 6} mood={winner ? 'celebrating' : 'idle'} />
         </View>
         {winner ? (
@@ -124,7 +124,7 @@ export default function NightResult({
           <View
             accessible
             accessibilityLabel={[headline, `${score}${total != null ? ` / ${total}` : ''}`, scoreLine].filter(Boolean).join('. ')}
-            style={{ padding: 20, gap: 14, borderRadius: 8, backgroundColor: C.surfaceRaised, alignItems: 'center' }}
+            style={{ padding: 20, gap: 12, backgroundColor: C.surface, alignItems: 'center' }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
               <Face person={{ ...me, avatar: me.avatar ?? myAvatar }} size={opponent ? 76 : 92} winner={winner === 'me'} />
@@ -139,11 +139,11 @@ export default function NightResult({
             </View>
 
             {headline ? <Text style={[nightType.section, { color: C.ink, textAlign: 'center' }]}>{headline}</Text> : null}
-            <Text style={[nightType.big, { color: scoreEarned ? C.gold : C.ink }]} maxFontSizeMultiplier={1.2}>
+            <Text style={[nightType.big, { color: C.ink }]} maxFontSizeMultiplier={1.2}>
               {score}{total != null ? ` / ${total}` : ''}
             </Text>
             {scoreLine ? <Text style={[arenaType.body, { fontSize: 16, lineHeight: 21, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
-            {chips ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>{chips}</View> : null}
+            {chips ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 4 }}>{chips}</View> : null}
           </View>
         </PopIn>
 

@@ -34,7 +34,7 @@ export default function DefiHandoffCard({
   compact?: boolean;
   showWeeklyWhenDone?: boolean;
 }) {
-  const { colors, cardSurface, radius } = useTheme();
+  const { colors, radius } = useTheme();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const { daily } = useTrivia();
@@ -46,9 +46,10 @@ export default function DefiHandoffCard({
   // Colors per surface: the dark variant sits on a dark hero, so it paints its
   // own OPAQUE ground (the Arène's tonal step) — no translucent fill, no ring.
   // It follows a result that already has its primary, so its "Jouer" is tonal.
+  // Boards (card variant): a row between hairlines, no box, a text action.
   const ground = glassLook
     ? { backgroundColor: N.surface, borderRadius: 8 }
-    : { ...cardSurface, borderWidth: 0 };
+    : { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 0 };
   const ink = glassLook ? N.ink : colors.ink;
   const sub = glassLook ? N.muted : colors.muted;
   const accent = glassLook ? N.ink : colors.azure;
@@ -65,7 +66,7 @@ export default function DefiHandoffCard({
           `Défi du jour fait. Essayer ${gameName}, XP doublés cette semaine`,
           `Defi jodi a fini. Eseye ${gameName}, XP double semèn sa a`,
         )}
-        style={{ ...ground, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 14 }}
+        style={{ ...ground, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: glassLook ? 14 : 0, minHeight: 48 }}
       >
         <Check color={glassLook ? N.success : colors.success} size={16} />
         <Text style={[typeScale.caption, { color: sub, flex: 1 }]} numberOfLines={2}>
@@ -92,7 +93,8 @@ export default function DefiHandoffCard({
         alignItems: 'center',
         gap: 12,
         paddingVertical: compact ? 10 : 14,
-        paddingHorizontal: 14,
+        paddingHorizontal: glassLook ? 14 : 0,
+        minHeight: 56,
       }}
     >
       <View
@@ -102,14 +104,14 @@ export default function DefiHandoffCard({
           borderRadius: radius.tile,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: glassLook ? N.surfaceRaised : colors.azureSoft,
+          backgroundColor: glassLook ? N.surfaceRaised : colors.surface,
         }}
       >
         <Zap color={accent} size={compact ? 16 : 19} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[compact ? typeScale.label : typeScale.titleSm, { color: ink }]} numberOfLines={1}>
-          {t('Continue sur ta lancée !', 'Kontinye sou elan ou !')}
+          {t('Continue sur ta lancée', 'Kontinye sou elan ou')}
         </Text>
         <Text style={[typeScale.caption, { color: sub, marginTop: 1 }]} numberOfLines={1}>
           {t('Défi du jour · 2 min · +50 XP', 'Defi jodi a · 2 minit · +50 XP')}
@@ -120,14 +122,14 @@ export default function DefiHandoffCard({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 2,
-          borderRadius: 999,
-          paddingLeft: 12,
-          paddingRight: 8,
+          borderRadius: glassLook ? 999 : 0,
+          paddingLeft: glassLook ? 12 : 0,
+          paddingRight: glassLook ? 8 : 0,
           paddingVertical: 7,
-          backgroundColor: glassLook ? N.secondary : colors.azureSoft,
+          backgroundColor: glassLook ? N.secondary : 'transparent',
         }}
       >
-        <Text style={[typeScale.label, { color: glassLook ? N.ink : colors.azure }]}>
+        <Text style={[typeScale.label, { fontFamily: typeScale.action.fontFamily, fontSize: 14, color: glassLook ? N.ink : colors.azure }]}>
           {t('Jouer', 'Jwe')}
         </Text>
         <ChevronRight color={glassLook ? N.ink : colors.azure} size={16} />

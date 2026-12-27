@@ -4,8 +4,14 @@
  * like an arcade game", then "on the mobile phone - i don't get the arena
  * experience?").
  *
- * One continuous night, top to bottom, rendered in both Arène hosts (the
- * ArenaHub root route and the Jeux tab's Arène segment):
+ * Boards (2026-12-27), matching the website's redesigned /arena: a white page,
+ * the night city as ONE contained band, the lobby in the one fill with the
+ * screen's one primary ("Jouer une partie"), "Trois façons de gagner" and
+ * "Pour t'entraîner" as hairline rows with text-link actions, and the schools
+ * as ranked rows with tabular numbers. Rendered in both Arène hosts (the
+ * ArenaHub root route and the Jeux tab's Arène segment).
+ *
+ * Before Boards the pieces were:
  *
  *   city      the night city: real schools as pixel buildings, tallest in the
  *             middle, yours lit; the real standings on a ticker (ArenaCity)
@@ -24,7 +30,7 @@
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { ChevronRight, Crown, LogIn, School as SchoolIcon, Star, Users } from 'lucide-react-native';
+import { Crown } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useArenaHub } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
@@ -34,27 +40,27 @@ import { useStoryProgress } from '../../hooks/useStoryProgress';
 import { normalizeName, rankTeams, teamStandingFor, TEAM_SIZE, type TeamStanding } from '../../../../shared/leaderboardAgg';
 import { cityLineup } from '../../../../shared/arena/arcadeCity';
 import { splitPodium } from '../../../../shared/arena/podium';
-import { pickRival, type WeeklyEntry } from '../../../../shared/arena/rival';
+import { DUEL_SECONDS_PER_QUESTION, DUEL_WIN_XP, pickRival, type WeeklyEntry } from '../../../../shared/arena/rival';
 import { MAX_STARS, STORY_CHAPTERS, nextStage, totalStars } from '../../../../shared/arenaStory';
-import { arenaColors as C, arenaType } from '../../theme/arenaTheme';
-import { fonts } from '../../theme/theme';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
+import { fonts, useColorScheme } from '../../theme/theme';
 import { groupDigits } from '../games/night';
 import PressableScale from '../ui/PressableScale';
 import { ArenaButton } from './ArenaKit';
 import ArenaHubPanel from './ArenaHubPanel';
 import arenaHaptics from './arenaHaptics';
-import { cabinetAction, cabinetCopy, GRID_CABINETS, type CabinetAction, type CabinetKey } from './arcadeCabinets';
+import { cabinetAction, cabinetCopy, type CabinetAction, type CabinetKey } from './arcadeCabinets';
 import Avatar from './art/avatars/Avatar';
 import SchoolCrest from './art/crest/SchoolCrest';
 import ArenaCity from './city/ArenaCity';
-import CabinetArt from './city/CabinetArt';
-import SchoolBuilding from './city/SchoolBuilding';
 
 type T = (fr: string, ht: string) => string;
 
 /** Weekly entries the lobby reads (the rival rule needs to know the page size). */
 const BOARD_PAGE = 50;
 const SIDE = 16;
+/** A duel is a 10-question round (web utils/duels DUEL_ROUND). */
+const DUEL_ROUND = 10;
 
 export interface ArenaArcadeProps {
   onPractice: () => void;
@@ -66,6 +72,7 @@ export interface ArenaArcadeProps {
 export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaArcadeProps) {
   const navigation = useNavigation<any>();
   const focused = useIsFocused();
+  useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
   const isCreole = useStore((s) => s.language) === 'ht';
   const t: T = (fr, ht) => (isCreole ? ht : fr);
   const user = useStore((s) => s.user);
@@ -77,7 +84,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   const { avatar: myAvatar } = useMyAvatar();
   const { progress } = useStoryProgress();
 
-  // The city and the podium stand on the all-time board (as on the web);
+  // The city and the board stand on the all-time board (as on the web);
   // the lobby's "this week" lines on the weekly one.
   const { groups: allGroups } = useCollectives('school', 'all');
   const { groups: weekGroups } = useCollectives('school', 'week');
@@ -92,6 +99,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   const myTeamAll = useMemo(() => (mySchool ? teamStandingFor(standings, mySchool) : null), [standings, mySchool]);
   const towers = useMemo(() => cityLineup(standings, myTeamAll), [standings, myTeamAll]);
   const board = useMemo(() => splitPodium(standings), [standings]);
+  const qualifiedAll = useMemo(() => standings.filter((s) => s.qualified).length, [standings]);
 
   const weekStandings = useMemo(() => rankTeams(weekGroups ?? []), [weekGroups]);
   const myWeek = useMemo(() => (mySchool ? teamStandingFor(weekStandings, mySchool) : null), [weekStandings, mySchool]);
@@ -101,6 +109,20 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
     myRank: myRank ?? null, school: mySchool, pageSize: BOARD_PAGE,
   }), [entries, user?.uid, myEntry, myRank, mySchool]);
   const pseudo = (((profile?.leaderboard as any)?.displayName || (myEntry as any)?.displayName || '') as string).trim() || null;
+
+  // "Dans mon école": this week's board, restricted to the student's school.
+  const ladder = useMemo(() => {
+    if (!myKey) return [] as WeeklyEntry[];
+    return (entries as WeeklyEntry[]).filter((e: any) => e?.school && normalizeName(String(e.school)) === myKey);
+  }, [entries, myKey]);
+  const ladderShown = useMemo(() => {
+    const top = ladder.slice(0, 3);
+    const meIdx = user?.uid ? ladder.findIndex((e) => e.id === user.uid) : -1;
+    return meIdx >= 3 ? [...top, ladder[meIdx]] : top;
+  }, [ladder, user?.uid]);
+
+  // The race leader: the first qualified school, else the biggest one forming.
+  const leader = board.ranked[0] ?? null;
 
   const storyNext = nextStage(progress);
   const stars = totalStars(progress);
@@ -115,133 +137,232 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   const open = (key: CabinetKey) => run(cabinetAction(key, hub.primary));
 
   const eventOpen = hub.primary.kind !== 'none';
+  const duelMinutes = Math.ceil((DUEL_ROUND * DUEL_SECONDS_PER_QUESTION) / 60);
+  const story = cabinetCopy('story', t, {
+    storyNextDept: storyNext ? STORY_CHAPTERS[storyNext.chapter].dept : null,
+    storyStarted: stars > 0,
+  });
 
   return (
     <View testID="arena-arcade">
+      {/* ═══ The night: one contained band, edge to edge ═══ */}
       <ArenaCity towers={towers} myKey={myKey} standings={standings} animate={focused} t={t} />
 
-      <View style={{ paddingHorizontal: SIDE, paddingTop: 14, gap: 16 }}>
-        {/* ═══ The lobby ═══════════════════════════════════════════════ */}
-        {/* The lobby: who you are, for whom, against whom, in one compact
-            card. It was three stacked blocks with a 56pt face and a boxed
-            school ("too big, I don't like the style", TestFlight Nov 2026). */}
-        <View style={{ paddingHorizontal: 14, paddingVertical: 12, gap: 10, borderRadius: 8, backgroundColor: C.surfaceRaised }}>
-          {signedIn ? (
-            <View
-              accessible
-              accessibilityLabel={[
-                pseudo || t('Toi', 'Ou'),
-                t(`niveau ${level?.level || 1}`, `nivo ${level?.level || 1}`),
-                mySchool ? t(`tu joues pour ${mySchool}`, `w ap jwe pou ${mySchool}`) : null,
-                myRank ? t(`${myRank}e cette semaine`, `${myRank}yèm semèn sa a`) : null,
-              ].filter(Boolean).join(', ')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-            >
-              <Avatar seed={user?.uid || 'toi'} config={myAvatar} size={40} />
-              <View style={{ flex: 1, gap: 1 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 19, color: C.ink }}>
-                  {pseudo || t('Toi', 'Ou')}
-                </Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.inkSoft }}>
-                  {[
-                    t(`Niveau ${level?.level || 1}`, `Nivo ${level?.level || 1}`),
-                    myRank ? t(`${myRank}ᵉ cette semaine`, `${myRank}yèm semèn sa a`) : null,
-                    mySchool,
-                  ].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-              {mySchool ? <SchoolCrest name={mySchool} size={28} /> : null}
-            </View>
-          ) : (
-            <View style={{ gap: 10 }}>
-              <Text style={[arenaType.title, { color: C.ink }]}>{t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}</Text>
-              <Text style={[arenaType.body, { color: C.muted }]}>
-                {t('Tu peux jouer sans compte. Connecte-toi pour que tes points comptent pour ton école.', 'Ou ka jwe san kont. Konekte pou pwen ou konte pou lekòl ou.')}
+      {/* ═══ The lobby: the one fill, the one primary ═══ */}
+      <View style={{ backgroundColor: C.surface, paddingHorizontal: SIDE, paddingVertical: 20, gap: 12 }}>
+        {signedIn ? (
+          <View
+            accessible
+            accessibilityLabel={[
+              pseudo || t('Toi', 'Ou'),
+              t(`niveau ${level?.level || 1}`, `nivo ${level?.level || 1}`),
+              mySchool ? t(`tu joues pour ${mySchool}`, `w ap jwe pou ${mySchool}`) : null,
+              myRank ? t(`${myRank}e cette semaine`, `${myRank}yèm semèn sa a`) : null,
+            ].filter(Boolean).join(', ')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          >
+            <Avatar seed={user?.uid || 'toi'} config={myAvatar} size={40} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>
+                {pseudo || t('Toi', 'Ou')}
               </Text>
-              <ArenaButton variant="secondary" label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} icon={<LogIn color={C.ink} size={16} />} style={{ backgroundColor: C.surface }} />
+              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.muted }}>
+                {[
+                  t(`Niveau ${level?.level || 1}`, `Nivo ${level?.level || 1}`),
+                  myRank ? t(`${myRank}ᵉ cette semaine`, `${myRank}yèm semèn sa a`) : null,
+                  mySchool,
+                ].filter(Boolean).join(' · ')}
+              </Text>
             </View>
-          )}
+            {mySchool ? <SchoolCrest name={mySchool} size={28} /> : null}
+          </View>
+        ) : (
+          <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: C.ink }}>
+            {t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}
+          </Text>
+        )}
 
-          {signedIn && !mySchool ? (
-            <PressableScale
-              onPress={() => run({ kind: 'navigate', screen: 'Leaderboard' })}
-              accessibilityRole="button"
-              accessibilityHint={t('Son bâtiment apparaîtra dans la ville', 'Batiman l ap parèt nan vil la')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
-            >
-              <SchoolIcon color={C.inkSoft} size={16} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: C.inkSoft }}>{t('Choisir mon école', 'Chwazi lekòl mwen')}</Text>
-            </PressableScale>
-          ) : null}
+        {signedIn && mySchool && myWeek ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            {schoolPlaceLine(myWeek, qualifiedWeek, t)}
+          </Text>
+        ) : null}
 
-          {signedIn && mySchool && myWeek ? (
-            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.muted }} numberOfLines={1}>
-              {schoolPlaceLine(myWeek, qualifiedWeek, t)}
-            </Text>
-          ) : null}
+        {signedIn && rival.status === 'rival' ? (
+          <Text accessible style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            {t(`Rival : ${rival.entry.displayName || 'un joueur'}, ${groupDigits(rival.gap)} XP devant`, `Rival : ${rival.entry.displayName || 'yon jwè'}, ${groupDigits(rival.gap)} XP devan`)}
+          </Text>
+        ) : signedIn && rival.status === 'leader' ? (
+          <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Crown color={C.gold} size={16} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: C.ink }}>{t('En tête cette semaine', 'An tèt semèn sa a')}</Text>
+          </View>
+        ) : null}
 
-          {signedIn && rival.status === 'rival' ? (
-            <Text accessible style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: C.muted }} numberOfLines={1}>
-              {t(`Rival : ${rival.entry.displayName || 'un joueur'}, ${groupDigits(rival.gap)} XP devant`, `Rival : ${rival.entry.displayName || 'yon jwè'}, ${groupDigits(rival.gap)} XP devan`)}
-            </Text>
-          ) : signedIn && rival.status === 'leader' ? (
-            <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Crown color={C.gold} size={16} />
-              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: C.inkSoft }}>{t('En tête cette semaine', 'An tèt semèn sa a')}</Text>
-            </View>
-          ) : null}
+        <View style={{ gap: 6, marginTop: 4 }}>
+          <ArenaButton
+            label={t('Jouer une partie', 'Jwe yon pati')}
+            variant={eventOpen ? 'secondary' : 'primary'}
+            onPress={() => open('quick')}
+            accessibilityHint={t('10 questions de tous les thèmes', '10 kesyon tout tèm')}
+            style={eventOpen ? { backgroundColor: C.bg } : undefined}
+          />
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
+            {signedIn
+              ? t('10 questions de tous les thèmes', '10 kesyon tout tèm')
+              : t('10 questions de tous les thèmes · sans compte', '10 kesyon tout tèm · san kont')}
+          </Text>
         </View>
 
-        {/* ═══ The championship cabinet ════════════════════════════════ */}
-        <View style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surfaceAlt }}>
-          <Marquee title={cabinetCopy('champ', t).title} accent={C.coral} live={eventOpen} t={t} />
-          <View style={{ borderRadius: 8, backgroundColor: '#081226', overflow: 'hidden' }}>
-            <CabinetArt kind="champ" accent={C.coral} width={300} />
-          </View>
-          <ArenaHubPanel variant="arcade" onPractice={onPractice} onDuel={onDuel} />
-          {!eventOpen ? (
-            <ArenaButton
-              variant="secondary"
-              label={t('Comment ça marche', 'Kijan sa mache')}
-              onPress={() => open('champ')}
-              style={{ backgroundColor: C.surface }}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 8 }}>
+          <TextLink label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => open('duel')} />
+          {!signedIn ? (
+            <TextLink label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
+          ) : !mySchool ? (
+            <TextLink
+              label={t('Choisir mon école', 'Chwazi lekòl mwen')}
+              onPress={() => run({ kind: 'navigate', screen: 'Leaderboard' })}
+              accessibilityHint={t('Son bâtiment apparaîtra dans la ville', 'Batiman l ap parèt nan vil la')}
             />
           ) : null}
         </View>
 
-        {/* ═══ The cabinets ═══════════════════════════════════════════ */}
-        <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink, marginTop: 4 }]}>{t('Choisis ta borne', 'Chwazi bòn ou')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {GRID_CABINETS.map((key) => {
-            const copy = cabinetCopy(key, t, {
-              storyNextDept: storyNext ? STORY_CHAPTERS[storyNext.chapter].dept : null,
-              storyStarted: stars > 0,
-            });
-            return (
-              <Cabinet
-                key={key}
-                kind={key}
-                copy={copy}
-                onPress={() => open(key)}
-                badge={key === 'story' ? `${stars}/${MAX_STARS}` : null}
-                progress={key === 'story' ? progress : undefined}
-                t={t}
-              />
-            );
-          })}
+        {leader ? (
+          <View
+            accessible
+            accessibilityLabel={t(`En tête de la course : ${leader.label}, ${groupDigits(leader.teamXp)} XP d’équipe`, `An tèt kous la : ${leader.label}, ${groupDigits(leader.teamXp)} XP ekip`)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.hairline }}
+          >
+            <SchoolCrest name={leader.label} size={22} />
+            <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: C.muted }}>
+              {t('En tête : ', 'An tèt : ')}<Text style={{ fontFamily: fonts.bold, color: C.ink }}>{leader.label}</Text>
+            </Text>
+            <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>{groupDigits(leader.teamXp)} XP</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={{ paddingHorizontal: SIDE }}>
+        {/* ═══ The championship, when an event is open: its one action ═══ */}
+        {eventOpen ? (
+          <View style={{ marginTop: 28 }}>
+            <SectionHead title={t('Championnat', 'Chanpyona')} live t={t} />
+            <ArenaHubPanel variant="arcade" onPractice={onPractice} onDuel={onDuel} />
+          </View>
+        ) : null}
+
+        {/* ═══ Trois façons de gagner ═══ */}
+        <SectionHead title={t('Trois façons de gagner', 'Twa fason pou genyen')} t={t} />
+        <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+          <Lane
+            tid="cabinet-duel"
+            title={t('Défier un ami', 'Defye yon zanmi')}
+            sub={t(`${DUEL_ROUND} questions · ${duelMinutes} min · +${DUEL_WIN_XP} XP au gagnant`, `${DUEL_ROUND} kesyon · ${duelMinutes} min · +${DUEL_WIN_XP} XP pou gayan an`)}
+            action={t('Lancer un défi', 'Lanse yon defi')}
+            a11y={t('Défi d’un ami. Un lien, un gagnant.', 'Defi yon zanmi. Yon lyen, yon gayan.')}
+            onPress={() => open('duel')}
+          />
+          <Lane
+            tid="cabinet-board"
+            title={t('Dans mon école', 'Nan lekòl mwen')}
+            sub={mySchool && ladderShown.length === 0 ? t('Personne n’a encore joué cette semaine.', 'Pèsonn poko jwe semèn sa a.') : !mySchool ? t(`Les ${TEAM_SIZE} meilleurs font le score de l’école.`, `${TEAM_SIZE} pi bon yo fè nòt lekòl la.`) : null}
+            action={t('Le classement', 'Klasman an')}
+            a11y={t('Classement. Écoles et joueurs.', 'Klasman. Lekòl ak jwè.')}
+            onPress={() => open('board')}
+          >
+            {mySchool && ladderShown.length > 0 ? (
+              <View style={{ gap: 6, marginTop: 8 }} accessibilityLabel={t(`Cette semaine à ${mySchool}`, `Semèn sa a nan ${mySchool}`)}>
+                {ladderShown.map((e) => {
+                  const me = e.id === user?.uid;
+                  return (
+                    <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Text style={[arenaType.num, { width: 16, fontSize: 13, color: C.faint }]}>{ladder.indexOf(e) + 1}</Text>
+                      <Avatar seed={e.id} config={(e as any).avatar} size={22} still />
+                      <Text numberOfLines={1} style={{ flex: 1, fontFamily: me ? fonts.bold : fonts.regular, fontSize: 14, color: C.ink }}>{me ? t('Toi', 'Ou') : e.displayName}</Text>
+                      <Text style={[arenaType.num, { fontSize: 13, color: C.ink }]}>{groupDigits(Number(e.xp) || 0)} XP</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </Lane>
+          <Lane
+            tid="cabinet-champ"
+            title={t('Représenter mon école', 'Reprezante lekòl mwen')}
+            sub={eventOpen ? t('Championnat ouvert', 'Chanpyona ouvè') : t('Toutes les écoles en direct, une soirée par mois.', 'Tout lekòl yo an dirèk, yon swa chak mwa.')}
+            live={eventOpen}
+            action={eventOpen ? t('Voir', 'Gade') : t('Le championnat', 'Chanpyona a')}
+            a11y={t('Championnat. Toutes les écoles, en direct.', 'Chanpyona. Tout lekòl yo, an dirèk.')}
+            onPress={() => open('champ')}
+          >
+            {mySchool ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <SchoolCrest name={mySchool} size={18} />
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
+                  <Text style={{ fontFamily: fonts.bold, color: C.ink }}>{mySchool}</Text>
+                  {myTeamAll?.qualified && myTeamAll.rank > 0
+                    ? ` · #${myTeamAll.rank} ${t(`sur ${qualifiedAll}`, `sou ${qualifiedAll}`)}`
+                    : ` · ${t('pas encore dans la course', 'poko nan kous la')}`}
+                </Text>
+              </View>
+            ) : null}
+          </Lane>
         </View>
 
-        <Row
-          icon={<Users color={C.signal} size={18} />}
-          title={t('Mon activité', 'Aktivite mwen')}
-          sub={t('Équipes, invitations et compétitions', 'Ekip, envitasyon ak konpetisyon')}
-          onPress={() => open('activity')}
-        />
+        {/* ═══ Pour t'entraîner ═══ */}
+        <SectionHead title={t('Pour t’entraîner', 'Pou antrene')} t={t} />
+        <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+          <Lane
+            tid="cabinet-story"
+            title={story.title}
+            sub={story.sub}
+            meta={`${stars} / ${MAX_STARS}`}
+            metaA11y={t(`${stars} étoiles sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
+            action={story.cta}
+            onPress={() => open('story')}
+          />
+          <Lane
+            tid="cabinet-quick"
+            title={t('Partie rapide', 'Pati rapid')}
+            sub={t('10 questions, tout de suite.', '10 kesyon, touswit.')}
+            action={t('Jouer', 'Jwe')}
+            onPress={() => open('quick')}
+          />
+          <Lane
+            tid="cabinet-room"
+            title={t('Tournoi privé', 'Tounwa prive')}
+            sub={t('Avec ta classe, par code.', 'Ak klas ou, ak yon kòd.')}
+            action={t('Ouvrir', 'Louvri')}
+            onPress={() => open('room')}
+          />
+          <Lane
+            tid="cabinet-mini"
+            title={t('Mini-jeux', 'Mini jwèt')}
+            sub={t('Cinq jeux courts. Bats ton record.', 'Senk ti jwèt. Bat rekò ou.')}
+            action={t('Jouer', 'Jwe')}
+            onPress={() => open('mini')}
+          />
+          <Lane
+            tid="cabinet-activity"
+            title={t('Mon activité', 'Aktivite mwen')}
+            sub={t('Équipes, invitations et compétitions', 'Ekip, envitasyon ak konpetisyon')}
+            action={t('Ouvrir', 'Louvri')}
+            onPress={() => open('activity')}
+          />
+        </View>
 
-        {/* ═══ The podium ═════════════════════════════════════════════ */}
+        {/* ═══ The schools, ranked ═══ */}
         {board.ranked.length > 0 || board.forming.length > 0 ? (
-          <Podium board={board} myKey={myKey} onAll={() => open('board')} t={t} />
+          <Standings board={board} myKey={myKey} onAll={() => open('board')} t={t} />
         ) : null}
+
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: C.faint, marginTop: 28 }}>
+          {!signedIn
+            ? t('Tu peux jouer sans compte. Connecte-toi pour que tes points comptent pour ton école.', 'Ou ka jwe san kont. Konekte pou pwen ou konte pou lekòl ou.')
+            : !mySchool
+              ? t('Ajoute ton école pour qu’elle entre dans la course.', 'Ajoute lekòl ou pou l antre nan kous la.')
+              : t('Chaque partie compte pour ton école. Ramène ta classe.', 'Chak pati konte pou lekòl ou. Mennen klas ou vini.')}
+        </Text>
       </View>
     </View>
   );
@@ -258,176 +379,124 @@ function schoolPlaceLine(s: TeamStanding | null, qualified: number, t: T): strin
 
 /* ── Pieces ─────────────────────────────────────────────────────────────── */
 
-/**
- * A mode's name with one dot in its colour. (It was a row of five marquee
- * bulbs over a 20pt title — Ted, Nov 2026: "text too big, shapes are weird".)
- */
-function Marquee({ title, accent, live = false, small = false, t }: { title: string; accent: string; live?: boolean; small?: boolean; t: T }) {
+function TextLink({ label, onPress, accessibilityHint }: { label: string; onPress: () => void; accessibilityHint?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: accent }} />
-      <Text accessibilityRole="header" numberOfLines={small ? 1 : 2} style={[small ? arenaType.name : arenaType.title, { color: C.ink, flexShrink: 1 }]}>{title}</Text>
-      {live ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.live }} />
-          <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.coral }]}>{t('Ouvert', 'Louvri')}</Text>
-        </View>
-      ) : null}
+    <PressableScale onPress={onPress} pressedScale={1} hitSlop={10} accessibilityRole="link" accessibilityLabel={label} accessibilityHint={accessibilityHint} style={{ minHeight: 32, justifyContent: 'center' }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: C.signal }}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+function SectionHead({ title, action, onAction, live = false, t }: { title: string; action?: string; onAction?: () => void; live?: boolean; t: T }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+        {live ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.live }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: C.ink, flexShrink: 1 }}>{title}</Text>
+        {live ? <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: C.live }}>{t('Ouvert', 'Louvri')}</Text> : null}
+      </View>
+      {action && onAction ? <TextLink label={action} onPress={onAction} /> : null}
     </View>
   );
 }
 
-function Cabinet({
-  kind, copy, onPress, badge, progress, t,
+/** One hairline row: title, one line, the action as a text link. The whole row presses. */
+function Lane({
+  tid, title, sub, action, onPress, children, meta, metaA11y, live = false, a11y,
 }: {
-  kind: CabinetKey;
-  copy: ReturnType<typeof cabinetCopy>;
+  /** testID of the pressable (the tests press each destination). */
+  tid: string;
+  title: string;
+  sub?: string | null;
+  action: string;
   onPress: () => void;
-  badge?: string | null;
-  progress?: any;
-  t: T;
+  children?: React.ReactNode;
+  meta?: string;
+  metaA11y?: string;
+  live?: boolean;
+  a11y?: string;
 }) {
   return (
     <PressableScale
-      testID={`cabinet-${kind}`}
+      testID={tid}
       onPress={onPress}
-      pressedScale={0.97}
+      pressedScale={1}
       accessibilityRole="button"
-      accessibilityLabel={[copy.title, copy.sub, badge ? t(`${badge} étoiles`, `${badge} zetwal`) : null].filter(Boolean).join('. ')}
-      accessibilityHint={copy.cta}
-      style={{ flexGrow: 1, flexBasis: '46%', minHeight: 44, padding: 12, gap: 10, borderRadius: 8, backgroundColor: C.surface }}
+      accessibilityLabel={[title, sub, metaA11y, a11y].filter(Boolean).join('. ')}
+      accessibilityHint={action}
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.hairline }}
     >
-      <Marquee title={copy.title} accent={copy.accent} small t={t} />
-      <View style={{ borderRadius: 8, backgroundColor: '#081226', overflow: 'hidden' }}>
-        <CabinetArt kind={kind} accent={copy.accent} width={150} progress={progress} />
-      </View>
-      <Text style={[arenaType.status, { color: C.muted }]}>{copy.sub}</Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-        {badge ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 'auto' }}>
-            <Star color={C.gold} fill={C.gold} size={14} />
-            <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft, fontVariant: ['tabular-nums'] }]}>{badge}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: C.ink }}>{title}</Text>
+        {sub ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+            {live ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.live }} /> : null}
+            <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{sub}</Text>
           </View>
         ) : null}
-        <Text style={[arenaType.action, { fontSize: 13, color: copy.accent, marginLeft: badge ? 0 : 'auto' }]}>{copy.cta}</Text>
-        <ChevronRight color={copy.accent} size={16} />
+        {children}
       </View>
+      {meta ? <Text style={[arenaType.num, { fontSize: 14, color: C.faint, paddingTop: 2 }]}>{meta}</Text> : null}
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: C.signal }}>{action}</Text>
     </PressableScale>
   );
 }
 
-function Row({ icon, title, sub, onPress }: { icon: React.ReactNode; title: string; sub: string; onPress: () => void }) {
+/** The schools: qualified ones ranked, the ones forming their five apart and unnumbered. */
+function Standings({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodium>; myKey: string | null; onAll: () => void; t: T }) {
+  const ranked = [...board.podium, ...board.rest];
   return (
-    <PressableScale
-      onPress={onPress}
-      pressedScale={0.98}
-      accessibilityRole="button"
-      accessibilityLabel={`${title} — ${sub}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: C.surface }}
-    >
-      <View style={{ width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>{icon}</View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[arenaType.name, { color: C.ink }]}>{title}</Text>
-        <Text style={[arenaType.status, { color: C.muted }]}>{sub}</Text>
-      </View>
-      <ChevronRight color={C.muted} size={18} />
-    </PressableScale>
-  );
-}
-
-function Podium({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodium>; myKey: string | null; onAll: () => void; t: T }) {
-  const steps = board.podium.length === 3 ? [board.podium[1], board.podium[0], board.podium[2]] : [];
-  return (
-    <View style={{ gap: 14, marginTop: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={[arenaType.label, { color: C.muted }]}>{t('Toutes saisons', 'Tout sezon')}</Text>
-          <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink }]}>{t('Les écoles en tête', 'Lekòl ki an tèt yo')}</Text>
-        </View>
-      </View>
-
-      {steps.length ? (
-        <View
-          accessibilityRole="list"
-          accessibilityLabel={t('Les trois premières écoles qualifiées', 'Twa premye lekòl ki kalifye yo')}
-          style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}
-        >
-          {steps.map((s, i) => {
-            const place = [2, 1, 3][i];
+    <View>
+      <SectionHead title={t('Les écoles en tête', 'Lekòl ki an tèt yo')} action={t('Classement complet', 'Tout klasman an')} onAction={onAll} t={t} />
+      {ranked.length ? (
+        <View accessibilityRole="list" accessibilityLabel={t('Écoles qualifiées', 'Lekòl ki kalifye')} style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+          {ranked.map((s) => {
+            const mine = myKey === s.key;
             return (
               <View
                 key={s.key}
                 accessible
-                accessibilityLabel={t(`${place}e : ${s.label}, ${groupDigits(s.teamXp)} XP`, `${place}yèm : ${s.label}, ${groupDigits(s.teamXp)} XP`)}
-                style={{ flex: 1, alignItems: 'center', gap: 6 }}
+                accessibilityLabel={t(`${s.rank}e : ${s.label}, ${groupDigits(s.teamXp)} XP`, `${s.rank}yèm : ${s.label}, ${groupDigits(s.teamXp)} XP`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
               >
-                <SchoolBuilding name={s.label} floors={[5, 7, 4][i]} night cell={place === 1 ? 4 : 3} />
-                <View
-                  style={{
-                    alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6,
-                    minHeight: [80, 100, 66][i], borderRadius: 8,
-                    backgroundColor: myKey === s.key ? C.signalSoft : C.surfaceRaised,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    {place === 1 ? <Crown color={C.gold} size={18} /> : null}
-                    <Text style={[arenaType.title, { color: place === 1 ? C.gold : C.ink }]}>{place}</Text>
-                  </View>
-                  <Text numberOfLines={2} style={[arenaType.status, { fontFamily: fonts.bold, color: C.ink, textAlign: 'center' }]}>{s.label}</Text>
-                  <Text style={[arenaType.status, { color: C.muted, fontVariant: ['tabular-nums'] }]}>{groupDigits(s.teamXp)} XP</Text>
-                </View>
+                <Text style={[arenaType.num, { width: 22, color: s.rank === 1 ? C.signal : C.faint }]}>{s.rank}</Text>
+                <SchoolCrest name={s.label} size={24} />
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: mine ? C.signal : C.ink }}>{s.label}</Text>
+                <Text style={[arenaType.num, { color: C.ink }]}>{groupDigits(s.teamXp)} XP</Text>
               </View>
             );
           })}
         </View>
-      ) : null}
-
-      {board.rest.length ? (
-        <View style={{ gap: 8 }}>
-          {board.rest.map((s) => (
-            <View
-              key={s.key}
-              accessible
-              accessibilityLabel={`${s.rank}. ${s.label}, ${groupDigits(s.teamXp)} XP`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
-            >
-              <Text style={[arenaType.num, { color: C.muted, minWidth: 24 }]}>{s.rank}</Text>
-              <SchoolBuilding name={s.label} floors={3} night cell={2} />
-              <Text numberOfLines={1} style={[arenaType.name, { flex: 1, color: C.ink }]}>{s.label}</Text>
-              <Text style={[arenaType.num, { color: C.inkSoft }]}>{groupDigits(s.teamXp)}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      {board.ranked.length === 0 ? (
-        <Text style={[arenaType.body, { color: C.muted }]}>
+      ) : (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: C.faint, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.hairline }}>
           {t(`Aucune école n’a encore ses ${TEAM_SIZE} joueurs : la première place est à prendre.`, `Poko gen lekòl ki gen ${TEAM_SIZE} jwè li : premye plas la lib.`)}
         </Text>
-      ) : null}
+      )}
 
       {board.forming.length ? (
-        <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink }]}>{t('En formation', 'Ap fòme')}</Text>
-          <Text style={[arenaType.status, { color: C.muted }]}>
+        <View style={{ marginTop: 28 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>{t('En formation', 'Ap fòme')}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.faint, marginTop: 2, marginBottom: 10 }}>
             {t(`Pas encore classées : une école compte à partir de ${TEAM_SIZE} joueurs.`, `Poko klase : yon lekòl konte apati ${TEAM_SIZE} jwè.`)}
           </Text>
-          {board.forming.map((s) => (
-            <View
-              key={s.key}
-              accessible
-              accessibilityLabel={t(`${s.label}, ${Math.min(s.members, TEAM_SIZE)} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${s.label}, ${Math.min(s.members, TEAM_SIZE)} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: myKey === s.key ? C.signalSoft : C.surface }}
-            >
-              <SchoolCrest name={s.label} size={32} />
-              <Text numberOfLines={1} style={[arenaType.name, { flex: 1, color: C.ink }]}>{s.label}</Text>
-              <Text style={[arenaType.status, { color: C.inkSoft, fontVariant: ['tabular-nums'] }]}>{`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE}`}</Text>
-            </View>
-          ))}
+          <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+            {board.forming.map((s) => (
+              <View
+                key={s.key}
+                accessible
+                accessibilityLabel={t(`${s.label}, ${Math.min(s.members, TEAM_SIZE)} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${s.label}, ${Math.min(s.members, TEAM_SIZE)} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
+              >
+                <SchoolCrest name={s.label} size={24} />
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: myKey === s.key ? C.signal : C.ink }}>{s.label}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
+                  {`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')} · ${t(`il manque ${s.needed}`, `manke ${s.needed}`)}`}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       ) : null}
-
-      <ArenaButton variant="secondary" label={t('Classement complet', 'Tout klasman an')} onPress={onAll} />
     </View>
   );
 }

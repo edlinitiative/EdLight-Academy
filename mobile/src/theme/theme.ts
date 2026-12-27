@@ -53,20 +53,20 @@ export const lightColors: Palette = {
   // ground so white cards read as cards, the web's #E3EAF4 card ring, and the
   // #EEF2F7 grey of its switch tracks and secondary buttons.
   // (was bg #ffffff, surfaceAlt #F6F7F9, border #E7EBF0, hairline #EEF1F5)
-  bg: '#F4F6FA',
-  surface: '#ffffff',
-  surfaceAlt: '#EEF2F7', // switch tracks, grey secondary buttons, image placeholders
-  border: '#E3EAF4',
-  hairline: '#EEF2F7',
+  bg: '#FFFFFF', // Boards (2026-12-27): white pages, like the website
+  surface: '#F2F5FA', // the one fill that stands in for cards (web --bd-fill)
+  surfaceAlt: '#E9EEF5', // switch tracks, grey secondary buttons, image placeholders
+  border: '#E3E7EE', // web --bd-rule
+  hairline: '#E3E7EE', // rows of a list
   // Text — both greys carry real content (durations, descriptions, form
   // placeholders), so both must clear WCAG AA. The old pair was muted #64748b
   // (4.76:1 on white) over faint #94a3b8, and #94a3b8 was only 2.56:1 on white /
   // 2.37:1 on `bg` — failing everywhere it was used. Each token moved one step
   // darker to keep the two-level hierarchy while lifting contrast.
   // Web marine ink. (was ink #14171F, muted #5F6B7A, faint #64748b)
-  ink: '#0F1E38',  // 15.8:1 on bg
-  muted: '#46587A', // 6.8:1 on bg
-  faint: '#5F6B7A', // 5.1:1 on bg, 4.8:1 on surfaceAlt
+  ink: '#0E1A33',  // web --bd-ink
+  muted: '#586480', // web --bd-slate, 5.9:1 on bg
+  faint: '#606A84', // 5.4:1 on bg, 4.9:1 on surface, 4.6:1 on surfaceAlt
   // Status
   danger: '#ef4444',
   dangerSoft: '#fef2f2',
@@ -95,11 +95,11 @@ export const darkColors: Palette = {
   coral: '#FF7043',
   coralSoft: '#38262E', // was rgba(224,83,47,0.18)
   // Surfaces — deep navy, not pure black
-  bg: '#0b1220',
+  bg: '#0B1220',
   surface: '#131c2e',
   surfaceAlt: '#1A2436',
-  border: '#1E2940',   // was rgba(148,163,184,0.16)
-  hairline: '#1A2436', // was rgba(148,163,184,0.12)
+  border: '#1F2A3F',   // web dark --bd-rule
+  hairline: '#1F2A3F', // rows of a list
   // Text — faint was #6b7a94: only 3.92:1 on `surface` #131c2e. Lifted to clear AA.
   ink: '#eef2f8',
   muted: '#9aa8c0',
@@ -135,8 +135,8 @@ export const radius = {
   pill: 999, // true circles only
   control: 8, // buttons, inputs
   tile: 8, // inner tiles, chapter-row stills
-  card: 8, // the standard (list) card corner
-  hero: 10, // the one feature card per page
+  card: 0, // Boards: fill blocks are square, like the website's bd-fill
+  hero: 0, // the feature block: square too (lesson boards are sharp)
 } as const;
 
 /** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the

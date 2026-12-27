@@ -10,7 +10,7 @@ import {
   WorkspaceRow,
 } from '../WorkspaceKit';
 import { ArenaButton } from '../ArenaKit';
-import { arenaColors } from '../../../theme/arenaTheme';
+import { boardPalettes } from '../../../theme/arenaTheme';
 import {
   workspacePage,
   type Panel,
@@ -217,7 +217,7 @@ describe('WorkspaceKit', () => {
     expect(chosen.props.label).not.toMatch(/^✓/); // the check is an icon, not label text
   });
 
-  it('draws the same night in light and dark mode, from theme tokens only', async () => {
+  it('draws the same page whatever the OS scheme, from Arène board tokens only', async () => {
     const rn = require('react-native');
     const spy = jest.spyOn(rn, 'useColorScheme');
     // Avatars mint unique SVG ids per render, so compare the host styles
@@ -234,7 +234,8 @@ describe('WorkspaceKit', () => {
             .map((n) => StyleSheet.flatten(n.props.style) ?? null),
         ),
       );
-      const tokens = new Set<string>(Object.values(arenaColors));
+      // Boards (2026-12-27): the workspace reads the light-family arenaBoard palette.
+      const tokens = new Set<string>([...Object.values(boardPalettes.light), ...Object.values(boardPalettes.dark)]);
       for (const node of [
         ...tree.root.findAllByType(Text),
         ...tree.root.findAllByType(TextInput),

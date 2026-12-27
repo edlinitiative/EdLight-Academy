@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { MessageCircle, ChevronDown, ChevronUp, Send, Flag, Ban, Trash2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Send, Flag, Ban, Trash2 } from 'lucide-react-native';
 import { addComment, subscribeToComments, reportComment, blockUser, deleteComment, getUserProfile } from '../services/firebase';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
@@ -33,7 +33,7 @@ function timeAgo(ts: any, isCreole: boolean): string {
  * sign-in (otherwise prompts the auth modal).
  */
 export default function LessonComments({ threadKey, isCreole }: { threadKey: string; isCreole: boolean }) {
-  const { colors, fonts, cardSurface, isDark } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const user = useStore((s) => s.user);
   const isAuthenticated = useStore((s) => s.isAuthenticated);
   const setShowAuthModal = useStore((s) => s.setShowAuthModal);
@@ -104,27 +104,27 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
 
   const small = { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted };
   return (
-    <View style={[cardSurface, { padding: 6, marginBottom: 16 }]}>
+    // Boards: one hairline row (web "Questions et discussion"), opening in place.
+    <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, marginBottom: 16 }}>
       <TouchableOpacity
         onPress={() => setExpanded((e) => !e)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 52 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}
       >
-        <MessageCircle color={colors.azureInk} size={20} />
         <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
-          {isCreole ? 'Diskisyon & kòmantè' : 'Discussion & commentaires'}
+          {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
         {visibleComments.length > 0 ? (
-          <View style={{ }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{visibleComments.length}</Text>
-          </View>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>
+            {isCreole ? `${visibleComments.length} mesaj` : `${visibleComments.length} message${visibleComments.length > 1 ? 's' : ''}`}
+          </Text>
         ) : null}
-        {expanded ? <ChevronUp color={colors.muted} size={20} /> : <ChevronDown color={colors.muted} size={20} />}
+        {expanded ? <ChevronUp color={colors.faint} size={20} /> : <ChevronDown color={colors.faint} size={20} />}
       </TouchableOpacity>
 
       {expanded ? (
-        <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 16 }}>
+        <View style={{ paddingBottom: 16, gap: 16 }}>
           {/* Composer / sign-in */}
           {isAuthenticated ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -135,14 +135,14 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 placeholderTextColor={colors.faint}
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surfaceAlt }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
               />
               <TouchableOpacity
                 onPress={post}
                 disabled={!text.trim() || posting}
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Voye' : 'Envoyer'}
-                style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: !text.trim() || posting ? 0.4 : 1 }}
+                style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: !text.trim() || posting ? 0.4 : 1 }}
               >
                 {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color="#fff" size={18} />}
               </TouchableOpacity>
@@ -151,9 +151,9 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
             <TouchableOpacity
               onPress={() => setShowAuthModal(true)}
               accessibilityRole="button"
-              style={{ borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.azureSoft }}
+              style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azure }}>
                 {isCreole ? 'Konekte pou kòmante' : 'Se connecter pour commenter'}
               </Text>
             </TouchableOpacity>

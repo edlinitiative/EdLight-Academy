@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import { useColors, useTheme, typeScale } from '../theme/theme';
+import { useColors, useTheme, fonts } from '../theme/theme';
 import useStore from '../contexts/store';
 import { flowPieces } from '../utils/flowPieces';
 import { renderRuns } from './MathRunsText';
@@ -48,7 +48,6 @@ export default function FillBlankAnswer({
   onChange: (v: string) => void;
 }) {
   const colors = useColors();
-  const { radius, shadow } = useTheme();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -75,29 +74,20 @@ export default function FillBlankAnswer({
   };
 
   return (
-    <View style={{ gap: 10 }}>
-      <Text style={[typeScale.label, { color: colors.muted }]}>
+    <View>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 6 }}>
         {t(`Complète les ${count} blancs`, `Ranpli ${count} espas vid yo`)}
       </Text>
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
 
       {Array.from({ length: count }, (_, i) => (
         <View
           key={i}
-          style={[
-            {
-              backgroundColor: colors.surface,
-              borderRadius: radius.card,
-              borderWidth: 1,
-              borderColor: values[i] ? colors.azure : colors.border,
-              padding: 14,
-              gap: 8,
-            },
-            shadow.sm,
-          ]}
+          style={{ paddingVertical: 14, gap: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontSize: 15, color: colors.azure }}>{circled(i)}</Text>
-            <Text style={[typeScale.label, { color: colors.ink, flex: 1 }]}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{circled(i)}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, flex: 1 }}>
               {hints[i] || t(`Blanc ${i + 1}`, `Espas ${i + 1}`)}
             </Text>
           </View>
@@ -112,11 +102,13 @@ export default function FillBlankAnswer({
                 : `${t('Blanc', 'Espas')} ${i + 1}`
             }
             style={{
-              backgroundColor: colors.surfaceAlt,
-              borderRadius: radius.control,
-              paddingHorizontal: 12,
-              paddingVertical: 10,
-              fontSize: 15,
+              backgroundColor: colors.surface,
+              borderRadius: 8,
+              borderWidth: 1.5,
+              borderColor: values[i] ? colors.azure : 'transparent',
+              paddingHorizontal: 14,
+              minHeight: 48,
+              fontSize: 16,
               color: colors.ink,
             }}
           />
@@ -153,7 +145,7 @@ export function InlineFillBlank({ text, value, onChange, header }: {
   header?: React.ReactNode;
 }) {
   const colors = useColors();
-  const { cardSurface, radius, isDark } = useTheme();
+  const { isDark } = useTheme();
   const isCreole = useStore((st) => st.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const parts = useMemo(() => balanceMathAcrossBlanks(String(text ?? '').split(BLANK_RE)), [text]);
@@ -165,10 +157,10 @@ export function InlineFillBlank({ text, value, onChange, header }: {
     next[i] = v;
     onChange(next.every((x) => !x.trim()) ? '' : next.join('|'));
   };
-  const word = { fontSize: 16, lineHeight: 31, color: colors.ink } as const;
+  const word = { fontSize: 17, lineHeight: 32, color: colors.ink } as const;
 
   return (
-    <View style={{ ...cardSurface, padding: 16, gap: 14 }}>
+    <View style={{ gap: 14 }}>
       {header}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
         {parts.map((segment, i) => {
@@ -192,9 +184,9 @@ export function InlineFillBlank({ text, value, onChange, header }: {
                   accessibilityLabel={blankCount > 1 ? t(`Blanc ${i}`, `Espas vid ${i}`) : t('Blanc à compléter', 'Espas pou ranpli')}
                   style={{
                     minWidth: hint ? Math.max(96, hint.length * 10 + 24) : 96, minHeight: 44, marginHorizontal: 2,
-                    paddingHorizontal: 12, paddingVertical: 8, textAlign: 'center', fontSize: 15, color: colors.ink,
-                    backgroundColor: colors.surfaceAlt, borderRadius: radius.control,
-                    borderWidth: 1, borderColor: values[i - 1] ? colors.azure : 'transparent',
+                    paddingHorizontal: 12, paddingVertical: 8, textAlign: 'center', fontSize: 16, color: colors.ink,
+                    backgroundColor: colors.surface, borderRadius: 8,
+                    borderWidth: 1.5, borderColor: values[i - 1] ? colors.azure : 'transparent',
                   }}
                 />
               ) : null}

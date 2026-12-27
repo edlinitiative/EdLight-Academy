@@ -8,7 +8,7 @@ import { useTrivia } from '../hooks/useTrivia';
 import { isValidAlias, weekId, weekNumber, timeToWeekEnd } from '../services/leaderboardService';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
-import { arenaColors as NC, arenaPalette } from '../theme/arenaTheme';
+import { arenaBoard as NC } from '../theme/arenaTheme';
 import { Avatar as FaceAvatar, SchoolCrest } from './arena/art';
 import { aggregateBy, normalizeName, type GroupField, type GroupRanking } from '../../../shared/leaderboardAgg';
 import { useReduceMotion } from '../utils/motion';
@@ -29,21 +29,22 @@ import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
  * every row, podium and footer reads the same palette without prop-drilling.
  */
 type BoardTone = 'day' | 'night';
+
+/** "12740" → "12 740" (French grouping, tabular). */
+const nf = (n: unknown) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const BoardToneContext = createContext<BoardTone>('day');
 
 function useBoard() {
   const theme = useTheme();
   const tone = useContext(BoardToneContext);
+  // Boards (2026-12-27): both tones are the website's light board — hairline
+  // rows, plain tabular ranks, no card around the list. `night` stays as a
+  // flag (it picks the generated arena faces) but the palette is the theme's.
+  const cardSurface = { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0 };
   if (tone === 'night') {
-    return {
-      ...theme,
-      colors: arenaPalette,
-      isDark: true,
-      night: true as const,
-      cardSurface: { backgroundColor: NC.surface, borderRadius: 8, borderWidth: 0 },
-    };
+    return { ...theme, cardSurface, night: true as const };
   }
-  return { ...theme, night: false as const };
+  return { ...theme, cardSurface, night: false as const };
 }
 
 /** A student's face: the generated arena face on the night, the app avatar by day. */
@@ -96,8 +97,9 @@ function TextTabs<K extends string>({ options, value, onChange, small = false }:
   small?: boolean;
 }) {
   const { colors, night } = useBoard();
-  const on = night ? NC.ink : colors.ink;
-  const off = night ? NC.inkSoft : colors.muted;
+  void night;
+  const on = colors.ink;
+  const off = colors.muted;
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: small ? 16 : 20, marginBottom: small ? 10 : 6 }}>
       {options.map((o) => {
@@ -111,8 +113,8 @@ function TextTabs<K extends string>({ options, value, onChange, small = false }:
             hitSlop={{ top: 8, bottom: 8 }}
             style={{ minHeight: 36, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: active ? fonts.bold : fonts.medium, fontSize: small ? 14 : 15, color: active ? on : off, opacity: active || !night ? 1 : 0.75 }}>{o.label}</Text>
-            <View style={{ height: 2, borderRadius: 1, marginTop: 3, backgroundColor: active ? (night ? NC.ink : colors.azure) : 'transparent' }} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: active ? on : off }}>{o.label}</Text>
+            <View style={{ height: 2, marginTop: 3, backgroundColor: active ? colors.azure : 'transparent' }} />
           </TouchableOpacity>
         );
       })}
@@ -120,12 +122,12 @@ function TextTabs<K extends string>({ options, value, onChange, small = false }:
   );
 }
 
+/** The rank: a plain tabular numeral (Boards), the leader's in ink blue. */
 function RankChip({ rank }: { rank: number }) {
-  const { isDark } = useBoard();
-  const b = rankBadge(rank, isDark);
+  const { colors } = useBoard();
   return (
-    <View style={{ width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: b.bg, marginRight: 10 }}>
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: b.text }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+    <View style={{ width: 28, marginRight: 8 }}>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: rank === 1 ? colors.azure : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
     </View>
   );
 }
@@ -145,7 +147,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       : '';
   const rowLabel = `${t('Rang', 'Ran')} ${entry.rank}, ${name}${isMe ? t(' (vous)', ' (ou)') : ''}${ambassador ? `, ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}` : ''}, ${entry.xp ?? 0} XP${deltaLabel}`;
   // Only the leader's numeral is gold — the one place on the board that is won.
-  const xpColor = night ? (Number(entry.rank) === 1 ? NC.gold : NC.ink) : colors.azure;
+  const xpColor = colors.ink;
 
   return (
     <View
@@ -153,10 +155,10 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       accessibilityLabel={rowLabel}
       // Rows are plain inside the card; YOUR row is a tonal wash, never an
       // outline (no rings, no hairlines).
+      // A hairline row; YOUR row's name is in ink blue (website .is-mine).
       style={{
-        flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8,
-        borderRadius: 8, marginBottom: 2,
-        backgroundColor: isMe ? (night ? NC.surfaceRaised : colors.azureSoft) : 'transparent',
+        flexDirection: 'row', alignItems: 'center', paddingVertical: compact ? 10 : 12, minHeight: 48,
+        borderBottomWidth: 1, borderBottomColor: colors.hairline,
       }}
     >
       <RankChip rank={Number(entry.rank) || 0} />
@@ -168,13 +170,13 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
 
       {/* Name + city · school (parity with the web leaderboard) */}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
           {name}
           {isMe ? t(' (toi)', ' (ou)') : ''}
           {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
         </Text>
         {!compact && (entry.city || entry.school) && (
-          <Text style={[typeScale.caption, { color: night ? NC.inkSoft : colors.muted, opacity: night ? 0.8 : 1 }]} numberOfLines={1}>
+          <Text style={[typeScale.caption, { color: colors.faint }]} numberOfLines={1}>
             {[entry.school, entry.city].filter(Boolean).join(' · ')}
           </Text>
         )}
@@ -191,8 +193,8 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       )}
 
       {/* XP */}
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: xpColor, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
-        {entry.xp ?? 0} <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>XP</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: xpColor, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+        {nf(entry.xp)} <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>XP</Text>
       </Text>
     </View>
   );
@@ -213,54 +215,51 @@ function GroupRow({
   const { language } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const memberWord = group.members === 1 ? t('élève', 'elèv') : t('élèves', 'elèv');
-  const wash = isMine ? (night ? NC.surfaceRaised : colors.azureSoft) : (night ? NC.surfaceAlt : colors.surfaceAlt);
-
   return (
-    <View style={{ borderRadius: 8, marginBottom: 8, backgroundColor: wash }}>
+    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
       <TouchableOpacity
         onPress={onToggle}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${group.label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, minHeight: 52 }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 52 }}
       >
         <RankChip rank={group.rank} />
         {/* Schools wear their crest; cities and departments have none. */}
         {field === 'school' ? (
-          <View style={{ marginRight: 10 }}><SchoolCrest name={group.label} size={32} /></View>
+          <View style={{ marginRight: 10 }}><SchoolCrest name={group.label} size={28} /></View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }} numberOfLines={1}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMine ? colors.azure : colors.ink }} numberOfLines={1}>
             {group.label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
-          <Text style={[typeScale.caption, { color: colors.muted }]} numberOfLines={1}>
+          <Text style={[typeScale.caption, { color: colors.faint, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
             {group.members} {memberWord} · {t('moy.', 'mwayèn')} {group.avgXp} XP
           </Text>
         </View>
-        <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: night ? (group.rank === 1 ? NC.gold : NC.ink) : colors.azure, marginRight: 8, fontVariant: ['tabular-nums'] }}>
-          {group.totalXp}
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, marginRight: 8, fontVariant: ['tabular-nums'] }}>
+          {nf(group.totalXp)}
         </Text>
         <ChevronDown size={18} color={colors.muted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
       </TouchableOpacity>
       {open && (
-        <View style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 4 }}>
+        <View style={{ paddingLeft: 36, paddingBottom: 12, gap: 2 }}>
           {group.topMembers.map((m, i) => {
             const isMe = m.uid === myUid;
             return (
               <View
                 key={m.uid || i}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8,
-                  backgroundColor: isMe ? (night ? NC.secondary : colors.azureSoft) : (night ? NC.surface : colors.surface),
+                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6,
                 }}
               >
                 <Text style={[typeScale.caption, { color: colors.muted, width: 20, textAlign: 'center' }]}>{i + 1}</Text>
                 <BoardAvatar entry={{ id: m.uid, displayName: m.displayName, avatar: m.avatar }} size={28} />
-                <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]} numberOfLines={1}>
+                <Text style={[typeScale.bodyMd, { flex: 1, color: isMe ? colors.azure : colors.ink }]} numberOfLines={1}>
                   {m.displayName || t('Élève', 'Elèv')}{isMe ? t(' (toi)', ' (ou)') : ''}
                 </Text>
-                <Text style={[typeScale.bodyMd, { color: night ? NC.ink : colors.azure }]}>{m.xp}</Text>
+                <Text style={[typeScale.bodyMd, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{m.xp}</Text>
               </View>
             );
           })}
@@ -484,7 +483,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     onViewChange?.({ period, scope: next });
   };
 
-  const cardStyle = { ...cardSurface, padding: compact ? 8 : 14 };
+  const cardStyle = { ...cardSurface, padding: 0 };
 
   const joinFooter = isAuthed && !compact && (
     <>
@@ -517,10 +516,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 50, borderRadius: 999, backgroundColor: night ? NC.coral : colors.azure }}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 8, backgroundColor: colors.azureFill }}
         >
-          <ShieldCheck size={16} color={night ? NC.onCoral : '#fff'} />
-          <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
+          <ShieldCheck size={16} color="#fff" />
+          <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
             {t('Rejoindre le classement', 'Antre nan klasman')}
           </Text>
         </TouchableOpacity>
@@ -534,10 +533,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     <TouchableOpacity accessibilityRole="button"
       onPress={toggleAuthModal}
       activeOpacity={0.85}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 50, borderRadius: 999, backgroundColor: night ? NC.coral : colors.azure }}
+      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 8, backgroundColor: colors.azureFill }}
     >
-      <ShieldCheck size={16} color={night ? NC.onCoral : '#fff'} />
-      <Text style={{ color: night ? NC.onCoral : '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
+      <ShieldCheck size={16} color="#fff" />
+      <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
         {t('Se connecter pour jouer', 'Konekte pou jwe')}
       </Text>
     </TouchableOpacity>
@@ -573,7 +572,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       accessibilityLabel={t('Partager ma victoire', 'Pataje viktwa mwen')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 10,
-        backgroundColor: night ? NC.goldSoft : colors.azureSoft, borderRadius: 8,
+        backgroundColor: colors.surface,
         paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12,
       }}
     >
@@ -581,14 +580,14 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           student LEARNS they are champion, so the medallion assembles. */}
       <ChampionMedallion size={40} animate playKey={`${scope}-${period}-${myRank}`} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: night ? NC.gold : colors.ink }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>
           {t('Tu es N°1 !', 'Ou se N°1 !')}
         </Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>
           {t('Partage ta victoire en story', 'Pataje viktwa w nan istwa')}
         </Text>
       </View>
-      <Share2 color={night ? NC.ink : colors.azure} size={18} />
+      <Share2 color={colors.azure} size={18} />
     </TouchableOpacity>
   );
 
@@ -597,11 +596,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       <ShareCardCapture ref={shareRef} />
       {championBanner}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.ink, flex: 1 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flex: 1 }}>
           {period === 'all' ? t('Classement général', 'Klasman jeneral') : t('Classement de la semaine', 'Klasman semèn nan')}
         </Text>
         {myRank && (
-          <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`)}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure, fontVariant: ['tabular-nums'] }}>{t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`)}</Text>
         )}
       </View>
       <TextTabs
@@ -633,7 +632,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           : t(`Fin dans ${hours} h`, `Fini nan ${hours} è`);
         return (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.ink }} maxFontSizeMultiplier={1.3}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
               {t('Semaine', 'Semèn')} {weekNumber(weekId())}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -651,11 +650,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <View
           style={{
             flexDirection: 'row', alignItems: 'center', gap: 8,
-            padding: 12, borderRadius: 8, backgroundColor: night ? NC.surfaceRaised : colors.azureSoft, marginBottom: 12,
+            padding: 12, backgroundColor: colors.surface, marginBottom: 12,
           }}
         >
-          <Sparkles size={16} color={night ? NC.inkSoft : colors.azure} />
-          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>
+          <Sparkles size={16} color={colors.azure} />
+          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>
             {t(
               'Semaine dernière : joue pour prendre la tête.',
               'Semèn pase a : jwe pou pran devan.',
@@ -734,6 +733,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       {collectiveField ? (
         groups.length > 0 ? (
           <>
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }} />
             {groups.map((g) => (
               <GroupRow
                 key={g.key}
@@ -751,8 +751,8 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
                 activeOpacity={0.7}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
               >
-                <Pencil size={14} color={night ? NC.inkSoft : colors.azure} />
-                <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>
+                <Pencil size={14} color={colors.azure} />
+                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>
                   {scope === 'school'
                     ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
                     : scope === 'city'
@@ -779,20 +779,14 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <>
           {/* Full board leads with a top-3 podium; the compact widget stays a
               plain list. Falls back to a plain list when fewer than 3 ranked. */}
-          {!compact && displayList.length >= 3 ? (
-            <>
-              <Podium top3={displayList.slice(0, 3)} myUid={myUid} t={t} />
-              <Stagger initialDelay={220} step={55}>
-                {displayList.slice(3).map((entry: any) => (
-                  <EntryRow key={entry.id} entry={entry} isMe={entry.id === myUid} compact={compact} delta={deltas[entry.id] || 0} />
-                ))}
-              </Stagger>
-            </>
-          ) : (
-            displayList.map((entry: any) => (
-              <EntryRow key={entry.id} entry={entry} isMe={entry.id === myUid} compact={compact} delta={deltas[entry.id] || 0} />
-            ))
-          )}
+          {/* Boards: one sheet of ranked rows (the website's board), no podium. */}
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            <Stagger initialDelay={60} step={40}>
+              {displayList.map((entry: any) => (
+                <EntryRow key={entry.id} entry={entry} isMe={entry.id === myUid} compact={compact} delta={deltas[entry.id] || 0} />
+              ))}
+            </Stagger>
+          </View>
           {myEntry && !displayList.find((e: any) => e.id === myUid) && (
             <View style={{ marginTop: 8 }}>
               <EntryRow entry={myEntry} isMe compact={compact} delta={deltas[(myEntry as any).id] || 0} />

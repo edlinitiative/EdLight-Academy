@@ -3,7 +3,7 @@ import { View, Text, ScrollView, RefreshControl, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Search, X, BookOpen } from 'lucide-react-native';
+import { Search, X, BookOpen, ChevronRight } from 'lucide-react-native';
 import { useCourses } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import useStore from '../contexts/store';
@@ -12,17 +12,13 @@ import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '
 import { CoursesParamList } from '../navigation/CoursesNavigator';
 import { useTheme } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
-import PageTitle from '../components/ui/PageTitle';
-import SectionHeader from '../components/ui/SectionHeader';
 import SearchField from '../components/ui/SearchField';
-import SkeletonCover from '../components/ui/SkeletonCover';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import {
-  LevelPill, ChapterCard, CourseShelfCard, CourseResultRow, PracticeTile,
-  CHAPTER_CARD_WIDTH, COURSE_CARD_WIDTH,
-} from '../components/courses/CourseCards';
-import { chapterCards, joinNames, subjectRank } from '../components/courses/courseOutline';
+import { Title, Tabs, Sheet, Row, SectionHead } from '../components/bd';
+import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
+import { joinNames, subjectRank } from '../components/courses/courseOutline';
+import { summarizeCourse } from '../components/journey/home/homeJourney';
 
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
 
@@ -74,7 +70,7 @@ export default function CoursesScreen() {
   useScrollToTop(scrollRef);
   const { language, progress } = useStore();
   const grade = useStore((s) => s.grade);
-  const { colors, elevation, fonts } = useTheme();
+  const { colors, fonts } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const centerColumn = useContentContainerStyle('readable');
@@ -153,11 +149,11 @@ export default function CoursesScreen() {
     [levelCourses, isCreole],
   );
 
-  /** Each open course of the class → its chapter cards, with real progress. */
-  const subjectShelves = useMemo(
+  /** Each open course of the class, with its real completion count. */
+  const classCourses = useMemo(
     () => openCourses
-      .map((course) => ({ course, cards: chapterCards(course, progress as ProgressMap) }))
-      .filter((s) => s.cards.length > 0),
+      .map((course) => ({ course, lessons: countLessons(course), done: summarizeCourse(course, progress as ProgressMap).completed }))
+      .filter((c) => c.lessons > 0),
     [openCourses, progress],
   );
 
@@ -215,21 +211,24 @@ export default function CoursesScreen() {
       }}
       accessibilityRole="button"
       accessibilityLabel={searchOpen ? t('Fermer la recherche', 'Fèmen rechèch la') : t('Rechercher un cours', 'Chèche yon kou')}
-      style={[{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }, elevation.thumb]}
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}
     >
-      {searchOpen ? <X color={colors.ink} size={20} strokeWidth={2.2} /> : <Search color={colors.ink} size={20} strokeWidth={2.2} />}
+      {searchOpen ? <X color={colors.ink} size={22} strokeWidth={2} /> : <Search color={colors.ink} size={22} strokeWidth={2} />}
     </PressableScale>
   );
 
   const header = (
-    <View style={{ backgroundColor: colors.bg }}>
-      <PageTitle title={t('Cours', 'Kou')} right={searchButton} style={centerColumn} />
+    <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12 }, centerColumn]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Title>{t('Cours', 'Kou')}</Title>
+        {searchButton}
+      </View>
       {searchOpen ? (
-        <View style={[{ paddingHorizontal: 16, marginTop: 14 }, centerColumn]}>
+        <View style={{ marginTop: 12 }}>
           <SearchField
             value={search}
             onChangeText={setSearch}
-            placeholder={t('Rechercher un cours…', 'Chèche yon kou…')}
+            placeholder={t('Chercher un cours…', 'Chèche yon kou…')}
             clearLabel={t('Effacer', 'Efase')}
             autoFocus
           />
@@ -245,27 +244,24 @@ export default function CoursesScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         {isLoading ? (
-          <View style={{ paddingHorizontal: 16, marginTop: 20, gap: 16 }}>
-            <SkeletonCover width={CHAPTER_CARD_WIDTH} />
-            <SkeletonCover width={CHAPTER_CARD_WIDTH} />
+          <View style={{ paddingHorizontal: 16, marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={{ width: '48%' }}>
+                <View style={{ aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
+                <View style={{ height: 14, width: '70%', marginTop: 10, backgroundColor: colors.surface }} />
+              </View>
+            ))}
           </View>
         ) : <ErrorState onRetry={() => refetch()} />}
       </SafeAreaView>
     );
   }
 
-  const rail = (children: React.ReactNode, width: number) => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      decelerationRate="fast"
-      snapToInterval={width + 12}
-      snapToAlignment="start"
-      // Vertical padding leaves room for the card shadow inside the clip.
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingTop: 2, paddingBottom: 14 }}
-    >
+  /** Two boards a row, like the website's grid at phone width. */
+  const grid = (children: React.ReactNode) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 22 }}>
       {children}
-    </ScrollView>
+    </View>
   );
 
   return (
@@ -278,13 +274,13 @@ export default function CoursesScreen() {
           data={searchResults}
           keyExtractor={(course) => course.id}
           style={{ flex: 1 }}
-          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 140, gap: 12 }, centerColumn]}
+          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 140 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
           ListHeaderComponent={
             searchResults.length > 0 ? (
-              <Text style={{ fontSize: 14, lineHeight: 19, color: colors.muted }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginBottom: 10 }}>
                 {searchResults.length} {t('cours', 'kou')}
               </Text>
             ) : null
@@ -317,118 +313,110 @@ export default function CoursesScreen() {
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[0]}
         >
-          {/* Class pills — sticky, so the filter stays reachable down the page. */}
-          <View style={{ backgroundColor: colors.bg }}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingTop: 16, paddingBottom: 10 }}
-              accessibilityRole="tablist"
-            >
-              {pillLevels.map((l) => {
-                const mine = l.code === myLevel;
-                return (
-                  <LevelPill
-                    key={l.code}
-                    label={mine ? `${l.label} · ${t('Ma classe', 'Klas mwen')}` : l.label}
-                    accessibilityLabel={mine ? `${l.label}, ${t('ma classe', 'klas mwen')}` : l.label}
-                    active={l.code === selectedLevel}
-                    onPress={() => setLevelChoice(l.code)}
-                  />
-                );
-              })}
-            </ScrollView>
+          {/* Class tabs — sticky, so the filter stays reachable down the page. */}
+          <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 8 }, centerColumn]}>
+            <View accessibilityRole="tablist" style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Tabs
+                items={pillLevels.map((l) => ({
+                  key: l.code,
+                  label: l.code === myLevel ? `${l.label} · ${t('Ma classe', 'Klas mwen')}` : l.label,
+                }))}
+                value={selectedLevel ?? ''}
+                onChange={(k) => setLevelChoice(k)}
+                style={{ marginBottom: -1 }}
+              />
+            </View>
           </View>
 
-          {subjectShelves.length === 0 ? (
-            <View style={[{ paddingHorizontal: 16, marginTop: 16 }, centerColumn]}>
-              <EmptyState
-                icon={<BookOpen color={colors.azure} size={34} strokeWidth={1.75} />}
-                message={t('Pas encore de cours ici', 'Poko gen kou la a')}
-                description={t("Cette classe n'a pas encore de cours vidéo. Reviens bientôt !", 'Klas sa a poko gen kou videyo. Tounen talè !')}
-              />
-            </View>
-          ) : null}
-
-          {/* One shelf per subject of the class: the course's chapters. */}
-          {subjectShelves.map(({ course, cards }, i) => (
-            <View key={course.id}>
-              <SectionHeader
-                title={displayCourseName(course.name)}
-                actionLabel={t('Voir tout', 'Wè tout')}
-                onAction={() => openCourse(course)}
-                style={[{ paddingHorizontal: 16, marginTop: i === 0 ? 18 : 22, marginBottom: 12 }, centerColumn]}
-              />
-              {rail(
-                cards.map((card) => (
-                  <ChapterCard key={card.id} card={card} isCreole={isCreole} onPress={() => openCourse(course, card.index)} />
-                )),
-                CHAPTER_CARD_WIDTH,
-              )}
-            </View>
-          ))}
-
           <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
-            {soonNames.length > 0 ? (
-              <View style={{ marginTop: 8, borderRadius: 8, backgroundColor: colors.surfaceAlt, paddingVertical: 14, paddingHorizontal: 16 }}>
-                <Text style={{ fontSize: 14, lineHeight: 19, color: colors.muted }}>
-                  {soonNames.length > 1
-                    ? t(`${joinNames(soonNames, false)} arrivent bientôt`, `${joinNames(soonNames, true)} ap vini talè`)
-                    : t(`${soonNames[0]} arrive bientôt`, `${soonNames[0]} ap vini talè`)}
-                </Text>
+            {classCourses.length === 0 ? (
+              <View style={{ marginTop: 16 }}>
+                <EmptyState
+                  icon={<BookOpen color={colors.azure} size={34} strokeWidth={1.75} />}
+                  message={t('Pas encore de cours ici', 'Poko gen kou la a')}
+                  description={t("Cette classe n'a pas encore de cours vidéo. Reviens bientôt !", 'Klas sa a poko gen kou videyo. Tounen talè !')}
+                />
               </View>
+            ) : (
+              <View style={{ marginTop: 20 }}>
+                {grid(classCourses.map(({ course, lessons, done }) => (
+                  <CourseTile
+                    key={course.id}
+                    course={course}
+                    levelLabel={levelLabelOf(course.level)}
+                    showLevel={false}
+                    lessons={lessons}
+                    done={done}
+                    isCreole={isCreole}
+                    width="48%"
+                    onPress={() => openCourse(course)}
+                  />
+                )))}
+              </View>
+            )}
+
+            {soonNames.length > 0 ? (
+              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 20 }}>
+                {soonNames.length > 1
+                  ? t(`${joinNames(soonNames, false)} arrivent bientôt.`, `${joinNames(soonNames, true)} ap vini talè.`)
+                  : t(`${soonNames[0]} arrive bientôt.`, `${soonNames[0]} ap vini talè.`)}
+              </Text>
             ) : null}
 
             {/* Practice for the selected class */}
             {openCourses.length > 0 ? (
-              <>
-                <SectionHeader title={t("S'entraîner", 'Egzèse w')} style={{ marginTop: 20 }} />
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <PracticeTile
+              <View style={{ marginTop: 32 }}>
+                <SectionHead title={t("S'entraîner", 'Egzèse w')} />
+                <Sheet>
+                  <Row
                     title={t('Banque de questions', 'Bank kesyon')}
                     subtitle={t('Par matière et chapitre', 'Pa matyè ak chapit')}
                     onPress={() => navigation.navigate('Quizzes', {})}
+                    accessibilityLabel={`${t('Banque de questions', 'Bank kesyon')}. ${t('Par matière et chapitre', 'Pa matyè ak chapit')}`}
+                    right={<ChevronRight color={colors.faint} size={18} />}
                   />
                   {chapterTestTarget ? (
-                    <PracticeTile
+                    <Row
                       title={t('Tests de chapitre', 'Tès chapit')}
                       subtitle={t('Vise la maîtrise', 'Vize metriz la')}
                       onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
+                      accessibilityLabel={`${t('Tests de chapitre', 'Tès chapit')}. ${t('Vise la maîtrise', 'Vize metriz la')}`}
+                      right={<ChevronRight color={colors.faint} size={18} />}
                     />
                   ) : null}
-                </View>
-              </>
+                </Sheet>
+              </View>
             ) : null}
 
             {otherShelves.length > 0 ? (
-              <SectionHeader title={t('Autres niveaux', 'Lòt nivo yo')} style={{ marginTop: 28, marginBottom: 0 }} />
+              <SectionHead title={t('Autres niveaux', 'Lòt nivo yo')} style={{ marginTop: 32, marginBottom: 0 }} />
             ) : null}
-          </View>
 
-          {otherShelves.map(({ code, courses: group }) => (
-            <View key={code}>
-              <Text
-                accessibilityRole="header"
-                style={[{ paddingHorizontal: 16, marginTop: 18, marginBottom: 10, fontSize: 16, lineHeight: 20, color: colors.ink, fontFamily: fonts.headingBold }, centerColumn]}
-              >
-                {subjectName(code, isCreole)}
-              </Text>
-              {rail(
-                group.map((course) => (
-                  <CourseShelfCard
+            {otherShelves.map(({ code, courses: group }) => (
+              <View key={code} style={{ marginTop: 18 }}>
+                <Text
+                  accessibilityRole="header"
+                  style={{ marginBottom: 10, fontSize: 15, lineHeight: 20, color: colors.muted, fontFamily: fonts.bold }}
+                >
+                  {subjectName(code, isCreole)}
+                </Text>
+                {grid(group.map((course) => (
+                  <CourseTile
                     key={course.id}
                     course={course}
                     levelLabel={levelLabelOf(course.level)}
+                    showLevel
                     mine={course.level === myLevel}
                     lessons={countLessons(course)}
+                    done={summarizeCourse(course, progress as ProgressMap).completed}
                     isCreole={isCreole}
+                    width="48%"
                     onPress={() => openCourse(course)}
                   />
-                )),
-                COURSE_CARD_WIDTH,
-              )}
-            </View>
-          ))}
+                )))}
+              </View>
+            ))}
+          </View>
         </ScrollView>
       )}
     </SafeAreaView>

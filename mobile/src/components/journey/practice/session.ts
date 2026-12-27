@@ -142,6 +142,9 @@ export type SessionMode = 'quiz' | 'practice';
 
 /** Questions the scored quiz holds at most — the size mobile already used. */
 export const QUIZ_LENGTH = 20;
+/** The lengths the hub offers, and the one it opens on (web /practice). */
+export const QUIZ_LENGTHS = [5, 10, 20] as const;
+export const DEFAULT_QUIZ_LENGTH = 10;
 
 /**
  * Build the deck. A quiz holds only gradable questions (a score over questions
@@ -153,6 +156,8 @@ export function buildDeck(
   pool: SessionItem[],
   mode: SessionMode,
   shuffle: <T>(items: T[]) => T[] = (items) => items,
+  /** How many a quiz holds (the hub offers 5, 10 or 20). */
+  length: number = QUIZ_LENGTH,
 ): SessionItem[] {
   const seen = new Set<string>();
   const unique = pool.filter((it) => {
@@ -161,7 +166,7 @@ export function buildDeck(
     seen.add(it.id);
     return true;
   });
-  if (mode === 'quiz') return shuffle(unique.filter(isGradable)).slice(0, QUIZ_LENGTH);
+  if (mode === 'quiz') return shuffle(unique.filter(isGradable)).slice(0, Math.max(1, length));
   return shuffle(unique);
 }
 

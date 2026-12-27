@@ -23,7 +23,8 @@
  */
 
 import type { TextStyle } from 'react-native';
-import { fonts, type Palette } from './theme';
+import { fonts, darkColors, lightColors, useColors, type Palette } from './theme';
+import useStore from '../contexts/store';
 
 const TABULAR: TextStyle['fontVariant'] = ['tabular-nums'];
 
@@ -48,6 +49,8 @@ export const arenaColors = {
    */
   border: 'transparent',
   borderStrong: 'transparent',
+  /** Rule between list rows (Boards). */
+  hairline: '#1F3456',
 
   ink: '#F1F5FF',
   inkSoft: '#DCE6FF',
@@ -82,7 +85,103 @@ export const arenaColors = {
   live: '#FF5A5F',
 } as const;
 
-export type ArenaColors = typeof arenaColors;
+export type ArenaColors = { [K in keyof typeof arenaColors]: string };
+
+/** The night palette by its own name: the Arène art band (ArenaCity, the
+ *  world art), share cards and the live stage keep it. */
+export const nightColors = arenaColors;
+
+/**
+ * Boards (2026-12-27): the Arène family moved onto the website's light system
+ * (src/styles/bd-arena.css). White pages, one square fill, hairlines between
+ * rows, ONE ink-blue primary per screen, Plus Jakarta for names and numbers.
+ * The night survives once per screen, contained, as the art band.
+ *
+ * Same keys as `arenaColors`, so a screen swaps palettes without changing its
+ * structure. The old slots keep their meaning:
+ *  - `coral` is still "the primary action", now EdLight ink blue, white label
+ *    (`onCoral`);
+ *  - `gold` is still "earned", now a deep amber that reads as text on white;
+ *  - `signal` is the blue for information and links.
+ * Values follow the app theme (light / dark) at read time.
+ */
+const boardLight: ArenaColors = {
+  bg: lightColors.bg,
+  bgAccent: lightColors.surface,
+  surface: lightColors.surface,
+  surfaceAlt: lightColors.surface,
+  surfaceRaised: lightColors.surfaceAlt,
+  secondary: lightColors.surfaceAlt,
+  border: 'transparent',
+  borderStrong: 'transparent',
+  hairline: lightColors.hairline,
+  ink: lightColors.ink,
+  inkSoft: '#26324D',
+  muted: lightColors.muted,
+  faint: lightColors.faint,
+  coral: lightColors.azureFill,
+  coralPressed: lightColors.azureDeep,
+  onCoral: '#FFFFFF',
+  marine: lightColors.ink,
+  gold: '#9A6200',
+  goldSoft: '#FBF1DC',
+  onGold: '#FFFFFF',
+  signal: lightColors.azure,
+  signalSoft: '#E8EFFA',
+  success: '#0F7A43',
+  successSoft: '#E6F3EC',
+  warn: '#B45309',
+  warnSoft: '#FDF1E3',
+  danger: '#C62828',
+  dangerSoft: '#FBEAEA',
+  live: '#C62828',
+};
+const boardDark: ArenaColors = {
+  bg: darkColors.bg,
+  bgAccent: darkColors.surface,
+  surface: darkColors.surface,
+  surfaceAlt: darkColors.surface,
+  surfaceRaised: darkColors.surfaceAlt,
+  secondary: darkColors.surfaceAlt,
+  border: 'transparent',
+  borderStrong: 'transparent',
+  hairline: darkColors.hairline,
+  ink: darkColors.ink,
+  inkSoft: '#D5DDEA',
+  muted: darkColors.muted,
+  faint: darkColors.faint,
+  coral: darkColors.azureFill,
+  coralPressed: '#2459B0',
+  onCoral: '#FFFFFF',
+  marine: '#12213A',
+  gold: '#FBBF24',
+  goldSoft: '#38362C',
+  onGold: '#12213A',
+  signal: darkColors.azure,
+  signalSoft: '#16233B',
+  success: '#34d399',
+  successSoft: '#18393F',
+  warn: '#fbbf24',
+  warnSoft: '#38362C',
+  danger: '#f87171',
+  dangerSoft: '#382A39',
+  live: '#f87171',
+};
+export const boardPalettes = { light: boardLight, dark: boardDark } as const;
+
+function currentScheme(): 'light' | 'dark' {
+  try {
+    return (useStore as any).getState?.()?.theme === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+/** The Boards Arène palette, read at render time (follows light / dark). */
+export const arenaBoard: ArenaColors = Object.keys(boardLight).reduce((acc, k) => {
+  Object.defineProperty(acc, k, { enumerable: true, get: () => boardPalettes[currentScheme()][k as keyof ArenaColors] });
+  return acc;
+}, {} as ArenaColors);
 
 /**
  * Competitive type ramp. The UI sans at heavier sizes for numbers and names —
@@ -94,9 +193,9 @@ export const arenaType: Record<
   TextStyle
 > = {
   /** The one big number on a screen: a countdown, a rank. */
-  score: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 38, letterSpacing: -1, fontVariant: TABULAR },
-  hero: { fontFamily: fonts.bold, fontSize: 21, lineHeight: 26, letterSpacing: -0.35 },
-  title: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  score: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -1, fontVariant: TABULAR },
+  hero: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, letterSpacing: -0.35 },
+  title: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
   name: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** Status, errors, rules. 14pt floor. */
@@ -105,7 +204,7 @@ export const arenaType: Record<
   /** Small labels over a value ("Ton école"). Sentence case, never uppercase. */
   label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17 },
   /** Tabular numbers in rows. */
-  num: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, fontVariant: TABULAR },
+  num: { fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, fontVariant: TABULAR },
 };
 
 /**
@@ -114,7 +213,7 @@ export const arenaType: Record<
  * capsules: status is a word, never a pill.
  */
 export const arenaRadius = {
-  card: 10,
+  card: 0, // Boards: the fill block is square
   control: 8,
   chip: 4,
   tile: 8,
@@ -162,7 +261,11 @@ export const arenaPalette: Palette = {
   dangerFill: '#DC2626',
 };
 
-/** Hook form, for symmetry with `useColors()`. The night does not change with the OS theme. */
+/**
+ * The palette Arène screens read through a hook. Boards (2026-12-27): the
+ * Arène family is on the app theme now, so this follows light / dark like
+ * `useColors()`. `arenaPalette` (the night) stays for the art band.
+ */
 export function useArenaColors(): Palette {
-  return arenaPalette;
+  return useColors();
 }

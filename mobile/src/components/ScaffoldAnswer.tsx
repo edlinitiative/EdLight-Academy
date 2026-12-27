@@ -4,7 +4,8 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import MathText from './MathText';
 import useStore from '../contexts/store';
-import { useColors } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
+import { OptionRow } from './ExamBits';
 import {
   MathChips,
   MathPreview,
@@ -12,7 +13,7 @@ import {
   looksMathy,
 } from './ExamAnswerInput';
 import MathRunsText from './MathRunsText';
-import { circled, workedPart } from '../utils/scaffoldText';
+import { workedPart } from '../utils/scaffoldText';
 
 /**
  * Simplified native port of the PWA's ScaffoldedAnswer (src/pages/ExamTake.tsx):
@@ -106,18 +107,6 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const cardShadow = {
-    shadowColor: colors.azureDeep,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
-  } as const;
-  // Opaque card, no ring: separation comes from the soft drop (Stitch 06).
-  const card = {
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-  } as const;
   const blanks: any[] = Array.isArray(question?.scaffold_blanks) ? question.scaffold_blanks : [];
   const parts: any[] = Array.isArray(question?.answer_parts) ? question.answer_parts : [];
 
@@ -162,6 +151,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   return (
     <View style={{ gap: 12 }}>
       {/* One row per blank */}
+      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
       {blanks.map((blank, i) => {
         const part = parts[i] && typeof parts[i] === 'object' ? parts[i] : {};
         const rawOptions = Array.isArray(part.options) && part.options.length > 0
@@ -177,45 +167,31 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
         const current = values[i] ?? '';
 
         return (
-          <View key={i} style={[card, cardShadow, { padding: 14, gap: 10 }]}>
-            {/* Label row */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ fontSize: 15, color: colors.azure }}>{circled(i)}</Text>
-              <MathText
-                text={label}
-                style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.ink }}
-              />
+          // One sheet of steps, hairline between them — never a stack of
+          // shadowed cards. The step number is the only colour.
+          <View key={i} style={{ paddingVertical: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+              <View style={{ flex: 1 }}>
+                <MathText text={label} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
+              </View>
             </View>
 
             {rawOptions ? (
-              // Option chips (answer_parts kind: "dropdown")
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              // Options (answer_parts kind: "dropdown"): quiet fill rows,
+              // the chosen one outlined in ink blue — as on the web.
+              <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
                 {rawOptions.map((opt: any, oi: number) => {
                   const optValue = String(opt ?? '');
                   const selected = current === optValue;
                   return (
-                    <TouchableOpacity
+                    <OptionRow
                       key={oi}
+                      label={optValue}
+                      selected={selected}
                       onPress={() => setBlank(i, selected ? '' : optValue)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      style={{
-                        paddingHorizontal: 14,
-                        minHeight: 40,
-                        justifyContent: 'center',
-                        borderRadius: 8,
-                        backgroundColor: selected ? colors.azureFill : colors.surfaceAlt,
-                      }}
-                    >
-                      <MathRunsText
-                        text={optValue}
-                        style={{
-                          fontSize: 14,
-                          color: selected ? '#ffffff' : colors.ink,
-                          fontWeight: selected ? '700' : '400',
-                        }}
-                      />
-                    </TouchableOpacity>
+                      labelNode={<MathRunsText text={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
+                    />
                   );
                 })}
               </View>
@@ -230,12 +206,12 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                   onFocus={() => setFocused(i)}
                   style={{
                     backgroundColor: colors.surface,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    borderWidth: 1.5,
+                    borderColor: focused === i ? colors.azure : 'transparent',
                     borderRadius: 8,
                     paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    fontSize: 14,
+                    minHeight: 48,
+                    fontSize: 16,
                     color: colors.ink,
                   }}
                   value={current}
@@ -252,6 +228,8 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
         );
       })}
 
+      </View>
+
       {/* ONE keypad for the whole question, typing into the focused blank. */}
       {mathMode ? (
         <MathChips onInsert={(c) => setBlank(focused, (values[focused] ?? '') + c)} />
@@ -266,13 +244,13 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             accessibilityState={{ expanded: demarcheOpen }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}
           >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.azureInk }}>
+            <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
               {demarcheOpen ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
             </Text>
-            {demarcheOpen ? <ChevronUp color={colors.azureInk} size={16} /> : <ChevronDown color={colors.azureInk} size={16} />}
+            {demarcheOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
           </TouchableOpacity>
           {demarcheOpen ? (
-            <View style={[card, { padding: 16 }]}>
+            <View style={{ backgroundColor: colors.surface, padding: 16 }}>
               <MathText text={demarche} style={{ fontSize: 14, lineHeight: 21, color: colors.ink }} />
             </View>
           ) : null}

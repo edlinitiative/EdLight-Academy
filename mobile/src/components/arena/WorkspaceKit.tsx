@@ -19,7 +19,7 @@ import { UserRound } from 'lucide-react-native';
 import { ArenaPanel, ArenaButton } from './ArenaKit';
 import Avatar from './art/avatars/Avatar';
 import {
-  arenaColors as C,
+  arenaBoard as C,
   arenaRadius,
   arenaType,
 } from '../../theme/arenaTheme';

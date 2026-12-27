@@ -159,14 +159,14 @@ export default function NavTour() {
   /** Miniature tab bar — highlights the slot by position, not by coordinates. */
   const miniBar = step ? (
     <View
-      style={[styles.miniBar, { backgroundColor: colors.surfaceAlt }]}
+      style={[styles.miniBar, { backgroundColor: colors.surface }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {steps.map((s) => {
         const on = s.tab === step.tab;
         return (
-          <View key={s.tab} style={[styles.miniSlot, on && { backgroundColor: colors.surface }]}>
+          <View key={s.tab} style={[styles.miniSlot, on && { backgroundColor: colors.bg }]}>
             <TabIcon name={s.icon} color={on ? colors.azureInk : colors.faint} size={22} focused={on} />
           </View>
         );
@@ -177,7 +177,7 @@ export default function NavTour() {
   const body = (
     <>
       {offering ? (
-        <View style={[styles.tipIcon, { backgroundColor: colors.surfaceAlt }]}>
+        <View style={styles.tipIcon}>
           <Compass color={colors.azureInk} size={26} />
         </View>
       ) : null}
@@ -244,10 +244,10 @@ export default function NavTour() {
         {pointer ? (
           <View
             accessibilityViewIsModal
-            style={[styles.card, { backgroundColor: colors.surface, position: 'absolute', ...pointer.tip }]}
+            style={[styles.card, { backgroundColor: colors.bg, position: 'absolute', ...pointer.tip }]}
           >
             {body}
-            <View style={[styles.arrow, { borderTopColor: colors.surface, left: pointer.arrowLeft }]} />
+            <View style={[styles.arrow, { borderTopColor: colors.bg, left: pointer.arrowLeft }]} />
           </View>
         ) : (
           <View style={styles.center} pointerEvents="box-none">
@@ -256,7 +256,7 @@ export default function NavTour() {
               style={{ width: '100%' }}
               bounces={false}
             >
-              <View accessibilityViewIsModal style={[styles.card, styles.centerCard, { backgroundColor: colors.surface }]}>
+              <View accessibilityViewIsModal style={[styles.card, styles.centerCard, { backgroundColor: colors.bg }]}>
                 {body}
               </View>
             </ScrollView>
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   centerCard: { width: '100%', maxWidth: 420 },
-  tipIcon: { width: 52, height: 52, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  tipIcon: { marginBottom: 12 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 999 },
@@ -300,10 +300,10 @@ const styles = StyleSheet.create({
   },
   ghostBtn: { minHeight: touch.min, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   miniBar: {
-    flexDirection: 'row', marginTop: 16, borderRadius: radius.pill,
+    flexDirection: 'row', marginTop: 16, borderRadius: 0,
     padding: 4, justifyContent: 'space-between',
   },
-  miniSlot: { flex: 1, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  miniSlot: { flex: 1, height: 40, borderRadius: 0, alignItems: 'center', justifyContent: 'center' },
   arrow: {
     position: 'absolute', bottom: -9, width: 0, height: 0,
     borderLeftWidth: 9, borderRightWidth: 9, borderTopWidth: 10,

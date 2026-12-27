@@ -147,8 +147,8 @@ function Segment({ index, filled, color }: { index: number; filled: boolean; col
   }));
 
   return (
-    <View style={{ flex: 1, height: 10, borderRadius: 999, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
-      <Animated.View style={[{ flex: 1, borderRadius: 999, backgroundColor: filled ? color : colors.border }, animated]} />
+    <View style={{ flex: 1, height: 10, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+      <Animated.View style={[{ flex: 1, backgroundColor: filled ? color : colors.border }, animated]} />
     </View>
   );
 }

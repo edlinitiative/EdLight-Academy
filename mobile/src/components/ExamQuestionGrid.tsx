@@ -5,7 +5,8 @@ import { X } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
 import PressableScale from './ui/PressableScale';
-import Button from './ui/Button';
+import { TextLink } from './bd';
+import { calmTitle } from './ExamSectionContext';
 
 /**
  * The exam's question overview — the phone version of the web's sidebar
@@ -42,11 +43,11 @@ export default function ExamQuestionGrid({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(11,18,32,0.4)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
-      <View style={{ maxHeight: '80%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: insets.bottom + 16 }}>
+      <View style={{ maxHeight: '80%', backgroundColor: colors.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
-            <Text style={[typeScale.titleSm, { color: colors.ink, fontFamily: fonts.headingBold }]}>{t('Ta progression', 'Pwogrè ou')}</Text>
-            <Text style={[typeScale.meta, { color: colors.muted }]}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
+            <Text style={[typeScale.meta, { color: colors.faint, fontVariant: ['tabular-nums'] }]}>
               {total - unanswered.length}/{total} {t('répondues', 'reponn')}
             </Text>
           </View>
@@ -57,12 +58,12 @@ export default function ExamQuestionGrid({
 
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 18 }}>
           {unanswered.length > 0 && nextEmpty != null ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 8, backgroundColor: colors.warnSoft }}>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, color: colors.warnInk, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
-              <Text style={[typeScale.bodyMd, { flex: 1, color: colors.warnInk }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
+              <Text style={[typeScale.bodyMd, { flex: 1, color: colors.muted }]}>
                 {t(`question${unanswered.length > 1 ? 's' : ''} sans réponse`, 'kesyon san repons')}
               </Text>
-              <Button size="sm" variant="secondary" label={t('Aller à la suivante', 'Ale nan pwochen an')} onPress={() => go(nextEmpty)} />
+              <TextLink small label={t('Aller à la suivante', 'Ale nan pwochen an')} onPress={() => go(nextEmpty)} />
             </View>
           ) : null}
 
@@ -73,7 +74,7 @@ export default function ExamQuestionGrid({
             return (
               <View key={gi} style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={[typeScale.label, { flex: 1, color: colors.ink, fontFamily: fonts.headingBold }]} numberOfLines={1}>{g.title}</Text>
+                  <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{calmTitle(g.title)}</Text>
                   <Text style={[typeScale.meta, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{done}/{count}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -89,11 +90,11 @@ export default function ExamQuestionGrid({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
                         style={{
-                          width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-                          backgroundColor: active ? colors.ink : ok ? colors.azureSoft : colors.surfaceAlt,
+                          width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+                          backgroundColor: active ? colors.ink : ok ? colors.azureSoft : colors.surface,
                         }}
                       >
-                        <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: active ? colors.bg : ok ? colors.azureInk : colors.ink }}>{k + 1}</Text>
+                        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: active ? colors.bg : ok ? colors.azureInk : colors.muted, fontVariant: ['tabular-nums'] }}>{k + 1}</Text>
                       </PressableScale>
                     );
                   })}
@@ -106,11 +107,11 @@ export default function ExamQuestionGrid({
             {[
               { c: colors.ink, l: t('Question ouverte', 'Kesyon louvri') },
               { c: colors.azureSoft, l: t('Répondu', 'Reponn') },
-              { c: colors.surfaceAlt, l: t('Sans réponse', 'San repons') },
+              { c: colors.surface, l: t('Sans réponse', 'San repons') },
             ].map((x) => (
               <View key={x.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: x.c }} />
-                <Text style={[typeScale.caption, { color: colors.muted }]}>{x.l}</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: x.c, borderWidth: x.c === colors.surface ? 1 : 0, borderColor: colors.border }} />
+                <Text style={[typeScale.caption, { color: colors.faint }]}>{x.l}</Text>
               </View>
             ))}
           </View>

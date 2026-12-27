@@ -31,6 +31,7 @@ import MathText, { HAS_MATH } from '../components/MathText';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
+import { Fill, TextLink } from '../components/bd';
 import SandraFace from '../components/sandra/SandraFace';
 import ExplanationFeedback from '../components/sandra/ExplanationFeedback';
 import useStore from '../contexts/store';
@@ -80,23 +81,22 @@ const markdownStylesFor = (colors: Palette, plate: string) => ({
   code_inline: {
     backgroundColor: plate,
     color: colors.azureInk,
-    borderRadius: 6,
     paddingHorizontal: 5,
     fontFamily: MONO,
     fontSize: 14,
   },
   // Formula plate: an opaque tonal wash, monospace, no border.
-  code_block: { backgroundColor: plate, borderRadius: 8, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
-  fence: { backgroundColor: plate, borderRadius: 8, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
+  code_block: { backgroundColor: plate, borderRadius: 0, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
+  fence: { backgroundColor: plate, borderRadius: 0, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
   // A wash, never a coloured left stripe.
-  blockquote: { backgroundColor: plate, borderLeftWidth: 0, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
+  blockquote: { backgroundColor: plate, borderLeftWidth: 0, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
   link: { color: colors.azureInk, fontFamily: fonts.bold, textDecorationLine: 'none' as const },
 });
 
 // ── sub-components ────────────────────────────────────────────────────────────
 
 function TypingDots({ label }: { label: string }) {
-  const { colors, cardSurface } = useTheme();
+  const { colors } = useTheme();
   const reduce = useReduceMotion();
   const dots = useRef([new Animated.Value(0.35), new Animated.Value(0.35), new Animated.Value(0.35)]).current;
 
@@ -122,7 +122,7 @@ function TypingDots({ label }: { label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginBottom: 14 }} accessibilityLiveRegion="polite" accessibilityLabel={label}>
       <SandraFace size={32} />
-      <View style={[cardSurface, { borderRadius: 8, borderTopLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+      <View style={{ paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 5 }}>
           {dots.map((v, i) => (
             <Animated.View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.azure, opacity: v }} />
@@ -167,8 +167,9 @@ function SandraBubble({
   /** When true the bubble is announced politely as it appears (latest reply). */
   live?: boolean;
 }) {
-  const { colors, cardSurface, isDark } = useTheme();
-  const plate = isDark ? colors.surfaceAlt : colors.bg;
+  const { colors } = useTheme();
+  // Sandra speaks on the page itself (no bubble); formulas sit on the fill.
+  const plate = colors.surface;
   const mdStyles = useMemo(() => markdownStylesFor(colors, plate), [colors, plate]);
   const segments = useMemo(() => segmentSandraText(text), [text]);
   const hasMath = segments.some((s) => s.type === 'math');
@@ -181,7 +182,7 @@ function SandraBubble({
       accessibilityLiveRegion={live ? 'polite' : 'none'}
     >
       <SandraFace size={32} />
-      <View style={[cardSurface, { flex: 1, borderRadius: 8, borderTopLeftRadius: 6, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 6 }]}>
+      <View style={{ flex: 1, paddingTop: 4 }}>
         {!hasMath ? (
           // No LaTeX anywhere → single markdown pass (unchanged plain-text path).
           <Markdown style={mdStyles} onLinkPress={onLinkPress}>
@@ -213,20 +214,20 @@ function UserBubble({ text, accessibilityLabel }: { text: string; accessibilityL
     <View
       style={{
         alignSelf: 'flex-end', maxWidth: '80%', marginBottom: 14,
-        backgroundColor: colors.azureFill, borderRadius: 8, borderBottomRightRadius: 6,
-        paddingHorizontal: 14, paddingVertical: 13,
+        backgroundColor: colors.surface, borderRadius: 8,
+        paddingHorizontal: 14, paddingVertical: 12,
       }}
       accessible
       accessibilityLabel={accessibilityLabel}
     >
-      <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: '#ffffff' }}>{text}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink }}>{text}</Text>
     </View>
   );
 }
 
-/** A white suggestion pill with a line icon. */
+/** A suggestion: a quiet outlined button (hairline, no fill, no shadow). */
 function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; onPress: () => void; disabled?: boolean }) {
-  const { colors, elevation, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <PressableScale
       onPress={onPress}
@@ -234,17 +235,14 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
       pressedScale={0.97}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[
-        {
-          flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min,
-          paddingHorizontal: 16, borderRadius: 6,
-          backgroundColor: isDark ? colors.surfaceAlt : colors.surface, opacity: disabled ? 0.5 : 1,
-        },
-        isDark ? null : elevation.thumb,
-      ]}
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min,
+        paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.border,
+        backgroundColor: colors.bg, opacity: disabled ? 0.5 : 1,
+      }}
     >
-      <Icon size={18} color={colors.azureInk} strokeWidth={2} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.ink }}>{label}</Text>
+      <Icon size={17} color={colors.azure} strokeWidth={2} />
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -272,7 +270,7 @@ export default function SandraScreen({
 }) {
   const { user, language, toggleAuthModal, grade, track, enrolledCourses, lastActivity } = useStore();
   const { level } = useTrivia();
-  const { colors, cardSurface, featureSurface, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
   const insets = useSafeAreaInsets();
   const isCreole = language === 'ht';
@@ -504,13 +502,13 @@ export default function SandraScreen({
 
   const iconButton = { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center' as const, justifyContent: 'center' as const };
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: onClose ? 6 : 20, paddingRight: 12, paddingVertical: 10, backgroundColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: onClose ? 6 : 20, paddingRight: 12, paddingVertical: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {onClose ? (
         <PressableScale onPress={onClose} haptic={false} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} style={iconButton}>
           <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
         </PressableScale>
       ) : null}
-      <SandraFace size={48} online={!!user} />
+      <SandraFace size={40} online={!!user} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.4, color: colors.ink }}>
@@ -530,7 +528,7 @@ export default function SandraScreen({
           haptic={false}
           accessibilityRole="button"
           accessibilityLabel={t('Nouvelle conversation', 'Nouvo konvèsasyon')}
-          style={[iconButton, { backgroundColor: colors.surfaceAlt }]}
+          style={iconButton}
         >
           <RotateCcw size={18} color={colors.muted} strokeWidth={2.2} />
         </PressableScale>
@@ -542,26 +540,22 @@ export default function SandraScreen({
 
   if (!user) {
     return (
-      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }}>
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
         {header}
-        <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', paddingHorizontal: 16 }}>
-          <View style={[featureSurface, { padding: 20, alignItems: 'center' }]}>
-            <View
-              style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}
-            >
-              <Lock size={26} color="#ffffff" strokeWidth={2.2} />
-            </View>
-            <Text style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
+        <View style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 24 }}>
+          <Fill style={{ padding: 20 }}>
+            <Lock size={22} color={colors.azure} strokeWidth={2.2} />
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
               {t('Connecte-toi pour parler à Sandra', 'Konekte pou pale ak Sandra')}
             </Text>
-            <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 8, marginBottom: 16 }]}>
+            <Text style={[typeScale.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
               {t(
                 'Sandra est ta tutrice IA. Crée un compte gratuit pour lui poser tes questions.',
                 'Sandra se titris IA ou. Kreye yon kont gratis pou poze l kesyon ou yo.',
               )}
             </Text>
             <Button label={t('Se connecter', 'Konekte')} onPress={openSignIn} fullWidth />
-          </View>
+          </Fill>
         </View>
       </SafeAreaView>
     );
@@ -580,7 +574,7 @@ export default function SandraScreen({
   return (
     // surface, not bg: the safe-area strip above the header must be the SAME
     // colour as the header (TestFlight 2026-08-29). The chat area sets its own bg.
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -631,9 +625,9 @@ export default function SandraScreen({
 
           {sending ? <TypingDots label={t('Sandra écrit…', 'Sandra ap ekri…')} /> : null}
 
-          {/* Notices — opaque tonal washes, no outlines. */}
+          {/* Notices: a plain line with its icon, the action as a text link. */}
           {notice?.kind === 'limit' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 8, padding: 14, marginTop: 2, backgroundColor: colors.warnSoft }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: colors.border }}>
               <AlertTriangle size={18} color={colors.warnInk} style={{ marginTop: 1 }} />
               <Text accessibilityRole="alert" style={[typeScale.status, { flex: 1, color: colors.ink }]}>
                 {notice.message}
@@ -642,16 +636,18 @@ export default function SandraScreen({
           ) : null}
 
           {notice?.kind === 'auth' ? (
-            <View style={{ gap: 12, borderRadius: 8, padding: 14, marginTop: 2, backgroundColor: colors.azureSoft }}>
+            <View style={{ gap: 8, paddingVertical: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Text accessibilityRole="alert" style={[typeScale.status, { color: colors.ink }]}>
                 {t('Ta session a expiré. Reconnecte-toi pour parler à Sandra.', 'Sesyon ou ekspire. Rekonekte pou pale ak Sandra.')}
               </Text>
-              <Button size="sm" label={t('Se connecter', 'Konekte')} variant="secondary" onPress={openSignIn} style={{ alignSelf: 'flex-start' }} />
+              <View style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+                <TextLink label={t('Se connecter', 'Konekte')} onPress={openSignIn} />
+              </View>
             </View>
           ) : null}
 
           {notice?.kind === 'error' ? (
-            <View style={{ gap: 12, borderRadius: 8, padding: 14, marginTop: 2, backgroundColor: colors.dangerSoft }}>
+            <View style={{ gap: 4, paddingVertical: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: colors.border }}>
               <Text accessibilityRole="alert" style={[typeScale.status, { color: colors.ink }]}>
                 {t(
                   'Oups, la réponse n’est pas arrivée. Vérifie ta connexion.',
@@ -660,18 +656,18 @@ export default function SandraScreen({
               </Text>
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 label={t('Réessayer', 'Eseye ankò')}
                 disabled={sending}
                 onPress={() => deliver(notice.failedText, false, notice.failedCid)}
-                style={{ alignSelf: 'flex-start' }}
+                style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }}
               />
             </View>
           ) : null}
         </ScrollView>
 
         {/* Suggestions + composer, on the page ground. */}
-        <View style={{ backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 10) }}>
+        <View style={{ backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border }}>
           {chips.length > 0 ? (
             <ScrollView
               horizontal
@@ -687,10 +683,10 @@ export default function SandraScreen({
 
           <View style={[{ paddingHorizontal: 16, paddingTop: chips.length ? 0 : 10 }, centerColumn]}>
             <View
-              style={[
-                cardSurface,
-                { borderRadius: 8, minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 16, paddingRight: 4, paddingVertical: 4, gap: 8 },
-              ]}
+              style={{
+                borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
+                minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 14, paddingRight: 3, paddingVertical: 3, gap: 8,
+              }}
             >
               <TextInput
                 value={input}
@@ -719,8 +715,8 @@ export default function SandraScreen({
                 accessibilityLabel={t('Envoyer', 'Voye')}
                 accessibilityState={{ disabled: !canSend }}
                 style={{
-                  width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: canSend ? colors.azureFill : colors.surfaceAlt,
+                  width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: canSend ? colors.azureFill : colors.surface,
                 }}
               >
                 <Send size={20} color={canSend ? '#ffffff' : colors.faint} strokeWidth={2.2} />
