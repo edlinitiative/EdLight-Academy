@@ -1,17 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import PixelAvatar from '../components/PixelAvatar';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, GraduationCap, School, BookOpen, ChevronRight, Sigma, Atom, FlaskConical, LineChart } from '../components/icons';
-
-// Same glyph per subject as the Courses catalog rows (pages/Courses.tsx), so a
-// teacher's course list is not four identical open books.
-const SUBJECT_ICONS: Record<string, typeof BookOpen> = { MATH: Sigma, PHYS: Atom, CHEM: FlaskConical, ECON: LineChart };
+import { ArrowLeft } from '../components/icons';
+import { courseCover, courseCoverStyle } from '../utils/courseCovers';
 import useStore from '../contexts/store';
 import { getInstructor, type Instructor } from '../services/instructorService';
 import { getCachedCourses } from '../services/dataService';
 import { Skeleton, SkeletonText } from '../components/Skeleton';
-import '../components/CourseInstructors.css';
-import './InstructorProfile.css';
+import '../styles/bd-static.css';
 
 /**
  * InstructorProfile — /enseignants/:instructorId
@@ -63,119 +59,103 @@ export default function InstructorProfile() {
 
   if (instructor === undefined) {
     return (
-      <section className="section">
-        <div className="container instructor-container" aria-busy="true">
-          <div className="card instructor-card">
-            <div className="instructor-head">
-              <Skeleton width={84} height={84} radius={999} />
-              <div style={{ flex: 1 }}>
-                <Skeleton width="55%" height={26} style={{ marginBottom: '0.6rem' }} />
-                <Skeleton width="40%" height={16} />
-              </div>
-            </div>
-            <SkeletonText lines={3} lastWidth="70%" />
+      <div className="bd-wrap bd-page" aria-busy="true">
+        <div className="bd-inst-head">
+          <Skeleton width={88} height={88} radius={999} />
+          <div style={{ flex: 1 }}>
+            <Skeleton width="45%" height={30} style={{ marginBottom: '0.6rem' }} />
+            <Skeleton width="30%" height={16} />
           </div>
         </div>
-      </section>
+        <div style={{ maxWidth: '68ch', marginTop: 28 }}><SkeletonText lines={3} lastWidth="70%" /></div>
+      </div>
     );
   }
 
   if (instructor === null) {
     return (
-      <section className="section">
-        <div className="container instructor-container">
-          <div className="card card--message">
-            <h1 className="section__title">{L('Profil introuvable', 'Nou pa jwenn pwofil la')}</h1>
-            <p className="text-muted">
-              {L('Cet enseignant n’existe pas ou n’est plus visible.', 'Pwofesè sa a pa egziste oswa li pa vizib ankò.')}
-            </p>
-            <button className="button button--primary" onClick={() => navigate('/courses')}>
+      <div className="bd-wrap bd-page">
+        <div className="bd-static-404">
+          <h1 className="bd-h1">{L('Profil introuvable', 'Nou pa jwenn pwofil la')}</h1>
+          <p className="bd-lead" style={{ marginTop: 12 }}>
+            {L('Cet enseignant n’existe pas ou n’est plus visible.', 'Pwofesè sa a pa egziste oswa li pa vizib ankò.')}
+          </p>
+          <div className="bd-static-actions">
+            <button type="button" className="bd-btn bd-btn--primary" onClick={() => navigate('/courses')}>
               {L('Voir les cours', 'Gade kou yo')}
             </button>
           </div>
         </div>
-      </section>
+      </div>
     );
   }
 
   const bio = (ht ? instructor.bio_ht : instructor.bio_fr) || instructor.bio_fr || '';
+  const tags = [
+    ...(instructor.subjects || []).map((s) => SUBJECT_LABELS[s]?.[ht ? 'ht' : 'fr'] || s),
+    ...(instructor.levels || []).map((l) => LEVEL_LABELS[l] || l),
+  ];
 
   return (
-    <section className="section">
-      <div className="container instructor-container">
-        <button type="button" className="course-overview__back" onClick={() => navigate(-1)}>
-          <ArrowLeft size={16} /> {L('Retour', 'Tounen')}
-        </button>
+    <div className="bd-wrap bd-page">
+      <button type="button" className="bd-link bd-link--sm bd-crumb" onClick={() => navigate(-1)}>
+        <ArrowLeft size={15} aria-hidden /> {L('Retour', 'Tounen')}
+      </button>
 
-        <div className="card instructor-card">
-          <div className="instructor-head">
-            {instructor.photoUrl ? (
-              <img className="instructor-photo" src={instructor.photoUrl} alt="" />
-            ) : (
-              <span className="instructor-photo instructor-photo--initials" aria-hidden>
-                <PixelAvatar seed={instructor.id || instructor.name} size={96} />
-              </span>
-            )}
-            <div>
-              <h1 className="instructor-name">{instructor.name}</h1>
-              <p className="instructor-role">
-                <GraduationCap size={15} aria-hidden /> {L('Enseignant EdLight', 'Pwofesè EdLight')}
-                {instructor.credentials ? ` · ${instructor.credentials}` : ''}
-              </p>
-              {instructor.school && (
-                <p className="instructor-school">
-                  <School size={15} aria-hidden /> {instructor.school}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {(instructor.subjects?.length || instructor.levels?.length) ? (
-            <div className="instructor-chips">
-              {(instructor.subjects || []).map((s) => (
-                <span key={s} className="instructor-chip">{SUBJECT_LABELS[s]?.[ht ? 'ht' : 'fr'] || s}</span>
-              ))}
-              {(instructor.levels || []).map((l) => (
-                <span key={l} className="instructor-chip instructor-chip--level">{LEVEL_LABELS[l] || l}</span>
-              ))}
-            </div>
-          ) : null}
-
-          {bio && <p className="instructor-bio">{bio}</p>}
+      <header className="bd-inst-head">
+        {instructor.photoUrl ? (
+          <img className="bd-inst-photo" src={instructor.photoUrl} alt="" />
+        ) : (
+          <span className="bd-inst-photo" aria-hidden>
+            <PixelAvatar seed={instructor.id || instructor.name} size={88} />
+          </span>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <h1 className="bd-h1">{instructor.name}</h1>
+          <p className="bd-mute" style={{ margin: '6px 0 0' }}>
+            {L('Enseignant EdLight', 'Pwofesè EdLight')}
+            {instructor.credentials ? `, ${instructor.credentials}` : ''}
+            {instructor.school ? ` · ${instructor.school}` : ''}
+          </p>
+          {tags.length > 0 && <p className="bd-tiny" style={{ margin: '6px 0 0' }}>{tags.join(' · ')}</p>}
         </div>
+      </header>
 
-        {courses.length > 0 && (
-          <div className="instructor-courses">
-            <h2 className="course-instructors__title">
-              <BookOpen size={18} aria-hidden /> {L('Ses cours sur EdLight', 'Kou li yo sou EdLight')}
-            </h2>
-            <div className="course-instructors__list">
-              {courses.map((c) => (
-                <Link key={c.id} to={`/courses/${encodeURIComponent(c.id)}`} className="course-instructor">
-                  <span className="course-instructor__initials" aria-hidden>
-                    {(() => {
-                      const SubjectIcon = SUBJECT_ICONS[String(c.subject || '').toUpperCase()] || BookOpen;
-                      return <SubjectIcon size={20} />;
-                    })()}
-                  </span>
-                  <span className="course-instructor__body">
-                    <span className="course-instructor__name">{c.name}</span>
-                    <span className="course-instructor__sub">
+      {bio && <p className="bd-inst-bio">{bio}</p>}
+
+      {courses.length > 0 && (
+        <section className="bd-sec">
+          <div className="bd-sech">
+            <h2 className="bd-h2">{L('Ses cours sur EdLight', 'Kou li yo sou EdLight')}</h2>
+          </div>
+          <div className="bd-sheet">
+            {courses.map((c) => {
+              const cover = courseCover(c.id);
+              return (
+                <Link key={c.id} to={`/courses/${encodeURIComponent(c.id)}`} className="bd-row bd-row--link">
+                  {cover && (
+                    <span className="bd-board bd-board--sm bd-inst-thumb" aria-hidden>
+                      <img src={cover} alt="" loading="lazy" style={courseCoverStyle(c.id)} />
+                    </span>
+                  )}
+                  <span className="bd-row__main">
+                    <span className="bd-row__title" style={{ display: 'block' }}>{c.name}</span>
+                    <span className="bd-tiny">
                       {[c.subject, c.level ? String(c.level).toUpperCase() : ''].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <ChevronRight size={17} className="course-instructor__chevron" aria-hidden />
+                  <span className="bd-link bd-link--sm">{L('Ouvrir', 'Louvri')}</span>
                 </Link>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
+        </section>
+      )}
 
-        <p className="instructor-join text-muted">
-          {L('Vous enseignez ? ', 'Ou anseye ? ')}
-          <Link to="/enseigner">{L('Rejoignez l’équipe d’enseignants bénévoles.', 'Antre nan ekip pwofesè volontè yo.')}</Link>
-        </p>
-      </div>
-    </section>
+      <p className="bd-mute bd-sec" style={{ marginBottom: 0 }}>
+        {L('Vous enseignez ? ', 'Ou anseye ? ')}
+        <Link className="bd-link" to="/enseigner">{L('Rejoignez l’équipe d’enseignants bénévoles', 'Antre nan ekip pwofesè volontè yo')}</Link>
+      </p>
+    </div>
   );
 }

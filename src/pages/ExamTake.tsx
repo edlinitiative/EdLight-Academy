@@ -1252,15 +1252,14 @@ const ExamTake = () => {
 
   if (error || !exam) {
     return (
-      <section className="section">
-        <div className="container">
-          <div className="card card--message">
-            <p>{t('Examen introuvable.', 'Nou pa jwenn egzamen an.')}</p>
-            <button className="button button--primary" onClick={() => navigate(`/exams/${level || ''}`)}>
-              ← {t('Retour aux examens', 'Retounen nan egzamen yo')}
-            </button>
-          </div>
-        </div>
+      <section className="bd-wrap bd-page" role="alert">
+        <h1 className="bd-h2">{t('Examen introuvable', 'Nou pa jwenn egzamen an')}</h1>
+        <p className="bd-small bd-mute" style={{ marginTop: 6 }}>
+          {t('Ce sujet n’a pas pu être chargé. Vérifie ta connexion, ou choisis un autre sujet.', 'Nou pa t ka chaje sijè sa a. Tcheke koneksyon ou, oswa chwazi yon lòt sijè.')}
+        </p>
+        <button type="button" className="bd-btn bd-btn--quiet" style={{ marginTop: 16 }} onClick={() => navigate(`/exams/${level || ''}`)}>
+          {t('Retour aux examens', 'Retounen nan egzamen yo')}
+        </button>
       </section>
     );
   }

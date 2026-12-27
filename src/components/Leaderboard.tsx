@@ -12,7 +12,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, ChevronRight, ChevronDown, ShieldCheck, Pencil, WifiOff, RotateCw } from './icons';
+import { ChevronRight, ChevronDown, ShieldCheck, Pencil, WifiOff, RotateCw } from './icons';
 import useStore from '../contexts/store';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useTrivia } from '../hooks/useTrivia';
@@ -241,7 +241,6 @@ export default function Leaderboard({ variant = 'full', max = 25, periodToggle =
     <div className={`leaderboard ${compact ? 'leaderboard--compact' : ''}`}>
       <div className="leaderboard__header">
         <h3 className="leaderboard__title">
-          <Trophy size={17} aria-hidden="true" />{' '}
           {periodToggle && period === 'all'
             /*
              * "XP" belongs IN the title, not only in the copy around it. This

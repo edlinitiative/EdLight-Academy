@@ -30,9 +30,9 @@ const DISMISS_DAYS = 14;
  * and stays out of the way everywhere else. The mobile strip is unaffected —
  * it is a top bar, it covers nothing, and a phone visitor is the actual target.
  */
-const MARKETING_PATHS = new Set([
-  '/', '/about', '/faq', '/help', '/enseigner', '/contact', '/privacy', '/terms',
-]);
+// 2026-12-27 (Boards redesign, Ted): no floating desktop card on any page.
+// The app badges live in the footer instead; the mobile strip is unchanged.
+const MARKETING_PATHS = new Set<string>([]);
 
 function wasDismissed(): boolean {
   try {

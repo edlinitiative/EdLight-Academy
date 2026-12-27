@@ -1,0 +1,159 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Profile on the Boards system (loaded after Profile.css).
+
+   The page keeps its markup and its --px-* tokens; this file re-points those
+   tokens at the bd-* palette (so dark mode follows boards.css) and turns the
+   shadowed white cards into plain sections split by one hairline. Lists
+   (courses, settings, account, badges, weak spots) become one sheet of rows.
+   Identity: avatar, name, class and pseudo, with stats on the right.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.prx, [data-theme="dark"] .prx {
+  --px-ground: var(--bd-paper);
+  --px-surface: var(--bd-paper);
+  --px-well: var(--bd-fill);
+  --px-ink: var(--bd-ink);
+  --px-muted: var(--bd-slate);
+  --px-azure: var(--bd-blue);
+  --px-azure-hover: var(--bd-blue-press);
+  --px-azure-soft: var(--bd-blue-tint);
+  --px-azure-soft-hover: var(--bd-rule);
+  --px-azure-ink: var(--bd-blue);
+  --px-track: var(--bd-rule);
+  --px-mint-ink: var(--bd-ok);
+  --px-danger: var(--bd-bad);
+  --px-shadow: none;
+  --px-focus: var(--bd-blue);
+}
+[data-theme="dark"] .prx { --px-mint-ink: #7FDCAE; --px-danger: #FF9C8A; }
+.section.prx, .prx.section { padding-top: 0 !important; padding-bottom: 0 !important; }
+.prx .container { max-width: var(--bd-wrap); padding-left: var(--bd-gutter); padding-right: var(--bd-gutter); }
+
+.prx-page { gap: 40px; padding-top: 36px; padding-bottom: 24px; }
+.prx-grid { grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; }
+.prx-main, .prx-side { gap: 40px; }
+
+/* ── Identity: name, class, pseudo; stats label-above/value-below ─────── */
+.pr-id { grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; }
+.pr-face { border-radius: 50%; background: var(--bd-fill); }
+.pr-id__name { font: 800 32px/1.1 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.03em; }
+.pr-id__meta { margin-top: 6px; font-size: 15px; color: var(--bd-slate); }
+.pr-id__handle { color: var(--bd-ink); font-weight: 600; }
+.pr-id__handle--missing { color: var(--bd-blue); }
+.prx .pr-pill {
+  display: inline; min-height: 0; padding: 0; border-radius: 0; background: none;
+  color: var(--bd-ink); font-size: 15px; font-weight: 700;
+}
+.prx .pr-pill--link { color: var(--bd-blue); text-decoration: none; }
+.prx .pr-pill--link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pr-id__edit { margin-top: 8px; }
+.pr-idstats { margin: 0; align-self: center; }
+.pr-idstats dd { margin: 2px 0 0; }
+
+/* ── Cards become sections: a hairline, then the content ──────────────── */
+.prx .pr-card,
+.prx .pf-card {
+  gap: 16px; padding: 24px 0 0; border: 0; border-top: 1px solid var(--bd-rule);
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.prx .pf-card:hover { box-shadow: none; transform: none; }
+.prx-side .pr-card, .prx-side .pf-card { padding: 20px 0 0; gap: 14px; }
+.pr-card__title, .prx .pf-head__title {
+  font: 700 22px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.02em; color: var(--bd-ink);
+}
+.prx-side .pr-card__title, .pr-card__title--sm, .prx-side .pf-head__title { font-size: 17px; letter-spacing: -.01em; }
+.pr-muted { color: var(--bd-slate); font-size: 14px; }
+.pr-link, .pr-inline-link, .pr-textbtn { color: var(--bd-blue); }
+
+/* ── Buttons: one solid (Enregistrer), the rest quiet or text ──────────── */
+.pr-solid, .pr-tonal { min-height: 44px; padding: 0 20px; border-radius: var(--bd-r); font-size: 15px; transition: transform var(--bd-press) var(--bd-ease), background-color var(--bd-fast) var(--bd-ease); }
+.pr-solid:active:not(:disabled), .pr-tonal:active { transform: scale(.97); }
+.pr-solid { background: var(--bd-blue); color: #fff; }
+[data-theme="dark"] .prx .pr-solid { color: #06101F; }
+.pr-solid:disabled { opacity: .35; }
+.pr-tonal { background: var(--bd-fill); color: var(--bd-ink); }
+.pr-tonal:hover { background: var(--bd-rule); }
+
+/* ── Tes cours: one sheet of rows ───────────────────────────────────────── */
+.pr-courses { gap: 0; border-top: 1px solid var(--bd-rule); }
+.pr-course { gap: 8px; margin: 0; padding: 16px 0; border-radius: 0; border-bottom: 1px solid var(--bd-rule); }
+.pr-course:hover { background: none; }
+.pr-course:hover .pr-course__name { text-decoration: underline; text-underline-offset: 3px; }
+.pr-course__name { font-size: 16px; }
+.pr-course__meta { font-size: 14px; color: var(--bd-slate); font-variant-numeric: tabular-nums; }
+.pr-bar { height: 4px; border-radius: 2px; background: var(--bd-rule); }
+.pr-bar__fill { background: var(--bd-blue); }
+.pr-help__list { border-radius: 0; background: var(--bd-fill); }
+
+/* ── Form fields: fill wells, 8px corners ──────────────────────────────── */
+.pr-input, .pr-wellbtn { min-height: 46px; border-radius: var(--bd-r-sm); background: var(--bd-fill); }
+.pr-input:focus { outline: 2px solid var(--bd-blue); outline-offset: 0; }
+.pr-school .arena-field input,
+.pr-school .arena-field__search,
+.pr-school .arena-field__picked { border-radius: var(--bd-r-sm) !important; min-height: 46px; }
+.pr-school .arena-field__results { border-radius: var(--bd-r-sm); box-shadow: 0 8px 24px rgba(14, 26, 51, .12); }
+
+/* ── Choice chips and segmented control match bd-seg ───────────────────── */
+.pr-chip { min-height: 38px; padding: 0 14px; border-radius: var(--bd-r-sm); background: var(--bd-fill); }
+.pr-chip.is-on { background: var(--bd-blue-tint); color: var(--bd-blue); box-shadow: inset 0 0 0 1.5px var(--bd-blue); }
+.pr-seg { padding: 3px; gap: 2px; border-radius: var(--bd-r); background: var(--bd-fill); }
+.pr-seg__opt { min-height: 34px; padding: 0 14px; border-radius: var(--bd-r-sm); font-size: 14px; font-weight: 700; color: var(--bd-slate); }
+.pr-seg__opt.is-on { background: var(--bd-paper); color: var(--bd-ink); box-shadow: 0 1px 2px rgba(14, 26, 51, .08); }
+.pr-switch { border-radius: 14px; background: var(--bd-rule); }
+[data-theme="dark"] .prx .pr-switch { background: #2A3B5C; }
+.pr-switch__knob { box-shadow: 0 1px 2px rgba(14, 26, 51, .2); }
+
+/* ── Settings, account, schoolmates: hairline rows ──────────────────────── */
+.pr-list, .pr-account__rows { gap: 0; border-top: 1px solid var(--bd-rule); }
+.pr-list > *, .pr-account__rows > * { border-bottom: 1px solid var(--bd-rule); }
+.pr-line, .pr-toggle { min-height: 56px; }
+.pr-line--link, .pr-arow { margin: 0; padding: 10px 0; border-radius: 0; }
+.pr-line--link:hover, .pr-arow:hover:not(.pr-arow--static):not(:disabled) { background: none; }
+.pr-line--link:hover .pr-line__label, .pr-arow:hover:not(.pr-arow--static) .pr-arow__value { text-decoration: underline; text-underline-offset: 3px; }
+.pr-mates__list { gap: 0; border-top: 1px solid var(--bd-rule); }
+.pr-mate { min-height: 48px; border-bottom: 1px solid var(--bd-rule); }
+
+/* ── Weak spots and badges: rows, not tiles ─────────────────────────────── */
+.pr-spot-list { display: block; border-top: 1px solid var(--bd-rule); }
+.pr-spot { padding: 14px 0; border-radius: 0; background: none; border-bottom: 1px solid var(--bd-rule); }
+.pr-spot:hover { background: none; }
+.pr-spot:hover .pr-spot__course { text-decoration: underline; text-underline-offset: 3px; }
+.prx .pf-badges { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 32px; border-top: 1px solid var(--bd-rule); }
+.prx .pf-badge { padding: 14px 0; border-radius: 0; background: none; border-bottom: 1px solid var(--bd-rule); gap: 4px; }
+.prx .pf-pill { min-height: 0; padding: 0; background: none !important; font-size: 13px; color: var(--bd-slate); }
+
+/* ── Regularity ─────────────────────────────────────────────────────────── */
+.pr-dot { width: 30px; height: 30px; background: var(--bd-fill); }
+.pr-dot.is-on { background: var(--bd-blue); }
+[data-theme="dark"] .prx .pr-dot.is-on { color: #06101F; }
+.pr-reg__xp { color: var(--bd-ink); }
+
+/* ── Guest ──────────────────────────────────────────────────────────────── */
+.prx-guest { max-width: 560px; padding-top: 36px; }
+.prx-guest__title { font: 800 32px/1.1 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.03em; color: var(--bd-ink); }
+.pr-keeps { border-top: 1px solid var(--bd-rule); }
+.pr-keeps__row { border-bottom: 1px solid var(--bd-rule); padding: 14px 0; }
+.pr-chip-icon { background: none !important; color: var(--bd-blue); width: auto; height: auto; }
+.prx-devnote { border-radius: 0; background: var(--bd-fill); }
+
+/* ── Phone ──────────────────────────────────────────────────────────────── */
+@media (max-width: 719px) {
+  .prx-page { gap: 32px; padding-top: 20px; }
+  .pr-id { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .pr-id__name { font-size: 24px; }
+  .pr-idstats { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--bd-rule); }
+  .pr-srows { border-top: 1px solid var(--bd-rule); }
+  .pr-srow { border-radius: 0 !important; background: none !important; border-bottom: 1px solid var(--bd-rule); }
+}
+@media (max-width: 1023px) and (min-width: 720px) {
+  .prx-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-solid, .pr-tonal { transition: none; }
+  .pr-solid:active, .pr-tonal:active { transform: none; }
+}
+.prx .prx-guest { display: flex; flex-direction: column; gap: 40px; }
+.prx .prx-guest > * { max-width: 600px; width: 100%; }
+.prx .pr-peek__shield { background: none !important; color: var(--bd-mute); }
+.prx .pr-stack { display: grid; gap: 10px; }
+.prx .pr-id__edit.bd-link { padding: 0 !important; margin-left: 0 !important; min-height: 0; background: none !important; border: 0 !important; box-shadow: none !important; }

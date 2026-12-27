@@ -4,6 +4,7 @@ import { expectedIdeas } from '../../shared/essayWorkshop';
 import './ExamResults.css';
 import './examPremium.css';
 import './examResultsPremium.css';
+import { on20 } from './examHubParts';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, BarChart3, Clock, Lightbulb, RefreshCw, PenLine, Target, Check, X, Eye, ChevronLeft } from '../components/icons';
@@ -744,49 +745,50 @@ const ExamResults = () => {
       {/* Score overview */}
       <div className="exam-results__overview" aria-label={`${t('Score', 'Nòt')}: ${pct}%`}>
         <div className="exam-results__summary">
-          <p className="exam-results__points">
-            <span className="exam-results__points-value">{summary.earnedPoints}</span>
-            <span className="exam-results__points-total">/ {summary.totalPoints}</span>
-          </p>
+          {/* Label above, value below, a hairline between (Boards stats). */}
+          <div className="bd-stats exam-results__stats" aria-label={t('Détail des réponses', 'Detay repons yo')}>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{t('Points', 'Pwen')}</div>
+              <div className="bd-stat__value">{summary.earnedPoints} / {summary.totalPoints}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{t('Note', 'Nòt')}</div>
+              <div className="bd-stat__value">{on20(pct)} / 20</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{t('Justes', 'Kòrèk')}</div>
+              <div className="bd-stat__value exam-results__stat--ok">{tally.right}</div>
+            </div>
+            {tally.partial > 0 && (
+              <div className="bd-stat">
+                <div className="bd-stat__label">{t('Partielles', 'Pasyèl')}</div>
+                <div className="bd-stat__value exam-results__stat--warn">{tally.partial}</div>
+              </div>
+            )}
+            <div className="bd-stat">
+              <div className="bd-stat__label">{t('Fausses', 'Fo')}</div>
+              <div className="bd-stat__value exam-results__stat--bad">{tally.wrong}</div>
+            </div>
+            {tally.blank > 0 && (
+              <div className="bd-stat">
+                <div className="bd-stat__label">{t('Sans réponse', 'San repons')}</div>
+                <div className="bd-stat__value">{tally.blank}</div>
+              </div>
+            )}
+            {tally.pending > 0 && (
+              <div className="bd-stat">
+                <div className="bd-stat__label">{t('À corriger', 'Pou korije')}</div>
+                <div className="bd-stat__value">{tally.pending}</div>
+              </div>
+            )}
+          </div>
           <p className="exam-results__points-label">
-            {t(`points obtenus sur cette épreuve · ${pct} %`, `pwen ou genyen nan eprèv sa a · ${pct} %`)}
+            {t(`${pct} % des points, sur ${tally.total} question${tally.total !== 1 ? 's' : ''}`, `${pct} % pwen yo, sou ${tally.total} kesyon`)}
             {pendingPoints > 0 && (
               <> · {t(`${pendingPoints} pts en attente de correction`, `${pendingPoints} pwen ap tann koreksyon`)}</>
             )}
           </p>
-          <div className="xp-bar xp-bar--8 exam-results__bar" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
-
-          <ul className="exam-results__tally" aria-label={t('Détail des réponses', 'Detay repons yo')}>
-            <li className="exam-results__tally-item exam-results__tally-item--right xp-pill xp-pill--mint">
-              <Check size={15} aria-hidden />
-              <strong>{tally.right}</strong> {t('juste', 'kòrèk')}{tally.right !== 1 ? t('s', '') : ''}
-            </li>
-            {tally.partial > 0 && (
-              <li className="exam-results__tally-item exam-results__tally-item--partial xp-pill xp-pill--amber">
-                <span aria-hidden>◐</span>
-                <strong>{tally.partial}</strong> {t('partielle', 'pasyèl')}{tally.partial !== 1 ? t('s', '') : ''}
-              </li>
-            )}
-            <li className="exam-results__tally-item exam-results__tally-item--wrong xp-pill xp-pill--rose">
-              <X size={15} aria-hidden />
-              <strong>{tally.wrong}</strong> {t('fausse', 'fo')}{tally.wrong !== 1 ? t('s', '') : ''}
-            </li>
-            {tally.blank > 0 && (
-              <li className="exam-results__tally-item xp-pill xp-pill--well">
-                <span aria-hidden>—</span>
-                <strong>{tally.blank}</strong> {t('sans réponse', 'san repons')}
-              </li>
-            )}
-            {tally.pending > 0 && (
-              <li className="exam-results__tally-item exam-results__tally-item--pending xp-pill">
-                <Eye size={15} aria-hidden />
-                <strong>{tally.pending}</strong> {t('à corriger', 'pou korije')}
-              </li>
-            )}
-            <li className="exam-results__tally-total">
-              {t('sur', 'sou')} {tally.total} {t('question', 'kesyon')}{tally.total !== 1 ? t('s', '') : ''}
-            </li>
-          </ul>
+          <div className="bd-bar exam-results__bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} /></div>
 
           {pendingNote && (
             <p className="exam-results__caveat" role="status">

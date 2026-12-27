@@ -129,13 +129,9 @@ describe('HomeContinuation', () => {
     expect(screen.getByText('Leçon 1 sur 1')).toBeInTheDocument();
     expect(screen.getByText('Commencée')).toBeInTheDocument();
     expect(screen.getByText(/Reprend à 2:05 sur cet appareil/)).toBeInTheDocument();
-    // No still for this lesson: the frame draws the subject artwork with its
-    // pill — never an empty tinted block (RECHECK 1).
-    expect(document.querySelector('.jh-next__media .sf--art')).not.toBeNull();
-    expect(document.querySelector('.jh-next__media .sf__pill')).toHaveTextContent('Chimie');
-    // Browse lives in the nav now; the card has one solid + one tonal action.
+    // Browse lives in the nav; the block has one solid button and a text link.
     expect(screen.queryByRole('link', { name: /Parcourir les cours/ })).not.toBeInTheDocument();
-    expect(document.querySelectorAll('.jh-btn--solid')).toHaveLength(1);
+    expect(document.querySelectorAll('.bd-btn--primary')).toHaveLength(1);
     const cta = screen.getByRole('link', { name: /Reprendre la leçon/ });
     expect(cta).toHaveAttribute('href', '/courses/chem-ns1?lesson=CHEM-NSI-U2-L1');
     expect(screen.getByRole('link', { name: /3 questions à revoir/ })).toHaveAttribute('href', '/revision');
@@ -203,8 +199,11 @@ describe('progress evidence', () => {
 });
 
 // ── Section isolation (QA-16) ───────────────────────────────────────────────
-jest.mock('../../../ExamCountdown', () => ({ __esModule: true, default: () => <div>COUNTDOWN</div> }));
-jest.mock('../../../DailyQuests', () => ({ __esModule: true, default: () => <div>QUESTS</div> }));
+jest.mock('../../../ExamCountdown', () => ({ __esModule: true, default: () => <div>COUNTDOWN</div>, resolveExamCountdown: () => null }));
+jest.mock('../../../../hooks/useStreak', () => ({ useStreak: () => ({ streak: { currentStreak: 4 }, isLoading: false }) }));
+jest.mock('../../../../hooks/useTriviaProfile', () => ({ useTriviaProfile: () => null }));
+jest.mock('../../../../hooks/useSchoolRace', () => ({ useSchoolRace: () => ({ race: [], isLoading: false }) }));
+jest.mock('../../../DailyQuests', () => ({ __esModule: true, default: ({ lead, trail }: any) => <div>{lead}QUESTS{trail}</div> }));
 jest.mock('../../../MySchoolCard', () => ({ __esModule: true, default: () => <div>SCHOOL</div> }));
 jest.mock('../../../../hooks/useExamAttempts', () => ({ useExamAttempts: () => ({}) }));
 jest.mock('../../../../hooks/useMastery', () => ({ useCourseMastery: () => ({ mastery: {}, loading: false }) }));
@@ -242,14 +241,10 @@ describe('LearnWorkspace sections', () => {
     const next = screen.getByRole('heading', { name: 'Tes cours n’ont pas pu se charger' }).closest('section')!;
     within(next).getByRole('button', { name: 'Réessayer' }).click();
     expect(onRetry).toHaveBeenCalled();
-    // The other sections still work on their own data.
-    // The desktop side card (the phone's PhoneGlance card says the same; CSS
-    // shows one or the other).
-    const review = document.getElementById('lws-weak')!.closest('section')!;
-    await waitFor(() => expect(within(review).getByRole('link', { name: 'Revoir 1 question' })).toHaveAttribute('href', '/revision'));
+    // The other sections still work on their own data: the due review row in
+    // « Pour aujourd'hui » and the exam the student already sat.
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Revoir 1 question' })).toHaveAttribute('href', '/revision'));
     await waitFor(() => expect(screen.getByText('Chimie 2023')).toBeInTheDocument());
-    expect(screen.getByText('COUNTDOWN')).toBeInTheDocument();
-    expect(screen.getByText('SCHOOL')).toBeInTheDocument();
   });
 
   test('subjects open on a SubjectFrame with evidence and a next step; nothing due hides À revoir', async () => {
@@ -269,17 +264,14 @@ describe('LearnWorkspace sections', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    const card = screen.getByRole('link', { name: /Chimie.*Prochaine étape/ });
-    // The card opens on the next lesson it names, not the course's top.
+    const card = screen.getByRole('link', { name: /Chimie NS I.*1 terminée sur 3/ });
+    // The « Mes cours » row opens on the next lesson, not the course's top.
     expect(card).toHaveAttribute('href', '/courses/chem-ns1?lesson=CHEM-NSI-U1-L2');
-    expect(card.querySelector('.sf')).not.toBeNull();
-    expect(within(card).getByText('Grandeurs et mesures')).toBeInTheDocument();
+    expect(card.querySelector('.bd-board')).not.toBeNull();
     expect(within(card).getByText('1 terminée sur 3')).toBeInTheDocument();
-    expect(within(card).getByText(/Continuer/)).toBeInTheDocument();
-    // No ring badge, no uppercase eyebrow element left over.
-    expect(card.querySelector('.lws-ring, em')).toBeNull();
     await waitFor(() => expect(loadReviewMap).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'À revoir' })).not.toBeInTheDocument());
+    // Nothing due: no review row at all.
+    await waitFor(() => expect(document.getElementById('lws-weak')).toBeNull());
   });
 
   test('progress read failed: failed + retry everywhere, never a fresh start or "nothing due"', async () => {
@@ -303,12 +295,15 @@ describe('LearnWorkspace sections', () => {
       expect(within(next).queryByText(/Commencer/)).not.toBeInTheDocument();
       within(next).getByRole('button', { name: 'Réessayer' }).click();
       expect(onRetryProgress).toHaveBeenCalled();
-      // The subject card makes no progress claim and no "Commencer".
-      const card = screen.getByRole('link', { name: /Chimie/ });
-      expect(within(card).queryByText(/Commencer|Continuer|Prochaine étape/)).not.toBeInTheDocument();
-      expect(within(card).getByText(/Ouvrir/)).toBeInTheDocument();
-      // The review card says it failed instead of hiding as "nothing due".
-      const review = await waitFor(() => document.getElementById('lws-weak')!.closest('section')!);
+      // The course row makes no progress claim and no next step.
+      const card = screen.getByRole('link', { name: /Chimie NS I/ });
+      expect(card).not.toHaveTextContent(/Commencer|Continuer|prochaine étape|terminée/);
+      // The review row says it failed instead of hiding as "nothing due".
+      const review = await waitFor(() => {
+        const el = document.getElementById('lws-weak');
+        if (!el) throw new Error('review row not drawn yet');
+        return el;
+      });
       await waitFor(() => expect(within(review).getByText('Ta liste de révision n’a pas pu se charger.')).toBeInTheDocument());
     } finally {
       mockReviewFail.current = false;

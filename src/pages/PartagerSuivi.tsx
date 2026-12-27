@@ -38,8 +38,8 @@ export default function PartagerSuivi() {
   React.useEffect(() => { setShares(null); setFresh(null); setNotice(''); void load(); }, [load]);
 
   if (!uid) {
-    return <section className="section classes-page"><h1>{t('Partager mon suivi', 'Pataje swivi mwen')}</h1>
-      <p>{t('Connecte-toi pour partager tes progrès avec un parent.', 'Konekte pou pataje pwogrè ou ak yon paran.')}</p>
+    return <section className="section classes-page"><header><h1>{t('Partager mon suivi', 'Pataje swivi mwen')}</h1>
+      <p>{t('Connecte-toi pour partager tes progrès avec un parent.', 'Konekte pou pataje pwogrè ou ak yon paran.')}</p></header>
       <button className="btn btn-primary" onClick={() => useStore.getState().setShowAuthModal(true)}>{t('Se connecter', 'Konekte')}</button></section>;
   }
 
@@ -85,7 +85,7 @@ export default function PartagerSuivi() {
             <label key={d}><input type="radio" name="share-days" checked={days === d} onChange={() => setDays(d)} /> {d} {t('jours', 'jou')}</label>
           ))}
         </fieldset>
-        <button className="btn btn-primary" disabled={busy} onClick={create}>{t('Créer le lien', 'Kreye lyen an')}</button>
+        <button className={fresh ? 'btn btn-secondary' : 'btn btn-primary'} disabled={busy} onClick={create}>{t('Créer le lien', 'Kreye lyen an')}</button>
         {fresh && (
           <div className="share-fresh">
             <p>{t('Ton lien est prêt. Il ne sera plus affiché ensuite : envoie-le maintenant.', 'Lyen ou pare. Nou p ap montre l ankò apre sa : voye l kounye a.')}</p>

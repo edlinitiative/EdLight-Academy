@@ -409,7 +409,7 @@ const resources = {
         exams: 'Examens',
         games: 'Jeux',
         learn: 'Apprendre',
-        practice: 'Pratiquer',
+        practice: "S'entraîner",
         compete: 'Jeux',
         arena: 'Arène',
         profile: 'Profil',

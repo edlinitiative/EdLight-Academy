@@ -40,6 +40,7 @@ import { useLeaderboard } from '../hooks/useLeaderboard';
 import { getFirstName } from '../utils/shared';
 import '../styles/pf.css';
 import './Profile.css';
+import '../styles/bd-profile.css';
 import { AccountBlock, GoalRhythm, Regularity, SettingsRow, SkillSpots, Schoolmates, SoundSetting, Toggle } from './profile/ProfileSections';
 import { courseEvidence, evidenceLine, loadCourseLessonCounts, loadCourseLessonIds } from './profile/profileData';
 import { buildProfilePreview, type ProfilePreview } from './profile/profilePreview';
@@ -1224,16 +1225,18 @@ export default function Profile() {
     </button>
   );
 
+  const streakDays = streak?.currentStreak || 0;
+  const nfStat = (n: number) => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0));
   const identityRow = (
     <header className="pr-id">
-      <ProfileFace uid={uid} photo={photo} name={accountName} size={isPhone ? 64 : 72} />
+      <ProfileFace uid={uid} photo={photo} name={accountName} size={isPhone ? 56 : 72} />
       <div className="pr-id__text">
         <div className="pr-id__nameRow">
           <h1 className="pr-id__name">{accountName}</h1>
-          {pill && <span className="pr-pill">{pill}</span>}
-          {isAmbassador && <Link to="/ambassadeur" className="pr-pill">{t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}</Link>}
         </div>
         <p className="pr-id__meta">
+          {pill && <span className="pr-pill">{pill}</span>}
+          {pill && <span className="pr-id__sep" aria-hidden="true">·</span>}
           {alias
             ? <span className="pr-id__handle">@{alias}</span>
             : <a href="#reglages" className="pr-id__handle pr-id__handle--missing" onClick={(e) => { e.preventDefault(); openInfo(); }}>{t('Choisir un pseudo', 'Chwazi yon ti non')}</a>}
@@ -1241,11 +1244,29 @@ export default function Profile() {
           {(board.school || board.city) && (
             <span className="pr-id__where">{[board.school, board.city].filter(Boolean).join(' · ')}</span>
           )}
+          {isAmbassador && <span className="pr-id__sep" aria-hidden="true">·</span>}
+          {isAmbassador && <Link to="/ambassadeur" className="pr-pill pr-pill--link">{t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}</Link>}
         </p>
+        <button type="button" className="bd-link bd-link--sm pr-id__edit" onClick={openInfo}>
+          {isPhone ? t('Modifier', 'Modifye') : t('Modifier le profil', 'Modifye pwofil la')}
+        </button>
       </div>
-      <button type="button" className="pr-tonal pr-id__edit" onClick={openInfo}>
-        {isPhone ? t('Modifier', 'Modifye') : t('Modifier le profil', 'Modifye pwofil la')}
-      </button>
+      <dl className="bd-stats pr-idstats">
+        <div className="bd-stat">
+          <dt className="bd-stat__label">{t('Niveau', 'Nivo')}</dt>
+          <dd className="bd-stat__value">{level.level}</dd>
+        </div>
+        <div className="bd-stat">
+          <dt className="bd-stat__label">{t('Points', 'Pwen')}</dt>
+          <dd className="bd-stat__value">{nfStat(level.xp)}</dd>
+        </div>
+        <div className="bd-stat">
+          <dt className="bd-stat__label">{t('Série', 'Seri')}</dt>
+          <dd className="bd-stat__value">
+            {streakDays === 1 ? t('1 jour', '1 jou') : t(`${streakDays} jours`, `${streakDays} jou`)}
+          </dd>
+        </div>
+      </dl>
     </header>
   );
 

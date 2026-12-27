@@ -1,96 +1,34 @@
-/* Classement — the full-page leaderboard (/classement), in the Arène's night.
-   Page chrome only: the board is <Leaderboard>, which carries its own night
-   styling (Leaderboard.css, under body.arena-night). No panels here — the
-   board sits on the canvas, like the learning side. The header is the shared
-   ArenaPageHead; the one button is .an-go from styles/arenaNight.css.
-   Type floor 14px; no stripes; sentence case. */
+/* Classement (/classement) · Boards (2026-12-27). Page chrome only: the
+   board is <Leaderboard> (Leaderboard.css), the standing and the race are
+   MySchoolCard.css. White page, rows, one primary action in the head. */
 
-.classement { min-height: 70vh; background: transparent; }
-.classement__container {
-  padding-top: clamp(1rem, 3vw, 2rem);
-  padding-bottom: clamp(3rem, 8vw, 6rem);
-}
-
-.classement__layout { display: grid; gap: 2rem; }
-.classement__side { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.classement { padding-bottom: 16px; }
+.classement__layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: start; }
+.classement__main, .classement__side { min-width: 0; }
+.classement__side { position: sticky; top: calc(var(--navbar-height, 64px) + 24px); }
 .classement__race { scroll-margin-top: 88px; }
-/* Placement only: on this page the school race sits on the canvas like the
-   board beside it (SchoolRanking itself is untouched; its card form stays
-   wherever else it is used). Small print lifted to the 14px floor. */
-body.arena-night .classement__race .school-rank {
-  padding: 0;
-  border: 0 !important;
-  border-radius: 0;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.classement__race .school-rank__name small,
-.classement__race .school-rank__subline,
-.classement__race .school-rank__count,
-.classement__race .school-rank__rule,
-.classement__race .school-rank__xp { font-size: 0.875rem; }
-.classement__main { min-width: 0; }
+.classement__reset { margin: 12px 0 0; }
+.classement__kinds { display: grid; gap: 8px; justify-items: start; padding-top: 20px; border-top: 1px solid var(--bd-rule); }
+.classement__kind { margin: 0; max-width: 40em; }
+.classement__kind strong { color: var(--bd-ink); }
 
-@media (min-width: 1000px) {
-  .classement__layout { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 3rem; align-items: start; }
-  .classement__side { position: sticky; top: calc(var(--navbar-height, 64px) + 1rem); }
+/* The page keeps ONE primary action (the head's "Gagner des XP"): the
+   board's opt-in buttons are quiet here. */
+body.arena-night .classement .leaderboard__join .button--primary,
+body.arena-night .classement .leaderboard__empty .button--primary {
+  background: var(--bd-fill) !important; color: var(--bd-ink) !important;
+}
+body.arena-night .classement .leaderboard__form .button--primary {
+  background: var(--bd-blue) !important; color: #fff !important;
 }
 
-/* The weekly turnover, said once, quietly, under the board. */
-.classement__reset {
-  margin: 1rem 0 0;
-  color: #C1CFE4;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-/* ── The two kinds of score (§6.7): plain text after the board ── */
-.classement__kinds {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid #365171;
-}
-.classement__kind {
-  margin: 0;
-  max-width: 62ch;
-  color: #A7BAD5;
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-.classement__kind strong { color: #F5F8FF; font-weight: 700; }
-.classement__kind-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
-  justify-self: start;
-  min-height: 44px;
-  color: #9DC4FF;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-.classement__kind-link:hover { color: #C9DEFF; text-decoration: underline; text-underline-offset: 3px; }
-.classement__kind-link:focus-visible { outline: 3px solid #9DC4FF; outline-offset: 2px; border-radius: 6px; }
-
-/* ── Utilities ── */
 .classement__sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* Phone order: your standing + the school race, then the board, then the
-   explanation (which lives after the board inside .classement__main). */
 @media (max-width: 999px) {
-  .classement__layout { gap: 2rem; }
+  .classement__layout { grid-template-columns: 1fr; gap: 32px; }
+  .classement__side { position: static; order: -1; }
 }
-
-/* ══ 2026-10-17 audit ══════════════════════════════════════════════════════
-   Segmented switches and the viewer's row are opaque tonal fills with no
-   outline (Ted: outlines read as "too AI"). Students carry their Arène face. */
-body.arena-night .classement .leaderboard__scopes,
-body.arena-night .classement .leaderboard__periods { background: #13243F; box-shadow: none; }
-body.arena-night .classement .leaderboard__row.is-me,
-body.arena-night .classement .leaderboard__group.is-me { background: #1C3254; box-shadow: none; }
-.classement .leaderboard__avatar--face { display: inline-flex; line-height: 0; border-radius: 50%; }
+.classement__side > .classement__race:first-child { margin-top: 0; }

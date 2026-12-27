@@ -2,62 +2,26 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { isOtherAccountDraft } from '../../shared/examDraft';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Search } from '../components/icons';
 import useStore from '../contexts/store';
 import { useExamAttempts } from '../hooks/useExamAttempts';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { buildExamIndex } from '../utils/examUtils';
-import { examTopicTags, isListedExam } from '../../shared/examUtils';
+import { isListedExam } from '../../shared/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { URL_LEVEL_TO_RAW, LEVEL_SLUG_LABELS } from '../utils/examLevels';
-import { Skeleton } from '../components/Skeleton';
 import { EmptyState, ErrorState, LoadingState } from '../components/StateViews';
-import { durationLabel } from './examHubParts';
-import './examPremium.css';
+import { durationLabel, on20, paperSeries, scoreTone, seriesText, yearHeading, SERIES_ORDER } from './examHubParts';
+import '../styles/bd-exams.css';
 
 /**
  * ExamSubject — /exams/:level/matiere/:subject
  *
- * One subject's exam bank as a clean, Coursera-style session list. The
- * browse grid sells the SUBJECT (one card each); this page is where the
- * years live — chronological rows with human names ("Session de juillet
- * 2025", not the records-office title), difficulty, and the student's
- * own status per paper. Rows open the exam overview page.
+ * One subject's exam bank as one sheet of rows grouped by year (Bac 2025,
+ * Bac 2022…), narrowed by year tabs and a série control. Each row gives the
+ * paper's nickname and session, its séries, question count and duration,
+ * and one text action. Rows open the exam overview page, which owns the
+ * start and resume actions.
  */
-
-const DIFFICULTY_DOT: Record<number, { fr: string; ht: string; cls: string }> = {
-  1: { fr: 'Facile', ht: 'Fasil', cls: 'easy' },
-  2: { fr: 'Facile', ht: 'Fasil', cls: 'easy' },
-  3: { fr: 'Moyen', ht: 'Mwayen', cls: 'medium' },
-  4: { fr: 'Difficile', ht: 'Difisil', cls: 'hard' },
-  5: { fr: 'Difficile', ht: 'Difisil', cls: 'hard' },
-};
-
-/**
- * The filière/série a paper was set for — the distinguisher that was on the
- * floor.
- *
- * Eleven maths papers rendered as identical rows because `sessionRowName`
- * looks at `tracks`, and `tracks` is `['ALL']` on essentially every catalog
- * entry. `_series` (parsed off the records-office title by `buildExamIndex`)
- * is what actually separates same-session papers: "SVT, MATH" vs "SES, MATH"
- * vs "SMP, MATH" for the four July 2025 maths sujets. Only shown when `tracks`
- * carries nothing, so the two never repeat each other.
- */
-function seriesLabel(exam: any, ht: boolean): string {
-  const tracks = (Array.isArray(exam?.tracks) ? exam.tracks : []).filter(
-    (tr: string) => tr && tr !== 'ALL',
-  );
-  if (tracks.length > 0) return '';
-  const raw = String(exam?._series || '').trim();
-  if (!raw) return '';
-  const parts = [...new Set(
-    raw.split(/[,·/]+/).map((x) => x.trim().toUpperCase()).filter(Boolean),
-  )].slice(0, 3);
-  if (parts.length === 0) return '';
-  const label = ht ? 'Seri' : parts.length > 1 ? 'Séries' : 'Série';
-  return `${label} ${parts.join(' · ')}`;
-}
 
 function useExamCatalog() {
   return useQuery({
@@ -93,6 +57,22 @@ function localDraftProgress(uid?: string | null): Record<string, number> {
   return out;
 }
 
+/** The muted words after a paper's name. Nicknamed Bac papers get their
+ *  month ("juillet"); other rows keep the subtitle minus the year (it is the
+ *  group heading) and minus série codes (the série column has them). */
+function rowWhen(exam: any, subtitle: string, nick: string): string {
+  const year = String(exam?.year || '');
+  if (nick) {
+    const sess = String(exam?._session || '').replace(year, '').trim();
+    return sess.toLowerCase();
+  }
+  return String(subtitle || '')
+    .split(' · ')
+    .map((part) => part.replace(year, '').trim())
+    .filter((part) => part && !(part.length <= 14 && paperSeries({ _series: part }).length > 0))
+    .join(' · ');
+}
+
 export default function ExamSubject() {
   const { level, subject: subjectParam } = useParams();
   const navigate = useNavigate();
@@ -106,8 +86,8 @@ export default function ExamSubject() {
   const subject = decodeURIComponent(subjectParam || '');
   const { data: allExams, isPending, isError, refetch } = useExamCatalog();
   const attempts = useExamAttempts();
-  const [statusFilter, setStatusFilter] = useState<'' | 'todo' | 'done'>('');
-  const [query, setQuery] = useState('');
+  const [yearFilter, setYearFilter] = useState<string>(''); // '' | '2025' | 'older'
+  const [seriesFilter, setSeriesFilter] = useState<string>('');
   // ?ecole= lets a link (or a shared URL) open the page on one school.
   const [searchParams, setSearchParams] = useSearchParams();
   const schoolFilter = searchParams.get('ecole') || '';
@@ -121,39 +101,52 @@ export default function ExamSubject() {
   // effect needs a uid), so an absent key honestly means "not started here".
   const drafts = useMemo(() => localDraftProgress(userId), [userId]);
 
+  const rawLevel = URL_LEVEL_TO_RAW[level || ''] || level || '';
   const exams = useMemo(() => {
     if (!allExams) return [];
-    const rawLevel = URL_LEVEL_TO_RAW[level || ''] || level;
     return buildExamIndex(allExams).exams
       .filter(isListedExam)
       .filter((e: any) => e._level === rawLevel || e.level === rawLevel)
       .filter((e: any) => (e._subject || e.subject) === subject)
       .sort((a: any, b: any) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
-  }, [allExams, level, subject]);
+  }, [allExams, rawLevel, subject]);
 
   const keyOf = (e: any) => String(e.exam_id ?? e._idx);
   const doneCount = exams.filter((e) => attempts[keyOf(e)]).length;
-  const best = exams.reduce((mx, e) => {
-    const p = attempts[keyOf(e)]?.percentage;
-    return typeof p === 'number' && p > mx ? p : mx;
-  }, -1);
+  // The plain mean of the scores this student actually has in the subject.
+  const scored = exams
+    .map((e) => attempts[keyOf(e)]?.percentage)
+    .filter((p): p is number => typeof p === 'number');
+  const avg = scored.length ? scored.reduce((n, p) => n + p, 0) / scored.length : null;
 
   // Schools on this subject page (only université papers carry one).
   const schools = [...new Set(exams.map((e: any) => e.school).filter(Boolean))].sort((a: any, b: any) => a.localeCompare(b, 'fr'));
 
-  const visible = exams.filter((e: any) => {
-    if (schoolFilter && e.school !== schoolFilter) return false;
-    if (!statusFilter) return true;
-    const done = !!attempts[keyOf(e)];
-    return statusFilter === 'done' ? done : !done;
-  });
+  // Year tabs: the five newest years, then everything older in one tab.
+  const years = [...new Set(exams.map((e: any) => String(e.year)).filter((y) => /^\d{4}$/.test(y)))];
+  const recentYears = years.slice(0, 5);
+  const yearTabs = [
+    { value: '', label: L('Toutes les années', 'Tout ane yo') },
+    ...recentYears.map((y) => ({ value: y, label: y })),
+    ...(years.length > recentYears.length ? [{ value: 'older', label: L('Plus ancien', 'Pi ansyen') }] : []),
+  ];
+  const inYear = (e: any) => {
+    if (!yearFilter) return true;
+    if (yearFilter === 'older') return !recentYears.includes(String(e.year));
+    return String(e.year) === yearFilter;
+  };
+
+  // Série control, only when the papers really name more than one série.
+  // A paper with no série on it was set for every série, so it stays listed.
+  const seriesOptions = SERIES_ORDER.filter((code) => exams.some((e: any) => paperSeries(e).includes(code)));
+  const inSeries = (e: any) => {
+    if (!seriesFilter) return true;
+    const s = paperSeries(e);
+    return s.length === 0 || s.includes(seriesFilter);
+  };
 
   const levelLabel = LEVEL_SLUG_LABELS[level || '']?.[ht ? 'ht' : 'fr'] || level;
-  const fold = (v: string) => v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const q = fold(query.trim());
-  const shown = q
-    ? visible.filter((e: any) => fold([e.year, e.exam_title, e.school || '', e._session, ...(Array.isArray(e.topics) ? e.topics : [])].join(' ')).includes(q))
-    : visible;
+  const shown = exams.filter((e: any) => (!schoolFilter || e.school === schoolFilter) && inYear(e) && inSeries(e));
 
   // Rows grouped under their year, newest first — the year is what a student
   // scans for ("le sujet de 2023").
@@ -167,18 +160,22 @@ export default function ExamSubject() {
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, ht]);
+  }, [shown.map((e: any) => keyOf(e)).join('|'), ht]);
 
   const frame = (children: React.ReactNode) => (
-    <div className="xp"><div className="xp-page xp-page--narrow">{children}</div></div>
+    <div className="bd-wrap bd-page">{children}</div>
   );
 
   if (isPending) {
     return frame(
-      <LoadingState className="xp-skel" label={L('Chargement des épreuves…', 'N ap chaje egzamen yo…')}>
-        <Skeleton width={220} height={16} radius={999} />
-        <Skeleton width="40%" height={40} radius={12} />
-        {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} width="100%" height={84} radius={18} />)}
+      <LoadingState className="bd-exams-skel" label={L('Chargement des épreuves…', 'N ap chaje egzamen yo…')}>
+        <div className="bd-skel" style={{ width: 160, height: 13 }} />
+        <div className="bd-skel" style={{ width: 280, height: 34, marginTop: 12 }} />
+        <div style={{ marginTop: 40 }}>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="bd-exams-skel__line"><span className="bd-skel" /></div>
+          ))}
+        </div>
       </LoadingState>,
     );
   }
@@ -192,6 +189,7 @@ export default function ExamSubject() {
       <ErrorState
         page
         headingLevel={1}
+        className="bd-exams-state"
         title={L('Catalogue indisponible', 'Katalòg la pa disponib')}
         message={L('Nous n’avons pas pu charger les épreuves. Vérifie ta connexion, puis réessaie.',
           'Nou pa t ka chaje egzamen yo. Tcheke koneksyon ou, epi eseye ankò.')}
@@ -210,6 +208,7 @@ export default function ExamSubject() {
       <EmptyState
         page
         headingLevel={1}
+        className="bd-exams-state"
         title={L('Aucune épreuve pour cette matière', 'Pa gen egzamen pou matyè sa a')}
         message={L('Le catalogue évolue régulièrement, reviens bientôt.', 'Katalòg la ap grandi souvan, tounen talè.')}
         action={{ label: L('Toutes les matières', 'Tout matyè yo'), onClick: () => navigate(`/exams/${level}`) }}
@@ -217,133 +216,161 @@ export default function ExamSubject() {
     );
   }
 
+  const span = yearRange(exams);
+  const spanText = span
+    ? span.includes('–')
+      ? L(`, de ${span.replace(' – ', ' à ')}`, `, soti ${span.replace(' – ', ' rive ')}`)
+      : L(` en ${span}`, ` an ${span}`)
+    : '';
+  const official = rawLevel === 'baccalaureat' || rawLevel === '9eme_af';
+
   return frame(
     <>
-      <header className="xp-head">
-        <div>
-          <nav className="xp-crumbs" aria-label={L('Fil d’Ariane', 'Chemen')}>
-            <Link to="/exams">{L('Examens', 'Egzamen')}</Link>
-            <span aria-hidden>›</span>
-            <Link to={`/exams/${level}`}>{levelLabel}</Link>
-          </nav>
-          <h1 className="xp-title">{subject}</h1>
-          <p className="xp-lede">
-            {exams.length} {L(exams.length > 1 ? 'sujets' : 'sujet', 'sijè')}
-            {yearRange(exams) ? ` · ${yearRange(exams)}` : ''}
-            {doneCount > 0 ? ` · ${doneCount} ${L(doneCount > 1 ? 'terminés' : 'terminé', 'fini')}` : ''}
-            {best >= 0 ? ` · ${L('meilleur score', 'pi bon nòt')} ${best} %` : ''}
+      <nav className="bd-crumb" aria-label={L('Fil d’Ariane', 'Chemen')}>
+        <Link to="/exams">{L('Examens', 'Egzamen')}</Link>
+        {' · '}
+        <Link to={`/exams/${level}`}>{levelLabel}</Link>
+      </nav>
+
+      <header className="bd-exams-head">
+        <div className="bd-exams-head__main">
+          <h1 className="bd-h1">{subject}</h1>
+          <p className="bd-lead">
+            {L(
+              `${exams.length} sujet${exams.length > 1 ? 's' : ''}${official ? ` officiel${exams.length > 1 ? 's' : ''}` : ''}${spanText}.`,
+              `${exams.length} sijè${official ? ' ofisyèl' : ''}${spanText}.`,
+            )}
           </p>
           {/* Whether a result is kept, said once for the list. ExamTake's save
               effect returns early without a uid, so signed out it is not. */}
           {!userId && (
-            <p className="xp-meta" style={{ marginTop: 6 }}>
+            <p className="bd-exams-note">
               {L('Tes résultats ne sont pas enregistrés sans compte.', 'Rezilta ou pa anrejistre san kont.')}{' '}
-              <button type="button" className="xp-link" onClick={() => setShowAuthModal(true)}>{L('Se connecter', 'Konekte')}</button>
+              <button type="button" className="bd-link" onClick={() => setShowAuthModal(true)}>{L('Se connecter', 'Konekte')}</button>
             </p>
           )}
         </div>
-        <div className="xp-tools">
-          {/* Counts are real (attempt records), never estimated. */}
-          <div className="xp-seg" role="group" aria-label={L('Filtrer par statut', 'Filtre dapre eta')}>
-            {([
-              ['', L('Tous', 'Tout'), exams.length],
-              ['todo', L('À faire', 'Pou fè'), exams.length - doneCount],
-              ['done', L('Terminés', 'Fini'), doneCount],
-            ] as const).map(([value, label, count]) => (
+        {/* Real attempt records only; nothing shows before the first one. */}
+        {doneCount > 0 && (
+          <div className="bd-stats" aria-label={L('Ton bilan dans cette matière', 'Bilan ou nan matyè sa a')}>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{L('Sujets passés', 'Sijè ou fè')}</div>
+              <div className="bd-stat__value">{doneCount}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{L('Ta moyenne', 'Mwayèn ou')}</div>
+              <div className="bd-stat__value">{avg != null ? `${on20(avg)} / 20` : '—'}</div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      <div className="bd-exams-bar">
+        {yearTabs.length > 2 ? (
+          <div className="bd-tabs" role="tablist" aria-label={L('Année', 'Ane')}>
+            {yearTabs.map((tab) => (
               <button
-                key={value || 'all'}
+                key={tab.value || 'all'}
                 type="button"
-                onClick={() => setStatusFilter(value as any)}
-                aria-pressed={statusFilter === value}
-                disabled={count === 0 && statusFilter !== value}
+                role="tab"
+                className="bd-tab"
+                aria-selected={yearFilter === tab.value}
+                onClick={() => setYearFilter(tab.value)}
               >
-                {label} <b>{count}</b>
+                {tab.label}
               </button>
             ))}
           </div>
+        ) : <span />}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           {schools.length > 1 && (
-            <select className="xp-select" value={schoolFilter} onChange={(ev) => setSchoolFilter(ev.target.value)}
+            <select className="bd-exams-select" value={schoolFilter} onChange={(ev) => setSchoolFilter(ev.target.value)}
               aria-label={L('Filtrer par école', 'Filtre dapre lekòl')}>
               <option value="">{L('Toutes les écoles', 'Tout lekòl')}</option>
               {schools.map((sc: any) => <option key={sc} value={sc}>{sc}</option>)}
             </select>
           )}
-          <label className="xp-search">
-            <Search size={18} aria-hidden="true" />
-            <input type="search" value={query} onChange={(ev) => setQuery(ev.target.value)}
-              placeholder={L('Année, notion…', 'Ane, nosyon…')}
-              aria-label={L('Chercher dans les sujets', 'Chèche nan sijè yo')} />
-          </label>
+          {seriesOptions.length > 1 && (
+            <div className="bd-seg" role="group" aria-label={L('Série', 'Seri')}>
+              <button type="button" className="bd-seg__opt" aria-pressed={!seriesFilter} onClick={() => setSeriesFilter('')}>
+                {L('Toutes séries', 'Tout seri')}
+              </button>
+              {seriesOptions.map((code) => (
+                <button key={code} type="button" className="bd-seg__opt" aria-pressed={seriesFilter === code}
+                  onClick={() => setSeriesFilter(seriesFilter === code ? '' : code)}>
+                  {code}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </header>
+      </div>
 
-      {byYear.map((g) => (
-        <section key={g.year} className="xp-yeargroup" aria-labelledby={`xp-y-${g.year}`}>
-          <div className="xp-yeargroup__head">
-            <h2 id={`xp-y-${g.year}`} className="xp-yeargroup__year">{g.year}</h2>
-            <span className="xp-yeargroup__count">{g.list.length} {L(g.list.length > 1 ? 'sujets' : 'sujet', 'sijè')}</span>
-          </div>
-          <ul className="xp-rows">
-            {g.list.map((e: any) => {
-              const key = keyOf(e);
-              const name = sessionRowName(e, ht ? 'ht' : 'fr');
-              const attempt = attempts[key];
-              const pct = attempt?.percentage ?? null;
-              const diff = DIFFICULTY_DOT[e.difficulty as number];
-              const answered = drafts[key];
-              // What is actually IN this paper: without the topics, eleven
-              // 2025 maths papers read identically (`tracks` is ['ALL']).
-              const topicTags = examTopicTags(e.topics);
-              const inProgress = !attempt && answered !== undefined;
-              const meta = [
-                name.subtitle,
-                seriesLabel(e, ht),
-                e._questionCount ? `${e._questionCount} ${L('questions', 'kesyon')}` : '',
-                durationLabel(e.duration_minutes, ht),
-                diff ? (ht ? diff.ht : diff.fr) : '',
-              ].filter(Boolean).join(' · ');
-              return (
-                <li key={key}>
-                  <Link className="xp-row" to={`/exams/${level}/${key}`}>
-                    <span className="xp-row__body">
-                      <span className="xp-row__title">{name.title}</span>
-                      <span className="xp-row__meta">{meta}</span>
-                      {topicTags.length > 0 && (
-                        <span className="xp-row__tags">
-                          {topicTags.map((tag) => <span key={tag} className="xp-row__tag">{tag}</span>)}
-                        </span>
-                      )}
-                      {/* An unfinished draft is never labelled "À faire". */}
-                      {attempt ? (
-                        <span className="xp-pill xp-pill--mint xp-row__status">
-                          {pct != null ? L(`Score ${pct} %`, `Nòt ${pct} %`) : L('Fait', 'Fèt')}
-                        </span>
-                      ) : inProgress ? (
-                        <span className="xp-pill xp-row__status">
-                          {answered > 0 ? L(`En cours · ${answered} rép.`, `Ap fèt · ${answered} rep.`) : L('En cours', 'Ap fèt')}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="xp-row__end">
-                      <ChevronRight size={18} className="xp-row__chev" aria-hidden />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <div className="bd-exams-list">
+        {byYear.map((g) => (
+          <section key={g.year} aria-labelledby={`bd-y-${g.year}`}>
+            <h2 id={`bd-y-${g.year}`} className="bd-yr">{yearHeading(rawLevel, g.year, ht)}</h2>
+            <ul className="bd-sheet" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {g.list.map((e: any) => {
+                const key = keyOf(e);
+                const name = sessionRowName(e, ht ? 'ht' : 'fr');
+                const attempt = attempts[key];
+                const pct = typeof attempt?.percentage === 'number' ? attempt.percentage : null;
+                const answered = drafts[key];
+                const inProgress = !attempt && answered !== undefined;
+                const nick = String(e.nickname || '').trim();
+                // The year is the group heading; the row keeps what else
+                // tells papers apart (the month, the session type). Série
+                // words are dropped here because the série column says them.
+                const when = rowWhen(e, name.subtitle, nick);
+                const series = seriesText(paperSeries(e), ht);
+                const qText = e._questionCount ? `${e._questionCount} ${L('questions', 'kesyon')}` : '';
+                const dur = e.duration_minutes ? durationLabel(e.duration_minutes, ht) : '';
+                const tone = scoreTone(pct);
+                return (
+                  <li key={key}>
+                    <Link className="bd-row bd-row--link bd-exams-row" to={`/exams/${level}/${key}`}>
+                      <span className="bd-exams-row__name">
+                        <b>{nick ? `« ${name.title} »` : name.title}</b>
+                        {when && <span className="bd-mute">{when}</span>}
+                        <span className="bd-exams-row__meta">{[series, qText, dur].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <span className="bd-exams-row__col bd-exams-row__col--series">{series}</span>
+                      <span className="bd-exams-row__col bd-exams-row__col--q">{qText}</span>
+                      <span className="bd-exams-row__col bd-exams-row__col--dur">{dur}</span>
+                      <span className="bd-exams-row__go">
+                        {/* An unfinished draft is never labelled "à faire". */}
+                        {attempt ? (
+                          <>
+                            {pct != null && <span className={`bd-exams-row__score${tone ? ` bd-exams-row__score--${tone}` : ''}`}>{pct} %</span>}
+                            <span className="bd-link">{L('Revoir', 'Revize')}</span>
+                          </>
+                        ) : inProgress ? (
+                          <>
+                            {answered > 0 && <span className="bd-exams-row__score">{L(`${answered} rép.`, `${answered} rep.`)}</span>}
+                            <span className="bd-link">{L('Reprendre', 'Kontinye')}</span>
+                          </>
+                        ) : (
+                          <span className="bd-link">{L('Passer le sujet', 'Fè sijè a')}</span>
+                        )}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
 
-      {shown.length === 0 && (
-        <p className="xp-meta">
-          {q
-            ? L('Aucun sujet ne correspond à ta recherche.', 'Okenn sijè pa koresponn ak rechèch ou.')
-            : statusFilter === 'done'
-              ? L('Aucune épreuve terminée pour le moment.', 'Poko gen egzamen fini.')
-              : L('Tout est terminé. Bravo !', 'Tout bagay fini. Bravo !')}
-        </p>
-      )}
+        {shown.length === 0 && (
+          <p className="bd-exams-empty">
+            {L('Aucun sujet pour ce choix.', 'Pa gen sijè pou chwa sa a.')}{' '}
+            <button type="button" className="bd-link" onClick={() => { setYearFilter(''); setSeriesFilter(''); setSchoolFilter(''); }}>
+              {L('Tout afficher', 'Montre tout')}
+            </button>
+          </p>
+        )}
+      </div>
     </>,
   );
 }

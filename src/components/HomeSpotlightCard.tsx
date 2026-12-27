@@ -19,11 +19,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from './icons';
 import useStore from '../contexts/store';
-import ArenaWorld from '../arena-art/environment/ArenaWorld';
 import { ARENA_WEB_PLAY } from '../../shared/arena/webPlay';
 import { haitiDateTime, spotlightCountdown } from '../../shared/homeSpotlight';
 import { useHomeSpotlight, type WebHomeSpotlight } from '../hooks/useHomeSpotlight';
-import './HomeSpotlightCard.css';
+import '../styles/bd-home.css';
 
 type T = (fr: string, ht: string) => string;
 
@@ -119,52 +118,24 @@ export function SpotlightCardView({ item, isCreole }: { item: WebHomeSpotlight; 
   const qualified = Math.min(schools, doc?.qualifiedSchools ?? 0);
   const tPlayers = item.kind === 'tournoi' ? item.playerCount : null;
 
+  // Boards redesign: the Arène's one night moment on the dashboard, as a
+  // single band: what it is, when, the countdown, the count, one link.
   return (
-    <section className={`hs${copy.live ? ' hs--live' : ''}`} aria-label={`${copy.eyebrow} — ${title}`}>
-      <div className="hs__art" aria-hidden="true">
-        <ArenaWorld occasion={item.kind === 'arena' ? 'championship' : 'match'} layout="wide" />
-      </div>
-      <span className="hs__glow hs__glow--a" aria-hidden="true" />
-      <span className="hs__glow hs__glow--b" aria-hidden="true" />
-      <div className="hs__scrim" aria-hidden="true" />
-
-      <div className="hs__inner">
-        <div className="hs__top">
-          <span className="hs__pill">
-            <span className="hs__dot" aria-hidden="true" />
-            {copy.pill}
-          </span>
-          <span className="hs__eyebrow">{copy.eyebrow}</span>
-        </div>
-
-        <div className="hs__body">
-          <div className="hs__head">
-            <h2 className="hs__title">{title}</h2>
-            {when ? <p className="hs__when">{when}</p> : null}
-            {copy.line ? <p className="hs__line">{copy.line}</p> : null}
-          </div>
-
-          {countdown && copy.countdownLabel ? (
-            <div className="hs__count" data-testid="hs-countdown">
-              <span className="hs__count-label">{copy.countdownLabel}</span>
-              <span className="hs__count-value">{countdown}</span>
-            </div>
-          ) : null}
-        </div>
-
+    <section className="bd-night bd-home-spot" aria-label={`${copy.eyebrow} — ${title}`}>
+      <div>
+        <div className={`bd-home-spot__over${copy.live ? ' bd-home-spot__live' : ''}`}><span>{copy.pill}</span> · <span>{copy.eyebrow}</span></div>
+        <h2 className="bd-h3">{title}</h2>
+        {when ? <p className="bd-home-spot__meta">{when}</p> : null}
+        {copy.line ? <p className="bd-home-spot__meta">{copy.line}</p> : null}
         {schools > 0 ? (
-          <div className="hs__progress" data-testid="hs-progress">
-            <div className="hs__progress-row">
-              <span>
-                {schools === 1 ? t('1 école inscrite', '1 lekòl enskri') : t(`${schools} écoles inscrites`, `${schools} lekòl enskri`)}
-                {players > 0 ? ` · ${t(`${players} joueurs`, `${players} jwè`)}` : ''}
-              </span>
-              {qualified > 0 ? (
-                <span className="hs__qualified">{t(`${qualified} qualifiée${qualified > 1 ? 's' : ''}`, `${qualified} kalifye`)}</span>
-              ) : null}
-            </div>
+          <div data-testid="hs-progress">
+            <p className="bd-home-spot__meta">
+              {schools === 1 ? t('1 école inscrite', '1 lekòl enskri') : t(`${schools} écoles inscrites`, `${schools} lekòl enskri`)}
+              {players > 0 ? ` · ${t(`${players} joueurs`, `${players} jwè`)}` : ''}
+              {qualified > 0 ? ` · ${t(`${qualified} qualifiée${qualified > 1 ? 's' : ''}`, `${qualified} kalifye`)}` : ''}
+            </p>
             <div
-              className="hs__bar"
+              className="bd-home-spot__bar"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={schools}
@@ -175,16 +146,21 @@ export function SpotlightCardView({ item, isCreole }: { item: WebHomeSpotlight; 
             </div>
           </div>
         ) : tPlayers && tPlayers > 0 ? (
-          <p className="hs__line">
+          <p className="bd-home-spot__meta">
             {t(`${tPlayers} joueur${tPlayers > 1 ? 's' : ''} inscrit${tPlayers > 1 ? 's' : ''}`, `${tPlayers} jwè enskri`)}
           </p>
         ) : null}
-
-        <Link to={copy.to} className="hs__cta">
-          <span>{copy.cta}</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </Link>
       </div>
+      {countdown && copy.countdownLabel ? (
+        <div data-testid="hs-countdown">
+          <div className="bd-home-spot__meta">{copy.countdownLabel}</div>
+          <div className="bd-home-spot__count">{countdown}</div>
+        </div>
+      ) : null}
+      <Link to={copy.to} className="bd-link">
+        <span>{copy.cta}</span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
     </section>
   );
 }

@@ -9,7 +9,7 @@ import AnswerStatus from './journey/practice/AnswerStatus';
 import { isGradable } from './journey/practice/practiceScope';
 import { ExplainWithSandra } from './SandraWidget';
 import type { ExplainSurface } from '../../shared/explainContext';
-import './journey/practice/practice.css';
+import '../styles/bd-practice.css';
 
 export const MAX_ATTEMPTS = 3;
 
@@ -205,7 +205,7 @@ export default function DirectBankQuiz({
   }
 
   return (
-    <div className="direct-bank-quiz">
+    <div className="direct-bank-quiz bd-q">
       {!hideHeader && (
         <div className="quiz-card__header" style={{ marginBottom: '0.5rem' }}>
           <div className="quiz-card__title">
@@ -383,18 +383,18 @@ export default function DirectBankQuiz({
           provides `onNext`, so the primary action becomes `Suivant`. The
           standalone usages (no onNext/onClose) keep just the check button. */}
       <div className="quiz-card__controls">
-        {(!submitted || !onNext) && (
+        {/* Once answered, the page's own next action takes the button's
+            place: a dead « Répondu » button would be a second primary. */}
+        {!submitted && (
           <button
             type="button"
-            className={`button button--primary button--lg quiz-card__check${submitted ? ' quiz-card__check--done' : ''}`}
+            className="bd-btn bd-btn--primary bd-btn--lg quiz-card__check"
             onClick={handleCheck}
             disabled={submitted || ((item.kind === 'mcq' || item.kind === 'tf')
               ? selected === null || selected === lastWrong
               : textAns.trim().length === 0 || textAns.trim() === lastWrong)}
           >
-            {submitted
-              ? t('quizzes.answered', 'Répondu')
-              : gradable ? t('quizzes.check', 'Vérifier') : tx('Valider ma réponse', 'Valide repons mwen')}
+            {gradable ? t('quizzes.check', 'Vérifier') : tx('Valider ma réponse', 'Valide repons mwen')}
           </button>
         )}
         {/* Shown once the question is resolved, so the card never carries
@@ -402,14 +402,14 @@ export default function DirectBankQuiz({
         {onNext && canAdvance && (
           <button
             type="button"
-            className="button button--primary button--lg"
+            className="bd-btn bd-btn--primary bd-btn--lg"
             onClick={onNext}
           >
             {isLast ? t('quizzes.finish', 'Terminer') : tx('Question suivante', 'Kesyon swivan')}
           </button>
         )}
         {onClose && (
-          <button type="button" className="button button--ghost button--sm" onClick={onClose}>
+          <button type="button" className="bd-link" onClick={onClose}>
             {t('common.close', 'Fermer')}
           </button>
         )}

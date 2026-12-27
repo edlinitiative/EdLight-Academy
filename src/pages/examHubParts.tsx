@@ -74,3 +74,45 @@ export function StatusPill({ status, ht }: { status: PaperStatus; ht: boolean })
   }
   return <span className="exam-hub__pill exam-hub__pill--slate">{ht ? 'Pou fè' : 'À faire'}</span>;
 }
+
+/* ── Boards redesign helpers (shared by every exam list) ─────────────────── */
+
+const SERIES_ALIAS: Record<string, string> = { SVT: 'SVT', SMP: 'SMP', SES: 'SES', LLA: 'LLA', LET: 'LLA', LA: 'LLA', ARTS: 'LLA' };
+export const SERIES_ORDER = ['SVT', 'SMP', 'SES', 'LLA'];
+
+/** The Bac séries a paper was set for, read off `tracks` (when it names one)
+ *  or the `_series` parsed from the records-office title. Words that are not
+ *  a série ("MATH", "JUILLET", nicknames) are dropped; LET/LA/ARTS are LLA. */
+export function paperSeries(exam: any): string[] {
+  const fromTracks = (Array.isArray(exam?.tracks) ? exam.tracks : [])
+    .map((tr: string) => SERIES_ALIAS[String(tr || '').toUpperCase()])
+    .filter(Boolean);
+  const raw = String(exam?._series || '').toUpperCase().split(/[\s,·/\-–]+/);
+  const fromTitle = raw.map((x) => SERIES_ALIAS[x]).filter(Boolean);
+  const all = [...new Set([...fromTracks, ...fromTitle])];
+  return SERIES_ORDER.filter((s) => all.includes(s));
+}
+
+export function seriesText(series: string[], ht: boolean): string {
+  if (!series.length) return '';
+  return `${ht ? 'Seri' : series.length > 1 ? 'Séries' : 'Série'} ${series.join(', ')}`;
+}
+
+/** A percentage as a mark out of 20, French decimal comma ("14,5"). */
+export function on20(pct: number): string {
+  const v = Math.round((pct / 5) * 10) / 10;
+  return String(v).replace('.', ',');
+}
+
+export function scoreTone(pct: number | null | undefined): 'ok' | 'warn' | 'bad' | '' {
+  if (typeof pct !== 'number') return '';
+  return pct >= 60 ? 'ok' : pct >= 40 ? 'warn' : 'bad';
+}
+
+/** "Bac 2025", "9ᵉ AF 2025", or just the year for université papers. */
+export function yearHeading(rawLevel: string, year: string, ht: boolean): string {
+  if (!/^\d{4}$/.test(year)) return year;
+  if (rawLevel === 'baccalaureat') return `${ht ? 'Bak' : 'Bac'} ${year}`;
+  if (rawLevel === '9eme_af') return `${ht ? '9yèm AF' : '9ᵉ AF'} ${year}`;
+  return year;
+}

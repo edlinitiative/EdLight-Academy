@@ -579,3 +579,55 @@
     page-break-after: avoid;
   }
 }
+
+/* ══ Boards pass (screen only; the print sheet above is untouched) ═══════
+   White page, no cards: the toolbar and guest panel sit on the ground, the
+   sheet is one document split by hairlines, figures read label above value. */
+@media screen {
+  .section.pf.rlv { padding: 36px 0 24px !important; background: var(--bd-paper); }
+  .rlv .container { max-width: var(--bd-wrap); padding-left: var(--bd-gutter); padding-right: var(--bd-gutter); }
+  .rlv .pf-tile { display: none; }
+  .rlv .pf-eyebrow { font-family: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--bd-mute); font-weight: 600; }
+
+  /* Guest */
+  .rlv .rlv-guest { max-width: var(--bd-wrap); margin: 0 auto; }
+  .rlv .rlv-guest > * { max-width: 46rem; }
+  .rlv-guest .pf-card { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+  .rlv-guest__title, .rlv-toolbar__title { margin: 0 0 12px; font: 800 32px/1.1 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.03em; color: var(--bd-ink); }
+  .rlv-guest__lead, .rlv-toolbar__lead { font-size: 18px; line-height: 1.5; color: var(--bd-slate); max-width: 40em; }
+  .rlv-guest__actions, .rlv-toolbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0 16px; }
+  .rlv .button { height: 44px; min-height: 0; padding: 0 20px; border-radius: var(--bd-r); font: 700 15px/1 'Source Sans 3', system-ui, sans-serif; box-shadow: none !important; border: 0 !important; }
+  .rlv .button--primary { background: var(--bd-blue) !important; color: #fff !important; }
+  [data-theme="dark"] .rlv .button--primary { color: #06101F !important; }
+  .rlv .button--primary:hover { background: var(--bd-blue-press) !important; }
+  .rlv .button--ghost { background: var(--bd-fill) !important; color: var(--bd-ink) !important; }
+  .rlv .button--ghost:hover { background: var(--bd-rule) !important; }
+  .rlv .pf-note { color: var(--bd-slate); font-size: 15px; }
+  .rlv .pf-link { color: var(--bd-blue); font-weight: 700; text-decoration: none; }
+  .rlv .pf-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .rlv-disclaimer, .rlv-disclaimer--plain { background: none !important; border: 0 !important; border-top: 1px solid var(--bd-rule) !important; border-radius: 0 !important; padding: 16px 0 0 !important; margin-top: 32px; color: var(--bd-mute); font-size: 13px; }
+
+  /* Signed in: toolbar on the ground, then the sheet */
+  .rlv-toolbar.pf-card { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; background: none; border: 0; box-shadow: none; padding: 0 0 24px; border-radius: 0; }
+  .rlv-toolbar__actions { margin: 0; }
+  .rlv-sheet { border: 0; border-top: 1px solid var(--bd-rule); border-radius: 0; box-shadow: none; background: none; padding: 24px 0 0; }
+  .rlv-block { margin-top: 40px; }
+  .rlv-block__title { font: 700 22px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.02em; color: var(--bd-ink); margin-bottom: 14px; }
+  .rlv-figures { display: flex; flex-wrap: wrap; gap: 16px 0; }
+  .rlv-figure { border: 0; border-radius: 0; background: none; padding: 0 28px; gap: 2px; }
+  .rlv-figure:first-child { padding-left: 0; }
+  .rlv-figure + .rlv-figure { border-left: 1px solid var(--bd-rule); }
+  .rlv-figure__label { order: -1; font-size: 13px; color: var(--bd-mute); }
+  .rlv-figure__value { font: 700 22px/1.15 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.02em; color: var(--bd-ink); }
+  .rlv-figure__hint { font-size: 13px; color: var(--bd-slate); }
+  .rlv-course { margin: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--bd-rule); border-radius: 0; background: none; }
+  .rlv-exam, .rlv-unit { border-color: var(--bd-rule) !important; }
+  .rlv .pf-meter { height: 4px; border-radius: 2px; background: var(--bd-rule); }
+  .rlv .pf-meter__fill { background: var(--bd-blue); border-radius: 2px; }
+  .rlv .pf-pill { background: none !important; padding: 0; min-height: 0; color: var(--bd-slate); font-weight: 700; }
+}
+@media screen and (max-width: 899px) {
+  .section.pf.rlv { padding-top: 20px !important; }
+  .rlv-guest__title, .rlv-toolbar__title { font-size: 26px; }
+  .rlv-figure { padding: 0 16px; }
+}

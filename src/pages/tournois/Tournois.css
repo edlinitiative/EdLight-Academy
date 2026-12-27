@@ -1040,57 +1040,6 @@
 .tn-head__cta:focus-visible { outline: 2px solid var(--primary-500); outline-offset: 2px; }
 [data-theme="dark"] .tn-head h1 { color: var(--text-900); }
 
-/* ═══ In the Arène's night (body.arena-night is always on for /tournois) ═══
-   Premium pass (2026-10-17): flat night surfaces with one hairline, no
-   gradients, glows or hover lifts. The header is the shared ArenaPageHead;
-   the hub's sections sit on the canvas and only the tiles (things you tap)
-   are cards. Floor 14px, body 16–17px, sentence case. */
-body.arena-night .tn {
-  --tn-navy: #F5F8FF;
-  --tn-text: #F5F8FF;
-  --tn-text-2: #C1CFE4;
-  --tn-muted: #A7BAD5;
-  --tn-surface: #12223B;
-  --tn-surface-2: #1B3152;
-  --tn-border: #365171;
-  --tn-link: #9DC4FF;
-  background: transparent;
-  color: var(--tn-text);
-}
-body.arena-night .tn-card,
-body.arena-night .tn-tile {
-  border: 0;
-  background: var(--tn-surface);
-  box-shadow: inset 0 0 0 1px var(--tn-border);
-  border-radius: 10px;
-}
-body.arena-night .tn-tile { gap: 0.65rem; padding: 1.1rem 1.2rem; transition: background 0.15s ease, box-shadow 0.15s ease; }
-body.arena-night .tn-tile:hover { transform: none; background: var(--tn-surface-2); box-shadow: inset 0 0 0 1px #4A6A8F; }
-body.arena-night .tn-tile:focus-visible { outline: 3px solid var(--tn-link); outline-offset: 2px; }
-body.arena-night .tn-tile__title { color: var(--tn-text); font-family: var(--font-display, sans-serif); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; }
-body.arena-night .tn-tile__meta { color: var(--tn-muted); font-size: 0.9375rem; }
-body.arena-night .tn-pill { font-size: 0.875rem; background: var(--tn-surface-2); color: var(--tn-text-2); }
-body.arena-night .tn-pill--azure { background: rgba(157, 196, 255, 0.14); color: var(--tn-link); }
-body.arena-night .tn-pill--live { background: rgba(255, 106, 69, 0.16); color: #FF9A80; }
-body.arena-night .tn-pill--done { background: rgba(47, 209, 140, 0.14); color: #7FE3B7; }
-body.arena-night .tn-pill--warn { background: rgba(255, 185, 46, 0.14); color: #FFCF70; }
-body.arena-night .tn-section__head h2 { color: var(--tn-text); font-family: var(--font-display, sans-serif); font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.45rem); font-weight: 700; letter-spacing: -0.012em; }
-body.arena-night .tn-section__head span { color: var(--tn-muted); font-size: 0.9375rem; }
-body.arena-night .tn-muted { color: var(--tn-text-2); font-size: 1rem; line-height: 1.5; }
-body.arena-night .tn-empty {
-  border: 0; border-radius: 10px; background: var(--tn-surface); box-shadow: inset 0 0 0 1px var(--tn-border);
-  color: var(--tn-text-2); font-size: 1rem;
-}
-/* PIN: a calm, clearly labelled field and its button. */
-body.arena-night .tn-pinform input {
-  min-height: 52px;
-  border: 0; border-radius: 10px; background: var(--tn-surface); color: var(--tn-text);
-  box-shadow: inset 0 0 0 1px var(--tn-border);
-  font-family: var(--font-display, sans-serif); font-size: 1.4rem; font-weight: 750; letter-spacing: 0.2em;
-}
-body.arena-night .tn-pinform input::placeholder { color: #6F86A6; }
-body.arena-night .tn-pinform input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--tn-link); }
-body.arena-night .tn-pinform .an-go { min-height: 52px !important; }
 .tn-signin { display: grid; gap: 0.75rem; justify-items: start; }
 .tn-signin .tn-muted { margin: 0; }
 
@@ -1116,12 +1065,6 @@ body.arena-night .tn-pinform .an-go { min-height: 52px !important; }
 /* ── Join page ────────────────────────────────────────────────────────── */
 .tn-joinform { display: grid; gap: 0.75rem; }
 .tn-joinform .tn-field label { font-size: 1rem; }
-body.arena-night .tn-steps span { background: rgba(255, 255, 255, 0.12); }
-body.arena-night .tn-steps span.is-on { background: linear-gradient(90deg, #FF7A52, #FF5C39); box-shadow: 0 0 0 1px var(--border, #E3EAF4); }
-body.arena-night .tn-choice { background: rgba(255, 255, 255, 0.04); border-color: rgba(160, 190, 255, 0.16); color: #EAF0FF; }
-body.arena-night .tn-choice[aria-pressed='true'] { background: rgba(255, 194, 74, 0.1); border-color: #FFC24A; box-shadow: 0 0 0 1px var(--border, #E3EAF4); }
-body.arena-night .tn-toggle { background: rgba(255, 255, 255, 0.05); border-color: rgba(160, 190, 255, 0.18); color: #DCE6FF; }
-body.arena-night .tn-toggle[aria-pressed='true'] { background: #3D8BFF; border-color: #3D8BFF; color: #fff; }
 
 /* Missing / private room: the title row, then one card with a way forward and a way back. */
 .tn-missing { display: grid; gap: 1rem; }
@@ -1170,8 +1113,7 @@ body.arena-night .tn-toggle[aria-pressed='true'] { background: #3D8BFF; border-c
 .tn-verdict.is-right { background: rgba(47, 209, 140, 0.16); color: var(--success-ink, #0F6B47); }
 .tn-verdict.is-wrong { background: rgba(240, 82, 82, 0.14); color: var(--danger-ink, #A12626); }
 .tn-verdict.is-none { background: var(--tn-surface-2, var(--surface-muted)); color: var(--tn-text-2, var(--text-600)); }
-body.arena-night .tn-verdict.is-right { color: #7FE3B7; }
-body.arena-night .tn-verdict.is-wrong { color: #FFB4A8; }
+
 .tn-move {
   display: inline-block;
   margin-right: 0.5rem;
@@ -1184,7 +1126,7 @@ body.arena-night .tn-verdict.is-wrong { color: #FFB4A8; }
 }
 .tn-move.is-up { background: rgba(47, 209, 140, 0.16); color: var(--success-ink, #0F6B47); }
 .tn-move.is-down { background: var(--tn-surface-2, var(--surface-muted)); color: var(--tn-text-2, var(--text-600)); }
-body.arena-night .tn-move.is-up { color: #7FE3B7; }
+
 .tn-board li { will-change: transform; }
 .tn-board__name small { display: flex; align-items: center; gap: 0.35rem; overflow: hidden; text-overflow: ellipsis; }
 .tn-board__name small svg { flex: none; }
@@ -1219,22 +1161,56 @@ body.arena-night .tn-move.is-up { color: #7FE3B7; }
 .tn-teams__name small { display: block; font-weight: 500; color: var(--tn-text-2, var(--text-500)); }
 .tn-teams__pts { font-weight: 800; font-variant-numeric: tabular-nums; }
 
-/* Night fixes for the live room: --tn-navy turns near-white on the night, so
-   the fills that used it (initials, "Votre position", the winner's step)
-   were white on white. Give them night surfaces; gold marks the winner only. */
-body.arena-night .tn-avatar { background: #1B3152; color: #F5F8FF; }
-body.arena-night .tn-me { background: #1C3254; color: #F5F8FF; box-shadow: 0 0 0 1px var(--border, #E3EAF4); }
-body.arena-night .tn-podium__block { background: #1B3152; color: #C1CFE4; }
-body.arena-night .tn-podium__step--1 .tn-podium__block { background: #FFB92E; color: #1A1205; }
-body.arena-night .tn-podium__name { color: #F5F8FF; }
-body.arena-night .tn-podium__pts { color: #C1CFE4; }
-body.arena-night .tn-squad__bar { background: #0E1C33; }
-body.arena-night .tn-squad__bar > span { background: #4A6A8F; }
-body.arena-night .tn-squad:first-child .tn-squad__bar > span { background: #8FBFFF; }
-
 /* The sticky "Votre position" strip must not hide the last board rows:
    leave room for it at the end of the board it follows. */
 .tn-section:has(+ .tn-me),
 div:has(+ .tn-me) {
   padding-bottom: 4.5rem;
 }
+
+/* ══ Boards (2026-12-27) ═══════════════════════════════════════════════════
+   The tournament screens join the Academy's white pages: the 1120px measure,
+   flat fills instead of cards, hairline rows for boards and brackets, no
+   pills, ink blue as the one action colour. The room's header (.tn-hero)
+   stays the screen's one night band, flat and sharp-cornered. */
+.tn { --tn-navy: var(--bd-ink); --tn-navy-2: var(--bd-ink); --tn-azure: var(--bd-blue); background: transparent; padding: 0 0 16px; }
+.tn__wrap { max-width: var(--bd-wrap, 1120px); padding: 36px var(--bd-gutter) 0; }
+.tn__narrow { width: min(100%, 720px); padding-top: 36px; }
+.tn-hero { border-radius: 0; background: var(--bd-night); box-shadow: none; padding: 28px 32px; }
+.tn-hero h1 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; letter-spacing: -.03em; }
+.tn-chip, .tn-pill { background: none !important; padding: 0 !important; border-radius: 0 !important; font-size: 13px; font-weight: 700; color: var(--bd-mute); box-shadow: none !important; }
+.tn-hero .tn-chip { color: #B8C3D9; }
+.tn-btn-glass { border-radius: var(--bd-r-sm); box-shadow: none; }
+.tn-card, .tn-empty, .tn-missing { border: 0 !important; border-radius: 0 !important; background: var(--bd-fill) !important; box-shadow: none !important; }
+.tn-section { margin-top: 48px; }
+.tn-section__head h2, .tn-head h1 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; letter-spacing: -.02em; color: var(--bd-ink); }
+.tn-head h1 { font-size: 32px; font-weight: 800; letter-spacing: -.03em; }
+.tn-head p, .tn-muted { color: var(--bd-slate); }
+.tn-head__cta { background: var(--bd-blue); border-radius: var(--bd-r); height: 44px; padding: 0 20px; font-size: 15px; }
+.tn-head__cta:hover { background: var(--bd-blue-press); }
+[data-theme="dark"] .tn-head__cta { color: #06101F; }
+.tn-steps span { border-radius: 0; height: 4px; background: var(--bd-rule); }
+.tn-steps span.is-on { background: var(--bd-blue); }
+.tn-choice, .tn-toggle { border: 0 !important; border-radius: var(--bd-r) !important; background: var(--bd-fill) !important; box-shadow: none !important; }
+.tn-choice[aria-pressed='true'], .tn-toggle[aria-pressed='true'] { background: var(--bd-blue-tint) !important; box-shadow: inset 0 0 0 2px var(--bd-blue) !important; color: var(--bd-ink); }
+.tn-choice__icon { border-radius: 0; background: none; }
+.tn-player { border-radius: 0; background: none; border-bottom: 1px solid var(--bd-rule); }
+.tn-opt { border-radius: var(--bd-r); border: 0; background: var(--bd-fill); box-shadow: none; }
+.tn-opt:hover:not(:disabled) { background: var(--bd-rule); transform: none; }
+.tn-opt.is-picked { box-shadow: inset 0 0 0 2px var(--bd-blue); background: var(--bd-blue-tint); }
+.tn-opt.is-right { box-shadow: inset 0 0 0 2px var(--bd-ok); }
+.tn-opt.is-wrong { box-shadow: inset 0 0 0 2px var(--bd-bad); }
+.tn-board { border-top: 1px solid var(--bd-rule); }
+.tn-board li, .tn-teams li { border-radius: 0 !important; background: none !important; border-bottom: 1px solid var(--bd-rule); }
+.tn-board li.is-me { background: var(--bd-fill) !important; }
+.tn-board__rank, .tn-board__pts, .tn-teams__rank, .tn-teams__pts, .tn-squad__score, .tn-podium__pts { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.tn-podium__block { border-radius: 0; background: var(--bd-fill); }
+.tn-podium__step--1 .tn-podium__block { background: var(--bd-blue-tint); }
+.tn-squad__bar { border-radius: 0; background: var(--bd-rule); }
+.tn-squad__bar > span { border-radius: 0; background: var(--bd-blue); }
+.tn-match { border: 0; border-radius: 0; background: var(--bd-fill); }
+.tn-me { border-radius: 0; background: var(--bd-night); box-shadow: none; }
+.tn-avatar { background: var(--bd-fill); color: var(--bd-ink); }
+.tn-pinform input, .tn-field select, .tn-field textarea { border-radius: var(--bd-r-sm); }
+@media (max-width: 899px) { .tn__wrap, .tn__narrow { padding-top: 20px; } .tn-hero { padding: 22px 16px; } .tn-head h1 { font-size: 26px; } }
+.tn__wrap .aph, .tn__narrow .aph { padding-top: 0; }

@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useMyAvatar } from '../../../hooks/useMyAvatar';
 import { Link } from 'react-router-dom';
-import { Play, Swords, Share2, Check, LogIn, ChevronRight, Users } from '../../icons';
-import PlayerCard from '../../../arena-art/cards/PlayerCard';
-import SchoolCrest from '../../../arena-art/crest/SchoolCrest';
+import { Play, Check } from '../../icons';
 import Avatar from '../../../arena-art/avatars/Avatar';
 import { schoolColors } from '../../../arena-art/crest/SchoolCrest';
 import { inviteRef, schoolInviteMessage, sendInvite, canNativeShare } from '../../../utils/schoolInvite';
@@ -66,27 +64,25 @@ export default function LobbyStrip({
   };
 
   const play = (
-    <Link to={PLAY_TO} state={PLAY_STATE} className="ah-start lb-play" onClick={() => trackEvent('arena_lobby_play', { signedIn })}>
-      <Play size={20} aria-hidden="true" /> {t('Jouer une partie', 'Jwe yon pati')}
+    <Link to={PLAY_TO} state={PLAY_STATE} className="bd-btn bd-btn--primary bd-btn--lg ah-start" onClick={() => trackEvent('arena_lobby_play', { signedIn })}>
+      <Play size={18} aria-hidden="true" /> {t('Jouer une partie', 'Jwe yon pati')}
     </Link>
   );
   const playMeta = (
-    <p className="lb-play__meta">
+    <p className="bd-tiny bd-arena-lobby__meta">
       {t('10 questions de tous les thèmes', '10 kesyon nan tout tèm')}{signedIn ? '' : t(' · sans compte', ' · san kont')}
     </p>
   );
 
-  /* The two social lanes, one tap from Play (audit W1): on a phone the lane
-     cards sit below the city, so the friend challenge and the school race
-     get a compact way in right here. Hidden on wider screens, where the
-     lanes are already in the first view. */
+  /* The two social lanes, one tap from Play: text links, never a second
+     button next to the one primary action. */
   const quick = (
-    <nav className="lb-quick" aria-label={t('Jouer avec les autres', 'Jwe ak lòt yo')}>
-      <Link to={PLAY_TO} state={DUEL_STATE} className="lb-quick__go" onClick={() => trackEvent('duel_entry', { where: 'arena-lobby-quick' })}>
-        <Swords size={18} aria-hidden="true" /> {t('Défier un ami', 'Defye yon zanmi')}
+    <nav className="bd-arena-lobby__quick" aria-label={t('Jouer avec les autres', 'Jwe ak lòt yo')}>
+      <Link to={PLAY_TO} state={DUEL_STATE} className="bd-link bd-link--sm" onClick={() => trackEvent('duel_entry', { where: 'arena-lobby-quick' })}>
+        {t('Défier un ami', 'Defye yon zanmi')}
       </Link>
-      <Link to={SCHOOL_TO} className="lb-quick__go">
-        <Users size={18} aria-hidden="true" /> {t('Dans mon école', 'Nan lekòl mwen')}
+      <Link to={SCHOOL_TO} className="bd-link bd-link--sm">
+        {t('Dans mon école', 'Nan lekòl mwen')}
       </Link>
     </nav>
   );
@@ -94,28 +90,22 @@ export default function LobbyStrip({
   /* ── Guest ── */
   if (!signedIn) {
     return (
-      <div className="lb lb--guest" aria-label={t('Ton lobby', 'Lobi ou')} role="region">
-        <div className="lb-main">
-          <div className="lb-playbox">
-            {play}
-            {playMeta}
-          </div>
-          {quick}
-          <button type="button" className="lb-quiet" onClick={onSignIn}>
-            <LogIn size={18} aria-hidden="true" /> {t('Connecte-toi pour représenter ton école', 'Konekte pou reprezante lekòl ou')}
-          </button>
+      <div className="bd-arena-lobby" aria-label={t('Ton lobby', 'Lobi ou')} role="region">
+        <p className="bd-tiny">{t('Partie rapide', 'Pati rapid')}</p>
+        <h2 className="bd-h2 bd-h2--lg bd-arena-lobby__title">{t('Chaque bonne réponse fait monter ton école.', 'Chak bon repons fè lekòl ou monte.')}</h2>
+        <div className="bd-arena-lobby__go">
+          {play}
+          {playMeta}
         </div>
+        {quick}
+        <button type="button" className="bd-link bd-link--sm bd-arena-lobby__signin" onClick={onSignIn}>
+          {t('Connecte-toi pour représenter ton école', 'Konekte pou reprezante lekòl ou')}
+        </button>
         {leader && (
-          <div className="lb-side">
-            <p className="lb-label">{t('En tête de la course', 'An tèt kous la')}</p>
-            <div className="lb-school">
-              <SchoolCrest name={leader.name} size={44} />
-              <div>
-                <strong>{leader.name}</strong>
-                <span>{leader.qualified ? `${nf(leader.teamXp)} XP ${t('d’équipe', 'ekip')}` : `${Math.min(leader.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')}`}</span>
-              </div>
-            </div>
-          </div>
+          <p className="bd-small bd-mute bd-arena-lobby__leader">
+            {t('En tête de la course', 'An tèt kous la')} : <strong>{leader.name}</strong>
+            <span className="bd-num">{' · '}{leader.qualified ? `${nf(leader.teamXp)} XP ${t('d’équipe', 'ekip')}` : `${Math.min(leader.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')}`}</span>
+          </p>
         )}
       </div>
     );
@@ -128,30 +118,30 @@ export default function LobbyStrip({
       const rName = r.displayName || t('Un élève', 'Yon elèv');
       return (
         <>
-          <p className="lb-label">
+          <p className="bd-tiny">
             {t('Ton rival', 'Rival ou')} · {rival.scope === 'school' ? t('dans ton école', 'nan lekòl ou') : t('au national', 'nan tout peyi a')}
           </p>
-          <div className="lb-rival__who">
-            <span className="lb-face" aria-hidden="true"><Avatar seed={r.id} config={(r as { avatar?: string }).avatar} size={44} still colors={r.school ? schoolColors(r.school) : undefined} /></span>
+          <div className="bd-arena-lobby__who">
+            <span className="bd-arena-face" aria-hidden="true"><Avatar seed={r.id} config={(r as { avatar?: string }).avatar} size={36} still colors={r.school ? schoolColors(r.school) : undefined} /></span>
             <div>
               <strong>{rName}</strong>
-              <span data-testid="rival-gap">
+              <span className="bd-tiny bd-num" data-testid="rival-gap">
                 #{r.rank} · {rival.gap > 0
                   ? t(`${nf(rival.gap)} XP devant toi`, `${nf(rival.gap)} XP devan ou`)
                   : t('à égalité avec toi', 'egalego avè ou')}
               </span>
             </div>
           </div>
-          <Link to={PLAY_TO} state={DUEL_STATE} className="ah-ghost lb-defy" onClick={() => trackEvent('duel_entry', { where: 'arena-rival' })}>
-            <Swords size={18} aria-hidden="true" /> {t(`Défier ${rName}`, `Defye ${rName}`)}
+          <Link to={PLAY_TO} state={DUEL_STATE} className="bd-link bd-link--sm" onClick={() => trackEvent('duel_entry', { where: 'arena-rival' })}>
+            {t(`Défier ${rName}`, `Defye ${rName}`)}
           </Link>
         </>
       );
     }
     return (
       <>
-        <p className="lb-label">{t('Ton rival', 'Rival ou')}</p>
-        <p className="lb-rival__none" data-testid="rival-none">
+        <p className="bd-tiny">{t('Ton rival', 'Rival ou')}</p>
+        <p className="bd-small bd-mute bd-arena-lobby__none" data-testid="rival-none">
           {rival.status === 'leader'
             ? t('Personne devant toi cette semaine. Tiens ta place.', 'Pèsonn devan ou semèn sa a. Kenbe plas ou.')
             : weeklyRank == null
@@ -159,51 +149,55 @@ export default function LobbyStrip({
               : t('Ton rival apparaîtra quand tu seras dans le top 50 de la semaine.', 'Rival ou ap parèt lè w nan top 50 semèn nan.')}
         </p>
         {school ? (
-          <button type="button" className="ah-ghost lb-defy" onClick={invite}>
-            {copied ? <Check size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
+          <button type="button" className="bd-link bd-link--sm" onClick={invite}>
+            {copied ? <Check size={16} aria-hidden="true" /> : null}
             {copied ? t('Invitation copiée', 'Envitasyon kopye') : t('Inviter un camarade', 'Envite yon kamarad')}
           </button>
         ) : (
-          <a href="#ah-team" className="ah-ghost lb-defy">{t('Choisir mon école', 'Chwazi lekòl mwen')} <ChevronRight size={18} aria-hidden="true" /></a>
+          <a href="#ah-team" className="bd-link bd-link--sm">{t('Choisir mon école', 'Chwazi lekòl mwen')}</a>
         )}
       </>
     );
   })();
 
   return (
-    <div className="lb" aria-label={t('Ton lobby', 'Lobi ou')} role="region">
-      <div className="lb-main">
-        <PlayerCard uid={uid || 'toi'} name={name || t('Toi', 'Ou')} school={school?.name || null} level={level} xp={totalXp} avatar={myAvatar} size="lg" />
-        <dl className="lb-stats">
-          <div>
-            <dt>{t('Cette semaine', 'Semèn sa a')}</dt>
-            <dd data-testid="weekly-place">
-              {weeklyRank != null
-                ? <><strong>#{weeklyRank}</strong> {t('au national', 'nan peyi a')} · {nf(weeklyXp)} XP</>
-                : t('Pas encore classé', 'Poko klase')}
-            </dd>
-          </div>
-          <div>
-            <dt>{t('Ton école', 'Lekòl ou')}</dt>
-            <dd data-testid="school-place">
-              {school
-                ? school.place != null
-                  ? <><strong>#{school.place}</strong> {t(`sur ${school.total} écoles`, `sou ${school.total} lekòl`)}{!school.qualified && school.needed > 0
-                    ? t(` · encore ${school.needed} joueur${school.needed > 1 ? 's' : ''}`, ` · ankò ${school.needed} jwè`)
-                    : ''}</>
-                  : t('Pas encore dans la course', 'Poko nan kous la')
-                : <a href="#ah-team" className="lb-link">{t('Choisis ton école', 'Chwazi lekòl ou')}</a>}
-            </dd>
-          </div>
-        </dl>
-        {!name && <p className="lb-hint"><Link to="/classement" className="lb-link">{t('Choisis un pseudo', 'Chwazi yon psedo')}</Link> {t('pour apparaître au classement.', 'pou parèt nan klasman an.')}</p>}
-        <div className="lb-playbox">
-          {play}
-          {playMeta}
+    <div className="bd-arena-lobby" aria-label={t('Ton lobby', 'Lobi ou')} role="region">
+      <div className="bd-arena-lobby__me">
+        <span className="bd-arena-face" aria-hidden="true"><Avatar seed={uid || 'toi'} config={myAvatar || undefined} size={40} still colors={school?.name ? schoolColors(school.name) : undefined} /></span>
+        <div>
+          <strong className="bd-h3">{name || t('Toi', 'Ou')}</strong>
+          <span className="bd-tiny bd-num">{t(`Niveau ${level}`, `Nivo ${level}`)} · {nf(totalXp)} XP{school?.name ? ` · ${school.name}` : ''}</span>
         </div>
-        {quick}
       </div>
-      <div className="lb-side lb-rival">{rivalBox}</div>
+      <dl className="bd-stats bd-arena-lobby__stats">
+        <div className="bd-stat">
+          <dt className="bd-stat__label">{t('Cette semaine', 'Semèn sa a')}</dt>
+          <dd className="bd-arena-lobby__stat" data-testid="weekly-place">
+            {weeklyRank != null
+              ? <><strong className="bd-stat__value">#{weeklyRank}</strong> {t('au national', 'nan peyi a')} · {nf(weeklyXp)} XP</>
+              : t('Pas encore classé', 'Poko klase')}
+          </dd>
+        </div>
+        <div className="bd-stat">
+          <dt className="bd-stat__label">{t('Ton école', 'Lekòl ou')}</dt>
+          <dd className="bd-arena-lobby__stat" data-testid="school-place">
+            {school
+              ? school.place != null
+                ? <><strong className="bd-stat__value">#{school.place}</strong> {t(`sur ${school.total} écoles`, `sou ${school.total} lekòl`)}{!school.qualified && school.needed > 0
+                  ? t(` · encore ${school.needed} joueur${school.needed > 1 ? 's' : ''}`, ` · ankò ${school.needed} jwè`)
+                  : ''}</>
+                : t('Pas encore dans la course', 'Poko nan kous la')
+              : <a href="#ah-team" className="bd-link bd-link--sm">{t('Choisis ton école', 'Chwazi lekòl ou')}</a>}
+          </dd>
+        </div>
+      </dl>
+      {!name && <p className="bd-small bd-mute"><Link to="/classement" className="bd-link bd-link--sm">{t('Choisis un pseudo', 'Chwazi yon psedo')}</Link> {t('pour apparaître au classement.', 'pou parèt nan klasman an.')}</p>}
+      <div className="bd-arena-lobby__go">
+        {play}
+        {playMeta}
+      </div>
+      {quick}
+      <div className="bd-arena-lobby__rival">{rivalBox}</div>
     </div>
   );
 }

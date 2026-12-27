@@ -1,5 +1,5 @@
 import React from 'react';
-import { Target, ChevronRight, Lock, Check } from './icons';
+import { ChevronRight, Lock, Check } from './icons';
 import { useTranslation } from 'react-i18next';
 import { chapterTestReady, type MasterySummary } from '../../shared/mastery';
 import './ChapterTestCard.css';
@@ -56,14 +56,19 @@ export default function ChapterTestCard({ summary, onStart, unitTitle }: {
           : t('courses.chapterTest', 'Test du chapitre')
       }
     >
-      <span className="chapter-test__icon" aria-hidden="true">
-        {allMastered ? <Check size={17} /> : ready ? <Target size={17} /> : <Lock size={15} />}
-      </span>
       <span className="chapter-test__body">
         <span className="chapter-test__title">{t('courses.chapterTest', 'Test du chapitre')}</span>
         <span className="chapter-test__sub">{subtitle}</span>
       </span>
-      {ready && <ChevronRight className="chapter-test__chevron" size={16} aria-hidden="true" />}
+      {ready ? (
+        <span className="chapter-test__go" aria-hidden="true">
+          {allMastered ? <Check size={15} /> : null}
+          {t('courses.chapterTestGo', 'Passer le test')}
+          <ChevronRight size={15} />
+        </span>
+      ) : (
+        <Lock size={15} className="chapter-test__lock" aria-hidden="true" />
+      )}
     </button>
   );
 }

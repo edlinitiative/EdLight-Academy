@@ -22,6 +22,7 @@ import { normalizeName, rankTeams, teamStandingFor, TEAM_SIZE } from '../../shar
 import { GAMES } from '../data/games';
 import './Arena.css';
 import './ArenaLeague.css';
+import '../styles/bd-arena.css';
 
 /**
  * /arena — the championship's permanent home on the web.

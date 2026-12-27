@@ -1,0 +1,255 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Boards · the Arène family (/arena, /classement, /tournois, /jeux,
+   /arena/championnat, /arena/competitions, /arena/jouer).
+
+   Only what src/styles/boards.css lacks. Same rules: white pages, one fill
+   block instead of cards, hairlines between rows, one ink-blue action per
+   screen, Plus Jakarta Sans for names and numbers, tabular numbers. The
+   Arène's night appears once per page, contained (.bd-night).
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* ── Page head ─────────────────────────────────────────────────────────── */
+.bd-arena-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 24px; }
+.bd-arena-head__lead { margin-top: 6px; }
+.bd-arena-head__links { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; padding-bottom: 4px; }
+
+/* A small live dot: the one moving signal, for an event that is open now. */
+.bd-arena-live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bd-bad); margin-right: 8px; vertical-align: middle; flex: none; }
+
+/* ── Lobby: the night board beside the fill (dashboard "Reprendre" shape) ─ */
+.bd-arena-hero { display: grid; grid-template-columns: 1.25fr 1fr; align-items: stretch; }
+.bd-arena-hero__art { position: relative; overflow: hidden; min-height: 100%; aspect-ratio: 16 / 9; }
+.bd-arena-hero__art .bd-arena-hero__world { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.bd-arena-hero__fill { display: flex; align-items: center; padding: 32px 36px; }
+.bd-arena-hero__fill > * { width: 100%; }
+.bd-arena-demo { margin-top: 8px; }
+
+.bd-arena-lobby { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.bd-arena-lobby__title { margin-top: -4px; max-width: 16em; }
+.bd-arena-lobby__go { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.bd-arena-lobby__meta { margin: 0; }
+.bd-arena-lobby__quick { display: flex; gap: 20px; flex-wrap: wrap; }
+.bd-arena-lobby__signin { text-align: left; }
+.bd-arena-lobby__leader { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--bd-rule); width: 100%; }
+.bd-arena-lobby__leader strong { color: var(--bd-ink); }
+.bd-arena-lobby__me { display: flex; align-items: center; gap: 12px; }
+.bd-arena-lobby__me strong, .bd-arena-lobby__who strong { display: block; }
+.bd-arena-lobby__stats { margin: 4px 0 0; }
+.bd-arena-lobby__stats dd { margin: 0; }
+.bd-arena-lobby__stat { font-size: 14px; color: var(--bd-slate); }
+.bd-arena-lobby__stat .bd-stat__value { display: inline; font-size: 20px; margin-right: 4px; }
+.bd-arena-lobby__rival { width: 100%; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--bd-rule); display: grid; gap: 6px; justify-items: start; }
+.bd-arena-lobby__who { display: flex; align-items: center; gap: 10px; }
+.bd-arena-lobby__none { margin: 0; }
+.bd-arena-face { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; background: var(--bd-paper); }
+.bd-arena-face--sm { width: 22px; height: 22px; }
+
+/* ── Lanes: "Trois façons de gagner" as rows ───────────────────────────── */
+.bd-arena-lane { align-items: flex-start; padding: 18px 0; }
+.bd-arena-lane__title { margin: 0 0 2px; font: 700 18px/1.3 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: -.01em; color: var(--bd-ink); }
+.bd-arena-lane .bd-small { margin: 0; }
+.bd-arena-lane__go { flex: none; padding-top: 3px; white-space: nowrap; }
+.bd-arena-lane__school { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+.bd-arena-lane__school strong { color: var(--bd-ink); }
+
+.bd-arena-ladder { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; max-width: 360px; }
+.bd-arena-ladder li { display: flex; align-items: center; gap: 10px; }
+.bd-arena-ladder li.is-me { font-weight: 700; }
+.bd-arena-ladder__n { width: 16px; font: 700 13px/1 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--bd-mute); font-variant-numeric: tabular-nums; }
+.bd-arena-ladder__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-arena-ladder__xp { font: 700 13px/1 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--bd-ink); }
+
+/* ── School board: ranked sheet rows, tabular numbers ──────────────────── */
+.bd-arena-board { list-style: none; margin: 0; padding: 0; }
+.bd-arena-board .bd-row, .bd-arena-forming .bd-row { padding: 13px 0; gap: 14px; }
+.bd-arena-board__name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-arena-board__xp { font: 700 15px/1 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--bd-ink); white-space: nowrap; }
+.bd-arena-board .is-mine .bd-arena-board__name, .bd-arena-forming .is-mine .bd-arena-board__name { color: var(--bd-blue); }
+.bd-arena-board__none { margin: 0; padding: 16px 0; border-top: 1px solid var(--bd-rule); border-bottom: 1px solid var(--bd-rule); }
+.bd-arena-forming { margin-top: 28px; }
+.bd-arena-forming .bd-tiny { margin: 2px 0 10px; }
+.bd-arena-forming ul { list-style: none; margin: 0; padding: 0; }
+
+/* ── The way in (ArenaJoin): one fill block ────────────────────────────── */
+.bd-arena-join__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 28px; flex-wrap: wrap; }
+.bd-arena-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--bd-mute); }
+.bd-arena-steps li { display: inline-flex; align-items: center; gap: 8px; }
+.bd-arena-steps li.is-now { color: var(--bd-ink); font-weight: 700; }
+.bd-arena-steps li.is-done { color: var(--bd-slate); }
+.bd-arena-steps__n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font: 700 12px/1 'Plus Jakarta Sans', system-ui, sans-serif; box-shadow: inset 0 0 0 1px var(--bd-rule); background: var(--bd-paper); }
+.bd-arena-steps li.is-now .bd-arena-steps__n { background: var(--bd-blue); color: #fff; box-shadow: none; }
+[data-theme="dark"] .bd-arena-steps li.is-now .bd-arena-steps__n { color: #06101F; }
+.bd-arena-steps li.is-done .bd-arena-steps__n { color: var(--bd-ok); }
+.bd-arena-join__body { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 14px; }
+.bd-arena-join__body p { margin: 0; }
+.bd-arena-join__pick { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; margin-top: 16px; align-items: start; }
+.bd-arena-join__pick p { margin: 0 0 6px; }
+.bd-arena-join__team { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; margin-top: 18px; align-items: start; }
+.bd-arena-join__school { display: flex; gap: 14px; align-items: center; }
+.bd-arena-join__school p { margin: 0; }
+.bd-arena-join__school strong { display: block; margin-bottom: 2px; }
+.bd-arena-seats { list-style: none; margin: 0 0 10px; padding: 0; display: flex; gap: 6px; }
+.bd-arena-seats li { width: 36px; height: 6px; background: var(--bd-rule); }
+.bd-arena-seats li.is-on { background: var(--bd-blue); }
+.bd-arena-join__team .bd-small { margin: 0; max-width: 34em; }
+.bd-arena-join__share { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ── A contained night band (the Arène's one dark moment) ──────────────── */
+.bd-arena-band { padding: 32px 36px; }
+.bd-arena-band .bd-small, .bd-arena-band p { color: #B8C3D9; }
+.bd-arena-band .bd-link { color: #9DB4DA; }
+
+/* ── Shared: tables of standings ───────────────────────────────────────── */
+.bd-arena-num { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ── Phone ─────────────────────────────────────────────────────────────── */
+@media (max-width: 899px) {
+  .bd-arena-head { margin-bottom: 16px; }
+  .bd-arena-hero { grid-template-columns: 1fr; }
+  .bd-arena-hero__art { aspect-ratio: 16 / 8; margin: 0 calc(-1 * var(--bd-gutter)); }
+  .bd-arena-hero__fill { padding: 20px 16px; margin: 0 calc(-1 * var(--bd-gutter)); }
+  .bd-arena-lobby .bd-btn--lg { width: 100%; }
+  .bd-arena-join__pick, .bd-arena-join__team { grid-template-columns: 1fr; gap: 16px; }
+  .bd-arena-band { padding: 24px 16px; }
+}
+
+/* ── Tournois hub ──────────────────────────────────────────────────────── */
+.bd-tn-hub { padding-bottom: 16px; }
+.bd-tn-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 56px; align-items: start; }
+.bd-tn-row__players { flex: none; white-space: nowrap; }
+.bd-tn-state { flex: none; width: 76px; text-align: right; font-size: 13px; font-weight: 700; color: var(--bd-mute); white-space: nowrap; }
+.bd-tn-state.is-live { color: var(--bd-bad); }
+.bd-tn-state.is-soon { color: var(--bd-blue); }
+.bd-tn-state.is-warn { color: var(--bd-warn); }
+.bd-tn-empty { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
+.bd-tn-empty p { margin: 0; max-width: 32em; }
+.bd-tn-pin { display: grid; gap: 8px; }
+.bd-tn-pin__row { display: flex; gap: 8px; margin-top: 4px; }
+.bd-tn-pin__input {
+  flex: 1 1 0; width: 0; min-width: 0; height: 44px; padding: 0 14px; border: 0; border-radius: var(--bd-r);
+  background: var(--bd-paper); box-shadow: inset 0 0 0 1px var(--bd-rule); color: var(--bd-ink);
+  font: 700 20px/1 'Plus Jakarta Sans', system-ui, sans-serif; letter-spacing: .12em; font-variant-numeric: tabular-nums;
+}
+.bd-tn-pin__input::placeholder { color: var(--bd-mute); opacity: .6; }
+.bd-tn-pin__input:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 1px; }
+.bd-tn-pin .bd-btn--quiet { background: var(--bd-paper); flex: none; }
+.bd-tn-pin .bd-btn--quiet:hover { background: var(--bd-rule); }
+.bd-tn-pin .bd-btn:disabled { opacity: .55; cursor: not-allowed; }
+.bd-tn-mine .bd-sech { margin-bottom: 8px; }
+.bd-tn-mine p { margin: 0; }
+.bd-tn-minelist { list-style: none; margin: 0; padding: 0; }
+.bd-tn-minelist .bd-row { padding: 12px 0; gap: 12px; }
+.bd-tn-minelist__a { color: var(--bd-ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-tn-minelist__a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 899px) {
+  .bd-tn-layout { grid-template-columns: 1fr; gap: 32px; }
+  .bd-tn-side { order: -1; }
+  .bd-tn-row { flex-wrap: wrap; row-gap: 4px; }
+  .bd-tn-row .bd-row__main { flex-basis: 100%; }
+  .bd-tn-state { width: auto; }
+}
+
+/* ── Jeux hub (/jeux) and the trivia picker ────────────────────────────── */
+.bd-jz { padding-bottom: 16px; }
+.bd-jz-daily { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; }
+.bd-jz-daily p { margin: 4px 0 0; max-width: 40em; }
+.bd-jz-daily__done { display: inline-flex; align-items: center; gap: 6px; color: var(--bd-ok); font-weight: 700; }
+.bd-jz-sub { margin: 4px 0 0; }
+/* Themes: a three-column list of hairline rows, each theme's icon in its colour. */
+.bd-jz-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; border-top: 1px solid var(--bd-rule); }
+.bd-jz-themes .jz-theme, .jz-picker .jz-theme {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 13px 0; margin: 0;
+  border: 0; border-bottom: 1px solid var(--bd-rule); border-radius: 0; background: none; box-shadow: none;
+  text-align: left; cursor: pointer; color: var(--bd-ink); font: inherit; transform: none;
+}
+.bd-jz-themes .jz-theme:hover .jz-theme__name, .jz-picker .jz-theme:hover .jz-theme__name { text-decoration: underline; text-underline-offset: 3px; }
+.bd-jz-themes .jz-theme:focus-visible, .jz-picker .jz-theme:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; }
+.bd-jz-themes .jz-theme__glyph, .jz-picker .jz-theme__glyph, .bd-jz-glyph {
+  display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 0; background: none; box-shadow: none; color: var(--cat, var(--bd-blue));
+}
+.bd-jz-themes .jz-theme__name, .jz-picker .jz-theme__name { font-weight: 700; font-size: 15px; color: var(--bd-ink); }
+.jz-picker .jz-theme__meta { font-size: 13px; color: var(--bd-mute); }
+.bd-jz-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 14px 0 0; }
+.bd-jz-more--end { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--bd-rule); }
+.bd-jz-duel__row { align-items: center; gap: 28px; padding: 18px 0; }
+.bd-jz-duel__row p { margin: 0 0 6px; max-width: 40em; }
+.bd-jz-code { display: flex; gap: 8px; flex: none; }
+.bd-jz-code__input {
+  width: 160px; height: 36px; padding: 0 12px; border: 0; border-radius: var(--bd-r-sm); background: var(--bd-fill); color: var(--bd-ink);
+  font: 600 14px/1 'Source Sans 3', system-ui, sans-serif;
+}
+.bd-jz-code__input:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 1px; }
+.bd-jz-code .bd-btn:disabled { opacity: .55; cursor: not-allowed; }
+.bd-jz-game { width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.bd-jz-game .bd-row__main { display: flex; flex-direction: column; gap: 2px; }
+.bd-jz-game__desc { overflow: hidden; text-overflow: ellipsis; }
+.bd-jz-game__meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.bd-jz-game__mine { color: var(--bd-blue); font-weight: 700; }
+.bd-jz-game:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; }
+.bd-jz-signin { margin-bottom: 0; }
+@media (max-width: 899px) {
+  .bd-jz-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .bd-jz-duel__row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .bd-jz-game { flex-wrap: wrap; row-gap: 4px; }
+  .bd-jz-game__meta { flex-direction: row; gap: 10px; order: 3; margin-left: 46px; }
+  .bd-jz-game > .bd-link { display: none; }
+}
+@media (max-width: 480px) { .bd-jz-themes { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { .bd-jz .bd-sech { flex-wrap: wrap; } }
+@media (max-width: 480px) { .bd-jz-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; } .bd-jz-themes .jz-theme__name { font-size: 14px; } }
+
+/* ── Championnat (/arena/championnat): rows on white, one night band ───── */
+.arena-champ.arena-page, .arena-page { background: transparent !important; padding: 0 0 16px !important; }
+.arena-champ .arena-page__container { padding-top: 0 !important; }
+/* The national finale is the page's one night band: flat, sharp, contained. */
+.arena-champ .arena-national { border-radius: 0 !important; background: var(--bd-night) !important; box-shadow: none !important; border: 0 !important; color: #fff; }
+.arena-champ .arena-national h2 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.arena-champ .arena-national p { color: #B8C3D9; }
+.arena-champ .arena-national__tag { color: #9DB4DA !important; font-size: 14px; font-weight: 700; }
+.arena-champ .arena-national__medal { background: none !important; color: #9DB4DA; }
+.arena-champ .arena-national__badge { background: none !important; color: #9DB4DA !important; padding: 0 !important; font-weight: 700; }
+.arena-champ .arena-national .an-ghost, body.arena-night .arena-champ .arena-national .an-ghost {
+  background: none !important; color: #fff !important; padding: 0 !important; min-height: 32px !important; margin-right: 20px;
+}
+body.arena-night .arena-champ .arena-national .an-ghost:hover { text-decoration: underline; text-underline-offset: 3px; background: none !important; }
+body.arena-night .arena-champ .arena-national__cta { background: #fff !important; color: var(--bd-ink) !important; }
+.arena-champ .arena-national__signin { color: #fff; }
+.arena-champ .arena-stage { border-radius: 0 !important; }
+/* How it works: a real sequence, so numbered rows. */
+.arena-champ .arena-how { list-style: none; margin: 48px 0 0 !important; padding: 0; display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 0 32px !important; counter-reset: how; }
+.arena-champ .arena-how li { display: block !important; padding: 16px 0 !important; border-top: 1px solid var(--bd-rule); background: none !important; border-radius: 0 !important; box-shadow: none !important; counter-increment: how; }
+.arena-champ .arena-how li::before { content: counter(how) !important; display: block !important; position: static !important; width: auto !important; height: auto !important; margin-bottom: 8px; background: none !important; border-radius: 0 !important; box-shadow: none !important; font: 700 17px/1 'Plus Jakarta Sans', system-ui, sans-serif !important; color: var(--bd-blue) !important; }
+.arena-champ .arena-how strong { display: block; color: var(--bd-ink) !important; font-size: 16px; }
+.arena-champ .arena-how span { display: block; margin-top: 4px; color: var(--bd-slate) !important; font-size: 14px; }
+/* The view switch is the system's segmented control. */
+.arena-champ .arena-switch { display: inline-flex !important; margin-top: 48px; background: var(--bd-fill) !important; border-radius: var(--bd-r) !important; padding: 3px !important; gap: 2px; box-shadow: none !important; }
+.arena-champ .arena-switch__tab { padding: 7px 14px !important; min-height: 0 !important; border-radius: var(--bd-r-sm) !important; border: 0; background: none !important; color: var(--bd-slate) !important; font: 700 14px/1.2 'Source Sans 3', system-ui, sans-serif !important; box-shadow: none !important; }
+.arena-champ .arena-switch__tab.is-on { background: var(--bd-paper) !important; color: var(--bd-ink) !important; box-shadow: 0 1px 2px rgba(14, 26, 51, .08) !important; }
+/* Blocks and boards: no cards, hairline rows, tabular numbers. */
+.arena-champ :is(.arena-block, .arena-bilan, .arena-forming) { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.arena-champ .arena-block__title, .arena-champ .arena-main h2, .arena-champ .arena-side h2 { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: var(--bd-ink) !important; letter-spacing: -.02em; }
+.arena-champ :is(.arena-block__text, .arena-block__sub, .arena-block__meta, .arena-block__empty) { color: var(--bd-slate) !important; }
+.arena-champ .arena-block__link { color: var(--bd-blue) !important; font-weight: 700; }
+.arena-champ :is(.arena-board, .arena-teams, .arena-bilan__list) { border-top: 1px solid var(--bd-rule); }
+.arena-champ :is(.arena-board__row, .arena-teams__row, .arena-block__row) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--bd-rule) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--bd-ink); }
+.arena-champ :is(.arena-board__row, .arena-teams__row).is-me { background: var(--bd-fill) !important; }
+.arena-champ :is(.arena-board__pos, .arena-board__xp, .arena-teams__xp, .arena-podium__xp, .arena-podium__place) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--bd-ink) !important; background: none !important; }
+.arena-champ :is(.arena-board__name, .arena-teams__name) { color: var(--bd-ink) !important; }
+.arena-champ .arena-podium__step { background: var(--bd-fill) !important; border-radius: 0 !important; box-shadow: none !important; }
+.arena-champ .arena-podium__name { color: var(--bd-ink) !important; }
+/* Five seats: thin bars, filled in ink blue — not boxes with plus signs. */
+.arena-champ .arena-seats__seat { background: var(--bd-fill) !important; color: var(--bd-mute) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.arena-champ .arena-seats__seat span, .arena-champ .arena-seats small { color: var(--bd-mute) !important; }
+@media (max-width: 899px) {
+  .arena-champ .arena-how { grid-template-columns: 1fr; }
+  .arena-champ .arena-national { margin-left: calc(-1 * var(--bd-gutter)); margin-right: calc(-1 * var(--bd-gutter)); }
+}
+
+/* ── Play room (/arena/jouer): states are fills; the live stage may stay dark ── */
+:is(.arena-play, .ap) :is(.arena-state, .ap-state, .ap-card) { border-radius: 0 !important; box-shadow: none !important; border: 0 !important; background: var(--bd-fill) !important; }
+.arena-play.section { background: transparent; padding: 36px 0 16px; }
+.arena-play .arena-play__card { border-radius: 0; background: var(--bd-fill); box-shadow: none; border: 0; text-align: left; }
+.arena-play .arena-play__card h2, .arena-play .arena-play__title { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 800; letter-spacing: -.03em; color: var(--bd-ink); }
+.arena-play .arena-play__overline { color: var(--bd-mute); font-weight: 600; font-size: 13px; }
+.arena-play :is(.arena-play__lead, .arena-play__hint, .arena-play__muted) { color: var(--bd-slate); }
+.arena-play :is(.arena-play__score, .arena-play__countdown, .arena-play__ring-num, .arena-play__qnum) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums; }

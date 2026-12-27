@@ -37,6 +37,7 @@ import {
 } from '../components/arena/trust';
 import './Arena.css';
 import './ArenaPlay.css';
+import '../styles/bd-arena.css';
 
 type T = (fr: string, ht: string) => string;
 

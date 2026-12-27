@@ -69,15 +69,15 @@ export function Layout() {
     .filter(Boolean)
     .join(' ');
 
-  // The Arène is one place: every competitive screen (the arcade, Mode
-  // Histoire, games, duels, tournaments, the boards) lives in its night. It
-  // reuses the dark theme every page already supports — without touching the
-  // student's saved light/dark preference — and body.arena-night swaps in the
-  // Arène's navy palette (pages/arena/ArenaHome.css).
+  // The Arène used to force the dark theme on every competitive screen. Since
+  // the Boards redesign (2026-12-27) it is part of the same light family and
+  // follows the student's own light/dark setting; its night art survives as
+  // one contained band. body.arena-night stays as a hook for the Arène's
+  // adapter styles (styles/arenaNight.css).
   const isArenaArea = /^\/(arena|jeux|trivia|tournois|defi|duel|classement)(\/|$)/.test(pathname);
   React.useEffect(() => {
     const root = document.documentElement;
-    const dark = theme === 'dark' || isArenaArea;
+    const dark = theme === 'dark';
     root.dataset.theme = dark ? 'dark' : 'light';
     root.style.colorScheme = dark ? 'dark' : 'light';
     document.body.classList.toggle('arena-night', isArenaArea);

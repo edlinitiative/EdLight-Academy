@@ -4,25 +4,34 @@ import { RotateCcw, WifiOff } from './icons';
 import { posterUrl } from '../utils/videoPosters';
 
 /**
- * The lesson video, framed by EdLight until the student presses play.
+ * The lesson video: the lesson's real board, sharp-cornered, with a player
+ * bar under it (Boards design, 2026-12).
  *
  * Every lesson is a youtube-nocookie embed, and a bare embed opens on
- * YouTube's own chrome: channel avatar, title bar, "Watch on YouTube". The
- * lesson page is where students spend most of their time, so it opens on the
- * lesson's real frame (i.ytimg.com, already allowed by the CSP's img-src)
- * with our play button and the lesson's name. The iframe is only created on
- * press — which also spares a phone on a slow connection the ~1 MB player
- * until it is actually wanted.
+ * YouTube's own chrome. So the frame opens on the lesson's real board
+ * (i.ytimg.com, already allowed by the CSP's img-src) with our play button,
+ * and the iframe is only created on press — which also spares a phone on a
+ * slow connection the ~1 MB player until it is wanted.
  *
- * Failure states (PRD §13 "video failure"): the lesson keeps its identity —
- * its title stays on the frame — and offers a retry. Offline, the frame says
- * the video needs a connection instead of starting a player that cannot load.
- * Once playing, a quiet "Recharger la vidéo" and the provider's own page are
- * the supported fallbacks; we never imply an offline or custom player.
+ * Poster order: the frame picked by eye for this video (videoPosters) →
+ * YouTube's hq still → the course's own curated board (`fallback`), for the
+ * videos whose every still is covered by the teacher's tablet menu. Never a
+ * plain coloured block.
+ *
+ * Failure states (PRD §13 "video failure"): the lesson keeps its identity and
+ * offers a retry. Offline, the frame says the video needs a connection
+ * instead of starting a player that cannot load. Once playing, the bar holds
+ * "Recharger la vidéo" and the provider's own page — never on top of the
+ * provider's controls.
  *
  * Non-YouTube URLs, and any URL we can't read an id from, go straight to the
- * plain iframe as before.
+ * plain iframe.
  */
+export interface PosterFallback {
+  src: string;
+  style?: React.CSSProperties;
+}
+
 export default function LessonVideoFrame({
   src,
   title,
@@ -31,6 +40,8 @@ export default function LessonVideoFrame({
   onRetry,
   onPlayingChange,
   minutes = 0,
+  fallback = null,
+  level = null,
 }: {
   src: string;
   title: string;
@@ -38,99 +49,144 @@ export default function LessonVideoFrame({
   offline?: boolean;
   /** Remount the frame (the parent bumps its key). */
   onRetry?: () => void;
-  /** Told when the real player is on screen, so the page can offer its
-   *  fallbacks BELOW the player — never on top of the provider's controls. */
+  /** Told when the real player is on screen. */
   onPlayingChange?: (playing: boolean) => void;
-  /** Real length in minutes for the duration chip; 0 (unknown or the
-   *  catalogue's placeholder) shows no chip. */
+  /** Real length in minutes; 0 (unknown or the catalogue's placeholder) shows none. */
   minutes?: number;
+  /** A real board from the same course, for videos with no usable still. */
+  fallback?: PosterFallback | null;
+  /** Class tag on the board's corner ("NS I"), when known. */
+  level?: string | null;
 }) {
   const L = (fr: string, ht: string) => (isCreole ? ht : fr);
   const id = safeId(src);
   const [playing, setPlaying] = useState(false);
-  // The frame picked by eye for this video (videoPosters), not always
-  // YouTube's own thumbnail, which can be the teacher's tablet menu.
-  const [poster, setPoster] = useState(posterUrl(id) || '');
-  const [posterFailed, setPosterFailed] = useState(!!id && !posterUrl(id));
+  // 0: the picked frame, 1: YouTube's hq still, 2: the course board, 3: none.
+  const firstStage = () => (id && posterUrl(id) ? 0 : fallback ? 2 : 3);
+  const [stage, setStage] = useState(firstStage);
 
   // A new lesson starts framed again.
   useEffect(() => {
     setPlaying(false);
-    setPosterFailed(!!id && !posterUrl(id));
-    setPoster(posterUrl(id) || '');
-  }, [id]);
+    setStage(firstStage());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, fallback?.src]);
 
   const live = !!id && playing && !offline;
   useEffect(() => { onPlayingChange?.(live); }, [live, onPlayingChange]);
 
-  const fallbackPoster = () => {
-    const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-    if (poster !== hq) setPoster(hq);
-    else setPosterFailed(true);
-  };
+  const next = () => setStage((s) => (s === 0 ? 1 : s === 1 && fallback ? 2 : 3));
+  const poster = stage === 0
+    ? posterUrl(id)
+    : stage === 1
+      ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+      : stage === 2 ? fallback?.src : null;
+  const watchUrl = lessonVideoWatchUrl(src);
+  const minutesLabel = minutes > 0 ? `${minutes} min` : '';
+
+  const bar = (
+    <div className="bd-player bd-lsn-video__bar">
+      {live || !id ? (
+        <>
+          <span className="bd-lsn-video__state">{L('Lecture', 'Lekti')}</span>
+          <span className="bd-player__track" aria-hidden="true" />
+          {onRetry && (
+            <button type="button" className="bd-lsn-video__barlink" onClick={onRetry}>
+              {L('Recharger la vidéo', 'Rechaje videyo a')}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="bd-lsn-video__barplay"
+            onClick={() => setPlaying(true)}
+            disabled={offline}
+            aria-label={L('Lancer la vidéo', 'Lanse videyo a')}
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor" /></svg>
+          </button>
+          <span className="bd-num">{minutesLabel ? `0:00 / ${minutesLabel}` : L('Vidéo de la leçon', 'Videyo leson an')}</span>
+          <span className="bd-player__track" aria-hidden="true"><i style={{ width: 0 }} /></span>
+        </>
+      )}
+      {watchUrl && (
+        <a className="bd-lsn-video__barlink" href={watchUrl} target="_blank" rel="noopener noreferrer">
+          {L('Ouvrir sur YouTube', 'Louvri sou YouTube')}
+        </a>
+      )}
+    </div>
+  );
 
   if (!id || (playing && !offline)) {
     return (
-      <>
-        <iframe
-          key={src}
-          src={id ? withParams(src) : src}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      </>
+      <div className="bd-lsn-video">
+        <div className="bd-board bd-lsn-video__board">
+          <iframe
+            key={src}
+            src={id ? withParams(src) : src}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        </div>
+        {bar}
+      </div>
     );
   }
 
   if (offline) {
     return (
-      <div className="lesson-frame lesson-frame--state" role="status">
-        <span className="lesson-frame__state">
-          <WifiOff size={26} aria-hidden="true" />
-          <strong>{L('La vidéo a besoin d’une connexion', 'Videyo a bezwen koneksyon')}</strong>
-          <span className="lesson-frame__state-title">{title}</span>
-          <span>{L('Elle se chargera quand tu seras de nouveau en ligne.', 'L ap chaje lè ou gen entènèt ankò.')}</span>
-          {onRetry && (
-            <button type="button" className="button button--ghost button--sm lesson-frame__retry" onClick={onRetry}>
-              <RotateCcw size={15} aria-hidden="true" /> {L('Réessayer', 'Eseye ankò')}
-            </button>
-          )}
-        </span>
+      <div className="bd-lsn-video">
+        <div className="bd-board bd-lsn-video__board bd-lsn-video__board--state" role="status">
+          {poster && <img src={poster} alt="" decoding="async" style={stage === 2 ? fallback?.style : undefined} />}
+          <span className="bd-lsn-video__veil">
+            <WifiOff size={24} aria-hidden="true" />
+            <strong>{L('La vidéo a besoin d’une connexion', 'Videyo a bezwen koneksyon')}</strong>
+            <span>{L('Elle se chargera quand tu seras de nouveau en ligne.', 'L ap chaje lè ou gen entènèt ankò.')}</span>
+            {onRetry && (
+              <button type="button" className="bd-btn bd-btn--quiet bd-btn--sm" onClick={onRetry}>
+                <RotateCcw size={15} aria-hidden="true" /> {L('Réessayer', 'Eseye ankò')}
+              </button>
+            )}
+          </span>
+        </div>
+        {bar}
       </div>
     );
   }
 
   return (
-    <button
-      type="button"
-      className={`lesson-frame${posterFailed ? ' lesson-frame--noposter' : ''}`}
-      onClick={() => setPlaying(true)}
-      aria-label={`${L('Lancer la vidéo', 'Lanse videyo a')} : ${title}`}
-    >
-      {!posterFailed && (
-        <img
-          className="lesson-frame__img"
-          src={poster}
-          alt=""
-          decoding="async"
-          // maxresdefault 404s on older uploads; YouTube then serves a 120×90
-          // grey placeholder (200 OK), so check the natural size too.
-          onLoad={(e) => {
-            if ((e.currentTarget as HTMLImageElement).naturalWidth <= 120) fallbackPoster();
-          }}
-          onError={fallbackPoster}
-        />
-      )}
-      {/* No still to show: the lesson's name holds the frame instead. */}
-      {posterFailed && <span className="lesson-frame__name" aria-hidden="true">{title}</span>}
-      <span className="lesson-frame__shade" aria-hidden="true" />
-      {/* EdLight's play disc: solid white, azure triangle, no halo. */}
-      <span className="lesson-frame__play" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" fill="currentColor" /></svg>
-      </span>
-      {minutes > 0 && <span className="lesson-frame__duration">{minutes} min</span>}
-    </button>
+    <div className="bd-lsn-video">
+      <button
+        type="button"
+        className="bd-board bd-lsn-video__board bd-lsn-video__press"
+        onClick={() => setPlaying(true)}
+        aria-label={`${L('Lancer la vidéo', 'Lanse videyo a')} : ${title}`}
+      >
+        {poster ? (
+          <img
+            key={poster}
+            src={poster}
+            alt=""
+            decoding="async"
+            style={stage === 2 ? fallback?.style : undefined}
+            // maxresdefault 404s on older uploads; YouTube then serves a 120×90
+            // grey placeholder (200 OK), so check the natural size too.
+            onLoad={(e) => {
+              if (stage < 2 && (e.currentTarget as HTMLImageElement).naturalWidth <= 120) next();
+            }}
+            onError={next}
+          />
+        ) : (
+          <span className="bd-lsn-video__name" aria-hidden="true">{title}</span>
+        )}
+        <span className="bd-board__play" aria-hidden="true" />
+        {level && <span className="bd-board__lvl" aria-hidden="true">{level}</span>}
+      </button>
+      {bar}
+    </div>
   );
 }
 

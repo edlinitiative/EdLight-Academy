@@ -34,12 +34,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Check,
-  ChevronRight,
-  Hourglass,
-  Sparkles,
-} from './icons';
 import useStore from '../contexts/store';
 import { useAppData } from '../hooks/useData';
 import { loadReviewMap } from '../services/reviewService';
@@ -56,13 +50,10 @@ import { courseLessonIds, summarize } from '../../shared/mastery';
 import {
   buildDailyQuests,
   dayKey,
-  msUntilDayEnd,
-  splitCountdown,
   unclaimedQuests,
   type DailyQuest,
   type QuestId,
 } from '../services/dailyQuests';
-import './DailyQuests.css';
 
 /** gradeProfile().examLevel → the level's URL slug. The same three-entry label
  *  mapping Practice.tsx carries — a mapping, not state. */
@@ -111,7 +102,18 @@ function useMinuteClock(enabled: boolean): number {
   return now;
 }
 
-export default function DailyQuests() {
+export default function DailyQuests({
+  lead = null,
+  trail = null,
+  onSummary,
+}: {
+  /** Rows shown before the quests (e.g. the due review). */
+  lead?: React.ReactNode;
+  /** Rows shown after the quests (e.g. the Arène). */
+  trail?: React.ReactNode;
+  /** Told how many quests there are today and how many are done. */
+  onSummary?: (total: number, done: number) => void;
+} = {}) {
   const language = useStore((s) => s.language);
   const uid = useStore((s) => s.user?.uid);
   const grade = useStore((s) => s.grade);
@@ -195,6 +197,11 @@ export default function DailyQuests() {
     [ready, failed, observations],
   );
 
+  const doneTotal = quests.filter((q) => q.complete).length;
+  useEffect(() => {
+    if (ready && !failed) onSummary?.(quests.length, doneTotal);
+  }, [ready, failed, quests.length, doneTotal, onSummary]);
+
   /**
    * The course this student is furthest into without having finished it — the
    * one an "advance a lesson" quest should point at. Counted from the same
@@ -263,79 +270,60 @@ export default function DailyQuests() {
   }, [uid, day, quests, qc]);
 
   // ── States ────────────────────────────────────────────────────────────────
+  // Rendered as rows of the dashboard's « Pour aujourd'hui » sheet (Boards
+  // redesign): `lead` rows (due review) come first, `trail` rows (the Arène)
+  // last, and every state below keeps them.
 
   // A quest belongs to a student. There is nothing honest to show a visitor.
   if (!uid) return null;
 
+  const sheet = (rows: React.ReactNode, busy = false) => (
+    <div className="bd-sheet" aria-busy={busy || undefined}>
+      {lead}
+      {rows}
+      {trail}
+    </div>
+  );
+
   if (failed) {
-    return (
-      <section className="quests quests--quiet" role="status" aria-labelledby="quests-title">
-        <h2 className="quests__title-sr" id="quests-title">
-          {t('Quêtes du jour', 'Kèt jodi a')}
-        </h2>
-        <p className="quests__note">
-          {t(
-            'Impossible de lire ton travail d’aujourd’hui, donc pas de quêtes pour l’instant. Tout le reste de la page fonctionne.',
-            'Nou pa rive li travay ou fè jodi a, konsa nou pa ka pwopoze ou kèt. Tout rès paj la ap mache.',
-          )}
-        </p>
-      </section>
+    return sheet(
+      <p className="bd-home-note" role="status">
+        {t(
+          'Impossible de lire ton travail d’aujourd’hui, donc pas de quêtes pour l’instant. Tout le reste de la page fonctionne.',
+          'Nou pa rive li travay ou fè jodi a, konsa nou pa ka pwopoze ou kèt. Tout rès paj la ap mache.',
+        )}
+      </p>,
     );
   }
 
   if (!ready) {
-    return (
-      <section className="quests quests--quiet" role="status" aria-busy="true" aria-labelledby="quests-title">
-        <h2 className="quests__title-sr" id="quests-title">
-          {t('Quêtes du jour', 'Kèt jodi a')}
-        </h2>
-        <p className="quests__note">
-          {t('On regarde ce que tu as déjà fait aujourd’hui…', 'N ap li sa ou deja fè jodi a…')}
-        </p>
-      </section>
+    return sheet(
+      <div className="bd-home-skelrow" role="status" aria-label={t('On regarde ce que tu as déjà fait aujourd’hui…', 'N ap li sa ou deja fè jodi a…')}>
+        <span className="bd-home-sheet-row-dot bd-home-sheet-row-dot--quiet" aria-hidden="true" />
+        <span style={{ flex: 1 }} aria-hidden="true">
+          <span className="bd-skel" style={{ display: 'block', width: '50%' }} />
+          <span className="bd-skel" style={{ display: 'block', width: '32%', height: 10, marginTop: 8 }} />
+        </span>
+      </div>,
+      true,
     );
   }
 
-  if (quests.length === 0) return null;
-
-  const { hours, minutes } = splitCountdown(msUntilDayEnd(day, now));
-  const clock = `${String(hours).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m`;
-  const doneCount = quests.filter((q) => q.complete).length;
-  const allDone = doneCount === quests.length;
-
-  return (
-    <section className="quests quests--clean" aria-labelledby="quests-title">
-      {/* One line: the title, then how many are done and when they reset
-          (local midnight — the streak's boundary, so the two agree). */}
-      <div className="quests__top">
-        <h2 className="quests__h" id="quests-title">{t('Quêtes du jour', 'Kèt jodi a')}</h2>
-        <span className="quests__status">
-          {allDone ? t('Tout est fait', 'Tout fèt') : `${doneCount}/${quests.length}`}
-          <span aria-hidden="true"> · </span>
-          <Hourglass size={13} aria-hidden="true" /> {clock}
-        </span>
-      </div>
-
-      <ul className="quests__list">
-        {quests.map((quest) => (
-          <QuestRow
-            key={quest.id}
-            quest={quest}
-            t={t}
-            examSlug={(examLevel && EXAM_LEVEL_TO_SLUG[examLevel]) || ''}
-            course={ongoingCourse}
-          />
-        ))}
-      </ul>
-
-
+  return sheet(
+    <>
+      {quests.map((quest) => (
+        <QuestRow
+          key={quest.id}
+          quest={quest}
+          t={t}
+          examSlug={(examLevel && EXAM_LEVEL_TO_SLUG[examLevel]) || ''}
+          course={ongoingCourse}
+        />
+      ))}
       {justEarned > 0 && (
-        <p className="quests__earned" role="status">
-          <Sparkles size={15} aria-hidden="true" />
-          {t(`+${justEarned} XP`, `+${justEarned} XP`)}
-        </p>
+        <p className="bd-home-sr" role="status">{t(`+${justEarned} XP`, `+${justEarned} XP`)}</p>
       )}
-    </section>
+    </>,
   );
 }
 
@@ -442,27 +430,24 @@ function QuestRow({
   course: { id: string; name: string } | null;
 }) {
   const copy = questCopy(quest, t, examSlug, course);
-  const pct = quest.target > 0 ? Math.round((Math.min(quest.done, quest.target) / quest.target) * 100) : 0;
+  const done = Math.min(quest.done, quest.target);
+  const action = quest.complete
+    ? t('Fait', 'Fèt')
+    : quest.id === 'daily-challenge' ? t('Jouer', 'Jwe')
+      : quest.id === 'review' ? t('Revoir', 'Revize')
+        : done > 0 ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse');
+  const progress = quest.target > 1 ? t(`${done} sur ${quest.target}`, `${done} sou ${quest.target}`) : '';
+  const xp = quest.complete && quest.claimed ? `+${quest.xp} XP` : `${quest.xp} XP`;
 
-  // One row, one tap: a ring for progress, the quest, its XP.
-  const r = 15;
-  const circ = 2 * Math.PI * r;
+  // One row, one tap: the quest, where it stands, its XP, a text action.
   return (
-    <li className={`quests__item${quest.complete ? ' is-done' : ''}`}>
-      <Link className="quests__row" to={copy.to} state={copy.state}>
-        <span className="quests__ring" aria-hidden="true">
-          <svg viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r={r} />
-            <circle className="quests__arc" cx="18" cy="18" r={r} strokeDasharray={circ} strokeDashoffset={circ * (1 - pct / 100)} />
-          </svg>
-          {quest.complete ? <Check size={15} /> : <b>{Math.min(quest.done, quest.target)}/{quest.target}</b>}
-        </span>
-        <span className="quests__name">{copy.title}</span>
-        <span className={`quests__xp${quest.complete ? ' is-done' : ''}`}>
-          {quest.complete && quest.claimed ? t(`+${quest.xp} XP`, `+${quest.xp} XP`) : `${quest.xp} XP`}
-        </span>
-        <ChevronRight size={16} className="quests__chev" aria-hidden="true" />
-      </Link>
-    </li>
+    <Link className="bd-row bd-row--link" to={copy.to} state={copy.state}>
+      <span className={`bd-home-sheet-row-dot${quest.complete ? ' bd-home-sheet-row-dot--done' : quest.id === 'review' ? ' bd-home-sheet-row-dot--review' : quest.id === 'daily-challenge' ? ' bd-home-sheet-row-dot--arena' : ''}`} aria-hidden="true" />
+      <span className="bd-row__main">
+        <span className="bd-row__title bd-home-block">{copy.title}</span>
+        <span className="bd-tiny">{[copy.eyebrow, progress, xp].filter(Boolean).join(', ')}</span>
+      </span>
+      <span className={`bd-home-rowact${quest.complete ? ' bd-home-rowact--done' : ''}`}>{action}</span>
+    </Link>
   );
 }

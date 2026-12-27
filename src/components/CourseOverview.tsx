@@ -1,40 +1,36 @@
 /**
- * CourseOverview — the landing screen for a course
- * ────────────────────────────────────────────────
- * An optional orientation step (PRD LJ-03): enough to decide whether the
- * course fits — what it covers, for which class, how it is organised — and
- * ONE action that enters the right lesson. A deep link to a lesson skips this
- * screen entirely (CourseDetail opens `?lesson=` directly).
- *
- * Stitch web redesign (DIRECTION-WEB §2.3/2.4): no image band; the header is
- * type only, the chapters carry the pictures — each on its subject mat
- * (SubjectFrame), with the honest artwork when a chapter has no good still.
+ * CourseOverview — the landing screen for a course (Boards design, 2026-12)
+ * ─────────────────────────────────────────────────────────────────────────
+ * A compact header — title, what the course covers, the student's progress,
+ * ONE action that enters the right lesson ("Continuer : <leçon>") and a quiet
+ * "S'entraîner sur ce cours" link — with the course's board on the right.
+ * Then the chapters, numbered, as one sheet of rows; a row opens to its
+ * lessons. A deep link to a lesson skips this screen (CourseDetail opens
+ * `?lesson=` directly).
  *
  * Honesty rules:
- *  - the summary only when authored — the generated "Cours de … enseigné en
- *    vidéo par EdLight" template is hidden (utils/lessonCopy);
+ *  - the summary only says what the course covers: the generated "Cours de …
+ *    enseigné en vidéo par EdLight" opening sentence is dropped;
  *  - duration only when the lessons carry real lengths. `course.length` and
  *    lesson `duration` default to 15 min per lesson in the data layer, so a
  *    total that is just "lessons × 15" is a placeholder and is not shown;
- *  - outcomes ("Ce que tu sauras faire") only when authored — never a list
- *    made up from chapter titles;
+ *  - outcomes ("Ce que tu sauras faire") only when authored;
  *  - instructors only when a verified one is bound (CourseInstructors);
  *  - evidence words stay separate statements (terminées · pratiquées ·
- *    maîtrisées), never summed; a chapter with none says nothing.
+ *    maîtrisées), never summed; a chapter with none says nothing;
+ *  - a failed progress read is said, never drawn as 0/N.
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Clock, Layers, ChevronRight, ChevronDown, ArrowLeft, Check, Info, Circle, Play } from './icons';
+import { ChevronDown, Check, Info } from './icons';
 import CourseInstructors from './CourseInstructors';
-import SubjectFrame from './journey/media/SubjectFrame';
-import { lessonFrame } from '../utils/lessonFrames';
 import { authoredDescription } from '../utils/lessonCopy';
 import { displayCourseName } from '../utils/courseName';
 import { courseCover, courseCoverStyle } from '../utils/courseCovers';
 import { EVIDENCE, practiceHref } from '../utils/learningJourney';
-import './CourseOverview.css';
+import '../styles/bd-course.css';
 
 function getLessons(module) {
   return Array.isArray(module?.lessons) ? module.lessons : [];
@@ -78,6 +74,21 @@ function evidenceOf(lessons: any[], completed: Set<string>, mastery: any) {
   return { done, practised, mastered };
 }
 
+const SUBJECTS: Record<string, [string, string]> = {
+  math: ['Mathématiques', 'Matematik'],
+  phys: ['Physique', 'Fizik'],
+  chem: ['Chimie', 'Chimi'],
+  econ: ['Économie', 'Ekonomi'],
+  hist: ['Histoire', 'Istwa'],
+};
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+/** "math-ns1" → "NS I", for the board's corner tag. */
+export function levelTag(courseId?: string | null): string | null {
+  const m = String(courseId || '').match(/-ns([1-4])$/i);
+  return m ? `NS ${ROMAN[Number(m[1])]}` : null;
+}
+
 export default function CourseOverview({
   course,
   modules = [],
@@ -101,7 +112,7 @@ export default function CourseOverview({
   resumeTarget?: { module: number; lesson: number };
   hasProgress?: boolean;
   onStart: () => void;
-  /** Kept for callers that open a chapter at its first unfinished lesson. */
+  /** Open a chapter at its first unfinished lesson (chapters with no lesson list). */
   onSelectModule?: (idx: number) => void;
   /** Open one lesson from an expanded chapter. */
   onSelectLesson?: (moduleIdx: number, lessonIdx: number) => void;
@@ -140,16 +151,18 @@ export default function CourseOverview({
     return `${mins} ${minLabel}`;
   };
 
+  // What the course covers. An authored description as is; the catalogue's
+  // generated one without its boilerplate opening sentence ("Cours de X …,
+  // enseigné en vidéo par EdLight."), which names nothing the title doesn't.
   const description = authoredDescription(course.description) || '';
-  // The catalogue's generated description opens on a boilerplate sentence
-  // ("Cours de X du Nouveau Secondaire 1, enseigné en vidéo par EdLight.")
-  // but then says what the course covers — worth showing in the side card.
   const rawDesc = typeof course.description === 'string' ? course.description.trim() : '';
-  const aboutText = description || rawDesc.replace(/^[^.]*\b(?:edlight)\b[^.]*\.\s*/i, '').trim();
+  const summary = displayCourseName(description || rawDesc.replace(/^[^.]*\b(?:edlight)\b[^.]*\.\s*/i, '').trim());
   const cover = courseCover(course.id);
   const coverStyle = courseCoverStyle(course.id);
+  const level = levelTag(course.id);
   const outcomes = authoredOutcomes(course);
-  const subject = course.subject || course.code || '';
+  const subjectKey = String(course.id || '').split('-')[0];
+  const subjectLabel = SUBJECTS[subjectKey]?.[isCreole ? 1 : 0] || '';
 
   const resumeLesson = getLessons(modules[resumeTarget.module])[resumeTarget.lesson];
   const resumeLessonTitle = resumeLesson?.title || '';
@@ -159,7 +172,7 @@ export default function CourseOverview({
     ? L('Revoir le cours', 'Revize kou a')
     : resumeLessonTitle
       ? (hasProgress
-          ? L(`Reprendre : ${resumeLessonTitle}`, `Kontinye : ${resumeLessonTitle}`)
+          ? L(`Continuer : ${resumeLessonTitle}`, `Kontinye : ${resumeLessonTitle}`)
           : L(`Commencer : ${resumeLessonTitle}`, `Kòmanse : ${resumeLessonTitle}`))
       : (hasProgress ? L('Continuer', 'Kontinye') : L('Commencer', 'Kòmanse'));
 
@@ -167,11 +180,12 @@ export default function CourseOverview({
   const coursePracticeHref = course.code ? practiceHref({ course: course.code }) : '/quizzes';
 
   const [descOpen, setDescOpen] = useState(false);
-  const longDesc = description.length > 180;
+  const longDesc = summary.length > 240;
 
-  // The chapter the CTA resumes starts open; any chapter toggles.
-  const [open, setOpen] = useState<Set<number>>(() => new Set([resumeTarget.module]));
-  useEffect(() => { setOpen(new Set([resumeTarget.module])); }, [course.id, resumeTarget.module]);
+  // Chapters start closed (the header's one action already resumes the
+  // right lesson); any chapter toggles.
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  useEffect(() => { setOpen(new Set()); }, [course.id]);
   const toggle = (idx: number) => setOpen((prev) => {
     const next = new Set(prev);
     if (next.has(idx)) next.delete(idx); else next.add(idx);
@@ -179,9 +193,6 @@ export default function CourseOverview({
   });
 
   const showProgress = isEnrolled && totalLessons > 0;
-  // The side column always has the course card, so the page never leaves its
-  // right half empty on a wide screen.
-  const hasRail = true;
 
   const evidenceLine = (e: { done: number; practised: number; mastered: number }) => {
     const parts: string[] = [];
@@ -190,98 +201,137 @@ export default function CourseOverview({
     if (e.mastered > 0) parts.push(L(`${e.mastered} maîtrisée${e.mastered > 1 ? 's' : ''}`, `${e.mastered} metrize`));
     return parts.join(' · ');
   };
+  const courseEvText = evidenceLine({ done: 0, practised: courseEvidence.practised, mastered: courseEvidence.mastered });
 
   return (
-    <div className={`co${hasRail ? ' co--rail' : ''}`}>
-      <div className="co__main">
-      <div className="co__head">
-        <button type="button" className="co__back" onClick={() => navigate(backTo)}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{L('Catalogue', 'Katalòg')}<span className="qz__sr-only"> : {L('retour', 'retounen')}</span></span>
-        </button>
+    <div className="bd-wrap bd-page bd-co">
+      {staleLesson && (
+        <p className="bd-co__notice" role="status">
+          <Info size={16} aria-hidden="true" />
+          {L(
+            'Cette leçon n’est plus disponible dans ce cours. Voici le cours ; reprends où tu en es.',
+            'Leson sa a pa disponib ankò nan kou sa a. Men kou a ; kontinye kote ou te rive a.',
+          )}
+        </p>
+      )}
 
-        {staleLesson && (
-          <p className="co__notice" role="status">
-            <Info size={16} aria-hidden="true" />
-            {L(
-              'Cette leçon n’est plus disponible dans ce cours. Voici le cours ; reprends où tu en es.',
-              'Leson sa a pa disponib ankò nan kou sa a. Men kou a ; kontinye kote ou te rive a.',
-            )}
+      <header className="bd-co__head">
+        <div className="bd-co__intro">
+          <p className="bd-crumb">
+            <button type="button" className="bd-co__crumb" onClick={() => navigate(backTo)}>
+              {L('Cours', 'Kou')}<span className="qz__sr-only"> : {L('retour au catalogue', 'retounen nan katalòg la')}</span>
+            </button>
+            {subjectLabel && <> · {subjectLabel}</>}
           </p>
-        )}
+          <h1 className="bd-h1 bd-co__title">{displayCourseName(course.name || course.title)}</h1>
+          {summary && (
+            <>
+              <p className={`bd-co__sum${longDesc && !descOpen ? ' is-clamped' : ''}`}>{summary}</p>
+              {longDesc && (
+                <button type="button" className="bd-link bd-link--sm bd-co__more" aria-expanded={descOpen} onClick={() => setDescOpen((o) => !o)}>
+                  {descOpen ? L('Voir moins', 'Wè mwens') : L('Lire la suite', 'Li rès la')}
+                </button>
+              )}
+            </>
+          )}
 
-        <h1 className="co__title">{displayCourseName(course.name || course.title)}</h1>
-        {description && (
-          <>
-            <p className={`co__desc${longDesc && !descOpen ? ' is-clamped' : ''}`}>{displayCourseName(description)}</p>
-            {longDesc && (
-              <button type="button" className="co__more" aria-expanded={descOpen} onClick={() => setDescOpen((o) => !o)}>
-                {descOpen ? L('Voir moins', 'Wè mwens') : L('Lire la suite', 'Li rès la')}
-              </button>
-            )}
-          </>
-        )}
-        <ul className="co__meta">
-          <li><Layers size={16} aria-hidden="true" /> {L(`${totalModules} chapitre${totalModules === 1 ? '' : 's'}`, `${totalModules} chapit`)}</li>
-          <li><BookOpen size={16} aria-hidden="true" /> {L(`${totalLessons} leçon${totalLessons === 1 ? '' : 's'}`, `${totalLessons} leson`)}</li>
-          {totalMinutes > 0 && <li><Clock size={16} aria-hidden="true" /> {formatDuration(totalMinutes)}</li>}
-        </ul>
-      </div>
+          {progressFailed && totalLessons > 0 ? (
+            <p className="bd-co__fail bd-small" role="alert">
+              {L('Ta progression n’a pas pu se charger. Rien n’est perdu : elle est enregistrée sur ton compte.',
+                'Pwogrè ou pa t ka chaje. Anyen pa pèdi : li anrejistre sou kont ou.')}
+              {' '}
+              <button type="button" className="bd-link bd-link--sm" onClick={onRetryProgress}>{L('Réessayer', 'Eseye ankò')}</button>
+            </p>
+          ) : showProgress ? (
+            <div className="bd-co__progress">
+              <div
+                className="bd-bar"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                aria-label={L('Ta progression', 'Pwogrè ou')}
+              >
+                <i style={{ width: `${percent}%` }} />
+              </div>
+              <p className="bd-tiny bd-num">
+                {L(`${courseEvidence.done} leçon${courseEvidence.done > 1 ? 's' : ''} sur ${totalLessons}`, `${courseEvidence.done} leson sou ${totalLessons}`)}
+                {courseEvText ? ` · ${courseEvText}` : ''}
+              </p>
+            </div>
+          ) : (
+            <p className="bd-tiny bd-co__facts bd-num">
+              {L(`${totalModules} chapitre${totalModules === 1 ? '' : 's'}, ${totalLessons} leçon${totalLessons === 1 ? '' : 's'}`, `${totalModules} chapit, ${totalLessons} leson`)}
+            </p>
+          )}
 
-      <div className="co__actions">
-        <button type="button" className="co__solid" onClick={onStart}>
-          <span className="co__solid-label">{ctaLabel}</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-        <button type="button" className="co__tonal" onClick={() => navigate(coursePracticeHref)}>
-          {L('S’entraîner sur ce cours', 'Pratike sou kou sa a')}
-        </button>
-      </div>
+          <div className="bd-co__acts">
+            <button type="button" className="bd-btn bd-btn--primary bd-co__cta" onClick={onStart}>
+              <span className="bd-co__cta-label">{ctaLabel}</span>
+            </button>
+            <button type="button" className="bd-link" onClick={() => navigate(coursePracticeHref)}>
+              {L('S’entraîner sur ce cours', 'Pratike sou kou sa a')}
+            </button>
+          </div>
+        </div>
+
+        {cover && (
+          <div className="bd-board bd-co__board">
+            <img src={cover} alt="" decoding="async" style={coverStyle} />
+            {level && <span className="bd-board__lvl">{level}</span>}
+          </div>
+        )}
+      </header>
 
       {totalModules > 0 && (
-        <section className="co__content" aria-labelledby="course-outline-title">
-          <h2 id="course-outline-title" className="co__section-title">{L('Contenu du cours', 'Sa ki nan kou a')}</h2>
-          <ol className="co__chapters">
+        <section className="bd-sec" aria-labelledby="course-outline-title">
+          <div className="bd-sech">
+            <h2 id="course-outline-title" className="bd-h2">
+              {L(`${totalModules} chapitre${totalModules === 1 ? '' : 's'}`, `${totalModules} chapit`)}
+            </h2>
+            {totalMinutes > 0 && <span className="bd-tiny">{L(`${formatDuration(totalMinutes)} de vidéo`, `${formatDuration(totalMinutes)} videyo`)}</span>}
+          </div>
+          <ol className="bd-sheet bd-co__chapters">
             {modules.map((module, idx) => {
               const lessons = getLessons(module);
               const ev = evidenceOf(lessons, completedSet, masteryMap);
               const moduleDone = lessons.length > 0 && ev.done >= lessons.length;
+              const started = ev.done > 0 || (hasProgress && idx === resumeTarget.module);
+              const modulePct = lessons.length > 0 ? Math.round((ev.done / lessons.length) * 100) : 0;
               const moduleMinutes = realLessonMinutes(lessons);
-              const still = lessons.map((l) => lessonFrame(l?.videoUrl)).find(Boolean) || null;
               const isOpen = open.has(idx) && lessons.length > 0;
               const listId = `co-ch-${module.id ?? idx}`;
               const evText = isEnrolled ? evidenceLine(ev) : '';
               return (
-                <li key={module.id || idx} className={`co__chapter${isOpen ? ' is-open' : ''}`}>
+                <li key={module.id || idx} className={`bd-co__ch${isOpen ? ' is-open' : ''}`}>
                   <button
                     type="button"
-                    className="co__chapter-head"
+                    className="bd-co__chhead"
                     aria-expanded={lessons.length > 0 ? isOpen : undefined}
                     aria-controls={lessons.length > 0 ? listId : undefined}
                     onClick={() => (lessons.length > 0 ? toggle(idx) : onSelectModule?.(idx))}
                   >
-                    <span className="co__thumb">
-                      <SubjectFrame subject={subject} still={still} size="md" />
-                      <span className="co__num" aria-hidden="true">{moduleDone ? <Check size={14} weight="bold" /> : idx + 1}</span>
+                    <span className={`bd-co__num${started ? ' is-on' : ''}`} aria-hidden="true">
+                      {moduleDone ? <Check size={18} weight="bold" /> : idx + 1}
                     </span>
-                    <span className="co__chapter-body">
-                      <span className="co__chapter-title">
+                    <span className="bd-co__chbody">
+                      <span className="bd-co__chtitle">
                         <span className="qz__sr-only">{L(`Chapitre ${idx + 1} : `, `Chapit ${idx + 1} : `)}</span>
                         {module.title}
                       </span>
-                      <span className="co__chapter-meta">
+                      <span className="bd-tiny">
                         {L(`${lessons.length} leçon${lessons.length === 1 ? '' : 's'}`, `${lessons.length} leson`)}
-                        {moduleMinutes > 0 ? ` · ${formatDuration(moduleMinutes)}` : ''}
+                        {moduleMinutes > 0 ? `, ${formatDuration(moduleMinutes)}` : ''}
+                        {evText ? `, ${evText}` : ''}
                       </span>
-                      {evText && <span className="co__chapter-ev co__chapter-ev--phone">{evText}</span>}
                     </span>
-                    {evText && <span className="co__chapter-ev co__chapter-ev--wide">{evText}</span>}
-                    {lessons.length > 0
-                      ? <ChevronDown size={20} className="co__chev" aria-hidden="true" />
-                      : <ChevronRight size={20} className="co__chev" aria-hidden="true" />}
+                    {isEnrolled && lessons.length > 0 && (
+                      <span className="bd-bar bd-co__chbar" aria-hidden="true"><i style={{ width: `${modulePct}%` }} /></span>
+                    )}
+                    <ChevronDown size={18} className="bd-co__chev" aria-hidden="true" />
                   </button>
                   {isOpen && (
-                    <ul className="co__lessons" id={listId}>
+                    <ul className="bd-co__lessons" id={listId}>
                       {lessons.map((lsn, lidx) => {
                         const done = !!lsn?.id && completedSet.has(lsn.id);
                         const current = hasProgress && !allDone && idx === resumeTarget.module && lidx === resumeTarget.lesson;
@@ -290,22 +340,22 @@ export default function CourseOverview({
                           <li key={lsn.id ?? lidx}>
                             <button
                               type="button"
-                              className={`co__lesson${current ? ' is-current' : ''}${done ? ' is-done' : ''}`}
+                              className={`bd-co__lsn${current ? ' is-on' : ''}${done ? ' is-done' : ''}`}
                               aria-current={current ? 'step' : undefined}
                               onClick={() => (onSelectLesson ? onSelectLesson(idx, lidx) : onSelectModule?.(idx))}
                             >
-                              <span className="co__lesson-glyph" aria-hidden="true">
-                                {done ? <Check size={16} weight="bold" /> : current ? <Play size={14} weight="fill" /> : <Circle size={16} />}
+                              <span className="bd-co__mark" aria-hidden="true">
+                                {done ? <Check size={15} weight="bold" /> : <span className="bd-dot" />}
                               </span>
                               {(done || current) && (
                                 <span className="qz__sr-only">
                                   {[current ? L('En cours', 'An kou') : '', done ? (isCreole ? EVIDENCE.completed.ht : EVIDENCE.completed.fr) : ''].filter(Boolean).join(', ')} :{' '}
                                 </span>
                               )}
-                              <span className="co__lesson-title"><span className="co__lesson-num">{idx + 1}.{lidx + 1}</span> {lsn.title}</span>
+                              <span className="bd-co__lsntitle"><span className="bd-co__lsnno">{idx + 1}.{lidx + 1}</span> {lsn.title}</span>
                               {current
-                                ? <span className="co__lesson-tail co__lesson-tail--current" aria-hidden="true">{L('En cours', 'An kou')}</span>
-                                : mins > 0 ? <span className="co__lesson-tail">{mins} min</span> : null}
+                                ? <span className="bd-co__lsntail is-on" aria-hidden="true">{L('En cours', 'An kou')}</span>
+                                : mins > 0 ? <span className="bd-tiny bd-num">{mins} min</span> : null}
                             </button>
                           </li>
                         );
@@ -319,64 +369,16 @@ export default function CourseOverview({
         </section>
       )}
 
-      </div>
-      <aside className="co__rail">
-      {progressFailed && totalLessons > 0 ? (
-        <section className="co__card co__progress co__progress--failed" aria-labelledby="co-progress-title">
-          <h2 id="co-progress-title" className="co__card-title">{L('Ta progression', 'Pwogrè ou')}</h2>
-          <p className="co__progress-fail" role="alert">
-            {L('Ta progression n’a pas pu se charger. Rien n’est perdu : elle est enregistrée sur ton compte.',
-              'Pwogrè ou pa t ka chaje. Anyen pa pèdi : li anrejistre sou kont ou.')}
-          </p>
-          <button type="button" className="co__tonal co__retry" onClick={onRetryProgress}>{L('Réessayer', 'Eseye ankò')}</button>
-        </section>
-      ) : showProgress && (
-        <section className="co__card co__progress" aria-labelledby="co-progress-title">
-          <h2 id="co-progress-title" className="co__card-title">{L('Ta progression', 'Pwogrè ou')}</h2>
-          <p className="co__progress-big">
-            <strong>{courseEvidence.done}/{totalLessons}</strong>
-            <span>{L('leçons terminées', 'leson fini')}</span>
-            <span className="co__progress-pct">{percent} %</span>
-          </p>
-          <div className="co__bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
-          <dl className="co__triple">
-            <div><dt>{L('terminées', 'fini')}</dt><dd>{courseEvidence.done}</dd></div>
-            <div><dt>{L('pratiquées', 'pratike')}</dt><dd>{courseEvidence.practised}</dd></div>
-            <div><dt>{L('maîtrisées', 'metrize')}</dt><dd>{courseEvidence.mastered}</dd></div>
-          </dl>
-          <details className="co__words">
-            <summary>{L('Que veulent dire ces mots ?', 'Kisa mo sa yo vle di ?')}</summary>
-            <ul>
-              {(['completed', 'practised', 'mastered'] as const).map((k) => (
-                <li key={k}><strong>{isCreole ? EVIDENCE[k].ht : EVIDENCE[k].fr}</strong> — {isCreole ? EVIDENCE[k].helpHt : EVIDENCE[k].helpFr}</li>
-              ))}
-            </ul>
-          </details>
-        </section>
-      )}
-
-      <section className="co__card co__about" aria-labelledby="co-about-title">
-        {cover && (
-          <img className="co__cover" src={cover} alt="" loading="lazy" decoding="async"
-            style={coverStyle} />
-        )}
-        <h2 id="co-about-title" className="co__card-title">{L('À propos du cours', 'Konsènan kou a')}</h2>
-        {aboutText && aboutText !== description && <p className="co__about-text">{aboutText}</p>}
-      </section>
-
       {outcomes.length > 0 && (
-        <section className="co__card co__outcomes" aria-labelledby="course-outcomes-title">
-          <h2 id="course-outcomes-title" className="co__card-title">{L('Ce que tu sauras faire', 'Sa w ap konn fè')}</h2>
-          <ul>
+        <section className="bd-sec" aria-labelledby="course-outcomes-title">
+          <h2 id="course-outcomes-title" className="bd-h2">{L('Ce que tu sauras faire', 'Sa w ap konn fè')}</h2>
+          <ul className="bd-co__outcomes">
             {outcomes.map((o) => <li key={o}>{o}</li>)}
           </ul>
         </section>
       )}
 
-      <div className="co__instructors">
-        <CourseInstructors courseId={course.id} />
-      </div>
-      </aside>
+      <CourseInstructors courseId={course.id} />
     </div>
   );
 }

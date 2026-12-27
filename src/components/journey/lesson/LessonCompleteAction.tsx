@@ -3,8 +3,8 @@
  * about its save, side by side (PRD §13: a failure sits beside the affected
  * action, never only in a toast).
  *
- * Tonal, not solid: the lesson page's one solid button is its practice
- * card's "Commencer l'exercice" (Stitch web direction §2.1).
+ * A text link, not solid: the lesson page's one solid button is
+ * "Faire les exercices" in the title row (Boards design).
  *
  * The button is disabled for as long as a write is pending, so it cannot be
  * submitted twice; the hook behind it refuses a second write anyway. A failed
@@ -40,7 +40,7 @@ export default function LessonCompleteAction({
     <div className="lesson-complete-action">
       <button
         type="button"
-        className="lx-tonal lesson-complete-action__btn"
+        className="bd-link lesson-complete-action__btn"
         onClick={onComplete}
         disabled={pending}
         aria-describedby={status !== 'idle' ? 'lesson-save-status' : undefined}

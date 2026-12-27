@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ListChecks, Lightbulb, Target, Clock, Repeat, LogOut, ChevronRight, ChevronDown, Info } from '../../icons';
 import type { ResolvedScope } from './practiceScope';
+import '../../../styles/bd-practice.css';
 
 type Tx = (fr: string, ht: string) => string;
 export type PracticeMode = 'quiz' | 'practice';
@@ -159,7 +160,7 @@ export default function PracticeEntry({
     </p>
   );
   const startButton = (
-    <button type="button" className="button button--primary button--lg pe-actions__start" onClick={onStart} disabled={mode === 'quiz' && !canQuiz}>
+    <button type="button" className="bd-btn bd-btn--primary bd-btn--lg pe-actions__start" onClick={onStart} disabled={mode === 'quiz' && !canQuiz}>
       {tx('Commencer', 'Kòmanse')}
       <ChevronRight size={18} aria-hidden="true" />
     </button>
@@ -329,7 +330,7 @@ export function ScopeNotice({
       <div>
         <p>{text}</p>
         {onCourseWide && scope.status !== 'unknown-course' && wide > 0 && (
-          <button type="button" className="button button--ghost button--sm" onClick={onCourseWide}>
+          <button type="button" className="bd-link" onClick={onCourseWide}>
             {tx(`S’entraîner sur tout le cours · ${wide} questions`, `Pratike sou tout kou a · ${wide} kesyon`)}
           </button>
         )}

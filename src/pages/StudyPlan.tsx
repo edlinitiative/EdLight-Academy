@@ -14,21 +14,16 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Lock, GraduationCap, ClipboardList, Sparkles, CalendarDays, CalendarRange,
-  Timer, Lightbulb, Target, CheckCircle2, BarChart3, RefreshCw, Trash2,
-  FileText, Pencil, Video, ChevronRight, ChevronDown, Flame, Play, Download,
-} from '../components/icons';
+import { ChevronRight } from '../components/icons';
 import useStore from '../contexts/store';
 import { useStudyPlan, useExamResultsForPlan } from '../hooks/useStudyPlan';
 import { useAppData } from '../hooks/useData';
 import { useStreak } from '../hooks/useStreak';
-import { StreakWidget } from '../components/Streak';
 import { TRACK_COEFFICIENTS, TRACK_BY_CODE, TRACK_LEVEL } from '../config/trackConfig';
 import { currentPlanSeason } from '../config/examSchedule';
 import { normalizeExamCatalog } from '../utils/examCatalog';
 import { buildPlanIcs, taskTitle } from '../utils/planIcs';
-import { normalizeSubject, subjectColor, displayStoredExamTitle } from '../utils/examUtils';
+import { normalizeSubject, displayStoredExamTitle } from '../utils/examUtils';
 import {
   selectExamsForPlan,
   planTaskRoute,
@@ -40,7 +35,7 @@ import {
 } from '../../shared/studyPlanTasks';
 import { findCourse } from '../components/journey/practice/practiceScope';
 import { auth, authedFetch } from '../services/firebase';
-import { Skeleton } from '../components/Skeleton';
+import '../styles/bd-practice.css';
 
 // ─── Local exam catalog hook (same pattern as ExamBrowser) ──────────────────
 
@@ -81,16 +76,12 @@ function difficultyLabel(d, isCreole) {
   return labels[d] || 'Moyen';
 }
 
-function difficultyColor(d) {
-  const colors = { 1: '#10b981', 2: '#34d399', 3: '#f59e0b', 4: '#f97316', 5: '#ef4444' };
-  return colors[d] || '#f59e0b';
-}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export default function StudyPlan() {
   const navigate = useNavigate();
-  const { user, track, isAuthenticated, language } = useStore();
+  const { track, isAuthenticated, language } = useStore();
   const setTrack = useStore((s) => s.setTrack);
   const isCreole = language === 'ht';
   const prefacSeason = currentPlanSeason() === 'prefac';
@@ -107,14 +98,13 @@ export default function StudyPlan() {
     progressPct,
     generatePlan,
     isGenerating,
-    archivePlan,
     deletePlan,
   } = useStudyPlan();
 
   const { data: allExams, isPending: examsLoading } = useExamCatalog();
   const { data: existingResults = {}, isPending: resultsLoading } = useExamResultsForPlan();
   const { data: appData, isLoading: appDataLoading } = useAppData();
-  const { recordActivity: recordStreakActivity } = useStreak();
+  const { recordActivity: recordStreakActivity, streak } = useStreak();
 
   const quizBankIndex = appData?.quizBank || null;
   const courses = useMemo(() => appData?.courses || [], [appData]);
@@ -149,10 +139,9 @@ export default function StudyPlan() {
   const [activeTab, setActiveTab] = useState('today');
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [showAllMastery, setShowAllMastery] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const trackInfo = TRACK_BY_CODE[track] || null;
-  const coefficients = TRACK_COEFFICIENTS[track] || {};
+  const coefficients = useMemo(() => TRACK_COEFFICIENTS[track] || {}, [track]);
 
   // ── Filter exams for the user's track ─────────────────────────────
   // Bac séries draw from Terminale papers; Préfac from université concours.
@@ -268,95 +257,89 @@ export default function StudyPlan() {
 
   // ── Not authenticated ─────────────────────────────────────────────
   // §8: explain WHY, and preserve the destination. Sign-in happens in a modal
-  // on this route, so a student who signs in is already on their plan — the
-  // dead end here used to be a locked page with nothing to press.
-  if (!isAuthenticated) {
-    return (
-      <div className="sp">
-        <div className="sp-empty">
-          <span className="sp-empty__icon"><Lock size={40} /></span>
-          <h1 className="sp-state__title">{isCreole ? 'Konekte pou wè plan ou' : 'Connectez-vous pour voir votre plan'}</h1>
-          <p>
-            {isCreole
-              ? 'Yon plan etid se yon lis travay ki anrejistre nan kont ou, pou li rete menm sou telefòn ou ak sou òdinatè a. Se poutèt sa ou bezwen yon kont.'
-              : 'Un plan d\'étude est une liste de tâches enregistrée sur votre compte, pour qu\'elle soit la même sur votre téléphone et sur l\'ordinateur. C\'est pourquoi un compte est nécessaire.'}
-          </p>
-          <div className="track-selector__actions">
-            <button className="button button--primary" onClick={() => useStore.getState().toggleAuthModal()}>
-              {isCreole ? 'Konekte' : 'Se connecter'}
-            </button>
-            <Link className="button button--ghost" to="/practice">
-              {isCreole ? 'Pratike san kont' : 'S\'entraîner sans compte'}
-            </Link>
-          </div>
-        </div>
+  // on this route, so a student who signs in is already on their plan.
+  const pageTitle = isCreole ? 'Plan etid' : 'Plan d’étude';
+  const emptyShell = (title: string, body: React.ReactNode) => (
+    <div className="bd-wrap bd-page">
+      <p className="bd-crumb">{pageTitle}</p>
+      <div className="bd-practice-empty" style={{ marginTop: 8 }}>
+        <h1 className="bd-h1" style={{ marginBottom: 12 }}>{title}</h1>
+        {body}
       </div>
+    </div>
+  );
+
+  if (!isAuthenticated) {
+    return emptyShell(
+      isCreole ? 'Konekte pou wè plan ou' : 'Connecte-toi pour voir ton plan',
+      <>
+        <p>
+          {isCreole
+            ? 'Yon plan etid se yon lis travay ki anrejistre nan kont ou, pou li rete menm sou telefòn ou ak sou òdinatè a. Se poutèt sa ou bezwen yon kont.'
+            : 'Un plan d’étude est une liste de tâches enregistrée sur ton compte, pour qu’elle soit la même sur ton téléphone et sur l’ordinateur. C’est pourquoi il faut un compte.'}
+        </p>
+        <div className="bd-practice-acts">
+          <button type="button" className="bd-btn bd-btn--primary" onClick={() => useStore.getState().toggleAuthModal()}>
+            {isCreole ? 'Konekte' : 'Se connecter'}
+          </button>
+          <Link className="bd-link" to="/practice">
+            {isCreole ? 'Pratike san kont' : 'S’entraîner sans compte'}
+          </Link>
+        </div>
+      </>,
     );
   }
 
   // ── No track selected ────────────────────────────────────────────
   // Offer both paths; in préfac season the concours plan leads.
   if (!track) {
-    const prefacBtn = (
-      <button className="button button--primary" onClick={() => setTrack('PREFAC')}>
-        {isCreole ? "Preparasyon konkou (Prefak)" : 'Préparer les concours (Préfac)'}
-      </button>
-    );
-    const bacBtn = (
-      <button
-        className={prefacSeason ? 'button button--ghost' : 'button button--primary'}
-        onClick={() => navigate('/exams/terminale')}
-      >
-        {isCreole ? 'Chwazi filyè Bak' : 'Choisir ma filière du Bac'}
-      </button>
-    );
-    return (
-      <div className="sp">
-        <div className="sp-empty">
-          <span className="sp-empty__icon"><GraduationCap size={40} /></span>
-          <h1 className="sp-state__title">{isCreole ? 'Kreye plan etid ou' : 'Créez votre plan d\'étude'}</h1>
-          <p>
-            {prefacSeason
-              ? (isCreole
-                  ? 'Bak la fini. Konsantre sou konkou admisyon inivèsite yo. Ou ka toujou chwazi yon filyè Bak.'
-                  : 'Le Bac est passé : préparez les concours d\'admission à l\'université. Vous pouvez aussi choisir une filière du Bac.')
-              : (isCreole
-                  ? 'Chwazi filyè Bak ou, oswa prepare konkou admisyon yo.'
-                  : 'Choisissez votre filière du Bac, ou préparez les concours d\'admission.')}
-          </p>
-          <div className="track-selector__actions">
-            {prefacSeason ? <>{prefacBtn}{bacBtn}</> : <>{bacBtn}{prefacBtn}</>}
-          </div>
+    const prefacLabel = isCreole ? 'Preparasyon konkou (Prefak)' : 'Préparer les concours (Préfac)';
+    const bacLabel = isCreole ? 'Chwazi filyè Bak' : 'Choisir ma filière du Bac';
+    return emptyShell(
+      isCreole ? 'Kreye plan etid ou' : 'Crée ton plan d’étude',
+      <>
+        <p>
+          {prefacSeason
+            ? (isCreole
+                ? 'Bak la fini. Konsantre sou konkou admisyon inivèsite yo. Ou ka toujou chwazi yon filyè Bak.'
+                : 'Le Bac est passé : prépare les concours d’admission à l’université. Tu peux aussi choisir une filière du Bac.')
+            : (isCreole
+                ? 'Chwazi filyè Bak ou, oswa prepare konkou admisyon yo.'
+                : 'Choisis ta filière du Bac, ou prépare les concours d’admission.')}
+        </p>
+        <div className="bd-practice-acts">
+          {prefacSeason ? (
+            <>
+              <button type="button" className="bd-btn bd-btn--primary" onClick={() => setTrack('PREFAC')}>{prefacLabel}</button>
+              <button type="button" className="bd-link" onClick={() => navigate('/exams/terminale')}>{bacLabel}</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="bd-btn bd-btn--primary" onClick={() => navigate('/exams/terminale')}>{bacLabel}</button>
+              <button type="button" className="bd-link" onClick={() => setTrack('PREFAC')}>{prefacLabel}</button>
+            </>
+          )}
         </div>
-      </div>
+      </>,
     );
   }
 
   // ── Loading states ────────────────────────────────────────────────
   if (planLoading || examsLoading || resultsLoading || appDataLoading) {
     return (
-      <div className="sp" aria-busy="true">
-        <header className="sp-topbar">
-          <div className="sp-topbar__left">
-            <Skeleton width={200} height={26} />
+      <div className="bd-wrap bd-page" aria-busy="true">
+        <div className="bd-skel" style={{ width: 260, height: 32 }} />
+        <div className="bd-skel" style={{ width: '50%', height: 14, marginTop: 12 }} />
+        <div className="bd-cols bd-sec">
+          <div>
+            <div className="bd-skel" style={{ height: 112 }} />
+            <div className="bd-sheet" style={{ marginTop: 32 }}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="bd-row"><div className="bd-skel" style={{ width: '70%', height: 16 }} /></div>
+              ))}
+            </div>
           </div>
-          <div className="sp-topbar__actions">
-            <Skeleton variant="circle" width={38} height={38} />
-            <Skeleton variant="circle" width={38} height={38} />
-          </div>
-        </header>
-        <div className="sp-dashboard">
-          <div className="sp-main">
-            <Skeleton width="100%" height={120} radius={16} />
-            <section className="sp-section" style={{ marginTop: '1.25rem' }}>
-              <Skeleton width={160} height={20} style={{ marginBottom: '1rem' }} />
-              <div className="skeleton-lines" style={{ gap: '0.75rem' }}>
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} width="100%" height={72} radius={14} />
-                ))}
-              </div>
-            </section>
-          </div>
+          <div className="bd-skel" style={{ height: 160 }} />
         </div>
       </div>
     );
@@ -364,69 +347,62 @@ export default function StudyPlan() {
 
   // ── Generating state ──────────────────────────────────────────────
   if (generating || isGenerating) {
-    return (
-      <div className="sp">
-        <div className="sp-loading">
-          <div className="spinner" />
-          <h2 className="sp-loading__title"><Sparkles size={20} /> {isCreole ? 'Kreye plan etid ou...' : 'Création de votre plan d\'étude...'}</h2>
-          <p>{isCreole ? 'Sa ap pran kèk segonn.' : 'Cela prendra quelques secondes.'}</p>
-        </div>
-      </div>
+    return emptyShell(
+      isCreole ? 'N ap kreye plan etid ou…' : 'Création de ton plan d’étude…',
+      <div className="bd-plan-gen" role="status">
+        <span className="bd-plan-gen__dot" aria-hidden="true" />
+        <p>{isCreole ? 'Sa ap pran kèk segonn.' : 'Cela prend quelques secondes.'}</p>
+      </div>,
     );
   }
 
-  // ── No plan yet (auto-gen didn't trigger) ─────────────────────────
+  // ── No plan yet ───────────────────────────────────────────────────
   if (!hasPlan) {
     const noExams = trackExams.length === 0;
-    return (
-      <div className="sp">
-        <div className="sp-empty">
-          <span className="sp-empty__icon"><ClipboardList size={40} /></span>
-          <h1 className="sp-state__title">{isCreole ? 'Pa gen plan etid ankò' : 'Pas encore de plan d\'étude'}</h1>
-          <p style={{ maxWidth: '52ch' }}>
+    return emptyShell(
+      isCreole ? 'Pa gen plan etid ankò' : 'Pas encore de plan d’étude',
+      <>
+        <p>
+          {isCreole
+            ? 'Yon plan se yon lis travay (egzamen, egzèsis ak videyo) ki soti nan filyè ou ak rezilta egzamen ou yo. Ou menm ki mande l, epi ou ka chanje l oswa efase l nenpòt lè.'
+            : 'Un plan est une liste de tâches (examens, exercices et vidéos) construite à partir de ta filière et de tes résultats d’examens. C’est toi qui le demandes, et tu peux le régénérer ou le supprimer à tout moment.'}
+        </p>
+        {/* Purpose · expected time · timed? · saved? — §6.4. The 90 min is
+            `dailyTargetMinutes`, the default the generator writes. */}
+        <p className="bd-tiny">
+          {isCreole
+            ? 'Objektif : anviwon 90 minit pa jou · pa gen kwonomèt · plan an anrejistre nan kont ou'
+            : 'Objectif : environ 90 minutes par jour · aucun chronomètre · le plan est enregistré sur ton compte'}
+        </p>
+        {genError && <p className="bd-practice-err" role="alert">{genError}</p>}
+        {noExams && (
+          <p className="bd-practice-err" role="status">
             {isCreole
-              ? 'Yon plan se yon lis travay (egzamen, egzèsis ak videyo) ki soti nan filyè ou ak rezilta egzamen ou yo. Ou menm ki mande l, epi ou ka chanje l oswa efase l nenpòt lè.'
-              : 'Un plan est une liste de tâches (examens, exercices et vidéos) construite à partir de votre filière et de vos résultats d\'examens. C\'est vous qui le demandez, et vous pouvez le régénérer ou le supprimer à tout moment.'}
+              ? 'Nou pa jwenn egzamen pou filyè sa a pou kounye a, kidonk nou pa ka bati yon plan.'
+              : 'Aucun examen n’est disponible pour cette filière pour le moment, donc le plan ne peut pas être construit.'}
           </p>
-          {/* Purpose · expected time · timed? · saved? — §6.4, on the one
-              entry point this page has. The 90 min is `dailyTargetMinutes`,
-              the default the generator writes. */}
-          <p style={{ maxWidth: '52ch', color: 'var(--text-500)', fontSize: 'var(--text-xs)', lineHeight: 1.6 }}>
-            {isCreole
-              ? 'Objektif: ~90 minit pa jou · pa gen kwonomèt · plan an anrejistre nan kont ou'
-              : 'Objectif : environ 90 minutes par jour · aucun chronomètre · le plan est enregistré sur votre compte'}
-          </p>
-          {genError && <p className="sp-error">{genError}</p>}
-          {noExams && (
-            <p className="sp-error" role="status">
-              {isCreole
-                ? 'Nou pa jwenn egzamen pou filyè sa a pou kounye a, kidonk nou pa ka bati yon plan.'
-                : 'Nous ne trouvons aucun examen pour cette filière pour le moment, donc nous ne pouvons pas bâtir de plan.'}
-            </p>
-          )}
-          <div className="track-selector__actions">
-            <button className="button button--primary" onClick={handleGenerate} disabled={noExams}>
-              {isCreole ? 'Kreye Plan' : 'Créer mon Plan'}
-            </button>
-            <Link className="button button--ghost" to="/practice">
-              {isCreole ? 'Pratike san plan' : 'S\'entraîner sans plan'}
-            </Link>
-          </div>
+        )}
+        <div className="bd-practice-acts">
+          <button type="button" className="bd-btn bd-btn--primary" onClick={handleGenerate} disabled={noExams}>
+            {isCreole ? 'Kreye plan mwen' : 'Créer mon plan'}
+          </button>
+          <Link className="bd-link" to="/practice">
+            {isCreole ? 'Pratike san plan' : 'S’entraîner sans plan'}
+          </Link>
         </div>
-      </div>
+      </>,
     );
   }
 
   // ═════════════════════════════════════════════════════════════════════
-  // Main plan view — dashboard layout
+  // Main plan view
   // ═════════════════════════════════════════════════════════════════════
 
-  // Pick the most urgent task for the hero card
   const heroTask = todayTasks[0] || null;
   const remainingToday = todayTasks.slice(1);
 
-  const TASK_CAP = 4;
-  const MASTERY_CAP = 3;
+  const TASK_CAP = 6;
+  const MASTERY_CAP = 4;
 
   const tabTasks = activeTab === 'today' ? remainingToday : upcomingTasks;
   const visibleTasks = showAllTasks ? tabTasks : tabTasks.slice(0, TASK_CAP);
@@ -435,270 +411,192 @@ export default function StudyPlan() {
   const masteryEntries = Object.entries(mastery as Record<string, { masteredPct?: number }>)
     .sort((a, b) => (a[1].masteredPct || 0) - (b[1].masteredPct || 0));
   const visibleMastery = showAllMastery ? masteryEntries : masteryEntries.slice(0, MASTERY_CAP);
+  const streakDays = streak?.currentStreak || 0;
 
   return (
-    <div className="sp">
-      {/* ── Top bar ────────────────────────────────────────── */}
-      <header className="sp-topbar">
-        <div className="sp-topbar__left">
-          <h1 className="sp-topbar__title">
-            {cleanPlanTitle(plan.title) || (isCreole ? 'Plan Etid' : 'Plan d\'Étude')}
+    <div className="bd-wrap bd-page">
+      <header className="bd-plan-head">
+        <div>
+          <h1 className="bd-h1">
+            {cleanPlanTitle(plan.title) || pageTitle}
+            {trackInfo && <span className="bd-plan-head__track">{trackInfo.shortLabel}</span>}
           </h1>
-          {trackInfo && (
-            <span className="sp-topbar__badge" style={{ backgroundColor: trackInfo.color }}>
-              {trackInfo.shortLabel}
-            </span>
-          )}
+          {/* §6.1/§6.4: a plan the student asked for is not a recommendation,
+              and the page says which it is: who made it, from what, and that
+              the plan itself is never timed. */}
+          <p className="bd-plan-prov">
+            {isCreole
+              ? `Plan ou mande${plan.created_at_ms ? `, kreye ${formatDate(plan.created_at_ms, true)}` : ''} ak filyè ou${trackInfo ? ` (${trackInfo.shortLabel})` : ''} ak rezilta egzamen ou yo · pa gen kwonomèt sou plan an · anrejistre nan kont ou`
+              : `Plan que tu as demandé${plan.created_at_ms ? `, créé le ${formatDate(plan.created_at_ms, false)}` : ''} à partir de ta filière${trackInfo ? ` (${trackInfo.shortLabel})` : ''} et de tes résultats d’examens · le plan n’est pas chronométré · enregistré sur ton compte`}
+          </p>
         </div>
-        <div className="sp-topbar__actions">
+        <div className="bd-plan-head__acts">
           {hasDatedTasks && (
-            <button
-              className="sp-btn sp-btn--ghost"
-              style={{ gap: '0.35rem' }}
-              onClick={handleDownloadIcs}
-              title={isCreole ? 'Kalandriye (.ics)' : 'Calendrier (.ics)'}
-            >
-              <Download size={16} />
-              <span>{isCreole ? 'Kalandriye (.ics)' : 'Calendrier (.ics)'}</span>
+            <button type="button" className="bd-link" onClick={handleDownloadIcs}>
+              {isCreole ? 'Ajoute nan kalandriye (.ics)' : 'Ajouter au calendrier (.ics)'}
             </button>
           )}
-          <button className="sp-btn sp-btn--ghost" onClick={handleGenerate} title={isCreole ? 'Rejenere' : 'Régénérer'}>
-            <RefreshCw size={16} />
+          <button type="button" className="bd-link" onClick={handleGenerate}>
+            {isCreole ? 'Rejenere' : 'Régénérer'}
           </button>
-          <button className="sp-btn sp-btn--ghost sp-btn--danger" onClick={() => setShowConfirmDelete(true)} title={isCreole ? 'Efase' : 'Supprimer'}>
-            <Trash2 size={16} />
+          <button type="button" className="bd-link bd-link--danger" onClick={() => setShowConfirmDelete(true)}>
+            {isCreole ? 'Efase' : 'Supprimer'}
           </button>
         </div>
       </header>
 
-      {/* §6.1/§6.4: a plan the student asked for is not a recommendation, and
-          the page has to say which it is. It names who made it, from what, and
-          that nothing here is timed — the tasks lead to timed activities, the
-          plan itself never is. */}
-      <p
-        className="sp-provenance"
-        style={{
-          maxWidth: '1120px',
-          margin: '0 auto',
-          padding: '0 1.25rem 0.25rem',
-          color: 'var(--text-500)',
-          fontSize: 'var(--text-xs)',
-          lineHeight: 1.6,
-        }}
-      >
-        {isCreole
-          ? `Plan ou mande${plan.created_at_ms ? `, kreye ${formatDate(plan.created_at_ms, true)}` : ''} ak filyè ou${trackInfo ? ` (${trackInfo.shortLabel})` : ''} ak rezilta egzamen ou yo · pa gen kwonomèt sou plan an · anrejistre nan kont ou`
-          : `Plan que vous avez demandé${plan.created_at_ms ? `, créé le ${formatDate(plan.created_at_ms, false)}` : ''} à partir de votre filière${trackInfo ? ` (${trackInfo.shortLabel})` : ''} et de vos résultats d'examens · le plan n'est pas chronométré · enregistré sur votre compte`}
-      </p>
-
-      {/* ── Dashboard grid ─────────────────────────────────── */}
-      <div className="sp-dashboard">
-
-        {/* ──── MAIN COLUMN ────────────────────────────────── */}
-        {/* A div, not <main>: Layout already provides the page's one main landmark. */}
-        <div className="sp-main">
-
-          {/* Hero: Next task */}
+      <div className="bd-cols bd-sec">
+        <div>
+          {/* Next task: the one solid action on the page. */}
           {heroTask ? (
-            <div
-              className="sp-hero"
-              onClick={() => openTask(heroTask)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openTask(heroTask); }
-              }}
-            >
-              <div className="sp-hero__content">
-                <span className="sp-hero__eyebrow">
-                  <Flame size={14} /> {isCreole ? 'Pwochen travay' : 'Prochaine tâche'}
-                </span>
-                <h2 className="sp-hero__title">
-                  {labelOf(heroTask)}
-                </h2>
-                <div className="sp-hero__meta">
-                  <HeroTypeBadge task={heroTask} isCreole={isCreole} />
-                  <span style={{ color: subjectColor(heroTask.subject) }} className="sp-hero__subject">
-                    {heroTask.subject}
-                  </span>
-                  {heroTask.aiFocusArea && (
-                    <span className="sp-hero__focus">{heroTask.aiFocusArea}</span>
-                  )}
-                </div>
+            <section className="bd-fill bd-plan-next" aria-labelledby="sp-next">
+              <div>
+                <p className="bd-plan-next__eyebrow">{isCreole ? 'Pwochen travay' : 'Prochaine tâche'}</p>
+                <h2 id="sp-next" className="bd-h2">{labelOf(heroTask)}</h2>
+                <p className="bd-plan-next__meta">
+                  {[typeLabel(heroTask, isCreole), heroTask.subject, heroTask.aiFocusArea].filter(Boolean).join(' · ')}
+                </p>
               </div>
-              {/* Decorative: the whole hero card is the button. A nested
-                  <button> inside role="button" was a second, unlabeled tab stop. */}
-              <span className="sp-hero__go" aria-hidden="true">
-                <Play size={20} />
-              </span>
-            </div>
+              <button type="button" className="bd-btn bd-btn--primary bd-btn--lg" onClick={() => openTask(heroTask)}>
+                {isCreole ? 'Kòmanse' : 'Commencer'}
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            </section>
           ) : (
-            <div className="sp-hero sp-hero--done">
-              <CheckCircle2 size={20} />
-              <span className="sp-hero__done-text">
-                {isCreole ? 'Ou ajou, pa gen anyen pou jodi a!' : 'Vous êtes à jour, rien de prévu aujourd\'hui !'}
-              </span>
-            </div>
+            <section className="bd-fill bd-plan-next">
+              <div>
+                <h2 className="bd-h2">{isCreole ? 'Ou ajou' : 'Tu es à jour'}</h2>
+                <p className="bd-plan-next__meta">{isCreole ? 'Pa gen anyen pou jodi a.' : 'Rien de prévu aujourd’hui.'}</p>
+              </div>
+            </section>
           )}
 
-          {/* ── Tabbed task section ────────────────────────── */}
-          <section className="sp-section">
-            <div className="sp-tabs" role="group" aria-label={isCreole ? 'Ki travay pou montre' : 'Tâches à afficher'}>
-              <button
-                type="button"
-                aria-pressed={activeTab === 'today'}
-                className={`sp-tabs__btn ${activeTab === 'today' ? 'sp-tabs__btn--active' : ''}`}
-                onClick={() => { setActiveTab('today'); setShowAllTasks(false); }}
-              >
-                <Target size={15} aria-hidden="true" />
-                {isCreole ? 'Jodi a' : 'Aujourd\'hui'}
-                <span className="sp-pill sp-pill--sm">{todayTasks.length}</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeTab === 'week'}
-                className={`sp-tabs__btn ${activeTab === 'week' ? 'sp-tabs__btn--active' : ''}`}
-                onClick={() => { setActiveTab('week'); setShowAllTasks(false); }}
-              >
-                <CalendarRange size={15} aria-hidden="true" />
-                {isCreole ? 'Semèn' : 'Semaine'}
-                <span className="sp-pill sp-pill--sm">{upcomingTasks.length}</span>
+          <div className="bd-tabs bd-plan-tabs" role="group" aria-label={isCreole ? 'Ki travay pou montre' : 'Tâches à afficher'}>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'today'}
+              className={`bd-tab${activeTab === 'today' ? ' is-on' : ''}`}
+              onClick={() => { setActiveTab('today'); setShowAllTasks(false); }}
+            >
+              {isCreole ? 'Jodi a' : 'Aujourd’hui'}<span>{todayTasks.length}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'week'}
+              className={`bd-tab${activeTab === 'week' ? ' is-on' : ''}`}
+              onClick={() => { setActiveTab('week'); setShowAllTasks(false); }}
+            >
+              {isCreole ? 'Semèn nan' : 'Cette semaine'}<span>{upcomingTasks.length}</span>
+            </button>
+          </div>
+
+          {visibleTasks.length > 0 ? (
+            <ul className="bd-practice-chaps">
+              {visibleTasks.map((task) => (
+                <TaskRow
+                  key={task.examId || task.taskId}
+                  task={task}
+                  isCreole={isCreole}
+                  title={labelOf(task)}
+                  onNavigate={() => openTask(task)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="bd-practice-msg">
+              {activeTab === 'today'
+                ? (isCreole ? 'Pa gen lòt travay jodi a.' : 'Aucune autre tâche aujourd’hui.')
+                : (isCreole ? 'Pa gen travay pou semèn kap vini an.' : 'Aucune tâche cette semaine.')}
+            </p>
+          )}
+
+          {hasMoreTasks && !showAllTasks && (
+            <div className="bd-plan-more">
+              <button type="button" className="bd-link bd-link--sm" onClick={() => setShowAllTasks(true)}>
+                {isCreole ? `Wè ${tabTasks.length - TASK_CAP} anplis` : `Voir ${tabTasks.length - TASK_CAP} de plus`}
               </button>
             </div>
-
-            {visibleTasks.length > 0 ? (
-              <div className="sp-task-grid">
-                {visibleTasks.map((task) => (
-                  <TaskCard
-                    key={task.examId || task.taskId}
-                    task={task}
-                    isCreole={isCreole}
-                    compact={activeTab === 'week'}
-                    title={labelOf(task)}
-                    onNavigate={() => openTask(task)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="sp-section__empty">
-                {activeTab === 'today'
-                  ? (isCreole ? 'Pa gen lòt travay jodi a.' : 'Aucune autre tâche aujourd\'hui.')
-                  : (isCreole ? 'Pa gen travay pou semèn kap vini an.' : 'Aucune tâche cette semaine.')}
-              </p>
-            )}
-
-            {hasMoreTasks && !showAllTasks && (
-              <button className="sp-show-more" onClick={() => setShowAllTasks(true)}>
-                <ChevronDown size={14} />
-                {isCreole
-                  ? `Wè ${tabTasks.length - TASK_CAP} anplis`
-                  : `Voir ${tabTasks.length - TASK_CAP} de plus`}
-              </button>
-            )}
-          </section>
+          )}
         </div>
 
-        {/* ──── SIDEBAR ────────────────────────────────────── */}
-        <aside className="sp-sidebar">
-
-          {/* Progress ring — always visible */}
-          <div className="sp-progress-card">
-            <ProgressRing pct={progressPct} />
-            <div className="sp-progress-card__text">
-              <span className="sp-progress-card__big">{progressPct}%</span>
-              <span className="sp-progress-card__label">
-                {masteredCount}/{totalTasks} {isCreole ? 'metrize' : 'maîtrisés'}
-              </span>
+        <aside className="bd-plan-side">
+          <div className="bd-stats">
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? 'Metrize' : 'Maîtrisé'}</div>
+              <div className="bd-stat__value">{progressPct} %</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? 'Travay' : 'Tâches'}</div>
+              <div className="bd-stat__value">{masteredCount}/{totalTasks}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? 'Seri' : 'Série'}</div>
+              <div className="bd-stat__value">{streakDays} {isCreole ? 'j' : 'j'}</div>
+            </div>
+          </div>
+          <div className="bd-stats">
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? 'Jodi a' : 'Aujourd’hui'}</div>
+              <div className="bd-stat__value">{todayTasks.length}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? '7 jou' : '7 jours'}</div>
+              <div className="bd-stat__value">{upcomingTasks.length}</div>
+            </div>
+            <div className="bd-stat">
+              <div className="bd-stat__label">{isCreole ? 'Pa jou' : 'Par jour'}</div>
+              <div className="bd-stat__value">{plan.dailyTargetMinutes || 90} min</div>
             </div>
           </div>
 
-          {/* Quick stats — always visible */}
-          <div className="sp-quick-stats">
-            <div className="sp-qstat">
-              <CalendarDays size={16} />
-              <span className="sp-qstat__val">{todayTasks.length}</span>
-              <span className="sp-qstat__label">{isCreole ? 'jodi a' : 'aujourd\'hui'}</span>
-            </div>
-            <div className="sp-qstat">
-              <CalendarRange size={16} />
-              <span className="sp-qstat__val">{upcomingTasks.length}</span>
-              <span className="sp-qstat__label">{isCreole ? '7 jou' : '7 jours'}</span>
-            </div>
-            <div className="sp-qstat">
-              <Timer size={16} />
-              <span className="sp-qstat__val">{plan.dailyTargetMinutes || 90}</span>
-              <span className="sp-qstat__label">min/{isCreole ? 'jou' : 'jour'}</span>
-            </div>
-          </div>
-
-          {/* Streak widget */}
-          <StreakWidget isCreole={isCreole} />
-
-          {/* Collapsible on mobile: mastery + tips */}
-          <div className="sp-sidebar__details">
-            <button type="button" className="sp-sidebar__toggle" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
-              <BarChart3 size={15} aria-hidden="true" />
-              {isCreole ? 'Detay & Metrize' : 'Détails & Maîtrise'}
-              <ChevronDown size={14} className={`sp-sidebar__chevron ${sidebarOpen ? 'sp-sidebar__chevron--open' : ''}`} />
-            </button>
-
-            <div className={`sp-sidebar__collapsible ${sidebarOpen ? 'sp-sidebar__collapsible--open' : ''}`}>
-              {/* Subject mastery — capped at 3 weakest */}
-              {masteryEntries.length > 0 && (
-                <div className="sp-card">
-                  <h4 className="sp-card__title">
-                    <BarChart3 size={16} /> {isCreole ? 'Metrize' : 'Maîtrise'}
-                  </h4>
-                  <div className="sp-mastery-list">
-                    {visibleMastery.map(([subject, data]) => (
-                      <MasteryRow
-                        key={subject}
-                        subject={subject}
-                        data={data}
-                        coefficient={coefficients[subject] || 1}
-                      />
-                    ))}
+          {masteryEntries.length > 0 && (
+            <section>
+              <h2 className="bd-plan-side__h">{isCreole ? 'Metrize pa matyè' : 'Maîtrise par matière'}</h2>
+              <div className="bd-plan-mastery">
+                {visibleMastery.map(([subject, data]) => (
+                  <div key={subject} className="bd-plan-mastery__row">
+                    <div className="bd-plan-mastery__head">
+                      <span>{subject}{coefficients[subject] ? <span className="bd-tiny"> · coef. {coefficients[subject]}</span> : null}</span>
+                      <span>{data.masteredPct || 0} %</span>
+                    </div>
+                    <div className="bd-bar" aria-hidden="true"><i style={{ width: `${data.masteredPct || 0}%` }} /></div>
                   </div>
-                  {masteryEntries.length > MASTERY_CAP && !showAllMastery && (
-                    <button className="sp-show-more sp-show-more--sm" onClick={() => setShowAllMastery(true)}>
-                      <ChevronDown size={12} />
-                      {isCreole
-                        ? `${masteryEntries.length - MASTERY_CAP} anplis`
-                        : `${masteryEntries.length - MASTERY_CAP} de plus`}
-                    </button>
-                  )}
+                ))}
+              </div>
+              {masteryEntries.length > MASTERY_CAP && !showAllMastery && (
+                <div className="bd-plan-more">
+                  <button type="button" className="bd-link bd-link--sm" onClick={() => setShowAllMastery(true)}>
+                    {isCreole ? `${masteryEntries.length - MASTERY_CAP} anplis` : `${masteryEntries.length - MASTERY_CAP} de plus`}
+                  </button>
                 </div>
               )}
+            </section>
+          )}
 
-              {/* Tips — capped at 3 */}
-              {plan.tips?.length > 0 && (
-                <div className="sp-card sp-card--tips">
-                  <h4 className="sp-card__title">
-                    <Lightbulb size={16} /> {isCreole ? 'Konsèy' : 'Conseils'}
-                  </h4>
-                  <ul className="sp-tips-list">
-                    {plan.tips.slice(0, 3).map((tip, i) => (
-                      <li key={i}>{tip}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </div>
+          {plan.tips?.length > 0 && (
+            <section>
+              <h2 className="bd-plan-side__h">{isCreole ? 'Konsèy' : 'Conseils'}</h2>
+              <ul className="bd-plan-tips">
+                {plan.tips.slice(0, 3).map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </aside>
       </div>
 
-      {/* Delete confirmation */}
+      {/* Delete confirmation — floating UI, the one place with a shadow. */}
       {showConfirmDelete && (
-        <div className="sp-overlay" onClick={() => setShowConfirmDelete(false)}>
-          <div className="sp-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{isCreole ? 'Efase plan sa a?' : 'Supprimer ce plan ?'}</h3>
+        <div className="bd-plan-overlay" onClick={() => setShowConfirmDelete(false)}>
+          <div className="bd-plan-dialog" role="dialog" aria-modal="true" aria-labelledby="sp-del" onClick={(e) => e.stopPropagation()}>
+            <h2 id="sp-del" className="bd-h3">{isCreole ? 'Efase plan sa a ?' : 'Supprimer ce plan ?'}</h2>
             <p>{isCreole ? 'Aksyon sa a pa ka defèt.' : 'Cette action est irréversible.'}</p>
-            <div className="sp-modal__actions">
-              <button className="button button--secondary" onClick={() => setShowConfirmDelete(false)}>
+            <div className="bd-plan-dialog__acts">
+              <button type="button" className="bd-link" onClick={() => setShowConfirmDelete(false)} autoFocus>
                 {isCreole ? 'Anile' : 'Annuler'}
               </button>
-              <button className="button button--danger" onClick={async () => { await deletePlan(); setShowConfirmDelete(false); }}>
+              <button type="button" className="bd-btn bd-btn--danger" onClick={async () => { await deletePlan(); setShowConfirmDelete(false); }}>
                 {isCreole ? 'Efase' : 'Supprimer'}
               </button>
             </div>
@@ -721,125 +619,60 @@ function taskBaseTitle(task, isCreole) {
   return displayStoredExamTitle(task.examTitle, undefined, fallback);
 }
 
-/** Icon components per task type */
 const TASK_TYPE_META = {
-  exam:     { Icon: FileText, label: 'Examen',   labelHt: 'Egzamen', color: '#ef4444' },
-  practice: { Icon: Pencil,   label: 'Exercice', labelHt: 'Egzèsis', color: '#3b82f6' },
-  video:    { Icon: Video,    label: 'Vidéo',    labelHt: 'Videyo',  color: '#8b5cf6' },
+  exam:     { label: 'Examen',   labelHt: 'Egzamen' },
+  practice: { label: 'Exercice', labelHt: 'Egzèsis' },
+  video:    { label: 'Vidéo',    labelHt: 'Videyo' },
 };
 
-/** SVG progress ring */
-function ProgressRing({ pct, size = 80, stroke = 6 }) {
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const offset = circ - (circ * Math.min(pct, 100)) / 100;
-  return (
-    <svg width={size} height={size} className="sp-ring">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-        stroke="var(--border)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none"
-        stroke="var(--primary-500)" strokeWidth={stroke}
-        strokeDasharray={circ} strokeDashoffset={offset}
-        strokeLinecap="round"
-        style={{ transition: 'stroke-dashoffset 0.8s ease', transform: 'rotate(-90deg)', transformOrigin: '50% 50%' }} />
-    </svg>
-  );
+function typeLabel(task, isCreole) {
+  const meta = TASK_TYPE_META[task?.type || 'exam'] || TASK_TYPE_META.exam;
+  return isCreole ? meta.labelHt : meta.label;
 }
 
-/** Type badge shown on the hero card */
-function HeroTypeBadge({ task, isCreole }) {
-  const taskType = task.type || 'exam';
-  const meta = TASK_TYPE_META[taskType] || TASK_TYPE_META.exam;
-  const TypeIcon = meta.Icon;
-  return (
-    <span className="sp-hero__badge" style={{ backgroundColor: meta.color + '14', color: meta.color, borderColor: meta.color + '30' }}>
-      <TypeIcon size={13} /> {isCreole ? meta.labelHt : meta.label}
-    </span>
-  );
-}
-
-function TaskCard({ task, title, isCreole, compact, onNavigate }) {
+function TaskRow({ task, title, isCreole, onNavigate }) {
   /*
-   * Late means BEFORE TODAY, not before this instant.
-   *
-   * Several task creators in `studyPlanService` set `nextReviewMs: now`
-   * ("due immediately"), and this compared against `Date.now()` — so a task
-   * was tagged late one millisecond after the plan generated it, and a fresh
-   * plan opened with every item already scolding the student. A task due today
-   * is due today.
+   * Late means BEFORE TODAY, not before this instant: several task creators
+   * set `nextReviewMs: now`, and a fresh plan must not open with every item
+   * already marked late. « À rattraper » names the action, not the failure.
    */
   const overdue = isTaskOverdue(task);
   const lastScore =
     task.history?.length > 0 ? task.history[task.history.length - 1].scorePct : null;
   const taskType = task.type || 'exam';
-  const meta = TASK_TYPE_META[taskType] || TASK_TYPE_META.exam;
-  const TypeIcon = meta.Icon;
-
   const displayTitle = title || taskBaseTitle(task, isCreole);
 
-  // Secondary info line
-  let secondaryInfo = '';
-  if (taskType === 'practice' && task.questionCount) secondaryInfo = `${task.questionCount} ${isCreole ? 'kesyon' : 'questions'}`;
-  if (taskType === 'video' && task.duration) secondaryInfo = `${task.duration} min`;
+  const meta: string[] = [task.subject];
+  if (taskType === 'practice' && task.questionCount) meta.push(`${task.questionCount} ${isCreole ? 'kesyon' : 'questions'}`);
+  if (taskType === 'video' && task.duration) meta.push(`${task.duration} min`);
+  if (taskType === 'exam' && task.difficulty) meta.push(difficultyLabel(task.difficulty, isCreole));
+  if (task.aiFocusArea) meta.push(task.aiFocusArea);
 
   return (
-    <div
-      className={`sp-task ${compact ? 'sp-task--compact' : ''} ${overdue ? 'sp-task--overdue' : ''}`}
+    <li
+      className="bd-row bd-plan-task"
       onClick={onNavigate}
-      role="button"
-      tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate(); }
       }}
+      role="button"
+      tabIndex={0}
+      aria-label={`${typeLabel(task, isCreole)} · ${displayTitle}`}
     >
-      {/* The type is carried by the tinted icon below — no left accent stripe. */}
-      <div className="sp-task__body">
-        <div className="sp-task__top-row">
-          <span className="sp-task__type-icon" style={{ color: meta.color }}><TypeIcon size={15} /></span>
-          <span className="sp-task__subject" style={{ color: subjectColor(task.subject) }}>{task.subject}</span>
-          {/* "À rattraper", not "En retard". The plan is a tool, not a report
-              card: naming the action a student can take beats naming their
-              failure, and it reads better to a bilingual audience. */}
-          {overdue && <span className="sp-task__overdue-tag">{isCreole ? 'Pou ratrape' : 'À rattraper'}</span>}
+      <span className="bd-plan-task__type">{typeLabel(task, isCreole)}</span>
+      <div className="bd-row__main">
+        <div className="bd-row__title">{displayTitle}</div>
+        <div className="bd-plan-task__meta">
+          {meta.filter(Boolean).join(' · ')}
+          {overdue && <> · <span className="bd-plan-task__late">{isCreole ? 'Pou ratrape' : 'À rattraper'}</span></>}
         </div>
-        <span className="sp-task__title">{displayTitle}</span>
-        {(secondaryInfo || task.aiFocusArea) && (
-          <span className="sp-task__secondary">
-            {task.aiFocusArea || secondaryInfo}
-          </span>
-        )}
       </div>
-
-      <div className="sp-task__end">
-        {lastScore !== null && (
-          <span className="sp-task__score">{lastScore}%</span>
-        )}
-        {taskType === 'exam' && (
-          <span className="sp-task__stars" style={{ color: difficultyColor(task.difficulty) }} title={difficultyLabel(task.difficulty, isCreole)}>
-            {'★'.repeat(task.difficulty)}{'☆'.repeat(5 - task.difficulty)}
-          </span>
-        )}
-        <span className="sp-task__date">{formatDate(task.nextReviewMs, isCreole)}</span>
-        <ChevronRight size={16} className="sp-task__chevron" />
+      <div className="bd-plan-task__end">
+        {lastScore !== null && <span className="bd-plan-task__score">{lastScore} %</span>}
+        <span>{formatDate(task.nextReviewMs, isCreole)}</span>
+        <ChevronRight size={16} aria-hidden="true" />
       </div>
-    </div>
-  );
-}
-
-/** Compact mastery row for sidebar */
-function MasteryRow({ subject, data, coefficient }) {
-  return (
-    <div className="sp-mastery-row">
-      <div className="sp-mastery-row__head">
-        <span className="sp-mastery-row__subject" style={{ color: subjectColor(subject) }}>
-          {subject}
-        </span>
-        <span className="sp-mastery-row__pct">{data.masteredPct || 0}%</span>
-      </div>
-      <div className="sp-mastery-row__track">
-        <div className="sp-mastery-row__fill" style={{ width: `${data.masteredPct || 0}%` }} />
-      </div>
-    </div>
+    </li>
   );
 }
 
