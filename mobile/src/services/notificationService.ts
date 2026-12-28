@@ -9,11 +9,13 @@ import {
 import { hasPromptHost, showPrePrompt } from '../settings/notificationPrompt';
 import { registerForPushNotifications } from './pushService';
 import {
-  buildPlanReminders, reviewDueByDay, planReminderId, DEFAULT_REMINDER_HOUR, clampHour, PLAN_REMINDER_TYPES,
+  buildPlanReminders, reviewDueByDay, planReminderId, DEFAULT_REMINDER_HOUR, clampHour, PLAN_REMINDER_TYPES, REMINDER_SEP,
   type PlannedReminder,
 } from '../utils/planReminders';
 import type { CalendarItem, PlanExamKind } from '../utils/studyCalendar';
-import { localDateKey, dailyMinutesFor, COMEBACK_COUNT } from '../utils/dailyPractice';
+import { localDateKey, dailyMinutesFor, COMEBACK_COUNT, DAILY_COUNT, DAILY_MINUTES } from '../utils/dailyPractice';
+import { skillsOf } from './skillStore';
+import { weakestChapterTitle } from '../utils/reminderFocus';
 
 export type { NotificationAskReason, NotificationAskResult } from '../settings/notificationPermission';
 
@@ -309,6 +311,9 @@ export function plannedFromSnapshot(snap: PlanReminderSnapshot, hour: number, no
     examDate: snap.examDate ?? null,
     schoolShort: snap.schoolShort ?? null,
     reviewsByDay: reviewDueByDay(state.review ?? {}, now),
+    // The weakest tagged chapter of the day's subject, from the skill model
+    // as it stands now (rescheduled on every app open, so it stays fresh).
+    focusChapter: (subject) => weakestChapterTitle(skillsOf(state.isAuthenticated ? state.user?.uid : null), subject, { ht: state.language === 'ht', now: now.getTime() }),
     readiness: snap.readiness ?? null,
     ht: state.language === 'ht',
   });
@@ -320,7 +325,7 @@ async function scheduleFallbackDaily(hour: number): Promise<void> {
     identifier: 'plan:today:daily',
     content: {
       title: t('Entraînement du jour', 'Antrènman jodi a'),
-      body: t('10 questions · 15 min', '10 kesyon · 15 min'),
+      body: t(`${DAILY_COUNT} questions${REMINDER_SEP}${DAILY_MINUTES} min`, `${DAILY_COUNT} kesyon${REMINDER_SEP}${DAILY_MINUTES} min`),
       sound: true,
       data: { type: 'plan-today' },
       ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
@@ -349,7 +354,7 @@ export function comebackReminder(now: Date, hour: number, ht: boolean): { id: st
     id: COMEBACK_REMINDER_ID,
     at,
     title: ht ? 'Nou rekòmanse' : 'On reprend',
-    body: ht ? `${COMEBACK_COUNT} kesyon · ${minutes} min` : `${COMEBACK_COUNT} questions · ${minutes} min`,
+    body: ht ? `${COMEBACK_COUNT} kesyon${REMINDER_SEP}${minutes} min` : `${COMEBACK_COUNT} questions${REMINDER_SEP}${minutes} min`,
     data: { type: 'plan-today', comeback: true },
   };
 }
@@ -577,7 +582,7 @@ export async function cancelEngagementReminders(): Promise<void> {
  *
  * Cadence (Ted, 2026-12-28: one specific daily reminder, not generic nudges):
  *   • Mon plan — ONE reminder a day at the student's hour with today's item
- *     ("10 questions de Physique · 15 min"), silent once it is done, plus the
+ *     ("10 questions de Physique / 15 min"), silent once it is done, plus the
  *     mock-eve and J-100 / J-30 / J-7 alerts (syncPlanReminders)
  *   • Weekly leaderboard kickoff — Monday 09:00 → Classement (leaderboard)
  *   • Weekly last-chance — Sunday 19:00 → Classement (leaderboard)

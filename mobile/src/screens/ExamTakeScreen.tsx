@@ -47,10 +47,11 @@ import ProofAnswer from '../components/ProofAnswer';
 import { OptionRow } from '../components/ExamBits';
 import { Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
-import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord } from '../services/examOutcomes';
+import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnosticSummary';
+import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, type LessonLink } from '../utils/teachLoop';
+import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, type LessonLink } from '../utils/teachLoop';
 import LessonRevisitSheet from '../components/LessonRevisitSheet';
 import { useCourses } from '../hooks/useData';
 import { skillsOf } from '../services/skillStore';
@@ -257,7 +258,7 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
   const colors = useColors();
   const { isDark } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const resolvedPlaceholder = placeholder ?? t('Votre réponse…', 'Repons ou…');
+  const resolvedPlaceholder = placeholder ?? t('Ta réponse', 'Repons ou');
   const value = Array.isArray(answer) ? answer.join(', ') : String(answer ?? '');
   return (
     <TextInput
@@ -402,6 +403,8 @@ export default function ExamTakeScreen() {
   const [firstTry, setFirstTry] = useState<Record<number, Answer>>({});
   const [secondResults, setSecondResults] = useState<Record<number, any>>({});
   const [revealed, setRevealed] = useState<Record<number, true>>({});
+  // "C'était au hasard" tapped (services/examOutcomes recordGuess), per question.
+  const [guessed, setGuessed] = useState<Record<number, true>>({});
   const retryOpenRef = useRef<Record<number, boolean>>({});
   retryOpenRef.current = Object.fromEntries(Object.keys(retried).map((k) => [k, !secondResults[Number(k)] && !revealed[Number(k)]]));
   // "Revoir la leçon": the lesson sheet over this screen, the re-test being
@@ -862,6 +865,13 @@ export default function ExamTakeScreen() {
           pct: graded.summary?.percentage ?? 0,
           at: Date.now(),
         })).catch(() => {});
+        // The payoff Home and Profil show: ≈ n/20 and the 3 weakest chapters.
+        void saveDiagnosticSummary(user?.uid, buildDiagnosticSummary({
+          rows: examOutcomeRows({ exam, examId, questions, results: gradedResults, subjectAt: subjectAtIndex }),
+          correct: session.correct,
+          total: questions.length,
+          labelOf: skillLabelOf,
+        }));
       }
 
       // Entraînement du jour: mark the day done on this phone (guests and
@@ -1088,6 +1098,7 @@ export default function ExamTakeScreen() {
     setFirstTry((m) => shiftIndexed(m, at));
     setSecondResults((m) => shiftIndexed(m, at));
     setRevealed((m) => shiftIndexed(m, at));
+    setGuessed((m) => shiftIndexed(m, at));
     setEssayWork((m) => shiftIndexed(m, at));
     recordedRef.current = new Set(shiftIndices(recordedRef.current, at));
     skippedRef.current = shiftIndices(skippedRef.current, at);
@@ -1160,15 +1171,17 @@ export default function ExamTakeScreen() {
       after: skillsOf(user?.uid),
       mixed: MIXED_CONTEXTS.has(examSkillContext(exam, examId)),
       comeback: !!exam?.comeback,
-      labelOf: (id, row) => {
-        if (!isSubjectSkillId(id)) {
-          const info = chapterInfo(id);
-          const title = (isCreole && info?.titleHt) || info?.title;
-          if (title) return title;
-        }
-        return subjectDisplayName(row.subject) || row.subject;
-      },
+      labelOf: skillLabelOf,
     });
+  }
+  /** Display name of a skill: its chapter title, else the subject. */
+  function skillLabelOf(id: string, row: { subject: string }): string {
+    if (!isSubjectSkillId(id)) {
+      const info = chapterInfo(id);
+      const title = (isCreole && info?.titleHt) || info?.title;
+      if (title) return title;
+    }
+    return subjectDisplayName(row.subject) || row.subject;
   }
   /** "3 de plus comme celle-ci": a 3-question side trip of siblings. */
   const openSimilar = (i: number) => {
@@ -1359,6 +1372,19 @@ export default function ExamTakeScreen() {
   // Immediate mode, not checked yet (or on its second try): the footer primary is "Vérifier".
   const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
   const shownResult = teach === 'final' ? (secondResults[safeIdx] ?? immediateResult) : immediateResult;
+  // "C'était au hasard": a right first try on a 3+ option choice question,
+  // once its outcome is recorded (the guess re-weights that record).
+  const guessOffer = (guessed[safeIdx] || (recordedRef.current.has(safeIdx) && canMarkGuess({
+    q, first: immediateResult, retried: !!retried[safeIdx], second: secondResults[safeIdx],
+  }))) ? {
+    marked: !!guessed[safeIdx],
+    onPress: () => {
+      if (guessed[safeIdx]) return;
+      tapMedium();
+      recordGuess({ exam, examId, questions, subjectAt: subjectAtIndex, index: safeIdx });
+      setGuessed((m) => ({ ...m, [safeIdx]: true }));
+    },
+  } : null;
   // "Revoir la leçon · N min" once a missed question's correction is out.
   const lessonLink = (() => {
     if (teach !== 'final' || !immediateResult || !['incorrect', 'partial'].includes(String(immediateResult.status))) return null;
@@ -1474,6 +1500,14 @@ export default function ExamTakeScreen() {
                 {formatTime(secondsLeft)}
               </Text>
             </View>
+          ) : practiceSet && questions.length > 0 ? (
+            // Practice sets have no clock: "3/20" says how long the run is.
+            <Text
+              accessibilityLabel={t(`Question ${safeIdx + 1} sur ${questions.length}`, `Kesyon ${safeIdx + 1} sou ${questions.length}`)}
+              style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}
+            >
+              {`${safeIdx + 1}/${questions.length}`}
+            </Text>
           ) : null}
         </View>
       </View>
@@ -1689,6 +1723,7 @@ export default function ExamTakeScreen() {
                   question={q}
                   pending={teach === 'pending'}
                   lesson={lessonLink}
+                  guess={guessOffer}
                   showPoints={!practiceSet && teach !== 'pending' && !secondResults[safeIdx]}
                   trailing={hintList(q?.hints).length && !hintsShown[safeIdx] ? (
                     <TouchableOpacity

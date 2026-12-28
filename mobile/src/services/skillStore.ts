@@ -21,7 +21,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import {
-  recordSkillEvents, mergeSkills, sameSkills, toSkillsWire, weakestSkillsOf, nearMasterySkillsOf,
+  recordSkillEvents, markGuessInMap, mergeSkills, sameSkills, toSkillsWire, weakestSkillsOf, nearMasterySkillsOf,
   maintenanceSkillsOf, subjectSummaries, quizBankChapterId, subjectOfCode, skillIdsFor,
   type SkillMap, type SkillEvent, type SkillContext, type WeakSkill, type SubjectSkillSummary,
 } from '../utils/skills';
@@ -31,6 +31,8 @@ export const GUEST_OWNER = 'guest';
 type SkillsState = {
   byOwner: Record<string, SkillMap>;
   record: (owner: string, events: SkillEvent[]) => void;
+  /** "C'était au hasard" on a recorded right answer (utils/skills markGuess). */
+  markGuess: (owner: string, skillIds: string[], qid: string) => void;
   /** Join an owner's map with one already joined against the server. */
   setOwnerMap: (owner: string, map: SkillMap) => void;
   /** Fold the guest map into `owner` and forget the guest copy. */
@@ -44,6 +46,11 @@ export const useSkillStore = create<SkillsState>()(
       record: (owner, events) => set((s) => {
         const cur = s.byOwner[owner] ?? {};
         const next = recordSkillEvents(cur, events);
+        return next === cur ? s : { byOwner: { ...s.byOwner, [owner]: next } };
+      }),
+      markGuess: (owner, skillIds, qid) => set((s) => {
+        const cur = s.byOwner[owner] ?? {};
+        const next = markGuessInMap(cur, skillIds, qid);
         return next === cur ? s : { byOwner: { ...s.byOwner, [owner]: next } };
       }),
       setOwnerMap: (owner, map) => set((s) => ({ byOwner: { ...s.byOwner, [owner]: mergeSkills(s.byOwner[owner] ?? {}, map ?? {}) } })),
@@ -104,6 +111,16 @@ export function recordSkillAnswers(answers: GradedAnswer[]): void {
     events.push({ skillIds, subject: a.subject, answer: { qid: a.qid, correct: !!a.correct, context: a.context, at: a.at ?? now + i, ...(a.weight != null ? { weight: a.weight } : {}) } });
   });
   if (events.length) useSkillStore.getState().record(currentOwner(), events);
+}
+
+/**
+ * "C'était au hasard": the student's latest right answer at `qid` was a
+ * guess. Same skills as the answer (its chapters, else its subject).
+ */
+export function markSkillGuess(a: { qid: string; chapters?: string[]; subject?: string }): void {
+  const skillIds = skillIdsFor({ chapters: a?.chapters, subject: a?.subject });
+  if (!a?.qid || !skillIds.length) return;
+  useSkillStore.getState().markGuess(currentOwner(), skillIds, a.qid);
 }
 
 /** One quiz-bank answer (lesson exercises, chapter test, Révision, Quiz). */

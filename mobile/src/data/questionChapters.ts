@@ -209,3 +209,18 @@ export function isPractisableRef(examId: string, index: number): boolean {
   ensureLoaded();
   return !skip?.[examId]?.has(index);
 }
+
+/**
+ * The flat indices of one paper that a practice set can serve: tagged (every
+ * question of a listed paper is, since the Dec 2026 pass) and not flagged in
+ * `skip`. Used by the Cours tab's subject-level "Au Bac" sets
+ * (components/courses/auBacSubjects) where no chapter course exists.
+ */
+export function practisableIndicesOfExam(examId: string): number[] {
+  ensureLoaded();
+  const refs = exams[examId];
+  if (!refs) return [];
+  const out: number[] = [];
+  refs.forEach((r, i) => { if (r && !skip?.[examId]?.has(i)) out.push(i); });
+  return out;
+}

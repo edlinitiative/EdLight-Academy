@@ -198,6 +198,28 @@ export function applyReviewOutcome(
 }
 
 /**
+ * "C'était au hasard": a right answer the student calls a guess comes back
+ * the next day, whatever it was before (never seen, on the ladder, learned):
+ * the entry restarts at step 1 with `correctAt = now`, so nextReviewAt is
+ * now + 1 day. `missedAt` is set just before `now` (a guess is not knowing,
+ * and mergeReviewEntry keeps the step only for a right answer after the
+ * latest miss). Pure.
+ */
+export function applyGuessReview(prev: ReviewEntry | undefined, now: number, meta?: ReviewMeta): ReviewEntry {
+  const next: ReviewEntry = { ...prev };
+  next.missedAt = Math.max(prev?.missedAt ?? 0, now - 1);
+  next.correctAt = Math.max(prev?.correctAt ?? 0, now, next.missedAt + 1);
+  next.step = 1;
+  if (meta?.subjectCode && !next.subjectCode) next.subjectCode = meta.subjectCode;
+  if (meta?.unitNo != null && next.unitNo == null) next.unitNo = meta.unitNo;
+  if (meta?.lessonId && !next.lessonId) next.lessonId = meta.lessonId;
+  if (meta?.examId && !next.examId) next.examId = meta.examId;
+  if (meta?.subject && !next.subject) next.subject = meta.subject;
+  if (meta?.chapterId && !next.chapterId) next.chapterId = meta.chapterId;
+  return next;
+}
+
+/**
  * Drop resolved entries once they're old news. Deterministic in (map, now), so
  * two devices pruning independently converge instead of ping-ponging entries
  * through the sync. Pending entries (missed, or waiting for a spaced return)

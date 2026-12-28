@@ -4,7 +4,7 @@ import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronUp, Share2, Layers, ListChecks, Clock, Play, ArrowRight, PencilLine, Flag } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronRight, Share2, Layers, ListChecks, Clock, Play, ArrowRight, PencilLine, Flag } from 'lucide-react-native';
 import { useCourses, useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
@@ -193,6 +193,11 @@ function ChapterCard({
   const meta = started ? evidenceLine(evidence, isCreole) : chapterMeta({ lessonCount: lessons.length, minutes }, isCreole);
 
   const pct = evidence.total > 0 ? Math.round((evidence.completed / evidence.total) * 100) : 0;
+  // Watched but never tested (no answer in the chapter yet): one quiet
+  // "À tester" line to the chapter test, else to the chapter's Au Bac set.
+  const toTest = evidence.completed > 0 && !skill && (testReady || !!bac)
+    ? (testReady ? () => onChapterTest(unit) : bac!.onPress)
+    : null;
 
   return (
     <View
@@ -237,6 +242,23 @@ function ChapterCard({
           : <ChevronDown color={colors.faint} size={18} strokeWidth={2} />}
       </PressableScale>
 
+      {toTest ? (
+        <PressableScale
+          onPress={toTest}
+          pressedScale={0.99}
+          haptic={false}
+          accessibilityRole="button"
+          accessibilityLabel={testReady
+            ? t(`À tester : test du chapitre ${index + 1}`, `Pou teste : tès chapit ${index + 1}`)
+            : t(`À tester : ${unit.title}, au Bac`, `Pou teste : ${unit.title}, nan Bak`)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 32, marginTop: -8 }}
+        >
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} />
+          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('À tester', 'Pou teste')}</Text>
+          <ChevronRight color={colors.faint} size={18} />
+        </PressableScale>
+      ) : null}
+
       {open ? (
         <View>
           <ChapterOutline
@@ -252,6 +274,7 @@ function ChapterCard({
             // 32pt column under the chapter number, titles on the 32 edge.
             mark="next"
             bac={bac}
+            weak={skill?.state === 'weak'}
           />
         </View>
       ) : null}
@@ -765,6 +788,7 @@ export default function CourseDetailScreen() {
                 chapterNo={(activeRef?.unitIndex ?? 0) + 1}
                 chapterLength={chapterLessons.length}
                 bac={pageBac}
+                weak={pageSkill?.state === 'weak'}
               />
             </View>
           ) : null}

@@ -5,8 +5,11 @@
  * Over the next 14 days, at most ONE plan nudge a day, at the student's hour:
  *
  *   plan-today      the day's item, with its own copy:
- *                   "Entraînement du jour" / "Physique · 10 questions · 15 min"
- *                   (+ " · N erreurs à revoir" only for the reviews that day's
+ *                   "Entraînement du jour" / "Nombres complexes / 10 questions / 15 min"
+ *                   (the weakest chapter of the day's subject when chapter
+ *                   tags exist, else the subject; R10: "/" separates the
+ *                   parts in every reminder, never "·")
+ *                   (+ " / N erreurs à revoir" only for the reviews that day's
  *                   set will hold: at most dailyMix(n).review, counting the
  *                   earlier days' sets as having taken theirs)
  *   plan-review     "Erreurs à revoir" on a day with no plan item (Sunday)
@@ -42,6 +45,9 @@ const MILESTONE_HOUR = 9;
 
 export const planReminderId = (type: PlanReminderType, date: string) => `plan:${type.slice(5)}:${date}`;
 
+/** The separator between the parts of a reminder body ("Physique / 10 questions / 15 min"). */
+export const REMINDER_SEP = ' / ';
+
 /** Keep a reminder hour out of the night. */
 export function clampHour(hour: number): number {
   const h = Math.round(Number.isFinite(hour) ? hour : DEFAULT_REMINDER_HOUR);
@@ -72,6 +78,12 @@ export type PlanReminderInput = {
   items: CalendarItem[];
   isDone: (date: string) => boolean;
   subjectName: (s: string) => string;
+  /**
+   * The weakest chapter's title for a practice day (the day's subject as the
+   * plan stores it, normalized, and its date), or null when chapters are not tagged / not known:
+   * the reminder then names the subject.
+   */
+  focusChapter?: (subject: string, date: string) => string | null | undefined;
   examKind: PlanExamKind;
   examDate: string | null;
   /** Short school name for the pré-fac milestone ("FMP"). */
@@ -107,7 +119,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
   const future = (d: Date) => d.getTime() > now.getTime();
 
   const reviewTail = (n: number) => (n > 0
-    ? t(` · ${n} erreur${n > 1 ? 's' : ''} à revoir`, ` · ${n} erè pou revize`)
+    ? t(`${REMINDER_SEP}${n} erreur${n > 1 ? 's' : ''} à revoir`, `${REMINDER_SEP}${n} erè pou revize`)
     : '');
 
   for (const item of items) {
@@ -125,26 +137,27 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
 
     if (!done && future(when)) {
       if (item.kind === 'practice') {
+        const focus = String((item.subject && input.focusChapter?.(item.subject, item.date)) || '').trim();
+        const lead = focus || name;
+        const size = t(`${qn} questions${REMINDER_SEP}${mins} min`, `${qn} kesyon${REMINDER_SEP}${mins} min`);
         out.push({
           id: planReminderId('plan-today', item.date), at: when,
           title: t('Entraînement du jour', 'Antrènman jodi a'),
-          body: (name
-            ? t(`${name} · ${qn} questions · ${mins} min`, `${name} · ${qn} kesyon · ${mins} min`)
-            : t(`${qn} questions · ${mins} min`, `${qn} kesyon · ${mins} min`)) + reviewTail(n),
+          body: (lead ? `${lead}${REMINDER_SEP}${size}` : size) + reviewTail(n),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (item.kind === 'mock') {
         out.push({
           id: planReminderId('plan-today', item.date), at: when,
           title: t('Examen blanc aujourd’hui', 'Egzamen blan jodi a'),
-          body: `${name || t('Examen blanc', 'Egzamen blan')} · 2 h`,
+          body: `${name || t('Examen blanc', 'Egzamen blan')}${REMINDER_SEP}2 h`,
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (item.kind === 'bacBlanc') {
         out.push({
           id: planReminderId('plan-today', item.date), at: when,
           title: input.examKind === '9e' ? t('Examen blanc du 9e aujourd’hui', 'Egzamen blan 9yèm jodi a') : t('Bac blanc aujourd’hui', 'Bak blan jodi a'),
-          body: t('Toutes les matières · 3 h', 'Tout matyè yo · 3 è'),
+          body: t(`Toutes les matières${REMINDER_SEP}3 h`, `Tout matyè yo${REMINDER_SEP}3 è`),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (n > 0) {
@@ -152,7 +165,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
         out.push({
           id: planReminderId('plan-review', item.date), at: when,
           title: t('Erreurs à revoir', 'Erè pou revize'),
-          body: t(`${n} question${n > 1 ? 's' : ''} · 5 min`, `${n} kesyon · 5 min`),
+          body: t(`${n} question${n > 1 ? 's' : ''}${REMINDER_SEP}5 min`, `${n} kesyon${REMINDER_SEP}5 min`),
           data: { type: 'plan-review', date: item.date },
         });
       }
@@ -166,7 +179,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
         out.push({
           id: planReminderId('plan-mock', item.date), at: eveAt,
           title: item.kind === 'mock' ? t('Demain : examen blanc', 'Demen : egzamen blan') : (input.examKind === '9e' ? t('Demain : examen blanc du 9e', 'Demen : egzamen blan 9yèm') : t('Demain : Bac blanc', 'Demen : Bak blan')),
-          body: item.kind === 'mock' ? `${name} · 2 h` : t('Toutes les matières · 3 h', 'Tout matyè yo · 3 è'),
+          body: item.kind === 'mock' ? `${name}${REMINDER_SEP}2 h` : t(`Toutes les matières${REMINDER_SEP}3 h`, `Tout matyè yo${REMINDER_SEP}3 è`),
           data: { type: 'plan-mock', date: item.date, kind: item.kind },
         });
       }
@@ -184,7 +197,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
         id: planReminderId('plan-milestone', m.date), at: when,
         title: t(`${examLabel} dans ${m.days} jours`, `${examLabel} nan ${m.days} jou`),
         body: input.readiness != null
-          ? t(`Prêt à ${input.readiness} % · objectif ${target}`, `Prè a ${input.readiness} % · objektif ${target}`)
+          ? t(`Prêt à ${input.readiness} %${REMINDER_SEP}objectif ${target}`, `Prè a ${input.readiness} %${REMINDER_SEP}objektif ${target}`)
           : t('Mon plan', 'Plan mwen'),
         data: { type: 'plan-milestone', date: m.date },
       });

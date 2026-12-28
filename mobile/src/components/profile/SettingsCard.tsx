@@ -89,7 +89,8 @@ export function SettingsRow({
     >
       {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.azure} strokeWidth={1.75} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: ink }}>{label}</Text>
+        {/* R10: rows read in the body font (Source Sans); Plus Jakarta is for titles. */}
+        <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
             style={{

@@ -170,6 +170,26 @@ export function dailyCountForMinutes(minutes: number | null | undefined): number
 /** Minutes a set of `count` questions takes (the label beside it). */
 export const dailyMinutesFor = (count: number) => (count === DAILY_COUNT ? DAILY_MINUTES : Math.round(count * MINUTES_PER_QUESTION));
 
+/**
+ * ONE source for the size of today's Entraînement du jour, wherever it is
+ * shown (Home hero, Examens row, Mon plan, the bar): what useDailyPractice
+ * says today's set holds (`todayCount` / `todayMinutes`: "Temps par jour",
+ * the short "On reprend" set after missed days), else its usual size
+ * (`count` / `minutes`), else the default 10 / 15. Pass `cal.daily`.
+ */
+export type DailySize = { count: number; minutes: number };
+export function todayDailySize(daily?: { todayCount?: number; todayMinutes?: number; count?: number; minutes?: number } | null): DailySize {
+  const pos = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.round(x) : 0);
+  const count = pos(daily?.todayCount) || pos(daily?.count) || DAILY_COUNT;
+  const minutes = (pos(daily?.todayCount) ? pos(daily?.todayMinutes) : pos(daily?.minutes)) || dailyMinutesFor(count);
+  return { count, minutes };
+}
+
+/** "10 questions / 15 min" (Kreyòl "10 kesyon / 15 min"): the daily's size as one meta line. */
+export function dailySizeLabel(size: DailySize, ht?: boolean): string {
+  return ht ? `${size.count} kesyon / ${size.minutes} min` : `${size.count} questions / ${size.minutes} min`;
+}
+
 /** The 3 / 4 / 2 / 1 mix scaled to `count` (10 → exactly DAILY_MIX). */
 export function dailyMix(count: number = DAILY_COUNT): DailyMix {
   const n = Math.max(1, Math.round(count));

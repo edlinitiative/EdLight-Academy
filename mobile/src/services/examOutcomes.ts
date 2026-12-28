@@ -19,9 +19,9 @@
 import useStore from '../contexts/store';
 import { logAnswerEvent } from './answerEventsService';
 import { questionIdFromStem } from './adaptiveEngine';
-import { recordSkillAnswers, type GradedAnswer } from './skillStore';
+import { recordSkillAnswers, markSkillGuess, type GradedAnswer } from './skillStore';
 import { chaptersOfQuestion } from '../data/questionChapters';
-import { examReviewId } from '../utils/review';
+import { examReviewId, applyGuessReview, pruneReview } from '../utils/review';
 import { isStandaloneQuestion } from '../utils/customExam';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { isDailyExamId } from '../utils/dailyPractice';
@@ -154,6 +154,33 @@ export function recordSkippedQuestion(input: Omit<ExamOutcomeInput, 'results' | 
     return row;
   } catch (e) {
     console.warn('[ExamOutcomes] skip record failed:', e);
+    return null;
+  }
+}
+
+/**
+ * "C'était au hasard" on question `index`, already recorded as right: the
+ * skill answer is re-weighted (GUESS_WEIGHT) and kept out of mastery
+ * (utils/skills markGuess), and the question comes back tomorrow
+ * (applyGuessReview) when the review pile can rebuild it (it stands on its
+ * own, or stands in for a missed item). The crowd event stays: the answer
+ * was right. Returns the row, or null. Never throws.
+ */
+export function recordGuess(input: Omit<ExamOutcomeInput, 'results' | 'indices'> & { index: number; now?: number }): ExamOutcomeRow | null {
+  try {
+    const { index } = input;
+    const row = examOutcomeRows({ ...input, results: { [index]: { status: 'correct' } }, indices: [index] })[0];
+    if (!row) return null;
+    markSkillGuess({ qid: row.qid, chapters: row.chapters, subject: row.subject || undefined });
+    const id = row.reviewFor ?? (row.standalone ? examReviewId(row.qid) : '');
+    if (id) {
+      const now = input.now ?? Date.now();
+      const meta = { examId: row.sourceExamId, subject: row.subject || undefined, chapterId: row.chapters[0] };
+      useStore.setState((s: any) => ({ review: pruneReview({ ...(s.review ?? {}), [id]: applyGuessReview(s.review?.[id], now, meta) }, now) }) as any);
+    }
+    return row;
+  } catch (e) {
+    console.warn('[ExamOutcomes] guess record failed:', e);
     return null;
   }
 }

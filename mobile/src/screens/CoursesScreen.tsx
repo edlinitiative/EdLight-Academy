@@ -1,11 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, ScrollView, RefreshControl, FlatList } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, FlatList, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Search, X, BookOpen, ChevronRight, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses } from '../hooks/useData';
-import { SUBJECT_META } from '../utils/subjectMeta';
+import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
+import { subjectIcon } from '../utils/subjectIcon';
+import { subjectDisplayName } from '../utils/examUtils';
+import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSubjects';
+import { usePracticeRunner } from '../hooks/usePracticeSessions';
+import { trackJourney } from '../utils/learningJourney';
 import useStore from '../contexts/store';
 import { ErrorState, EmptyState } from '../components/StateViews';
 import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '../utils/mastery';
@@ -175,6 +180,29 @@ export default function CoursesScreen() {
     });
     return { course: best, chapterIndex: ready >= 0 ? ready : undefined };
   }, [openCourses, lessonIdsByCourse, progress]);
+
+  // Au Bac par matière (R10, additive): on NS IV, the Bac subjects with no
+  // course in this class, each opening a 10-question set of its Bac questions.
+  const courseSubjects = useMemo(
+    () => openCourses.map((c) => { const code = courseSubjectCode(c); return code ? SUBJECT_META[code].name : ''; }).filter(Boolean),
+    [openCourses],
+  );
+  const bacSubjects = useBacSubjects(courseSubjects, selectedLevel === 'NSIV');
+  const bacRun = usePracticeRunner();
+  const [bacBusy, setBacBusy] = useState<string | null>(null);
+  const openBacSubject = (subject: string, count: number) => {
+    if (bacRun.busy) return;
+    const name = subjectDisplayName(subject);
+    setBacBusy(subject);
+    trackJourney('practice_handoff_opened', { subject, count, from: 'au-bac-subject' });
+    void bacRun.run(
+      () => prepareSubjectBac(subject, name),
+      (examId) => (navigation as any).navigate('Exams', {
+        screen: 'ExamTake', initial: false,
+        params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: t('Au Bac', 'Nan Bak'), paperSub: name },
+      }),
+    ).finally(() => setBacBusy(null));
+  };
 
   const openCourse = (course: any, chapterIndex?: number) =>
     navigation.navigate('CourseDetail', {
@@ -385,6 +413,37 @@ export default function CoursesScreen() {
                     />
                   ) : null}
                 </View>
+              </View>
+            ) : null}
+
+            {bacSubjects && bacSubjects.length > 0 ? (
+              <View style={{ marginTop: SECTION_GAP }}>
+                <SectionTitle title={t('Au Bac par matière', 'Nan Bak pa matyè')} style={{ marginTop: 0 }} />
+                {bacSubjects.map(({ subject, count }) => {
+                  const Icon = subjectIcon(subject);
+                  const name = subjectDisplayName(subject);
+                  const busy = bacBusy === subject;
+                  return (
+                    <Row
+                      key={subject}
+                      left={<Icon size={20} color={colors.muted} strokeWidth={2} />}
+                      title={name}
+                      onPress={busy ? undefined : () => openBacSubject(subject, count)}
+                      accessibilityLabel={t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
+                      right={(
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                          {busy ? <ActivityIndicator size="small" color={colors.muted} /> : (
+                            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                              {t(`${count} questions`, `${count} kesyon`)}
+                            </Text>
+                          )}
+                          <ChevronRight color={colors.faint} size={18} />
+                        </View>
+                      )}
+                      style={ROW_PLAIN}
+                    />
+                  );
+                })}
               </View>
             ) : null}
 

@@ -55,6 +55,29 @@ export function canRetry(q: any, result: { status?: string } | null | undefined,
   return true;
 }
 
+/** Choice questions with at least this many options can be marked a guess. */
+export const GUESS_MIN_OPTIONS = 3;
+const CHOICE_TYPES = new Set(['mcq', 'multiple_choice', 'qcm']);
+
+/**
+ * "C'était au hasard" (R10): offered once, as a small text link, after a
+ * RIGHT FIRST try on a choice question of GUESS_MIN_OPTIONS+ options — where
+ * a lucky pick is a real chance (1 in 3 or 4). Never on a second try, never
+ * once marked, never on two-option or written questions.
+ */
+export function canMarkGuess({ q, first, retried, second, marked }: {
+  q: any;
+  first: { status?: string } | null | undefined;
+  retried?: boolean;
+  second?: unknown;
+  marked?: boolean;
+}): boolean {
+  if (!q || first?.status !== 'correct' || retried || second || marked) return false;
+  if (!CHOICE_TYPES.has(String(q.type ?? '').toLowerCase())) return false;
+  const n = optionCount(q) || optionCount({ options: q?.choices });
+  return n >= GUESS_MIN_OPTIONS;
+}
+
 /**
  * Where a question stands in the loop. `retried` = Réessayer was tapped;
  * `second` = the second try's result; `revealed` = "Voir la réponse".

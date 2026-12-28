@@ -34,6 +34,8 @@
  * Low-weight signals (2026-12-28, R6): "Passer" counts as a miss at
  * SKIP_WEIGHT, a flashcard "À revoir / Je sais" moves the estimate at
  * FLASHCARD_WEIGHT and never counts toward mastery (it is self-rated).
+ * "C'était au hasard" (R10, markGuess): a right answer the student calls a
+ * guess is re-weighted to GUESS_WEIGHT and never counts toward mastery.
  *
  * Everything here is pure: state in → state out. Persistence and sync live in
  * services/skillStore.
@@ -66,11 +68,16 @@ export type SkillAnswer = { qid: string; correct: boolean; at: number; context: 
 export const SKIP_WEIGHT = 0.5;
 /** Flashcard self-ratings: a hint of what the student knows, not proof. */
 export const FLASHCARD_WEIGHT = 0.3;
+/** "C'était au hasard": a right answer the student says was a guess. */
+export const GUESS_WEIGHT = 0.5;
 /** Contexts whose answers never count toward mastery (self-rated). */
 export const SELF_RATED_CONTEXTS: ReadonlySet<SkillContext> = new Set<SkillContext>(['flashcard']);
 
-/** A stored attempt: q = question id, c = right, t = time, m = mixed, x = excluded from mastery. */
-export type SkillAttempt = { q: string; c: 0 | 1; t: number; m?: 1; x?: 1 };
+/**
+ * A stored attempt: q = question id, c = right, t = time, m = mixed,
+ * x = excluded from mastery, g = the student said it was a guess.
+ */
+export type SkillAttempt = { q: string; c: 0 | 1; t: number; m?: 1; x?: 1; g?: 1 };
 
 export type SkillRecord = {
   /** Answers ever recorded. */
@@ -308,6 +315,67 @@ export function recordSkillEvents(map: SkillMap, events: SkillEvent[]): SkillMap
   return out ?? map;
 }
 
+/**
+ * "C'était au hasard" on a right answer already recorded: the newest right
+ * attempt at `qid` is flagged a guess (g) and excluded from mastery (x), so it
+ * can never help a chapter to "Maîtrisé". When it is still the skill's latest
+ * answer, the estimate step it made is redone at GUESS_WEIGHT (the steps are
+ * inverted from the stored values; an older answer keeps its step, only the
+ * flags change). A mastery date stamped by that answer is withdrawn unless
+ * the rules still hold without it. Returns `prev` when nothing applies
+ * (unknown question, a wrong answer, already a guess).
+ */
+export function markGuess(prev: SkillRecord | undefined, qid: string): SkillRecord | undefined {
+  if (!prev?.recent?.length || !qid) return prev;
+  let idx = -1;
+  for (let i = prev.recent.length - 1; i >= 0; i--) {
+    if (prev.recent[i].q === qid) { idx = i; break; }
+  }
+  if (idx < 0) return prev;
+  const a = prev.recent[idx];
+  if (a.c !== 1 || a.g) return prev;
+  const recent = prev.recent.slice();
+  recent[idx] = { ...a, x: 1, g: 1 };
+  const next: SkillRecord = { ...prev, recent };
+  const latest = idx === prev.recent.length - 1 && a.t === prev.lastAt;
+  if (latest) {
+    // ewma: e1 = α + (1 − α)·e0  →  e0 = (e1 − α)/(1 − α), then redo at α·w.
+    const redo = (v1: number, alpha: number) => {
+      const v0 = alpha < 1 ? (v1 - alpha) / (1 - alpha) : v1;
+      const base = Math.max(0, Math.min(1, v0));
+      return round4(base + alpha * GUESS_WEIGHT * (1 - base));
+    };
+    next.ewma = redo(prev.ewma, EWMA_ALPHA);
+    if (typeof prev.rd === 'number') {
+      if (a.m) {
+        next.rd = redo(prev.rd, READINESS_ALPHA.mixed);
+        next.ra = next.rd;
+        // A part-weight answer adds no assessment weight (readinessAnswer).
+        if (typeof prev.rn === 'number' && prev.rn > 0) next.rn = prev.rn - 1;
+      } else {
+        const ra = prev.ra;
+        const rd = redo(prev.rd, READINESS_ALPHA.drill);
+        next.rd = typeof ra === 'number' ? Math.max(ra, rd) : rd;
+      }
+    }
+  }
+  if (next.masteredAt != null && next.masteredAt === a.t && !masteryMet(next)) delete next.masteredAt;
+  return next;
+}
+
+/** markGuess over several skills of a map. Returns the same map when nothing changes. */
+export function markGuessInMap(map: SkillMap, skillIds: string[], qid: string): SkillMap {
+  let out: SkillMap | null = null;
+  for (const id of skillIds ?? []) {
+    const base = (out ?? map)[id];
+    const next = markGuess(base, qid);
+    if (next === base) continue;
+    out = out ?? { ...map };
+    out[id] = next;
+  }
+  return out ?? map;
+}
+
 // ── Reading a skill ──────────────────────────────────────────────────────────
 
 /** The attempts that count toward mastery (chapter tests inside 48 h excluded). */
@@ -514,7 +582,7 @@ export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord 
     const k = `${x.t}|${x.q}`;
     const prev = byKey.get(k);
     // The stricter reading wins if two devices disagree on exclusion.
-    byKey.set(k, prev ? { ...prev, ...(prev.x || x.x ? { x: 1 as const } : {}) } : x);
+    byKey.set(k, prev ? { ...prev, ...(prev.x || x.x ? { x: 1 as const } : {}), ...(prev.g || x.g ? { g: 1 as const } : {}) } : x);
   }
   const recent = Array.from(byKey.values()).sort((p, q) => p.t - q.t || p.q.localeCompare(q.q)).slice(-RECENT_CAP);
   const lead = b.lastAt > a.lastAt ? b : a;
@@ -560,6 +628,9 @@ export function sameSkills(a: SkillMap, b: SkillMap): boolean {
     if (!x || !y) { if (x || y) return false; continue; }
     if (x.n !== y.n || x.correct !== y.correct || x.lastAt !== y.lastAt || (x.masteredAt ?? 0) !== (y.masteredAt ?? 0)) return false;
     if ((x.recent?.length ?? 0) !== (y.recent?.length ?? 0)) return false;
+    // A guess marked after the answer changes no counter, only the flags.
+    const flags = (r: SkillRecord) => (r.recent ?? []).reduce((n, a) => n + (a.x ? 1 : 0) + (a.g ? 1 : 0), 0);
+    if (flags(x) !== flags(y)) return false;
   }
   return true;
 }
@@ -579,6 +650,7 @@ export function toSkillsWire(map: SkillMap): Record<string, SkillRecord> {
         const x: SkillAttempt = { q: a.q, c: a.c, t: a.t };
         if (a.m) x.m = 1;
         if (a.x) x.x = 1;
+        if (a.g) x.g = 1;
         return x;
       }),
     };

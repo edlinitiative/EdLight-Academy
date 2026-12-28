@@ -11,6 +11,7 @@ import { flowPieces } from '../../utils/flowPieces';
 import MathRunsText, { renderRuns } from '../MathRunsText';
 import { balanceMathAcrossBlanks } from '../../../../shared/mathBlanks';
 import { CORNER } from '../../theme/theme';
+import { soleTrailingBlank } from '../../utils/blankLayout';
 
 /**
  * Renders a compiled question: the prompt is a document, and each answer is a
@@ -61,11 +62,13 @@ function ValidityNote({ widget, value }: { widget: Widget; value: Response[strin
 }
 
 /** One typed input. Inline fields sit in the sentence; block fields sit under a label. */
-function WidgetInput({ widget, value, onChange, inline, mathy }: {
+function WidgetInput({ widget, value, onChange, inline, fullWidth, mathy }: {
   widget: Widget;
   value: Response[string];
   onChange: (v: string) => void;
   inline?: boolean;
+  /** Inline field on its own line, full width (one blank ending the sentence). */
+  fullWidth?: boolean;
   mathy?: boolean;
 }) {
   const colors = useColors();
@@ -100,10 +103,13 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
         keyboardAppearance={isDark ? 'dark' : 'light'}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder={numeric ? '0' : t('Ta réponse', 'Repons ou')}
+        // Never "0": a number as placeholder reads as a pre-filled answer.
+        placeholder={t('Ta réponse', 'Repons ou')}
         placeholderTextColor={colors.faint}
         accessibilityLabel={widgetLabel(widget) || t('Réponse à compléter', 'Repons pou konplete')}
-        style={[field, { minWidth: INLINE_MIN_WIDTH, textAlign: 'center', marginHorizontal: 2 }]}
+        style={fullWidth
+          ? [field, { width: '100%', minHeight: 48, marginTop: 10, paddingHorizontal: 14, paddingVertical: 10 }]
+          : [field, { minWidth: INLINE_MIN_WIDTH, textAlign: 'center', marginHorizontal: 2 }]}
       />
     );
   }
@@ -127,7 +133,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
           autoCapitalize="none"
           autoCorrect={false}
           multiline={!numeric}
-          placeholder={numeric ? t('Votre résultat…', 'Rezilta ou…') : t('Votre réponse…', 'Repons ou…')}
+          placeholder={t('Ta réponse', 'Repons ou')}
           placeholderTextColor={colors.faint}
           style={[field, { flex: 1, minHeight: numeric ? 48 : 96, paddingVertical: 12, borderRadius: CORNER, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
           textAlignVertical={numeric ? 'center' : 'top'}
@@ -180,9 +186,14 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
   const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 31, color: colors.ink } as const;
+  // One blank ending the sentence: the field goes full width on its own line
+  // under it (a big target), the punctuation after the blank is dropped.
+  const trailing = soleTrailingBlank(blocks);
+  const holeAt = blocks.findIndex((b) => b.type === 'widget');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       {blocks.map((block, i) => {
+        if (trailing && i > holeAt) return null;
         if (block.type === 'text') {
           return flowPieces(runText.get(i) ?? block.content).map((p, j) => (p.kind === 'break'
             ? <View key={`t${i}-${j}`} style={{ width: '100%', height: 0 }} />
@@ -204,6 +215,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
             value={response[block.id] ?? ''}
             onChange={(v) => onChange(block.id, v)}
             inline
+            fullWidth={trailing}
           />
         );
       })}

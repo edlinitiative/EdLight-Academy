@@ -288,7 +288,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     }}
                     value={current}
                     onChangeText={(v) => setBlank(i, v)}
-                    placeholder={inlineLabel(label) ? t('Ta réponse', 'Repons ou') : t('Votre réponse…', 'Repons ou…')}
+                    placeholder={t('Ta réponse', 'Repons ou')}
                     placeholderTextColor={colors.faint}
                     autoCapitalize="none"
                     autoCorrect={false}

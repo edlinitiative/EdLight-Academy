@@ -5,6 +5,8 @@
  *   ranked   the student's subjects, most worth practising first:
  *            (1 − readiness) × série coefficient (studyCalendar
  *            rankStudySubjects); Mon plan freezes it per week
+ *   size     { count, minutes } of TODAY's set (todayDailySize): the one
+ *            number every surface shows ("10 questions / 15 min")
  *   start(open, { subject })
  *            builds (or reopens) today's 10 questions around `subject` (the
  *            plan's subject of the day; default: ranked[0]) and opens them
@@ -36,7 +38,7 @@ import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
   mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
-  COMEBACK_COUNT, type DailyCandidate, type MockReadiness,
+  COMEBACK_COUNT, todayDailySize, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
 import { examDraftKey } from '../../../shared/examDraft';
 import { pickQuizSibling } from '../utils/similarQuestions';
@@ -241,7 +243,7 @@ export function useDailyPractice() {
     }
   }, [busy, prepare, level]);
 
-  return { date, examId, level, done, busy, count, minutes, comeback, todayCount, todayMinutes: dailyMinutesFor(todayCount), ranked, hasData, core, coefficients, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
+  return { date, examId, level, done, busy, count, minutes, comeback, todayCount, todayMinutes: dailyMinutesFor(todayCount), size: todayDailySize({ todayCount, todayMinutes: dailyMinutesFor(todayCount) }), ranked, hasData, core, coefficients, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
 }
 
 /**

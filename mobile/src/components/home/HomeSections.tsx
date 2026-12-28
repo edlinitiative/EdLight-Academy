@@ -13,7 +13,7 @@ import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, H
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts, radiusA } from '../../theme/theme';
-import { Target, FileText, Gauge, CalendarDays, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
+import { Target, FileText, Gauge, Calendar, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
@@ -21,6 +21,37 @@ import { subjectIcon } from '../../utils/subjectIcon';
 type T = (fr: string, ht: string) => string;
 /** Section rhythm on Home: 32 above, 12 below, no rules. */
 export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
+
+/**
+ * Home's type ladder (R10): the hero's title is the page's one 28 (the same
+ * size as every other tab's page title), sections 20, rows 17, meta 15.
+ */
+const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 } as const;
+
+/** The hero's meta line: a small line icon (the action's app-wide icon) + grey text. */
+function HeroMeta({ icon: Icon, text }: { icon: typeof Target; text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      <Icon color={colors.azure} size={16} strokeWidth={2} />
+      <Label size={15} style={{ flexShrink: 1 }}>{text}</Label>
+    </View>
+  );
+}
+
+/** A Home section title whose link is quiet (grey), for "Catalogue". */
+export function QuietSectionTitle({ title, action, onAction }: { title: string; action: string; onAction: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }, HOME_SECTION]}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
+      <Press onPress={onAction} accessibilityRole="link" accessibilityLabel={action} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted }}>{action}</Text>
+      </Press>
+    </View>
+  );
+}
 /** The per-subject readiness page ("Ma préparation") in the Exams stack.
  *  One constant so the exam worker's final route name is a one-line rename. */
 export const READINESS_ROUTE = 'ExamPreparation';
@@ -32,11 +63,14 @@ export const READINESS_ROUTE = 'ExamPreparation';
  * what it is and never called an exam: "Entraînement du jour" + "Q 4/10",
  * with the ring once the draft says how far the student got.
  */
-export function ExamHero({ subject, title, practice = false, done, total, onPress, t }: {
-  subject: string; title: string; practice?: boolean; done?: number | null; total?: number | null; onPress: () => void; t: T;
+export function ExamHero({ subject, title, practice = false, icon, done, total, onPress, t }: {
+  subject: string; title: string; practice?: boolean;
+  /** The set's app-wide icon (diagnostic Gauge, mistakes RotateCcw); default Target / the subject's. */
+  icon?: typeof Target;
+  done?: number | null; total?: number | null; onPress: () => void; t: T;
 }) {
   const { colors } = useTheme();
-  const Icon = practice ? Target : subjectIcon(subject);
+  const Icon = icon ?? (practice ? Target : subjectIcon(subject));
   const pct = done != null && total ? Math.round((done / total) * 100) : null;
   const q = done != null && total ? `Q ${Math.min(done + 1, total)}/${total}` : null;
   const meta = practice ? (q ?? t('Reprendre', 'Kontinye')) : [t('Examen en cours', 'Egzamen an kou'), q].filter(Boolean).join(' / ');
@@ -44,10 +78,9 @@ export function ExamHero({ subject, title, practice = false, done, total, onPres
     <HeroBlock onPress={onPress}
       accessibilityLabel={[practice ? t('Reprendre', 'Kontinye') : t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Icon color={colors.azure} size={22} strokeWidth={1.75} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-          <Label size={15} style={{ marginTop: 1 }}>{meta}</Label>
+          <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          <HeroMeta icon={Icon} text={meta} />
         </View>
         {pct != null ? <ProgressRing value={pct} label={`${pct}%`} size={48} /> : null}
       </View>
@@ -86,10 +119,9 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
     <HeroBlock onPress={busy ? undefined : onPress}
       accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Icon color={colors.azure} size={22} strokeWidth={1.75} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-          {meta || busy ? <Label size={15} style={{ marginTop: 1 }}>{busy ? t('Préparation…', 'N ap prepare…') : meta}</Label> : null}
+          <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          {meta || busy ? <HeroMeta icon={Icon} text={busy ? t('Préparation…', 'N ap prepare…') : meta!} /> : null}
         </View>
         {result ? (
           <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
@@ -99,6 +131,45 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
         )}
       </View>
       {short && result && result.total > 0 ? <QuestionTrack count={result.total} filled={result.correct} /> : null}
+    </HeroBlock>
+  );
+}
+
+/**
+ * The diagnostic's payoff (R10), for the rest of the day it was taken:
+ * "≈ 11/20", "3 chapitres à travailler", and the weakest chapter as the
+ * action (the whole block opens 5 questions on it). Tomorrow the hero is the
+ * daily again.
+ */
+export function DiagnosticResultHero({ score20, weakCount, weakUnit = 'chapter', weakest, busy, onPress, t }: {
+  score20: number | null; weakCount: number;
+  /** Untagged questions give subjects: the copy then says "matières". */
+  weakUnit?: 'chapter' | 'subject';
+  weakest: { title: string; subject?: string } | null;
+  busy?: boolean; onPress?: () => void; t: T;
+}) {
+  const { colors, isDark } = useTheme();
+  const title = score20 != null ? `≈ ${score20}/20` : t('Niveau mesuré', 'Nivo mezire');
+  const meta = weakCount <= 0 ? t('Tout juste', 'Tout bon')
+    : weakUnit === 'subject'
+      ? (weakCount === 1 ? t('1 matière à travailler', '1 matyè pou travay') : t(`${weakCount} matières à travailler`, `${weakCount} matyè pou travay`))
+      : (weakCount === 1 ? t('1 chapitre à travailler', '1 chapit pou travay') : t(`${weakCount} chapitres à travailler`, `${weakCount} chapit pou travay`));
+  const SubjIcon = weakest ? subjectIcon(weakest.subject ?? '') : null;
+  return (
+    <HeroBlock onPress={busy || !weakest ? undefined : onPress}
+      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), score20 != null ? t(`environ ${score20} sur 20`, `anviwon ${score20} sou 20`) : null, meta,
+        weakest ? t(`Travailler : ${weakest.title}`, `Travay : ${weakest.title}`) : null].filter(Boolean).join('. ')}>
+      <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
+      <HeroMeta icon={Gauge} text={meta} />
+      {weakest && SubjIcon ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 }}>
+          <SubjIcon color={colors.azure} size={20} strokeWidth={1.75} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+            {busy ? t('Préparation…', 'N ap prepare…') : weakest.title}
+          </Text>
+          <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
+        </View>
+      ) : null}
     </HeroBlock>
   );
 }
@@ -118,7 +189,7 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
   const bits: { icon: typeof Target | null; text: string }[] = [];
   let label: (string | null)[];
   if (recap) {
-    if (recap.week != null) bits.push({ icon: CalendarDays, text: t(`Semaine ${recap.week}`, `Semèn ${recap.week}`) });
+    if (recap.week != null) bits.push({ icon: Calendar, text: t(`Semaine ${recap.week}`, `Semèn ${recap.week}`) });
     if (recap.total > 0) bits.push({ icon: CircleCheck, text: `${recap.done}/${recap.total}` });
     const m = recap.mastered[0];
     if (m) bits.push({ icon: null, text: recap.mastered.length > 1 ? `${m} +${recap.mastered.length - 1}` : m });
@@ -126,7 +197,7 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
       recap.total > 0 ? t(`${recap.done} jours faits sur ${recap.total}`, `${recap.done} jou fèt sou ${recap.total}`) : null,
       recap.mastered.length ? t(`maîtrisé : ${recap.mastered.join(', ')}`, `metrize : ${recap.mastered.join(', ')}`) : null];
   } else {
-    if (week != null) bits.push({ icon: CalendarDays, text: t(`Semaine ${week}`, `Semèn ${week}`) });
+    if (week != null) bits.push({ icon: Calendar, text: t(`Semaine ${week}`, `Semèn ${week}`) });
     if (total > 0) bits.push({ icon: CircleCheck, text: t(`${done}/${total} faits`, `${done}/${total} fèt`) });
     if (daysLeft != null) bits.push({ icon: Hourglass, text: `${daysLeft} j` });
     label = [t('Mon plan', 'Plan mwen'), week != null ? t(`semaine ${week}`, `semèn ${week}`) : null,
@@ -250,7 +321,7 @@ export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
   });
   return (
     <View>
-      <SectionTitle title={t('Jeux', 'Jwèt')} action={t('Tout voir', 'Wè tout')} onAction={onAll} style={HOME_SECTION} />
+      <QuietSectionTitle title={t('Jeux', 'Jwèt')} action={t('Tout voir', 'Wè tout')} onAction={onAll} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 12 }}>
         {items.map((it) => (
           <Press key={it.id} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={`${it.name}. ${it.sub}`}

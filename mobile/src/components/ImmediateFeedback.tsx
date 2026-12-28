@@ -19,9 +19,12 @@ import { TextLink } from './bd';
  * `pending` (utils/teachLoop): a first wrong answer that earns a second try.
  * The verdict alone shows; the key, the expected blanks, the explanation and
  * "3 de plus" wait until the second try or "Voir la réponse". `lesson`:
- * "Revoir la leçon · N min" under a revealed correction.
+ * "Revoir la leçon · N min" under a revealed correction. `guess`: after a
+ * right first try on a choice question (utils/teachLoop canMarkGuess), one
+ * quiet optional link "C'était au hasard"; once tapped, a muted line says it
+ * comes back tomorrow (services/examOutcomes recordGuess).
  */
-export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson }: {
+export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson, guess }: {
   result: any;
   question: any;
   /** "1/2 pts" on the verdict line (off in practice sets: no paper chrome). */
@@ -35,6 +38,8 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   pending?: boolean;
   /** "Revoir la leçon · N min" (shown only once the key is revealed). */
   lesson?: { label: string; onPress: () => void } | null;
+  /** "C'était au hasard": offered (marked false) or already tapped (marked true). */
+  guess?: { marked: boolean; onPress: () => void } | null;
 }) {
   const colors = useColors();
   const pq = usePq();
@@ -122,6 +127,24 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
       {lesson && !pending ? (
         <View style={{ alignSelf: 'flex-start' }}>
           <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} />
+        </View>
+      ) : null}
+
+      {guess ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          {guess.marked ? (
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.faint }}>
+              {t('On la revoit demain', 'N ap revize l demen')}
+            </Text>
+          ) : (
+            <TextLink
+              small
+              label={t('C’était au hasard', 'Se te o aza')}
+              accessibilityLabel={t('C’était au hasard : revoir cette question demain', 'Se te o aza : revize kesyon sa a demen')}
+              onPress={guess.onPress}
+              style={{ fontFamily: fonts.medium, color: colors.muted }}
+            />
+          )}
         </View>
       ) : null}
 

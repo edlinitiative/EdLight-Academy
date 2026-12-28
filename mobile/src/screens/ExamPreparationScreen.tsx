@@ -10,7 +10,7 @@ import { View, ScrollView, Text } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ListOrdered, FileText, CalendarDays } from 'lucide-react-native';
+import { FileText, CalendarDays } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import {
@@ -175,7 +175,7 @@ export default function ExamPreparationScreen() {
       </ScrollView>
 
       <ActionBar
-        secondary={{ label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: () => { tapLight(); (navigation as any).navigate('StudyPlan'); } }}
+        secondary={{ label: t('Mon plan', 'Plan mwen'), icon: CalendarDays, onPress: () => { tapLight(); (navigation as any).navigate('StudyPlan'); } }}
         primary={{
           label: t('Examen blanc', 'Egzamen blan'),
           icon: FileText,

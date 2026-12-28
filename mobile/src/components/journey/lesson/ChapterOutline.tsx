@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
-import { Check, ClipboardList, Flag, ChevronRight, Lock, GraduationCap } from 'lucide-react-native';
+import { ClipboardList, Flag, ChevronRight, Lock, GraduationCap } from 'lucide-react-native';
 import PressableScale from '../../ui/PressableScale';
 import { useTheme } from '../../../theme/theme';
 import { lessonEvidence } from '../home/homeJourney';
@@ -17,8 +17,9 @@ import type { ProgressMap } from '../../../utils/mastery';
  * on the 32 edge, the duration flush right (17 regular muted). No rules
  * between rows (R6): the 52pt rhythm separates them. Same row
  * geometry on the course page and the lesson page. Current: the number and
- * title bold ink blue, on the same columns as the other rows. Done = a check
- * before the duration (green is for right/wrong only). State is always said
+ * title bold ink blue, on the same columns as the other rows. Watched = a
+ * small ink dot before the duration, amber when the chapter's skill is weak
+ * (unwatched lessons carry no dot; status = dot, R10). State is always said
  * in words to screen readers (LJ-04).
  *
  * The chapter test closes the list as a unit-level action, never counted as
@@ -32,7 +33,7 @@ import type { ProgressMap } from '../../../utils/mastery';
  */
 export default function ChapterOutline({
   lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 52, chapterNo, startIndex = 0,
-  chapterLength, indent = 0, ruleAbove = false, bleed = 16, bac,
+  chapterLength, indent = 0, ruleAbove = false, bleed = 16, bac, weak = false,
 }: {
   lessons: any[];
   currentId: string | null;
@@ -60,6 +61,8 @@ export default function ChapterOutline({
   bleed?: number;
   /** Tagged Bac questions of this chapter (components/courses/auBac); hidden when absent. */
   bac?: { count: number; onPress: () => void; busy?: boolean } | null;
+  /** The chapter's skill is weak (skill model): amber dots on its lessons. */
+  weak?: boolean;
 }) {
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -85,6 +88,7 @@ export default function ChapterOutline({
         const words = [
           current ? t('Leçon actuelle', 'Leson kounye a') : null,
           ev ? evidenceLabel(ev, isCreole) : t('À faire', 'Pou fè'),
+          weak ? t('Chapitre à travailler', 'Chapit pou travay') : null,
         ].filter(Boolean).join(', ');
         // A practised/mastered lesson says so under its title; "Terminée" is the check.
         const sub = !current && ev && ev !== 'completed' && ev !== 'opened' ? evidenceLabel(ev, isCreole) : null;
@@ -110,7 +114,9 @@ export default function ChapterOutline({
                 </Text>
                 {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
               </View>
-              {state === 'done' ? <Check color={colors.azure} size={16} strokeWidth={2.2} /> : null}
+              {state === 'done' ? (
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: weak ? colors.warn : colors.azure }} />
+              ) : null}
               {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.muted} size={15} strokeWidth={2} /> : null}
               {dur ? (
                 <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>

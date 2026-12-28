@@ -58,7 +58,7 @@ describe('syncPlanReminders', () => {
   it('schedules today’s specific item at 18h by default with a stable id, as date triggers', async () => {
     await syncPlanReminders(snapshot(), { force: true });
     const first = plan().find((n) => n.identifier === `plan:today:${today}`)!;
-    expect(first.content).toMatchObject({ title: 'Entraînement du jour', body: 'Physique · 10 questions · 15 min', data: { type: 'plan-today', date: today } });
+    expect(first.content).toMatchObject({ title: 'Entraînement du jour', body: 'Physique / 10 questions / 15 min', data: { type: 'plan-today', date: today } });
     expect(first.trigger.type).toBe('date');
     expect((first.trigger.date as Date).getHours()).toBe(18);
     expect(plan().length).toBeLessThanOrEqual(40); // well under iOS's 64 pending
@@ -122,7 +122,7 @@ describe('"On reprend" after 13 days away', () => {
     await syncPlanReminders(snapshot(), { force: true });
     const cb = mockScheduled.filter((n) => n.identifier === COMEBACK_REMINDER_ID);
     expect(cb).toHaveLength(1);
-    expect(cb[0].content).toMatchObject({ title: 'On reprend', body: '5 questions · 8 min', data: { type: 'plan-today', comeback: true } });
+    expect(cb[0].content).toMatchObject({ title: 'On reprend', body: '5 questions / 8 min', data: { type: 'plan-today', comeback: true } });
     const at = cb[0].trigger.date as Date;
     expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()]).toEqual([2027, 0, 10, 18]);
     await syncPlanReminders(undefined, { force: true });
@@ -133,7 +133,7 @@ describe('"On reprend" after 13 days away', () => {
   it('comebackReminder is pure and speaks Kreyòl', () => {
     const r = comebackReminder(new Date(2026, 11, 30, 22), 7, true);
     expect(r.title).toBe('Nou rekòmanse');
-    expect(r.body).toBe('5 kesyon · 8 min');
+    expect(r.body).toBe('5 kesyon / 8 min');
     expect([r.at.getMonth(), r.at.getDate(), r.at.getHours()]).toEqual([0, 12, 7]);
   });
 });
@@ -149,3 +149,25 @@ describe('immediate notifications carry no emoji', () => {
   });
 });
 
+
+describe('plan reminder names the weakest chapter from the skill model (R10)', () => {
+  it('"<chapitre> / 10 questions / 15 min" for the guest who has tagged answers', () => {
+    const { plannedFromSnapshot } = require('../notificationService');
+    const { useSkillStore } = require('../skillStore');
+    const { loadQuestionChapters, resetQuestionChapters } = require('../../data/questionChapters');
+    const { applySkillAnswer } = require('../../utils/skills');
+    loadQuestionChapters({ chapters: {}, taxonomy: { 'PHYS:4': { subject: 'Physique', title: 'Électricité', titleHt: 'Elektrisite' } } });
+    let rec: any;
+    [false, false, true, false].forEach((c, i) => { rec = applySkillAnswer(rec, { qid: `p${i}`, correct: c, at: Date.now() - 1000 + i, context: 'daily' }, { subject: 'Physique', chapterId: 'PHYS:4' }); });
+    useSkillStore.setState({ byOwner: { guest: { 'PHYS:4': rec } } });
+    useStore.setState({ isAuthenticated: false, user: null, review: {} } as any);
+    try {
+      const planned = plannedFromSnapshot(snapshot(), 18, new Date(2026, 11, 28, 9, 0));
+      const first = planned.find((p: any) => p.id === `plan:today:${today}`);
+      expect(first.body).toBe('Électricité / 10 questions / 15 min');
+    } finally {
+      useSkillStore.setState({ byOwner: {} });
+      resetQuestionChapters();
+    }
+  });
+});

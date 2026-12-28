@@ -6,6 +6,7 @@ import { flowPieces } from '../utils/flowPieces';
 import { renderRuns } from './MathRunsText';
 import { balanceMathAcrossBlanks } from '../../../shared/mathBlanks';
 import { CORNER } from '../theme/theme';
+import { blankPlaceholder } from '../utils/blankLayout';
 
 /**
  * One input per blank, for questions whose text carries more than one blank.
@@ -175,7 +176,7 @@ export function InlineFillBlank({ text, value, onChange, header }: {
                 <TextInput
                   value={values[i - 1]}
                   onChangeText={(v) => set(i - 1, v)}
-                  placeholder={hint || t('Ta réponse', 'Repons ou')}
+                  placeholder={blankPlaceholder(hint, t('Ta réponse', 'Repons ou'))}
                   placeholderTextColor={colors.faint}
                   autoCapitalize="none"
                   autoCorrect={false}

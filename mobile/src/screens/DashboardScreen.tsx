@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, CalendarDays } from 'lucide-react-native';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, Gauge, RotateCcw } from 'lucide-react-native';
 import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
@@ -48,9 +48,9 @@ import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerC
 import { railCourses, reviewPlaces } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
-import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, HOME_SECTION, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
-import { DAILY_MINUTES, isDailyExamId } from '../utils/dailyPractice';
+import { DAILY_MINUTES, isDailyExamId, todayDailySize } from '../utils/dailyPractice';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { maybeAskAfterFirstSession } from '../services/notificationService';
@@ -64,6 +64,7 @@ import SpotlightCard, { type SpotlightTarget } from '../components/home/Spotligh
 import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
 import { recapVisible, lastWeekRecap, type RecapSeen } from '../components/home/weekRecap';
 import { localDateKey } from '../utils/dailyPractice';
+import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -336,8 +337,7 @@ export default function DashboardScreen() {
   const showCourseSection = coursesPending || (coursesFailed && !!nextStep) || rail.length > 0;
   const courseSection = (
     <View>
-      <SectionTitle
-        style={HOME_SECTION}
+      <QuietSectionTitle
         title={t('Mes cours', 'Kou mwen yo')}
         action={t('Catalogue', 'Katalòg')}
         onAction={() => { tapLight(); goCourseList(); }}
@@ -478,7 +478,7 @@ export default function DashboardScreen() {
       : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
         : t('Entraînement du jour', 'Antrènman jodi a');
   const planTitle = planSubject ?? planKindLabel;
-  const planMinutes = planKind === 'practice' ? (cal.daily.minutes || DAILY_MINUTES) : planKind === 'diagnostic' ? 25 /* the 20-question diagnostic (R4 take worker) */ : (todayItem?.minutes || null);
+  const planMinutes = planKind === 'practice' ? todayDailySize(cal.daily).minutes : planKind === 'diagnostic' ? 25 /* the 20-question diagnostic (R4 take worker) */ : (todayItem?.minutes || null);
   const duration = planMinutes == null ? null : planMinutes >= 60 ? t(`${Math.round(planMinutes / 60)} h`, `${Math.round(planMinutes / 60)} è`) : `${planMinutes} min`;
   const diagProgress = !isAuthenticated && resumingDiagnostic ? nextModel.examProgress : null;
   const planMeta = !isAuthenticated && resumingDiagnostic ? [
@@ -486,7 +486,7 @@ export default function DashboardScreen() {
     t('Reprendre', 'Kontinye'),
   ].filter(Boolean).join(' / ') : [
     planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
-    planKind === 'diagnostic' ? t(`${DIAGNOSTIC_COUNT} questions`, `${DIAGNOSTIC_COUNT} kesyon`) : planKind === 'practice' ? t(`${cal.daily.count || 10} questions`, `${cal.daily.count || 10} kesyon`) : null,
+    planKind === 'diagnostic' ? t(`${DIAGNOSTIC_COUNT} questions`, `${DIAGNOSTIC_COUNT} kesyon`) : planKind === 'practice' ? t(`${todayDailySize(cal.daily).count} questions`, `${todayDailySize(cal.daily).count} kesyon`) : null,
     duration,
   ].filter(Boolean).join(' / ') || null;
   const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
@@ -505,8 +505,28 @@ export default function DashboardScreen() {
     });
   };
   const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
-  const heroKind: 'exam' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
+  // R10: the diagnostic's payoff. For the rest of the day it was taken the
+  // hero is its result ("≈ 11/20 / 3 chapitres à travailler", the weakest
+  // chapter as the action); tomorrow it is the daily again.
+  const diagSummary = useDiagnosticSummary();
+  const skillRun = usePracticeRunner();
+  const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
+  const diagKey = 'diagnostic-weakest';
+  const diagResult = diagSummary.today && diagSummary.summary ? diagSummary.summary : null;
+  // Chapters first; untagged questions give a subject (never called a chapter).
+  const diagWeakChapters = (diagResult?.weakest ?? []).filter((w) => w.kind === 'chapter');
+  const diagWeakSet = diagWeakChapters.length ? diagWeakChapters : (diagResult?.weakest ?? []);
+  const diagWeakFirst = diagWeakSet[0] ?? null;
+  const diagWeakest = diagWeakFirst ? {
+    title: diagWeakFirst.chapterId
+      ? skillTitle({ skillId: diagWeakFirst.skillId, chapterId: diagWeakFirst.chapterId }, chapterIndexOf(courses), isCreole) || diagWeakFirst.label
+      : diagWeakFirst.label,
+    subject: diagWeakFirst.subject,
+    chapterId: diagWeakFirst.chapterId,
+  } : null;
+  const heroKind: 'exam' | 'diagResult' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
     examStep ? 'exam'
+      : diagResult ? 'diagResult'
       : !isAuthenticated && !diagLoaded ? null
       : planKind && !planDone ? 'plan'
         : lessonHero ? 'lesson'
@@ -534,9 +554,22 @@ export default function DashboardScreen() {
         subject={examStep.resume.title}
         title={resumeTitle}
         practice={!!resumeKind}
+        icon={resumeKind === 'diagnostic' ? Gauge : resumeKind === 'mistakes' ? RotateCcw : undefined}
         done={nextModel.examProgress?.done ?? null}
         total={nextModel.examProgress?.total ?? null}
         onPress={nextModel.press}
+        t={t}
+      />
+    </View>
+  ) : heroKind === 'diagResult' && diagResult ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <DiagnosticResultHero
+        score20={diagResult.estimate20}
+        weakCount={diagWeakSet.length}
+        weakUnit={diagWeakChapters.length ? 'chapter' : 'subject'}
+        weakest={diagWeakest}
+        busy={!!diagWeakest && skillBusy === diagKey}
+        onPress={() => openDiagWeakest()}
         t={t}
       />
     </View>
@@ -546,7 +579,10 @@ export default function DashboardScreen() {
         : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
   // The resume / next-lesson row leads "Pour aujourd’hui" unless the hero is
   // it. Under the plan hero, a lesson with a still becomes a plain row too.
-  const lead = heroKind === 'exam' || heroKind === 'lesson' || (resumeStep && !examStep) ? null
+  // R10, one "today": under "Mesurer mon niveau" (or its result) no
+  // competing first-lesson row; the courses sit lower in "Mes cours".
+  const diagnosticHero = heroKind === 'diagResult' || (heroKind === 'plan' && planKind === 'diagnostic');
+  const lead = heroKind === 'exam' || heroKind === 'lesson' || diagnosticHero || (resumeStep && !examStep) ? null
     : heroKind === 'plan' && nextStep && nextStep.kind !== 'resume-exam' ? (
       <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={openReview} />
     ) : todayLead;
@@ -582,8 +618,6 @@ export default function DashboardScreen() {
       return skillTitle({ skillId: id, chapterId: rec?.chapterId, subject: rec?.subject }, chapterIdx, isCreole);
     },
   }) : null), [recapOn, cal, skillMap, chapterIdx, isCreole]);
-  const skillRun = usePracticeRunner();
-  const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
   const openWeak = (row: WeakRow) => {
     tapLight();
     if (skillRun.busy) return;
@@ -596,6 +630,14 @@ export default function DashboardScreen() {
       }),
     ).finally(() => setSkillBusy(null));
   };
+  const openDiagWeakest = () => {
+    if (!diagWeakest) return;
+    openWeak({ key: diagKey, title: diagWeakest.title, subject: diagWeakest.subject, chapterId: diagWeakest.chapterId, state: 'learning' as WeakRow['state'], pct: null });
+  };
+  // The hero already offers the weakest chapter: the list below skips it.
+  const weakList = heroKind === 'diagResult' && diagWeakest
+    ? weakRows.filter((r) => !(r.chapterId && r.chapterId === diagWeakest.chapterId) && r.title !== diagWeakest.title)
+    : weakRows;
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -649,8 +691,11 @@ export default function DashboardScreen() {
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
   const setActiveTab = useStore((s) => s.setActiveTab);
   const openSignIn = () => { setActiveTab('signin'); toggleAuthModal(); };
-  const barPrimary = heroKind === 'plan' && !planDone
-    ? { label: t('Commencer', 'Kòmanse'), icon: Play, onPress: startPlan, loading: cal.daily.busy, accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${planTitle}` }
+  const planStartLabel = planKind === 'diagnostic' && resumingDiagnostic ? t('Reprendre', 'Kontinye') : t('Commencer', 'Kòmanse');
+  const barPrimary = heroKind === 'diagResult' && diagWeakest
+    ? { label: t('Commencer', 'Kòmanse'), icon: Play, onPress: openDiagWeakest, loading: skillBusy === diagKey, accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${diagWeakest.title}` }
+    : heroKind === 'plan' && !planDone
+    ? { label: planStartLabel, icon: Play, onPress: startPlan, loading: cal.daily.busy, accessibilityLabel: `${planStartLabel} : ${planTitle}` }
     : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined;
 
   return (
@@ -737,7 +782,7 @@ export default function DashboardScreen() {
               />
 
               {/* 3b. À travailler: the weakest chapters, one tap = 5 targeted questions. */}
-              <WeakSkills rows={weakRows} busyKey={skillBusy} onOpen={openWeak} isCreole={isCreole} t={t} />
+              <WeakSkills rows={weakList} busyKey={skillBusy} onOpen={openWeak} isCreole={isCreole} t={t} />
 
               {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}
@@ -779,7 +824,7 @@ export default function DashboardScreen() {
       ) : (
         <ActionBar
           secondary={isAuthenticated
-            ? { label: t('Mon plan', 'Plan mwen'), icon: CalendarDays, onPress: openPlan }
+            ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan }
             : { label: t('Se connecter', 'Konekte'), icon: LogIn, onPress: openSignIn }}
           primary={barPrimary}
         />
