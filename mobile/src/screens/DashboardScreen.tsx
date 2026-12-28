@@ -48,17 +48,21 @@ import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerC
 import { railCourses, reviewPlaces, tomorrowLine } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
-import { useMonBacCore } from '../hooks/useMonBac';
-import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import { useMonBac } from '../hooks/useMonBac';
+import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchoolRow, AddSchoolRow, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import FinalWeek from '../components/home/FinalWeek';
+import SchoolPicker from '../components/SchoolPicker';
+import { useChangeSchool } from '../hooks/useChangeSchool';
+import { durationLabel } from '../components/monbac/MockRow';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { DAILY_MINUTES, isDailyExamId, todayDailySize } from '../utils/dailyPractice';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { maybeAskAfterFirstSession, maybeAskOnDiagnosticDay } from '../services/notificationService';
-import { subjectDisplayName } from '../utils/examUtils';
+import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
 import { useCollectives } from '../hooks/useLeaderboard';
-import { rankTeams, teamStandingFor, normalizeName, TEAM_SIZE } from '../../../shared/leaderboardAgg';
+import { rankTeams, teamStandingFor, normalizeName } from '../../../shared/leaderboardAgg';
 import { displaySchoolName } from '../components/arena/schoolName';
 import { displayCourseName } from '../utils/courseName';
 import SpotlightCard, { type SpotlightTarget } from '../components/home/SpotlightCard';
@@ -68,7 +72,7 @@ import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
 import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
 import { useDayStart } from '../hooks/useDayStart';
-import { doneDayChange, progressedToday, doneBarChoice } from '../utils/homeDay';
+import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts } from '../utils/homeDay';
 import { formatPercentChange } from '../utils/percent';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
@@ -303,7 +307,10 @@ export default function DashboardScreen() {
   // One language across tabs: Mon Bac's switch (≈ n/20 when the evidence is
   // good enough, % otherwise), computed by the same hook. The result hero,
   // the done hero's change and the strip all follow it.
-  const homeStanding = useMonBacCore().standing;
+  // Mon Bac's own view model: the standing, and the examen blanc entry the
+  // Bac blanc day opens (one paper, the same as Examens' MockRow).
+  const monBac = useMonBac();
+  const homeStanding = monBac.standing;
   const home20 = homeStanding.mode === 'estimate' && typeof homeStanding.estimate20 === 'number' ? homeStanding.estimate20 : null;
   const openMockExam = () => {
     const level = mockExam === '9e' ? '9e' : 'terminale';
@@ -385,7 +392,7 @@ export default function DashboardScreen() {
   // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
   const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
   const goLeaderboard = () => { tapLight(); (navigation as any).navigate('Leaderboard'); };
-  const { profile: triviaProfile } = useTrivia();
+  const { profile: triviaProfile, isLoading: triviaLoading } = useTrivia();
   const { groups: schoolWeek } = useCollectives('school', 'week', !!user?.uid);
 
   // ---------------------------------------------------------------------------
@@ -445,6 +452,16 @@ export default function DashboardScreen() {
   // → the weakest chapter on the diagnostic's day → the daily → Mon plan.
   const today = useToday(cal);
   const tk = today.today?.kind ?? null;
+  // Adaptive Home (Ted, 2026-12-29): the same sections, ordered by the
+  // student's moment (utils/homeDay homeMoment).
+  const momentDays = homeStanding.daysLeft ?? cal.daysLeft;
+  const moment = homeMoment({
+    todayKind: cal.todayItem?.kind ?? null,
+    todayDone: !!((cal as any).doneDates ?? {})[localDateKey()],
+    dailyDone: !!cal.daily.done,
+    daysLeft: momentDays,
+  });
+  const finalWeek = moment === 'final-week' && momentDays != null && monBac.exam.own;
   // The week's dots. Signed in: the streak's days. R18: a guest who has
   // started (the diagnostic is behind them) gets them too, from the plan's
   // done days kept on the phone, without the flame / rank (account stats).
@@ -515,6 +532,22 @@ export default function DashboardScreen() {
     duration,
   ].filter(Boolean).join(' / ') || null;
   const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
+  // Bac blanc day: the timed paper Mon Bac picked (its examen blanc entry),
+  // when it is today's subject (any subject on a Bac blanc). Hero and bar
+  // open its overview, which starts the timed paper.
+  const dayMock = moment === 'bac-blanc-day' && monBac.mock && monBac.mock.examId
+    && (planKind === 'bacBlanc' || (planKind === 'mock' && !!todayItem?.subject && normalizeSubject(todayItem.subject) === monBac.mock.subject))
+    ? monBac.mock : null;
+  const dayMockMeta = dayMock ? [
+    [dayMock.subject ? subjectDisplayName(dayMock.subject) : '', dayMock.year ? String(dayMock.year) : ''].filter(Boolean).join(' '),
+    durationLabel(dayMock.minutes),
+    dayMock.points ? t(`${dayMock.points} pts`, `${dayMock.points} pwen`) : '',
+  ].filter(Boolean).join(' / ') : null;
+  const openDayMock = () => {
+    if (!dayMock) return;
+    tapLight();
+    (navigation as any).navigate('Exams', { screen: 'ExamOverview', params: { level: monBac.exam.level, examId: dayMock.examId }, initial: false });
+  };
   // Hero and bar start the same thing (useToday, shared with Examens).
   const startToday = () => {
     tapLight();
@@ -618,6 +651,9 @@ export default function DashboardScreen() {
       : diagResult ? 'diagResult'
       : !isAuthenticated && !tk ? null
       : planKind && !planDone ? 'plan'
+        // After the daily (homeMoment 'after-daily', also in the final week):
+        // the day's gain + "Demain" lead; the lesson becomes a row.
+        : planKind && !!cal.daily.done ? 'plan'
         : lessonHero ? 'lesson'
           : heroCourse && heroCourse.summary.completed > 0 ? 'course'
             : planKind ? 'plan'
@@ -665,12 +701,12 @@ export default function DashboardScreen() {
         // Done: titled by the step ("Entraînement du jour", the ring says
         // 6/10); the meta names tomorrow, which may be another subject.
         title={planDone && planShort && planRun && planRun.total > 0 ? planKindLabel : planTitle}
-        meta={planMeta}
+        meta={dayMockMeta ?? planMeta}
         result={planDone && planShort && planRun && planRun.total > 0 ? { correct: planRun.correct, total: planRun.total } : null}
         tomorrow={planDone ? tomorrowLine(today.tomorrow, isCreole) : null}
         level={planDone && planShort && planRun && planRun.total > 0 ? doneLevel : null}
         busy={today.busy}
-        onPress={planDone ? openPlan : heroIsStatus ? undefined : startToday}
+        onPress={planDone ? openPlan : heroIsStatus ? undefined : dayMock ? openDayMock : startToday}
         t={t}
       />
     </View>
@@ -772,6 +808,10 @@ export default function DashboardScreen() {
   const verifyShown = verifyRows.map((r, i) => (i === 0 && heroKind === 'diagResult' && weakStart?.check && isTodayRow(r) ? { ...r, today: true } : r));
   const weakList: WeakRow[] = [...workRowsShown, ...verifyShown, ...progressRows];
   const openWeakRow = (row: WeakRow) => (row.today ? startToday() : openWeak(row));
+  // À travailler: the weakest chapters, one tap = 5 targeted questions.
+  const weakBlock = (
+    <WeakSkills rows={weakList} busyKey={today.busy ? weakList.find((r) => r.today)?.key ?? skillBusy : skillBusy} todayMeta={weakStart ? t(`${weakStart.count} questions`, `${weakStart.count} kesyon`) : null} onOpen={openWeakRow} isCreole={isCreole} t={t} />
+  );
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -790,7 +830,7 @@ export default function DashboardScreen() {
       estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
       target20={homeStanding.target20}
       target={readinessTarget}
-      daysLeft={planLineShown && cal.daysLeft != null ? null : examDays}
+      daysLeft={finalWeek || (planLineShown && cal.daysLeft != null) ? null : examDays}
       onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}
       t={t}
     />
@@ -809,27 +849,25 @@ export default function DashboardScreen() {
     { key: 'jeux' as const, label: t('Jeux', 'Jwèt'), onPress: () => { tapLight(); openJeux(); } },
   ];
 
-  // Mon école (signed in): the school's week from the same collectives the
-  // Arène reads. Every stat is omitted when the board doesn't hold it.
+  // Mon école (signed in, Ted 2026-12-29): one row, only with a school set
+  // and ≥ 3 active students on this week's board (the same collectives the
+  // Arène reads). The rank shows only when the school is ranked this week.
   const mySchool: string | null = user?.uid
     ? (((triviaProfile as any)?.leaderboard?.school || (myEntry as any)?.school || null) as string | null)
     : null;
-  const schoolStats: SchoolStats | null = React.useMemo(() => {
+  const schoolRow = React.useMemo(() => {
     if (!mySchool) return null;
-    const standings = rankTeams(schoolWeek ?? []);
-    const mine = teamStandingFor(standings, mySchool);
+    const mine = teamStandingFor(rankTeams(schoolWeek ?? []), mySchool);
     const group = (schoolWeek ?? []).find((g: any) => g.key === normalizeName(mySchool));
-    const qualified = standings.filter((x) => x.qualified).length;
-    return {
-      name: displaySchoolName(mySchool),
-      rank: mine?.qualified && mine.rank > 0 ? mine.rank : null,
-      of: mine?.qualified && mine.rank > 0 && qualified > 0 ? qualified : null,
-      weekXp: group ? Number(group.totalXp) || 0 : null,
-      members: group ? Number(group.members) || 0 : null,
-      myXp: myEntry && !showingLastWeek ? Number((myEntry as any).xp) || 0 : null,
-      forming: mine && !mine.qualified ? { have: Math.min(mine.members, TEAM_SIZE), need: TEAM_SIZE } : null,
-    };
-  }, [mySchool, schoolWeek, myEntry, showingLastWeek]);
+    const facts = schoolRowFacts({ school: mySchool, members: group ? Number(group.members) : null, rank: mine?.qualified ? mine.rank : null });
+    return facts ? { name: displaySchoolName(mySchool), ...facts } : null;
+  }, [mySchool, schoolWeek]);
+  // No school set (Ted, 2026-12-28): one row that opens the school picker.
+  // The school lives on the account, so a guest's tap goes to sign-in.
+  // Signed in, it waits for the profile so a set school never flashes the prompt.
+  const askSchool = !mySchool && !(user?.uid && triviaLoading);
+  const [schoolPickerOpen, setSchoolPickerOpen] = React.useState(false);
+  const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(mySchool);
 
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
   const setActiveTab = useStore((s) => s.setActiveTab);
@@ -875,7 +913,7 @@ export default function DashboardScreen() {
     ? {
         // R16: one label per step on every tab, the full useToday label.
         label: todayAction.label,
-        icon: todayAction.Icon, onPress: startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
+        icon: todayAction.Icon, onPress: dayMock && heroKind === 'plan' ? openDayMock : startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
       }
     : doneBar ?? (!nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined);
 
@@ -938,14 +976,22 @@ export default function DashboardScreen() {
           </View>
         ) : (
           <>
-            {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
-            {/* 2. The one big element. */}
-            {hero ? <View style={{ marginTop: 16 }}>{hero}</View> : null}
-            {planLineShown ? (
-              <View style={{ paddingHorizontal: GUTTER }}>
-                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={cal.daysLeft} recap={weekRecap} onPress={openPlan} t={t} />
+            {/* Final week: the countdown + the most-asked chapters first. */}
+            {finalWeek ? (
+              <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+                <FinalWeek daysLeft={momentDays as number} busyKey={skillBusy} onOpen={(r) => openWeak({ key: r.chapterId, title: r.title, subject: r.subject, chapterId: r.chapterId, state: 'weak', pct: null })} t={t} />
               </View>
             ) : null}
+            {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
+            {/* 2. The one big element (on a Bac blanc day, the timed paper). */}
+            {hero ? <View style={{ marginTop: finalWeek ? 32 : 16 }}>{hero}</View> : null}
+            {planLineShown ? (
+              <View style={{ paddingHorizontal: GUTTER }}>
+                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={finalWeek ? null : cal.daysLeft} recap={weekRecap} onPress={openPlan} t={t} />
+              </View>
+            ) : null}
+            {/* After the daily: the gain above, then À travailler. */}
+            {moment === 'after-daily' ? <View style={{ paddingHorizontal: GUTTER }}>{weakBlock}</View> : null}
             {/* Under 60 days to the exam, readiness moves right under the hero. */}
             {readinessSoon ? <View style={{ paddingHorizontal: GUTTER }}>{readinessStrip}</View> : null}
 
@@ -963,8 +1009,8 @@ export default function DashboardScreen() {
                 mockMeta={[mockTarget.kind !== 'landing' ? subjectDisplayName(mockTarget.subject) : null, t('2 h', '2 è')].filter(Boolean).join(' / ')}
               />
 
-              {/* 3b. À travailler: the weakest chapters, one tap = 5 targeted questions. */}
-              <WeakSkills rows={weakList} busyKey={today.busy ? weakList.find((r) => r.today)?.key ?? skillBusy : skillBusy} todayMeta={weakStart ? t(`${weakStart.count} questions`, `${weakStart.count} kesyon`) : null} onOpen={openWeakRow} isCreole={isCreole} t={t} />
+              {/* 3b. À travailler (before the daily: here, below today's set). */}
+              {moment === 'after-daily' ? null : weakBlock}
 
               {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}
@@ -975,13 +1021,11 @@ export default function DashboardScreen() {
               {/* 6. Explorer: every part of the app, quiet shortcuts. */}
               <ExploreRow items={explore} t={t} />
 
-              {/* 7. Mon école (signed in). */}
-              {user?.uid ? (
-                schoolStats ? (
-                  <MySchool s={schoolStats} onPress={goLeaderboard} t={t} />
-                ) : (
-                  <SchoolPrompt onPress={goLeaderboard} t={t} />
-                )
+              {/* 7. Mon école: one row (signed in, school set, ≥ 3 active this week). */}
+              {schoolRow ? (
+                <MySchoolRow name={schoolRow.name} rank={schoolRow.rank} members={schoolRow.members} onPress={goLeaderboard} t={t} />
+              ) : askSchool ? (
+                <AddSchoolRow onPress={() => { tapLight(); if (!user?.uid) openSignIn(); else if (!savingSchool) setSchoolPickerOpen(true); }} t={t} />
               ) : null}
 
               {/* 8. Jeux, last (the défi lives in Arène / Jeux). */}
@@ -997,6 +1041,7 @@ export default function DashboardScreen() {
         )}
       </ScrollView>
 
+      <SchoolPicker visible={schoolPickerOpen} onSelect={(sc) => chooseSchool(sc.name)} onClose={() => setSchoolPickerOpen(false)} />
       <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
 
       {/* R8: the hero's start is the primary. Guests: "Se connecter" beside

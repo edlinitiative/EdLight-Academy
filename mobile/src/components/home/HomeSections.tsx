@@ -13,7 +13,7 @@ import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, H
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts } from '../../theme/theme';
-import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
+import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight, School } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
@@ -408,21 +408,14 @@ export function schoolInitials(name: string) {
   return (pick || name.slice(0, 2)).toUpperCase();
 }
 
-/** No school yet: a compact prompt with the crafted school icon. */
-export function SchoolPrompt({ onPress, t }: { onPress: () => void; t: T }) {
-  const { colors } = useTheme();
+/** No school yet (Ted, 2026-12-28): one compact row in MySchoolRow's style; it opens the school picker. */
+export function AddSchoolRow({ onPress, t }: { onPress: () => void; t: T }) {
+  const title = t('Ajoute ton école', 'Ajoute lekòl ou');
+  const meta = t('Classement des écoles', 'Klasman lekòl yo');
   return (
-    <View>
-      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
-      <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={t('Choisis ton école', 'Chwazi lekòl ou')}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
-        <GameArt gameId="arena-school" size={52} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Choisis ton école', 'Chwazi lekòl ou')}</Text>
-          <Label size={15} style={{ marginTop: 1 }}>{t('Fais gagner ton école', 'Fè lekòl ou genyen')}</Label>
-        </View>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Choisir', 'Chwazi')}</Text>
-      </Press>
+    <View style={{ marginTop: HOME_SECTION.marginTop }}>
+      <ValueRow icon={School} title={title} subtitle={meta} onPress={onPress} last
+        style={{ paddingVertical: 10 }} accessibilityLabel={`${title}, ${meta}`} />
     </View>
   );
 }
@@ -443,49 +436,71 @@ export type SchoolStats = {
   forming: { have: number; need: number } | null;
 };
 
-/** School set: crest + name, three bold stats, the learner's share. A plain
- *  section (no tonal block), so it never competes with the Today tiles. */
-export function MySchool({ s, onPress, t }: { s: SchoolStats; onPress: () => void; t: T }) {
+/**
+ * Mon école (Ted, 2026-12-29): ONE small row, only with a school set and at
+ * least 3 active students this week (homeDay schoolRowFacts): the school's
+ * name over "3e cette semaine / 12 élèves actifs". Taps through to the
+ * Classement (its school race sits at the top).
+ */
+export function MySchoolRow({ name, rank, members, onPress, t }: {
+  name: string; rank: number | null; members: number; onPress?: () => void; t: T;
+}) {
+  const rankText = rank ? t(`${rank}e cette semaine`, `${rank}${rank === 1 ? 'ye' : 'yèm'} semèn sa a`) : null;
+  const activeText = t(`${members} élèves actifs`, `${members} elèv aktif`);
+  const meta = [rankText, activeText].filter(Boolean).join(' / ');
+  return (
+    <View style={{ marginTop: HOME_SECTION.marginTop }}>
+      <ValueRow
+        icon={School}
+        title={name}
+        subtitle={meta}
+        onPress={onPress}
+        last
+        style={{ paddingVertical: 10 }}
+        accessibilityLabel={[t('Mon école', 'Lekòl mwen'), name, rankText, activeText].filter(Boolean).join(', ')}
+      />
+    </View>
+  );
+}
+
+/* ── Final week: the countdown + the most-asked chapters ───────────────── */
+/**
+ * 0–7 days to the exam (homeMoment 'final-week'): "Bac dans 5 j" over the
+ * chapters the exam's papers ask most (homeDay mostAskedChapters, real
+ * question counts). A tap opens 5 questions on that chapter.
+ */
+export function FinalWeekBlock({ examName, daysLeft, rows, busyKey, onOpen, t }: {
+  examName: string; daysLeft: number;
+  rows: { chapterId: string; subject: string; title: string; questions: number }[];
+  busyKey?: string | null;
+  onOpen: (row: { chapterId: string; subject: string; title: string }) => void; t: T;
+}) {
   const { colors } = useTheme();
-  const stats: { label: string; value: string; unit?: string }[] = [];
-  if (s.rank) stats.push({ label: t('Rang', 'Ran'), value: `${s.rank}e`, unit: s.of ? ` / ${s.of}` : undefined });
-  if (s.weekXp != null) stats.push({ label: t('XP cette semaine', 'XP semèn sa a'), value: s.weekXp.toLocaleString('fr-FR') });
-  if (s.members != null) stats.push({ label: t('Élèves actifs', 'Elèv aktif'), value: String(s.members) });
+  const when = daysLeft === 0 ? t(`${examName} aujourd’hui`, `${examName} jodi a`)
+    : daysLeft === 1 ? t(`${examName} demain`, `${examName} demen`)
+      : t(`${examName} dans ${daysLeft} j`, `${examName} nan ${daysLeft} j`);
   return (
     <View>
-      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
-      <Press onPress={onPress} accessibilityRole="button"
-        accessibilityLabel={[s.name, ...stats.map((x) => `${x.label} ${x.value}${x.unit ?? ''}`), s.myXp != null ? t(`toi ${s.myXp} XP`, `ou ${s.myXp} XP`) : null].filter(Boolean).join(', ')}
-        style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.numeral, fontSize: 17, color: '#FFFFFF', letterSpacing: -0.3 }}>{schoolInitials(s.name)}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{s.name}</Text>
-            {s.myXp != null ? <Label size={15} style={{ marginTop: 1 }}>{t(`Toi : ${s.myXp.toLocaleString('fr-FR')} XP`, `Ou : ${s.myXp.toLocaleString('fr-FR')} XP`)}</Label> : null}
-          </View>
-        </View>
-        {stats.length > 0 ? (
-          <View style={{ flexDirection: 'row', marginTop: 16, gap: 28 }}>
-            {stats.map((x) => (
-              <View key={x.label}>
-                <StatNumber value={x.value} unit={x.unit} size={22} unitSize={15} />
-                <Label size={13}>{x.label}</Label>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {s.forming ? (
-          <View style={{ marginTop: 14 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Label size={13}>{t('Équipe en formation', 'Ekip la ap fòme')}</Label>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] }}>{t(`${s.forming.have}/${s.forming.need} élèves`, `${s.forming.have}/${s.forming.need} elèv`)}</Text>
-            </View>
-            <MiniBar value={(s.forming.have / s.forming.need) * 100} />
-          </View>
-        ) : null}
-      </Press>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: rows.length ? 4 : 0 }}>
+        <Hourglass color={colors.azure} size={20} strokeWidth={1.75} />
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{when}</Text>
+      </View>
+      {rows.map((r, i) => {
+        const meta = busyKey === r.chapterId ? t('Préparation…', 'N ap prepare…')
+          : `${r.subject} / ${t(`${r.questions} questions au ${examName}`, `${r.questions} kesyon nan ${examName}`)}`;
+        return (
+          <ValueRow
+            key={r.chapterId}
+            icon={subjectIcon(r.subject)}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{r.title}</Text>}
+            subtitle={meta}
+            onPress={() => onOpen(r)}
+            last={i === rows.length - 1}
+            style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+            accessibilityLabel={[r.title, meta, t('5 questions', '5 kesyon')].join(', ')}
+          />
+        );
+      })}
     </View>
   );
 }

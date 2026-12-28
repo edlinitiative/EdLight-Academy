@@ -14,18 +14,20 @@ import type { MonBac } from '../../hooks/useMonBac';
 
 type SubjectRow = MonBac['subjects'][number];
 
-export default function SubjectRows({ subjects, mode, t, onOpen }: {
+export default function SubjectRows({ subjects, mode, t, onOpen, bare }: {
   subjects: SubjectRow[];
   /** 'estimate' shows /20, 'readiness' shows %, 'none' shows no value (light mode). */
   mode: 'estimate' | 'readiness' | 'none';
   t: (fr: string, ht: string) => string;
   onOpen: (subject: string) => void;
+  /** No section title (inside the Tout voir sheet, which has its own). */
+  bare?: boolean;
 }) {
   const { colors } = useTheme();
   if (subjects.length === 0) return null;
   return (
     <View>
-      <SectionTitle title={t('Matières', 'Matyè')} />
+      {bare ? null : <SectionTitle title={t('Matières', 'Matyè')} />}
       {subjects.map((s) => {
         const name = subjectDisplayName(s.subject);
         const coef = s.coef ? t(`coef ${s.coef}`, `koef ${s.coef}`) : '';

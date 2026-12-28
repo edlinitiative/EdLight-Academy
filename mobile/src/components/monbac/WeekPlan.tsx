@@ -1,30 +1,28 @@
 /**
- * Mon Bac (b): this week of the plan. A compact Monday → Sunday strip with
- * StudyPlan's markers (dot = done, ring = today, faint dot = planned), the
- * today row (information: tapping it does what the bottom primary does, R10)
- * and the next Bac blanc / examen blanc with its date.
+ * Mon Bac (b): this week of the plan as a tappable Monday → Sunday strip
+ * (Ted, 2026-12-29). StudyPlan's markers under each letter (dot = done,
+ * ring = today, faint dot = planned); the selected day (today by default)
+ * gets a quiet fill, and ONE line under the strip says that day's item from
+ * the study calendar: Entraînement / Examen blanc / Bac blanc / Repos, or
+ * what happened on a past day. Today's line is the start (it does what the
+ * bottom primary does, R10); other days' lines are information only.
  */
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Target, FileText, GraduationCap } from 'lucide-react-native';
-import { useTheme, fonts } from '../../theme/theme';
-import { SectionTitle, ValueRow, META_SEP } from '../bd';
+import { Target, FileText, GraduationCap, Coffee, Check, CircleDashed } from 'lucide-react-native';
+import { useTheme, fonts, CORNER } from '../../theme/theme';
+import { ValueRow, Press, META_SEP } from '../bd';
 import { subjectDisplayName } from '../../utils/examUtils';
+import { localDateKey } from '../../utils/dailyPractice';
 import type { DayState } from '../../utils/studyCalendar';
 import type { MonBac } from '../../hooks/useMonBac';
+import { RailHeader } from './SubjectRail';
+import { dayLine, hoursLabel } from './monBacView';
+import { tapLight } from '../../utils/haptics';
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
-const DAYS_FR = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
-const DAYS_HT = ['dim.', 'len.', 'mad.', 'mèk.', 'jed.', 'van.', 'sam.'];
-
-const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
-
-export function shortDay(iso: string, ht: boolean): string {
-  const d = parse(iso);
-  return `${(ht ? DAYS_HT : DAYS_FR)[d.getDay()]} ${d.getDate()} ${(ht ? MONTHS_HT : MONTHS_FR)[d.getMonth()]}`;
-}
+const DAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const DAYS_HT = ['lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi', 'dimanch'];
 
 function Dot({ state }: { state: DayState }) {
   const { colors } = useTheme();
@@ -49,78 +47,102 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
   is9e?: boolean;
 }) {
   const { colors } = useTheme();
-  const it = plan.todayItem;
-  const todayState = plan.week.find((d) => d.state === 'today' || d.state === 'todayDone')?.state;
-  const paperDay = it?.kind === 'mock' || it?.kind === 'bacBlanc';
-  const done = paperDay ? todayState === 'todayDone' : !!plan.dailyDone;
-  const rest = it?.kind === 'rest';
+  const today = localDateKey();
+  const [selected, setSelected] = React.useState(today);
+  // A new day (app left open overnight) selects the new today.
+  React.useEffect(() => { setSelected(today); }, [today]);
+  const day = plan.week.find((d) => d.date === selected) ?? plan.week.find((d) => d.date === today) ?? plan.week[0];
+  if (!day) return null;
+  const line = dayLine(day, today);
+  const todayDone = line.today && (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone));
 
-  const title = it?.kind === 'mock' && it.subject
-    ? t(`Examen blanc${META_SEP}${subjectDisplayName(it.subject)}`, `Egzamen blan${META_SEP}${subjectDisplayName(it.subject)}`)
-    : it?.kind === 'bacBlanc' ? (is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan'))
-      : t('Entraînement du jour', 'Antrènman jodi a');
-  const sub = done
-    ? (plan.dailyDone && !paperDay
+  const blanc = is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan');
+  let Icon = Target;
+  let title = '';
+  let sub = '';
+  switch (line.kind) {
+    case 'practice': {
+      const n = line.today ? plan.dailyCount : line.questions ?? plan.dailyCount;
+      const min = line.today ? plan.dailyMinutes : line.minutes ?? plan.dailyMinutes;
+      title = line.today ? t('Entraînement du jour', 'Antrènman jodi a') : t('Entraînement', 'Antrènman');
+      sub = [line.subject ? subjectDisplayName(line.subject) : '', t(`${n} questions`, `${n} kesyon`), `${min} min`].filter(Boolean).join(META_SEP);
+      break;
+    }
+    case 'mock':
+      Icon = FileText;
+      title = t('Examen blanc', 'Egzamen blan');
+      sub = [line.subject ? subjectDisplayName(line.subject) : '', hoursLabel(line.minutes, t)].filter(Boolean).join(META_SEP);
+      break;
+    case 'bacBlanc':
+      Icon = GraduationCap;
+      title = blanc;
+      sub = hoursLabel(line.minutes, t);
+      break;
+    case 'rest':
+      Icon = Coffee;
+      title = t('Repos', 'Repo');
+      break;
+    case 'done':
+      Icon = Check;
+      title = t('Fait', 'Fèt');
+      break;
+    case 'missed':
+      Icon = CircleDashed;
+      title = t('Pas fait', 'Pa fèt');
+      break;
+    default:
+      Icon = CircleDashed;
+      title = t('Rien de prévu', 'Anyen pa prevwa');
+  }
+  if (todayDone) {
+    sub = plan.dailyDone && line.kind === 'practice'
       ? t(`Fait, ${plan.dailyDone.correct}/${plan.dailyDone.total}`, `Fèt, ${plan.dailyDone.correct}/${plan.dailyDone.total}`)
-      : t('Fait', 'Fèt'))
-    : paperDay
-      ? t(`${Math.round((it!.minutes || 120) / 60)} h`, `${Math.round((it!.minutes || 120) / 60)} è`)
-      : [it?.kind === 'practice' && it.subject ? subjectDisplayName(it.subject) : '',
-        t(`${plan.dailyCount} questions`, `${plan.dailyCount} kesyon`), `${plan.dailyMinutes} min`].filter(Boolean).join(META_SEP);
-
-  const next = plan.next;
-  const nextTitle = next?.kind === 'bacBlanc'
-    ? (is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan'))
-    : next ? [t('Examen blanc', 'Egzamen blan'), next.subject ? subjectDisplayName(next.subject) : ''].filter(Boolean).join(META_SEP) : '';
+      : t('Fait', 'Fèt');
+  }
+  const startable = line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc');
+  const quiet = line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest';
 
   return (
     <View>
-      <SectionTitle title={t('Cette semaine', 'Semèn sa a')} action={t('Mon plan', 'Plan mwen')} onAction={onPlan} />
-      <View
-        accessible
-        accessibilityLabel={t(
-          `Cette semaine : ${plan.week.filter((d) => d.state === 'done' || d.state === 'todayDone').length} jours faits`,
-          `Semèn sa a : ${plan.week.filter((d) => d.state === 'done' || d.state === 'todayDone').length} jou fèt`,
-        )}
-        style={{ flexDirection: 'row', marginTop: 4 }}
-      >
+      <RailHeader title={t('Cette semaine', 'Semèn sa a')} action={t('Mon plan', 'Plan mwen')} onAction={onPlan} />
+      <View style={{ flexDirection: 'row' }} accessibilityRole="tablist">
         {plan.week.map((d, i) => {
-          const isToday = d.state === 'today' || d.state === 'todayDone';
+          const isToday = d.date === today;
+          const on = d.date === day.date;
+          const name = (ht ? DAYS_HT : DAYS_FR)[i];
           return (
-            <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 }}>
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: isToday ? fonts.heading : fonts.medium, fontSize: 13, color: isToday ? colors.azure : colors.muted }}>{LETTERS[i]}</Text>
+            <Press
+              key={d.date}
+              onPress={() => { if (!on) { tapLight(); setSelected(d.date); } }}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${name} ${Number(d.date.slice(8))}${isToday ? t(', aujourd’hui', ', jodi a') : ''}`}
+              style={({ pressed }) => ({
+                flex: 1, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: CORNER,
+                backgroundColor: on ? colors.surface : 'transparent', opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: isToday || on ? fonts.heading : fonts.medium, fontSize: 13, lineHeight: 18, color: isToday ? colors.azure : on ? colors.ink : colors.muted }}>{LETTERS[i]}</Text>
               <Dot state={d.state} />
-            </View>
+            </Press>
           );
         })}
       </View>
-      {!rest && it ? (
-        <ValueRow
-          icon={paperDay ? (it.kind === 'bacBlanc' ? GraduationCap : FileText) : Target}
-          title={title}
-          subtitle={done ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
-            </View>
-          ) : sub}
-          onPress={done ? undefined : onToday}
-          accessibilityLabel={`${title}, ${sub}`}
-          last
-          style={{ paddingVertical: 10, minHeight: 52 }}
-        />
-      ) : null}
-      {next ? (
-        <ValueRow
-          icon={next.kind === 'bacBlanc' ? GraduationCap : FileText}
-          title={nextTitle}
-          value={<Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{shortDay(next.date, ht)}</Text>}
-          chevron={false}
-          accessibilityLabel={`${nextTitle}, ${shortDay(next.date, ht)}`}
-          last
-          style={{ paddingVertical: 10, minHeight: 52 }}
-        />
-      ) : null}
+      <ValueRow
+        iconNode={<Icon color={quiet ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />}
+        title={title}
+        subtitle={todayDone ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
+          </View>
+        ) : sub || undefined}
+        onPress={startable ? onToday : undefined}
+        chevron={startable}
+        accessibilityLabel={[title, sub].filter(Boolean).join(', ')}
+        last
+        style={{ paddingVertical: 8, minHeight: 52 }}
+      />
     </View>
   );
 }

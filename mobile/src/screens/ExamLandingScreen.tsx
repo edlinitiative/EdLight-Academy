@@ -1,16 +1,20 @@
 /**
  * Examens tab root = Mon Bac (Ted, 2026-12-29: "someone in NS4 shouldn't see
  * the 9th grade exam"). The student's own exam, from the class (utils/monBac
- * resolveMyExam): Bac {série} / 9ᵉ AF / Concours {école}. Order:
- *   resume row  ·  (a) where you stand  ·  (b) this week  ·  (c) examen blanc
- *   (d) Matières  ·  (e) Annales + Hors ligne  ·  quiet "Autres examens" link.
+ * resolveMyExam): Bac {série} / 9ᵉ AF / Concours {école}. Compact (Ted,
+ * 2026-12-29: "less of a long read", ~1.5 screens). Order:
+ *   fixed title (the standing folds into a line beside it on scroll)
+ *   resume row  ·  (a) where you stand  ·  4 shortcuts (Examen blanc, Mes
+ *   erreurs, Chapitres fréquents, Hors ligne)  ·  (b) week strip + the tapped
+ *   day's line  ·  (d) Matières rail (Tout voir = full list sheet)  ·
+ *   (e) Annales year chips  ·  quiet "Autres examens" link.
  * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) the page is
- * "light": (d) + (e) only, Quiz rapides as the primary. The title opens the
- * setup sheet (asked once when class / filière / school is missing).
+ * "light": shortcuts + (d) + (e), Quiz rapides as the primary. The title opens
+ * the setup sheet (asked once when class / filière / school is missing).
  * Every other level's papers moved to OtherExamsScreen.
  */
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
@@ -19,7 +23,7 @@ import { X, History, Zap, Calendar, ChevronDown, GraduationCap } from 'lucide-re
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import {
-  ProgressRing, ValueRow, ActionBar, actionBarSpace, TextLink, Press, IconButton, metaLine, SECTION_GAP,
+  ProgressRing, ValueRow, ActionBar, actionBarSpace, TextLink, Press, IconButton, metaLine, SECTION_GAP, META_SEP,
 } from '../components/bd';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
@@ -30,16 +34,25 @@ import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
 import { fetchCatalogIndex } from '../utils/examCatalog';
-import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle } from '../utils/examUtils';
+import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, subjectDisplayName } from '../utils/examUtils';
+import { useReduceMotion } from '../utils/motion';
+import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
+import { prepareExamReview, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
+import ReviewSession from '../components/ReviewSession';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
 import StandingBlock from '../components/monbac/StandingBlock';
 import WeekPlan from '../components/monbac/WeekPlan';
-import MockRow from '../components/monbac/MockRow';
+import { durationLabel } from '../components/monbac/MockRow';
 import SubjectRows from '../components/monbac/SubjectRows';
+import SubjectRail from '../components/monbac/SubjectRail';
+import ShortcutRow from '../components/monbac/ShortcutRow';
 import AnnalesList from '../components/monbac/AnnalesList';
+import MonBacSheet from '../components/monbac/MonBacSheet';
+import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
+import { compactStanding } from '../components/monbac/monBacView';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -303,30 +316,113 @@ export default function ExamLandingScreen() {
   const valueMode: 'estimate' | 'readiness' | 'none' = !own ? 'none' : standing.mode === 'estimate' ? 'estimate' : 'readiness';
   const scopeEmpty = !vm.loading.catalog && !vm.catalogFailed && vm.subjects.length === 0 && vm.annales.total === 0;
 
+  // ── Shortcuts: Examen blanc, Mes erreurs, Chapitres fréquents, Hors ligne ──
+  const review = useStore((s) => s.review);
+  const dueIds = React.useMemo(() => dueQuestionIds(review), [review]);
+  const dueExamIds = React.useMemo(() => dueExamQuestionIds(review), [review]);
+  const dueCount = React.useMemo(() => countDueReviews(review), [review]);
+  const [reviewOpen, setReviewOpen] = React.useState(false);
+  const examReview = usePracticeRunner();
+  // Same route as Home's review row: quiz-bank mistakes open the Révision
+  // sheet (it has its own "Rien à réviser"); only past-exam mistakes → a set
+  // of them in the take flow with immediate feedback.
+  const openMistakes = () => {
+    tapLight();
+    if (dueIds.length > 0 || dueExamIds.length === 0) { setReviewOpen(true); return; }
+    void examReview.run(prepareExamReview, (examId) => navigation.navigate('ExamTake', {
+      level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Mes erreurs', 'Erè mwen yo'),
+    }));
+  };
+  const [frequentOpen, setFrequentOpen] = React.useState(false);
+  const startFrequent = ({ examId, level, title }: { examId: string; level: string; title: string }) => {
+    setFrequentOpen(false);
+    navigation.navigate('ExamTake', { level, examId, autostart: true, feedbackMode: 'immediate', paperName: title });
+  };
+  const [listOpen, setListOpen] = React.useState(false);
+  const shortcuts = [
+    ...(own && vm.mock ? [{
+      key: 'mock' as const, label: t('Examen blanc', 'Egzamen blan'), onPress: openMock,
+      accessibilityLabel: [t('Examen blanc', 'Egzamen blan'), subjectDisplayName(vm.mock.subject), vm.mock.year ? String(vm.mock.year) : '', durationLabel(vm.mock.minutes)].filter(Boolean).join(', '),
+    }] : []),
+    {
+      key: 'mistakes' as const, label: t('Mes erreurs', 'Erè mwen yo'), onPress: openMistakes, count: dueCount, busy: examReview.busy,
+      accessibilityLabel: dueCount > 0 ? t(`Mes erreurs, ${dueCount} à revoir`, `Erè mwen yo, ${dueCount} pou revize`) : t('Mes erreurs', 'Erè mwen yo'),
+    },
+    { key: 'frequent' as const, label: t('Chapitres fréquents', 'Chapit ki tounen souvan'), onPress: () => { tapLight(); setFrequentOpen(true); } },
+    {
+      key: 'offline' as const, label: t('Hors ligne', 'San entènèt'), onPress: openOffline,
+      accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '),
+    },
+  ];
+
+  // ── Collapsing header: the standing folds into one line beside the title ──
+  // Scroll-linked opacity / translate only (native driver). Reduce Motion:
+  // the compact line switches at the threshold with no fade or slide.
+  const reduce = useReduceMotion();
+  const scrollY = React.useRef(new Animated.Value(0)).current;
+  const onScroll = React.useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
+    [scrollY],
+  );
+  const [standingBox, setStandingBox] = React.useState<{ y: number; h: number } | null>(null);
+  const onStandingLayout = (e: LayoutChangeEvent) => {
+    const { y, height } = e.nativeEvent.layout;
+    setStandingBox((b) => (b && b.y === y && b.h === height ? b : { y, h: height }));
+  };
+  const compact = own && standing.mode !== 'none' && !vm.loading.readiness ? compactStanding(standing, META_SEP) : '';
+  // Fully folded once the block's lower half has gone under the header.
+  const foldAt = standingBox ? standingBox.y + standingBox.h * 0.75 : 9999;
+  const compactOpacity = reduce
+    ? scrollY.interpolate({ inputRange: [foldAt - 1, foldAt], outputRange: [0, 1], extrapolate: 'clamp' })
+    : scrollY.interpolate({ inputRange: [foldAt - 28, foldAt], outputRange: [0, 1], extrapolate: 'clamp' });
+  const compactShift = reduce ? 0 : scrollY.interpolate({ inputRange: [foldAt - 28, foldAt], outputRange: [6, 0], extrapolate: 'clamp' });
+  const standingOpacity = reduce || !standingBox ? 1
+    : scrollY.interpolate({ inputRange: [standingBox.y - 8, standingBox.y + standingBox.h * 0.75], outputRange: [1, 0], extrapolate: 'clamp' });
+  const [columnW, setColumnW] = React.useState<number | undefined>(undefined);
+
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView alwaysBounceVertical={false} ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + EXAMS_FADE }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {/* The title is the exam; tapping it changes it (the setup sheet). */}
-          <Press
-            onPress={openSheet}
-            accessibilityRole="button"
-            accessibilityLabel={t(`${exam.title.fr}. Changer d’examen`, `${exam.title.ht}. Chanje egzamen`)}
-            style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}
-          >
-            <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>
-              {t(exam.title.fr, exam.title.ht)}
-            </Text>
-            <ChevronDown color={colors.muted} size={16} strokeWidth={2} style={{ marginTop: 4 }} />
-          </Press>
-          <IconButton icon={History} color={colors.ink} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
-            onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
+      {/* Fixed header: the title is the exam (tap = change it); the standing
+          folds into a compact line beside it on scroll. */}
+      <View style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, zIndex: 1 }, centerColumn]}>
+        <Press
+          onPress={openSheet}
+          accessibilityRole="button"
+          accessibilityLabel={t(`${exam.title.fr}. Changer d’examen`, `${exam.title.ht}. Chanje egzamen`)}
+          style={({ pressed }) => ({ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}
+        >
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>
+            {t(exam.title.fr, exam.title.ht)}
+          </Text>
+          <ChevronDown color={colors.muted} size={16} strokeWidth={2} style={{ marginTop: 4 }} />
+        </Press>
+        <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }} pointerEvents="box-none">
+          {compact ? (
+            <Animated.View style={{ opacity: compactOpacity, transform: [{ translateY: compactShift as any }] }}>
+              <Press onPress={standing.mode === 'countdown' ? undefined : openProgress} accessibilityRole="button" accessibilityLabel={compact}
+                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{compact}</Text>
+              </Press>
+            </Animated.View>
+          ) : null}
         </View>
+        <IconButton icon={History} color={colors.ink} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
+          onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
+      </View>
 
-        <View style={{ paddingHorizontal: 20 }}>
+      <Animated.ScrollView
+        alwaysBounceVertical={false}
+        ref={scrollRef}
+        className="flex-1"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + EXAMS_FADE }, centerColumn]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View onLayout={(e) => setColumnW(e.nativeEvent.layout.width)} style={{ paddingHorizontal: 20 }}>
           {/* Examen en cours: ring, paper, Reprendre. */}
           {resume ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, marginTop: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
               {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>{resume.title}</Text>
@@ -351,64 +447,54 @@ export default function ExamLandingScreen() {
           {/* No class yet (sheet dismissed): one row to choose it. */}
           {exam.missing.includes('grade') ? (
             <ValueRow icon={GraduationCap} title={t('Choisir ma classe', 'Chwazi klas mwen')} onPress={openSheet}
-              accessibilityLabel={t('Choisir ma classe', 'Chwazi klas mwen')} last style={{ marginTop: 8, paddingVertical: 10, minHeight: 52 }} />
+              accessibilityLabel={t('Choisir ma classe', 'Chwazi klas mwen')} last style={{ marginTop: 4, paddingVertical: 10, minHeight: 52 }} />
           ) : null}
 
-          {/* (a) Where you stand. */}
+          {/* (a) Where you stand: fades as it goes under the header. */}
           {own ? (
             vm.loading.readiness ? (
-              <Skeleton width="100%" height={96} radius={CORNER} style={{ marginTop: 16 }} />
+              <Skeleton width="100%" height={96} radius={CORNER} style={{ marginTop: 8 }} />
             ) : standing.mode !== 'none' ? (
-              <View style={{ marginTop: 16 }}>
+              <Animated.View onLayout={onStandingLayout} style={{ marginTop: 8, opacity: standingOpacity as any }}>
                 <StandingBlock standing={standing} kind={exam.kind} t={t} onPress={standing.mode === 'countdown' ? undefined : openProgress} />
-              </View>
+              </Animated.View>
             ) : null
           ) : null}
 
-          {/* (b) This week of the plan. */}
+          {/* Shortcuts, Explorer style. */}
+          <ShortcutRow items={shortcuts} />
+
+          {/* (b) This week: tap a day, read its one line. */}
           {own && vm.plan ? (
             <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'} />
           ) : null}
-
-          {/* (c) Examen blanc: the real paper it opens. */}
-          {own && vm.mock ? (
-            <View style={{ marginTop: vm.plan ? 0 : 16 }}>
-              <MockRow mock={vm.mock} t={t} onPress={openMock} />
-            </View>
-          ) : null}
-
-          {/* (d) Matières. */}
-          {vm.loading.catalog ? (
-            <View style={{ marginTop: SECTION_GAP }}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 }}>
-                  <Skeleton width={20} height={20} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <Skeleton width="50%" height={16} />
-                    <Skeleton width="30%" height={12} />
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : vm.catalogFailed && vm.subjects.length === 0 ? (
-            <View style={{ marginTop: SECTION_GAP }}>
-              <InlineError
-                message={t('La liste des sujets n’a pas pu être chargée.', 'Lis sijè yo pa t ka chaje.')}
-                onRetry={vm.retryCatalog}
-              />
-            </View>
-          ) : (
-            <SubjectRows subjects={vm.subjects} mode={valueMode} t={t} onOpen={openSubject} />
-          )}
-
-          {/* (e) Annales, Hors ligne, Autres examens. */}
-          {scopeEmpty ? (
-            <ValueRow title={t('Autres examens', 'Lòt egzamen')} onPress={openOther} last style={{ marginTop: 16 }} />
-          ) : !vm.loading.catalog ? (
-            <AnnalesList annales={vm.annales} t={t} onYear={openYear} onAll={openAll} packs={packs} onOffline={openOffline} onOther={openOther} />
-          ) : null}
         </View>
-      </ScrollView>
+
+        {/* (d) Matières: rail of compact tiles. */}
+        {vm.loading.catalog ? (
+          <View style={{ paddingHorizontal: 20, marginTop: 28 + 34, flexDirection: 'row', gap: 10 }}>
+            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} width={132} height={96} radius={CORNER} />)}
+          </View>
+        ) : vm.catalogFailed && vm.subjects.length === 0 ? (
+          <View style={{ paddingHorizontal: 20, marginTop: SECTION_GAP }}>
+            <InlineError
+              message={t('La liste des sujets n’a pas pu être chargée.', 'Lis sijè yo pa t ka chaje.')}
+              onRetry={vm.retryCatalog}
+            />
+          </View>
+        ) : (
+          <SubjectRail subjects={vm.subjects} mode={valueMode} t={t} onOpen={openSubject} onAll={() => { tapLight(); setListOpen(true); }} width={columnW != null ? columnW : undefined} />
+        )}
+
+        {/* (e) Annales chips, then Autres examens. */}
+        {scopeEmpty ? (
+          <View style={{ paddingHorizontal: 20 }}>
+            <ValueRow title={t('Autres examens', 'Lòt egzamen')} onPress={openOther} last style={{ marginTop: 16 }} />
+          </View>
+        ) : !vm.loading.catalog ? (
+          <AnnalesList annales={vm.annales} t={t} onYear={openYear} onAll={openAll} onOther={openOther} />
+        ) : null}
+      </Animated.ScrollView>
 
       <ActionBar
         fade={EXAMS_FADE}
@@ -431,6 +517,11 @@ export default function ExamLandingScreen() {
         onDone={doneSheet}
         onClose={closeSheet}
       />
+      <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} onClose={() => setListOpen(false)}>
+        <SubjectRows bare subjects={vm.subjects} mode={valueMode} t={t} onOpen={(subj) => { setListOpen(false); openSubject(subj); }} />
+      </MonBacSheet>
+      <FrequentChaptersSheet visible={frequentOpen} exam={exam} onClose={() => setFrequentOpen(false)} onStart={startFrequent} />
+      <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
     </SafeAreaView>
   );
 }

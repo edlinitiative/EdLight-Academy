@@ -186,3 +186,85 @@ export function doneBarChoice(step: any, hasChapter: boolean): DoneBarChoice {
   }
   return hasChapter ? { kind: 'more' } : { kind: 'none' };
 }
+
+/**
+ * The student's moment (Ted, 2026-12-29: adaptive Home). Home keeps the same
+ * sections and only changes which comes first:
+ *
+ *   'bac-blanc-day'  the study calendar marks today as a Bac blanc / mock day
+ *                    (and it is not done yet): the timed Examen blanc first
+ *   'final-week'     0–7 days to the exam: countdown + the most-asked chapters first
+ *   'after-daily'    today's daily is done: the gain + "Demain / chapitre",
+ *                    then À travailler
+ *   'before-daily'   everything else: today's set first (Home's usual order)
+ *
+ * A scheduled Bac blanc beats the final week (it is today's concrete work).
+ */
+export type HomeMoment = 'before-daily' | 'after-daily' | 'bac-blanc-day' | 'final-week';
+
+export function homeMoment(input: {
+  /** cal.todayItem?.kind ('practice' | 'mock' | 'bacBlanc' | 'rest'). */
+  todayKind?: string | null;
+  /** Today's plan item is marked done (cal.isDone(today)). */
+  todayDone?: boolean;
+  /** Today's daily is finished. */
+  dailyDone: boolean;
+  /** Days to the student's exam; null when unknown. */
+  daysLeft: number | null | undefined;
+}): HomeMoment {
+  const mockDay = input.todayKind === 'mock' || input.todayKind === 'bacBlanc';
+  if (mockDay && !input.todayDone) return 'bac-blanc-day';
+  const d = input.daysLeft;
+  if (d != null && Number.isFinite(d) && d >= 0 && d <= 7) return 'final-week';
+  return input.dailyDone ? 'after-daily' : 'before-daily';
+}
+
+export type AskedChapter = { chapterId: string; subject: string; title: string; questions: number; lastYear: number | null };
+
+/**
+ * The final week's "most asked" chapters across the exam's subjects: each
+ * subject's monBac.chapterFrequency rows, titled only, at least `min`
+ * practisable questions, most questions first (then the newest year), at
+ * most `max`. No invented frequency: the count is the papers' real one.
+ */
+export function mostAskedChapters(
+  bySubject: { subject: string; rows: { chapterId: string; questions: number; lastYear: number | null }[] }[],
+  titleOf: (chapterId: string) => string | null | undefined,
+  opts: { min?: number; max?: number } = {},
+): AskedChapter[] {
+  const min = opts.min ?? 1;
+  const max = opts.max ?? 3;
+  const seen = new Set<string>();
+  const out: AskedChapter[] = [];
+  for (const s of bySubject) {
+    for (const r of s.rows) {
+      if (!r.chapterId || seen.has(r.chapterId) || !(r.questions >= min)) continue;
+      const title = String(titleOf(r.chapterId) ?? '').trim();
+      if (!title) continue;
+      seen.add(r.chapterId);
+      out.push({ chapterId: r.chapterId, subject: s.subject, title, questions: r.questions, lastYear: r.lastYear ?? null });
+    }
+  }
+  return out
+    .sort((a, b) => b.questions - a.questions || (b.lastYear ?? 0) - (a.lastYear ?? 0) || a.chapterId.localeCompare(b.chapterId))
+    .slice(0, max);
+}
+
+/**
+ * Mon école's row (Ted, 2026-12-29): the school's week, shown only with a
+ * school set and at least `minActive` students on this week's board.
+ * `rank` stays null unless the school is ranked this week.
+ */
+export const SCHOOL_MIN_ACTIVE = 3;
+export function schoolRowFacts(input: {
+  school: string | null | undefined;
+  members: number | null | undefined;
+  rank: number | null | undefined;
+  minActive?: number;
+}): { members: number; rank: number | null } | null {
+  if (!input.school || !String(input.school).trim()) return null;
+  const members = Number(input.members);
+  if (!Number.isFinite(members) || members < (input.minActive ?? SCHOOL_MIN_ACTIVE)) return null;
+  const rank = input.rank != null && Number(input.rank) > 0 ? Number(input.rank) : null;
+  return { members, rank };
+}
