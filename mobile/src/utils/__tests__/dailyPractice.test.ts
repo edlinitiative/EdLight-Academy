@@ -1,71 +1,94 @@
 import {
-  dailyQuota, dailyFocus, buildDailyExam, dailyExamId, localDateKey, missedFromResult, mockReadinessBySubject, MOCK_READY,
+  buildDailyExam, dailyExamId, localDateKey, mockReadinessBySubject, MOCK_READY, isAutoGradable, dailySkillPlan,
+  quizRowAsExamQuestion, interleave, DAILY_MIX,
   type DailyCandidate,
 } from '../dailyPractice';
 import { buildPreparation, subjectBreakdownOf } from '../examReadiness';
+import { applySkillAnswer, type SkillRecord, type SkillContext, type SkillMap } from '../skills';
 
-const q = (s: string, i: number) => ({ number: i, type: 'multiple_choice', question: `${s} question numéro ${i} ?`, options: { a: '1', b: '2' }, correct: 'a', points: 2 });
-const pool = (s: string, n: number): DailyCandidate[] => Array.from({ length: n }, (_, i) => ({ subject: s, q: q(s, i), examId: `${s}-p${i % 3}` }));
+const DAY = 86_400_000;
+const T0 = new Date(2026, 11, 1, 12).getTime();
+const NOW = T0 + 3 * DAY;
+
+const q = (s: string, i: number, extra: Record<string, any> = {}) => ({ number: i, type: 'multiple_choice', question: `${s} question numéro ${i} ?`, options: { a: '1', b: '2' }, correct: 'a', points: 2, ...extra });
+const pool = (s: string, n: number, chapterOf?: (i: number) => string): DailyCandidate[] =>
+  Array.from({ length: n }, (_, i) => ({ subject: s, q: q(s, i, chapterOf ? { chapter: chapterOf(i) } : {}), examId: `${s}-p${i % 3}` }));
 const POOLS = { 'Mathématiques': pool('Mathématiques', 12), 'Physique': pool('Physique', 12), 'Chimie': pool('Chimie', 12), 'SVT': pool('SVT', 12) };
-const CORE = ['Mathématiques', 'Physique', 'Chimie', 'SVT'];
-const count = (exam: any) => exam.sections.reduce((n: number, s: any) => n + s.questions.length, 0);
-const bySubject = (exam: any) => Object.fromEntries(exam.sections.map((s: any) => [s.section_title, s.questions.length]));
+const all = (exam: any): any[] => exam.sections.flatMap((s: any) => s.questions);
+const subjectOfQ = (exam: any) => exam.sections.flatMap((s: any) => s.questions.map(() => s.section_title));
+const EMPTY_PLAN = dailySkillPlan({ skills: {}, lead: 'Physique', available: Object.keys(POOLS), now: NOW });
+const reviewsOf = (n: number): DailyCandidate[] => pool('Mathématiques', n).map((c) => ({ ...c, q: { ...c.q, question: `Raté ${c.q.question}` } }));
 
-describe('dailyQuota', () => {
-  it('50 / 30 / 20, re-tries capped by what exists', () => {
-    expect(dailyQuota(10, 9)).toEqual({ weak: 5, preferred: 3, retry: 2 });
-    expect(dailyQuota(10, 1)).toEqual({ weak: 5, preferred: 4, retry: 1 });
-    expect(dailyQuota(10, 0)).toEqual({ weak: 5, preferred: 5, retry: 0 });
+type Step = { q: string; ok: boolean; at: number; ctx?: SkillContext };
+const run = (steps: Step[]) => steps.reduce<SkillRecord | undefined>((r, s) => applySkillAnswer(r, { qid: s.q, correct: s.ok, at: s.at, context: s.ctx ?? 'lesson' }), undefined)!;
+const weakRec = (subject: string, chapterId: string, misses = 4) => ({ ...run(Array.from({ length: misses }, (_, i) => ({ q: `${chapterId}w${i}`, ok: false, at: T0 + i, ctx: 'daily' as const }))), subject, chapterId });
+const learningRec = (subject: string, chapterId: string) => ({ ...run([true, true, true, false, true].map((ok, i) => ({ q: `${chapterId}l${i}`, ok, at: T0 + i, ctx: 'daily' as const }))), subject, chapterId });
+const masteredRec = (subject: string, chapterId: string, lastAt = T0 + DAY) => {
+  const steps: Step[] = [];
+  for (let i = 0; i < 4; i++) steps.push({ q: `${chapterId}a${i}`, ok: true, at: T0 + i * 60_000, ctx: 'daily' });
+  for (let i = 0; i < 4; i++) steps.push({ q: `${chapterId}b${i}`, ok: true, at: lastAt - (3 - i) * 60_000, ctx: 'daily' });
+  return { ...run(steps), subject, chapterId };
+};
+const chaptersOf = (c: DailyCandidate) => (c.q.chapter ? [c.q.chapter] : []);
+
+describe('isAutoGradable (the daily only holds questions graded on the spot)', () => {
+  it('choice and true/false with a key, a calculation with a final answer, a one-item blank', () => {
+    expect(isAutoGradable(q('M', 1))).toBe(true);
+    expect(isAutoGradable({ type: 'true_false', question: 'Vrai ou faux ?', correct: 'vrai' })).toBe(true);
+    expect(isAutoGradable({ type: 'calculation', question: 'Calculer x', final_answer: '12' })).toBe(true);
+    expect(isAutoGradable({ type: 'fill_blank', question: 'La capitale est ___', correct: 'Port-au-Prince' })).toBe(true);
+  });
+  it('never a written answer, a word list, or a question without a key', () => {
+    expect(isAutoGradable({ type: 'short_answer', question: 'Expliquez…', model_answer: '…' })).toBe(false);
+    expect(isAutoGradable({ type: 'fill_blank', question: 'Palabras', correct: 'casa, perro, gato, libro' })).toBe(false);
+    expect(isAutoGradable({ type: 'multiple_choice', question: 'Sans clé ?' })).toBe(false);
+    expect(isAutoGradable({ type: 'essay', question: 'Dissertation' })).toBe(false);
   });
 });
 
-describe('dailyFocus', () => {
-  const available = new Set(CORE);
-  it('weak = among the lowest scores; preferred = Matières, not repeating weak', () => {
-    const f = dailyFocus({ scored: [['Chimie', 30], ['Physique', 40], ['Mathématiques', 90], ['SVT', 80]], favorites: ['SVT', 'Chimie'], core: CORE, available, date: '2026-12-28' });
-    expect(f.weak.every((s) => ['Chimie', 'Physique', 'SVT'].includes(s))).toBe(true);
-    expect(f.weak).toHaveLength(2);
-    expect(f.preferred.every((s) => !f.weak.includes(s) || f.preferred.length === 0)).toBe(true);
-  });
-  it('no scores and no Matières: the série core', () => {
-    const f = dailyFocus({ scored: [], favorites: [], core: CORE, available, date: '2026-12-28' });
-    expect(f.weak.every((s) => CORE.slice(0, 3).includes(s))).toBe(true);
-    expect(f.preferred.length).toBeGreaterThan(0);
-  });
-  it('ignores subjects with no questions', () => {
-    const f = dailyFocus({ scored: [['Français', 10]], favorites: ['Français'], core: CORE, available, date: '2026-12-28' });
-    expect([...f.weak, ...f.preferred]).not.toContain('Français');
-  });
-});
+describe('buildDailyExam: no skill data, no chapter tags (subject fallback)', () => {
+  const make = (seed = 'u1:2026-12-28', reviews = reviewsOf(3), pools: any = POOLS) =>
+    buildDailyExam({ pools, reviews, plan: EMPTY_PLAN, lead: 'Physique', fallback: ['Chimie', 'Mathématiques'], seed, examId: 'custom-daily-x', level: 'terminale' });
 
-describe('buildDailyExam', () => {
-  const focus = { weak: ['Chimie', 'Physique'], preferred: ['SVT'] };
-  const missed = pool('Mathématiques', 3).map((c) => ({ ...c, q: { ...c.q, question: `Raté ${c.q.question}` } }));
-  const make = (seed = 'u1:2026-12-28', m = missed, pools: any = POOLS) =>
-    buildDailyExam({ pools, missed: m, focus, core: CORE, seed, examId: 'custom-daily-x', level: 'terminale' });
-
-  it('10 questions in the 5 weak / 3 preferred / 2 re-try mix', () => {
+  it('10 questions: 3 due reviews, the rest from the day\'s subject', () => {
     const e = make();
-    expect(count(e)).toBe(10);
-    const by = bySubject(e);
-    expect((by['Chimie'] ?? 0) + (by['Physique'] ?? 0)).toBe(5);
-    expect(by['SVT']).toBe(3);
-    expect(e.sections.flatMap((s: any) => s.questions).filter((x: any) => x._retry)).toHaveLength(2);
+    expect(all(e)).toHaveLength(10);
+    expect(all(e).filter((x) => x._retry)).toHaveLength(DAILY_MIX.review);
+    expect(subjectOfQ(e).filter((s: string) => s === 'Physique')).toHaveLength(7);
+    expect(e.lead).toBe('Physique');
     expect(e.daily).toBe(true);
     expect(e.duration_minutes).toBeNull();
+  });
+
+  it('reviews interleave with the day\'s work (never all bunched)', () => {
+    const subjects = subjectOfQ(make());
+    for (let i = 1; i < subjects.length; i++) if (subjects[i] === 'Mathématiques') expect(subjects[i - 1]).not.toBe('Mathématiques');
+  });
+
+  it('no reviews due: the day\'s subject fills their slots', () => {
+    const e = make('u1:d', []);
+    expect(subjectOfQ(e).every((s: string) => s === 'Physique')).toBe(true);
+    expect(all(e)).toHaveLength(10);
+  });
+
+  it('a thin day subject is topped up from the plan\'s next subjects, never repeating a question', () => {
+    const e = make('u1:d', [], { ...POOLS, 'Physique': pool('Physique', 2) });
+    expect(all(e)).toHaveLength(10);
+    const texts = all(e).map((x) => x.question);
+    expect(new Set(texts).size).toBe(texts.length);
+    expect(subjectOfQ(e).filter((s: string) => s === 'Chimie').length).toBeGreaterThan(0);
+  });
+
+  it('only auto-gradable questions, even when the bank offers written ones', () => {
+    const written = Array.from({ length: 12 }, (_, i) => ({ subject: 'Physique', examId: 'p', q: { type: 'short_answer', question: `Expliquez le phénomène ${i}`, model_answer: 'x' } }));
+    const e = make('u1:d', [{ subject: 'SVT', examId: 'r', q: { type: 'short_answer', question: 'Raté écrit', model_answer: 'x' } }], { ...POOLS, 'Physique': [...written, ...pool('Physique', 3)] });
+    expect(all(e).every((x) => isAutoGradable(x))).toBe(true);
+    expect(all(e)).toHaveLength(10);
   });
 
   it('is deterministic per student per day and differs across days', () => {
     expect(make('u1:2026-12-28')).toEqual(make('u1:2026-12-28'));
     expect(make('u1:2026-12-29')).not.toEqual(make('u1:2026-12-28'));
-  });
-
-  it('tops a short subject up from the other core subjects, never repeats a question', () => {
-    const thin = { ...POOLS, 'Chimie': pool('Chimie', 1), 'Physique': pool('Physique', 1) };
-    const e = make('u1:d', [], thin);
-    expect(count(e)).toBe(10);
-    const texts = e.sections.flatMap((s: any) => s.questions.map((x: any) => x.question));
-    expect(new Set(texts).size).toBe(texts.length);
   });
 
   it('ids are per student per day', () => {
@@ -75,11 +98,91 @@ describe('buildDailyExam', () => {
   });
 });
 
-describe('missedFromResult', () => {
-  it('takes the wrong, standalone questions of an earlier paper', () => {
-    const flat = [q('M', 1), q('M', 2), { ...q('M', 3), has_figure: true }];
-    const res = [{ status: 'correct' }, { status: 'incorrect' }, { status: 'incorrect' }];
-    expect(missedFromResult(flat, res, 'Mathématiques', 'p').map((c) => c.q.number)).toEqual([2]);
+describe('buildDailyExam: from the skill model, with chapter tags', () => {
+  const skills: SkillMap = {
+    'PHYS:1': weakRec('Physique', 'PHYS:1', 5),
+    'PHYS:2': weakRec('Physique', 'PHYS:2', 4),
+    'PHYS:3': masteredRec('Physique', 'PHYS:3'),
+    'CHEM:1': learningRec('Chimie', 'CHEM:1'),
+    'MATH:1': masteredRec('Mathématiques', 'MATH:1', T0 + DAY / 2),
+    'SVT:1': weakRec('SVT', 'SVT:1'),
+  };
+  const pools = {
+    'Physique': pool('Physique', 18, (i) => `PHYS:${(i % 3) + 1}`),
+    'Chimie': pool('Chimie', 8, () => 'CHEM:1'),
+    'Mathématiques': pool('Mathématiques', 8, () => 'MATH:1'),
+    'SVT': pool('SVT', 8, () => 'SVT:1'),
+  };
+  const plan = dailySkillPlan({ skills, lead: 'Physique', available: Object.keys(pools), now: NOW });
+  const reviews = reviewsOf(5).map((c) => ({ ...c, subject: 'SVT', q: { ...c.q, chapter: 'SVT:1' } }));
+  const e = buildDailyExam({ pools, reviews, plan, lead: 'Physique', fallback: ['SVT'], seed: 's', examId: 'custom-daily-y', level: 'terminale', chaptersOf });
+  const qs = all(e);
+
+  it('plans the day\'s weakest chapters, quick wins and one maintenance check', () => {
+    expect(plan.weak.map((t) => t.chapterId)).toEqual(['PHYS:1', 'PHYS:2']);
+    expect(plan.near.map((t) => t.chapterId)).toEqual(['CHEM:1']);
+    expect(plan.maintenance.map((t) => t.chapterId)).toEqual(['MATH:1']);
+    expect([...plan.mastered.chapters].sort()).toEqual(['MATH:1', 'PHYS:3']);
+  });
+
+  it('the 3 / 4 / 2 / 1 mix', () => {
+    expect(qs).toHaveLength(10);
+    const by = (slot: string) => qs.filter((x) => x._slot === slot);
+    expect(by('review')).toHaveLength(3);
+    expect(by('weak')).toHaveLength(4);
+    expect(by('weak').every((x) => ['PHYS:1', 'PHYS:2'].includes(x.chapter))).toBe(true);
+    expect(by('near').every((x) => x.chapter === 'CHEM:1')).toBe(true);
+    expect(by('maintenance')).toHaveLength(1);
+    expect(by('maintenance')[0].chapter).toBe('MATH:1');
+  });
+
+  it('a mastered chapter only ever appears as the one maintenance item', () => {
+    expect(qs.filter((x) => x.chapter === 'PHYS:3')).toHaveLength(0);
+    expect(qs.filter((x) => x.chapter === 'MATH:1')).toHaveLength(1);
+  });
+
+  it('interleaved: no two neighbours on the same chapter', () => {
+    for (let i = 1; i < qs.length; i++) expect(qs[i].chapter).not.toBe(qs[i - 1].chapter);
+  });
+
+  it('never fills with a mastered chapter, even when the day\'s subject runs out', () => {
+    const onlyMastered = { ...pools, 'Physique': pool('Physique', 10, () => 'PHYS:3') };
+    const plan2 = dailySkillPlan({ skills: { 'PHYS:3': masteredRec('Physique', 'PHYS:3') }, lead: 'Physique', available: Object.keys(onlyMastered), now: NOW });
+    const e2 = buildDailyExam({ pools: onlyMastered, plan: plan2, lead: 'Physique', fallback: ['Chimie', 'SVT'], seed: 's', examId: 'x', level: 'terminale', chaptersOf });
+    expect(all(e2)).toHaveLength(10);
+    const m = all(e2).filter((x) => x.chapter === 'PHYS:3');
+    expect(m.length).toBeLessThanOrEqual(1);
+    expect(m.every((x) => x._slot === 'maintenance')).toBe(true);
+  });
+
+  it('subject fallback: a subject mastered as a whole is skipped too', () => {
+    const plan3 = dailySkillPlan({ skills: { 'subj:Chimie': masteredRec('Chimie', '') }, lead: 'Physique', available: Object.keys(POOLS), now: NOW });
+    expect(plan3.mastered.subjects.has('Chimie')).toBe(true);
+    const e3 = buildDailyExam({ pools: { ...POOLS, 'Physique': pool('Physique', 2) }, plan: plan3, lead: 'Physique', fallback: ['Chimie', 'SVT'], seed: 's', examId: 'x', level: 'terminale' });
+    const chem = all(e3).filter((_, i) => subjectOfQ(e3)[i] === 'Chimie');
+    expect(chem.length).toBeLessThanOrEqual(1);
+    expect(chem.every((x) => x._slot === 'maintenance')).toBe(true);
+  });
+});
+
+describe('interleave', () => {
+  it('separates neighbours that share a key when another order exists', () => {
+    const out = interleave(['a', 'a', 'a', 'b', 'b', 'c'], (x) => x);
+    expect(out.sort()).toEqual(['a', 'a', 'a', 'b', 'b', 'c']);
+    const o2 = interleave(['a', 'a', 'a', 'b', 'b', 'c'], (x) => x);
+    for (let i = 1; i < o2.length; i++) expect(o2[i]).not.toBe(o2[i - 1]);
+    expect(interleave(['a', 'a'], (x) => x)).toEqual(['a', 'a']);
+  });
+});
+
+describe('quizRowAsExamQuestion (Révision items join the daily)', () => {
+  it('a gradable bank row becomes a letter-keyed MCQ credited to its review entry and chapter', () => {
+    const x = quizRowAsExamQuestion({ id: 'c1', question: 'Unité de la force ?', options: '["Joule","Newton","Watt"]', correct_answer: 'B', subject_code: 'PHYS-NSIV', unit_no: 3 }, 'c1');
+    expect(x).toMatchObject({ type: 'multiple_choice', options: { a: 'Joule', b: 'Newton', c: 'Watt' }, correct: 'b', chapter: 'PHYS-NSIV:3', _reviewFor: 'c1' });
+    expect(isAutoGradable(x)).toBe(true);
+  });
+  it('null without a usable key', () => {
+    expect(quizRowAsExamQuestion({ id: 'c2', question: 'Sans clé ?', options: '["a","b"]', correct_answer: 'Z' }, 'c2')).toBeNull();
   });
 });
 
@@ -93,9 +196,16 @@ describe('readiness credit for mixed papers', () => {
     expect(breakdown).toEqual({ 'Mathématiques': { earned: 2, total: 4, correct: 1, incorrect: 1 }, 'Chimie': { earned: 2, total: 2, correct: 1, incorrect: 0 } });
     const p = buildPreparation({
       exam: 'bac', index: [], normalize: norm,
-      results: [{ id: 'custom-daily-1', level: 'terminale', subject: 'Mathématiques, Chimie', summary: { percentage: 67 }, subjectBreakdown: breakdown }],
+      results: [{ id: 'custom-x1', level: 'terminale', subject: 'Mathématiques, Chimie', summary: { percentage: 67 }, subjectBreakdown: breakdown }],
     });
     expect(Object.fromEntries(p.rows.map((r) => [r.subject, r.pct]))).toEqual({ 'Mathématiques': 50, 'Chimie': 100 });
+  });
+  it('a daily set is practice, not a paper: it reaches readiness only through skills', () => {
+    const p = buildPreparation({
+      exam: 'bac', index: [], normalize: norm,
+      results: [{ id: 'custom-daily-1', level: 'terminale', subject: 'Mathématiques', summary: { percentage: 20 }, subjectBreakdown: { 'Mathématiques': { earned: 2, total: 10, correct: 2, incorrect: 8 } } }],
+    });
+    expect(p.rows).toEqual([]);
   });
 });
 
@@ -117,5 +227,32 @@ describe('mockReadinessBySubject (prêt pour un examen blanc)', () => {
   });
   it('ignores real exam papers (only practice counts)', () => {
     expect(mockReadinessBySubject([{ id: 'ex_1', submitted_at_ms: now, subject: 'Mathématiques', summary: { correctCount: 40, incorrectCount: 0 } }], norm, now)).toEqual({});
+  });
+});
+
+describe('set length follows "Temps par jour"', () => {
+  const { dailyCountForMinutes, dailyMix, dailyMinutesFor } = require('../dailyPractice');
+  it('≈ 1.5 min a question, 10 when unset, capped', () => {
+    expect([10, 15, 20, 30, 45, 60].map(dailyCountForMinutes)).toEqual([7, 10, 13, 20, 30, 30]);
+    expect(dailyCountForMinutes(null)).toBe(10);
+    expect(dailyCountForMinutes(undefined)).toBe(10);
+    expect(dailyMinutesFor(10)).toBe(15);
+    expect(dailyMinutesFor(20)).toBe(30);
+  });
+  it('the mix scales and always sums to the set length', () => {
+    expect(dailyMix(10)).toEqual(DAILY_MIX);
+    for (const n of [5, 7, 13, 20, 30]) {
+      const m = dailyMix(n);
+      expect(m.review + m.weak + m.near + m.maintenance).toBe(n);
+    }
+    expect(dailyMix(20)).toEqual({ review: 6, weak: 8, near: 4, maintenance: 2 });
+  });
+  it('a 7- and a 20-question day', () => {
+    const big = { 'Physique': pool('Physique', 30), 'Chimie': pool('Chimie', 30), 'Mathématiques': pool('Mathématiques', 30) };
+    const mk = (count: number) => buildDailyExam({ pools: big, reviews: reviewsOf(8), plan: EMPTY_PLAN, lead: 'Physique', fallback: ['Chimie'], seed: 's', examId: 'x', level: 'terminale', count });
+    expect(all(mk(7))).toHaveLength(7);
+    expect(all(mk(7)).filter((x) => x._retry)).toHaveLength(dailyMix(7).review);
+    expect(all(mk(20))).toHaveLength(20);
+    expect(all(mk(20)).filter((x) => x._retry)).toHaveLength(6);
   });
 });

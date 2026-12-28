@@ -3,23 +3,36 @@
  * hours… answer 10 questions per day… a practice plan that may not involve
  * full exams").
  *
- * Each day, 10 real past-exam questions (the standalone ones the exam builder
- * already draws, utils/customExam isStandaloneQuestion), chosen for the student:
+ * Each day, 10 real questions chosen from the skill model (utils/skills) and
+ * the review pile (utils/review), built around the plan's subject of the day:
  *
- *   ~50 %  their weakest subjects (readiness, scored subjects first)
- *   ~30 %  their Matières (profile favorite_subjects) or the série's core
- *   ~20 %  questions they missed in earlier papers (re-tries)
+ *   3  due reviews        missed questions coming back (past-exam `ex:` and
+ *                         quiz-bank Révision items, one merged pile)
+ *   4  weakest            the day's subject: its weakest chapters (or the
+ *                         subject itself while questions carry no chapter tag)
+ *   2  near mastery       "En progrès" skills closest to Maîtrisé
+ *   1  maintenance        a mastered skill, least recently practised
  *
- * A subject short of questions is topped up from the other core subjects.
+ * Interleaved (no two questions of the same chapter/subject in a row when it
+ * can be helped). A mastered chapter is never served except as the one
+ * maintenance item. Any slot with nothing to fill goes to the day's subject,
+ * then the next subjects of the plan. Only questions the app grades on the
+ * spot (isAutoGradable): MCQ, true/false, a numeric or short exact answer.
+ *
  * Deterministic per student per day: the seed is uid + local date, and the
  * built set is saved locally (registerLocalExam) so reopening shows the same
- * questions. The paper is a normal exam document: it runs in ExamTake in
- * "Résultat immédiat" mode with no timer, and its result carries a
- * per-subject breakdown so readiness credits each question's own subject.
+ * questions. The paper runs in ExamTake in "Résultat immédiat" mode with no
+ * timer; its result carries a per-subject breakdown.
  */
 import { isStandaloneQuestion, CUSTOM_EXAM_PREFIX } from './customExam';
 import { hashSeed, mulberry32, seededShuffle } from './seededDraw';
 import { subjectDisplayName } from './examUtils';
+import { chaptersOfQuestion } from '../data/questionChapters';
+import {
+  weakestSkillsOf, nearMasterySkillsOf, maintenanceSkillsOf, skillState, isSubjectSkillId, quizBankChapterId,
+  type SkillMap, type WeakSkill,
+} from './skills';
+import { toPracticeCard } from './practiceCards';
 
 /** Entry points: the Examens row, the results nudge and Mon plan's calendar.
  *  On since R2 (2026-12-28), with the calendar and its reminders. */
@@ -44,128 +57,314 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
 /** Local "done" flag for a day (works for guests and offline). */
 export const dailyDoneKey = (uid: string | null | undefined, date: string) => `edlight:daily:${uid || 'guest'}:${date}`;
 
-export type DailyQuota = { weak: number; preferred: number; retry: number };
+/** The day's mix for the default 10 questions. */
+export const DAILY_MIX = { review: 3, weak: 4, near: 2, maintenance: 1 } as const;
+export type DailyMix = { review: number; weak: number; near: number; maintenance: number };
 
-/** 10 → 5 weak / 3 preferred / 2 re-tries; missing re-tries go to preferred. */
-export function dailyQuota(count: number, missedAvailable: number): DailyQuota {
-  const weak = Math.round(count * 0.5);
-  const retry = Math.min(Math.round(count * 0.2), Math.max(0, missedAvailable));
-  return { weak, preferred: count - weak - retry, retry };
-}
-
-export type DailyFocus = { weak: string[]; preferred: string[] };
+/** Shortest and longest daily set. */
+export const DAILY_COUNT_RANGE = { min: 5, max: 30 } as const;
+/** About 1.5 min a question. */
+export const MINUTES_PER_QUESTION = 1.5;
 
 /**
- * Which subjects the day focuses on. Weak: two of the three lowest scored
- * subjects (else of the first core subjects), rotated by date so a week
- * covers more than two. Preferred: the student's Matières, else the série's
- * highest-coefficient subjects, not repeating a weak one when others exist.
- * Only subjects that have questions (`available`).
+ * Questions in the day's set for the student's "Temps par jour" (Profil):
+ * 10 min ≈ 7, 15 ≈ 10, 20 ≈ 13, 30 ≈ 20, 45+ = 30 (cap). Unset: 10.
  */
-export function dailyFocus({ scored, favorites, core, available, date }: {
-  scored: [string, number][];
-  favorites: string[];
-  core: string[];
-  available: Set<string>;
-  date: string;
-}): DailyFocus {
-  const rng = mulberry32(hashSeed(`focus:${date}`));
-  const has = (s: string) => available.has(s);
-  const weakest = scored.filter(([s]) => has(s)).sort((a, b) => a[1] - b[1]).map(([s]) => s);
-  const coreAvail = core.filter(has);
-  const pool = weakest.length ? weakest.slice(0, 3) : coreAvail.slice(0, 3);
-  const weak = seededShuffle(pool, rng).slice(0, 2);
-  const favs = favorites.filter(has);
-  const base = favs.length ? favs : coreAvail;
-  const notWeak = base.filter((s) => !weak.includes(s));
-  const preferred = (notWeak.length ? notWeak : base).slice(0, 2);
-  return { weak, preferred };
+export function dailyCountForMinutes(minutes: number | null | undefined): number {
+  const m = Number(minutes);
+  if (!Number.isFinite(m) || m <= 0) return DAILY_COUNT;
+  return Math.max(DAILY_COUNT_RANGE.min, Math.min(DAILY_COUNT_RANGE.max, Math.round(m / MINUTES_PER_QUESTION)));
+}
+
+/** Minutes a set of `count` questions takes (the label beside it). */
+export const dailyMinutesFor = (count: number) => (count === DAILY_COUNT ? DAILY_MINUTES : Math.round(count * MINUTES_PER_QUESTION));
+
+/** The 3 / 4 / 2 / 1 mix scaled to `count` (10 → exactly DAILY_MIX). */
+export function dailyMix(count: number = DAILY_COUNT): DailyMix {
+  const n = Math.max(1, Math.round(count));
+  if (n === DAILY_COUNT) return { ...DAILY_MIX };
+  const review = Math.round(n * 0.3);
+  const near = Math.round(n * 0.2);
+  const maintenance = n >= 7 ? Math.max(1, Math.round(n * 0.1)) : 0;
+  return { review, near, maintenance, weak: Math.max(1, n - review - near - maintenance) };
+}
+
+// ── Which questions the daily may hold ───────────────────────────────────────
+
+const CHOICE_TYPES = new Set(['multiple_choice', 'qcm', 'true_false']);
+
+/**
+ * True when the app grades the answer on the spot, with no AI grader and no
+ * self-assessment: a choice question with a key, a calculation with a final
+ * answer, or a fill-in-the-blank whose key is one short item. Written answers
+ * (short_answer, essays, word lists) are left out: the app can't grade them
+ * instantly and learns nothing from them.
+ */
+export function isAutoGradable(q: any): boolean {
+  if (!q || typeof q !== 'object') return false;
+  const type = String(q.type ?? '');
+  const key = q.correct ?? q.final_answer;
+  if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '';
+  if (type === 'calculation') {
+    const k = String(q.final_answer ?? q.correct ?? '').trim();
+    return k.length > 0 && k.length <= 40;
+  }
+  if (type === 'fill_blank') {
+    const k = String(q.correct ?? '').trim();
+    // One short item, not a list ("Palabras: …, …, …").
+    return k.length > 0 && k.length <= 40 && !/[\n;]/.test(k) && k.split(',').length <= 2;
+  }
+  return false;
+}
+
+/** Usable in the daily: standalone (no figure, no passage) and auto-gradable. */
+export const isDailyQuestion = (q: any, section?: any) => isStandaloneQuestion(q, section) && isAutoGradable(q);
+
+/**
+ * A quiz-bank Révision item as an exam question (multiple choice with letter
+ * keys), credited back to its review entry (`_reviewFor`) and its chapter.
+ * Null when the row has no gradable key.
+ */
+export function quizRowAsExamQuestion(row: any, reviewId: string): any | null {
+  const card = toPracticeCard(row, 0);
+  if (!card || card.gradable === false || card.correctIndex < 0) return null;
+  const letters = 'abcdefgh';
+  const options: Record<string, string> = {};
+  card.options.slice(0, letters.length).forEach((o, i) => { options[letters[i]] = o; });
+  const code = String(row?.subject_code ?? row?.course_code ?? '');
+  const chapter = quizBankChapterId(code, row?.unit_no ?? row?.Chapter_Number);
+  return {
+    type: 'multiple_choice',
+    question: card.question,
+    options,
+    correct: letters[card.correctIndex],
+    points: 1,
+    ...(card.explanation ? { explanation: card.explanation } : {}),
+    ...(chapter ? { chapter } : {}),
+    _reviewFor: reviewId,
+  };
+}
+
+// ── What to practise, from the skill model ───────────────────────────────────
+
+export type DailyTarget = { subject: string; chapterId?: string };
+export type DailySkillPlan = {
+  weak: DailyTarget[];
+  near: DailyTarget[];
+  maintenance: DailyTarget[];
+  /** Mastered chapters, and subjects mastered as a whole (subject-level skill). */
+  mastered: { chapters: Set<string>; subjects: Set<string> };
+};
+
+const targetOf = (w: WeakSkill, normalize: (s: string) => string): DailyTarget | null => {
+  const subject = w.subject ? normalize(w.subject) : '';
+  if (!subject) return null;
+  return w.chapterId ? { subject, chapterId: w.chapterId } : { subject };
+};
+
+/**
+ * The day's targets from the skill map. `lead` is the plan's subject of the
+ * day: the weak slots are its weakest chapters (any "À travailler", then "À
+ * rafraîchir", "En progrès", and chapters with a miss); near-mastery prefers
+ * it too. Only subjects that have questions (`available`).
+ */
+export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT }: {
+  skills: SkillMap;
+  lead: string;
+  available: string[];
+  normalize?: (s: string) => string;
+  now?: number;
+  /** Length of the day's set (dailyCountForMinutes). */
+  count?: number;
+}): DailySkillPlan {
+  const mix = dailyMix(count);
+  const avail = new Set(available);
+  const ok = (t: DailyTarget | null): t is DailyTarget => !!t && avail.has(t.subject);
+  const weak = weakestSkillsOf(skills, 50, { includeNew: true, now })
+    .map((w) => targetOf(w, normalize)).filter(ok).filter((t) => t.subject === lead).slice(0, mix.weak);
+  const nearAll = nearMasterySkillsOf(skills, 50, now).map((w) => targetOf(w, normalize)).filter(ok);
+  const near = [...nearAll.filter((t) => t.subject === lead), ...nearAll.filter((t) => t.subject !== lead)]
+    .filter((t) => !weak.some((x) => x.subject === t.subject && x.chapterId === t.chapterId))
+    .slice(0, mix.near);
+  const maintenance = maintenanceSkillsOf(skills, 50, now).map((w) => targetOf(w, normalize)).filter(ok).slice(0, mix.maintenance);
+  const mastered = { chapters: new Set<string>(), subjects: new Set<string>() };
+  for (const [id, rec] of Object.entries(skills ?? {})) {
+    if (!rec || skillState(rec, now) !== 'mastered') continue;
+    if (isSubjectSkillId(id)) mastered.subjects.add(normalize(id.slice(5)));
+    else mastered.chapters.add(rec.chapterId ?? id);
+  }
+  return { weak, near, maintenance, mastered };
 }
 
 export type DailyCandidate = { subject: string; q: any; examId: string };
+type Slot = 'review' | 'weak' | 'near' | 'maintenance' | 'fill';
 
 const keyOf = (c: DailyCandidate) => String(c.q?.question ?? '').trim().slice(0, 160);
 
+/** Slot order for interleaving: reviews, weak work and quick wins alternate. */
+const PATTERN: Slot[] = ['weak', 'review', 'near', 'weak', 'review', 'weak', 'maintenance', 'near', 'review', 'weak'];
+
 /**
- * Assemble the day's paper from standalone candidates per subject (`pools`)
- * and re-try candidates (`missed`). Pure and seeded.
+ * Reorder so no two neighbours share a chapter (or subject, when untagged)
+ * when another order exists: at each place, the first remaining item whose
+ * key differs from the previous one. Deterministic; keeps the order otherwise.
  */
-export function buildDailyExam({ pools, missed, focus, core, seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level }: {
+export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
+  const rest = [...items];
+  const out: T[] = [];
+  while (rest.length) {
+    const prev = out.length ? keyOfItem(out[out.length - 1]) : null;
+    // Prefer an item whose key is the most frequent among the rest, so a
+    // dominant key gets spread instead of piling up at the end.
+    const counts = new Map<string, number>();
+    for (const x of rest) counts.set(keyOfItem(x), (counts.get(keyOfItem(x)) ?? 0) + 1);
+    let pick = -1;
+    let best = -1;
+    rest.forEach((x, i) => {
+      const k = keyOfItem(x);
+      if (k === prev) return;
+      const c = counts.get(k) ?? 0;
+      if (c > best) { best = c; pick = i; }
+    });
+    if (pick < 0) pick = 0;
+    out.push(rest.splice(pick, 1)[0]);
+  }
+  return out;
+}
+
+/**
+ * Assemble the day's paper. Pure and seeded.
+ *
+ *   pools     standalone candidates per subject (filtered here: isDailyQuestion)
+ *   reviews   rebuilt due review items, most urgent first (at most 3 used)
+ *   plan      dailySkillPlan for the day
+ *   lead      the plan's subject of the day; `fallback` the next ones
+ *   chaptersOf  a candidate's chapter ids (default: data/questionChapters)
+ */
+export function buildDailyExam({
+  pools, reviews = [], plan, lead, fallback = [], seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level,
+  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }),
+}: {
   pools: Record<string, DailyCandidate[]>;
-  missed: DailyCandidate[];
-  focus: DailyFocus;
-  core: string[];
+  reviews?: DailyCandidate[];
+  plan: DailySkillPlan;
+  lead: string;
+  fallback?: string[];
   seed: string;
   examId: string;
   count?: number;
   title?: string;
   level: string;
+  chaptersOf?: (c: DailyCandidate) => string[];
 }): any {
   const rng = mulberry32(hashSeed(`daily:${seed}`));
+  const mix = dailyMix(count);
   const used = new Set<string>();
   const queues: Record<string, DailyCandidate[]> = {};
-  for (const s of Object.keys(pools).sort()) queues[s] = seededShuffle(pools[s].filter((c) => isStandaloneQuestion(c.q)), rng);
-  const take = (subject: string): DailyCandidate | null => {
-    const list = queues[subject] ?? [];
-    while (list.length) {
-      const c = list.shift()!;
-      if (!used.has(keyOf(c))) { used.add(keyOf(c)); return c; }
-    }
-    return null;
+  for (const s of Object.keys(pools).sort()) queues[s] = seededShuffle(pools[s].filter((c) => isDailyQuestion(c.q)), rng);
+  const isMastered = (c: DailyCandidate) => {
+    const ch = chaptersOf(c);
+    return ch.length ? ch.some((x) => plan.mastered.chapters.has(x)) : plan.mastered.subjects.has(c.subject);
   };
-  const picked: DailyCandidate[] = [];
-  const fill = (subjects: string[], n: number) => {
+  /** First unused candidate of `t`: its chapter when it has one, else any non-mastered question of its subject. */
+  const take = (t: DailyTarget, allowMastered = false): DailyCandidate | null => {
+    const list = queues[t.subject] ?? [];
+    const pickAt = (i: number) => { const [c] = list.splice(i, 1); used.add(keyOf(c)); return c; };
+    if (t.chapterId) {
+      const i = list.findIndex((c) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!));
+      if (i >= 0) return pickAt(i);
+      if (allowMastered) return null; // a maintenance check must be the mastered chapter itself
+    }
+    const i = list.findIndex((c) => !used.has(keyOf(c)) && (allowMastered || !isMastered(c)));
+    return i >= 0 ? pickAt(i) : null;
+  };
+
+  const picked: { c: DailyCandidate; slot: Slot }[] = [];
+  // 1. Reviews: the due pile, most urgent first.
+  for (const c of reviews) {
+    if (picked.filter((p) => p.slot === 'review').length >= mix.review) break;
+    if (!isAutoGradable(c.q) || used.has(keyOf(c))) continue;
+    used.add(keyOf(c));
+    picked.push({ c: { ...c, q: { ...c.q, _retry: true } }, slot: 'review' });
+  }
+  const fillTargets = (targets: DailyTarget[], n: number, slot: Slot, allowMastered = false) => {
     let got = 0;
-    while (got < n) {
-      let progressed = false;
-      for (const s of subjects) {
-        if (got >= n) break;
-        const c = take(s);
-        if (c) { picked.push(c); got++; progressed = true; }
+    for (const t of targets) {
+      if (got >= n) break;
+      const c = take(t, allowMastered);
+      if (c) { picked.push({ c, slot }); got++; }
+    }
+    // A weak slot with no chapter left: more of the same weak chapters, round robin.
+    if (slot === 'weak' && targets.length) {
+      let progressed = true;
+      while (got < n && progressed) {
+        progressed = false;
+        for (const t of targets) {
+          if (got >= n) break;
+          const c = take(t);
+          if (c) { picked.push({ c, slot }); got++; progressed = true; }
+        }
       }
-      if (!progressed) break;
     }
     return got;
   };
-
-  const retryPool = seededShuffle(missed.filter((m) => isStandaloneQuestion(m.q)), rng);
-  const quota = dailyQuota(count, retryPool.length);
-  let retryGot = 0;
-  for (const c of retryPool) {
-    if (retryGot >= quota.retry) break;
-    if (used.has(keyOf(c))) continue;
-    used.add(keyOf(c)); picked.push({ ...c, q: { ...c.q, _retry: true } }); retryGot++;
+  // 2. The day's subject: its weakest chapters, then any of its questions.
+  const weakTargets = plan.weak.length ? plan.weak : [{ subject: lead }];
+  let weakGot = fillTargets(weakTargets, mix.weak, 'weak');
+  if (weakGot < mix.weak) weakGot += fillTargets([{ subject: lead }], mix.weak - weakGot, 'weak');
+  // 3. Quick wins and 4. one maintenance check.
+  fillTargets(plan.near, mix.near, 'near');
+  fillTargets(plan.maintenance, mix.maintenance, 'maintenance', true);
+  // Anything short: the day's subject, then the plan's next subjects (never mastered).
+  const order = [lead, ...fallback, ...Object.keys(queues)].filter((s, i, a) => s && a.indexOf(s) === i);
+  let progressed = true;
+  while (picked.length < count && progressed) {
+    progressed = false;
+    for (const s of order) {
+      if (picked.length >= count) break;
+      const c = take({ subject: s });
+      if (c) { picked.push({ c, slot: 'fill' }); progressed = true; if (s === lead) break; }
+    }
   }
-  const weakGot = fill(focus.weak, quota.weak);
-  fill(focus.preferred, quota.preferred + (quota.weak - weakGot) + (quota.retry - retryGot));
-  // Still short: the other core subjects, then anything left.
-  if (picked.length < count) {
-    const others = [...core, ...Object.keys(queues)].filter((s, i, a) => a.indexOf(s) === i);
-    fill(others, count - picked.length);
-  }
 
-  const order: string[] = [];
-  for (const c of picked) if (!order.includes(c.subject)) order.push(c.subject);
-  const sections = order.map((s) => ({
-    section_title: subjectDisplayName(s),
-    instructions: '',
-    questions: picked.filter((c) => c.subject === s).map((c, i) => ({
+  // Interleave: the slot pattern first, then no two neighbours on one chapter.
+  const bySlot = (slot: Slot) => picked.filter((p) => p.slot === slot);
+  const buckets: Record<Slot, { c: DailyCandidate; slot: Slot }[]> = {
+    review: bySlot('review'), weak: bySlot('weak'), near: bySlot('near'), maintenance: bySlot('maintenance'), fill: bySlot('fill'),
+  };
+  const ordered: { c: DailyCandidate; slot: Slot }[] = [];
+  for (let i = 0; i < Math.max(count, PATTERN.length); i++) { const x = buckets[PATTERN[i % PATTERN.length]].shift(); if (x) ordered.push(x); }
+  for (const slot of ['weak', 'fill', 'near', 'review', 'maintenance'] as Slot[]) ordered.push(...buckets[slot]);
+  const topic = (p: { c: DailyCandidate }) => chaptersOf(p.c)[0] ?? `subj:${p.c.subject}`;
+  const final = interleave(ordered.slice(0, count), topic);
+
+  // Consecutive questions of one subject share a section (the section names
+  // the subject, which the result's per-subject breakdown reads).
+  const sections: any[] = [];
+  final.forEach(({ c, slot }, i) => {
+    const title = subjectDisplayName(c.subject);
+    let sec = sections[sections.length - 1];
+    if (!sec || sec.section_title !== title) { sec = { section_title: title, instructions: '', questions: [] }; sections.push(sec); }
+    sec.questions.push({
       ...c.q,
       number: i + 1,
       points: Number(c.q.points) > 0 ? Number(c.q.points) : 1,
-      _source: { exam_id: c.examId },
-    })),
-  }));
+      _source: { exam_id: c.q?._source?.exam_id ?? c.examId },
+      _slot: slot,
+    });
+  });
+  const subjects = Array.from(new Set(final.map((p) => p.c.subject)));
   return {
     exam_id: examId,
     exam_title: title,
-    subject: order.join(', '),
+    subject: subjects.join(', '),
     level: level === 'terminale' ? 'baccalaureat' : level === 'university' ? 'universite' : level === '9e' ? '9eme_af' : level,
     duration_minutes: null, // no clock: about 15 min at the student's pace
     total_points: sections.reduce((n, s) => n + s.questions.reduce((m: number, q: any) => m + q.points, 0), 0),
     tracks: ['ALL'],
     custom: true,
     daily: true,
+    lead,
     sections,
   };
 }
@@ -177,20 +376,6 @@ export function candidatesFromPaper(paper: any, subject: string): DailyCandidate
   for (const sec of paper?.sections || []) {
     for (const q of sec?.questions || []) if (isStandaloneQuestion(q, sec)) out.push({ subject, q, examId });
   }
-  return out;
-}
-
-/**
- * Questions missed in an earlier paper: `results[i].status` lines up with the
- * paper's flattened questions (the exam take flow saves it that way).
- */
-export function missedFromResult(flatQuestions: any[], results: any[], subject: string, examId: string): DailyCandidate[] {
-  const out: DailyCandidate[] = [];
-  (results || []).forEach((r: any, i: number) => {
-    const q = flatQuestions[i];
-    if (!q || !r || (r.status !== 'incorrect' && r.status !== 'partial')) return;
-    if (isStandaloneQuestion(q)) out.push({ subject, q, examId });
-  });
   return out;
 }
 

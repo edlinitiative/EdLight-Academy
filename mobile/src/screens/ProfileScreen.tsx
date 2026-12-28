@@ -7,7 +7,7 @@ import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, CalendarDays, Clock, Gauge, Layers, BookOpen,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -41,6 +41,13 @@ import { useTheme } from '../theme/theme';
 import { countLessonEvidence } from '../settings/profileEvidence';
 import { evidenceLabel } from '../utils/learningJourney';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import { TARGET_SCORES, DAILY_MINUTE_CHOICES } from '../hooks/useProfileDetails';
+import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { useSkills } from '../services/skillStore';
+import { useCourses } from '../hooks/useData';
+import { chapterIndexOf, masteredChapters } from '../utils/skillProgress';
+import { GRADE_TO_LEVEL } from '../components/journey/home/homeJourney';
+import { READINESS_ROUTE } from '../components/home/HomeSections';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
@@ -109,7 +116,7 @@ export default function ProfileScreen() {
   const [editOpen, setEditOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
-  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target'>(null);
+  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes'>(null);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
   const [scrolled, setScrolled] = useState(false);
@@ -117,6 +124,16 @@ export default function ProfileScreen() {
     const next = e.nativeEvent.contentOffset.y > 4;
     if (next !== scrolled) setScrolled(next);
   };
+
+  // Mon objectif: the plan's anchor (exam + date); Mes progrès: chapters
+  // mastered by the skill model over the chapters of the class.
+  const cal = useStudyCalendar();
+  const skillMap = useSkills(isAuthenticated ? user?.uid ?? null : null);
+  const { data: courses } = useCourses();
+  const chapters = useMemo(
+    () => masteredChapters(skillMap, chapterIndexOf(courses as any[]), grade ? GRADE_TO_LEVEL[grade] : null),
+    [skillMap, courses, grade],
+  );
 
   function openAuth(tab: 'signin' | 'signup') {
     setActiveTab(tab);
@@ -194,7 +211,7 @@ export default function ProfileScreen() {
             ) : null}
           </View>
 
-          {/* Dashed numbers: the stats an account will fill. */}
+          {/* The stats an account will fill, pending as ••• (no outline). */}
           <View
             accessible
             accessibilityLabel={t('Série, leçons et rang : pas encore de données', 'Seri, leson ak ran : poko gen done')}
@@ -202,9 +219,7 @@ export default function ProfileScreen() {
           >
             {[t('Série', 'Seri'), t('Leçons', 'Leson'), t('Rang', 'Ran')].map((label) => (
               <View key={label} style={{ flex: 1, alignItems: 'center' }}>
-                <View style={{ width: 28, height: 28, justifyContent: 'center' }}>
-                  <View style={{ height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.border }} />
-                </View>
+                <View style={{ height: 28, justifyContent: 'center', opacity: 0.55 }}><StatNumber value="•••" size={17} color={colors.faint} /></View>
                 <Label style={{ marginTop: 2 }}>{label}</Label>
               </View>
             ))}
@@ -270,10 +285,22 @@ export default function ProfileScreen() {
     { field: 'grade', icon: GraduationCap, label: t('Classe', 'Klas'), value: gradeLabel },
     { field: 'school', icon: School, label: t('École', 'Lekòl'), value: school },
     { field: 'place', icon: MapPin, label: t('Ville', 'Vil'), value: placeLabel },
-    ...(showTrack ? [{ field: 'track' as const, icon: BookMarked, label: t('Filière du Bac', 'Filyè Bak la'), value: trackLabel }] : []),
     { field: 'subjects', icon: Library, label: t('Matières', 'Matyè'), value: subjectsLabel },
+  ];
+  // Mon objectif (R4): the plan's inputs in one place. Filière and Université
+  // visée moved here from À propos (still editable from "Modifier mon profil").
+  const goalRows: ProfileFieldRow[] = [
+    ...(showTrack ? [{ field: 'track' as const, icon: BookMarked, label: t('Filière du Bac', 'Filyè Bak la'), value: trackLabel }] : []),
     ...(showTarget ? [{ field: 'target' as const, icon: Landmark, label: t('Université visée', 'Inivèsite ou vize'), value: targetLabel }] : []),
   ];
+  const editRows: ProfileFieldRow[] = [...aboutRows, ...goalRows];
+  const MONTHS = isCreole
+    ? ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.']
+    : ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const examName = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF')
+    : cal.anchor.kind === 'school' && cal.anchor.school ? schoolShortName(cal.anchor.school) : null;
+  const examDate = cal.anchor.date ? (() => { const [, m, d] = cal.anchor.date!.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; })() : null;
+  const examValue = examName ? [examName, examDate].filter(Boolean).join(', ') : null;
   const editField = (f: ProfileField) => {
     if (f === 'name') setNameSheetOpen(true);
     else if (f === 'grade') setGradeChosen(false);
@@ -411,27 +438,56 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Leçons by evidence: three numbers, the same words as the course screens. */}
+        {/* Mon objectif (R4): exam + date (the plan's anchor), filière,
+            Université visée, target /20, minutes per day. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
+            {examValue ? (
+              <SettingsRow icon={CalendarDays} label={t('Examen', 'Egzamen')} value={examValue} valueTone="ink"
+                onPress={() => navigation.navigate('StudyPlan')}
+                accessibilityLabel={`${t('Examen', 'Egzamen')}, ${examValue}`} />
+            ) : null}
+            {goalRows.map((r) => (
+              <SettingsRow key={r.field} icon={r.icon} label={r.label}
+                value={r.value || t('Ajouter', 'Ajoute')} valueTone={r.value ? 'ink' : undefined}
+                onPress={() => editField(r.field)}
+                accessibilityLabel={`${r.label}, ${r.value || t('Ajouter', 'Ajoute')}`} />
+            ))}
+            <SettingsRow icon={Gauge} label={t('Note visée', 'Nòt ou vize')}
+              value={details.targetScore != null ? `${details.targetScore}/20` : t('Ajouter', 'Ajoute')}
+              valueTone={details.targetScore != null ? 'ink' : undefined}
+              onPress={() => setSheet('score')} />
+            <SettingsRow icon={Clock} label={t('Temps par jour', 'Tan pa jou')}
+              value={details.dailyMinutes != null ? `${details.dailyMinutes} min` : t('Ajouter', 'Ajoute')}
+              valueTone={details.dailyMinutes != null ? 'ink' : undefined}
+              onPress={() => setSheet('minutes')} />
+          </SettingsCard>
+        </View>
+
+        {/* Mes progrès (R4): chapters mastered (skill model) → Ma préparation,
+            lessons finished. Nothing started: the page's one solid action. */}
         <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Leçons', 'Leson')} />
+          <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} />
+          {chapters.total > 0 ? (
+            <ValueRow
+              icon={Layers}
+              title={t('Chapitres maîtrisés', 'Chapit metrize')}
+              value={String(chapters.mastered)}
+              valueSuffix={` / ${chapters.total}`}
+              onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
+              accessibilityLabel={t(`Chapitres maîtrisés : ${chapters.mastered} sur ${chapters.total}. Ma préparation`, `Chapit metrize : ${chapters.mastered} sou ${chapters.total}. Preparasyon mwen`)}
+              last={!hasEvidence}
+            />
+          ) : null}
           {hasEvidence ? (
-            <View
-              accessible
-              accessibilityLabel={[
-                t('Leçons', 'Leson'),
-                `${evidenceLabel('completed', isCreole)} ${evidence.completed}`,
-                `${evidenceLabel('practised', isCreole)} ${evidence.practised}`,
-                `${evidenceLabel('mastered', isCreole)} ${evidence.mastered}`,
-              ].join(', ')}
-              style={{ flexDirection: 'row', gap: 28, marginTop: 8 }}
-            >
-              {(['completed', 'practised', 'mastered'] as const).map((e) => (
-                <View key={e}>
-                  <StatNumber value={evidence[e]} size={28} />
-                  <Label size={15}>{evidenceLabel(e, isCreole)}</Label>
-                </View>
-              ))}
-            </View>
+            <ValueRow
+              icon={BookOpen}
+              title={evidenceLabel('completed', isCreole)}
+              value={String(evidence.completed)}
+              onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+              accessibilityLabel={`${evidenceLabel('completed', isCreole)} ${evidence.completed}`}
+              last
+            />
           ) : (
             // The page's one solid action, only while nothing has started.
             <Button
@@ -461,7 +517,7 @@ export default function ProfileScreen() {
       <EditProfileSheet
         visible={editOpen}
         isCreole={isCreole}
-        rows={aboutRows}
+        rows={editRows}
         onChoose={editField}
         onClose={() => setEditOpen(false)}
       />
@@ -521,6 +577,24 @@ export default function ProfileScreen() {
         options={Object.entries(SUBJECT_META).map(([code, m]) => ({ key: code, label: isCreole ? m.nameHt : m.name }))}
         value={details.subjects}
         onSave={(codes) => details.saveSubjects(codes)}
+        onClose={() => setSheet(null)}
+      />
+      <ProfileOptionSheet
+        visible={sheet === 'score'}
+        isCreole={isCreole}
+        title={t('Note visée', 'Nòt ou vize')}
+        options={TARGET_SCORES.map((n) => ({ key: String(n), label: `${n}/20` }))}
+        value={details.targetScore != null ? [String(details.targetScore)] : []}
+        onSave={([k]) => details.saveTargetScore(k ? Number(k) : null)}
+        onClose={() => setSheet(null)}
+      />
+      <ProfileOptionSheet
+        visible={sheet === 'minutes'}
+        isCreole={isCreole}
+        title={t('Temps par jour', 'Tan pa jou')}
+        options={DAILY_MINUTE_CHOICES.map((n) => ({ key: String(n), label: `${n} min` }))}
+        value={details.dailyMinutes != null ? [String(details.dailyMinutes)] : []}
+        onSave={([k]) => details.saveDailyMinutes(k ? Number(k) : null)}
         onClose={() => setSheet(null)}
       />
       <ProfileOptionSheet

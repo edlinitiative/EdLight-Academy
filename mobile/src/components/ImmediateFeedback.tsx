@@ -16,9 +16,13 @@ import { TextLink } from './bd';
  * miss, per-blank results for a scaffold, and the explanation (no box). The
  * answer above it is locked once checked.
  */
-export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false }: {
+export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing }: {
   result: any;
   question: any;
+  /** "1/2 pts" on the verdict line (off in practice sets: no paper chrome). */
+  showPoints?: boolean;
+  /** A small control at the end of the verdict line (the hint icon). */
+  trailing?: React.ReactNode;
   /** "3 de plus comme celle-ci" after a miss (siblings, utils/similarQuestions). */
   onMoreLikeThis?: () => void;
   moreBusy?: boolean;
@@ -60,12 +64,13 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   // line with the verdict, then the details and the explanation in grey.
   return (
     <View style={{ gap: 10 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${showPoints && status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <c.Icon color={c.ink} size={20} strokeWidth={2.5} />
         <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: c.ink }}>{c.label}</Text>
-        {status !== 'ungraded' ? (
+        {showPoints && status !== 'ungraded' ? (
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
+        {trailing}
       </View>
 
       {essay && !essayOk ? (

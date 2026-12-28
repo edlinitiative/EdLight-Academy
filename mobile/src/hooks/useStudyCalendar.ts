@@ -17,17 +17,23 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { EXAM_START_DATES, readinessExamForGrade } from '../utils/examReadiness';
 import {
-  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, type CalendarItem,
+  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, mondayOf, type CalendarItem,
 } from '../utils/studyCalendar';
 import { localDateKey } from '../utils/dailyPractice';
 import { subjectDisplayName } from '../utils/examUtils';
 import { schoolExamDate } from '../data/schoolExamDates';
-import { syncPlanReminders, maybeAskAfterFirstSession, markPlanDayDone } from '../services/notificationService';
+import { syncPlanReminders, markPlanDayDone } from '../services/notificationService';
 import { useDailyPractice } from './useDailyPractice';
 import { useExamPreparation } from './useExamPreparation';
 
-/** `start`: when the current plan began (date key) and for which target, for "Semaine N". */
-type Saved = { done: Record<string, true>; lastMock: Record<string, string>; start?: { date: string; for: string } };
+/**
+ * `start`: when the current plan began (date key) and for which target, for "Semaine N".
+ * `rotation`: the week's subject order, frozen on its first open (Monday key),
+ * so the agenda reads the same all week. `basis` 'default' (no data yet) is
+ * replaced as soon as the student has data.
+ */
+type Rotation = { week: string; for: string; subjects: string[]; basis: 'data' | 'default' };
+type Saved = { done: Record<string, true>; lastMock: Record<string, string>; start?: { date: string; for: string }; rotation?: Rotation };
 const keyOf = (uid: string | null) => `edlight:calendar:${uid || 'guest'}`;
 
 /** Where an item opens, inside the Exams stack (screen + params). */
@@ -63,10 +69,20 @@ export function useStudyCalendar() {
   }), [exam, daily.level, daily.school, today]);
   const daysLeft = anchor.date ? daysBetween(today, anchor.date) : null;
 
-  // Subjects to rotate: the day's weak focus first, then the série core.
+  // Subjects to rotate: weakness × coefficient (daily.ranked), frozen for the
+  // week so the plan doesn't reshuffle from one day to the next.
+  const planFor = `${anchor.kind}:${anchor.school ?? ''}`;
+  const week = mondayOf(today);
+  const computed = useMemo(() => daily.ranked.slice(0, 6), [daily.ranked]);
+  const basis: Rotation['basis'] = daily.hasData ? 'data' : 'default';
+  const frozen = saved.rotation;
+  const keepFrozen = !!frozen && frozen.week === week && frozen.for === planFor
+    && (frozen.basis === 'data' || basis === 'default')
+    && frozen.subjects.some((s) => daily.core.includes(s));
   const subjects = useMemo(
-    () => [...daily.focus.weak, ...daily.core].filter((s, i, a) => a.indexOf(s) === i).slice(0, 6),
-    [daily.focus.weak, daily.core],
+    () => (keepFrozen ? frozen!.subjects.filter((s) => daily.core.includes(s)) : computed),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [keepFrozen, frozen?.subjects.join('|'), computed, daily.core],
   );
   const readySubjects = useMemo(() => Object.entries(daily.mockReady).filter(([, r]) => r.ready).map(([s]) => s), [daily.mockReady]);
 
@@ -76,7 +92,15 @@ export function useStudyCalendar() {
     subjects,
     readySubjects,
     lastMock: saved.lastMock,
-  }), [today, anchor.date, subjects, readySubjects, saved.lastMock]);
+    dailyQuestions: daily.count,
+    dailyMinutes: daily.minutes,
+  }), [today, anchor.date, subjects, readySubjects, saved.lastMock, daily.count, daily.minutes]);
+
+  // Freeze this week's order the first time it can be computed.
+  useEffect(() => {
+    if (!loaded || keepFrozen || !computed.length) return;
+    persist({ ...saved, rotation: { week, for: planFor, subjects: computed, basis } });
+  }, [loaded, keepFrozen, computed, saved, week, planFor, basis, persist]);
 
   const isDone = useCallback((date: string) => !!saved.done[date] || (date === today && !!daily.done), [saved.done, today, daily.done]);
 
@@ -86,9 +110,13 @@ export function useStudyCalendar() {
     if (loaded && daily.done && !saved.done[today]) persist({ ...saved, done: { ...saved.done, [today]: true } });
   }, [loaded, daily.done, saved, today, persist]);
 
-  /** Mark today (or a past day) "Fait", or undo. A mock day also records the subject's last mock. */
+  /**
+   * "Marquer fait" for a mock / Bac blanc day (sat on paper), or undo. Practice
+   * days are done only by finishing the day's questions (daily.done). A mock
+   * day also records the subject's last mock.
+   */
   const toggleDone = useCallback((item: CalendarItem) => {
-    if (item.date > today) return;
+    if (item.date > today || (item.kind !== 'mock' && item.kind !== 'bacBlanc')) return;
     const done = { ...saved.done };
     const lastMock = { ...saved.lastMock };
     if (done[item.date]) delete done[item.date];
@@ -103,7 +131,6 @@ export function useStudyCalendar() {
   // The plan's start: recorded the first day it has items, restarted when the
   // target changes (another exam or Université visée). A rolling pré-fac plan
   // keeps its start although its end date moves every day.
-  const planFor = `${anchor.kind}:${anchor.school ?? ''}`;
   useEffect(() => {
     if (!loaded || !items.length) return;
     if (saved.start?.for === planFor && saved.start.date <= today) return;
@@ -111,8 +138,8 @@ export function useStudyCalendar() {
   }, [loaded, items.length, saved, planFor, today, persist]);
   const weekNo = saved.start?.for === planFor ? planWeekNumber(saved.start.date, today) : null;
 
-  const week = useMemo(() => weekStrip(items, today, isDone), [items, today, isDone]);
-  const progress = useMemo(() => weekProgress(week), [week]);
+  const weekDays = useMemo(() => weekStrip(items, today, isDone), [items, today, isDone]);
+  const progress = useMemo(() => weekProgress(weekDays), [weekDays]);
 
   // Reminders follow the plan (deduplicated in the service).
   const doneKey = Object.keys(saved.done).sort().slice(-30).join(',');
@@ -135,22 +162,34 @@ export function useStudyCalendar() {
 
   // First finished session → the one-time notification offer.
   useEffect(() => {
-    if (daily.done) maybeAskAfterFirstSession().catch(() => {});
+    // The notification ask happens on Home focus (DashboardScreen), never over a results screen.
   }, [daily.done]);
+
+  // Today's 10 questions are built around today's planned subject, so the
+  // label ("Physique · 10 questions") is what opens. Every entry point that
+  // starts the daily through this hook (Home, Examens, Mon plan) gets it.
+  const todayItem = items[0] ?? null;
+  const todaySubject = todayItem?.kind === 'practice' ? todayItem.subject ?? null : null;
+  const dailyStart = daily.start;
+  const start = useCallback(
+    (open: (examId: string, level: any) => void) => dailyStart(open, { subject: todaySubject }),
+    [dailyStart, todaySubject],
+  );
+  const dailyForPlan = useMemo(() => ({ ...daily, start }), [daily, start]);
 
   /** Where an item opens: today's 10 questions, a subject's papers, or the série papers. */
   const targetFor = useCallback(async (item: CalendarItem | null, paperName: string): Promise<ExamsTarget | null> => {
     if (item?.kind === 'mock' && item.subject) return { screen: 'ExamBrowser', params: { level: daily.level, subject: item.subject, explicit: true } };
     if (item?.kind === 'bacBlanc') return { screen: 'ExamBrowser', params: { level: daily.level, explicit: true } };
     let target: ExamsTarget | null = null;
-    await daily.start((examId, lvl) => {
+    await start((examId, lvl) => {
       target = { screen: 'ExamTake', params: { level: lvl, examId, autostart: true, feedbackMode: 'immediate', paperName } };
     });
     return target;
-  }, [daily]);
+  }, [daily.level, start]);
 
   return {
-    exam, anchor, daysLeft, items, todayItem: items[0] ?? null, isDone, toggleDone, week, weekNo, progress, daily,
+    exam, anchor, daysLeft, items, todayItem, isDone, toggleDone, week: weekDays, weekNo, progress, daily: dailyForPlan,
     readiness: prep.overall ?? null, targetFor,
   };
 }

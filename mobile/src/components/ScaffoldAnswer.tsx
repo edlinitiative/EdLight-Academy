@@ -113,11 +113,52 @@ export function inlineLabel(raw: string): string | null {
 
 // ── Component ────────────────────────────────────────────────────────────────
 
-export default function ScaffoldAnswer({ question, value, onChange, mathMode = false }: {
+/**
+ * The worked reasoning (the scaffold template before its first blank) behind
+ * "Voir la démarche". Practice sets show it only after the answer is checked,
+ * outside the locked answer area, so the method never leaks before an attempt.
+ */
+export function ScaffoldDemarche({ question }: { question: any }) {
+  const colors = useColors();
+  const isCreole = useStore((s) => s.language) === 'ht';
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const [open, setOpen] = useState(false);
+  const demarche = useMemo(
+    () => workedPart(String(question?.scaffold_text ?? ''), String(question?._displayText ?? question?.question ?? '')),
+    [question?.scaffold_text, question?._displayText, question?.question],
+  );
+  if (!demarche) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <TouchableOpacity
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}
+      >
+        <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
+          {open ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
+        </Text>
+        {open ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+      </TouchableOpacity>
+      {open ? (
+        <View style={{ backgroundColor: colors.surface, padding: 16, borderRadius: CORNER }}>
+          <MathText text={demarche} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export default function ScaffoldAnswer({ question, value, onChange, mathMode = false, showDemarche = true, flat = false }: {
   question: any;
   value: string;
   onChange: (v: string) => void;
   mathMode?: boolean;
+  /** Off in practice sets: the démarche shows after the check (ScaffoldDemarche). */
+  showDemarche?: boolean;
+  /** No rule above the first step (practice sets separate by spacing). */
+  flat?: boolean;
 }) {
   const colors = useColors();
   const language = useStore((s) => s.language);
@@ -171,7 +212,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   return (
     <View style={{ gap: 12 }}>
       {/* One row per blank */}
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+      <View style={flat ? undefined : { borderTopWidth: 1, borderTopColor: colors.border }}>
       {blanks.map((blank, i) => {
         const part = parts[i] && typeof parts[i] === 'object' ? parts[i] : {};
         const rawOptions = Array.isArray(part.options) && part.options.length > 0
@@ -270,7 +311,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
       ) : null}
 
       {/* The worked reasoning, on demand — as on the web. */}
-      {demarche ? (
+      {showDemarche && demarche ? (
         <View style={{ gap: 8 }}>
           <TouchableOpacity
             onPress={() => setDemarcheOpen((v) => !v)}

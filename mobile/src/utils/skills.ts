@@ -68,6 +68,15 @@ export type SkillRecord = {
   subject?: string;
   /** The chapter id, when the skill is a chapter (absent for subject skills). */
   chapterId?: string;
+  /**
+   * Readiness estimate, 0–1 (see readinessAnswer). Moved by every answer in a
+   * mixed set and by RIGHT answers in drills (Révision, mistakes, "3 de
+   * plus", lessons); a wrong drill answer never moves it, so practising
+   * mistakes can't lower readiness. Absent on records written before 2026-12-28.
+   */
+  rd?: number;
+  /** How much assessment stands behind `rd`: mixed-set answers only. */
+  rn?: number;
 };
 
 export type SkillMap = Record<string, SkillRecord | undefined>;
@@ -175,10 +184,34 @@ export function applySkillAnswer(
     lastAt: Math.max(prev?.lastAt ?? 0, at),
     recent,
   };
+  const r = readinessAnswer(prev, answer);
+  if (r) { next.rd = r.rd; next.rn = r.rn; }
   if (meta?.subject && !next.subject) next.subject = meta.subject;
   if (meta?.chapterId && !next.chapterId) next.chapterId = meta.chapterId;
   if (next.masteredAt == null && masteryMet(next)) next.masteredAt = at;
   return next;
+}
+
+/** Step of the readiness estimate for a mixed-set answer / a right drill answer. */
+export const READINESS_ALPHA = { mixed: 0.25, drill: 0.125 } as const;
+
+/**
+ * The readiness estimate after one answer, or null when it does not move:
+ *
+ *   mixed set (exam, daily, diagnostic, chapter test, custom paper)
+ *     right or wrong, full step; adds 1 to the weight `rn`
+ *   drill (Révision, mistakes, similar, lesson, quiz)
+ *     right: half a step up, weight unchanged; wrong: nothing
+ *
+ * Keeping the weight still on drills is what makes a right drill answer
+ * always raise a weighted readiness (utils/examReadiness), never dilute it.
+ */
+export function readinessAnswer(prev: SkillRecord | undefined, answer: SkillAnswer): { rd: number; rn: number } | null {
+  const mixed = MIXED_CONTEXTS.has(answer.context);
+  if (!mixed && !answer.correct) return null;
+  const rd0 = prev?.rd ?? prev?.ewma ?? EWMA_PRIOR;
+  const a = mixed ? READINESS_ALPHA.mixed : READINESS_ALPHA.drill;
+  return { rd: round4(rd0 + a * ((answer.correct ? 1 : 0) - rd0)), rn: (prev?.rn ?? 0) + (mixed ? 1 : 0) };
 }
 
 export type SkillEvent = { skillIds: string[]; answer: SkillAnswer; subject?: string };
@@ -406,6 +439,7 @@ export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord 
   }
   const recent = Array.from(byKey.values()).sort((p, q) => p.t - q.t || p.q.localeCompare(q.q)).slice(-RECENT_CAP);
   const lead = b.lastAt > a.lastAt ? b : a;
+  const other = lead === a ? b : a;
   const merged: SkillRecord = {
     n: Math.max(a.n, b.n, recent.length),
     correct: Math.max(a.correct, b.correct),
@@ -416,6 +450,10 @@ export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord 
   };
   const masteredAt = a.masteredAt != null && b.masteredAt != null ? Math.min(a.masteredAt, b.masteredAt) : (a.masteredAt ?? b.masteredAt);
   if (masteredAt != null) merged.masteredAt = masteredAt;
+  const rd = lead.rd ?? other.rd;
+  if (typeof rd === 'number') merged.rd = rd;
+  const rn = Math.max(a.rn ?? 0, b.rn ?? 0);
+  if (rn > 0) merged.rn = rn;
   const subject = a.subject ?? b.subject;
   if (subject) merged.subject = subject;
   const chapterId = a.chapterId ?? b.chapterId;
@@ -464,6 +502,8 @@ export function toSkillsWire(map: SkillMap): Record<string, SkillRecord> {
       }),
     };
     if (typeof r.masteredAt === 'number') clean.masteredAt = r.masteredAt;
+    if (typeof r.rd === 'number') clean.rd = r.rd;
+    if (typeof r.rn === 'number' && r.rn > 0) clean.rn = r.rn;
     if (r.subject) clean.subject = r.subject;
     if (r.chapterId) clean.chapterId = r.chapterId;
     out[id] = clean;

@@ -1,14 +1,19 @@
 /**
  * Entraînement du jour, as a hook for Home, Examens and Mon plan.
  *
- *   status   'todo' | 'done' (+ score) for today, from the local done flag
- *   start()  builds (or reopens) today's 10-question paper and opens it in
- *            the exam take flow, "Résultat immédiat", no timer
+ *   done     today's score once finished (local flag, works signed out)
+ *   ranked   the student's subjects, most worth practising first:
+ *            (1 − readiness) × série coefficient (studyCalendar
+ *            rankStudySubjects); Mon plan freezes it per week
+ *   start(open, { subject })
+ *            builds (or reopens) today's 10 questions around `subject` (the
+ *            plan's subject of the day; default: ranked[0]) and opens them
+ *            in the exam take flow, "Résultat immédiat", no timer
  *
- * Data: the catalog index + real papers (fetchSingleExam, so downloaded packs
- * work offline), readiness (weakest subjects), the profile Matières
- * (users.favorite_subjects), the série's coefficients, the saved école visée
- * (Université), and the student's earlier results for re-tries.
+ * Selection (utils/dailyPractice): the skill model (services/skillStore:
+ * weakest / near-mastery / maintenance skills) and the merged review pile
+ * (utils/review: past-exam `ex:` items + quiz-bank Révision items). Questions
+ * come from real papers (fetchSingleExam, so downloaded packs work offline).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,16 +28,23 @@ import { listRecentExamResults } from '../services/userActivity';
 import { queryKeys } from '../lifecycle/queryKeys';
 import { readinessExamForGrade } from '../utils/examReadiness';
 import { useExamPreparation } from './useExamPreparation';
-import { useProfileDetails } from './useProfileDetails';
-import { SUBJECT_META } from '../utils/subjectMeta';
-import { entryMatchesLevel, isCustomExamId, subjectBanks } from '../utils/customExam';
+import { useProfileDetails, dailyMinutesKey } from './useProfileDetails';
+import { entryMatchesLevel, subjectBanks } from '../utils/customExam';
 import { paperInTrack } from '../utils/examTracks';
 import { paperInSchool, schoolOptions, schoolStorageKey, ALL_SCHOOLS } from '../utils/examSchools';
 import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
-  buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailyFocus, localDateKey, missedFromResult,
-  mockReadinessBySubject, type DailyCandidate, type MockReadiness,
+  buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
+  mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
+import { rankStudySubjects } from '../utils/studyCalendar';
+import { skillReadinessBySubject } from '../utils/examReadiness';
+import { skillsOf, useSkills } from '../services/skillStore';
+import { subjectOfCode } from '../utils/skills';
+import { dueExamQuestionIds, dueQuestionIds, type ReviewMap } from '../utils/review';
+import { questionKey } from '../utils/similarQuestions';
+import { loadAppData } from '../services/dataService';
+import { useQueryClient } from '@tanstack/react-query';
 
 export type DailyDone = { examId: string; correct: number; total: number; pct: number; at: number };
 type LevelId = 'terminale' | '9e' | 'university';
@@ -72,6 +84,15 @@ export function useDailyPractice() {
   useEffect(() => { AsyncStorage.getItem(schoolStorageKey(uid)).then((v) => v && setStoredSchool(v)).catch(() => {}); }, [uid]);
   const school = details.targetSchool || storedSchool;
 
+  // "Temps par jour" (Profil): the set's length follows it, ≈ 1.5 min a
+  // question; unset = 10. Guests keep it on the phone only.
+  const [storedMinutes, setStoredMinutes] = useState<number | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(dailyMinutesKey(uid)).then((v) => setStoredMinutes(v ? Number(v) || null : null)).catch(() => {});
+  }, [uid, details.dailyMinutes]);
+  const count = dailyCountForMinutes(details.dailyMinutes ?? storedMinutes);
+  const minutes = dailyMinutesFor(count);
+
   // The papers this student can draw from: their level, série / école.
   const pool = useMemo(() => {
     const ofLevel = (index ?? []).filter((e: any) => isListedExam(e) && entryMatchesLevel(e, level));
@@ -79,64 +100,100 @@ export function useDailyPractice() {
     return ofLevel.filter((e: any) => (level === 'terminale' ? paperInTrack(e, track) : level === 'university' ? paperInSchool(e, school, others) : true));
   }, [index, level, track, school]);
 
-  const core = useMemo(() => {
-    const co: Record<string, number> = level === 'terminale' && track ? ((TRACK_COEFFICIENTS as any)[track] ?? {}) : {};
-    const banks = subjectBanks(pool, level, 1, 0.08);
-    const avail = banks.map((b) => b.subject);
-    const byCoeff = Object.keys(co).filter((s) => avail.includes(s)).sort((a, b) => (co[b] ?? 1) - (co[a] ?? 1));
-    return [...byCoeff, ...avail.filter((s) => !byCoeff.includes(s))];
-  }, [pool, level, track]);
-
-  const favorites = useMemo(
-    () => (details.subjects ?? []).map((c) => SUBJECT_META[c]?.name).filter(Boolean) as string[],
-    [details.subjects],
+  const coefficients = useMemo<Record<string, number>>(
+    () => (level === 'terminale' && track ? ((TRACK_COEFFICIENTS as any)[track] ?? {}) : {}),
+    [level, track],
   );
+  /** Subjects with enough questions at this level / série / école. */
+  const core = useMemo(() => subjectBanks(pool, level, 1, 0.08).map((b) => b.subject), [pool, level]);
 
   const mockReady: Record<string, MockReadiness> = useMemo(
     () => mockReadinessBySubject((results ?? []) as any[], (x) => normalizeSubject(x)),
     [results],
   );
 
-  const focus = useMemo(() => dailyFocus({
-    scored: prep.rows.filter((r) => r.pct != null).map((r) => [r.subject, r.pct as number]),
-    favorites, core, available: new Set(core), date,
-  }), [prep.rows, favorites, core, date]);
+  // Readiness per subject: the exam readiness (papers + skills) when the
+  // student has a national exam, else the skill model alone.
+  const skills = useSkills(uid);
+  const pct = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const [s, r] of Object.entries(skillReadinessBySubject(skills, (x) => normalizeSubject(x)))) out[s] = r.pct;
+    for (const r of prep.rows) if (r.pct != null) out[r.subject] = r.pct;
+    return out;
+  }, [skills, prep.rows]);
+  const hasData = Object.keys(pct).some((s) => core.includes(s));
+  const ranked = useMemo(() => rankStudySubjects({ available: core, coefficients, pct, track }), [core, coefficients, pct, track]);
 
   const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
 
-  /** Build (or reopen) today's paper. Returns its id, or null when the bank is empty. */
-  const prepare = useCallback(async (): Promise<string | null> => {
+  /**
+   * Build (or reopen) today's paper around `lead`. Returns its id, or null
+   * when the bank is empty.
+   */
+  const prepare = useCallback(async (leadIn?: string | null): Promise<string | null> => {
     const existing = await fetchSingleExam(examId).catch(() => null);
     if (existing?.sections?.length) return examId;
+    const lead = leadIn && core.includes(leadIn) ? leadIn : ranked[0];
+    if (!lead) return null;
     const seed = `${uid || 'guest'}:${date}`;
     const rng = mulberry32(hashSeed(`papers:${seed}`));
-    const wanted = [...focus.weak, ...focus.preferred, ...core].filter((s, i, a) => a.indexOf(s) === i).slice(0, 5);
+    const norm = (x: string) => normalizeSubject(x);
+    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count });
+    const reviewSlots = dailyMix(count).review;
+    const fallback = ranked.filter((s) => s !== lead);
+
+    // Questions: more papers for the day's subject (to find its chapters),
+    // two for each other subject a target names, and the next plan subject.
+    const subjects = [lead, ...plan.near.map((t) => t.subject), ...plan.maintenance.map((t) => t.subject), fallback[0]]
+      .filter((s, i, a) => !!s && a.indexOf(s) === i).slice(0, 4) as string[];
     const pools: Record<string, DailyCandidate[]> = {};
-    for (const s of wanted) {
-      const papers = seededShuffle(pool.filter((e: any) => normalizeSubject(e?.subject ?? '') === s), rng).slice(0, 3);
+    for (const s of subjects) {
+      const papers = seededShuffle(pool.filter((e: any) => normalizeSubject(e?.subject ?? '') === s), rng).slice(0, s === lead ? (count > 12 ? 6 : 4) : (count > 12 ? 3 : 2));
       const got = await Promise.all(papers.map((e: any) => fetchSingleExam(String(e.exam_id ?? e.id)).catch(() => null)));
       pools[s] = got.filter(Boolean).flatMap((p: any) => candidatesFromPaper(p, s));
     }
-    // Re-tries: the wrong answers of the 3 latest real papers of this level.
-    const missed: DailyCandidate[] = [];
-    const recent = ((results ?? []) as any[]).filter((r) => !isCustomExamId(r.exam_id ?? r.id) && Array.isArray(r.results)
-      && r.results.some((x: any) => x?.status === 'incorrect')).slice(0, 3);
-    for (const r of recent) {
-      const paper = await fetchSingleExam(String(r.exam_id ?? r.id)).catch(() => null);
-      if (!paper || !entryMatchesLevel(paper, level)) continue;
-      missed.push(...missedFromResult(flattenQuestions(paper), r.results, normalizeSubject(paper.subject ?? ''), String(paper.exam_id ?? r.id)));
+
+    // Reviews: the due pile, one merged list (past-exam items first).
+    const review = ((useStore.getState() as any).review ?? {}) as ReviewMap;
+    const reviews: DailyCandidate[] = [];
+    const papers = new Map<string, any>();
+    for (const id of dueExamQuestionIds(review)) {
+      if (reviews.length >= reviewSlots) break;
+      const e = review[id];
+      if (!e?.examId) continue;
+      if (!papers.has(e.examId)) papers.set(e.examId, await fetchSingleExam(e.examId).catch(() => null));
+      const paper = papers.get(e.examId);
+      if (!paper) continue;
+      const q = (flattenQuestions(paper) as any[]).find((x) => questionKey(x) === id.slice(3));
+      if (q) reviews.push({ subject: e.subject || norm(paper.subject ?? ''), q, examId: e.examId });
     }
-    const built = buildDailyExam({ pools, missed, focus, core, seed, examId, level });
+    const cardIds = dueQuestionIds(review);
+    if (reviews.length < reviewSlots && cardIds.length) {
+      const app: any = await queryClient.fetchQuery({ queryKey: ['appData'], queryFn: loadAppData, staleTime: 5 * 60 * 1000 }).catch(() => null);
+      const byId = new Map<string, any>();
+      for (const row of app?.quizBank?.raw ?? []) if (row?.id) byId.set(String(row.id), row);
+      for (const id of cardIds) {
+        if (reviews.length >= reviewSlots) break;
+        const row = byId.get(id);
+        const q = row ? quizRowAsExamQuestion(row, id) : null;
+        if (!q) continue;
+        const subject = norm(subjectOfCode(review[id]?.subjectCode ?? row?.subject_code ?? '') || lead);
+        reviews.push({ subject, q, examId: 'quiz-bank' });
+      }
+    }
+
+    const built = buildDailyExam({ pools, reviews, plan, lead, fallback, seed, examId, level, count });
     if (!built.sections.length) return null;
     await registerLocalExam(built);
     return examId;
-  }, [examId, uid, date, focus, core, pool, results, level]);
+  }, [examId, uid, date, core, ranked, pool, level, queryClient, count]);
 
-  const start = useCallback(async (open: (examId: string, level: LevelId) => void) => {
+  const start = useCallback(async (open: (examId: string, level: LevelId) => void, opts?: { subject?: string | null }) => {
     if (busy) return false;
     setBusy(true);
     try {
-      const id = await prepare();
+      const id = await prepare(opts?.subject);
       if (!id) return false;
       open(id, level);
       return true;
@@ -145,7 +202,7 @@ export function useDailyPractice() {
     }
   }, [busy, prepare, level]);
 
-  return { date, examId, level, done, busy, focus, core, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
+  return { date, examId, level, done, busy, count, minutes, ranked, hasData, core, coefficients, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
 }
 
 /**

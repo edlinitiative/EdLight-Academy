@@ -33,7 +33,7 @@ import { success as hapticSuccess, tapMedium, tapLight } from '../utils/haptics'
 import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
-import DefiHandoffCard from '../components/DefiHandoffCard';
+import SessionResult from '../components/SessionResult';
 import { TextLink, Sheet, SectionHead, SectionTitle, BackLink, PageTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
 import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
@@ -399,6 +399,9 @@ export default function ExamResultsScreen() {
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'correct'>('all');
   const [exam, setExam] = useState<any | null>(null);
   const [gradeOutcome, setGradeOutcome] = useState<EssayGradingOutcome | null>(null);
+  // A practice run opens on the compact session result; "Voir la correction"
+  // switches to the full page below.
+  const [showFull, setShowFull] = useState(false);
 
   // A grading run for this paper, started at submit or by "Corriger maintenant".
   const gradingKey = user?.uid ? essayGradingKey(user.uid, examId) : '';
@@ -485,6 +488,47 @@ export default function ExamResultsScreen() {
     </SafeAreaView>
   );
 
+  // Practice runs and guest papers: the compact result, from the phone's own
+  // numbers (no wait on the account, works signed out).
+  const session = route.params?.session;
+  if (session && !showFull) {
+    const moreOnMistakes = () => {
+      tapMedium();
+      void practice.run(async () => {
+        const ex = exam ?? await fetchSingleExam(examId);
+        if (!ex) return null;
+        const qs = flattenQuestions(ex) as any[];
+        const examSb = normalizeSubject(ex?.subject ?? '');
+        const multi = String(ex?.subject ?? '').includes(',') || !examSb || examSb === 'Autre' || examSb === 'Mixed';
+        const subjectAt = (i: number) => {
+          if (!multi) return examSb;
+          const title = String(qs[i]?.sectionTitle ?? '');
+          const sb = normalizeSubject(subjectFromText(title) || title || '');
+          return sb && sb !== 'Autre' ? sb : '';
+        };
+        return prepareMistakes({
+          exam: ex, examId, questions: qs, results: session.statuses.map((status) => ({ status })),
+          subjectAt, level: levelIdOf(ex, level), max: 3, siblingsOnly: true,
+        });
+      }, (id) => navigation.push('ExamTake', { level: levelIdOf(exam, level), examId: id, autostart: true, feedbackMode: 'immediate' }));
+    };
+    return (
+      <SessionResult
+        session={session}
+        title={String(route.params?.sessionTitle ?? '')}
+        guest={!user?.uid}
+        backLabel={t('Examens', 'Egzamen')}
+        onBack={goBack}
+        onFinish={() => { tapLight(); goBack(); }}
+        onKeep={() => { tapMedium(); setShowAuthModal(true); }}
+        onMore={session.missed > 0 ? moreOnMistakes : undefined}
+        moreBusy={practice.busy}
+        onReview={user?.uid && result ? () => setShowFull(true) : undefined}
+        t={t}
+      />
+    );
+  }
+
   if (loading) return withChrome(<LoadingState message={t('Chargement des résultats…', 'Ap chaje rezilta yo…')} />);
   if (loadError) return withChrome(<ErrorState onRetry={() => setReloadKey((k) => k + 1)} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
 
@@ -500,10 +544,6 @@ export default function ExamResultsScreen() {
         </View>
         <EmptyState
           title={t('Connecte-toi pour voir ton score', 'Konekte pou wè nòt ou')}
-          description={t(
-            'Sans compte, tes réponses ne sont pas enregistrées. Crée un compte gratuit pour garder tes résultats et suivre ta progression.',
-            'San yon kont, repons ou yo pa sove. Kreye yon kont gratis pou kenbe rezilta ou epi swiv pwogrè ou.',
-          )}
           ctaLabel={t('Créer un compte', 'Kreye yon kont')}
           onCta={() => setShowAuthModal(true)}
         />
@@ -765,13 +805,6 @@ export default function ExamResultsScreen() {
             )}
           </View>
         )}
-
-        {/* Handoff into the XP loop — an exam just finished is the moment a
-            content-only user is most likely to try the Défi (falls back to
-            the ×2 weekly game once today's défi is done). */}
-        <View style={{ marginTop: 32 }}>
-          <DefiHandoffCard showWeeklyWhenDone />
-        </View>
 
       </ScrollView>
 

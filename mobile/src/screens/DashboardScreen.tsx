@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
-import { useNavigation, useScrollToTop } from '@react-navigation/native';
+import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play } from 'lucide-react-native';
 import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
@@ -28,7 +28,10 @@ import TournamentCard from '../components/TournamentCard';
 import ReviewSession from '../components/ReviewSession';
 import { computeNextStep } from '../utils/nextStep';
 import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
-import { prepareExamReview, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
+import { prepareExamReview, prepareSkillPractice, usePracticeRunner, currentLevelId, DIAGNOSTIC_COUNT } from '../hooks/usePracticeSessions';
+import { useSkills } from '../services/skillStore';
+import { weakestSkillsOf } from '../utils/skills';
+import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
 import { TabParamList } from '../navigation/TabNavigator';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
@@ -44,9 +47,10 @@ import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerC
 import { railCourses, reviewPlaces } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
-import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, HOME_SECTION, READINESS_ROUTE, type SchoolStats, type PlanHeroKind } from '../components/home/HomeSections';
+import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, HOME_SECTION, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { DAILY_MINUTES } from '../utils/dailyPractice';
+import { maybeAskAfterFirstSession } from '../services/notificationService';
 import { subjectDisplayName } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
 import { useCollectives } from '../hooks/useLeaderboard';
@@ -385,6 +389,15 @@ export default function DashboardScreen() {
   // blanc; a guest gets "Mesurer mon niveau") → lesson in progress → course.
   // The trivia Défi du jour lives in Arène / Jeux only.
   const cal = useStudyCalendar();
+  // Ask for notifications after the first finished session, but only once the
+  // student is back on Home: asking while a results screen is on top opens a
+  // modal that swallows its taps.
+  const homeFocused = useIsFocused();
+  useEffect(() => {
+    if (!homeFocused || !cal.daily.done) return undefined;
+    const id = setTimeout(() => { maybeAskAfterFirstSession().catch(() => {}); }, 600);
+    return () => clearTimeout(id);
+  }, [homeFocused, cal.daily.done]);
   const todayItem = cal.todayItem;
   const dailyRun = cal.daily.done;
   const planKind: PlanHeroKind | null = !isAuthenticated
@@ -394,15 +407,21 @@ export default function DashboardScreen() {
         : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
   const planShort = planKind === 'practice' || planKind === 'diagnostic';
   const planDone = planKind == null ? false : planShort ? !!dailyRun : cal.isDone(todayItem!.date);
-  const planTitle = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
+  // R4: the hero is titled by what is worked (the subject when known); the
+  // kind, size and minutes are one meta line.
+  const planSubject = (planKind === 'practice' || planKind === 'mock') && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
+  const planKindLabel = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
     : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
       : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
         : t('Entraînement du jour', 'Antrènman jodi a');
-  const tenQ = t('10 questions', '10 kesyon');
-  const planMeta = planKind === 'mock' && todayItem?.subject ? subjectDisplayName(todayItem.subject)
-    : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo')
-      : planKind === 'practice' && todayItem?.subject ? `${subjectDisplayName(todayItem.subject)} / ${tenQ}`
-        : tenQ;
+  const planTitle = planSubject ?? planKindLabel;
+  const planMinutes = planKind === 'practice' ? (cal.daily.minutes || DAILY_MINUTES) : planKind === 'diagnostic' ? 25 /* the 20-question diagnostic (R4 take worker) */ : (todayItem?.minutes || null);
+  const duration = planMinutes == null ? null : planMinutes >= 60 ? t(`${Math.round(planMinutes / 60)} h`, `${Math.round(planMinutes / 60)} è`) : `${planMinutes} min`;
+  const planMeta = [
+    planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
+    planKind === 'diagnostic' ? t(`${DIAGNOSTIC_COUNT} questions`, `${DIAGNOSTIC_COUNT} kesyon`) : planKind === 'practice' ? t(`${cal.daily.count || 10} questions`, `${cal.daily.count || 10} kesyon`) : null,
+    duration,
+  ].filter(Boolean).join(' / ') || null;
   const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
   const startPlan = () => {
     tapLight();
@@ -431,7 +450,6 @@ export default function DashboardScreen() {
         kind={planKind}
         title={planTitle}
         meta={planMeta}
-        minutes={planShort ? DAILY_MINUTES : (todayItem?.minutes || 120)}
         result={planDone && planShort && dailyRun ? { correct: dailyRun.correct, total: dailyRun.total } : null}
         busy={cal.daily.busy}
         onPress={planDone ? openPlan : startPlan}
@@ -463,6 +481,37 @@ export default function DashboardScreen() {
   // The plan's week in one quiet line (signed in, with a plan).
   // "Semaine N" counts from the day the plan started (useStudyCalendar).
   const planWeekNo: number | null = cal.weekNo;
+
+  // À travailler: the 1–2 weakest chapters from the skill model (subject
+  // skills while exam questions are untagged). Thin data hides: a skill
+  // needs 3 answers before it has a state.
+  const skillMap = useSkills(user?.uid ?? null);
+  const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
+  const weakRows: WeakRow[] = React.useMemo(
+    () => weakestSkillsOf(skillMap, 2).map((w) => ({
+      key: w.skillId,
+      title: skillTitle(w, chapterIdx, isCreole),
+      subject: w.subject,
+      state: w.state,
+      pct: w.pct,
+      chapterId: w.chapterId,
+    })),
+    [skillMap, chapterIdx, isCreole],
+  );
+  const skillRun = usePracticeRunner();
+  const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
+  const openWeak = (row: WeakRow) => {
+    tapLight();
+    if (skillRun.busy) return;
+    setSkillBusy(row.key);
+    void skillRun.run(
+      () => prepareSkillPractice({ chapterId: row.chapterId, subject: row.subject, title: row.title }),
+      (examId) => (navigation as any).navigate('Exams', {
+        screen: 'ExamTake', initial: false,
+        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: row.title },
+      }),
+    ).finally(() => setSkillBusy(null));
+  };
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -589,8 +638,12 @@ export default function DashboardScreen() {
                 reviewDue={nextStep?.kind === 'review' ? 0 : dueReviewCount}
                 reviewPlaces={duePlaces}
                 onOpenReview={openReview}
-                onStartMock={mockStart && planKind !== 'mock' && planKind !== 'bacBlanc' ? () => { tapLight(); openMockExam(); } : null}
+                onStartMock={isAuthenticated && mockStart && planKind !== 'mock' && planKind !== 'bacBlanc' ? () => { tapLight(); openMockExam(); } : null}
+                mockMeta={[mockTarget.kind !== 'landing' ? subjectDisplayName(mockTarget.subject) : null, t('2 h', '2 è')].filter(Boolean).join(' / ')}
               />
+
+              {/* 3b. À travailler: the weakest chapters, one tap = 5 targeted questions. */}
+              <WeakSkills rows={weakRows} busyKey={skillBusy} onOpen={openWeak} isCreole={isCreole} t={t} />
 
               {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}

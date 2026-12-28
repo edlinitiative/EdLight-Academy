@@ -5,8 +5,10 @@
  * Over the next 14 days, at most ONE plan nudge a day, at the student's hour:
  *
  *   plan-today      the day's item, with its own copy:
- *                   "Entraînement du jour" / "10 questions de Physique · 15 min"
- *                   (+ " · 3 erreurs à revoir" when reviews are due that day)
+ *                   "Entraînement du jour" / "Physique · 10 questions · 15 min"
+ *                   (+ " · N erreurs à revoir" only for the reviews that day's
+ *                   set will hold: at most dailyMix(n).review, counting the
+ *                   earlier days' sets as having taken theirs)
  *   plan-review     "Erreurs à revoir" on a day with no plan item (Sunday)
  *                   when missed questions come due
  *   plan-mock       the evening before an examen blanc / Bac blanc (20h)
@@ -18,8 +20,8 @@
  */
 import type { CalendarItem, PlanExamKind } from './studyCalendar';
 import { addDays, milestones } from './studyCalendar';
-import { nextReviewAt, type ReviewMap } from './review';
-import { localDateKey } from './dailyPractice';
+import { nextReviewAt, isExamReviewId, type ReviewMap } from './review';
+import { localDateKey, DAILY_COUNT, DAILY_MINUTES, dailyMix } from './dailyPractice';
 
 export type PlanReminderType = 'plan-today' | 'plan-review' | 'plan-mock' | 'plan-milestone';
 export const PLAN_REMINDER_TYPES: readonly PlanReminderType[] = ['plan-today', 'plan-review', 'plan-mock', 'plan-milestone'];
@@ -51,7 +53,9 @@ export function reviewDueByDay(map: ReviewMap, now: Date, days = REMINDER_HORIZO
   const today = localDateKey(now);
   const last = addDays(today, days - 1);
   const out: Record<string, number> = {};
-  for (const e of Object.values(map ?? {})) {
+  for (const [id, e] of Object.entries(map ?? {})) {
+    // A past-exam item without its paper can't be rebuilt in any set.
+    if (isExamReviewId(id) && !e?.examId) continue;
     const at = nextReviewAt(e);
     if (at == null) continue;
     const day = at <= now.getTime() ? today : localDateKey(new Date(at));
@@ -78,6 +82,8 @@ export type PlanReminderInput = {
   readinessTarget?: number;
   ht: boolean;
   horizonDays?: number;
+  /** Reviews one daily set holds (default: dailyMix(item.questions).review). */
+  reviewSlots?: number;
 };
 
 function at(date: string, hour: number, minute = 0): Date {
@@ -93,6 +99,10 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
   const today = localDateKey(now);
   const lastDay = addDays(today, horizon - 1);
   const reviews = input.reviewsByDay ?? {};
+  // Reviews due and not yet taken by an earlier day's set. Each practice day
+  // takes up to `slots`; any other day is assumed to clear the pile (Home's
+  // review), so a promise is never bigger than what the set will hold.
+  let pending = 0;
   const out: PlannedReminder[] = [];
   const future = (d: Date) => d.getTime() > now.getTime();
 
@@ -104,7 +114,12 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
     if (item.date > lastDay) break;
     if (item.date < today) continue;
     const name = item.subject ? subjectName(item.subject) : '';
-    const n = reviews[item.date] ?? 0;
+    const qn = item.questions ?? DAILY_COUNT;
+    const mins = item.kind === 'practice' ? (item.minutes || DAILY_MINUTES) : item.minutes;
+    const slots = input.reviewSlots ?? dailyMix(qn).review;
+    pending += reviews[item.date] ?? 0;
+    const n = item.kind === 'practice' ? Math.min(slots, pending) : pending;
+    pending = item.kind === 'practice' ? pending - n : 0;
     const when = at(item.date, hour);
     const done = isDone(item.date);
 
@@ -114,8 +129,8 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-today', item.date), at: when,
           title: t('Entraînement du jour', 'Antrènman jodi a'),
           body: (name
-            ? t(`10 questions de ${name} · 15 min`, `10 kesyon ${name} · 15 min`)
-            : t('10 questions · 15 min', '10 kesyon · 15 min')) + reviewTail(n),
+            ? t(`${name} · ${qn} questions · ${mins} min`, `${name} · ${qn} kesyon · ${mins} min`)
+            : t(`${qn} questions · ${mins} min`, `${qn} kesyon · ${mins} min`)) + reviewTail(n),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (item.kind === 'mock') {

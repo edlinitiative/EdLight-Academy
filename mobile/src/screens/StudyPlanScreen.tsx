@@ -6,7 +6,9 @@
  *
  *   tonal block   "182 j avant le Bac" + this week 3/6, the week strip
  *                 (dot = done, ring = today, faint dot = planned)
- *   day row       the selected day's item (today by default), "Fait" mark
+ *   day row       the selected day's item (today by default). Practice days
+ *                 become "Fait" only by finishing the day's questions; mock /
+ *                 Bac blanc days (sat on paper) keep a muted "Marquer fait"
  *   14 jours      the agenda, or Mois: a month grid with the same markers
  *   rappel        the daily study reminder's hour
  *   bottom        Commencer = today's item (10 questions, a subject mock,
@@ -79,7 +81,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         : t('Repos', 'Repo'));
   const metaOf = (it: CalendarItem) => {
     const s = it.subject ? subjectDisplayName(it.subject) : '';
-    if (it.kind === 'practice') return [s, t('10 questions', '10 kesyon'), '15 min'].filter(Boolean).join(META_SEP);
+    if (it.kind === 'practice') return [s, t(`${it.questions ?? 10} questions`, `${it.questions ?? 10} kesyon`), `${it.minutes} min`].filter(Boolean).join(META_SEP);
     if (it.kind === 'mock') return [s, '2 h'].filter(Boolean).join(META_SEP);
     if (it.kind === 'bacBlanc') return [t('Toutes les matières', 'Tout matyè yo'), t('3 h', '3 è')].join(META_SEP);
     return '';
@@ -148,24 +150,31 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const shiftMonth = (n: number) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
   const lastPlanned = cal.items[cal.items.length - 1]?.date;
 
+  // Practice rows lead with the subject: it is the datum that differs.
+  const rowTitleOf = (it: CalendarItem) => (it.kind === 'practice' && it.subject ? subjectDisplayName(it.subject) : titleOf(it));
+  const rowMetaOf = (it: CalendarItem) => (it.kind === 'practice' && it.subject
+    ? [t(`${it.questions ?? 10} questions`, `${it.questions ?? 10} kesyon`), `${it.minutes} min`].join(META_SEP) : metaOf(it));
+
   const dayRow = (iso: string, item: CalendarItem | null) => {
     const done = cal.isDone(iso);
-    const markable = !!item && item.kind !== 'rest' && iso <= today;
-    const title = item ? titleOf(item) : t('Rien de prévu', 'Anyen pa prevwa');
+    // Only a paper sat away from the app is self-marked; practice is marked by doing it.
+    const markable = !!item && (item.kind === 'mock' || item.kind === 'bacBlanc') && iso <= today;
+    const title = item ? rowTitleOf(item) : t('Rien de prévu', 'Anyen pa prevwa');
     return (
       <ValueRow
         icon={item ? KIND_ICON[item.kind] : Coffee}
         title={title}
-        subtitle={item ? metaOf(item) || undefined : undefined}
+        subtitle={item ? rowMetaOf(item) || undefined : undefined}
         value={done ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Dot state="done" size={8} />
             <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Fait', 'Fèt')}</Text>
           </View>
         ) : markable ? (
-          <TextLink small label={t('Fait', 'Fèt')} accessibilityLabel={t(`Marquer ${title} comme fait`, `Make ${title} kòm fèt`)} onPress={() => { tapLight(); cal.toggleDone(item!); }} />
+          <TextLink small label={t('Marquer fait', 'Make fèt')} style={{ color: colors.muted, fontFamily: fonts.medium }}
+            accessibilityLabel={t(`Marquer ${title} comme fait`, `Make ${title} kòm fèt`)} onPress={() => { tapLight(); cal.toggleDone(item!); }} />
         ) : undefined}
-        accessibilityLabel={[dayName(iso), title, item ? metaOf(item) : '', done ? t('fait', 'fèt') : ''].filter(Boolean).join(', ')}
+        accessibilityLabel={[dayName(iso), title, item ? rowMetaOf(item) : '', done ? t('fait', 'fèt') : ''].filter(Boolean).join(', ')}
         last
       />
     );
@@ -247,11 +256,11 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                   const dIdx = dow(it.date);
                   const rest = it.kind === 'rest';
                   // Practice rows lead with the subject (14 "Entraînement" in a row read as a wall).
-                  const rowTitle = it.kind === 'practice' && it.subject ? subjectDisplayName(it.subject) : titleOf(it);
-                  const rowMeta = it.kind === 'practice' && it.subject ? [t('10 questions', '10 kesyon'), '15 min'].join(META_SEP) : metaOf(it);
+                  const rowTitle = rowTitleOf(it);
+                  const rowMeta = rowMetaOf(it);
                   return (
                     <Pressable key={it.date} onPress={() => setSelected(it.date)} accessibilityRole="button"
-                      accessibilityLabel={[dayName(it.date), titleOf(it), metaOf(it)].filter(Boolean).join(', ')}
+                      accessibilityLabel={[dayName(it.date), rowTitle, rowMeta].filter(Boolean).join(', ')}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 }}>
                       <View style={{ width: 36, alignItems: 'center' }}>
                         <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{(ht ? DAYS_HT : DAYS_FR)[dIdx]}</Text>
@@ -324,7 +333,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
           tabBar={false}
           primary={{
             label: t('Commencer', 'Kòmanse'), icon: Play, onPress: start, loading: opening || cal.daily.busy,
-            accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${titleOf(todayItem!)}`,
+            accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${rowTitleOf(todayItem!)}`,
           }}
         />
       ) : null}

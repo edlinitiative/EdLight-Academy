@@ -1,44 +1,67 @@
 /**
- * Chapter tags for past-exam questions (optional; empty until the tagging job
- * lands).
+ * Chapter tags for past-exam questions (every question of the listed papers,
+ * from the Dec 2026 tagging pass).
  *
  * The exam papers tag topics per PAPER, not per question, so on their own they
  * can only say "weak in Physique". This map adds the chapter of each question
  * so the skill model (utils/skills) and the similar-question selector
  * (utils/similarQuestions) can work per chapter. With an empty map every
- * caller falls back to the subject level: nothing breaks, it is just coarser.
+ * caller falls back to the subject level (as an untagged question still does):
+ * nothing breaks, it is just coarser.
  *
- * File format (questionChapters.json, written by the tagging job):
+ * File format (questionChapters.json, written by scripts/build-question-chapters.js
+ * from the tagging pass; rerun it when papers or courses change):
  *
+ *   version 2 (compact, what the build writes, ~0.4 MB):
  *   {
- *     "version": 1,
- *     "chapters": { "<questionId>": "<chapterId>" | ["<chapterId>", ...] },
- *     "taxonomy": { "<chapterId>": { "subject": "Physique", "title": "Électricité",
- *                                    "titleHt": "Elektrisite", "level": "terminale" } }
+ *     "version": 2,
+ *     "ids":   ["PHYS-NSIV:14", "math.suites", ...],      chapter dictionary
+ *     "exams": { "<examId>": [ref, ref, 0, ...] },        ref per flat index (1-based into ids, 0 = untagged)
+ *     "stems": { "<questionIdFromStem>": ref },           stems that mean one chapter everywhere
+ *     "taxonomy": { "<chapterId>": { "subject": "Physique", "title": "Courant alternatif", "level": "terminale" } }
  *   }
  *
+ *   version 1 (hand-written / tests):
+ *   { "chapters": { "<questionId>" | "<examId>#<flatIndex>": "<chapterId>" | ["<chapterId>", ...] }, "taxonomy": {...} }
+ *
+ *   flat index  position in flattenQuestions(paper) (sections in order, every
+ *               question counted), the index ExamTake / candidatesOfPaper use.
  *   questionId  questionIdFromStem(<French stem>) — the same content hash
- *               answerEvents / questionStats use, so a question reprinted in two
- *               sessions (or copied into a custom paper) has one id. The loader
- *               also accepts "<examId>#<flatIndex>" keys.
- *   chapterId   "<quiz-bank subject_code>:<unit_no>", e.g. "PHYS-NSIV:3", so an
- *               exam question and the course chapter's exercises share a skill.
+ *               answerEvents / questionStats use, so a question copied into a
+ *               practice paper (daily set, siblings, custom paper) keeps its tag.
+ *   chapterId   the course chapter "<quiz-bank subject_code>:<unit_no>", e.g.
+ *               "PHYS-NSIV:3", when the chapter has an EdLight course unit, so
+ *               an exam question and the chapter's exercises share a skill;
+ *               else the taxonomy id ("math.suites").
  *
  * A question can also carry its tag inline (`q.chapter` or `q.chapters`) when
  * the tags are baked into the paper JSON; that wins over the map.
+ *
+ * The bundled file is parsed on first use, not at app start (it ships in the
+ * JS bundle, so an OTA update refreshes it; no native change).
  */
 import { questionIdFromStem } from '../services/adaptiveEngine';
-import bundled from './questionChapters.json';
 
 export type ChapterInfo = { subject?: string; title?: string; titleHt?: string; level?: string };
 export type QuestionChapterFile = {
   version?: number;
+  /** v1: question id or "<examId>#<flatIndex>" → chapter id(s). */
   chapters?: Record<string, string | string[]>;
+  /** v2: chapter dictionary; refs are 1-based. */
+  ids?: string[];
+  /** v2: examId → ref per flat index (0 = untagged). */
+  exams?: Record<string, number[]>;
+  /** v2: questionIdFromStem → ref. */
+  stems?: Record<string, number>;
   taxonomy?: Record<string, ChapterInfo>;
 };
 
 let chapters: Record<string, string[]> = {};
+let ids: string[] = [];
+let exams: Record<string, number[]> = {};
+let stems: Record<string, number> = {};
 let taxonomy: Record<string, ChapterInfo> = {};
+let loaded = false;
 
 function normalize(file: QuestionChapterFile | null | undefined) {
   const out: Record<string, string[]> = {};
@@ -50,30 +73,73 @@ function normalize(file: QuestionChapterFile | null | undefined) {
 }
 
 /**
- * Install a tags file (the bundled one at start-up; a fresher copy fetched at
- * runtime can be passed later). Replaces what was loaded before.
+ * Install a tags file (a fresher copy fetched at runtime, or a test fixture).
+ * Replaces what was loaded before, the bundled file included.
  */
 export function loadQuestionChapters(file: QuestionChapterFile | null | undefined): void {
   chapters = normalize(file);
+  ids = Array.isArray(file?.ids) ? file!.ids.map((x) => String(x ?? '')) : [];
+  exams = file?.exams ?? {};
+  stems = file?.stems ?? {};
   taxonomy = { ...(file?.taxonomy ?? {}) };
+  loaded = true;
 }
 
-loadQuestionChapters(bundled as QuestionChapterFile);
+/** Go back to the bundled file (parsed again on next use). */
+export function resetQuestionChapters(): void {
+  loaded = false;
+}
+
+function ensureLoaded() {
+  if (loaded) return;
+  let file: QuestionChapterFile | null = null;
+  try {
+    file = require('./questionChapters.json') as QuestionChapterFile;
+  } catch (e) {
+    console.warn('[questionChapters] bundled tags unavailable:', e);
+  }
+  loadQuestionChapters(file);
+}
+
+const fromRef = (ref: number | undefined): string[] | undefined => {
+  const id = ref ? ids[ref - 1] : undefined;
+  return id ? [id] : undefined;
+};
+
+/** Chapter ids under a map key: a question id (stem hash) or "<examId>#<flatIndex>". */
+function lookup(key: string): string[] | undefined {
+  if (chapters[key]) return chapters[key];
+  const hash = key.lastIndexOf('#');
+  if (hash > 0) {
+    const i = Number(key.slice(hash + 1));
+    return Number.isInteger(i) && i >= 0 ? fromRef(exams[key.slice(0, hash)]?.[i]) : undefined;
+  }
+  return fromRef(stems[key]);
+}
+
+const tagCount = () => {
+  let n = Object.keys(chapters).length + Object.keys(stems).length;
+  for (const arr of Object.values(exams)) for (const r of arr) if (r) n += 1;
+  return n;
+};
 
 /** The installed map (read-only view), mainly for tests and diagnostics. */
 export const QUESTION_CHAPTERS = {
-  get size() { return Object.keys(chapters).length; },
-  get(qid: string): string[] | undefined { return chapters[qid]; },
+  get size() { ensureLoaded(); return tagCount(); },
+  get(qid: string): string[] | undefined { ensureLoaded(); return lookup(qid); },
 };
 
 /** True once any tag is installed. */
 export function hasChapterTags(): boolean {
-  return Object.keys(chapters).length > 0;
+  ensureLoaded();
+  return Object.keys(chapters).length > 0 || Object.keys(stems).length > 0 || Object.keys(exams).length > 0;
 }
 
 /** Chapter metadata (subject, title) for a chapter id, if the taxonomy has it. */
 export function chapterInfo(chapterId: string | null | undefined): ChapterInfo | undefined {
-  return chapterId ? taxonomy[chapterId] : undefined;
+  if (!chapterId) return undefined;
+  ensureLoaded();
+  return taxonomy[chapterId];
 }
 
 /**
@@ -86,11 +152,13 @@ export function chaptersOfQuestion(q: any, ctx?: { examId?: string; index?: numb
     const list = (Array.isArray(inline) ? inline : [inline]).map((x: any) => String(x ?? '').trim()).filter(Boolean);
     if (list.length) return list;
   }
+  ensureLoaded();
   const stem = String(q?.question ?? q?.q ?? '');
   const qid = q?._qid || questionIdFromStem(stem);
-  if (qid && chapters[qid]) return chapters[qid];
+  const byStem = qid ? lookup(qid) : undefined;
+  if (byStem) return byStem;
   if (ctx?.examId && ctx.index != null) {
-    const byPos = chapters[`${ctx.examId}#${ctx.index}`];
+    const byPos = lookup(`${ctx.examId}#${ctx.index}`);
     if (byPos) return byPos;
   }
   return [];

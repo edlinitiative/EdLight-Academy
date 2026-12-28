@@ -13,7 +13,7 @@ describe('buildPlanReminders', () => {
   it('one specific reminder a day at the chosen hour, 14 days ahead, none on rest days', () => {
     const r = buildPlanReminders({ ...base, now: at('2026-12-28', 9) });
     const today = r.filter((x) => x.data.type === 'plan-today');
-    expect(today[0]).toMatchObject({ id: 'plan:today:2026-12-28', title: 'Entraînement du jour', body: '10 questions de Physique · 15 min' });
+    expect(today[0]).toMatchObject({ id: 'plan:today:2026-12-28', title: 'Entraînement du jour', body: 'Physique · 10 questions · 15 min' });
     expect(today[0].at).toEqual(at('2026-12-28', 18));
     // 14 days = 2 Sundays off; the first Saturday is Chimie's mock (ready).
     expect(today).toHaveLength(12);
@@ -39,13 +39,22 @@ describe('buildPlanReminders', () => {
 
   it('due reviews ride on the plan reminder, or alert alone on a rest day', () => {
     const r = buildPlanReminders({ ...base, now: at('2026-12-28', 9), reviewsByDay: { '2026-12-28': 3, '2027-01-03': 1 } });
-    expect(r.find((x) => x.id === 'plan:today:2026-12-28')!.body).toBe('10 questions de Physique · 15 min · 3 erreurs à revoir');
+    expect(r.find((x) => x.id === 'plan:today:2026-12-28')!.body).toBe('Physique · 10 questions · 15 min · 3 erreurs à revoir');
     expect(r.find((x) => x.id === 'plan:review:2027-01-03')).toMatchObject({ title: 'Erreurs à revoir', body: '1 question · 5 min' });
+  });
+
+  it('only promises the reviews the day\'s set will hold (3 a day, earlier days take theirs)', () => {
+    const r = buildPlanReminders({ ...base, now: at('2026-12-28', 9), reviewsByDay: { '2026-12-28': 7 } });
+    const body = (d: string) => r.find((x) => x.id === `plan:today:${d}`)!.body;
+    expect(body('2026-12-28')).toBe('Physique · 10 questions · 15 min · 3 erreurs à revoir');
+    expect(body('2026-12-29')).toMatch(/· 3 erreurs à revoir$/);
+    expect(body('2026-12-30')).toMatch(/· 1 erreur à revoir$/);
+    expect(body('2026-12-31')).not.toMatch(/revoir/);
   });
 
   it('Kreyòl copy, and hours kept out of the night', () => {
     const r = buildPlanReminders({ ...base, ht: true, hour: 23, now: at('2026-12-28', 9) });
-    expect(r[0]).toMatchObject({ title: 'Antrènman jodi a', body: '10 kesyon Physique · 15 min' });
+    expect(r[0]).toMatchObject({ title: 'Antrènman jodi a', body: 'Physique · 10 kesyon · 15 min' });
     expect(r[0].at.getHours()).toBe(21);
     expect(clampHour(5)).toBe(7);
   });
@@ -63,5 +72,18 @@ describe('reviewDueByDay', () => {
     expect(out['2026-12-28']).toBe(1);
     expect(out['2026-12-29']).toBe(1);
     expect(Object.values(out).reduce((n, v) => n + v, 0)).toBe(2);
+  });
+  it('a past-exam item without its paper is not counted (no set can rebuild it)', () => {
+    const now = at('2026-12-28', 9);
+    const out = reviewDueByDay({ 'ex:q_1': { missedAt: now.getTime() - 1 }, 'ex:q_2': { missedAt: now.getTime() - 1, examId: 'p1' } } as any, now);
+    expect(out['2026-12-28']).toBe(1);
+  });
+});
+
+describe('reminder copy follows the set length', () => {
+  it('"Physique · 20 questions · 30 min", with up to 6 reviews', () => {
+    const long = generateCalendar({ today: '2026-12-28', examDate: '2027-06-28', subjects: SUBJ, dailyQuestions: 20, dailyMinutes: 30 });
+    const r = buildPlanReminders({ ...base, items: long, now: at('2026-12-28', 9), reviewsByDay: { '2026-12-28': 9 } });
+    expect(r.find((x) => x.id === 'plan:today:2026-12-28')!.body).toBe('Physique · 20 questions · 30 min · 6 erreurs à revoir');
   });
 });

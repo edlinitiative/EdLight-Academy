@@ -5,8 +5,11 @@
  * From today to the exam (Bac / 9e: EXAM_START_DATES; Université: a rolling
  * 8 weeks), one item per day:
  *
- *   practice   Entraînement du jour (10 questions, ~15 min), its focus subject
- *              rotating through the weakest subjects
+ *   practice   Entraînement du jour (10 questions, ~15 min) built around
+ *              one subject. The rotation is fixed per WEEK (practiceSubjectOn):
+ *              Mon–Sat = 1st, 2nd, 3rd, 1st, 2nd subject, then one more that
+ *              changes each week, so the agenda doesn't reshuffle daily and
+ *              the weakest subjects come back most often
  *   mock       "Examen blanc · Mathématiques" on a Saturday, at most once per
  *              subject every 14 days, ready subjects first (MOCK_READY), else
  *              by schedule once a subject has gone 4 weeks without one
@@ -17,10 +20,11 @@
  * from TODAY, so missed days are not piled up: they simply drop out and the
  * rest shifts forward. Pure: same inputs, same calendar.
  */
-import { localDateKey, DAILY_MINUTES } from './dailyPractice';
+import { localDateKey, DAILY_MINUTES, DAILY_COUNT } from './dailyPractice';
 
 export type CalendarKind = 'practice' | 'mock' | 'bacBlanc' | 'rest';
-export type CalendarItem = { date: string; kind: CalendarKind; subject?: string; minutes: number };
+/** `questions`: practice days only, the day's set length (Profil "Temps par jour"). */
+export type CalendarItem = { date: string; kind: CalendarKind; subject?: string; minutes: number; questions?: number };
 
 export const MOCK_SPACING_DAYS = 14;
 export const RAMP_DAYS = 21;
@@ -31,7 +35,7 @@ const BAC_BLANC_MINUTES = 180;
 const DAY = 86_400_000;
 const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 
-export function generateCalendar({ today, examDate, subjects, readySubjects = [], lastMock = {} }: {
+export function generateCalendar({ today, examDate, subjects, readySubjects = [], lastMock = {}, dailyQuestions = DAILY_COUNT, dailyMinutes = DAILY_MINUTES }: {
   /** Local date "2026-12-28" the plan starts from. */
   today: string;
   /** First exam day (exclusive end); null = rolling 8 weeks. */
@@ -42,6 +46,9 @@ export function generateCalendar({ today, examDate, subjects, readySubjects = []
   readySubjects?: string[];
   /** Last real mock per subject (date), so spacing survives a re-plan. */
   lastMock?: Record<string, string>;
+  /** The daily set's length and minutes (dailyCountForMinutes / dailyMinutesFor). */
+  dailyQuestions?: number;
+  dailyMinutes?: number;
 }): CalendarItem[] {
   const start = parse(today);
   const end = examDate ? parse(examDate) : new Date(start.getTime() + ROLLING_DAYS * DAY);
@@ -57,8 +64,6 @@ export function generateCalendar({ today, examDate, subjects, readySubjects = []
   const bacBlancDays = new Set(examDate ? saturdays.slice(-2) : []);
 
   const items: CalendarItem[] = [];
-  const focus = subjects.slice(0, Math.min(3, subjects.length));
-  let practiceTurn = 0;
   let mockTurn = 0;
   let sinceRampMock = 99;
 
@@ -94,10 +99,78 @@ export function generateCalendar({ today, examDate, subjects, readySubjects = []
         continue;
       }
     }
-    items.push({ date, kind: 'practice', subject: focus[practiceTurn % focus.length], minutes: DAILY_MINUTES });
-    practiceTurn += 1;
+    items.push({ date, kind: 'practice', subject: practiceSubjectOn(date, subjects), minutes: dailyMinutes, questions: dailyQuestions });
   }
   return items;
+}
+
+/** A fixed Monday the week numbers count from. */
+const WEEK_ZERO = '2024-01-01';
+
+/** Monday of the week holding `iso`. */
+export function mondayOf(iso: string): string {
+  return addDays(iso, -((parse(iso).getDay() + 6) % 7));
+}
+
+/** Weeks since WEEK_ZERO (a stable, date-only week number). */
+export function weekIndexOf(iso: string): number {
+  return Math.floor(daysBetween(WEEK_ZERO, mondayOf(iso)) / 7);
+}
+
+/**
+ * The practice subject of a date, from the week's ordered subjects (weakest
+ * × coefficient first). Depends only on the date and the list, so the same
+ * week always reads the same: Mon 1st, Tue 2nd, Wed 3rd, Thu 1st, Fri 2nd,
+ * Sat a 4th+ subject that changes from week to week.
+ */
+export function practiceSubjectOn(iso: string, subjects: string[]): string | undefined {
+  const n = subjects.length;
+  if (!n) return undefined;
+  const day = (parse(iso).getDay() + 6) % 7; // Mon 0 … Sun 6
+  const base = [0, 1, 2, 0, 1][day];
+  if (base != null) return subjects[base % Math.min(n, 3)];
+  if (n <= 3) return subjects[2 % n];
+  return subjects[3 + (weekIndexOf(iso) % (n - 3))];
+}
+
+// ── Subject order: weakness × coefficient ────────────────────────────────────
+
+/** No data yet: science séries start with these. */
+export const SCIENCE_DEFAULT_ORDER = ['Mathématiques', 'Physique', 'Chimie', 'SVT'];
+/** No data and no série: a general order (never the bank's order). */
+export const GENERAL_DEFAULT_ORDER = [
+  'Mathématiques', 'Français', 'Physique', 'Chimie', 'SVT', 'Histoire-Géo', 'Philosophie', 'Économie', 'Anglais', 'Espagnol', 'Kreyòl',
+];
+const SCIENCE_TRACKS = new Set(['SVT', 'SMP']);
+/** Readiness assumed for a subject with no data (so it ranks among the middling ones). */
+export const UNKNOWN_PCT = 50;
+
+/**
+ * Subjects ordered by what they are worth practising: (1 − readiness) ×
+ * série coefficient, readiness from the skill model / papers (`pct`, 0–100),
+ * UNKNOWN_PCT when a subject has no data. Ties (and the no-data case) follow
+ * the série coefficient, then a sensible default order (Maths, Physique,
+ * Chimie, SVT first for science séries), never the bank's order. Only
+ * subjects in `available` (the ones with questions).
+ */
+export function rankStudySubjects({ available, coefficients = {}, pct = {}, track }: {
+  available: string[];
+  coefficients?: Record<string, number>;
+  pct?: Record<string, number | null | undefined>;
+  track?: string | null;
+}): string[] {
+  const defaults = track && SCIENCE_TRACKS.has(track) ? [...SCIENCE_DEFAULT_ORDER, ...GENERAL_DEFAULT_ORDER] : GENERAL_DEFAULT_ORDER;
+  const rankOf = (s: string) => { const i = defaults.indexOf(s); return i < 0 ? defaults.length : i; };
+  const list = Array.from(new Set(available.filter(Boolean)));
+  const score = (s: string) => {
+    const p = pct[s];
+    const r = typeof p === 'number' && Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : UNKNOWN_PCT;
+    return (1 - r / 100) * (coefficients[s] ?? 1);
+  };
+  return list
+    .map((s, i) => ({ s, i, score: score(s), c: coefficients[s] ?? 1, d: rankOf(s) }))
+    .sort((a, b) => b.score - a.score || b.c - a.c || a.d - b.d || a.i - b.i)
+    .map((x) => x.s);
 }
 
 // ── The plan's anchor: which exam, which date ────────────────────────────────

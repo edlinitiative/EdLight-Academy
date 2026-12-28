@@ -1,0 +1,44 @@
+/**
+ * A practice run as thin segments, one per question (Entraînement du jour,
+ * diagnostic, "3 de plus", mistakes): ink blue = right, muted red = wrong,
+ * grey = not checked yet, and the open question a slightly darker grey.
+ * Replaces the numbered tab rail on short practice sets; the timed exam keeps
+ * its rail. Shared by the take screen and the session result.
+ */
+import React from 'react';
+import { View } from 'react-native';
+import { useTheme } from '../../theme/theme';
+
+import type { TrackMark } from '../../utils/sessionSummary';
+export { markOfStatus } from '../../utils/sessionSummary';
+export type { TrackMark };
+
+export default function SessionTrack({ marks, current, style, label }: {
+  marks: TrackMark[];
+  /** The open question (take screen); omitted on the result. */
+  current?: number;
+  style?: any;
+  /** Spoken summary ("Question 3 sur 10"). */
+  label?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible={!!label}
+      accessibilityLabel={label}
+      importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
+      style={[{ flexDirection: 'row', gap: 3 }, style]}
+    >
+      {marks.map((m, i) => {
+        const open = i === current;
+        const bg = m === 'c' ? colors.azure
+          : m === 'w' ? colors.danger
+          : open ? colors.faint
+          : colors.surfaceAlt;
+        // Muted red; the open grey only slightly darker than the rest.
+        const opacity = m === 'w' ? 0.55 : !m && open ? 0.45 : 1;
+        return <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: bg, opacity }} />;
+      })}
+    </View>
+  );
+}

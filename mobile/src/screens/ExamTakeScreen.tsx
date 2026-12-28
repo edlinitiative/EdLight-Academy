@@ -11,7 +11,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, X, ChevronLeft, ArrowRight, Send, Clock } from 'lucide-react-native';
+import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward } from 'lucide-react-native';
 import { fetchSingleExam } from '../utils/examCatalog';
 import { examHeading } from '../../../shared/examNaming';
 import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
@@ -34,7 +34,7 @@ import { LoadingState, ErrorState } from '../components/StateViews';
 import MathText from '../components/MathText';
 import ExamFigure from '../components/ExamFigure';
 import ExamAnswerInput, { looksMathy } from '../components/ExamAnswerInput';
-import ScaffoldAnswer, { usesScaffold, scaffoldNeedsMath, MATH_SUBJECTS } from '../components/ScaffoldAnswer';
+import ScaffoldAnswer, { usesScaffold, scaffoldNeedsMath, MATH_SUBJECTS, ScaffoldDemarche } from '../components/ScaffoldAnswer';
 import FillBlankAnswer, { InlineFillBlank, countBlanks, numberBlanks } from '../components/FillBlankAnswer';
 import ConditionBuilder from '../components/ConditionBuilder';
 import QuestionView from '../components/question/QuestionView';
@@ -44,10 +44,16 @@ import ExamSectionContext from '../components/ExamSectionContext';
 import ExamQuestionGrid from '../components/ExamQuestionGrid';
 import { MultiSelectAnswer, MatchingAnswer, hasStructuredMatching } from '../components/ExamChoiceInputs';
 import ProofAnswer from '../components/ProofAnswer';
-import { OptionRow, QuietButton } from '../components/ExamBits';
+import { OptionRow } from '../components/ExamBits';
 import { Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
-import { recordExamOutcomes } from '../services/examOutcomes';
+import { recordExamOutcomes, examOutcomeRows } from '../services/examOutcomes';
+import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
+import { summarizeSession, type SessionSummary } from '../utils/sessionSummary';
+import { skillsOf } from '../services/skillStore';
+import { isSubjectSkillId } from '../utils/skills';
+import { chapterInfo } from '../data/questionChapters';
+import { isDailyExamId } from '../utils/dailyPractice';
 import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey } from '../hooks/usePracticeSessions';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { buildEssayGradeBody } from '../../../shared/essayRegrade';
@@ -306,12 +312,26 @@ function cleanHint(raw: unknown): string {
  * question (the "démarche"), shown on demand so students try first — one hint
  * at a time. Reset per question via a `key` on the caller side.
  */
-function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
+export function hintList(hints: any): string[] {
+  return (Array.isArray(hints) ? hints : []).map(cleanHint).filter(Boolean);
+}
+
+function ExamHint({ hints, isCreole, shown: shownProp, onShown }: {
+  hints?: any;
+  isCreole: boolean;
+  /** Controlled (practice sets): the trigger is the hint icon on the verdict line. */
+  shown?: number;
+  onShown?: (n: number) => void;
+}) {
   const colors = useColors();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const clean = (Array.isArray(hints) ? hints : []).map(cleanHint).filter(Boolean);
-  const [shown, setShown] = useState(0);
+  const clean = hintList(hints);
+  const [own, setOwn] = useState(0);
+  const controlled = shownProp != null;
+  const shown = controlled ? shownProp : own;
+  const setShown = (f: (n: number) => number) => (controlled ? onShown?.(f(shown)) : setOwn(f));
   if (clean.length === 0) return null;
+  if (controlled && shown === 0) return null;
 
   // Folded: one quiet text button.
   if (shown === 0) {
@@ -323,7 +343,7 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
           style={{ fontSize: 17, lineHeight: 22 }}
           label={t('Indice', 'Endis')}
           accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
-          onPress={() => setShown(1)}
+          onPress={() => setShown(() => 1)}
         />
       </View>
     );
@@ -368,6 +388,10 @@ export default function ExamTakeScreen() {
   // (immediate mode records on "Vérifier"; submit records the rest once).
   const recordedRef = useRef<Set<number>>(new Set());
   const similar = usePracticeRunner();
+  // The skill map as the run began: the session result says what moved.
+  const [skillsBefore] = useState(() => skillsOf(user?.uid));
+  // Practice sets: hints revealed per question (the trigger is an icon on the verdict line).
+  const [hintsShown, setHintsShown] = useState<Record<number, number>>({});
 
   const [exam, setExam] = useState<any | null>(null);
   // Version stamp saved on drafts/results (see shared/examDraft matchesContentVersion).
@@ -748,6 +772,16 @@ export default function ExamTakeScreen() {
       // Every graded answer teaches the skill model, feeds the review pile
       // and the crowd difficulty (services/examOutcomes). Once per question.
       recordOutcomes(gradedResults);
+      // Practice runs and every guest paper end on the compact result, built
+      // here from the grades and the skill model (works signed out, offline).
+      const resultsParams = {
+        level,
+        examId,
+        ...(practiceSet || !user?.uid ? {
+          session: sessionSummaryOf(gradedResults),
+          sessionTitle: String(route.params?.paperName || exam?.title || ''),
+        } : {}),
+      };
       if (exam?.diagnostic) {
         AsyncStorage.setItem(diagnosticDoneKey(user?.uid), JSON.stringify({
           examId,
@@ -833,7 +867,7 @@ export default function ExamTakeScreen() {
             recordReview(user.uid, subject, { subject, percentage: graded.summary?.percentage ?? 0 }).catch(() => {});
           }
           void recordPlanEvent(user.uid, { kind: 'exam', examId }, graded.summary?.percentage ?? 0);
-          navigation.replace('ExamResults', { level, examId });
+          navigation.replace('ExamResults', resultsParams);
           return;
         } else if (queued) {
           // The write was refused outright (rules, no auth): nothing to replay.
@@ -887,7 +921,7 @@ export default function ExamTakeScreen() {
         if (!sideTrip) clearActivity();
       }
 
-      navigation.replace('ExamResults', { level, examId });
+      navigation.replace('ExamResults', resultsParams);
     } catch (e) {
       submittedRef.current = false; // let the student retry
       Alert.alert(t('Erreur', 'Erè'), t('Impossible de soumettre. Réessayez.', 'Nou pa ka soumèt. Eseye ankò.'));
@@ -973,6 +1007,25 @@ export default function ExamTakeScreen() {
     const rows = recordExamOutcomes({ exam, examId, questions, results, subjectAt: subjectAtIndex, indices: todo });
     for (const r of rows) recordedRef.current.add(r.index);
   }
+  /** Short practice runs (daily, diagnostic, "3 de plus", mistakes, review): no paper chrome. */
+  const practiceSet = !!(exam?.daily || exam?.diagnostic || exam?.practice || practiceKindOf(examId) || isDailyExamId(examId));
+  function sessionSummaryOf(gradedResults: Array<{ status?: string }>): SessionSummary {
+    const rows = examOutcomeRows({ exam, examId, questions, results: gradedResults, subjectAt: subjectAtIndex });
+    return summarizeSession({
+      statuses: gradedResults.map((r) => r?.status),
+      rows,
+      before: skillsBefore,
+      after: skillsOf(user?.uid),
+      labelOf: (id, row) => {
+        if (!isSubjectSkillId(id)) {
+          const info = chapterInfo(id);
+          const title = (isCreole && info?.titleHt) || info?.title;
+          if (title) return title;
+        }
+        return subjectDisplayName(row.subject) || row.subject;
+      },
+    });
+  }
   /** "3 de plus comme celle-ci": a 3-question side trip of siblings. */
   const openSimilar = (i: number) => {
     const lv = levelIdOf(exam, level);
@@ -1038,7 +1091,8 @@ export default function ExamTakeScreen() {
   const qType = String(q?.type ?? '').toLowerCase();
   const isFirst = safeIdx === 0;
   const isLast = safeIdx === questions.length - 1;
-  const points = Number(q?.points) || 0;
+  // Practice sets carry no paper chrome: no "10 pts".
+  const points = practiceSet ? 0 : (Number(q?.points) || 0);
   const rawQuestionText = String(q?._displayText ?? q?.question ?? '');
   // A question with several blanks gets each one numbered (①②③…) so the
   // student can tell which input fills which hole.
@@ -1149,6 +1203,8 @@ export default function ExamTakeScreen() {
   const response = usesEngine && compiled ? storedToResponse(compiled, rawAnswer) : {};
   const immediateResult = feedbackMode === 'immediate' ? questionResults[safeIdx] ?? null : null;
   const locked = !!immediateResult;
+  // Immediate mode, not checked yet: the footer primary is "Vérifier".
+  const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
 
   const setWidgetValue = (id: string, value: string) => {
     if (!compiled) return;
@@ -1238,18 +1294,28 @@ export default function ExamTakeScreen() {
         </View>
       </View>
 
-      {/* Question rail — numbered squares running edge to edge (the full grid
-          opens from the title and from the footer counter), hairline under it
-          so the content scrolls behind a clear edge. */}
-      <View style={{ backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <QuestionNav
+      {/* Practice sets: a thin segment track (right / wrong / open), no
+          numbered tabs and no rule. The timed paper keeps its numbered rail
+          (the full grid opens from the title), hairline under it so the
+          content scrolls behind a clear edge. */}
+      {practiceSet ? (
+        <SessionTrack
+          marks={questions.map((_, i) => markOfStatus(questionResults[i]?.status))}
           current={safeIdx}
-          total={questions.length}
-          answers={answers}
-          sections={sectionMeta}
-          onGoto={setCurrentIdx}
+          label={t(`Question ${safeIdx + 1} sur ${questions.length}`, `Kesyon ${safeIdx + 1} sou ${questions.length}`)}
+          style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 4 }}
         />
-      </View>
+      ) : (
+        <View style={{ backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <QuestionNav
+            current={safeIdx}
+            total={questions.length}
+            answers={answers}
+            sections={sectionMeta}
+            onGoto={setCurrentIdx}
+          />
+        </View>
+      )}
 
       <ExamQuestionGrid
         visible={gridOpen}
@@ -1278,6 +1344,7 @@ export default function ExamTakeScreen() {
             instructions={sectionInstructions}
             passage={sectionPassage}
             isSectionStart={isSectionStart}
+            flat={practiceSet}
             trailing={pointsOnPartLine ? pointsLabel : undefined}
             trailingA11y={pointsOnPartLine ? pointsA11y : undefined}
           />
@@ -1363,6 +1430,8 @@ export default function ExamTakeScreen() {
               value={typeof answers[safeIdx] === 'string' ? (answers[safeIdx] as string) : ''}
               onChange={(v) => setAnswer(safeIdx, v)}
               mathMode={scaffoldNeedsMath(q, questionSubject)}
+              showDemarche={feedbackMode !== 'immediate'}
+              flat={practiceSet}
             />
           ) : qType === 'essay' ? (
             // The essay workshop: plan → write → practice feedback + rewrite.
@@ -1413,37 +1482,47 @@ export default function ExamTakeScreen() {
           )}
           </View>
 
-          {/* Résultat immédiat: check this answer now, then show its correction.
-              Essays have their own feedback loop in the workshop. */}
+          {/* Résultat immédiat: "Vérifier" is the footer primary; once checked,
+              the correction shows here with the help that would have leaked
+              the method before an attempt: the hint (an icon on the verdict
+              line) and "Voir la démarche". Essays have their own loop. */}
           {feedbackMode === 'immediate' && qType !== 'essay' ? (
             immediateResult ? (
-              <View style={{ marginTop: 16 }}>
+              <View style={{ marginTop: 20, gap: 12 }}>
                 <ImmediateFeedback
                   result={immediateResult}
                   question={q}
+                  showPoints={!practiceSet}
+                  trailing={hintList(q?.hints).length && !hintsShown[safeIdx] ? (
+                    <TouchableOpacity
+                      onPress={() => setHintsShown((m) => ({ ...m, [safeIdx]: 1 }))}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
+                      style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <Lightbulb color={colors.azure} size={20} strokeWidth={1.75} />
+                    </TouchableOpacity>
+                  ) : null}
                   onMoreLikeThis={subjectAtIndex(safeIdx) ? () => openSimilar(safeIdx) : undefined}
                   moreBusy={similar.busy}
                 />
-              </View>
-            ) : (
-              <View style={{ marginTop: 16 }}>
-                <QuietButton
-                  onPress={() => checkAnswer(safeIdx, questionSubject, scaffolded)}
-                  disabled={!isAnswerFilled(answers[safeIdx]) || checking != null}
-                  loading={checking === safeIdx}
-                  icon={<Check color={colors.azure} size={16} />}
-                  label={t('Vérifier ma réponse', 'Verifye repons mwen')}
-                  accessibilityLabel={t('Vérifier ma réponse', 'Verifye repons mwen')}
-                  style={{ alignSelf: 'flex-start' }}
+                {scaffolded ? <ScaffoldDemarche key={`dm-${safeIdx}`} question={q} /> : null}
+                <ExamHint
+                  key={`hint-${safeIdx}`}
+                  hints={q?.hints}
+                  isCreole={isCreole}
+                  shown={hintsShown[safeIdx] ?? 0}
+                  onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
                 />
               </View>
-            )
-          ) : null}
-
-          {/* Progressive hints (the authored "démarche" as on-demand help).
-              Keyed distinctly from ExamSectionContext (same parent) + per
-              question so the reveal state resets when navigating. */}
-          <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} />
+            ) : null
+          ) : (
+            // The classic paper: progressive hints on demand, as before.
+            // Keyed distinctly from ExamSectionContext (same parent) + per
+            // question so the reveal state resets when navigating.
+            <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} />
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -1452,7 +1531,13 @@ export default function ExamTakeScreen() {
           on the right half. */}
       <SessionFooter
         bottomInset={insets.bottom}
-        secondary={{
+        secondary={checkFirst ? {
+          // Practice: skip without answering (nothing is recorded for it).
+          icon: SkipForward,
+          label: t('Passer', 'Sote'),
+          accessibilityLabel: t('Passer cette question', 'Sote kesyon sa a'),
+          onPress: () => (isLast ? (tapMedium(), handleSubmit()) : setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1))),
+        } : feedbackMode === 'immediate' ? null : {
           icon: ChevronLeft,
           label: t('Précédente', 'Anvan'),
           // Shown on question 1 too (disabled), so the bar always reads
@@ -1461,10 +1546,18 @@ export default function ExamTakeScreen() {
           accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
           onPress: () => setCurrentIdx(Math.max(0, safeIdx - 1)),
         }}
-        primary={isLast ? {
+        primary={checkFirst ? {
+          // Commit to an answer first: "Vérifier", disabled until answered.
+          icon: Check,
+          label: t('Vérifier', 'Verifye'),
+          accessibilityLabel: t('Vérifier ma réponse', 'Verifye repons mwen'),
+          disabled: !isAnswerFilled(answers[safeIdx]) || (checking != null && checking !== safeIdx),
+          loading: checking === safeIdx,
+          onPress: () => checkAnswer(safeIdx, questionSubject, scaffolded),
+        } : isLast ? {
           icon: Send,
-          label: t('Remettre', 'Remèt'),
-          accessibilityLabel: t('Remettre', 'Remèt'),
+          label: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Remettre', 'Remèt'),
+          accessibilityLabel: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Remettre', 'Remèt'),
           loading: submitting,
           onPress: () => { tapMedium(); handleSubmit(); },
         } : {

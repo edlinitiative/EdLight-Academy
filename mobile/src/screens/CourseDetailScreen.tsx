@@ -28,6 +28,10 @@ import LessonComments from '../components/LessonComments';
 import LessonCompletionPanel from '../components/journey/lesson/LessonCompletionPanel';
 import LessonPlayer from '../components/journey/lesson/LessonPlayer';
 import ChapterOutline from '../components/journey/lesson/ChapterOutline';
+import SkillStatus from '../components/ui/SkillStatus';
+import { useSkills } from '../services/skillStore';
+import { chapterSkill, chapterIdOfUnit } from '../utils/skillProgress';
+import { skillStateLabel, type SkillState } from '../utils/skills';
 import { useLessonCompletion } from '../components/journey/lesson/useLessonCompletion';
 import { useOffline } from '../components/journey/lesson/useOnline';
 import { chapterPractice } from '../components/journey/lesson/chapterPractice';
@@ -146,9 +150,11 @@ export function parseCourseDescription(raw?: string | null): ParsedDescription {
  * chapter test.
  */
 function ChapterCard({
-  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY,
+  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill,
 }: {
   unit: any;
+  /** The chapter's skill state (skill model), once the student has answered in it. */
+  skill?: { state: SkillState; pct: number | null } | null;
   index: number;
   progress: ProgressMap;
   currentId: string | null;
@@ -195,7 +201,7 @@ function ChapterCard({
         haptic={false}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${t('Chapitre', 'Chapit')} ${index + 1}, ${unit.title}. ${meta}`}
+        accessibilityLabel={`${t('Chapitre', 'Chapit')} ${index + 1}, ${unit.title}. ${meta}${skill ? `. ${skillStateLabel(skill.state, isCreole)}${skill.pct != null ? `, ${skill.pct} %` : ''}` : ''}`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 12, minHeight: 68 }}
       >
         {/* 32pt number column (title on the 32 edge, same as the lesson rows).
@@ -205,9 +211,14 @@ function ChapterCard({
         </Text>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{unit.title}</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
-            {chapterMeta({ lessonCount: lessons.length, minutes }, isCreole)}
-          </Text>
+          {/* R4: the chapter's state (dot + label) once answered in; else its size. */}
+          {skill ? (
+            <SkillStatus state={skill.state} pct={skill.pct} isCreole={isCreole} size={15} style={{ marginTop: 2 }} />
+          ) : (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+              {chapterMeta({ lessonCount: lessons.length, minutes }, isCreole)}
+            </Text>
+          )}
         </View>
         {/* Direction A: the chapter's numbers on the right once started. */}
         {started ? (
@@ -258,6 +269,7 @@ export default function CourseDetailScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const offline = useOffline();
+  const skillMap = useSkills(user?.uid ?? null);
 
   const [activeLesson, setActiveLesson] = useState<any | null>(null);
   /** The lesson whose player starts without the facade (pressed play on the cover). */
@@ -557,6 +569,8 @@ export default function CourseDetailScreen() {
     // reach — the primary, and "Suivante" as the text action under it.
     const hasPrimary = primaryKind != null;
     const showNextLink = !!nextLessonObj && primaryKind !== 'next';
+    // The open lesson's chapter state (skill model), once answered in.
+    const pageSkill = activeRef?.unit ? chapterSkill(skillMap, chapterIdOfUnit(course, activeRef.unit, activeRef.unitIndex ?? 0)) : null;
     // Chapter progress for the lesson page's one tonal hero.
     const chapterDone = chapterLessons.filter((l) => {
       const ev = lessonEvidence(l.id, progress as ProgressMap);
@@ -688,7 +702,7 @@ export default function CourseDetailScreen() {
                   only repeats the lesson title, "Dans ce chapitre". */}
               {/* The chapter: its title, then one quiet line "2/5 leçons · 40 %". */}
               <View accessible accessibilityRole="header" style={{ marginBottom: 8 }}
-                accessibilityLabel={`${chapterTitle || chapterNoLabel}. ${t(`${chapterDone} leçons sur ${chapterLessons.length}`, `${chapterDone} leson sou ${chapterLessons.length}`)}`}>
+                accessibilityLabel={`${chapterTitle || chapterNoLabel}. ${t(`${chapterDone} leçons sur ${chapterLessons.length}`, `${chapterDone} leson sou ${chapterLessons.length}`)}${pageSkill ? `. ${skillStateLabel(pageSkill.state, isCreole)}` : ''}`}>
                 <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{chapterTitle || chapterNoLabel}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
                   {chapterTitle ? `${chapterNoLabel}${META_SEP}` : ''}
@@ -696,6 +710,7 @@ export default function CourseDetailScreen() {
                   {` ${t('leçons', 'leson')}`}
                   {chapterDone > 0 ? <>{META_SEP}<Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{chapterPct} %</Text></> : null}
                 </Text>
+                {pageSkill ? <SkillStatus state={pageSkill.state} pct={pageSkill.pct} isCreole={isCreole} style={{ marginTop: 4 }} /> : null}
               </View>
               <ChapterOutline
                 lessons={chapterLessons}
@@ -892,6 +907,7 @@ export default function CourseDetailScreen() {
                 onLessonPress={onLessonPress}
                 onChapterTest={setTestUnit}
                 isCreole={isCreole}
+                skill={chapterSkill(skillMap, chapterIdOfUnit(course, unit, unitIndex))}
                 onLayoutY={unitIndex === chapterIndex ? (y) => { chapterY.current = y; tryScrollToChapter(); } : undefined}
               />
             ))}

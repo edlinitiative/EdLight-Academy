@@ -9,6 +9,8 @@
  * The grade is the stored one (store `grade`, the class picker's codes).
  * Shared by Home and the Examens tab so both surfaces agree.
  */
+import type { SkillMap } from './skills';
+
 export type ReadinessExam = 'bac' | '9e';
 
 export function readinessExamForGrade(grade: string | null | undefined): ReadinessExam | null {
@@ -43,17 +45,77 @@ export type Preparation = {
   exams: number;
 };
 
+/** Practice sets that are NOT assessments: hand-picked from the student's
+ *  errors, or the daily drill. Their answers reach readiness only through the
+ *  skill model (right answers raise it, wrong ones never lower it). */
+const PRACTICE_ID = /^custom-(daily|mistakes|similar|review)-/;
+
+/** True for a result that counts as an assessment paper in readiness. */
+export function isAssessmentResult(r: any): boolean {
+  if (!r) return false;
+  const id = String(r.exam_id ?? r.id ?? '');
+  if (PRACTICE_ID.test(id)) return false;
+  const kind = r.practice ?? r.kind;
+  if (kind === 'daily' || kind === 'mistakes' || kind === 'similar' || kind === 'review') return false;
+  if (r.daily === true) return false;
+  return true;
+}
+
+/** A paper's weight halves every READINESS_HALF_LIFE_DAYS (undated papers weigh 1). */
+export const READINESS_HALF_LIFE_DAYS = 60;
+/** Most a single skill can weigh (in questions), so a long-practised chapter can't drown the rest. */
+export const SKILL_WEIGHT_CAP = 12;
+
+const recencyWeight = (t: number, now: number) => (t > 0 && now > t ? Math.pow(0.5, (now - t) / (READINESS_HALF_LIFE_DAYS * 86_400_000)) : 1);
+
+export type SkillReadiness = { pct: number; weight: number; questions: number };
+
 /**
- * Readiness for ONE exam, from the student's own submitted papers of that
- * exam's level only (a 9e AF paper never counts toward the Bac and vice
- * versa). Same arithmetic as services/readinessService: per-subject average
- * of the paper percentages, overall weighted by the série coefficients.
+ * Readiness per subject from the skill model: each skill's readiness
+ * estimate (skills.ts `rd`) weighted by the mixed-set answers behind it
+ * (capped). Skills with no mixed-set answer yet carry no weight. Records
+ * written before `rd` existed use their estimate and their mixed attempts.
+ */
+export function skillReadinessBySubject(skills: SkillMap | null | undefined, normalize: (raw: string) => string): Record<string, SkillReadiness> {
+  const acc: Record<string, { num: number; w: number; q: number }> = {};
+  for (const [id, rec] of Object.entries(skills ?? {})) {
+    if (!rec || !rec.n) continue;
+    const raw = rec.subject ?? (id.startsWith('subj:') ? id.slice(5) : '');
+    const subject = raw ? normalize(raw) : '';
+    if (!subject || subject === 'Autre') continue;
+    const n = typeof rec.rn === 'number' ? rec.rn : (rec.recent ?? []).filter((a) => a.m === 1).length;
+    if (n <= 0) continue;
+    const rd = typeof rec.rd === 'number' ? rec.rd : rec.ewma;
+    const w = Math.min(n, SKILL_WEIGHT_CAP);
+    const a = (acc[subject] ??= { num: 0, w: 0, q: 0 });
+    a.num += rd * 100 * w; a.w += w; a.q += n;
+  }
+  const out: Record<string, SkillReadiness> = {};
+  for (const [s, a] of Object.entries(acc)) if (a.w > 0) out[s] = { pct: a.num / a.w, weight: a.w, questions: Math.round(a.q) };
+  return out;
+}
+
+/**
+ * Readiness for ONE exam, from the student's own work at that exam's level
+ * only (a 9e AF paper never counts toward the Bac and vice versa).
+ *
+ * Per subject, a weighted mean of:
+ *   - assessment papers (real papers, custom papers, the diagnostic, which is
+ *     the first data point): each paper's % weighted by its graded questions
+ *     and by recency (half-life 60 days). Daily / mistakes / similar /
+ *     review sets are NOT papers here (isAssessmentResult).
+ *   - the skill model (`skills`, optional): see skillReadinessBySubject.
+ * Overall: weighted by the série coefficients.
+ *
+ * So practising one's errors can only move readiness up (a right drill
+ * answer lifts the skill's estimate, a wrong one leaves it), while a mixed
+ * set (the daily, a paper) measures honestly in both directions.
  *
  * `subjects` lists the exam's subjects (the série's coefficient table, or the
  * catalog's subjects) so the page shows every subject, the ones not started
  * with pct null. Rows: weakest first, then the subjects with no data.
  */
-export function buildPreparation({ exam, results, index, subjects = [], coefficients = {}, normalize, hideWithoutPapers = false }: {
+export function buildPreparation({ exam, results, index, subjects = [], coefficients = {}, normalize, hideWithoutPapers = false, skills, now = Date.now() }: {
   exam: ReadinessExam;
   results: any[];
   index: any[];
@@ -63,6 +125,9 @@ export function buildPreparation({ exam, results, index, subjects = [], coeffici
   /** Drop subjects with no score AND no listed paper of that level (e.g.
    *  Français at Bac: in the série table, but the catalog has no Bac paper). */
   hideWithoutPapers?: boolean;
+  /** The student's skill map (services/skillStore), when available. */
+  skills?: SkillMap | null;
+  now?: number;
 }): Preparation {
   const lvl = LEVEL_OF[exam];
   const entryById = new Map<string, any>();
@@ -70,27 +135,34 @@ export function buildPreparation({ exam, results, index, subjects = [], coeffici
     const id = String(e?.exam_id ?? e?.id ?? '');
     if (id) entryById.set(id, e);
   }
-  const acc = new Map<string, { sum: number; exams: number; questions: number }>();
+  const acc = new Map<string, { num: number; w: number; exams: number; questions: number }>();
+  const add = (sub: string, pct: number, questions: number, t: number) => {
+    const q = Math.max(1, questions);
+    const w = q * recencyWeight(t, now);
+    const cur = acc.get(sub) ?? { num: 0, w: 0, exams: 0, questions: 0 };
+    cur.num += Math.max(0, Math.min(100, pct)) * w;
+    cur.w += w;
+    cur.exams += 1;
+    cur.questions += questions;
+    acc.set(sub, cur);
+  };
   for (const r of results || []) {
-    if (!r) continue;
+    if (!r || !isAssessmentResult(r)) continue;
     const id = String(r.exam_id ?? r.id ?? '');
     const entry = entryById.get(id);
     const ofLevel = entry
       ? lvl.catalog.test(String(entry.level ?? entry.niveau ?? ''))
       : String(r.level ?? '') === lvl.route; // custom papers carry the route level
     if (!ofLevel) continue;
-    // A mixed paper (daily practice, multi-subject custom exam) carries a
+    const t = Number(r.submitted_at_ms ?? r.submittedAtMs ?? 0) || 0;
+    // A mixed paper (diagnostic, multi-subject custom exam) carries a
     // per-subject breakdown: credit each question to its own subject.
     if (r.subjectBreakdown && typeof r.subjectBreakdown === 'object') {
       for (const [raw, b] of Object.entries<any>(r.subjectBreakdown)) {
         const sub = normalize(raw);
         const total = Number(b?.total) || 0;
         if (!sub || sub === 'Autre' || total <= 0) continue;
-        const cur = acc.get(sub) ?? { sum: 0, exams: 0, questions: 0 };
-        cur.sum += Math.max(0, Math.min(100, ((Number(b?.earned) || 0) / total) * 100));
-        cur.exams += 1;
-        cur.questions += (Number(b?.correct) || 0) + (Number(b?.incorrect) || 0);
-        acc.set(sub, cur);
+        add(sub, ((Number(b?.earned) || 0) / total) * 100, (Number(b?.correct) || 0) + (Number(b?.incorrect) || 0), t);
       }
       continue;
     }
@@ -98,21 +170,22 @@ export function buildPreparation({ exam, results, index, subjects = [], coeffici
     if (!subject || subject === 'Autre' || subject.includes(',')) continue;
     const pct = Number(r.percentage ?? r.scorePct ?? r.summary?.percentage);
     if (!Number.isFinite(pct)) continue;
-    const cur = acc.get(subject) ?? { sum: 0, exams: 0, questions: 0 };
-    cur.sum += Math.max(0, Math.min(100, pct));
-    cur.exams += 1;
-    cur.questions += (Number(r.summary?.correctCount) || 0) + (Number(r.summary?.incorrectCount) || 0);
-    acc.set(subject, cur);
+    add(subject, pct, (Number(r.summary?.correctCount) || 0) + (Number(r.summary?.incorrectCount) || 0), t);
   }
 
+  const fromSkills = skills ? skillReadinessBySubject(skills, normalize) : {};
   const papers = levelPaperCounts(index, exam, normalize);
   const names = new Set<string>([...subjects, ...acc.keys()]);
-  if (hideWithoutPapers) for (const n of Array.from(names)) if (!acc.has(n) && !papers[n]) names.delete(n);
+  // Skill-only subjects show when they belong to the exam (or no list is given).
+  for (const s of Object.keys(fromSkills)) if (!subjects.length || subjects.includes(s)) names.add(s);
+  if (hideWithoutPapers) for (const n of Array.from(names)) if (!acc.has(n) && !fromSkills[n] && !papers[n]) names.delete(n);
   const rows: PreparationRow[] = Array.from(names).map((subject) => {
     const a = acc.get(subject);
-    return a
-      ? { subject, pct: Math.round(a.sum / a.exams), exams: a.exams, questions: a.questions }
-      : { subject, pct: null, exams: 0, questions: 0 };
+    const k = fromSkills[subject];
+    const w = (a?.w ?? 0) + (k?.weight ?? 0);
+    if (w <= 0) return { subject, pct: null, exams: 0, questions: 0 };
+    const num = (a?.num ?? 0) + (k ? k.pct * k.weight : 0);
+    return { subject, pct: Math.round(num / w), exams: a?.exams ?? 0, questions: (a?.questions ?? 0) + (k?.questions ?? 0) };
   });
   rows.sort((x, y) => {
     if (x.pct == null && y.pct == null) return (coefficients[y.subject] ?? 1) - (coefficients[x.subject] ?? 1) || x.subject.localeCompare(y.subject, 'fr');

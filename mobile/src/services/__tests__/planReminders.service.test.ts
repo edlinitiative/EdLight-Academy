@@ -57,7 +57,7 @@ describe('syncPlanReminders', () => {
   it('schedules today’s specific item at 18h by default with a stable id, as date triggers', async () => {
     await syncPlanReminders(snapshot(), { force: true });
     const first = plan().find((n) => n.identifier === `plan:today:${today}`)!;
-    expect(first.content).toMatchObject({ title: 'Entraînement du jour', body: '10 questions de Physique · 15 min', data: { type: 'plan-today', date: today } });
+    expect(first.content).toMatchObject({ title: 'Entraînement du jour', body: 'Physique · 10 questions · 15 min', data: { type: 'plan-today', date: today } });
     expect(first.trigger.type).toBe('date');
     expect((first.trigger.date as Date).getHours()).toBe(18);
     expect(plan().length).toBeLessThanOrEqual(40); // well under iOS's 64 pending

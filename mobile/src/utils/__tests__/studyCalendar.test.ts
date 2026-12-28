@@ -116,3 +116,50 @@ describe('planWeekNumber', () => {
     expect(planWeekNumber('2026-12-30', '2026-12-28')).toBe(1);
   });
 });
+
+describe('practice rotation, seeded per week', () => {
+  const { practiceSubjectOn, weekIndexOf, mondayOf } = require('../studyCalendar');
+  it('the same week reads the same whatever day the plan is rebuilt', () => {
+    const fromMon = generateCalendar({ today: '2026-12-28', examDate: '2027-06-28', subjects: SUBJ });
+    const fromWed = generateCalendar({ today: '2026-12-30', examDate: '2027-06-28', subjects: SUBJ });
+    const fromFri = generateCalendar({ today: '2027-01-01', examDate: '2027-06-28', subjects: SUBJ });
+    const subj = (cal: any[], d: string) => cal.find((c) => c.date === d)?.subject;
+    for (const d of ['2027-01-01', '2027-01-05', '2027-01-07', '2027-01-12']) {
+      expect(subj(fromWed, d)).toBe(subj(fromMon, d));
+      expect(subj(fromFri, d)).toBe(subj(fromMon, d));
+    }
+  });
+  it('weakest first: Mon 1st, Tue 2nd, Wed 3rd, Thu 1st, Fri 2nd, Sat a rotating 4th+', () => {
+    const S = ['Physique', 'Mathématiques', 'Chimie', 'SVT', 'Français'];
+    expect(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map((d) => practiceSubjectOn(d, S)))
+      .toEqual(['Physique', 'Mathématiques', 'Chimie', 'Physique', 'Mathématiques']);
+    const sat1 = practiceSubjectOn('2027-01-02', S);
+    const sat2 = practiceSubjectOn('2027-01-09', S);
+    expect(['SVT', 'Français']).toContain(sat1);
+    expect(sat2).not.toBe(sat1);
+    expect(practiceSubjectOn('2027-01-02', ['Physique'])).toBe('Physique');
+    expect(weekIndexOf('2026-12-28')).toBe(weekIndexOf('2027-01-03'));
+    expect(mondayOf('2027-01-03')).toBe('2026-12-28');
+  });
+});
+
+describe('rankStudySubjects (weakness × coefficient, never bank order)', () => {
+  const { rankStudySubjects } = require('../studyCalendar');
+  const BANK = ['Espagnol', 'Anglais', 'Mathématiques', 'Chimie', 'Physique', 'SVT', 'Français'];
+  const SMP = { 'Mathématiques': 5, 'Physique': 4, 'Chimie': 3, 'SVT': 2, 'Français': 2, 'Anglais': 2, 'Espagnol': 2 };
+  const SVT = { 'SVT': 4, 'Chimie': 3, 'Physique': 3, 'Mathématiques': 3, 'Français': 2, 'Anglais': 2, 'Espagnol': 2 };
+  it('no data, science série: Maths, Physique, Chimie, SVT first', () => {
+    expect(rankStudySubjects({ available: BANK, coefficients: SMP, track: 'SMP' }).slice(0, 4)).toEqual(['Mathématiques', 'Physique', 'Chimie', 'SVT']);
+    expect(rankStudySubjects({ available: BANK, coefficients: SVT, track: 'SVT' }).slice(0, 4)).toEqual(['SVT', 'Mathématiques', 'Physique', 'Chimie']);
+  });
+  it('no data, no série: a sensible default, not the bank order', () => {
+    const r = rankStudySubjects({ available: BANK });
+    expect(r.slice(0, 3)).toEqual(['Mathématiques', 'Français', 'Physique']);
+    expect(r.indexOf('Espagnol')).toBeGreaterThan(r.indexOf('SVT'));
+  });
+  it('with data: (1 − readiness) × coefficient', () => {
+    const r = rankStudySubjects({ available: BANK, coefficients: SMP, track: 'SMP', pct: { 'Physique': 20, 'Mathématiques': 75, 'Chimie': 30 } });
+    // Physique 0.8×4 = 3.2, Chimie 0.7×3 = 2.1, Maths 0.25×5 = 1.25, SVT unknown 0.5×2 = 1.
+    expect(r.slice(0, 4)).toEqual(['Physique', 'Chimie', 'Mathématiques', 'SVT']);
+  });
+});

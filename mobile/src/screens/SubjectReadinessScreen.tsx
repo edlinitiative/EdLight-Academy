@@ -30,6 +30,10 @@ import { useMockReadiness } from '../hooks/useDailyPractice';
 import { MOCK_READY } from '../utils/dailyPractice';
 import { useCourses } from '../hooks/useData';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import { useSkills } from '../services/skillStore';
+import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
+import { skillStateLabel } from '../utils/skills';
+import SkillStatus from '../components/ui/SkillStatus';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SubjectReadiness'>;
 type Route = RouteProp<ExamsParamList, 'SubjectReadiness'>;
@@ -68,6 +72,19 @@ export default function SubjectReadinessScreen() {
   const trend = trendOver(series, 30);
   const name = subjectDisplayName(subject);
   const Glyph = subjectIcon(subject);
+  // Par chapitre (R4): every chapter of the subject the student has answered
+  // in, weakest first, as dot + label + %. Hidden until there is one.
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const skillMap = useSkills(uid);
+  const chapters = React.useMemo(
+    () => chapterRows(skillMap, chapterIndexOf(courses as any[]), { subject, isCreole: ht }),
+    [skillMap, courses, subject, ht],
+  );
+  const openChapter = (courseId?: string, chapterIndex?: number) => {
+    if (!courseId) return;
+    tapLight();
+    (navigation as any).navigate('Courses', { screen: 'CourseDetail', initial: false, params: { courseId, chapterIndex } });
+  };
 
   const practise = () => {
     tapLight();
@@ -130,6 +147,25 @@ export default function SubjectReadinessScreen() {
                     : t(`${Math.min(practice.questions, MOCK_READY.minQuestions)}/${MOCK_READY.minQuestions} questions`, `${Math.min(practice.questions, MOCK_READY.minQuestions)}/${MOCK_READY.minQuestions} kesyon`)}
                 </Text>
               </View>
+            ) : null}
+
+            {chapters.length > 0 ? (
+              <>
+                <SectionTitle title={t('Par chapitre', 'Pa chapit')} meta={String(chapters.length)} />
+                {chapters.map((c) => (
+                  <ValueRow
+                    key={c.skillId}
+                    title={c.title}
+                    subtitle={<SkillStatus state={c.state} isCreole={ht} size={15} style={{ marginTop: 2 }} />}
+                    value={c.pct != null ? String(c.pct) : undefined}
+                    valueSuffix={c.pct != null ? ' %' : undefined}
+                    onPress={c.ref?.courseId ? () => openChapter(c.ref?.courseId, c.ref?.chapterIndex) : undefined}
+                    accessibilityLabel={[c.title, skillStateLabel(c.state, ht), c.pct != null ? `${c.pct} %` : null].filter(Boolean).join(', ')}
+                    last
+                    style={{ paddingVertical: 10, minHeight: 52 }}
+                  />
+                ))}
+              </>
             ) : null}
 
             <SectionTitle title={t('Évolution', 'Evolisyon')} />

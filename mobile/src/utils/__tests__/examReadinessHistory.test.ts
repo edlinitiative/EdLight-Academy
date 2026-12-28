@@ -22,12 +22,13 @@ describe('buildReadinessHistory', () => {
   });
 
   it('uses today’s formula: the last point equals the current readiness', () => {
-    expect(h.overall.map((p) => p.value)).toEqual([40, 50, 60]);
+    // The newer Maths paper weighs a little more (recency): 40/80 → 61, not 60.
+    expect(h.overall.map((p) => p.value)).toEqual([40, 50, 61]);
     expect(h.overall[h.overall.length - 1].value).toBe(buildPreparation({ ...base, results: RESULTS }).overall);
   });
 
   it('breaks it down by subject, leaving out subjects with no attempt', () => {
-    expect(h.bySubject['Mathématiques'].map((p) => p.value)).toEqual([40, 40, 60]);
+    expect(h.bySubject['Mathématiques'].map((p) => p.value)).toEqual([40, 40, 61]);
     expect(h.bySubject['Chimie'].map((p) => p.value)).toEqual([60, 60]);
     expect(h.bySubject['Physique']).toBeUndefined();
   });

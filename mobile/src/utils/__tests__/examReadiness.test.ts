@@ -109,3 +109,80 @@ describe('mockExamTarget', () => {
     expect(mockExamTarget({ rows: [], index: [], exam: 'bac', normalize: norm })).toEqual({ kind: 'landing' });
   });
 });
+
+describe('readiness that rewards progress', () => {
+  const { recordSkillEvents } = require('../skills');
+  const DAY = 86_400_000;
+  const NOW = new Date(2026, 11, 28, 12).getTime();
+  const base = { exam: 'bac' as const, index: INDEX, normalize: norm, subjects: ['Mathématiques', 'Chimie', 'Physique'], now: NOW };
+  const paper = (id: string, pct: number, correct: number, incorrect: number, extra: Record<string, any> = {}) =>
+    ({ id, submitted_at_ms: NOW - DAY, summary: { percentage: pct, correctCount: correct, incorrectCount: incorrect }, ...extra });
+  const answers = (skills: any, subject: string, results: boolean[], context: string, t0: number) => recordSkillEvents(skills, results.map((ok, i) => ({
+    skillIds: [`subj:${subject}`], subject, answer: { qid: `${context}-${t0}-${i}`, correct: ok, at: t0 + i, context },
+  })));
+  const pctOf = (p: any, s: string) => p.rows.find((r: any) => r.subject === s)?.pct;
+
+  it('weights papers by graded questions, not one vote per paper', () => {
+    const p = buildPreparation({ ...base, results: [paper('b1', 80, 32, 8), paper('custom-m', 20, 1, 4, { level: 'terminale', subject: 'Mathématiques' })] });
+    expect(pctOf(p, 'Mathématiques')).toBe(73); // (80×40 + 20×5) / 45
+  });
+
+  it('recent papers weigh more', () => {
+    const old = paper('b1', 40, 4, 6, { submitted_at_ms: NOW - 120 * DAY });
+    const recent = paper('b3', 80, 8, 2, { submitted_at_ms: NOW - DAY });
+    expect(pctOf(buildPreparation({ ...base, results: [old, recent] }), 'Mathématiques')).toBeGreaterThan(60);
+  });
+
+  it('mistakes, similar, review and daily sets are not papers (practising errors never lowers readiness)', () => {
+    const before = buildPreparation({ ...base, results: [paper('b1', 60, 6, 4)] });
+    const after = buildPreparation({ ...base, results: [
+      paper('b1', 60, 6, 4),
+      paper('custom-mistakes-1', 0, 0, 10, { level: 'terminale', subject: 'Mathématiques' }),
+      paper('custom-similar-1', 0, 0, 3, { level: 'terminale', subject: 'Mathématiques' }),
+      paper('custom-review-1', 0, 0, 5, { level: 'terminale', subject: 'Mathématiques' }),
+      paper('custom-daily-1', 0, 0, 10, { level: 'terminale', subject: 'Mathématiques' }),
+    ] });
+    expect(after.overall).toBe(before.overall);
+  });
+
+  it('the diagnostic is the first data point', () => {
+    const diag = { id: 'custom-diagnostic-abc', level: 'terminale', subject: 'Mathématiques, Chimie', submitted_at_ms: NOW - DAY, summary: { percentage: 50 },
+      subjectBreakdown: { 'Mathématiques': { earned: 3, total: 10, correct: 3, incorrect: 7 }, 'Chimie': { earned: 7, total: 10, correct: 7, incorrect: 3 } } };
+    const p = buildPreparation({ ...base, results: [diag] });
+    expect(pctOf(p, 'Mathématiques')).toBe(30);
+    expect(pctOf(p, 'Chimie')).toBe(70);
+    expect(p.overall).toBe(50);
+  });
+
+  it('a student who practises their errors and improves sees readiness go up', () => {
+    // A Bac Maths paper at 40 %: its answers are in the skill model too.
+    const results = [paper('b1', 40, 4, 6)];
+    let skills = answers({}, 'Mathématiques', [true, true, true, true, false, false, false, false, false, false], 'exam', NOW - DAY);
+    const r0 = buildPreparation({ ...base, results, skills }).overall!;
+    // Mistakes set: mostly right. Readiness rises.
+    skills = answers(skills, 'Mathématiques', [true, true, false, true, true, true], 'review', NOW - DAY / 2);
+    const r1 = buildPreparation({ ...base, results, skills }).overall!;
+    expect(r1).toBeGreaterThan(r0);
+    // Next day's daily (a mixed set): 8/10. Higher still.
+    skills = answers(skills, 'Mathématiques', [true, true, true, false, true, true, true, true, false, true], 'daily', NOW - 3600_000);
+    const r2 = buildPreparation({ ...base, results, skills }).overall!;
+    expect(r2).toBeGreaterThan(r1);
+  });
+
+  it('a wrong answer while practising errors never lowers readiness; a right one never dilutes it', () => {
+    const results = [paper('b1', 90, 9, 1)];
+    let skills = answers({}, 'Mathématiques', [true, false, false, true], 'daily', NOW - DAY);
+    const r0 = buildPreparation({ ...base, results, skills }).overall!;
+    skills = answers(skills, 'Mathématiques', [false, false, false, false, false, false], 'review', NOW - DAY / 2);
+    expect(buildPreparation({ ...base, results, skills }).overall).toBe(r0);
+    skills = answers(skills, 'Mathématiques', [true], 'similar', NOW - DAY / 3);
+    expect(buildPreparation({ ...base, results, skills }).overall!).toBeGreaterThanOrEqual(r0);
+  });
+
+  it('a guest with only a diagnostic in the skill model has a readiness', () => {
+    const skills = answers({}, 'Chimie', [true, true, false, true], 'diagnostic', NOW - DAY);
+    const p = buildPreparation({ ...base, results: [], skills });
+    expect(pctOf(p, 'Chimie')).not.toBeNull();
+    expect(p.overall).not.toBeNull();
+  });
+});

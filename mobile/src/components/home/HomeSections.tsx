@@ -9,7 +9,9 @@
  */
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock } from '../bd';
+import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow } from '../bd';
+import SkillStatus from '../ui/SkillStatus';
+import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts, radiusA } from '../../theme/theme';
 import { Target, FileText, Gauge, CalendarDays, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2 } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
@@ -48,7 +50,7 @@ export function ExamHero({ subject, title, done, total, onPress, t }: {
 
 /* ── Today's plan item: the curriculum hero (Entraînement du jour / Examen blanc) ── */
 export type PlanHeroKind = 'practice' | 'mock' | 'bacBlanc' | 'diagnostic';
-/** The 10-question run as ten thin segments: filled = answered right (once done). */
+/** Today's run as thin segments, only once it is finished: filled = answered right. */
 function QuestionTrack({ count, filled }: { count: number; filled: number }) {
   const { colors } = useTheme();
   return (
@@ -59,8 +61,13 @@ function QuestionTrack({ count, filled }: { count: number; filled: number }) {
     </View>
   );
 }
-export function PlanHero({ kind, title, meta, minutes, result, busy, onPress, t }: {
-  kind: PlanHeroKind; title: string; meta: string | null; minutes: number;
+/**
+ * R4 (both reviews): title 22 (the subject when the item has one), the
+ * kind, size and minutes as one meta line, no number on the right and no
+ * empty track before there is a result.
+ */
+export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
+  kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
   busy?: boolean; onPress: () => void; t: T;
@@ -68,24 +75,20 @@ export function PlanHero({ kind, title, meta, minutes, result, busy, onPress, t 
   const { colors } = useTheme();
   const Icon = kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
   const short = kind === 'practice' || kind === 'diagnostic';
-  const time = minutes >= 60 ? `${Math.round(minutes / 60)}` : `${minutes}`;
-  const unit = minutes >= 60 ? (t(' h', ' è')) : ' min';
   return (
     <HeroBlock onPress={busy ? undefined : onPress}
-      accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : `${time}${unit}`, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
+      accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Icon color={colors.azure} size={22} strokeWidth={1.75} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-          {meta ? <Label size={15}>{busy ? t('Préparation…', 'N ap prepare…') : meta}</Label> : null}
+          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
+          {meta || busy ? <Label size={15} style={{ marginTop: 1 }}>{busy ? t('Préparation…', 'N ap prepare…') : meta}</Label> : null}
         </View>
         {result ? (
           <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
-        ) : (
-          <StatNumber value={time} unit={unit} size={22} unitSize={13} />
-        )}
+        ) : null}
       </View>
-      {short ? <QuestionTrack count={result?.total || 10} filled={result?.correct ?? 0} /> : null}
+      {short && result && result.total > 0 ? <QuestionTrack count={result.total} filled={result.correct} /> : null}
     </HeroBlock>
   );
 }
@@ -113,6 +116,34 @@ export function PlanLine({ week, done, total, daysLeft, onPress, t }: {
         </View>
       ))}
     </Press>
+  );
+}
+
+/* ── À travailler: the 1–2 weakest chapters (skill model), dot + label ── */
+export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null };
+export function WeakSkills({ rows, busyKey, onOpen, isCreole, t }: {
+  rows: WeakRow[]; busyKey?: string | null; onOpen: (row: WeakRow) => void; isCreole: boolean; t: T;
+}) {
+  if (!rows.length) return null;
+  return (
+    <View>
+      <SectionTitle title={t('À travailler', 'Pou travay')} style={HOME_SECTION} />
+      {rows.map((r) => (
+        <ValueRow
+          key={r.key}
+          style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+          icon={subjectIcon(r.subject ?? '')}
+          title={r.title}
+          subtitle={busyKey === r.key
+            ? t('Préparation…', 'N ap prepare…')
+            : <SkillStatus state={r.state} isCreole={isCreole} size={15} style={{ marginTop: 2 }} />}
+          value={r.pct != null ? String(r.pct) : undefined}
+          valueSuffix={r.pct != null ? ' %' : undefined}
+          onPress={() => onOpen(r)}
+          accessibilityLabel={[r.title, skillStateLabel(r.state, isCreole), r.pct != null ? `${r.pct} %` : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
+        />
+      ))}
+    </View>
   );
 }
 

@@ -104,7 +104,10 @@ export default function ExamSectionContext({
   isSectionStart = true,
   trailing,
   trailingA11y,
+  flat = false,
 }: {
+  /** No rule under the block (practice sets separate by spacing). */
+  flat?: boolean;
   /** A right-aligned value on the part line (the question's "4 pts"). */
   trailing?: string;
   trailingA11y?: string;
@@ -138,7 +141,7 @@ export default function ExamSectionContext({
   const displayTitle = numeral ? t(`Section ${numeral} · ${name}`, `Seksyon ${numeral} · ${name}`) : safeTitle;
 
   return (
-    <View style={{ marginBottom: 20, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+    <View style={flat ? { marginBottom: 12, gap: 6 } : { marginBottom: 20, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {safeTitle ? (
         <TouchableOpacity
           activeOpacity={shortInstructions ? 0.6 : 1}

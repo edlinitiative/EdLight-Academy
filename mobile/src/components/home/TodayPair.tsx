@@ -20,7 +20,7 @@ import { arenaTile, reviewPlacesLine } from './homeLayout';
  *
  * (Kept under its old name so the import site stays stable.)
  */
-export default function TodayPair({ title, lead, school, hideArena = false, reviewDue = 0, reviewPlaces = [], onOpenReview, onStartMock }: {
+export default function TodayPair({ title, lead, school, hideArena = false, reviewDue = 0, reviewPlaces = [], onOpenReview, onStartMock, mockMeta }: {
   /** The section title; the whole section (title included) hides with no row. */
   title: string;
   /** The resume row (an exam in progress, the last activity): first row (r7). */
@@ -35,6 +35,8 @@ export default function TodayPair({ title, lead, school, hideArena = false, revi
   onOpenReview?: () => void;
   /** Bac track with no scored mock exam yet: the "Examen blanc" row. */
   onStartMock?: (() => void) | null;
+  /** The mock row's grey line: subject and duration ("Physique / 2 h"). */
+  mockMeta?: string | null;
 }) {
   // Same three reads, in the same unconditional order, as ArenaAnnounceCard.
   const { data: open } = useOpenArenaTournament();
@@ -50,7 +52,7 @@ export default function TodayPair({ title, lead, school, hideArena = false, revi
       <SectionTitle title={title} style={HOME_SECTION} />
       {lead ?? null}
       {review ? <ReviewRow count={reviewDue} places={reviewPlaces} onOpen={onOpenReview!} /> : null}
-      {onStartMock ? <MockRow onStart={onStartMock} /> : null}
+      {onStartMock ? <MockRow onStart={onStartMock} meta={mockMeta ?? null} /> : null}
       {arena ? <ArenaRow school={school ?? null} open={open} active={active} myRegistration={myRegistration} /> : null}
     </View>
   );
@@ -77,16 +79,17 @@ function ReviewRow({ count, places, onOpen }: { count: number; places: string[];
   );
 }
 
-function MockRow({ onStart }: { onStart: () => void }) {
+function MockRow({ onStart, meta }: { onStart: () => void; meta: string | null }) {
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const title = t('Examen blanc', 'Egzamen blan');
   return (
     <ValueRow style={HOME_ROW}
       onPress={() => { tapLight(); onStart(); }}
-      accessibilityLabel={t('Commencer un examen blanc', 'Kòmanse yon egzamen blan')}
+      accessibilityLabel={[t('Commencer un examen blanc', 'Kòmanse yon egzamen blan'), meta].filter(Boolean).join('. ')}
       icon={FileText}
       title={title}
+      subtitle={meta || undefined}
     />
   );
 }

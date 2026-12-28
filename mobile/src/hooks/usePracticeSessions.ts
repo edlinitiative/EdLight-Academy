@@ -29,6 +29,7 @@ import {
 } from '../utils/similarQuestions';
 import { dueExamQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
 import { localDateKey } from '../utils/dailyPractice';
+import { chaptersOfQuestion, chapterInfo } from '../data/questionChapters';
 
 export type LevelId = 'terminale' | '9e' | 'university';
 export type OpenPaper = (examId: string, level: LevelId) => void;
@@ -96,13 +97,17 @@ export async function prepareSimilar(target: QuestionCandidate, n = 3): Promise<
  * "S'entraîner sur mes erreurs" for a graded paper: its missed questions
  * (incorrect / partial) plus 2 siblings each, at most 12.
  */
-export async function prepareMistakes({ exam, examId, questions, results, subjectAt, level }: {
+export async function prepareMistakes({ exam, examId, questions, results, subjectAt, level, max = 12, siblingsOnly = false }: {
   exam: any;
   examId: string;
   questions: any[];
   results: any[];
   subjectAt: (i: number) => string;
   level?: string | null;
+  /** At most this many questions ("3 de plus sur mes erreurs" = 3). */
+  max?: number;
+  /** New siblings only, not the missed questions again (falls back to them when none). */
+  siblingsOnly?: boolean;
 }): Promise<string | null> {
   const lv = levelIdOf(exam, level);
   const missed: QuestionCandidate[] = [];
@@ -116,7 +121,10 @@ export async function prepareMistakes({ exam, examId, questions, results, subjec
   const subjects = Array.from(new Set(missed.map((m) => m.subject).filter(Boolean)));
   const pool = (await Promise.all(subjects.map((s) => poolFor(s, lv, seed, 3, examId)))).flat();
   const stats = await statsFor(missed);
-  const items = buildMistakesSet({ missed, pool, perMissed: 2, max: 12, stats, seed });
+  const all = buildMistakesSet({ missed, pool, perMissed: 2, max: siblingsOnly ? 12 + missed.length : max, stats, seed });
+  const missedSet = new Set(missed);
+  const fresh = siblingsOnly ? all.filter((c) => !missedSet.has(c)) : all;
+  const items = (fresh.length ? fresh : all).slice(0, max);
   if (!items.length) return null;
   const paper = buildPracticePaper({ items, kind: 'mistakes', seed, level: lv, title: t('Mes erreurs', 'Erè mwen yo') });
   await registerLocalExam(paper);
@@ -161,6 +169,35 @@ export async function prepareExamReview(max = 10): Promise<string | null> {
   }
   if (!items.length) return null;
   const paper = buildPracticePaper({ items, kind: 'review', seed, level, title: t('Erreurs à revoir', 'Erè pou revize') });
+  await registerLocalExam(paper);
+  return paper.exam_id;
+}
+
+/**
+ * A short set on one weak skill (Home "À travailler"): questions of that
+ * chapter when exam questions carry chapter tags, topped up (or replaced,
+ * while untagged) by questions of its subject at the student's level.
+ */
+export async function prepareSkillPractice(skill: { chapterId?: string; subject?: string; title?: string }, n = 5): Promise<string | null> {
+  const subject = skill.subject || chapterInfo(skill.chapterId)?.subject;
+  if (!subject) return null;
+  const level = currentLevelId();
+  const seed = `skill:${skill.chapterId || subject}:${Date.now()}`;
+  const pool = await poolFor(subject, level, seed, 6);
+  const rng = mulberry32(hashSeed(seed));
+  const inChapter = (c: QuestionCandidate) => !!skill.chapterId && chaptersOfQuestion(c.q, { examId: c.examId, index: c.index }).includes(skill.chapterId);
+  const ordered = [...seededShuffle(pool.filter(inChapter), rng), ...seededShuffle(pool.filter((c) => !inChapter(c)), rng)];
+  const seen = new Set<string>();
+  const items: QuestionCandidate[] = [];
+  for (const c of ordered) {
+    const k = questionKey(c.q);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    items.push(c);
+    if (items.length >= n) break;
+  }
+  if (!items.length) return null;
+  const paper = buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
   await registerLocalExam(paper);
   return paper.exam_id;
 }
