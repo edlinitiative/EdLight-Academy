@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play } from 'lucide-react-native';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, CalendarDays } from 'lucide-react-native';
 import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
@@ -62,6 +62,8 @@ import { displaySchoolName } from '../components/arena/schoolName';
 import { displayCourseName } from '../utils/courseName';
 import SpotlightCard, { type SpotlightTarget } from '../components/home/SpotlightCard';
 import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
+import { recapVisible, lastWeekRecap, type RecapSeen } from '../components/home/weekRecap';
+import { localDateKey } from '../utils/dailyPractice';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -178,7 +180,7 @@ export default function DashboardScreen() {
     if (dueIds.length > 0 || dueExamIds.length === 0) { setReviewOpen(true); return; }
     void examReview.run(prepareExamReview, (examId) => (navigation as any).navigate('Exams', {
       screen: 'ExamTake', initial: false,
-      params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Erreurs à revoir', 'Erè pou revize') },
+      params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Mes erreurs', 'Erè mwen yo') },
     }));
   };
   // `courses` is undefined while loading / after a failure: the engine then
@@ -425,6 +427,9 @@ export default function DashboardScreen() {
     }
   })();
   const [diagDone, setDiagDone] = React.useState<{ correct: number; total: number } | null>(null);
+  // Until the diagnostic mark is read, a guest's hero waits (no flash of
+  // "Mesurer mon niveau" before today's practice).
+  const [diagLoaded, setDiagLoaded] = React.useState(false);
   useEffect(() => {
     if (!homeFocused) return;
     AsyncStorage.getItem(diagnosticDoneKey(user?.uid))
@@ -432,15 +437,34 @@ export default function DashboardScreen() {
         const d = raw ? JSON.parse(raw) : null;
         setDiagDone(d && Number(d.total) > 0 ? { correct: Number(d.correct) || 0, total: Number(d.total) } : null);
       })
-      .catch(() => setDiagDone(null));
+      .catch(() => setDiagDone(null))
+      .finally(() => setDiagLoaded(true));
+  }, [homeFocused, user?.uid]);
+  // Monday recap (R8): the first open of a week shows last week's line for that day.
+  const [recapOn, setRecapOn] = React.useState(false);
+  useEffect(() => {
+    if (!homeFocused) return;
+    const key = `edlight:weekRecapSeen:${user?.uid || 'guest'}`;
+    AsyncStorage.getItem(key)
+      .then((raw) => {
+        const seen: RecapSeen | null = raw ? JSON.parse(raw) : null;
+        const r = recapVisible(seen && typeof seen.week === 'string' ? seen : null, localDateKey());
+        if (r.next) AsyncStorage.setItem(key, JSON.stringify(r.next)).catch(() => {});
+        setRecapOn(r.show);
+      })
+      .catch(() => setRecapOn(false));
   }, [homeFocused, user?.uid]);
   const todayItem = cal.todayItem;
   const dailyRun = cal.daily.done;
+  const itemKind: PlanHeroKind | null = !todayItem ? null
+    : todayItem.kind === 'mock' && todayItem.subject ? 'mock'
+      : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
+  // A guest starts with the diagnostic; once it is done, today's plan item
+  // (the daily and the plan run on the phone for guests too).
+  const guestPlan = !isAuthenticated && diagLoaded && !!diagDone;
   const planKind: PlanHeroKind | null = !isAuthenticated
-    ? 'diagnostic'
-    : !todayItem ? null
-      : todayItem.kind === 'mock' && todayItem.subject ? 'mock'
-        : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
+    ? (!diagLoaded ? null : diagDone ? itemKind : 'diagnostic')
+    : itemKind;
   const planShort = planKind === 'practice' || planKind === 'diagnostic';
   // The guest hero is the diagnostic: it is done only by the diagnostic
   // itself (never by today's daily, whose 0/10 used to show on it).
@@ -470,7 +494,7 @@ export default function DashboardScreen() {
     tapLight();
     if (cal.daily.busy) return;
     // A guest's "Mesurer mon niveau" is the 20-question diagnostic.
-    if (!isAuthenticated) {
+    if (planKind === 'diagnostic') {
       if (resumingDiagnostic) { nextModel.press(); return; }
       (navigation as any).navigate('Exams', { screen: 'Diagnostic', initial: false });
       return;
@@ -483,6 +507,7 @@ export default function DashboardScreen() {
   const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
   const heroKind: 'exam' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
     examStep ? 'exam'
+      : !isAuthenticated && !diagLoaded ? null
       : planKind && !planDone ? 'plan'
         : lessonHero ? 'lesson'
           : heroCourse && heroCourse.summary.completed > 0 ? 'course'
@@ -542,9 +567,21 @@ export default function DashboardScreen() {
       state: w.state,
       pct: w.pct,
       chapterId: w.chapterId,
+      correct: (skillMap as any)?.[w.skillId]?.correct ?? 0,
+      n: w.n,
     })),
     [skillMap, chapterIdx, isCreole],
   );
+  const weekRecap = React.useMemo(() => (recapOn ? lastWeekRecap({
+    today: localDateKey(),
+    done: (cal as any).doneDates ?? {},
+    planStart: (cal as any).planStart ?? null,
+    skills: skillMap,
+    title: (id) => {
+      const rec: any = (skillMap as any)?.[id];
+      return skillTitle({ skillId: id, chapterId: rec?.chapterId, subject: rec?.subject }, chapterIdx, isCreole);
+    },
+  }) : null), [recapOn, cal, skillMap, chapterIdx, isCreole]);
   const skillRun = usePracticeRunner();
   const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
   const openWeak = (row: WeakRow) => {
@@ -609,6 +646,13 @@ export default function DashboardScreen() {
     };
   }, [mySchool, schoolWeek, myEntry, showingLastWeek]);
 
+  const toggleAuthModal = useStore((s) => s.toggleAuthModal);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+  const openSignIn = () => { setActiveTab('signin'); toggleAuthModal(); };
+  const barPrimary = heroKind === 'plan' && !planDone
+    ? { label: t('Commencer', 'Kòmanse'), icon: Play, onPress: startPlan, loading: cal.daily.busy, accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${planTitle}` }
+    : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined;
+
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView
@@ -670,9 +714,9 @@ export default function DashboardScreen() {
             {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
             {/* 2. The one big element. */}
             {hero ? <View style={{ marginTop: 16 }}>{hero}</View> : null}
-            {isAuthenticated && cal.items.length > 0 ? (
+            {(isAuthenticated || guestPlan) && cal.items.length > 0 ? (
               <View style={{ paddingHorizontal: GUTTER }}>
-                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={cal.daysLeft} onPress={openPlan} t={t} />
+                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={cal.daysLeft} recap={weekRecap} onPress={openPlan} t={t} />
               </View>
             ) : null}
             {/* Under 60 days to the exam, readiness moves right under the hero. */}
@@ -728,15 +772,16 @@ export default function DashboardScreen() {
 
       <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
 
-      {/* Guests: one "Se connecter". Signed in: "Classement" + the next step. */}
-      {!isAuthenticated ? (
-        firstRunDialog ? null : <GuestBar />
+      {/* R8: the hero's start is the primary. Guests: "Se connecter" beside
+          it (alone when there is nothing to start). Signed in: "Mon plan". */}
+      {firstRunDialog && !isAuthenticated ? null : !isAuthenticated && !barPrimary ? (
+        <GuestBar />
       ) : (
         <ActionBar
-          secondary={{ label: t('Classement', 'Klasman'), icon: Trophy, onPress: goLeaderboard }}
-          primary={heroKind === 'plan' && !planDone
-            ? { label: t('Commencer', 'Kòmanse'), icon: Play, onPress: startPlan, loading: cal.daily.busy, accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${planTitle}` }
-            : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined}
+          secondary={isAuthenticated
+            ? { label: t('Mon plan', 'Plan mwen'), icon: CalendarDays, onPress: openPlan }
+            : { label: t('Se connecter', 'Konekte'), icon: LogIn, onPress: openSignIn }}
+          primary={barPrimary}
         />
       )}
     </SafeAreaView>

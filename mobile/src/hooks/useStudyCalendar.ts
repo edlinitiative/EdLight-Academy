@@ -205,5 +205,7 @@ export function useStudyCalendar() {
   return {
     exam, anchor, daysLeft, items, todayItem, isDone, toggleDone, week: weekDays, weekNo, progress, daily: dailyForPlan,
     readiness: prep.overall ?? null, targetFor,
+    // Home's Monday recap (components/home/weekRecap): the done marks and the current plan's start.
+    doneDates: saved.done, planStart: saved.start?.for === planFor ? saved.start.date : null,
   };
 }

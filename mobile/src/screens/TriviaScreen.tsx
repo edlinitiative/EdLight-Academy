@@ -1040,7 +1040,7 @@ export default function TriviaScreen() {
       setPhase('results');
       incrementGuestInteraction();
 
-      recordActivity().catch(console.warn);
+      recordActivity('game').catch(console.warn);
 
       // Weekly-goal bookkeeping: a trivia round is a quiz. Crossing the weekly
       // goal earns a streak freeze (service caps the stash at 2).

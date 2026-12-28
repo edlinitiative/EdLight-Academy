@@ -31,6 +31,8 @@
  *     stems: { "<questionIdFromStem>": ref },   only stems that mean one chapter everywhere
  *     taxonomy: { chapterId: { subject, title, level } } }
  *
+ * Then: npx tsx scripts/build-practice-flags.ts (adds `skip`, the Au Bac practisable count).
+ *
  * Usage: node scripts/build-question-chapters.js [--catalog file.json] [--check]
  *   --check  exit 1 if the output would change (CI / pre-OTA guard)
  */

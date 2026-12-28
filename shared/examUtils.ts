@@ -5,7 +5,7 @@
  * index builder, grading engine, and helpers for the Exam UI pages.
  */
 
-import { checkWithCAS } from './mathCAS';
+import { checkWithCAS, evaluateExpression } from './mathCAS';
 import { getCoefficient } from './trackConfig';
 import { isPlaceholderKey } from './question/compile';
 import { classifyEssayResponse, parseEssayScoreRatio } from './essayGradeCore';
@@ -1236,6 +1236,65 @@ export function splitBlankKey(correct: any, blankCount: number): string[] | null
   return null;
 }
 
+// ─── Free-text keys: numbers, units, "x = 3" ────────────────────────────────
+
+const UNIT_WORD = '[A-Za-zµΩ°%][A-Za-zµΩ°%²³⁻¹/.·\\-0-9]{0,10}';
+const STRICT_NUMBER = new RegExp(`^([-+−]?\\d+(?:[.,]\\d+)?)(?:\\s*[%°][A-Za-z]?|\\s+${UNIT_WORD}(?:\\s+${UNIT_WORD})?)?$`);
+
+/**
+ * The number of an answer that is ONLY a number, optionally followed by a
+ * unit after a space ("12,5", "12.5 cm", "2500 J", "25 °C", "30%"), else null.
+ * Never a prefix read: "2x+1", "3√2", "1/2" and "5x" are not the numbers 2, 3,
+ * 1 and 5 (parseFloat would say they are, which graded "1" right for 1/2).
+ */
+export function strictNumberOf(raw: any): number | null {
+  const m = String(raw ?? '').trim().match(STRICT_NUMBER);
+  if (!m) return null;
+  const n = Number(m[1].replace(',', '.').replace('−', '-'));
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The value part of an authored key: "$x = 3$" → "3", "I = 2 A" → "2 A",
+ * "Environ 7,4" / "≈ 195 m/s" → the number. Anything else unchanged.
+ */
+export function answerKeyCore(raw: any): string {
+  let s = String(raw ?? '').trim().replace(/^\$+|\$+$/g, '').trim();
+  s = s.replace(/^(?:environ|≈|~)\s*/i, '');
+  const m = s.match(/^[A-Za-zΦφΔδωθαλρσ][A-Za-z0-9_'′()]{0,8}\s*(?:=|≈)\s*(.+)$/);
+  if (m && !/[=≈]/.test(m[1])) s = m[1].trim();
+  return s.replace(/^(?:environ|≈|~)\s*/i, '').replace(/\.$/, '').trim();
+}
+
+const MATH_NOTATION = /[\\^√π=×÷²³⁰-⁹⁻{}_*/<>≤≥→∞∪∩∈]|\d[a-zA-Z]|[a-zA-Z]\d|[xyzi]\s*[+*^]|[+*^]\s*[xyzi]\b/;
+
+/**
+ * Whether the grader can mark a free-text key (fill-in, calculation) reliably
+ * on the spot: a plain number (with or without unit), a single numeric
+ * expression it evaluates (1/2, 2√2, \frac{\pi}{6}, 10^{-3}, e^2, ln 2), or,
+ * when `allowText`, a word answer with no maths in it. A key with variables,
+ * complex numbers (i), an equation, an interval, a formula or a list is NOT:
+ * the grader compares values, not expressions, so "2x" vs "x·2" or "1+i" vs
+ * "i+1" would be marked wrong (or, before Dec 2026, right by accident).
+ */
+export function freeTextKeyGradable(raw: any, opts: { allowText?: boolean } = {}): boolean {
+  const core = answerKeyCore(raw);
+  if (!core) return false;
+  if (strictNumberOf(core) != null) return true;
+  if (/[;|\n]/.test(core)) return false;
+  if (Number.isFinite(evaluateExpression(core))) return true;
+  if (MATH_NOTATION.test(core)) return false;
+  return !!opts.allowText;
+}
+
+/** Number comparison of two answers that are only numbers (null = not both). */
+function strictNumbersClose(a: any, b: any, tolerance: (expected: number) => number): boolean | null {
+  const x = strictNumberOf(a);
+  const y = strictNumberOf(b);
+  if (x == null || y == null) return null;
+  return Math.abs(x - y) <= tolerance(y);
+}
+
 /**
  * Check if a user answer matches any of the acceptable answers for a blank.
  * Returns true for exact match, numeric proximity (±1%), CAS equivalence,
@@ -1245,28 +1304,28 @@ function answerMatches(userVal: any, expectedAnswer: any, alternatives: any[] = 
   const user = normalizeAnswer(userVal);
   if (!user) return false;
   const isMathSubject = options.subject ? MATH_SUBJECTS_SET.has(options.subject) : true;
+  const userCore = answerKeyCore(user);
 
   const allAcceptable = [expectedAnswer, ...(alternatives || [])];
   for (const ans of allAcceptable) {
     const expected = normalizeAnswer(ans);
     if (!expected) continue;
+    const core = answerKeyCore(expected);
 
-    // Exact text match
-    if (user === expected) return true;
+    // Exact text match ("x = 3" also takes "3"; spacing never matters: "1 + i" is "1+i")
+    if (user === expected || userCore === core || userCore.replace(/\s+/g, '') === core.replace(/\s+/g, '')) return true;
 
-    // Numeric comparison (±1% or ±0.01 for small numbers)
-    const userNum = parseFloat(user.replace(/,/g, '.'));
-    const expNum = parseFloat(expected.replace(/,/g, '.'));
-    if (!isNaN(userNum) && !isNaN(expNum)) {
-      const tolerance = Math.max(Math.abs(expNum) * 0.01, 0.01);
-      if (Math.abs(userNum - expNum) <= tolerance) return true;
-    }
+    // Numeric comparison (±1% or ±0.01 for small numbers), only when both
+    // answers are plain numbers: never a prefix read ("2x+1" is not 2).
+    const close = strictNumbersClose(userCore, core, (e) => Math.max(Math.abs(e) * 0.01, 0.01));
+    if (close) return true;
 
     // CAS expression equivalence (fractions, radicals, symbolic)
-    try {
-      const casResult = checkWithCAS(user, expected);
-      if (casResult.correct) return true;
-    } catch { /* CAS unavailable */ }
+    if (close == null) {
+      try {
+        if (checkWithCAS(userCore, core).correct) return true;
+      } catch { /* CAS unavailable */ }
+    }
 
     // Fuzzy text match for non-math subjects (accent-insensitive + word-subset)
     if (!isMathSubject && fuzzyTextMatch(userVal, ans)) return true;
@@ -2387,6 +2446,8 @@ function checkAnswer(question: any, userAnswer: any, options: Record<string, any
 
       if (!effectiveUser) return false;
       const correctClean = correct;
+      const keyCore = answerKeyCore(correctClean);
+      const userCore = answerKeyCore(effectiveUser);
 
       // Multi-blank question: the student answers one input per blank and the
       // values arrive pipe-joined. Grade each blank against its own part of the
@@ -2401,23 +2462,22 @@ function checkAnswer(question: any, userAnswer: any, options: Record<string, any
         }
       }
 
-      // Exact match first
-      if (effectiveUser === correctClean) return true;
+      // Exact match first ("x = 3" also takes "3", and "x=3")
+      if (effectiveUser === correctClean || userCore === keyCore) return true;
 
-      // Try numeric comparison (simple)
-      const userNum = parseFloat(effectiveUser.replace(/,/g, '.'));
-      const correctNum = parseFloat(correctClean.replace(/,/g, '.'));
-      if (!isNaN(userNum) && !isNaN(correctNum)) {
-        return Math.abs(userNum - correctNum) < 0.01;
-      }
+      // Numeric comparison, only when both are plain numbers (a unit after a
+      // space is fine): never a prefix read, "1" is not right for "1/2".
+      const close = strictNumbersClose(userCore, keyCore, () => 0.0099999);
+      if (close != null) return close;
 
       // CAS expression equivalence (handles fractions, radicals, etc.)
-      const casResult = checkWithCAS(effectiveUser, correctClean);
-      if (casResult.correct) return true;
+      if (checkWithCAS(userCore, keyCore).correct) return true;
 
       // Loose text match (ignore accents and extra spaces)
       const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
       if (norm(effectiveUser) === norm(correctClean)) return true;
+      // Spacing never changes a maths answer: "1 + i" is "1+i".
+      if (norm(userCore).replace(/\s+/g, '') === norm(keyCore).replace(/\s+/g, '')) return true;
 
       // Word-subset fuzzy match for non-math subjects
       const isMathSubject = options.subject ? MATH_SUBJECTS_SET.has(options.subject) : true;

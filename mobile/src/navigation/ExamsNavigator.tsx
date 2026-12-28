@@ -34,7 +34,7 @@ export type ExamsParamList = {
   ExamOverview: { level: string; examId: string };
   /** `autostart` skips the in-screen intro (set when coming from ExamOverview
    *  or a resume card); a plain deep link still gets the intro. */
-  ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string };
+  ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string; /** 13pt grey line under the header title (Au Bac: the chapter). */ paperSub?: string };
   /** `session`: a practice run's result computed on the phone (utils/sessionSummary), shown compact. */
   ExamResults: { level: string; examId: string; session?: import('../utils/sessionSummary').SessionSummary; sessionTitle?: string; /** Guest: the answers, for a correction built on the phone. */ answers?: Record<string, unknown> };
   /** "Créer un examen": a one-off paper drawn from the real papers (utils/customExam). */

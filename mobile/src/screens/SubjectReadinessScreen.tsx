@@ -35,6 +35,7 @@ import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
 import { skillStateLabel } from '../utils/skills';
 import SkillStatus from '../components/ui/SkillStatus';
+import { prepareSkillPractice, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SubjectReadiness'>;
 type Route = RouteProp<ExamsParamList, 'SubjectReadiness'>;
@@ -83,10 +84,20 @@ export default function SubjectReadinessScreen() {
     () => chapterRows(skillMap, chapterIndexOf(courses as any[]), { subject, isCreole: ht }),
     [skillMap, courses, subject, ht],
   );
-  const openChapter = (courseId?: string, chapterIndex?: number) => {
-    if (!courseId) return;
+  // A chapter row is practice, not the course (R7 B #5): 5 targeted questions
+  // of that chapter with immediate feedback, like Home's À travailler.
+  const chapterRun = usePracticeRunner();
+  const [chapterBusy, setChapterBusy] = React.useState<string | null>(null);
+  const practiseChapter = (c: { skillId: string; chapterId: string; title: string; subject?: string }) => {
     tapLight();
-    (navigation as any).navigate('Courses', { screen: 'CourseDetail', initial: false, params: { courseId, chapterIndex } });
+    if (chapterRun.busy) return;
+    setChapterBusy(c.skillId);
+    void chapterRun.run(
+      () => prepareSkillPractice({ chapterId: c.chapterId, subject: c.subject || subject, title: c.title }, 5),
+      (examId) => navigation.navigate('ExamTake', {
+        level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: c.title,
+      }),
+    ).finally(() => setChapterBusy(null));
   };
 
   const practise = () => {
@@ -159,11 +170,13 @@ export default function SubjectReadinessScreen() {
                   <ValueRow
                     key={c.skillId}
                     title={c.title}
-                    subtitle={<SkillStatus state={c.state} isCreole={ht} size={15} style={{ marginTop: 2 }} />}
+                    subtitle={chapterBusy === c.skillId
+                      ? t('Préparation…', 'N ap prepare…')
+                      : <SkillStatus state={c.state} isCreole={ht} size={15} style={{ marginTop: 2 }} />}
                     value={c.pct != null ? String(c.pct) : undefined}
                     valueSuffix={c.pct != null ? ' %' : undefined}
-                    onPress={c.ref?.courseId ? () => openChapter(c.ref?.courseId, c.ref?.chapterIndex) : undefined}
-                    accessibilityLabel={[c.title, skillStateLabel(c.state, ht), c.pct != null ? `${c.pct} %` : null].filter(Boolean).join(', ')}
+                    onPress={() => practiseChapter(c)}
+                    accessibilityLabel={[c.title, skillStateLabel(c.state, ht), c.pct != null ? `${c.pct} %` : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
                     last
                     style={{ paddingVertical: 10, minHeight: 52 }}
                   />

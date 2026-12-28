@@ -4,13 +4,13 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History, Zap, Plus, ListOrdered, CloudDownload, ChevronRight, Target, FileText } from 'lucide-react-native';
+import { X, History, Zap, Plus, ListOrdered, CloudDownload, ChevronRight, ChevronDown, Target, FileText, Play } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { gradeProfile, examLandingLevel, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { useTheme, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import {
-  Tabs, LargeTitle, StatNumber, Label, Meter, ProgressRing, SectionTitle, ValueRow,
+  Tabs, PageTitle, StatNumber, Label, Meter, ProgressRing, SectionTitle, ValueRow,
   ActionBar, actionBarSpace, TextLink, Press, MiniBar, IconButton, metaLine, META_SEP,
 } from '../components/bd';
 import { Skeleton, InlineError } from '../components/StateViews';
@@ -261,7 +261,16 @@ export default function ExamLandingScreen() {
     return () => { active = false; };
   }, [catalogAttempt]);
 
-  const [trackView, setTrackView] = React.useState<string>(() => (track && TRACKS.some((tr) => tr.code === track) ? track : 'all'));
+  // Filière: defaults to Mon objectif's filière (the store's `track`, synced
+  // with users/{uid}.track), and follows it until the student picks one here.
+  const savedTrack = track && TRACKS.some((tr) => tr.code === track) ? track : null;
+  const [trackView, setTrackView] = React.useState<string>(() => savedTrack ?? 'all');
+  const trackTouched = React.useRef(false);
+  React.useEffect(() => {
+    if (!trackTouched.current && savedTrack) setTrackView(savedTrack);
+  }, [savedTrack]);
+  // The compact selector ("SMP ▾") opens the options inline, under the tabs.
+  const [trackOpen, setTrackOpen] = React.useState(false);
   // Chips only for séries that have papers of their own in the catalog.
   const trackCounts = React.useMemo(
     () => trackPaperCounts((catalog ?? []).filter((e) => isListedExam(e) && levelOf(e) === 'terminale')),
@@ -332,13 +341,20 @@ export default function ExamLandingScreen() {
 
   // Filière: "Toutes" is a view choice only — it never clears the student's
   // saved série (readiness weighting and the study plan read it).
+  // A pick here is a view choice when Mon objectif already has a filière (it
+  // is changed in Profil); with none saved, the first pick becomes it.
   function pickTrack(code: string) {
     tapLight();
+    trackTouched.current = true;
     setTrackView(code);
-    if (code === 'all') return;
+    setTrackOpen(false);
+    if (code === 'all' || savedTrack) return;
     setTrack(code);
     setOnboardingCompleted(true);
   }
+  const trackLabel = trackView === 'all'
+    ? t('Toutes', 'Tout')
+    : (TRACKS.find((tr) => tr.code === trackView)?.shortLabel ?? trackView);
 
   // Unfinished exam → the "Continuer" card. `null` covers both "still looking"
   // and "nothing to resume", so the card only ever appears once we KNOW there
@@ -491,6 +507,11 @@ export default function ExamLandingScreen() {
     />
   );
 
+  // What the bottom primary does: today's item, Mon plan once it is done, or
+  // quick quizzes where there is no daily.
+  const hasDaily = DAILY_PRACTICE_ENABLED && !offLevel;
+  const primaryKind: 'today' | 'plan' | 'quiz' = !hasDaily ? 'quiz' : todayIsDone ? 'plan' : 'today';
+
   const resumePct = resume && resume.total > 0 ? Math.min(100, Math.round((resume.answered / resume.total) * 100)) : null;
   const yearsOf = (s: SubjectStat) => (s.minYear && s.maxYear ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear}–${s.maxYear}`) : '');
 
@@ -498,23 +519,42 @@ export default function ExamLandingScreen() {
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView alwaysBounceVertical={false} ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 20, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <LargeTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</LargeTitle>
+          <PageTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</PageTitle>
+          {/* The builder is a power tool: a header icon, not the primary (R8). */}
+          <IconButton icon={Plus} accessibilityLabel={t('Créer un examen', 'Kreye yon egzamen')} onPress={openBuilder} />
           <IconButton icon={History} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
             onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
         </View>
 
         <View style={{ paddingHorizontal: 20 }}>
           {/* Level switch — the student's own (or next) level preselected. */}
-          <View accessibilityRole="tablist" style={{ marginTop: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <Tabs<LevelId>
-              items={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt) }))}
-              value={level}
-              onChange={(k) => { levelTouched.current = true; tapLight(); setLevel(k); }}
-            />
+          {/* Level tabs, and on Bac the filière as one compact selector on the
+              same line (R8: no second row of tabs at rest). */}
+          <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <View accessibilityRole="tablist" style={{ flex: 1, minWidth: 0 }}>
+              <Tabs<LevelId>
+                items={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt) }))}
+                value={level}
+                onChange={(k) => { levelTouched.current = true; tapLight(); setLevel(k); setTrackOpen(false); }}
+              />
+            </View>
+            {level === 'terminale' && shownTracks.length > 0 ? (
+              <Press
+                onPress={() => { tapLight(); setTrackOpen((o) => !o); }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: trackOpen }}
+                accessibilityLabel={t(`Filière : ${trackLabel}. Changer`, `Filyè : ${trackLabel}. Chanje`)}
+                hitSlop={{ top: 4, bottom: 4, left: 8 }}
+                style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.55 : 1 })}
+              >
+                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: colors.azure }}>{trackLabel}</Text>
+                <ChevronDown color={colors.azure} size={16} strokeWidth={2} style={trackOpen ? { transform: [{ rotate: '180deg' }] } : undefined} />
+              </Press>
+            ) : null}
           </View>
 
-          {/* Filière (Bac only): plain text options, the chosen one in ink blue. */}
-          {level === 'terminale' ? (
+          {/* Filière options, inline while the selector is open. */}
+          {level === 'terminale' && trackOpen ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }} contentContainerStyle={{ gap: 20 }}>
               {[{ code: 'all', shortLabel: t('Toutes', 'Tout') }, ...shownTracks].map((tr) => {
                 const on = trackView === tr.code;
@@ -659,7 +699,7 @@ export default function ExamLandingScreen() {
           {catalog == null ? (
             <View>
               {Array.from({ length: 5 }).map((_, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 }}>
                   <Skeleton width={20} height={20} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <Skeleton width="50%" height={16} />
@@ -676,7 +716,7 @@ export default function ExamLandingScreen() {
           ) : subjects.length === 0 ? (
             <Label size={15}>{t('Aucun sujet pour ce niveau.', 'Pa gen sijè pou nivo sa a.')}</Label>
           ) : (
-            orderedSubjects.map((s, i) => {
+            orderedSubjects.map((s) => {
               const name = subjectDisplayName(s.subject);
               const years = yearsOf(s);
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
@@ -695,7 +735,8 @@ export default function ExamLandingScreen() {
                   valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
                   accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', count, pct === undefined ? years : ''].filter(Boolean).join(', ')}
-                  last={i === subjects.length - 1}
+                  // R8: no rules between Matières rows; the icon rows separate.
+                  last
                 />
               );
             })
@@ -745,10 +786,22 @@ export default function ExamLandingScreen() {
         </View>
       </ScrollView>
 
-      {/* Direction A bottom bar: the plan on the left, the builder as the primary. */}
+      {/* Bottom bar (R8): today's plan item is the primary, Mon plan the
+          secondary. Done for today: Mon plan alone. No daily (7ᵉ–NS III):
+          Quiz rapides. The builder moved to the header. */}
       <ActionBar
-        secondary={{ label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: openPlan }}
-        primary={{ label: t('Créer un examen', 'Kreye yon egzamen'), icon: Plus, onPress: openBuilder }}
+        secondary={primaryKind === 'plan' ? undefined : { label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: openPlan }}
+        primary={primaryKind === 'today'
+          ? {
+            label: todayItem?.kind === 'mock' ? t('Examen blanc', 'Egzamen blan') : todayItem?.kind === 'bacBlanc' ? t('Bac blanc', 'Bak blan') : t('S’entraîner', 'Antrene'),
+            icon: todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc' ? FileText : Play,
+            onPress: startToday,
+            loading: cal.daily.busy,
+            accessibilityLabel: `${todayTitle}, ${todaySub}`,
+          }
+          : primaryKind === 'plan'
+            ? { label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: openPlan }
+            : { label: t('Quiz rapides', 'Quiz rapid'), icon: Zap, onPress: openQuizzes }}
       />
     </SafeAreaView>
   );

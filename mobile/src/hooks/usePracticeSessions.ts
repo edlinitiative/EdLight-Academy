@@ -24,12 +24,13 @@ import { paperInTrack } from '../utils/examTracks';
 import { TRACK_COEFFICIENTS, examLandingLevel } from '../config/trackConfig';
 import { loadQuestionStats } from '../services/answerEventsService';
 import {
-  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey,
+  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey, retestPick,
   type QuestionCandidate, type CrowdStats,
 } from '../utils/similarQuestions';
 import { dueExamQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
 import { localDateKey } from '../utils/dailyPractice';
-import { chaptersOfQuestion, chapterInfo } from '../data/questionChapters';
+import { chaptersOfQuestion, chapterInfo, questionRefsOfChapter, isPractisableRef } from '../data/questionChapters';
+import { gradableFirst } from '../utils/gradable';
 
 export type LevelId = 'terminale' | '9e' | 'university';
 export type OpenPaper = (examId: string, level: LevelId) => void;
@@ -139,7 +140,7 @@ export async function prepareMistakes({ exam, examId, questions, results, subjec
  */
 export async function prepareExamReview(max = 10): Promise<string | null> {
   const review = (useStore.getState() as any).review as ReviewMap;
-  const ids = dueExamQuestionIds(review).slice(0, max);
+  const ids = dueExamQuestionIds(review).slice(0, max * 2); // room to skip written ones
   if (!ids.length) return null;
   const level = levelIdOf(null, LEVEL_OF_EXAM[examLandingLevel((useStore.getState() as any).grade) ?? 'baccalaureat']);
   const seed = `review:${localDateKey()}:${ids.join(',')}`;
@@ -167,8 +168,10 @@ export async function prepareExamReview(max = 10): Promise<string | null> {
     used.add(stemHash);
     items.push(original);
   }
-  if (!items.length) return null;
-  const paper = buildPracticePaper({ items, kind: 'review', seed, level, title: t('Erreurs à revoir', 'Erè pou revize') });
+  // A due written answer stays due; at most 2 come back in one set.
+  const set = gradableFirst(items, max, (c) => c.q);
+  if (!set.length) return null;
+  const paper = buildPracticePaper({ items: set, kind: 'review', seed, level, title: t('Erreurs à revoir', 'Erè pou revize') });
   await registerLocalExam(paper);
   return paper.exam_id;
 }
@@ -188,18 +191,50 @@ export async function prepareSkillPractice(skill: { chapterId?: string; subject?
   const inChapter = (c: QuestionCandidate) => !!skill.chapterId && chaptersOfQuestion(c.q, { examId: c.examId, index: c.index }).includes(skill.chapterId);
   const ordered = [...seededShuffle(pool.filter(inChapter), rng), ...seededShuffle(pool.filter((c) => !inChapter(c)), rng)];
   const seen = new Set<string>();
-  const items: QuestionCandidate[] = [];
+  const unique: QuestionCandidate[] = [];
   for (const c of ordered) {
     const k = questionKey(c.q);
     if (!k || seen.has(k)) continue;
     seen.add(k);
-    items.push(c);
-    if (items.length >= n) break;
+    unique.push(c);
   }
+  // Auto-gradable first (the chapter's, then its subject's), at most 2 written to top up.
+  const items = gradableFirst(unique, n, (c) => c.q);
   if (!items.length) return null;
   const paper = buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
   await registerLocalExam(paper);
   return paper.exam_id;
+}
+
+/**
+ * The re-test served after "Revoir la leçon" (utils/teachLoop): one
+ * auto-gradable question of the missed question's chapter, from the papers
+ * of the student's level that hold the most practisable questions of that
+ * chapter (the tags map), else from a few papers of the subject. Null when
+ * the question has no chapter or the chapter nothing else to offer.
+ */
+export async function pickRetest(target: QuestionCandidate, exclude: Set<string>): Promise<QuestionCandidate | null> {
+  const chapters = chaptersOfQuestion(target.q, { examId: target.examId, index: target.index });
+  if (!chapters.length) return null;
+  const level = (target.level as LevelId) || currentLevelId();
+  const seed = `retest:${questionKey(target.q)}:${localDateKey()}`;
+  const index = await fetchCatalogIndex().catch(() => [] as any[]);
+  const entries = new Map<string, any>((index ?? []).map((e: any) => [String(e?.exam_id ?? e?.id ?? ''), e]));
+  const rng = mulberry32(hashSeed(seed));
+  const refs = seededShuffle(chapters.flatMap((ch) => questionRefsOfChapter(ch)), rng)
+    .map((r) => ({ ...r, indices: r.indices.filter((i) => isPractisableRef(r.examId, i)) }))
+    .filter((r) => r.indices.length && r.examId !== target.examId && (() => { const e = entries.get(r.examId); return !!e && isListedExam(e) && entryMatchesLevel(e, level); })())
+    .sort((a, b) => b.indices.length - a.indices.length)
+    .slice(0, 3);
+  let pool: QuestionCandidate[] = [];
+  for (const r of refs) {
+    const paper = await fetchSingleExam(r.examId).catch(() => null);
+    if (!paper) continue;
+    const want = new Set(r.indices);
+    pool.push(...candidatesOfPaper(paper, normalizeSubject(paper.subject ?? '') || target.subject, level).filter((c) => c.index != null && want.has(c.index)));
+  }
+  if (!pool.length) pool = await poolFor(target.subject, level, seed, 4, target.examId);
+  return retestPick(target, pool, { seed, exclude });
 }
 
 // ── Diagnostic ───────────────────────────────────────────────────────────────

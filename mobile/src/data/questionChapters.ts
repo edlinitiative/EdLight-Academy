@@ -17,6 +17,8 @@
  *     "version": 2,
  *     "ids":   ["PHYS-NSIV:14", "math.suites", ...],      chapter dictionary
  *     "exams": { "<examId>": [ref, ref, 0, ...] },        ref per flat index (1-based into ids, 0 = untagged)
+ *     "skip":  { "<examId>": [flatIndex, ...] },          tagged questions a practice set can't serve
+ *                                                         (scripts/build-practice-flags.ts)
  *     "stems": { "<questionIdFromStem>": ref },           stems that mean one chapter everywhere
  *     "taxonomy": { "<chapterId>": { "subject": "Physique", "title": "Courant alternatif", "level": "terminale" } }
  *   }
@@ -53,6 +55,9 @@ export type QuestionChapterFile = {
   exams?: Record<string, number[]>;
   /** v2: questionIdFromStem → ref. */
   stems?: Record<string, number>;
+  /** Practice flags (scripts/build-practice-flags.ts): examId → tagged flat
+   *  indices a practice set cannot serve (not standalone or not auto-gradable). */
+  skip?: Record<string, number[]>;
   taxonomy?: Record<string, ChapterInfo>;
 };
 
@@ -60,6 +65,7 @@ let chapters: Record<string, string[]> = {};
 let ids: string[] = [];
 let exams: Record<string, number[]> = {};
 let stems: Record<string, number> = {};
+let skip: Record<string, Set<number>> | null = null;
 let taxonomy: Record<string, ChapterInfo> = {};
 let loaded = false;
 /** Lazily built index for questionRefsOfChapter (cleared when a file is installed). */
@@ -83,6 +89,7 @@ export function loadQuestionChapters(file: QuestionChapterFile | null | undefine
   ids = Array.isArray(file?.ids) ? file!.ids.map((x) => String(x ?? '')) : [];
   exams = file?.exams ?? {};
   stems = file?.stems ?? {};
+  skip = file?.skip ? Object.fromEntries(Object.entries(file.skip).map(([k, v]) => [k, new Set(v)])) : null;
   taxonomy = { ...(file?.taxonomy ?? {}) };
   refsByChapter = null;
   loaded = true;
@@ -191,4 +198,14 @@ export function questionRefsOfChapter(chapterId: string | null | undefined): Cha
     refsByChapter = out;
   }
   return refsByChapter[chapterId] ?? [];
+}
+
+/**
+ * True when a practice set can serve the tagged question at "<examId>#index"
+ * (standalone and auto-gradable, per the file's practice flags). Without
+ * flags (an older file) every tagged question counts.
+ */
+export function isPractisableRef(examId: string, index: number): boolean {
+  ensureLoaded();
+  return !skip?.[examId]?.has(index);
 }

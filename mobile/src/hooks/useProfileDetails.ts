@@ -77,7 +77,15 @@ export function useProfileDetails(uid: string | null | undefined) {
   const [dailyMinutes, setDailyMinutes] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!uid) { setSubjects([]); setTargetSchool(null); setTargetScore(null); setDailyMinutes(null); return; }
+    if (!uid) {
+      setSubjects([]); setTargetSchool(null); setTargetScore(null); setDailyMinutes(null);
+      // A guest's Temps par jour lives on the phone only (Profil › Mon objectif).
+      let alive = true;
+      AsyncStorage.getItem(dailyMinutesKey(null))
+        .then((v) => { if (alive) setDailyMinutes(validMinutes(v ? Number(v) : null)); })
+        .catch(() => {});
+      return () => { alive = false; };
+    }
     let alive = true;
     (async () => {
       try {

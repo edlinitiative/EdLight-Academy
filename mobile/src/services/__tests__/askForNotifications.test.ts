@@ -93,11 +93,12 @@ describe('askForNotifications', () => {
 });
 
 describe('setStudyReminder', () => {
-  it('choosing a time asks (with explanation) and schedules one daily reminder (no plan saved yet)', async () => {
+  it('choosing a time asks (with explanation) and schedules one daily reminder (no plan saved yet), plus "On reprend"', async () => {
     mockNext = 'granted';
     answerSheet(true);
     expect(await setStudyReminder(19)).toBe('granted');
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect((Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[1][0].identifier).toBe('plan:comeback');
     const arg = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0][0];
     expect(arg.trigger).toMatchObject({ type: 'daily', hour: 19, minute: 0 });
     expect(arg.content.data).toEqual({ type: 'plan-today' });

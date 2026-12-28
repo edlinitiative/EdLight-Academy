@@ -54,7 +54,7 @@ export default function ArenaQuickScreen() {
     if (score * 2 >= total) arenaHaptics.correct(); else arenaHaptics.wrong();
     setResult({ score, total, xp: null });
     setPhase('result');
-    recordActivity().catch(() => undefined);
+    recordActivity('game').catch(() => undefined);
     recordResult({ category: 'mixed', score, total, isDaily: false })
       .then((r: any) => {
         const xp = Number(r?.xpEarned);

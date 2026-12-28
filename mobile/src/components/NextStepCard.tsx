@@ -243,9 +243,10 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       break;
     }
     case 'review':
-      eyebrow = t('Révision', 'Revizyon');
-      title = t('Revois tes erreurs', 'Revize erè ou yo');
-      meta = `${step.dueCount} ${t('questions manquées à revoir', 'kesyon rate pou revize')}`;
+      // R8: one name for the review everywhere ("Mes erreurs"), the size and time as the meta.
+      eyebrow = '';
+      title = t('Mes erreurs', 'Erè mwen yo');
+      meta = `${Math.min(step.dueCount, 10)} questions / 5 min`;
       cta = t('Commencer la révision', 'Kòmanse revizyon an');
       short = t('Commencer', 'Kòmanse');
       onPress = () => {

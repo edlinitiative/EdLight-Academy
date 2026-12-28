@@ -9,7 +9,8 @@
  *   tier 1  same chapter (utils/../data/questionChapters tags), any paper
  *   tier 2  same subject and level (the fallback while tags are missing)
  *
- * Within a tier: closest difficulty first (crowd difficulty from
+ * Auto-gradable questions come first (utils/gradable); a written one only
+ * tops up a short list, at most WRITTEN_TOP_UP. Within a tier: closest difficulty first (crowd difficulty from
  * questionStats once a question has enough answers, else the authored 1–5),
  * then a different paper than the missed one, then a seeded shuffle so two
  * sessions don't serve the same three. Never the identical question (same
@@ -26,6 +27,7 @@ import { hashSeed, mulberry32, seededShuffle } from './seededDraw';
 import { subjectDisplayName } from './examUtils';
 import { questionIdFromStem, crowdDifficulty } from '../services/adaptiveEngine';
 import { chaptersOfQuestion } from '../data/questionChapters';
+import { gradableFirst, isAutoGradable, WRITTEN_TOP_UP } from './gradable';
 
 /** A question with where it came from. `index` = flat index in its paper. */
 export type QuestionCandidate = {
@@ -61,6 +63,8 @@ export type SimilarOptions = {
   /** Question keys to leave out (already in the session, seen recently). */
   exclude?: Set<string>;
   seed?: string;
+  /** Written (not auto-gradable) picks allowed to top up a short list (default WRITTEN_TOP_UP). */
+  writtenCap?: number;
 };
 
 const sameLevel = (a?: string, b?: string) => !a || !b || a === b;
@@ -99,7 +103,22 @@ export function selectSimilar(target: QuestionCandidate, pool: QuestionCandidate
     });
   }
   ranked.sort((a, b) => a.tier - b.tier || a.gap - b.gap || a.samePaper - b.samePaper || a.r - b.r);
-  return ranked.slice(0, n).map((x) => x.c);
+  // Auto-gradable first; written ones only to top up, at most writtenCap.
+  return gradableFirst(ranked.map((x) => x.c), n, (c) => c.q, opts.writtenCap ?? WRITTEN_TOP_UP);
+}
+
+/**
+ * The re-test after "Revoir la leçon": one auto-gradable question of the same
+ * chapter as `target` (never a written one, never only the same subject),
+ * closest difficulty first, or null.
+ */
+export function retestPick(target: QuestionCandidate, pool: QuestionCandidate[], opts: { seed?: string; exclude?: Set<string>; chaptersOf?: (c: QuestionCandidate) => string[]; stats?: CrowdStats } = {}): QuestionCandidate | null {
+  const chaptersOf = opts.chaptersOf ?? defaultChapters;
+  const chapters = new Set(chaptersOf(target));
+  if (!chapters.size) return null;
+  const same = (pool ?? []).filter((c) => c?.q && isAutoGradable(c.q) && chaptersOf(c).some((ch) => chapters.has(ch)));
+  const [pick] = selectSimilar(target, same, { n: 1, seed: opts.seed, exclude: opts.exclude, chaptersOf, stats: opts.stats, writtenCap: 0 });
+  return pick ?? null;
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────────
@@ -162,7 +181,8 @@ export function buildPracticePaper({ items, kind, seed, title, level }: {
  * "S'entraîner sur mes erreurs": the paper's missed questions that stand on
  * their own, then `perMissed` siblings of EVERY missed question (also those
  * that can't leave their paper), interleaved across the misses so one chapter
- * never fills the set. At most `max` questions.
+ * never fills the set. At most `max` questions, auto-gradable first and at
+ * most WRITTEN_TOP_UP written ones (a written miss included).
  */
 export function buildMistakesSet({ missed, pool, perMissed = 2, max = 12, stats, seed, chaptersOf }: {
   missed: QuestionCandidate[];
@@ -176,7 +196,6 @@ export function buildMistakesSet({ missed, pool, perMissed = 2, max = 12, stats,
   const out: QuestionCandidate[] = [];
   const used = new Set<string>();
   for (const m of missed) {
-    if (out.length >= max) break;
     const k = questionKey(m.q);
     if (!isStandaloneQuestion(m.q) || used.has(k)) continue;
     used.add(k);
@@ -187,13 +206,11 @@ export function buildMistakesSet({ missed, pool, perMissed = 2, max = 12, stats,
     for (const s of sims) used.add(questionKey(s.q));
     return sims;
   });
-  for (let i = 0; i < perMissed && out.length < max; i++) {
-    for (const lane of lanes) {
-      if (out.length >= max) break;
-      if (lane[i]) out.push(lane[i]);
-    }
+  for (let i = 0; i < perMissed; i++) {
+    for (const lane of lanes) if (lane[i]) out.push(lane[i]);
   }
-  return out;
+  // One rule for every set: auto-gradable first, at most 2 written to top up.
+  return gradableFirst(out, max, (c) => c.q);
 }
 
 /**
@@ -215,7 +232,8 @@ export function buildDiagnosticSet({ pools, subjects, count = 20, stats, seed, c
   const used = new Set<string>();
   const queues: Record<string, QuestionCandidate[]> = {};
   for (const s of subjects) {
-    const list = seededShuffle((pools[s] ?? []).filter((c) => c?.q && isStandaloneQuestion(c.q)), rng);
+    // Auto-gradable only: a written answer seeds no skill on the spot.
+    const list = seededShuffle((pools[s] ?? []).filter((c) => c?.q && isStandaloneQuestion(c.q) && isAutoGradable(c.q)), rng);
     // Mid-band first, then the rest by closeness to 2.75.
     queues[s] = list
       .map((c, i) => ({ c, i, gap: Math.abs(questionDifficulty(c.q, stats) - 2.75) }))

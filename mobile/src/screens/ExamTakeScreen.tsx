@@ -12,7 +12,7 @@ import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navig
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward, RotateCcw, Eye } from 'lucide-react-native';
-import { fetchSingleExam } from '../utils/examCatalog';
+import { fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { examHeading } from '../../../shared/examNaming';
 import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
 import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
@@ -50,14 +50,15 @@ import ImmediateFeedback from '../components/ImmediateFeedback';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked } from '../utils/teachLoop';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, type LessonLink } from '../utils/teachLoop';
+import LessonRevisitSheet from '../components/LessonRevisitSheet';
 import { useCourses } from '../hooks/useData';
 import { skillsOf } from '../services/skillStore';
 import { isSubjectSkillId, MIXED_CONTEXTS } from '../utils/skills';
 import { chapterInfo, chaptersOfQuestion } from '../data/questionChapters';
 import { isDailyExamId } from '../utils/dailyPractice';
-import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey } from '../hooks/usePracticeSessions';
-import { practiceKindOf } from '../utils/similarQuestions';
+import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey, pickRetest } from '../hooks/usePracticeSessions';
+import { practiceKindOf, questionKey, type QuestionCandidate } from '../utils/similarQuestions';
 import { buildEssayGradeBody } from '../../../shared/essayRegrade';
 import { postEssayForGrading } from '../services/essayGrading';
 import EssayWorkshop, { emptyWorkshop, type WorkshopState } from '../components/essay/EssayWorkshop';
@@ -403,6 +404,14 @@ export default function ExamTakeScreen() {
   const [revealed, setRevealed] = useState<Record<number, true>>({});
   const retryOpenRef = useRef<Record<number, boolean>>({});
   retryOpenRef.current = Object.fromEntries(Object.keys(retried).map((k) => [k, !secondResults[Number(k)] && !revealed[Number(k)]]));
+  // "Revoir la leçon": the lesson sheet over this screen, the re-test being
+  // fetched while it is open (served next on return), the questions already
+  // re-tested in this run (once each).
+  const [revisit, setRevisit] = useState<LessonLink | null>(null);
+  // A practice set's in-screen submit confirmation (practiceSubmitPrompt).
+  const [submitAsk, setSubmitAsk] = useState<SubmitPrompt | null>(null);
+  const retestRef = useRef<{ after: number; key: string; pick: Promise<QuestionCandidate | null> } | null>(null);
+  const retestedRef = useRef<Set<string>>(new Set());
   // "Passer" taps, in order. Recorded at submission only (skipsToRecord):
   // never for an abandoned set, at most SKIP_RECORD_CAP per set.
   const skippedRef = useRef<number[]>([]);
@@ -415,6 +424,8 @@ export default function ExamTakeScreen() {
   const [questions, setQuestions] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<number, Answer>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
+  // Moving to another question drops a pending submit confirmation.
+  useEffect(() => { setSubmitAsk(null); }, [currentIdx]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   // Bumped by the error-state retry button to re-run the fetch effect.
@@ -726,8 +737,15 @@ export default function ExamTakeScreen() {
   }
 
   async function handleSubmit() {
-    // A practice set with nothing answered is not submitted: nothing is
-    // recorded and the plan day stays open.
+    // Practice sets confirm in the screen (the footer turns into the
+    // question), never with a native alert. Nothing answered: "Quitter" only
+    // (nothing recorded, the plan day stays open).
+    if (practiceSet) {
+      const prompt = practiceSubmitPrompt({ answered: answeredIndices().size, total: questions.length, isCreole });
+      if (prompt) { setSubmitAsk(prompt); return; }
+      doSubmit();
+      return;
+    }
     if (practiceSubmitBlocked({ practice: practiceSet, answered: answeredIndices().size })) {
       Alert.alert(
         t('Aucune réponse', 'Okenn repons'),
@@ -748,10 +766,10 @@ export default function ExamTakeScreen() {
           `${unanswered} question${unanswered > 1 ? 's' : ''} sans réponse`,
           `${unanswered} kesyon san repons`,
         ),
-        t('Voulez-vous quand même soumettre ?', 'Èske ou vle soumèt kanmèm?'),
+        t('Remettre quand même ?', 'Remèt kanmèm ?'),
         [
           { text: t('Continuer à répondre', 'Kontinye reponn'), style: 'cancel' },
-          { text: t('Soumettre', 'Soumèt'), onPress: doSubmit },
+          { text: t('Remettre', 'Remèt'), onPress: doSubmit },
         ],
       );
     } else {
@@ -1032,6 +1050,50 @@ export default function ExamTakeScreen() {
     setAnswers((prev) => { const next = { ...prev }; delete next[idx]; return next; });
   }
 
+  /**
+   * Back from the lesson sheet: the re-test (one question of the same
+   * chapter) goes in right after the missed question, so "Suivante" serves it
+   * before the set continues. The paper is saved again with it, so drafts and
+   * the result screen see the same questions; every per-question record after
+   * it moves up one place.
+   */
+  async function closeRevisit() {
+    setRevisit(null);
+    const r = retestRef.current;
+    retestRef.current = null;
+    if (!r) return;
+    const pick = await r.pick;
+    if (!pick?.q || submittedRef.current || retestedRef.current.has(r.key)) return;
+    const missed = questions[r.after];
+    if (!missed || questionKey(missed) !== r.key) return; // the paper moved on meanwhile
+    retestedRef.current.add(r.key);
+    const at = r.after + 1;
+    const chapters = chaptersOfQuestion(pick.q, { examId: pick.examId, index: pick.index });
+    const retest = {
+      ...pick.q,
+      points: Number(pick.q?.points) > 0 ? Number(pick.q.points) : 1,
+      _qid: questionKey(pick.q),
+      _source: { exam_id: pick.q?._source?.exam_id ?? pick.examId },
+      _retestFor: r.key,
+      ...(chapters.length && !pick.q?.chapter && !pick.q?.chapters ? { chapters } : {}),
+    };
+    const nextExam = insertAfterInPaper(exam, r.after, retest);
+    if (nextExam === exam) return;
+    setExam(nextExam);
+    setQuestions(flattenQuestions(nextExam) as any[]);
+    setAnswers((m) => shiftIndexed(m, at));
+    setQuestionResults((m) => shiftIndexed(m, at));
+    setHintsShown((m) => shiftIndexed(m, at));
+    setRetried((m) => shiftIndexed(m, at));
+    setFirstTry((m) => shiftIndexed(m, at));
+    setSecondResults((m) => shiftIndexed(m, at));
+    setRevealed((m) => shiftIndexed(m, at));
+    setEssayWork((m) => shiftIndexed(m, at));
+    recordedRef.current = new Set(shiftIndices(recordedRef.current, at));
+    skippedRef.current = shiftIndices(skippedRef.current, at);
+    void registerLocalExam(nextExam);
+  }
+
   /** "Passer": noted now, recorded at submission (skipsToRecord). */
   function skipQuestion(idx: number) {
     if (feedbackModeRef.current === 'immediate' && !questionResultsRef.current[idx] && !skippedRef.current.includes(idx)) {
@@ -1301,13 +1363,22 @@ export default function ExamTakeScreen() {
   const lessonLink = (() => {
     if (teach !== 'final' || !immediateResult || !['incorrect', 'partial'].includes(String(immediateResult.status))) return null;
     const ch = chaptersOfQuestion(q, { examId: String(q?._source?.exam_id ?? examId), index: q?._source?.exam_id ? undefined : safeIdx })[0];
-    const l = lessonForChapter(ch, courses as any[]);
+    const l = lessonForChapter(ch, courses as any[], q);
     if (!l) return null;
     return {
       label: lessonLinkLabel(l.minutes, isCreole),
-      onPress: () => (navigation as any).navigate('Courses', {
-        screen: 'CourseDetail', initial: false, params: { courseId: l.courseId, courseName: l.courseName, lessonId: l.lessonId },
-      }),
+      onPress: () => {
+        // Fetch the re-test while the lesson plays (practice papers only).
+        const key = questionKey(q);
+        if (!retestRef.current && retestAllowed({ paper: exam, question: q, status: String(immediateResult.status), done: retestedRef.current })) {
+          const target: QuestionCandidate = {
+            q, examId: String(q?._source?.exam_id ?? examId), subject: subjectAtIndex(safeIdx) || subject,
+            level: levelIdOf(exam), index: q?._source?.exam_id ? undefined : safeIdx,
+          };
+          retestRef.current = { after: safeIdx, key, pick: pickRetest(target, new Set(questions.map((x) => questionKey(x)))).catch(() => null) };
+        }
+        setRevisit(l);
+      },
     };
   })();
 
@@ -1321,7 +1392,10 @@ export default function ExamTakeScreen() {
   // points sit right-aligned on it instead.
   const pointsLabel = points > 0 ? `${points} pt${points > 1 ? 's' : ''}` : '';
   const pointsA11y = `${t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}, ${pointsLabel}`;
-  const pointsOnPartLine = points > 0 && !!String(sectionTitle ?? '').trim();
+  // A one-chapter set (Au Bac: the title says "Au Bac", the line under it the
+  // chapter) needs no subject line above each question; mixed sets keep it.
+  const partLineTitle = route.params?.paperSub && (exam?.sections?.length ?? 0) <= 1 ? '' : sectionTitle;
+  const pointsOnPartLine = points > 0 && !!String(partLineTitle ?? '').trim();
   const questionHeader = points > 0 && !pointsOnPartLine ? (
     <Text
       accessibilityRole="header"
@@ -1373,6 +1447,11 @@ export default function ExamTakeScreen() {
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
+          {route.params?.paperSub ? (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, textAlign: 'center' }} numberOfLines={1}>
+              {String(route.params.paperSub)}
+            </Text>
+          ) : null}
           {/* Only a failed save is worth a line; a working autosave is silent. */}
           {user?.uid && saveState?.kind === 'failed' ? (
             <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.warnInk, textAlign: 'center' }} numberOfLines={1}>
@@ -1445,7 +1524,7 @@ export default function ExamTakeScreen() {
               question index so the toggle resets when navigating. */}
           <ExamSectionContext
             key={safeIdx}
-            title={sectionTitle}
+            title={partLineTitle}
             instructions={sectionInstructions}
             passage={sectionPassage}
             isSectionStart={isSectionStart}
@@ -1647,9 +1726,18 @@ export default function ExamTakeScreen() {
       {/* Bottom bar — the r6 session footer: « Précédente » as ink-blue text
           on the left margin (hidden on question 1), the primary
           on the right half. */}
+      {submitAsk ? (
+        <Text accessibilityLiveRegion="polite" style={[{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, paddingHorizontal: 20, paddingTop: 10 }, centerColumn]}>
+          {submitAsk.line}
+        </Text>
+      ) : null}
       <SessionFooter
         bottomInset={insets.bottom}
-        secondary={teach === 'pending' || teach === 'retrying' ? {
+        secondary={submitAsk ? {
+          label: submitAsk.secondary,
+          accessibilityLabel: submitAsk.secondary,
+          onPress: () => setSubmitAsk(null),
+        } : teach === 'pending' || teach === 'retrying' ? {
           // Out of the loop: show the full correction now.
           icon: Eye,
           label: t('Voir la réponse', 'Wè repons lan'),
@@ -1674,7 +1762,18 @@ export default function ExamTakeScreen() {
           accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
           onPress: () => setCurrentIdx(Math.max(0, safeIdx - 1)),
         }}
-        primary={teach === 'pending' ? {
+        primary={submitAsk ? {
+          icon: submitAsk.kind === 'empty' ? undefined : Send,
+          label: submitAsk.primary,
+          accessibilityLabel: submitAsk.primary,
+          loading: submitting,
+          onPress: () => {
+            const kind = submitAsk.kind;
+            setSubmitAsk(null);
+            if (kind === 'empty') navigation.goBack();
+            else { tapMedium(); doSubmit(); }
+          },
+        } : teach === 'pending' ? {
           icon: RotateCcw,
           label: t('Réessayer', 'Eseye ankò'),
           accessibilityLabel: t('Réessayer cette question', 'Eseye kesyon sa a ankò'),
@@ -1700,6 +1799,7 @@ export default function ExamTakeScreen() {
           onPress: () => setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1)),
         }}
       />
+      <LessonRevisitSheet lesson={revisit} onClose={() => { void closeRevisit(); }} isCreole={isCreole} uid={user?.uid ?? null} />
     </SafeAreaView>
   );
 }

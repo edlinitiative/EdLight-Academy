@@ -442,7 +442,9 @@ export default function CourseDetailScreen() {
           () => prepareChapterBac(chapterId, name),
           (examId) => (navigation as any).navigate('Exams', {
             screen: 'ExamTake', initial: false,
-            params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: name },
+            // "Au Bac" as the title; the chapter as a 13pt grey line under
+            // it (the chapter name alone truncated at 17pt: "Les Nombres Comp…").
+            params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: t('Au Bac', 'Nan Bak'), paperSub: name },
           }),
         ).finally(() => setBacBusy(null));
       },

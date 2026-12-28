@@ -28,6 +28,7 @@ import * as Notifications from 'expo-notifications';
 import useStore from '../../contexts/store';
 import {
   syncPlanReminders, markPlanDayDone, scheduleEngagementReminders, setStudyReminder, maybeAskAfterFirstSession,
+  comebackReminder, COMEBACK_REMINDER_ID, notifyAchievement, notifyStreak, notifyLeaderboardRank,
   type PlanReminderSnapshot,
 } from '../notificationService';
 import { generateCalendar } from '../../utils/studyCalendar';
@@ -115,3 +116,36 @@ describe('maybeAskAfterFirstSession', () => {
     expect((Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.length).toBe(calls);
   });
 });
+
+describe('"On reprend" after 13 days away', () => {
+  it('one reminder 13 days out at the student hour, pushed back by every resync, cleared when off', async () => {
+    await syncPlanReminders(snapshot(), { force: true });
+    const cb = mockScheduled.filter((n) => n.identifier === COMEBACK_REMINDER_ID);
+    expect(cb).toHaveLength(1);
+    expect(cb[0].content).toMatchObject({ title: 'On reprend', body: '5 questions · 8 min', data: { type: 'plan-today', comeback: true } });
+    const at = cb[0].trigger.date as Date;
+    expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours()]).toEqual([2027, 0, 10, 18]);
+    await syncPlanReminders(undefined, { force: true });
+    expect(mockScheduled.filter((n) => n.identifier === COMEBACK_REMINDER_ID)).toHaveLength(1);
+    await setStudyReminder(null);
+    expect(mockScheduled.some((n) => n.identifier === COMEBACK_REMINDER_ID)).toBe(false);
+  });
+  it('comebackReminder is pure and speaks Kreyòl', () => {
+    const r = comebackReminder(new Date(2026, 11, 30, 22), 7, true);
+    expect(r.title).toBe('Nou rekòmanse');
+    expect(r.body).toBe('5 kesyon · 8 min');
+    expect([r.at.getMonth(), r.at.getDate(), r.at.getHours()]).toEqual([0, 12, 7]);
+  });
+});
+
+describe('immediate notifications carry no emoji', () => {
+  it('achievement, streak, leaderboard', async () => {
+    await notifyAchievement('u', { name: 'Assidu', icon: '🏅', badgeId: 'b' });
+    await notifyStreak('u', 7);
+    await notifyStreak('u', 12);
+    await notifyLeaderboardRank(1);
+    expect(mockScheduled.length).toBe(4);
+    for (const n of mockScheduled) expect(`${n.content.title}${n.content.body}`).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+});
+

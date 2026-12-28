@@ -8,7 +8,13 @@
  *   second try          right or wrong, the correction now shows in full, key
  *                       included ("final"); "Voir la réponse" gets there too
  *   after the reveal    "Revoir la leçon · N min" when the question's chapter
- *                       maps to a course lesson (lessonForChapter)
+ *                       maps to a course lesson (lessonForChapter: the
+ *                       chapter's lesson that best matches the question),
+ *                       opened in a sheet over the take screen
+ *   back from it        "Revenir à la question"; in a practice paper, one
+ *                       question of the same chapter comes next as a
+ *                       re-test (retestAllowed / insertAfterInPaper); its
+ *                       first try is graded like any other
  *
  * Only the FIRST try is graded: it alone reaches the skill model, the review
  * pile and the score. The second try is for learning; it would otherwise let
@@ -70,26 +76,147 @@ export function answersForGrading<A>(answers: Record<number, A>, firstTry: Recor
   return { ...answers, ...firstTry };
 }
 
-export type LessonLink = { courseId: string; courseName?: string; lessonId: string; minutes: number | null };
+export type LessonLink = {
+  courseId: string;
+  courseName?: string;
+  lessonId: string;
+  minutes: number | null;
+  /** What the revisit sheet plays and shows over the take screen. */
+  title?: string;
+  videoUrl?: string | null;
+  thumbnail?: string | null;
+  objectives?: string;
+};
+
+const STOP = new Set([
+  'avec', 'dans', 'pour', 'sont', 'cette', 'entre', 'leur', 'leurs', 'elle', 'elles', 'nous', 'vous', 'plus', 'moins', 'tout', 'tous',
+  'toute', 'toutes', 'quel', 'quelle', 'quels', 'quelles', 'donner', 'donne', 'calculer', 'calcule', 'determiner', 'trouver', 'valeur',
+  'question', 'suivante', 'suivantes', 'reponse', 'partir', 'alors', 'ainsi', 'faire', 'etre', 'avoir', 'lecon', 'introduction', 'chapitre',
+]);
+
+/** Content words of a text: accent-free, lower case, 4+ letters, no filler. */
+export function contentWords(text: unknown): Set<string> {
+  const out = new Set<string>();
+  const norm = String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  for (const w of norm.split(/[^a-z0-9]+/)) {
+    if (w.length < 4 || STOP.has(w) || /^\d+$/.test(w)) continue;
+    // Light stemming: plural "s"/"x" so "condensateurs" meets "condensateur".
+    out.add(w.length > 5 ? w.replace(/[sx]$/, '') : w);
+  }
+  return out;
+}
 
 /**
- * The lesson to revise for a chapter: the chapter's course module (shared
- * chapter id "<course code>:<unit no>", utils/skillProgress), its first
- * lesson. `minutes` only when the lesson's length is known (a video's
- * duration), never a made-up figure. Null when the chapter has no course.
+ * The lesson of a chapter that best matches a question: most content words
+ * shared with the lesson's title (counted twice) and objectives. Ties and no
+ * overlap at all go to the earliest lesson (the chapter's first). Lessons
+ * with no id are skipped. Null for an empty list.
  */
-export function lessonForChapter(chapterId: string | null | undefined, courses: any[] | null | undefined): LessonLink | null {
+export function bestLessonFor(lessons: any[] | null | undefined, questionText: unknown): any | null {
+  const list = (lessons ?? []).filter((l) => l?.id);
+  if (!list.length) return null;
+  const words = contentWords(questionText);
+  let best = list[0];
+  let bestScore = 0;
+  for (const l of list) {
+    const title = contentWords(l.title);
+    const obj = contentWords(l.objectives);
+    let score = 0;
+    for (const w of words) score += (title.has(w) ? 2 : 0) + (obj.has(w) ? 1 : 0);
+    if (score > bestScore) { best = l; bestScore = score; }
+  }
+  return best;
+}
+
+/**
+ * The lesson to revise for a question's chapter: the chapter's course module
+ * (shared chapter id "<course code>:<unit no>", utils/skillProgress), the
+ * lesson whose title / objectives best match the question (bestLessonFor),
+ * else the module's first lesson. `minutes` only when the lesson's length is
+ * known (a video's duration), never a made-up figure. Null when the chapter
+ * has no course.
+ */
+export function lessonForChapter(chapterId: string | null | undefined, courses: any[] | null | undefined, question?: any): LessonLink | null {
   const id = String(chapterId ?? '').trim();
   if (!id || !Array.isArray(courses)) return null;
   const ref = chapterIndexOf(courses)[id];
   if (!ref?.courseId || ref.chapterIndex == null) return null;
   const course = courses.find((c) => c?.id === ref.courseId);
-  const lesson = course?.modules?.[ref.chapterIndex]?.lessons?.[0];
+  const lessons = course?.modules?.[ref.chapterIndex]?.lessons;
+  const lesson = question ? bestLessonFor(lessons, String(question?.question ?? question?.q ?? '')) : lessons?.[0];
   if (!lesson?.id) return null;
   const d = Number(lesson.duration);
   const minutes = lesson.type === 'video' && Number.isFinite(d) && d > 0 ? Math.max(1, Math.round(d)) : null;
-  return { courseId: String(course.id), ...(course?.name ? { courseName: String(course.name) } : {}), lessonId: String(lesson.id), minutes };
+  return {
+    courseId: String(course.id),
+    ...(course?.name ? { courseName: String(course.name) } : {}),
+    lessonId: String(lesson.id),
+    minutes,
+    ...(lesson.title ? { title: String(lesson.title) } : {}),
+    videoUrl: lesson.videoUrl || null,
+    thumbnail: lesson.thumbnail || null,
+    ...(lesson.objectives ? { objectives: String(lesson.objectives) } : {}),
+  };
 }
+
+// ── Re-test after the lesson ─────────────────────────────────────────────────
+
+/**
+ * Back from "Revoir la leçon", one question of the same chapter comes next,
+ * so the lesson is checked at once. Only in a practice paper the app built
+ * (a real paper is never changed), only for a missed question that is not
+ * itself a re-test, and once per question.
+ */
+export function retestAllowed({ paper, question, status, done }: {
+  paper: any;
+  question: any;
+  status: string | null | undefined;
+  /** Question keys already re-tested in this run. */
+  done?: Set<string>;
+}): boolean {
+  if (!paper?.custom) return false;
+  if (!question || question._retestFor) return false;
+  if (status !== 'incorrect' && status !== 'partial') return false;
+  const key = String(question._qid ?? question.question ?? '');
+  return !!key && !done?.has(key);
+}
+
+/**
+ * The paper with `q` inserted right after flat index `after` (same section),
+ * section questions renumbered 1..n. The input is not changed. Returns the
+ * paper unchanged when `after` is out of range.
+ */
+export function insertAfterInPaper(paper: any, after: number, q: any): any {
+  let flat = 0;
+  let done = false;
+  const sections = (paper?.sections ?? []).map((sec: any) => {
+    const qs = [...(sec?.questions ?? [])];
+    if (!done && after >= flat && after < flat + qs.length) {
+      qs.splice(after - flat + 1, 0, q);
+      done = true;
+      flat += qs.length - 1;
+      return { ...sec, questions: qs.map((x: any, i: number) => ({ ...x, number: i + 1 })) };
+    }
+    flat += qs.length;
+    return sec;
+  });
+  if (!done) return paper;
+  const total = sections.reduce((n: number, s: any) => n + (s.questions ?? []).reduce((m: number, x: any) => m + (Number(x.points) || 0), 0), 0);
+  return { ...paper, sections, total_points: total };
+}
+
+/** An index-keyed record with every key at or after `at` moved up by one. */
+export function shiftIndexed<V>(rec: Record<number, V>, at: number): Record<number, V> {
+  const out: Record<number, V> = {};
+  for (const [k, v] of Object.entries(rec ?? {})) {
+    const i = Number(k);
+    out[i >= at ? i + 1 : i] = v;
+  }
+  return out;
+}
+
+/** Index list / set with every index at or after `at` moved up by one. */
+export const shiftIndices = (list: Iterable<number>, at: number): number[] => Array.from(list, (i) => (i >= at ? i + 1 : i));
 
 /** "Revoir la leçon · 6 min" (minutes only when known). */
 export function lessonLinkLabel(minutes: number | null | undefined, isCreole?: boolean): string {
@@ -105,3 +232,32 @@ export function lessonLinkLabel(minutes: number | null | undefined, isCreole?: b
 export function practiceSubmitBlocked({ practice, answered }: { practice: boolean; answered: number }): boolean {
   return practice && answered <= 0;
 }
+
+export type SubmitPrompt = {
+  kind: 'empty' | 'unanswered';
+  /** The line above the footer. */
+  line: string;
+  primary: string;
+  secondary: string;
+};
+
+/**
+ * The in-screen confirmation of a practice set (no native alert): null when
+ * every question is answered (submit at once). Nothing answered → "Quitter"
+ * (nothing recorded); some left → "Remettre quand même ?".
+ */
+export function practiceSubmitPrompt({ answered, total, isCreole }: { answered: number; total: number; isCreole?: boolean }): SubmitPrompt | null {
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  if (answered <= 0) {
+    return { kind: 'empty', line: t('Réponds au moins à une question pour voir ton score.', 'Reponn omwen yon kesyon pou w wè nòt ou.'), primary: t('Quitter', 'Kite'), secondary: t('Reprendre', 'Kontinye') };
+  }
+  const left = Math.max(0, total - answered);
+  if (!left) return null;
+  return {
+    kind: 'unanswered',
+    line: t(`${left} question${left > 1 ? 's' : ''} sans réponse. Remettre quand même ?`, `${left} kesyon san repons. Remèt kanmèm ?`),
+    primary: t('Remettre', 'Remèt'),
+    secondary: t('Continuer', 'Kontinye'),
+  };
+}
+

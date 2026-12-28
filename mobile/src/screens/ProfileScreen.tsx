@@ -17,7 +17,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, metaLine } from '../components/bd';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, PageTitle } from '../components/bd';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
@@ -154,9 +154,8 @@ export default function ProfileScreen() {
     >
       {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink }}>
-        {t('Profil', 'Pwofil')}
-      </Text>
+      {/* One tab-root title (R8): the bd PageTitle, 28. */}
+      <PageTitle>{t('Profil', 'Pwofil')}</PageTitle>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {isAuthenticated && user ? (
           <IconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
@@ -175,6 +174,26 @@ export default function ProfileScreen() {
       value={gradeLabel || t('Ajouter', 'Ajoute')}
       valueTone={gradeLabel ? 'ink' : undefined}
       onPress={() => setGradeChosen(false)}
+    />
+  );
+
+  // Mon objectif's exam (the plan's anchor), for guests and accounts alike.
+  const MONTHS = isCreole
+    ? ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.']
+    : ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const examName = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF')
+    : cal.anchor.kind === 'school' && cal.anchor.school ? schoolShortName(cal.anchor.school) : null;
+  const examDate = cal.anchor.date ? (() => { const [, m, d] = cal.anchor.date!.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; })() : null;
+  const examValue = examName ? [examName, examDate].filter(Boolean).join(', ') : null;
+  const minutesSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'minutes'}
+      isCreole={isCreole}
+      title={t('Temps par jour', 'Tan pa jou')}
+      options={DAILY_MINUTE_CHOICES.map((n) => ({ key: String(n), label: `${n} min` }))}
+      value={details.dailyMinutes != null ? [String(details.dailyMinutes)] : []}
+      onSave={([k]) => details.saveDailyMinutes(k ? Number(k) : null)}
+      onClose={() => setSheet(null)}
     />
   );
 
@@ -209,9 +228,6 @@ export default function ProfileScreen() {
             <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
               {t('Invité', 'Envite')}
             </Text>
-            {gradeLabel ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{gradeLabel}</Text>
-            ) : null}
           </View>
 
           {/* The class stays editable (the onboarding asked for it); the rest
@@ -224,10 +240,27 @@ export default function ProfileScreen() {
               <SettingsRow icon={MapPin} label={t('Ville', 'Vil')} value={t('Ajouter', 'Ajoute')} onPress={() => openAuth('signin')} />
             </SettingsCard>
           </View>
+
+          {/* Mon objectif (R8): the plan runs on the phone for guests, so its
+              two inputs that need no account are here too. */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+            <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
+              {examValue ? (
+                <SettingsRow icon={CalendarDays} label={t('Examen', 'Egzamen')} value={examValue} valueTone="ink"
+                  onPress={() => navigation.navigate('StudyPlan')} accessibilityLabel={`${t('Examen', 'Egzamen')}, ${examValue}`} />
+              ) : null}
+              <SettingsRow icon={Clock} label={t('Temps par jour', 'Tan pa jou')}
+                value={details.dailyMinutes != null ? `${details.dailyMinutes} min` : t('Ajouter', 'Ajoute')}
+                valueTone={details.dailyMinutes != null ? 'ink' : undefined}
+                onPress={() => setSheet('minutes')}
+                accessibilityLabel={`${t('Temps par jour', 'Tan pa jou')}, ${details.dailyMinutes != null ? `${details.dailyMinutes} min` : t('Ajouter', 'Ajoute')}`} />
+            </SettingsCard>
+          </View>
         </ScrollView>
 
         {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
         <GuestBar onPress={() => openAuth('signin')} />
+        {minutesSheet}
       </SafeAreaView>
     );
   }
@@ -235,7 +268,8 @@ export default function ProfileScreen() {
   // ── Authenticated state ──────────────────────────────────────────────────────
   const displayName = user.name || user.displayName || firstName || t('Élève', 'Elèv');
   const photo: string | null = (user as any).picture || (user as any).photoURL || null;
-  const identityMeta = metaLine(gradeLabel, school);
+  // R8: the class is the Classe row's; under the name only the school.
+  const identityMeta = school;
   const fullName: string | null = user.name || user.displayName || null;
 
   // Lessons by EVIDENCE (learningJourney): a finished video is "Terminée",
@@ -283,13 +317,6 @@ export default function ProfileScreen() {
     ...(showTarget ? [{ field: 'target' as const, icon: Landmark, label: t('Université visée', 'Inivèsite ou vize'), value: targetLabel }] : []),
   ];
   const editRows: ProfileFieldRow[] = [...aboutRows, ...goalRows];
-  const MONTHS = isCreole
-    ? ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.']
-    : ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  const examName = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF')
-    : cal.anchor.kind === 'school' && cal.anchor.school ? schoolShortName(cal.anchor.school) : null;
-  const examDate = cal.anchor.date ? (() => { const [, m, d] = cal.anchor.date!.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; })() : null;
-  const examValue = examName ? [examName, examDate].filter(Boolean).join(', ') : null;
   const scoreValue = details.targetScore != null ? `${details.targetScore}/20` : null;
   const minutesValue = details.dailyMinutes != null ? t(`${details.dailyMinutes} min par jour`, `${details.dailyMinutes} min pa jou`) : null;
   const goalSummary = [examName ? [examName, examDate].filter(Boolean).join(' ') : null, scoreValue, minutesValue].filter(Boolean).join(', ');
@@ -583,15 +610,7 @@ export default function ProfileScreen() {
         onSave={([k]) => details.saveTargetScore(k ? Number(k) : null)}
         onClose={() => setSheet(null)}
       />
-      <ProfileOptionSheet
-        visible={sheet === 'minutes'}
-        isCreole={isCreole}
-        title={t('Temps par jour', 'Tan pa jou')}
-        options={DAILY_MINUTE_CHOICES.map((n) => ({ key: String(n), label: `${n} min` }))}
-        value={details.dailyMinutes != null ? [String(details.dailyMinutes)] : []}
-        onSave={([k]) => details.saveDailyMinutes(k ? Number(k) : null)}
-        onClose={() => setSheet(null)}
-      />
+      {minutesSheet}
       <ProfileOptionSheet
         visible={sheet === 'target'}
         isCreole={isCreole}

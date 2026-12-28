@@ -9,11 +9,11 @@
  */
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow } from '../bd';
-import SkillStatus from '../ui/SkillStatus';
+import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow, quietGrey } from '../bd';
+import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts, radiusA } from '../../theme/theme';
-import { Target, FileText, Gauge, CalendarDays, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2 } from 'lucide-react-native';
+import { Target, FileText, Gauge, CalendarDays, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
@@ -79,7 +79,7 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
   result?: { correct: number; total: number } | null;
   busy?: boolean; onPress: () => void; t: T;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const Icon = kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
   const short = kind === 'practice' || kind === 'diagnostic';
   return (
@@ -93,63 +93,95 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
         </View>
         {result ? (
           <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
-        ) : null}
+        ) : busy ? null : (
+          // R8: a start the hero opens reads as tappable.
+          <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
+        )}
       </View>
       {short && result && result.total > 0 ? <QuestionTrack count={result.total} filled={result.correct} /> : null}
     </HeroBlock>
   );
 }
 
+/**
+ * Last week, once (R8): on the first open of a week the line reads
+ * "Semaine 3 / 5/6 / Maîtrisé : Électricité" from last week's plan and
+ * skills, then reverts to this week's line (see homeLayout recapVisible).
+ */
+export type WeekRecap = { week: number | null; done: number; total: number; mastered: string[] };
+
 /** One quiet line under the hero: plan week, days done this week, days to the exam. */
-export function PlanLine({ week, done, total, daysLeft, onPress, t }: {
-  week: number | null; done: number; total: number; daysLeft: number | null; onPress: () => void; t: T;
+export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
+  week: number | null; done: number; total: number; daysLeft: number | null; recap?: WeekRecap | null; onPress: () => void; t: T;
 }) {
   const { colors } = useTheme();
-  const bits: { icon: typeof Target; text: string }[] = [];
-  if (week != null) bits.push({ icon: CalendarDays, text: t(`Semaine ${week}`, `Semèn ${week}`) });
-  if (total > 0) bits.push({ icon: CircleCheck, text: t(`${done}/${total} faits`, `${done}/${total} fèt`) });
-  if (daysLeft != null) bits.push({ icon: Hourglass, text: `${daysLeft} j` });
+  const bits: { icon: typeof Target | null; text: string }[] = [];
+  let label: (string | null)[];
+  if (recap) {
+    if (recap.week != null) bits.push({ icon: CalendarDays, text: t(`Semaine ${recap.week}`, `Semèn ${recap.week}`) });
+    if (recap.total > 0) bits.push({ icon: CircleCheck, text: `${recap.done}/${recap.total}` });
+    const m = recap.mastered[0];
+    if (m) bits.push({ icon: null, text: recap.mastered.length > 1 ? `${m} +${recap.mastered.length - 1}` : m });
+    label = [t('La semaine dernière', 'Semèn pase a'), recap.week != null ? t(`semaine ${recap.week}`, `semèn ${recap.week}`) : null,
+      recap.total > 0 ? t(`${recap.done} jours faits sur ${recap.total}`, `${recap.done} jou fèt sou ${recap.total}`) : null,
+      recap.mastered.length ? t(`maîtrisé : ${recap.mastered.join(', ')}`, `metrize : ${recap.mastered.join(', ')}`) : null];
+  } else {
+    if (week != null) bits.push({ icon: CalendarDays, text: t(`Semaine ${week}`, `Semèn ${week}`) });
+    if (total > 0) bits.push({ icon: CircleCheck, text: t(`${done}/${total} faits`, `${done}/${total} fèt`) });
+    if (daysLeft != null) bits.push({ icon: Hourglass, text: `${daysLeft} j` });
+    label = [t('Mon plan', 'Plan mwen'), week != null ? t(`semaine ${week}`, `semèn ${week}`) : null,
+      total > 0 ? t(`${done} jours faits sur ${total} cette semaine`, `${done} jou fèt sou ${total} semèn sa a`) : null,
+      daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null];
+  }
   if (bits.length === 0) return null;
   return (
     <Press onPress={onPress} accessibilityRole="button" hitSlop={{ top: 6, bottom: 6 }}
-      accessibilityLabel={[t('Mon plan', 'Plan mwen'), week != null ? t(`semaine ${week}`, `semèn ${week}`) : null,
-        total > 0 ? t(`${done} jours faits sur ${total} cette semaine`, `${done} jou fèt sou ${total} semèn sa a`) : null,
-        daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join(', ')}
+      accessibilityLabel={label.filter(Boolean).join(', ')}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 32, marginTop: 8, paddingHorizontal: 2, opacity: pressed ? 0.6 : 1 })}>
       {bits.map((b) => (
-        <View key={b.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <b.icon color={colors.muted} size={14} strokeWidth={2} />
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{b.text}</Text>
+        <View key={b.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: b.icon ? 0 : 1, minWidth: 0 }}>
+          {b.icon ? <b.icon color={colors.muted} size={14} strokeWidth={2} /> : <SkillDot state="mastered" size={7} />}
+          <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: b.icon ? colors.muted : colors.ink, fontVariant: ['tabular-nums'] }}>{b.text}</Text>
         </View>
       ))}
     </Press>
   );
 }
 
-/* ── À travailler: the 1–2 weakest chapters (skill model), dot + label ── */
-export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null };
+/* ── À travailler: the 1–2 weakest chapters (skill model), dot + evidence ── */
+/** `correct` / `n`: the answers behind the state ("2/7 justes"). */
+export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number };
 export function WeakSkills({ rows, busyKey, onOpen, isCreole, t }: {
   rows: WeakRow[]; busyKey?: string | null; onOpen: (row: WeakRow) => void; isCreole: boolean; t: T;
 }) {
+  const { colors } = useTheme();
   if (!rows.length) return null;
   return (
     <View>
       <SectionTitle title={t('À travailler', 'Pou travay')} style={HOME_SECTION} />
-      {rows.map((r) => (
-        <ValueRow
-          key={r.key}
-          style={{ borderBottomWidth: 0, paddingVertical: 10 }}
-          icon={subjectIcon(r.subject ?? '')}
-          title={r.title}
-          subtitle={busyKey === r.key
-            ? t('Préparation…', 'N ap prepare…')
-            : <SkillStatus state={r.state} isCreole={isCreole} size={15} style={{ marginTop: 2 }} />}
-          value={r.pct != null ? String(r.pct) : undefined}
-          valueSuffix={r.pct != null ? ' %' : undefined}
-          onPress={() => onOpen(r)}
-          accessibilityLabel={[r.title, skillStateLabel(r.state, isCreole), r.pct != null ? `${r.pct} %` : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
-        />
-      ))}
+      {rows.map((r) => {
+        // R8: the section already says "À travailler", so the row gives the
+        // evidence next to the state's dot, not the state's word again.
+        const evidence = r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : skillStateLabel(r.state, isCreole);
+        return (
+          <ValueRow
+            key={r.key}
+            style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+            icon={subjectIcon(r.subject ?? '')}
+            title={r.title}
+            subtitle={busyKey === r.key
+              ? t('Préparation…', 'N ap prepare…')
+              : (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                  <SkillDot state={r.state} size={8} />
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{evidence}</Text>
+                </View>
+              )}
+            onPress={() => onOpen(r)}
+            accessibilityLabel={[r.title, skillStateLabel(r.state, isCreole), r.n ? evidence : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
+          />
+        );
+      })}
     </View>
   );
 }

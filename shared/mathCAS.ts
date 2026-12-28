@@ -32,6 +32,10 @@ export function latexToJs(raw: any): string | null {
   // Remove \left, \right, \big etc. — just keep the bracket
   s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*/g, '');
 
+  // \dfrac / \tfrac are \frac; "3{,}08" is the French decimal comma in LaTeX.
+  s = s.replace(/\\[dt]frac/g, '\\frac');
+  s = s.replace(/\{,\}/g, '.');
+
   // ── Multi-pass replacements ──────────────────────────────────────────────
   //
   // ORDER MATTERS: process inner constructs (\sqrt, ^{}) BEFORE \frac so
@@ -56,6 +60,13 @@ export function latexToJs(raw: any): string | null {
   for (let i = 0; i < 10; i++) {
     const before = s;
     s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, 'Math.sqrt($1)');
+    if (s === before) break;
+  }
+
+  // \sqrt(x) (typed "sqrt(x)") → Math.sqrt(x)
+  for (let i = 0; i < 10; i++) {
+    const before = s;
+    s = s.replace(/\\sqrt\s*\(([^()]*)\)/g, 'Math.sqrt($1)');
     if (s === before) break;
   }
 
@@ -87,7 +98,7 @@ export function latexToJs(raw: any): string | null {
     const jsFn = fn === 'ln' ? 'Math.log' : fn === 'abs' ? 'Math.abs' : `Math.${fn}`;
     s = s.replace(new RegExp(`\\\\${fn}\\s*\\{([^{}]*)\\}`, 'g'), `${jsFn}($1)`);
     s = s.replace(new RegExp(`\\\\${fn}\\s*\\(([^)]*)\\)`, 'g'), `${jsFn}($1)`);
-    s = s.replace(new RegExp(`\\\\${fn}\\s+([0-9a-zA-Z.]+)`, 'g'), `${jsFn}($1)`);
+    s = s.replace(new RegExp(`\\\\${fn}\\s*([0-9.]+|[a-zA-Z](?![a-zA-Z]))`, 'g'), `${jsFn}($1)`);
   }
 
   // Operators
@@ -96,8 +107,12 @@ export function latexToJs(raw: any): string | null {
   s = s.replace(/\\div/g, '/');
   s = s.replace(/\\pm/g, '+');          // treat ± as + for evaluation
 
-  // Remove remaining backslash commands we don't handle (\mathbb, \in, …)
-  s = s.replace(/\\[a-zA-Z]+/g, '');
+  // Formatting commands carry no value: drop them. Any other command left
+  // (\in, \infty, \cup, an unhandled function…) makes the expression
+  // unreadable rather than silently dropping it: "\ln2" must never read as 2.
+  s = s.replace(/\\(?:displaystyle|textstyle|mathrm|mathbf|mathit|mathsf|operatorname|quad|qquad)\b/g, '');
+  s = s.replace(/\\[,;:! ]/g, '');
+  if (/\\[a-zA-Z]+/.test(s)) return null;
 
   // Curly braces → parens
   s = s.replace(/\{/g, '(');
@@ -115,6 +130,9 @@ export function latexToJs(raw: any): string | null {
   s = s.replace(/\s+/g, '');
   s = s.replace(/\+-/g, '-');
   s = s.replace(/-\+/g, '-');
+
+  // Euler's number: a lone "e" (e^{2}, 3e) — never the "e" inside Math.exp.
+  s = s.replace(/(^|[^A-Za-z.])e(?![A-Za-z])/g, '$1Math.E');
 
   return s || null;
 }
@@ -142,6 +160,36 @@ export function safeEvaluate(expr: any): number {
   }
 }
 
+// ─── Typed maths → LaTeX ────────────────────────────────────────────────────
+
+const SUPERSCRIPTS: Record<string, string> = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+',
+};
+
+/**
+ * What students type on a phone (and what the papers print) as LaTeX the
+ * evaluator reads: √2 / √(x+1), π, x², 10⁻³, ×, ·, ÷, the minus sign "−",
+ * a decimal comma between digits, and plain function names (ln 2, sqrt(3)).
+ */
+export function unicodeMathToLatex(raw: string): string {
+  let s = String(raw ?? '');
+  s = s.replace(/[−–]/g, '-').replace(/[×·∙]/g, '*').replace(/÷/g, '/');
+  s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `^{${[...m].map((c) => SUPERSCRIPTS[c]).join('')}}`);
+  s = s.replace(/π/g, '\\pi ');
+  // √(…) and √12 / √x
+  for (let i = 0; i < 5; i++) {
+    const before = s;
+    s = s.replace(/√\s*\(([^()]*)\)/g, '\\sqrt{$1}');
+    if (s === before) break;
+  }
+  s = s.replace(/√\s*([0-9.]+|[a-zA-Z])/g, '\\sqrt{$1}');
+  // Decimal comma between digits (French): 12,5 → 12.5 (lists use "; ").
+  s = s.replace(/\{,\}/g, '.').replace(/(\d),(\d)/g, '$1.$2');
+  // Plain function names → LaTeX commands.
+  s = s.replace(/(^|[^\\a-zA-Z])(sqrt|ln|log|sin|cos|tan|exp)(?![a-zA-Z])/g, '$1\\$2');
+  return s.trim();
+}
+
 // ─── Evaluate any expression (LaTeX or plain) ──────────────────────────────
 
 /**
@@ -150,12 +198,16 @@ export function safeEvaluate(expr: any): number {
  */
 export function evaluateExpression(raw: any): number {
   if (raw == null) return NaN;
-  const s = String(raw).trim();
+  const s = unicodeMathToLatex(String(raw).trim());
   if (!s) return NaN;
 
-  // 1.  Simple number (possibly with comma as decimal separator)
+  // 1.  Simple number (possibly with comma as decimal separator), or 1.5e-3
   const plain = parseFloat(s.replace(/,/g, '.'));
   if (!isNaN(plain) && /^[0-9,.\-+]+$/.test(s)) return plain;
+  if (/^[-+]?\d+(?:[.,]\d+)?e[-+]?\d+$/i.test(s)) return Number(s.replace(',', '.'));
+  // A comma left after the decimal commas is a list ("5, 3", "(1, 2)"): no
+  // single value (JS would read it as the comma operator and keep the last).
+  if (s.includes(',')) return NaN;
 
   // 2.  LaTeX → JS → eval
   const js = latexToJs(s);
@@ -225,6 +277,33 @@ export function normalizeAnswer(text: any): string {
     .toLowerCase();
 }
 
+// ─── Rounded decimals ───────────────────────────────────────────────────────
+
+const PLAIN_DECIMAL = /^[-+]?\d+(?:[.,](\d+))?$/;
+
+/**
+ * True when `user` is a plain decimal (two significant digits or more) and
+ * `expected` is an exact expression (a fraction, a root, π…), not itself a
+ * plain decimal, whose value rounds to `user` at the student's own number of
+ * decimals. "0,33" for 1/3 and "6,28" for 2π pass; "0,3" (one digit) and
+ * "0,34" do not. A plain-decimal key keeps the caller's own tolerance.
+ */
+export function roundedDecimalMatches(user: any, expected: any): boolean {
+  const u = String(user ?? '').trim().replace(/[−–]/g, '-');
+  const e = String(expected ?? '').trim().replace(/^\$+|\$+$/g, '');
+  const m = u.match(PLAIN_DECIMAL);
+  if (!m || !e || PLAIN_DECIMAL.test(e)) return false;
+  const digits = u.replace(/^[-+]?0*[.,]?0*/, '').replace(/[.,]/g, '');
+  if (digits.length < 2) return false;
+  const value = evaluateExpression(e);
+  if (!Number.isFinite(value)) return false;
+  const decimals = m[1]?.length ?? 0;
+  if (decimals === 0) return false; // "13" is not a rounding of 12,5
+  const userValue = Number(u.replace(',', '.'));
+  const f = 10 ** decimals;
+  return Math.abs(Math.round(value * f) / f - userValue) < 0.5 / f / 10;
+}
+
 // ─── Public API for grading ────────────────────────────────────────────────
 
 /**
@@ -250,6 +329,13 @@ export function checkWithCAS(userAnswer: any, correctAnswer: any) {
   const cas = areExpressionsEquivalent(userAnswer, correctAnswer);
   if (cas.equivalent) {
     return { correct: true, method: 'cas', details: cas };
+  }
+
+  // 3b. A decimal rounding of an exact value: 0,33 for 1/3, 6,28 for 2π,
+  //     1,41 for √2 (at least two significant digits, rounded at the
+  //     student's own number of decimals).
+  if (roundedDecimalMatches(userAnswer, correctAnswer)) {
+    return { correct: true, method: 'rounded', details: cas };
   }
 
   // 4.  Not equivalent

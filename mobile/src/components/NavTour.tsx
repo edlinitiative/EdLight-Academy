@@ -48,8 +48,15 @@ export function resetWelcomeSessionForTests() { welcomeShownThisSession = false;
  */
 export function useFirstRunDialogVisible(): boolean {
   const surface = useOnboardingSurface();
-  return surface === 'welcome' || surface === 'mission' || (surface === 'navHelp' && !welcomeShownThisSession);
+  return surface === 'welcome' || surface === 'mission' || (NAV_HELP_OFFERED && surface === 'navHelp' && !welcomeShownThisSession);
 }
+
+/**
+ * Off (Ted, 2026-12-28): the "Un tour rapide de l'app ?" sheet is explainer
+ * UI. The code path stays (the coordinator still ranks navHelp lowest, and
+ * its tests cover the ordering), but nothing is shown.
+ */
+export const NAV_HELP_OFFERED = false;
 
 export default function NavTour() {
   const insets = useSafeAreaInsets();
@@ -103,7 +110,7 @@ export default function NavTour() {
 
   // navHelp is the coordinator's lowest-priority surface, so holding it back
   // for this session never blocks anything else.
-  const visible = surface === 'navHelp' && !welcomeShownThisSession;
+  const visible = NAV_HELP_OFFERED && surface === 'navHelp' && !welcomeShownThisSession;
   const offering = index < 0;
   const step = offering ? null : steps[Math.min(index, steps.length - 1)];
   const isLast = index >= steps.length - 1;

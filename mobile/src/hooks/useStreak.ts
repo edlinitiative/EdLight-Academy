@@ -11,6 +11,7 @@ import useStore from '../contexts/store';
 import {
   loadStreak,
   recordActivity as recordStreakActivity,
+  type StreakSource,
   getNextMilestone,
   buildHeatmapData,
 } from '../services/streakService';
@@ -67,10 +68,10 @@ export function useStreak() {
    * Record a study activity for today.
    * Returns the array of newly-unlocked milestones (may be empty).
    */
-  const recordActivity = useCallback(async () => {
+  const recordActivity = useCallback(async (source: StreakSource) => {
     if (!uid) return [];
     const { streak: updated, newMilestones: milestones } =
-      await recordStreakActivity(uid);
+      await recordStreakActivity(uid, source);
 
     // Optimistically update cache
     qc.setQueryData(queryKeys.streak(uid), updated);

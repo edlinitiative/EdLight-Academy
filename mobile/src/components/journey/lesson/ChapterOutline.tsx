@@ -25,6 +25,10 @@ import type { ProgressMap } from '../../../utils/mastery';
  * a lesson: its glyph in the number column, ink blue once open, a lock until.
  * When the chapter has tagged Bac questions, one quiet "Au Bac" row follows
  * (`bac`): the count on the right, a 5–10 question set on tap.
+ *
+ * Chevrons (R8): every tappable row ends in the same faint chevron (lessons,
+ * the open test, Au Bac); the locked test has none, only a spacer so its
+ * "Après 1.7" sits on the durations' column.
  */
 export default function ChapterOutline({
   lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 52, chapterNo, startIndex = 0,
@@ -111,6 +115,7 @@ export default function ChapterOutline({
               {dur ? (
                 <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
               ) : null}
+              <ChevronRight color={colors.faint} size={18} />
             </View>
           </PressableScale>
         );
@@ -143,6 +148,9 @@ export default function ChapterOutline({
               {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
           ) : null}
+          {/* Locked: no chevron (not tappable), but the same right column so
+              "Après 1.7" lines up with the durations above it. */}
+          {!testReady ? <View style={{ width: 18 }} /> : null}
         </View>
       </PressableScale>
 

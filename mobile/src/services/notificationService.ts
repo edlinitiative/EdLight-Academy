@@ -13,7 +13,7 @@ import {
   type PlannedReminder,
 } from '../utils/planReminders';
 import type { CalendarItem, PlanExamKind } from '../utils/studyCalendar';
-import { localDateKey } from '../utils/dailyPractice';
+import { localDateKey, dailyMinutesFor, COMEBACK_COUNT } from '../utils/dailyPractice';
 
 export type { NotificationAskReason, NotificationAskResult } from '../settings/notificationPermission';
 
@@ -329,6 +329,31 @@ async function scheduleFallbackDaily(hour: number): Promise<void> {
   } as any);
 }
 
+// ─── "On reprend": the one reminder that survives a long absence ─────────────
+
+/** Days without opening the app before the "On reprend" reminder fires. */
+export const COMEBACK_REMINDER_DAYS = 13;
+export const COMEBACK_REMINDER_ID = 'plan:comeback';
+
+/**
+ * The "On reprend" reminder: COMEBACK_REMINDER_DAYS after `now` at the
+ * student's hour. Plan reminders cover 14 days and are rescheduled only when
+ * the app opens, so every open pushes this one back: it fires only after 13
+ * days away, the last word before the plan's reminders run out. Data type
+ * 'plan-today' (opens today's set, the short comeback set after missed days).
+ */
+export function comebackReminder(now: Date, hour: number, ht: boolean): { id: string; at: Date; title: string; body: string; data: Record<string, unknown> } {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + COMEBACK_REMINDER_DAYS, hour, 0, 0, 0);
+  const minutes = dailyMinutesFor(COMEBACK_COUNT);
+  return {
+    id: COMEBACK_REMINDER_ID,
+    at,
+    title: ht ? 'Nou rekòmanse' : 'On reprend',
+    body: ht ? `${COMEBACK_COUNT} kesyon · ${minutes} min` : `${COMEBACK_COUNT} questions · ${minutes} min`,
+    data: { type: 'plan-today', comeback: true },
+  };
+}
+
 /**
  * Record server-side that this phone sends the daily study reminder itself,
  * so the morning push (api/daily-nudge.ts) can skip it. Written only when it
@@ -371,7 +396,8 @@ export function syncPlanReminders(snapshot?: PlanReminderSnapshot, opts: { force
     const hour = clampHour(chosen ?? DEFAULT_REMINDER_HOUR);
     const snap = snapshot ?? (await readSnapshot());
     const planned = snap ? plannedFromSnapshot(snap, hour) : null;
-    const signature = JSON.stringify({ hour, lang: useStore.getState().language, planned: planned?.map((p) => [p.id, p.at.getTime(), p.body]) ?? 'fallback' });
+    const comeback = comebackReminder(new Date(), hour, useStore.getState().language === 'ht');
+    const signature = JSON.stringify({ hour, lang: useStore.getState().language, comeback: comeback.at.getTime(), planned: planned?.map((p) => [p.id, p.at.getTime(), p.body]) ?? 'fallback' });
     if (!opts.force && signature === lastSignature) return;
     await cancelPlanReminders();
     try {
@@ -392,6 +418,17 @@ export function syncPlanReminders(snapshot?: PlanReminderSnapshot, opts: { force
           } as any);
         }
       }
+      await Notifications.scheduleNotificationAsync({
+        identifier: comeback.id,
+        content: {
+          title: comeback.title,
+          body: comeback.body,
+          sound: true,
+          data: comeback.data,
+          ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: comeback.at } as any,
+      } as any);
       lastSignature = signature;
     } catch {
       lastSignature = null; // try again next time
@@ -472,11 +509,8 @@ export async function notifyAchievement(_userId: string, achievement: any): Prom
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Nouveau succès ! 🎉', 'Nouvo siksè ! 🎉'),
-      body: t(
-        `Tu as gagné le badge « ${achievement.name} » ! ${achievement.icon || ''}`,
-        `Ou genyen badj « ${achievement.name} » ! ${achievement.icon || ''}`,
-      ).trim(),
+      title: t('Nouveau succès', 'Nouvo siksè'),
+      body: t(`Tu as gagné le badge « ${achievement.name} ».`, `Ou genyen badj « ${achievement.name} ».`),
       sound: true,
       data: { type: 'achievement', badgeId: achievement.badgeId },
       ...(Platform.OS === 'android' ? { channelId: 'achievements' } : {}),
@@ -489,16 +523,16 @@ export async function notifyStreak(_userId: string, streakDays: number): Promise
   if (!(await canNotify())) return;
 
   const messages: Record<number, string> = {
-    7: t("🔥 Incroyable ! Tu as une série de 7 jours d'étude !", '🔥 Enkwayab ! Ou gen yon seri 7 jou etid !'),
-    30: t('⚡ Légendaire ! 30 jours de révision consécutifs !', '⚡ Lejandè ! 30 jou revizyon youn apre lòt !'),
-    100: t('👑 Héros ! 100 jours de série atteints !', '👑 Ewo ! Ou rive nan yon seri 100 jou !'),
+    7: t("7 jours d'étude d'affilée.", '7 jou etid youn apre lòt.'),
+    30: t('30 jours de révision d’affilée.', '30 jou revizyon youn apre lòt.'),
+    100: t('100 jours de série.', '100 jou seri.'),
   };
   const body = messages[streakDays]
-    ?? t(`🔥 Tu es sur une série de ${streakDays} jours !`, `🔥 Ou sou yon seri ${streakDays} jou !`);
+    ?? t(`${streakDays} jours de série.`, `${streakDays} jou seri.`);
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Série en cours ! 🔥', 'Seri ou an mach ! 🔥'),
+      title: t('Série en cours', 'Seri ou an mach'),
       body,
       sound: true,
       data: { type: 'streak', streakDays },
@@ -590,11 +624,10 @@ export async function notifyLeaderboardRank(rank: number): Promise<void> {
   if (!(await canNotify())) return;
   if (rank > 10) return; // only notify for top 10
 
-  const icon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏆';
   const top = rank <= 3 ? '3' : '10';
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t(`${icon} Tu es #${rank} du classement !`, `${icon} Ou #${rank} nan klasman an !`),
+      title: t(`Tu es #${rank} du classement`, `Ou #${rank} nan klasman an`),
       body: t(
         `Continue ainsi pour rester dans le top ${top} cette semaine.`,
         `Kontinye konsa pou rete nan top ${top} semèn sa a.`,

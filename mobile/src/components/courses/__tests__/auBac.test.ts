@@ -56,3 +56,16 @@ describe('bacCountOf', () => {
     expect(all.reduce((n, r) => n + r.indices.length, 0)).toBeGreaterThan(100);
   });
 });
+
+describe('bacCountOf with practice flags', () => {
+  afterEach(() => resetQuestionChapters());
+
+  it('counts only the questions a set can serve (standalone and auto-gradable)', () => {
+    loadQuestionChapters({ ...FILE, skip: { bac1: [1], bac2: [1] } });
+    const bac = new Map([['bac1', { examId: 'bac1', subject: 'Physique' }], ['bac2', { examId: 'bac2', subject: 'Physique' }]]);
+    // bac1 #0 counts, bac1 #1 and bac2 #1 are flagged.
+    expect(bacCountOf('PHYS-NSIV:14', bac)).toBe(1);
+    expect(bacCountOf('MATH-NSIV:4', bac)).toBe(1);
+  });
+});
+

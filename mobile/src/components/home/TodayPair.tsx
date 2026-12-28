@@ -64,9 +64,10 @@ export const HOME_ROW = { borderBottomWidth: 0, paddingVertical: 10 } as const;
 function ReviewRow({ count, places, onOpen }: { count: number; places: string[]; onOpen: () => void }) {
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
-  const title = t('Erreurs à revoir', 'Erè pou revize');
-  // The grey line names where the mistakes are: the chapter, or "3 chapitres".
-  const line = reviewPlacesLine(places, t);
+  const title = t('Mes erreurs', 'Erè mwen yo');
+  // The grey line names where the mistakes are (the chapter, or "3
+  // chapitres"), then the time a session takes (10 questions).
+  const line = [reviewPlacesLine(places, t), '5 min'].filter(Boolean).join(' / ');
   return (
     <ValueRow style={HOME_ROW}
       onPress={() => { tapLight(); onOpen(); }}

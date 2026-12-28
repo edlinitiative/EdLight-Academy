@@ -3,8 +3,11 @@
  * (data/questionChapters, chapter id "<course code>:<unit no>").
  *
  *   useBacCounts()            chapter id → how many Bac questions carry its tag
- *                             (Bac papers only: 9e AF and university papers
- *                             are tagged too but are not "au Bac")
+ *                             AND can be practised: standalone and graded on
+ *                             the spot (utils/gradable), so the number shown is
+ *                             the number a set can serve (Bac papers only: 9e
+ *                             AF and university papers are tagged too but are
+ *                             not "au Bac")
  *   prepareChapterBac(id, t)  a 5–10 question set of those questions, as a
  *                             local practice paper opened with immediate
  *                             feedback and no timer (like Home's À travailler)
@@ -17,7 +20,8 @@ import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../../uti
 import { isListedExam, normalizeSubject } from '../../utils/examUtils';
 import { hashSeed, mulberry32, seededShuffle } from '../../utils/seededDraw';
 import { buildPracticePaper, candidatesOfPaper, questionKey, type QuestionCandidate } from '../../utils/similarQuestions';
-import { questionRefsOfChapter } from '../../data/questionChapters';
+import { questionRefsOfChapter, isPractisableRef } from '../../data/questionChapters';
+import { gradableFirst } from '../../utils/gradable';
 
 /** A set is offered only with at least this many tagged Bac questions. */
 export const BAC_MIN = 5;
@@ -52,9 +56,9 @@ function bacRefs(chapterId: string, papers: Map<string, BacPaper>) {
   return questionRefsOfChapter(chapterId).filter((r) => papers.has(r.examId));
 }
 
-/** How many Bac questions carry the chapter's tag. Pure, for tests. */
+/** How many practisable Bac questions carry the chapter's tag. Pure, for tests. */
 export function bacCountOf(chapterId: string, papers: Map<string, BacPaper>): number {
-  return bacRefs(chapterId, papers).reduce((n, r) => n + r.indices.length, 0);
+  return bacRefs(chapterId, papers).reduce((n, r) => n + r.indices.filter((i) => isPractisableRef(r.examId, i)).length, 0);
 }
 
 /** chapter id → Bac question count, for the given chapter ids; null while loading. */
@@ -76,7 +80,7 @@ export function useBacCounts(chapterIds: string[]): Record<string, number> | nul
 }
 
 /**
- * Build the set: papers with the most questions of the chapter first (a
+ * Build the set: papers with the most practisable questions of the chapter first (a
  * seeded shuffle breaks ties, so two taps give two sets), until BAC_SET
  * standalone questions are in hand. Returns the paper id, or null.
  */
@@ -84,7 +88,8 @@ export async function prepareChapterBac(chapterId: string, title: string, max = 
   const papers = await loadBacPapers();
   const seed = `bac:${chapterId}:${Date.now()}`;
   const rng = mulberry32(hashSeed(seed));
-  const refs = seededShuffle(bacRefs(chapterId, papers), rng).sort((a, b) => b.indices.length - a.indices.length);
+  const practisable = (r: { examId: string; indices: number[] }) => r.indices.filter((i) => isPractisableRef(r.examId, i)).length;
+  const refs = seededShuffle(bacRefs(chapterId, papers), rng).sort((a, b) => practisable(b) - practisable(a));
   const picked: QuestionCandidate[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < refs.length && picked.length < max * 2 && i < 8; i += 1) {
@@ -100,7 +105,8 @@ export async function prepareChapterBac(chapterId: string, title: string, max = 
       picked.push(c);
     }
   }
-  const items = seededShuffle(picked, rng).slice(0, max);
+  // Auto-gradable first, at most 2 written ones to top up a short set.
+  const items = gradableFirst(seededShuffle(picked, rng), max, (c) => c.q);
   if (items.length === 0) return null;
   const paper = buildPracticePaper({ items, kind: 'similar', seed, level: 'terminale', title });
   await registerLocalExam(paper);

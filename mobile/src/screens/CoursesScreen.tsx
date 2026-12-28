@@ -15,7 +15,7 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { LargeTitle, Press, Row, SectionTitle, SECTION_GAP } from '../components/bd';
+import { PageTitle, Press, Row, SectionTitle, SECTION_GAP } from '../components/bd';
 import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
@@ -200,7 +200,7 @@ export default function CoursesScreen() {
   const header = (
     <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12 }, centerColumn]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <LargeTitle>{t('Cours', 'Kou')}</LargeTitle>
+        <PageTitle>{t('Cours', 'Kou')}</PageTitle>
         {searchButton}
       </View>
       {searchOpen ? (

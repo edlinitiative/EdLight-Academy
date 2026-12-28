@@ -258,8 +258,13 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
   const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 17 } as const;
   // Social buttons share the fields' height and radius.
   const socialStyle = { height: FIELD_H, borderRadius: RADIUS, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 };
-  const appleInk = isDark ? '#000000' : '#FFFFFF';
-  const appleGround = isDark ? '#FFFFFF' : '#000000';
+  // R8: the solid black Apple button out-weighed the blue "Se connecter".
+  // Light mode now uses Apple's "white with outline" style (HIG: for white or
+  // light backgrounds), so the page's one solid action reads first. Dark mode
+  // keeps the white style (HIG: black is not for dark backgrounds).
+  const appleInk = '#000000';
+  const appleGround = '#FFFFFF';
+  const appleOutline = isDark ? null : { borderWidth: 1, borderColor: '#000000' };
 
   const title = gated
     ? t('Crée un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye')
@@ -307,7 +312,8 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             {/* Sign in with Apple (App Store 4.8). Apple's native button only
                 titles itself in the app's bundle locale (English here), so this
                 is the HIG-compliant custom button: the Apple logo, a localized
-                "Continue with Apple" title, black on light, white on dark, and
+                "Continue with Apple" title, white with a black outline on light
+                (R8), white on dark, and
                 the same size as the other provider. */}
             {appleAvailable && (
               <Press
@@ -316,7 +322,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                 accessibilityRole="button"
                 accessibilityLabel={t('Continuer avec Apple', 'Kontinye ak Apple')}
                 accessibilityState={{ disabled: loading }}
-                style={({ pressed }) => ({ ...socialStyle, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.85 : 1 })}
+                style={({ pressed }) => ({ ...socialStyle, ...appleOutline, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.7 : 1 })}
               >
                 <AppleLogo color={appleInk} />
                 <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>

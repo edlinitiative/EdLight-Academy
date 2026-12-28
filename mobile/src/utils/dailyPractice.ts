@@ -35,6 +35,7 @@ import {
 import { toPracticeCard } from './practiceCards';
 import { selectSimilar, type QuestionCandidate } from './similarQuestions';
 import { reviewStep, type ReviewEntry } from './review';
+import { isAutoGradable } from './gradable';
 
 /** Entry points: the Examens row, the results nudge and Mon plan's calendar.
  *  On since R2 (2026-12-28), with the calendar and its reminders. */
@@ -62,7 +63,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 6;
+export const DAILY_RULES_VERSION = 7;
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -181,31 +182,8 @@ export function dailyMix(count: number = DAILY_COUNT): DailyMix {
 
 // ── Which questions the daily may hold ───────────────────────────────────────
 
-const CHOICE_TYPES = new Set(['multiple_choice', 'qcm', 'true_false']);
-
-/**
- * True when the app grades the answer on the spot, with no AI grader and no
- * self-assessment: a choice question with a key, a calculation with a final
- * answer, or a fill-in-the-blank whose key is one short item. Written answers
- * (short_answer, essays, word lists) are left out: the app can't grade them
- * instantly and learns nothing from them.
- */
-export function isAutoGradable(q: any): boolean {
-  if (!q || typeof q !== 'object') return false;
-  const type = String(q.type ?? '');
-  const key = q.correct ?? q.final_answer;
-  if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '';
-  if (type === 'calculation') {
-    const k = String(q.final_answer ?? q.correct ?? '').trim();
-    return k.length > 0 && k.length <= 40;
-  }
-  if (type === 'fill_blank') {
-    const k = String(q.correct ?? '').trim();
-    // One short item, not a list ("Palabras: …, …, …").
-    return k.length > 0 && k.length <= 40 && !/[\n;]/.test(k) && k.split(',').length <= 2;
-  }
-  return false;
-}
+// isAutoGradable lives in utils/gradable (one rule for every practice set).
+export { isAutoGradable } from './gradable';
 
 /** Usable in the daily: standalone (no figure, no passage) and auto-gradable. */
 export const isDailyQuestion = (q: any, section?: any) => isStandaloneQuestion(q, section) && isAutoGradable(q);

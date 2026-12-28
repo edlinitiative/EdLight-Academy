@@ -1,4 +1,5 @@
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked } from '../teachLoop';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices } from '../teachLoop';
+import { flattenQuestions } from '../examUtils';
 
 const mcq = (n: number, extra: any = {}) => ({ type: 'multiple_choice', question: 'Q ?', options: Object.fromEntries(Array.from({ length: n }, (_, i) => ['abcd'[i], `o${i}`])), correct: 'a', ...extra });
 
@@ -53,9 +54,9 @@ describe('lessonForChapter', () => {
     ],
   }];
   it('maps the shared chapter id to its course module and first lesson, with real minutes only', () => {
-    expect(lessonForChapter('PHYS-NSIV:1', courses)).toEqual({ courseId: 'phys-nsiv', courseName: 'Physique NS4', lessonId: 'l1', minutes: 6 });
+    expect(lessonForChapter('PHYS-NSIV:1', courses)).toEqual({ courseId: 'phys-nsiv', courseName: 'Physique NS4', lessonId: 'l1', minutes: 6, videoUrl: null, thumbnail: null });
     // A quiz's time limit is not the lesson's length.
-    expect(lessonForChapter('PHYS-NSIV:2', courses)).toEqual({ courseId: 'phys-nsiv', courseName: 'Physique NS4', lessonId: 'l2', minutes: null });
+    expect(lessonForChapter('PHYS-NSIV:2', courses)).toEqual({ courseId: 'phys-nsiv', courseName: 'Physique NS4', lessonId: 'l2', minutes: null, videoUrl: null, thumbnail: null });
   });
   it('null when the chapter has no course', () => {
     expect(lessonForChapter('CHEM-NSI:4', courses)).toBeNull();
@@ -76,3 +77,80 @@ describe('practiceSubmitBlocked: a practice set with no answer is not submitted'
     expect(practiceSubmitBlocked({ practice: false, answered: 0 })).toBe(false);
   });
 });
+
+describe('the lesson the question is tagged to', () => {
+  const lessons = [
+    { id: 'a', title: 'Introduction aux circuits', objectives: 'Vocabulaire', type: 'video', duration: 4, videoUrl: 'https://youtu.be/a' },
+    { id: 'b', title: 'Le condensateur', objectives: 'Charge et décharge d’un condensateur, constante de temps', type: 'video', duration: 9, videoUrl: 'https://youtu.be/b', thumbnail: 't.jpg' },
+    { id: 'c', title: 'La bobine', objectives: 'Inductance, auto-induction', type: 'video', duration: 7 },
+  ];
+  const courses = [{ id: 'phys-nsiv', name: 'Physique NS4', code: 'PHYS-NSIV', level: 'NSIV', modules: [{ title: 'Électricité', lessons }] }];
+
+  it('picks the lesson whose title / objectives share the most words with the question', () => {
+    expect(bestLessonFor(lessons, 'Calculer la constante de temps du condensateur de charge')?.id).toBe('b');
+    expect(bestLessonFor(lessons, "Donner l'inductance de la bobine")?.id).toBe('c');
+  });
+  it('falls back to the first lesson when nothing matches, and skips lessons with no id', () => {
+    expect(bestLessonFor(lessons, 'Quelle est la capitale ?')?.id).toBe('a');
+    expect(bestLessonFor([{ title: 'x' }, { id: 'z', title: 'y' }], 'rien')?.id).toBe('z');
+    expect(bestLessonFor([], 'x')).toBeNull();
+  });
+  it('lessonForChapter with the question returns the matched lesson and what the sheet plays', () => {
+    expect(lessonForChapter('PHYS-NSIV:1', courses, { question: 'Le condensateur se charge : constante de temps ?' })).toEqual({
+      courseId: 'phys-nsiv', courseName: 'Physique NS4', lessonId: 'b', minutes: 9, title: 'Le condensateur',
+      videoUrl: 'https://youtu.be/b', thumbnail: 't.jpg', objectives: 'Charge et décharge d’un condensateur, constante de temps',
+    });
+    expect(lessonForChapter('PHYS-NSIV:1', courses)?.lessonId).toBe('a');
+  });
+  it('contentWords drops accents, short words and filler', () => {
+    expect([...contentWords('Calculer les Énergies du système')]).toEqual(['energie', 'systeme']);
+  });
+});
+
+describe('the re-test after the lesson', () => {
+  const paper = {
+    exam_id: 'custom-similar-x', custom: true, total_points: 3,
+    sections: [
+      { section_title: 'Physique', questions: [{ question: 'q0', points: 1, number: 1 }, { question: 'q1', points: 1, number: 2 }] },
+      { section_title: 'Chimie', questions: [{ question: 'q2', points: 1, number: 1 }] },
+    ],
+  };
+  it('only in a practice paper, for a missed question that is not itself a re-test, once', () => {
+    const q = { question: 'q1' };
+    expect(retestAllowed({ paper, question: q, status: 'incorrect' })).toBe(true);
+    expect(retestAllowed({ paper, question: q, status: 'partial' })).toBe(true);
+    expect(retestAllowed({ paper, question: q, status: 'correct' })).toBe(false);
+    expect(retestAllowed({ paper: { ...paper, custom: undefined }, question: q, status: 'incorrect' })).toBe(false);
+    expect(retestAllowed({ paper, question: { ...q, _retestFor: 'k' }, status: 'incorrect' })).toBe(false);
+    expect(retestAllowed({ paper, question: q, status: 'incorrect', done: new Set(['q1']) })).toBe(false);
+  });
+  it('inserts right after the missed question, in its section, renumbered', () => {
+    const next = insertAfterInPaper(paper, 0, { question: 'R', points: 2 });
+    expect(flattenQuestions(next).map((q: any) => q.question)).toEqual(['q0', 'R', 'q1', 'q2']);
+    expect(next.sections[0].questions.map((q: any) => q.number)).toEqual([1, 2, 3]);
+    expect(next.total_points).toBe(5);
+    expect(paper.sections[0].questions).toHaveLength(2);
+    const last = insertAfterInPaper(paper, 2, { question: 'R', points: 1 });
+    expect(flattenQuestions(last).map((q: any) => q.question)).toEqual(['q0', 'q1', 'q2', 'R']);
+    expect(insertAfterInPaper(paper, 9, { question: 'R' })).toBe(paper);
+  });
+  it('moves every per-question record after it up one place', () => {
+    expect(shiftIndexed({ 0: 'a', 1: 'b', 2: 'c' }, 1)).toEqual({ 0: 'a', 2: 'b', 3: 'c' });
+    expect(shiftIndices(new Set([0, 1, 4]), 1)).toEqual([0, 2, 5]);
+  });
+});
+
+describe('practiceSubmitPrompt (in-screen, no native alert)', () => {
+  it('nothing answered: Quitter, nothing to grade', () => {
+    expect(practiceSubmitPrompt({ answered: 0, total: 10 })).toMatchObject({ kind: 'empty', primary: 'Quitter', secondary: 'Reprendre' });
+  });
+  it('some left: "Remettre quand même ?" in tu', () => {
+    expect(practiceSubmitPrompt({ answered: 7, total: 10 })).toEqual({ kind: 'unanswered', line: '3 questions sans réponse. Remettre quand même ?', primary: 'Remettre', secondary: 'Continuer' });
+    expect(practiceSubmitPrompt({ answered: 9, total: 10 })?.line).toBe('1 question sans réponse. Remettre quand même ?');
+    expect(practiceSubmitPrompt({ answered: 9, total: 10, isCreole: true })?.line).toBe('1 kesyon san repons. Remèt kanmèm ?');
+  });
+  it('all answered: submit at once', () => {
+    expect(practiceSubmitPrompt({ answered: 10, total: 10 })).toBeNull();
+  });
+});
+

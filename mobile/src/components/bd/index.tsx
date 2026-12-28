@@ -362,7 +362,8 @@ export function IconButton({ icon: Icon, onPress, accessibilityLabel, color, siz
 }
 
 /** Chevron / quiet-glyph grey of the A mockups. */
-function quietGrey(dark: boolean) { return dark ? '#4A5A75' : '#B3BDCC'; }
+/** The quiet chevron grey (ValueRow, PlanHero). */
+export function quietGrey(dark: boolean) { return dark ? '#4A5A75' : '#B3BDCC'; }
 /** Bar tracks: on white (hairline) and on the tonal hero block. */
 function trackOn(dark: boolean, onSurface?: boolean) {
   if (onSurface) return dark ? '#24324A' : '#D5DEEB';

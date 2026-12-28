@@ -9,7 +9,7 @@
  */
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
-import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp, RotateCcw, ArrowRight, Play, LayoutList } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, RotateCcw, ArrowRight, Play, LayoutList } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import { Sheet, SectionHead, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, ValueRow } from '../../bd';
 import SessionFooter from '../../question/SessionFooter';
@@ -80,20 +80,15 @@ export default function PracticeResult({
           : t('Ce chapitre mérite une révision.', 'Chapit sa a merite yon revizyon.');
 
   const kind = savedLineKind(signedIn, newErrors, confirm);
-  const savedIcon = kind === 'confirmed' ? Check : kind === 'pending' ? Clock : kind === 'unconfirmed' ? AlertCircle : Smartphone;
-  const SavedIcon = savedIcon;
-  const plural = newErrors > 1;
+  // R8: status = a small dot + a short label, never a two-sentence explainer.
+  // Nothing to keep ('none', 'guest-none') shows no line at all.
+  const errorsLabel = (n: number) => t(n > 1 ? `${n} erreurs` : '1 erreur', `${n} erè`);
   const savedText = (() => {
     switch (kind) {
-      case 'guest-none': return t('Aucune erreur à garder. Sans compte, rien ne quitte ce téléphone.', 'Pa gen erè pou kenbe. San kont, anyen pa kite telefòn sa a.');
-      case 'guest-local': return t(`${plural ? `Tes ${newErrors} erreurs sont gardées` : 'Ton erreur est gardée'} sur ce téléphone, dans Révision. Sans compte, elles ne te suivent pas sur un autre appareil.`,
-        `${plural ? `${newErrors} erè ou yo kenbe` : 'Erè ou a kenbe'} sou telefòn sa a, nan Revizyon. San kont, yo pa swiv ou sou yon lòt aparèy.`);
-      case 'none': return t('Aucune nouvelle erreur à ajouter à ta Révision.', 'Pa gen nouvo erè pou ajoute nan Revizyon ou.');
-      case 'pending': return t(`Ajout de ${plural ? `${newErrors} erreurs` : '1 erreur'} à ta Révision… pas encore confirmé.`, `N ap ajoute ${newErrors} erè nan Revizyon ou… poko konfime.`);
-      case 'confirmed': return t(`${plural ? `${newErrors} questions ratées sont` : '1 question ratée est'} dans ta Révision, aussi dans ton compte.`,
-        `${newErrors} kesyon ou rate nan Revizyon ou, nan kont ou tou.`);
-      case 'unconfirmed': return t(`Pas encore confirmé : ${plural ? `tes ${newErrors} erreurs sont gardées` : 'ton erreur est gardée'} sur ce téléphone, mais pas encore dans ton compte. L’envoi reprendra au retour du réseau.`,
-        `Poko konfime : ${plural ? `${newErrors} erè ou yo kenbe` : 'erè ou a kenbe'} sou telefòn sa a, men poko nan kont ou. L ap voye lè rezo a tounen.`);
+      case 'guest-local': return t(`${errorsLabel(newErrors)} gardée${newErrors > 1 ? 's' : ''} sur ce téléphone`, `${errorsLabel(newErrors)} kenbe sou telefòn sa a`);
+      case 'pending': return t('Envoi…', 'N ap voye…');
+      case 'confirmed': return t(`${errorsLabel(newErrors)} dans ta Révision`, `${errorsLabel(newErrors)} nan Revizyon ou`);
+      case 'unconfirmed': return t('Pas encore envoyé', 'Poko voye');
       default: return '';
     }
   })();
@@ -189,17 +184,17 @@ export default function PracticeResult({
           </HeroBlock>
           {verdict ? <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink, marginTop: 16 }}>{verdict}</Text> : null}
 
-          {/* What was saved */}
-          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16 }}>
-            <SavedIcon color={kind === 'unconfirmed' ? pq.warn : kind === 'confirmed' ? pq.ok : colors.faint} size={16} style={{ marginTop: 3 }} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={meta}>
-                {savedText}
-              </Text>
+          {/* What was saved: dot + label (amber = needs action, green = done). */}
+          {savedText ? (
+            <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 6, marginTop: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: kind === 'unconfirmed' ? pq.warn : kind === 'confirmed' ? pq.ok : colors.faint }} />
+                <Text style={meta}>{savedText}</Text>
+              </View>
               {kind === 'unconfirmed' ? <TextLink small label={t('Réessayer maintenant', 'Eseye ankò kounye a')} onPress={onRecheck} /> : null}
               {!signedIn && newErrors > 0 ? <TextLink small label={t('Connecte-toi', 'Konekte')} onPress={onSignIn} /> : null}
             </View>
-          </View>
+          ) : null}
         </View>
 
         {next.caughtUp ? (
