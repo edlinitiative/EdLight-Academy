@@ -203,3 +203,31 @@ describe('gradeExam — a question whose only key is a placeholder', () => {
     expect(gradeSingleQuestion(real, 'Autrichien', null, MATH).status).not.toBe('manual');
   });
 });
+
+describe('percent answers to a probability (R20)', () => {
+  const prob = (key: string, type = 'fill_blank') => ({
+    type, points: 1, question: 'On lance trois pièces. La probabilité de A est ...............',
+    ...(type === 'calculation' ? { final_answer: key } : { correct: key }),
+  });
+  const status = (q: any, a: string) => gradeSingleQuestion(q, a, null, MATH).status;
+
+  it('takes "62,5 %" and "62.5%" for a 5/8 key', () => {
+    for (const key of ['$5/8$', '$\\frac{5}{8}$', '0,625']) {
+      expect([key, status(prob(key), '62,5 %')]).toEqual([key, 'correct']);
+      expect([key, status(prob(key), '62.5%')]).toEqual([key, 'correct']);
+    }
+    expect(status(prob('5/8', 'calculation'), '62,5 %')).toBe('correct');
+    expect(status(prob('5/8'), '5/8')).toBe('correct');
+    expect(status(prob('5/8'), '0,625')).toBe('correct');
+  });
+  it('still refuses a bare "62,5", a wrong percent, and percents off a probability', () => {
+    expect(status(prob('0,625'), '62,5')).toBe('incorrect');
+    expect(status(prob('5/8'), '37,5 %')).toBe('incorrect');
+    const plain = { type: 'fill_blank', points: 1, question: 'Calculer 5/8 sous forme décimale : ......', correct: '0,625' };
+    expect(status(plain, '62,5 %')).toBe('incorrect');
+  });
+  it('gradeExam agrees', () => {
+    const r = gradeExam([prob('$5/8$')], { 0: '62,5 %' }, {}, MATH);
+    expect(r.results[0].status).toBe('correct');
+  });
+});

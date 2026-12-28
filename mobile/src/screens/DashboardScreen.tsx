@@ -17,7 +17,7 @@ import { useLeaderboard } from '../hooks/useLeaderboard';
 import PressableScale from '../components/ui/PressableScale';
 import { type ProgressMap } from '../utils/mastery';
 import HomeReadiness, { useMockExamStart } from '../components/home/HomeReadiness';
-import { useReadiness } from '../hooks/useReadiness';
+import { profileLevel } from '../components/profile/levelValue';
 import { gradeProfile, TRACK_COEFFICIENTS } from '../config/trackConfig';
 import Leaderboard from '../components/Leaderboard';
 import ResumeBanner from '../components/ResumeBanner';
@@ -277,7 +277,6 @@ export default function DashboardScreen() {
   // Require a KNOWN grade: gradeProfile(null) falls through to the NS4/Bac
   // default, so a student who tapped "Passer" was shown Bac readiness.
   const isBacTrack = !!grade && gradeProfile(grade).examLevel === 'baccalaureat';
-  const { hasData: readinessScored, isLoading: readinessLoading, overall: readinessOverall } = useReadiness() as any;
   // No mock exam scored yet: "Commencer un examen blanc" is a row of "Pour
   // aujourd’hui" (no section of its own); once scored, the readiness section.
   const mockStart = useMockExamStart(isBacTrack);
@@ -285,7 +284,14 @@ export default function DashboardScreen() {
   // worker's resolver picks a subject with papers, a specific paper, or the
   // landing (utils/examReadiness mockExamTarget).
   const mockExam = readinessExamForGrade(grade);
-  const { mockTarget } = useExamPreparation(mockExam);
+  // R20: Home's readiness is Examens' and Profil's (one number, one unit):
+  // the same useExamPreparation, which counts the skills kept on the phone,
+  // so a guest's diagnostic and dailies move it too.
+  const homePrep = useExamPreparation(mockExam);
+  const { mockTarget } = homePrep;
+  const readinessLoading = homePrep.isLoading;
+  const readinessScored = homePrep.overall != null;
+  const readinessOverall = homePrep.overall;
   const openMockExam = () => {
     const level = mockExam === '9e' ? '9e' : 'terminale';
     const nav = navigation as any;
@@ -477,12 +483,20 @@ export default function DashboardScreen() {
     : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
       : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
         : t('Entraînement du jour', 'Antrènman jodi a');
-  const planTitle = planSubject ?? planKindLabel;
+  // R20: the diagnostic's hero is status, not the bar's words: "Mon niveau"
+  // over its data; "Mesurer mon niveau" is the bar's alone.
+  const planTitle = planKind === 'diagnostic' ? t('Mon niveau', 'Nivo mwen') : (planSubject ?? planKindLabel);
   const planMinutes = planKind === 'practice' ? todayDailySize(cal.daily).minutes : (todayItem?.minutes || null);
   const duration = planMinutes == null ? null : planMinutes >= 60 ? t(`${Math.round(planMinutes / 60)} h`, `${Math.round(planMinutes / 60)} è`) : `${planMinutes} min`;
   // The diagnostic's meta is data (useToday): "20 questions / 25 min", or
   // "Q 7/20 / 18 min" once started; the verb lives on the button.
-  const planMeta = diagnosticToday ? today.today?.meta ?? null : [
+  // R20: + the days to the plan's exam ("Bac dans 182 j"), the one date a
+  // fresh guest has.
+  const examIn = cal.daysLeft != null && cal.daysLeft >= 0 ? (() => {
+    const name = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF') : t('Examen', 'Egzamen');
+    return t(`${name} dans ${cal.daysLeft} j`, `${name} nan ${cal.daysLeft} j`);
+  })() : null;
+  const planMeta = diagnosticToday ? [today.today?.meta ?? null, examIn].filter(Boolean).join(' / ') || null : [
     planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
     planKind === 'practice' ? t(`${todayDailySize(cal.daily).count} questions`, `${todayDailySize(cal.daily).count} kesyon`) : null,
     duration,
@@ -500,6 +514,9 @@ export default function DashboardScreen() {
   const skillRun = usePracticeRunner();
   const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
   const diagResult = tk === 'weak-set' ? today.summary : null;
+  // R20: one level, one unit: the readiness % once it exists (the diagnostic's
+  // answers give one on its day), else "≈ 11/20"; labelled "Mon niveau".
+  const diagLevel = diagResult ? profileLevel({ summary: diagResult, readiness: { hasData: readinessScored && !readinessLoading, overall: readinessOverall }, ht: isCreole }) : null;
   const weakStart = today.today?.start.action === 'weak-set' ? today.today.start : null;
   // R14: the reminder ask on the diagnostic's result day, with the concrete
   // reminder ("Demain 18 h : <chapitre>"). The same modal safety as the
@@ -584,7 +601,8 @@ export default function DashboardScreen() {
   ) : heroKind === 'diagResult' && diagResult ? (
     <View style={{ paddingHorizontal: GUTTER }}>
       <DiagnosticResultHero
-        score={estimateLabel(diagResult, isCreole)}
+        score={diagLevel?.value ?? estimateLabel(diagResult, isCreole)}
+        spoken={diagLevel?.spoken ?? null}
         meta={diagMeta}
         weakestTitle={weakStart?.title ?? null}
         busy={today.busy}
@@ -677,12 +695,16 @@ export default function DashboardScreen() {
   const readinessExam = readinessExamForGrade(grade);
   const readinessTarget = useReadinessTarget();
   const examDays = daysUntilExam(readinessExam);
-  const readinessStrip = readinessExam && readinessScored && !readinessLoading ? (
+  // The result hero already shows the readiness % as "Mon niveau": no second one.
+  const heroShowsReadiness = heroKind === 'diagResult' && diagLevel?.source === 'readiness';
+  // The plan line already says "182 j" when it is shown.
+  const planLineShown = (isAuthenticated || guestPlan) && cal.items.length > 0;
+  const readinessStrip = readinessExam && readinessScored && !readinessLoading && !heroShowsReadiness ? (
     <ReadinessStrip
       label={readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
       overall={Number(readinessOverall) || 0}
       target={readinessTarget}
-      daysLeft={examDays}
+      daysLeft={planLineShown && cal.daysLeft != null ? null : examDays}
       onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}
       t={t}
     />
@@ -799,7 +821,7 @@ export default function DashboardScreen() {
             {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
             {/* 2. The one big element. */}
             {hero ? <View style={{ marginTop: 16 }}>{hero}</View> : null}
-            {(isAuthenticated || guestPlan) && cal.items.length > 0 ? (
+            {planLineShown ? (
               <View style={{ paddingHorizontal: GUTTER }}>
                 <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={cal.daysLeft} recap={weekRecap} onPress={openPlan} t={t} />
               </View>

@@ -149,13 +149,16 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
 
 /**
  * The diagnostic's payoff (R10/R12), for the rest of the day it was taken:
- * its score (estimateLabel: "≈ 11/20" or "11/20 justes") and one meta line ("3 chapitres à travailler", or "à vérifier"
- * for single-miss chapters). Under 100pt; the whole block is one tap target
- * (it opens the weakest chapter's set, which the bar button names).
+ * "Mon niveau" over the level (R20, levelValue: the readiness % when it
+ * exists, else "≈ 11/20"), and one meta line ("3 chapitres à travailler", or
+ * "à vérifier" for single-miss chapters). Under 100pt; the whole block is one
+ * tap target (it opens the weakest chapter's set, which the bar button names).
  */
-export function DiagnosticResultHero({ score, meta, weakestTitle, busy, onPress, t }: {
-  /** utils/diagnosticSummary estimateLabel: "≈ 11/20" (coefficient-weighted) or "11/20 justes". */
+export function DiagnosticResultHero({ score, spoken, meta, weakestTitle, busy, onPress, t }: {
+  /** components/profile/levelValue: "51 %", else "≈ 11/20" / "11/20 justes". */
   score: string | null;
+  /** What a screen reader says for the score ("prêt à 51 pour cent"). */
+  spoken?: string | null;
   /** "3 chapitres à travailler" / "1 chapitre à vérifier" / "Tout juste". */
   meta: string;
   /** The chapter the tap opens (for the screen reader; the bar shows it). */
@@ -167,10 +170,12 @@ export function DiagnosticResultHero({ score, meta, weakestTitle, busy, onPress,
   const tappable = !busy && !!weakestTitle && !!onPress;
   return (
     <HeroBlock onPress={tappable ? onPress : undefined}
-      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), score ? score.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null, meta,
+      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), spoken || (score ? score.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), meta,
         weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
+          {/* R20: the number is named, the same label as Profil's row. */}
+          {score ? <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Mon niveau', 'Nivo mwen')}</Text> : null}
           <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
           <HeroMeta icon={Gauge} text={busy ? t('Préparation…', 'N ap prepare…') : meta} />
         </View>
@@ -187,7 +192,11 @@ export function DiagnosticResultHero({ score, meta, weakestTitle, busy, onPress,
  */
 export type WeekRecap = { week: number | null; done: number; total: number; mastered: string[] };
 
-/** One quiet line under the hero: plan week, days done this week, days to the exam. */
+/**
+ * One quiet line under the hero: plan week and days to the exam. R20: no
+ * "n/6 faits", the week dots above carry the days done (`done` / `total`
+ * stay for the screen reader).
+ */
 export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
   week: number | null; done: number; total: number; daysLeft: number | null; recap?: WeekRecap | null; onPress: () => void; t: T;
 }) {
@@ -204,7 +213,6 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
       recap.mastered.length ? t(`maîtrisé : ${recap.mastered.join(', ')}`, `metrize : ${recap.mastered.join(', ')}`) : null];
   } else {
     if (week != null) bits.push({ icon: Calendar, text: t(`Semaine ${week}`, `Semèn ${week}`) });
-    if (total > 0) bits.push({ icon: CircleCheck, text: t(`${done}/${total} faits`, `${done}/${total} fèt`) });
     if (daysLeft != null) bits.push({ icon: Hourglass, text: `${daysLeft} j` });
     label = [t('Mon plan', 'Plan mwen'), week != null ? t(`semaine ${week}`, `semèn ${week}`) : null,
       total > 0 ? t(`${done} jours faits sur ${total} cette semaine`, `${done} jou fèt sou ${total} semèn sa a`) : null,

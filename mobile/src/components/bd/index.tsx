@@ -486,7 +486,9 @@ export function ProgressRing({ value, size = 44, stroke = 3, label, onSurface = 
 }
 
 export type StreakDay = 'done' | 'off' | 'today' | 'todayDone';
-/** Week dots, Monday first: filled = active day, dashed ring = today still open. */
+/** Week dots, Monday first: filled = active day, dashed ring = today still open.
+ *  R20: done = success green everywhere (successInk keeps 3:1, WCAG 1.4.11);
+ *  ink blue only marks today, still open. */
 export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?: string[]; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   const L = labels ?? ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -501,8 +503,8 @@ export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?
             <View style={{
               width: 14, height: 14, borderRadius: 7, borderWidth: 1.5,
               borderStyle: d === 'today' ? 'dashed' : 'solid',
-              borderColor: filled || today ? colors.azure : colors.border,
-              backgroundColor: filled ? colors.azure : 'transparent',
+              borderColor: filled ? colors.successInk : today ? colors.azure : colors.border,
+              backgroundColor: filled ? colors.successInk : 'transparent',
             }} />
             <Text style={{ fontFamily: today ? fonts.medium : fonts.regular, fontSize: 13, color: today ? colors.azure : colors.muted }}>{L[i]}</Text>
           </View>

@@ -154,7 +154,8 @@ export function resolveToday(input: TodayInput): Today | null {
       const minutes = check ? dailyMinutesFor(count) : todayDailySize(input.daily.size).minutes;
       const title = (input.weakTitle?.(target) || target.label || '').trim() || dailyTitle;
       // R18: the button says the action, the same name every day ("one
-      // today"); the chapter is the title (the take screen, the hero's row).
+      // today"); the chapter is the title of the hero's row. The take screen
+      // is titled by the label (R20), its subject line names the chapter.
       return make({
         kind: 'weak-set', label: dailyTitle, title, icon: 'target',
         meta: tr(`${count} questions${SEP}${minutes} min`, `${count} kesyon${SEP}${minutes} min`),

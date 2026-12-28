@@ -24,7 +24,7 @@ import { paperInTrack } from '../utils/examTracks';
 import { TRACK_COEFFICIENTS, examLandingLevel } from '../config/trackConfig';
 import { loadQuestionStats } from '../services/answerEventsService';
 import {
-  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey, retestPick, practiceExamId,
+  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey, retestPick, practiceExamId, chapterSet,
   type QuestionCandidate, type CrowdStats,
 } from '../utils/similarQuestions';
 import { dueExamQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
@@ -67,6 +67,32 @@ async function poolFor(subject: string, level: LevelId, seed: string, maxPapers 
   papers.sort((a: any, b: any) => Number(String(a.exam_id ?? a.id) === avoidExamId) - Number(String(b.exam_id ?? b.id) === avoidExamId));
   const got = await Promise.all(papers.slice(0, maxPapers).map((e: any) => fetchSingleExam(String(e.exam_id ?? e.id)).catch(() => null)));
   return got.filter(Boolean).flatMap((p: any) => candidatesOfPaper(p, subject, level));
+}
+
+/**
+ * Candidate questions of one chapter (the tags map): its practisable flat
+ * indices in up to `maxPapers` listed papers of `level`, the papers holding
+ * the most of them first. Empty when the chapter has no tagged question
+ * there. `avoidExamId` (the missed question's paper) is left out.
+ */
+async function chapterPoolFor(chapterId: string, level: LevelId, seed: string, maxPapers = 4, avoidExamId?: string): Promise<QuestionCandidate[]> {
+  const index = await fetchCatalogIndex().catch(() => [] as any[]);
+  const entries = new Map<string, any>((index ?? []).map((e: any) => [String(e?.exam_id ?? e?.id ?? ''), e]));
+  const rng = mulberry32(hashSeed(`chapterpool:${seed}:${chapterId}`));
+  const refs = seededShuffle(questionRefsOfChapter(chapterId), rng)
+    .map((r) => ({ ...r, indices: r.indices.filter((i) => isPractisableRef(r.examId, i)) }))
+    .filter((r) => r.indices.length && r.examId !== avoidExamId && (() => { const e = entries.get(r.examId); return !!e && isListedExam(e) && entryMatchesLevel(e, level); })())
+    .sort((a, b) => b.indices.length - a.indices.length)
+    .slice(0, maxPapers);
+  const pool: QuestionCandidate[] = [];
+  for (const r of refs) {
+    const paper = await fetchSingleExam(r.examId).catch(() => null);
+    if (!paper) continue;
+    const want = new Set(r.indices);
+    const subject = normalizeSubject(paper.subject ?? '') || chapterInfo(chapterId)?.subject || '';
+    pool.push(...candidatesOfPaper(paper, subject, level).filter((c) => c.index != null && want.has(c.index)));
+  }
+  return pool;
 }
 
 /** Crowd stats for a handful of keys (best effort). */
@@ -190,24 +216,19 @@ export async function prepareSkillPractice(skill: { chapterId?: string; subject?
   return paper.exam_id;
 }
 
-/** The skill set as a paper (see prepareSkillPractice); null when the bank has nothing. */
+/**
+ * The skill set as a paper (see prepareSkillPractice); null when the bank has
+ * nothing. A tagged chapter is served from the papers that hold the most of
+ * its practisable questions (chapterPoolFor) and ONLY its questions
+ * (utils/similarQuestions chapterSet); the subject's papers are the fallback
+ * while the chapter has no tagged question at the student's level.
+ */
 async function buildSkillPaper(skill: { chapterId?: string; subject: string; title?: string }, n: number, seed: string): Promise<any | null> {
   const { subject } = skill;
   const level = currentLevelId();
-  const pool = await poolFor(subject, level, seed, 6);
-  const rng = mulberry32(hashSeed(seed));
-  const inChapter = (c: QuestionCandidate) => !!skill.chapterId && chaptersOfQuestion(c.q, { examId: c.examId, index: c.index }).includes(skill.chapterId);
-  const ordered = [...seededShuffle(pool.filter(inChapter), rng), ...seededShuffle(pool.filter((c) => !inChapter(c)), rng)];
-  const seen = new Set<string>();
-  const unique: QuestionCandidate[] = [];
-  for (const c of ordered) {
-    const k = questionKey(c.q);
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    unique.push(c);
-  }
-  // Auto-gradable first (the chapter's, then its subject's), at most 2 written to top up.
-  const items = gradableFirst(unique, n, (c) => c.q);
+  const tagged = skill.chapterId ? await chapterPoolFor(skill.chapterId, level, seed, 10) : [];
+  const pool = tagged.length ? tagged : await poolFor(subject, level, seed, 6);
+  const items = chapterSet(pool, skill.chapterId, n, { seed });
   if (!items.length) return null;
   return buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
 }
@@ -254,21 +275,8 @@ export async function pickRetest(target: QuestionCandidate, exclude: Set<string>
   if (!chapters.length) return null;
   const level = (target.level as LevelId) || currentLevelId();
   const seed = `retest:${questionKey(target.q)}:${localDateKey()}`;
-  const index = await fetchCatalogIndex().catch(() => [] as any[]);
-  const entries = new Map<string, any>((index ?? []).map((e: any) => [String(e?.exam_id ?? e?.id ?? ''), e]));
-  const rng = mulberry32(hashSeed(seed));
-  const refs = seededShuffle(chapters.flatMap((ch) => questionRefsOfChapter(ch)), rng)
-    .map((r) => ({ ...r, indices: r.indices.filter((i) => isPractisableRef(r.examId, i)) }))
-    .filter((r) => r.indices.length && r.examId !== target.examId && (() => { const e = entries.get(r.examId); return !!e && isListedExam(e) && entryMatchesLevel(e, level); })())
-    .sort((a, b) => b.indices.length - a.indices.length)
-    .slice(0, 3);
   let pool: QuestionCandidate[] = [];
-  for (const r of refs) {
-    const paper = await fetchSingleExam(r.examId).catch(() => null);
-    if (!paper) continue;
-    const want = new Set(r.indices);
-    pool.push(...candidatesOfPaper(paper, normalizeSubject(paper.subject ?? '') || target.subject, level).filter((c) => c.index != null && want.has(c.index)));
-  }
+  for (const ch of chapters) pool.push(...await chapterPoolFor(ch, level, seed, 3, target.examId));
   if (!pool.length) pool = await poolFor(target.subject, level, seed, 4, target.examId);
   return retestPick(target, pool, { seed, exclude });
 }

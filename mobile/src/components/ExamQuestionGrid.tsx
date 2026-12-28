@@ -19,7 +19,7 @@ import { calmTitle } from './ExamSectionContext';
  * which questions were still empty.
  */
 export default function ExamQuestionGrid({
-  visible, onClose, sections, total, current, filled, onGoto, onSubmit, submitting,
+  visible, onClose, sections, total, current, filled, onGoto, onSubmit, submitting, isExtra,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -31,6 +31,13 @@ export default function ExamQuestionGrid({
   /** "Remettre" lives here (and on the last question), not in the top bar. */
   onSubmit?: () => void;
   submitting?: boolean;
+  /**
+   * Questions inserted during a practice session (a re-ask, a re-test,
+   * utils/teachLoop isPlannedQuestion). They get no cell and are not counted,
+   * so the sheet's "n/N" and numbers match the header's planned "4/9" (R20);
+   * the session reaches them in order.
+   */
+  isExtra?: (i: number) => boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -38,8 +45,14 @@ export default function ExamQuestionGrid({
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const groups = sections.length ? sections : [{ title: t('Questions', 'Kesyon'), start: 0, end: total - 1 }];
+  const counted = (i: number) => !isExtra?.(i);
   const unanswered: number[] = [];
-  for (let i = 0; i < total; i++) if (!filled(i)) unanswered.push(i);
+  let plannedTotal = 0;
+  for (let i = 0; i < total; i++) {
+    if (!counted(i)) continue;
+    plannedTotal++;
+    if (!filled(i)) unanswered.push(i);
+  }
   const nextEmpty = unanswered.find((i) => i > current) ?? unanswered[0];
 
   const go = (i: number) => { onGoto(i); onClose(); };
@@ -52,7 +65,7 @@ export default function ExamQuestionGrid({
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
             <Text style={[typeScale.meta, { color: colors.faint, fontVariant: ['tabular-nums'] }]}>
-              {total - unanswered.length}/{total} {t('répondues', 'reponn')}
+              {plannedTotal - unanswered.length}/{plannedTotal} {t('répondues', 'reponn')}
             </Text>
           </View>
           <PressableScale onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -72,9 +85,11 @@ export default function ExamQuestionGrid({
           ) : null}
 
           {groups.map((g, gi) => {
-            const count = g.end - g.start + 1;
+            const cells: number[] = [];
+            for (let i = g.start; i <= g.end; i++) if (counted(i)) cells.push(i);
+            const count = cells.length;
             let done = 0;
-            for (let i = g.start; i <= g.end; i++) if (filled(i)) done++;
+            for (const i of cells) if (filled(i)) done++;
             return (
               <View key={gi} style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -82,8 +97,7 @@ export default function ExamQuestionGrid({
                   <Text style={[typeScale.meta, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{done}/{count}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {Array.from({ length: count }, (_, k) => {
-                    const i = g.start + k;
+                  {cells.map((i, k) => {
                     const active = i === current;
                     const ok = filled(i);
                     return (
@@ -92,7 +106,7 @@ export default function ExamQuestionGrid({
                         onPress={() => go(i)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
-                        accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
+                        accessibilityLabel={`${t('Question', 'Kesyon')} ${k + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
                         style={{
                           width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
                           // Same code as the rail: open = 2pt ink-blue

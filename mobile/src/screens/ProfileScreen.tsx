@@ -301,6 +301,23 @@ export default function ProfileScreen() {
   );
 
   // ── Guest state ─────────────────────────────────────────────────────────────
+  // Mes progrès from the skills kept on this phone; hidden until there are any.
+  const guestProgress = chaptersRow || level ? (
+    <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+      <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
+        {chaptersRow}
+        {level ? (
+          // R18: opens Ma préparation, where the same readiness lives.
+          <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={level.value} valueTone="ink"
+            onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
+            accessibilityLabel={`${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}. ${t('Ma préparation', 'Preparasyon mwen')}`} />
+        ) : null}
+      </SettingsCard>
+    </View>
+  ) : null;
+  // Returning (a level, or chapters started): progress leads. A fresh guest
+  // keeps the setup order (a bare 0/21 is not worth the top).
+  const progressFirst = !!guestProgress && (!!level || chapters.mastered > 0 || inProgress > 0);
   if (!isAuthenticated || !user) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -333,6 +350,10 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          {/* R20: a returning student opens Profil for progress: Mes progrès
+              first, above the settings (set once). */}
+          {progressFirst ? guestProgress : null}
+
           {/* What a guest can set on the phone: the class and the filière
               (the same value as Examens' filière). Name, school and ville
               come with an account. */}
@@ -360,20 +381,7 @@ export default function ProfileScreen() {
             </SettingsCard>
           </View>
 
-          {/* Mes progrès from the skills kept on this phone; hidden until there are any. */}
-          {chaptersRow || level ? (
-            <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-              <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
-                {chaptersRow}
-                {level ? (
-                  // R18: opens Ma préparation, where the same readiness lives.
-                  <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={level.value} valueTone="ink"
-                    onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
-                    accessibilityLabel={`${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}. ${t('Ma préparation', 'Preparasyon mwen')}`} />
-                ) : null}
-              </SettingsCard>
-            </View>
-          ) : null}
+          {progressFirst ? null : guestProgress}
         </ScrollView>
 
         {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
@@ -599,22 +607,8 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Mon objectif (R6): one summary row ("Bac 28 juin, 14/20, 15 min
-            par jour"); the five inputs live in its sheet. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
-            <SettingsRow
-              icon={Target}
-              label={goalSummary || t('Ajouter mon objectif', 'Ajoute objektif mwen')}
-              onPress={() => setGoalOpen(true)}
-              accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
-            />
-            {reminderRow}
-          </SettingsCard>
-        </View>
-
-        {/* Mes progrès (R4): chapters mastered (skill model) → Ma préparation,
-            lessons finished. Nothing started: the page's one solid action. */}
+        {/* Mes progrès (R4; R20: above Mon objectif, progress changes and
+            settings don't): lessons finished. Nothing started: the page's one solid action. */}
         <View style={{ paddingHorizontal: GUTTER }}>
           <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} />
           {hasEvidence ? (
@@ -634,6 +628,20 @@ export default function ProfileScreen() {
               style={{ alignSelf: 'flex-start', marginTop: 8 }}
             />
           )}
+        </View>
+
+        {/* Mon objectif (R6): one summary row ("Bac 28 juin, 14/20, 15 min
+            par jour"); the five inputs live in its sheet. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
+            <SettingsRow
+              icon={Target}
+              label={goalSummary || t('Ajouter mon objectif', 'Ajoute objektif mwen')}
+              onPress={() => setGoalOpen(true)}
+              accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
+            />
+            {reminderRow}
+          </SettingsCard>
         </View>
 
         {/* Succès: earned only; hidden until the first one. */}

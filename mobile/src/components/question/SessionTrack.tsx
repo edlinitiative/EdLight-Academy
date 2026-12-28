@@ -1,6 +1,7 @@
 /**
  * A practice run as thin segments, one per question (Entraînement du jour,
- * diagnostic, "3 de plus", mistakes): ink blue = right, muted red = wrong,
+ * diagnostic, "3 de plus", mistakes): green = right (R20: done = green
+ * everywhere, successInk for 3:1), muted red = wrong,
  * grey = not checked yet, and the open question a slightly darker grey.
  * Replaces the numbered tab rail on short practice sets; the timed exam keeps
  * its rail. Shared by the take screen and the session result.
@@ -31,7 +32,7 @@ export default function SessionTrack({ marks, current, style, label }: {
     >
       {marks.map((m, i) => {
         const open = i === current;
-        const bg = m === 'c' ? colors.azure
+        const bg = m === 'c' ? colors.successInk
           : m === 'w' ? colors.danger
           : open ? colors.faint
           : colors.surfaceAlt;

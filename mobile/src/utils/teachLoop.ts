@@ -27,6 +27,7 @@
  * Pure; ExamTake keeps the state.
  */
 import { chapterIndexOf } from './skillProgress';
+import { chapterInfo } from '../data/questionChapters';
 
 export type TeachPhase = 'none' | 'pending' | 'retrying' | 'final';
 
@@ -151,13 +152,75 @@ export function bestLessonFor(lessons: any[] | null | undefined, questionText: u
   return best;
 }
 
+// ── Does the tag's chapter really match the course unit? ─────────────────────
+
+/*
+ * Exam tags are TOPIC chapters (chapter-taxonomy.json, e.g. "math9.fonctions"
+ * "Fonctions affines et linéaires"). scripts/build-question-chapters.js renames
+ * each topic to ONE course unit id ("MATH-NSI:2") so exam answers and lesson
+ * exercises share a skill. That pick (taxonomy courseUnits links, greedy, one
+ * unit per topic) is sometimes a neighbouring unit: "Trigonométrie" on
+ * "Droites et Angles", "Étude de fonctions" on "Inéquations et Bijection". The
+ * skill id stays (renaming it would orphan saved progress), but "Revoir la
+ * leçon" only opens a unit whose title says the same thing as the tag's.
+ */
+const TITLE_STOP = new Set([
+  'les', 'des', 'une', 'aux', 'par', 'sur', 'pour', 'dans', 'avec', 'entre', 'leur', 'leurs', 'son', 'ses',
+  'partie', 'chapitre', 'unite', 'notion', 'notions', 'introduction', 'exercice', 'exercices', 'generalite', 'generalites',
+  // Subject words: every unit of the course has them, they say nothing.
+  'economie', 'economique', 'economiques', 'physique', 'chimie', 'chimique', 'chimiques', 'mathematique', 'mathematiques', 'histoire',
+]);
+
+/** Comparable words of a chapter / unit title: accent-free, 3+ letters, stemmed to 6 letters. */
+export function titleStems(text: unknown): Set<string> {
+  const out = new Set<string>();
+  const norm = String(text ?? '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  for (const w of norm.split(/[^a-z0-9]+/)) {
+    if (w.length < 3 || TITLE_STOP.has(w) || /^\d+$/.test(w)) continue;
+    out.add((w.length > 4 ? w.replace(/[sx]$/, '') : w).slice(0, 6));
+  }
+  return out;
+}
+
+/**
+ * Hand-checked pairs with no shared word that still mean one thing: chapter id
+ * → the unit title it was checked against (another unit at that id fails).
+ */
+const CHECKED_CHAPTER_UNITS: Record<string, string> = {
+  // "Courants de pensée économique": the NS IV course opens on mercantilism.
+  'ECON-NSIV:1': 'Le Mercantilisme',
+  // Checked against the units' lesson titles (Dec 28): same topic, other words.
+  'MATH-NSI:2': 'Applications et Vecteurs', // lessons "Applications Affines / Linéaires"
+  'MATH-NSII:3': 'Droites et Angles', // lessons "Angles ou Arcs Associés", "Arcs Remarquables"
+  'CHEM-NSI:2': "L'Atome", // structure de la matière
+  'HIST-NSI:2': 'Les trois mouvements de Saint-Domingue (1788-1792)', // période coloniale et révolution
+};
+
+/**
+ * True when a tag's chapter title and a course unit title name the same topic:
+ * at least one shared title word (titleStems), or a hand-checked pair. A tag
+ * with no taxonomy title is a course chapter already, so it matches.
+ */
+export function chapterMatchesUnit(chapterId: string, tagTitle: string | null | undefined, unitTitle: string | null | undefined): boolean {
+  const tag = String(tagTitle ?? '').trim();
+  if (!tag) return true;
+  const unit = String(unitTitle ?? '').trim();
+  if (!unit) return false;
+  if (CHECKED_CHAPTER_UNITS[chapterId] === unit) return true;
+  const a = titleStems(tag);
+  for (const w of titleStems(unit)) if (a.has(w)) return true;
+  return false;
+}
+
 /**
  * The lesson to revise for a question's chapter: the chapter's course module
  * (shared chapter id "<course code>:<unit no>", utils/skillProgress), the
  * lesson whose title / objectives best match the question (bestLessonFor),
  * else the module's first lesson. `minutes` only when the lesson's length is
  * known (a video's duration), never a made-up figure. Null when the chapter
- * has no course.
+ * has no course, or when its course unit is another topic than the tag's
+ * (chapterMatchesUnit): no link beats an off-topic lesson.
  */
 export function lessonForChapter(chapterId: string | null | undefined, courses: any[] | null | undefined, question?: any): LessonLink | null {
   const id = String(chapterId ?? '').trim();
@@ -165,7 +228,9 @@ export function lessonForChapter(chapterId: string | null | undefined, courses: 
   const ref = chapterIndexOf(courses)[id];
   if (!ref?.courseId || ref.chapterIndex == null) return null;
   const course = courses.find((c) => c?.id === ref.courseId);
-  const lessons = course?.modules?.[ref.chapterIndex]?.lessons;
+  const unit = course?.modules?.[ref.chapterIndex];
+  if (!chapterMatchesUnit(id, chapterInfo(id)?.title, unit?.title)) return null;
+  const lessons = unit?.lessons;
   const lesson = question ? bestLessonFor(lessons, String(question?.question ?? question?.q ?? '')) : lessons?.[0];
   if (!lesson?.id) return null;
   const d = Number(lesson.duration);
@@ -297,6 +362,27 @@ export function reaskInsertAfter({ missedAt, current, total, gap = REASK_GAP }: 
  */
 export function reaskCounts(question: any, hintsShown: number | undefined): boolean {
   return !question?._reaskFor || !(Number(hintsShown) > 0);
+}
+
+/**
+ * The practice counter ("6/10", R20): an inserted question (a same-session
+ * re-ask `_reaskFor`, a re-test after the lesson `_retestFor`) does not raise
+ * the visible total; N stays the planned length. n = planned questions up to
+ * and including `current`, so an inserted one keeps the number of the
+ * question before it (never above N).
+ */
+/** A question of the planned set (not a re-ask or re-test inserted during the session). */
+export function isPlannedQuestion(q: any): boolean {
+  return !q?._reaskFor && !q?._retestFor;
+}
+
+export function plannedProgress(questions: any[], current: number): { n: number; total: number } {
+  const list = questions ?? [];
+  const planned = isPlannedQuestion;
+  const total = list.filter(planned).length || list.length;
+  let n = 0;
+  for (let i = 0; i <= Math.min(current, list.length - 1); i++) if (planned(list[i])) n++;
+  return { n: Math.min(Math.max(n, 1), Math.max(total, 1)), total };
 }
 
 /**

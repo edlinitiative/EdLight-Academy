@@ -1,4 +1,5 @@
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, REASK_GAP } from '../teachLoop';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, REASK_GAP, plannedProgress, isPlannedQuestion, chapterMatchesUnit, titleStems } from '../teachLoop';
+import { loadQuestionChapters, resetQuestionChapters, chapterInfo } from '../../data/questionChapters';
 import { flattenQuestions } from '../examUtils';
 
 const mcq = (n: number, extra: any = {}) => ({ type: 'multiple_choice', question: 'Q ?', options: Object.fromEntries(Array.from({ length: n }, (_, i) => ['abcd'[i], `o${i}`])), correct: 'a', ...extra });
@@ -46,6 +47,10 @@ describe('answersForGrading: only the first try counts', () => {
 });
 
 describe('lessonForChapter', () => {
+  // No taxonomy: these fixture ids are plain course chapters (the title guard
+  // is covered below with the bundled tags).
+  beforeAll(() => loadQuestionChapters({}));
+  afterAll(() => resetQuestionChapters());
   const courses = [{
     id: 'phys-nsiv', name: 'Physique NS4', code: 'PHYS-NSIV', level: 'NSIV',
     modules: [
@@ -63,6 +68,14 @@ describe('lessonForChapter', () => {
     expect(lessonForChapter('', courses)).toBeNull();
     expect(lessonForChapter('PHYS-NSIV:1', null)).toBeNull();
   });
+  it('null for a coming-soon course and for another class: never a wrong lesson (R20, NS IV Physique / Chimie)', () => {
+    const soon = courses.map((c) => ({ ...c, comingSoon: true }));
+    expect(lessonForChapter('PHYS-NSIV:1', soon)).toBeNull();
+    // An NS III Physique course does not stand in for an NS IV chapter.
+    const ns3 = courses.map((c) => ({ ...c, id: 'phys-nsiii', code: 'PHYS-NSIII', level: 'NSIII' }));
+    expect(lessonForChapter('PHYS-NSIV:1', ns3)).toBeNull();
+    expect(lessonForChapter('CHEM-NSIV:4', ns3)).toBeNull();
+  });
   it('labels', () => {
     expect(lessonLinkLabel(6)).toBe('Revoir la leçon  /  6 min');
     expect(lessonLinkLabel(null)).toBe('Revoir la leçon');
@@ -79,6 +92,8 @@ describe('practiceSubmitBlocked: a practice set with no answer is not submitted'
 });
 
 describe('the lesson the question is tagged to', () => {
+  beforeAll(() => loadQuestionChapters({}));
+  afterAll(() => resetQuestionChapters());
   const lessons = [
     { id: 'a', title: 'Introduction aux circuits', objectives: 'Vocabulaire', type: 'video', duration: 4, videoUrl: 'https://youtu.be/a' },
     { id: 'b', title: 'Le condensateur', objectives: 'Charge et décharge d’un condensateur, constante de temps', type: 'video', duration: 9, videoUrl: 'https://youtu.be/b', thumbnail: 't.jpg' },
@@ -177,5 +192,77 @@ describe('same-session re-ask', () => {
     expect(reaskCounts({ _reaskFor: 'k' }, 0)).toBe(true);
     expect(reaskCounts({ _reaskFor: 'k' }, 1)).toBe(false);
     expect(reaskCounts({}, 2)).toBe(true);
+  });
+});
+
+describe('plannedProgress (R20: re-asks keep the total)', () => {
+  const qs = [{}, {}, {}, { _reaskFor: 'k' }, {}, { _retestFor: 'k2' }];
+  it('N is the planned length; an inserted question keeps the previous number', () => {
+    expect(plannedProgress(qs, 0)).toEqual({ n: 1, total: 4 });
+    expect(plannedProgress(qs, 2)).toEqual({ n: 3, total: 4 });
+    expect(plannedProgress(qs, 3)).toEqual({ n: 3, total: 4 });
+    expect(plannedProgress(qs, 4)).toEqual({ n: 4, total: 4 });
+    expect(plannedProgress(qs, 5)).toEqual({ n: 4, total: 4 });
+  });
+  it('a plain set counts as before', () => {
+    expect(plannedProgress([{}, {}], 1)).toEqual({ n: 2, total: 2 });
+    expect(plannedProgress([], 0)).toEqual({ n: 1, total: 0 });
+  });
+});
+
+describe('isPlannedQuestion (the question sheet skips inserted ones)', () => {
+  it('re-asks and re-tests are not planned', () => {
+    expect(isPlannedQuestion({})).toBe(true);
+    expect(isPlannedQuestion({ _reaskFor: 'k' })).toBe(false);
+    expect(isPlannedQuestion({ _retestFor: 'k' })).toBe(false);
+    expect(isPlannedQuestion(undefined)).toBe(true);
+  });
+});
+
+describe('Revoir la leçon only opens a unit on the tag\'s topic (chapterMatchesUnit)', () => {
+  // Real tags (bundled questionChapters.json) against the course unit their id
+  // lands on in the live catalogue (Dec 2026).
+  beforeAll(() => resetQuestionChapters());
+  const tag = (id: string) => chapterInfo(id)?.title;
+
+  it('matches when the titles share a word (accents, plurals, acronyms)', () => {
+    expect(chapterMatchesUnit('MATH-NSIV:1', tag('MATH-NSIV:1'), 'Les Nombres Complexes')).toBe(true);
+    expect(chapterMatchesUnit('MATH-NSIV:3', tag('MATH-NSIV:3'), 'Continuité et Dérivées')).toBe(true);
+    expect(chapterMatchesUnit('ECON-NSIV:2', tag('ECON-NSIV:2'), 'Le Produit Intérieur Brut (PIB)')).toBe(true);
+    expect(chapterMatchesUnit('ECON-NSII:8', tag('ECON-NSII:8'), 'Économie Rurale et Internationale')).toBe(true);
+    expect(chapterMatchesUnit('ECON-NSII:5', tag('ECON-NSII:5'), 'Politiques Budgétaire et Fiscale')).toBe(true);
+  });
+  it('a hand-checked pair matches only against the unit it was checked with', () => {
+    expect(chapterMatchesUnit('ECON-NSIV:1', tag('ECON-NSIV:1'), 'Le Mercantilisme')).toBe(true);
+    expect(chapterMatchesUnit('ECON-NSIV:1', tag('ECON-NSIV:1'), 'Le Produit Intérieur Brut (PIB)')).toBe(false);
+  });
+  it('fails for a unit on another topic', () => {
+    expect(chapterMatchesUnit('CHEM-NSI:1', tag('CHEM-NSI:1'), 'Grandeurs et Mesures')).toBe(false);
+    expect(chapterMatchesUnit('MATH-NSI:2', tag('MATH-NSI:2'), 'Applications et Vecteurs')).toBe(true); // checked pair
+    expect(chapterMatchesUnit('MATH-NSII:3', tag('MATH-NSII:3'), 'Droites et Angles')).toBe(true); // checked pair
+    expect(chapterMatchesUnit('MATH-NSII:3', tag('MATH-NSII:3'), 'Équations et Inéquations')).toBe(false);
+    expect(chapterMatchesUnit('MATH-NSIII:2', tag('MATH-NSIII:2'), 'Inéquations et Bijection')).toBe(false);
+  });
+  it('subject words alone are not a match; no tag title means a course chapter (matches)', () => {
+    expect(chapterMatchesUnit('X:1', 'Courants de pensée économique', 'La Croissance Économique')).toBe(false);
+    expect(chapterMatchesUnit('X:1', undefined, 'Mécanique')).toBe(true);
+    expect(chapterMatchesUnit('X:1', 'Optique', '')).toBe(false);
+    expect([...titleStems('Réactions chimiques et stœchiométrie')]).toEqual(['reacti', 'stoech']);
+  });
+  it('lessonForChapter hides the link on a mismatch and keeps it on a match', () => {
+    const lesson = (id: string) => ({ id, type: 'video', duration: 5, unit_no: 0 });
+    const math2 = [{
+      id: 'math-ns2', name: 'Mathématiques NS2', code: 'MATH-NSII', level: 'NSII',
+      modules: [
+        { title: 'Équations et Inéquations', lessons: [{ ...lesson('eq'), unit_no: 1 }] },
+        { title: 'Étude des Fonctions', lessons: [{ ...lesson('fn'), unit_no: 2 }] },
+        { title: 'Droites et Angles', lessons: [{ ...lesson('dr'), unit_no: 3 }] },
+      ],
+    }];
+    expect(lessonForChapter('MATH-NSII:3', math2)?.lessonId).toBe('dr'); // checked pair
+    expect(lessonForChapter('MATH-NSII:1', math2)?.lessonId).toBe('eq');
+    // An off-topic unit at the tag's number stays hidden.
+    const math2b = [{ ...math2[0], modules: math2[0].modules.map((m: any, i: number) => (i === 2 ? { ...m, title: 'Statistiques' } : m)) }];
+    expect(lessonForChapter('MATH-NSII:3', math2b)).toBeNull();
   });
 });

@@ -754,6 +754,11 @@ export default function ExamLandingScreen() {
               const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
               const weak = pct != null ? (weakBySubject.get(normalizeSubject(s.subject)) ?? 0) : 0;
               const weakText = weak > 0 ? t(`${weak} à travailler`, `${weak} pou travay`) : '';
+              // R20: scored with nothing left to work on = a success status,
+              // green dot + "À jour" (not the paper count). Only once the
+              // diagnostic summary is read, so it never flashes on load.
+              const upToDate = pct != null && weak === 0 && diagSummary.loaded;
+              const upToDateText = t('À jour', 'Ajou');
               return (
                 <ValueRow
                   key={s.subject}
@@ -762,13 +767,18 @@ export default function ExamLandingScreen() {
                   // Scored (R12): the % on the right, the chapters to work on as
                   // the meta ("2 à travailler"), else the paper count. Unscored
                   // subjects (and guests) show the count only, no years (R14).
-                  subtitle={pct != null ? (weakText || count) : count}
+                  subtitle={upToDate ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
+                      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{upToDateText}</Text>
+                    </View>
+                  ) : pct != null ? (weakText || count) : count}
                   // Only true data: an unscored subject shows no number and no bar.
                   value={pct != null ? String(pct) : undefined}
                   valueSuffix={pct != null ? ' %' : undefined}
                   valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
-                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', weakText || count].filter(Boolean).join(', ')}
+                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', upToDate ? upToDateText : (weakText || count)].filter(Boolean).join(', ')}
                   // R8: no rules between Matières rows; the icon rows separate.
                   last
                 />

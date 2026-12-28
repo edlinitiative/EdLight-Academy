@@ -142,7 +142,9 @@ export function useToday(cal: Cal) {
       case 'plan': return { stack: 'root', screen: 'StudyPlan' };
       case 'weak-set': {
         const examId = await prepareWeakSet({ chapterId: s.chapterId, subject: s.subject, title: s.title }, s.count, { uid });
-        return examId ? { stack: 'exams', screen: 'ExamTake', params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: s.title } } : null;
+        // R20: the take screen names the action ("Entraînement du jour", the
+        // button's words); each question's subject line carries its chapter.
+        return examId ? { stack: 'exams', screen: 'ExamTake', params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: today!.label } } : null;
       }
       case 'daily': {
         const target = await cal.targetFor(s.item, today!.title);

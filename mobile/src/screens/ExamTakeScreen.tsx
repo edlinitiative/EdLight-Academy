@@ -52,7 +52,9 @@ import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, type LessonLink } from '../utils/teachLoop';
+import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, isPlannedQuestion, type LessonLink } from '../utils/teachLoop';
+import { hintForDisplay } from '../utils/hintText';
+import { mathOptionLabel } from '../utils/optionMath';
 import LessonRevisitSheet from '../components/LessonRevisitSheet';
 import { useCourses } from '../hooks/useData';
 import { skillsOf } from '../services/skillStore';
@@ -241,7 +243,9 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
           <OptionRow
             key={idx}
             letter={key.toUpperCase()}
-            label={String(label)}
+            // The prompt's math voice: "−4𝑖", not "-4i" (utils/optionMath).
+            label={mathOptionLabel(String(label))}
+            accessibilityLabel={`${key.toUpperCase()}. ${String(label)}`}
             selected={selected}
             tone={toneOf?.(value, selected)}
             onPress={() => onAnswer(value)}
@@ -365,8 +369,10 @@ function ExamHint({ hints, isCreole, shown: shownProp, onShown }: {
       <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>
         {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown}/${clean.length}` : t('Indice', 'Endis')}
       </Text>
+      {/* "tu", without the author's own "1." (utils/hintText); numbered only
+          once two or more are open. */}
       {clean.slice(0, shown).map((h, i) => (
-        <MathText key={i} text={clean.length > 1 ? `${i + 1}. ${h}` : h} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+        <MathText key={i} text={shown > 1 ? `${i + 1}. ${hintForDisplay(h, isCreole)}` : hintForDisplay(h, isCreole)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
       ))}
       {shown < clean.length ? (
         <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
@@ -1447,6 +1453,8 @@ export default function ExamTakeScreen() {
   // Immediate mode, not checked yet (or on its second try): the footer primary is "Vérifier".
   const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
   const shownResult = teach === 'final' ? (secondResults[safeIdx] ?? immediateResult) : immediateResult;
+  // The hint (bulb + box) only while the miss can still be retried (R20).
+  const hintOpen = teach === 'pending' && !['correct', 'scaffold-complete'].includes(String(shownResult?.status));
   // Choice rows once checked: the chosen row takes the success tint when
   // right, the danger tint when wrong; on the final correction (not while a
   // second try is still offered, the key stays hidden) the right option is
@@ -1511,7 +1519,18 @@ export default function ExamTakeScreen() {
   const pointsA11y = `${t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}, ${pointsLabel}`;
   // A one-chapter set (Au Bac: the title says "Au Bac", the line under it the
   // chapter) needs no subject line above each question; mixed sets keep it.
-  const partLineTitle = route.params?.paperSub && (exam?.sections?.length ?? 0) <= 1 ? '' : sectionTitle;
+  // R20: on a practice set the line names the question's chapter too
+  // ("Mathématiques / Nombres complexes"): an interleaved daily shows why each
+  // item is there, and the take screen's title stays the action's name.
+  const chapterLine = (() => {
+    if (!practiceSet) return '';
+    const src = q?._source?.exam_id;
+    const ch = chaptersOfQuestion(q, { examId: String(src ?? examId), index: src ? undefined : safeIdx })[0];
+    const info = chapterInfo(ch);
+    return String((isCreole && info?.titleHt) || info?.title || '').trim();
+  })();
+  const subjectLine = chapterLine && sectionTitle && !String(sectionTitle).includes(chapterLine) ? `${sectionTitle} / ${chapterLine}` : sectionTitle;
+  const partLineTitle = route.params?.paperSub && (exam?.sections?.length ?? 0) <= 1 ? '' : subjectLine;
   const pointsOnPartLine = points > 0 && !!String(partLineTitle ?? '').trim();
   const questionHeader = points > 0 && !pointsOnPartLine ? (
     <Text
@@ -1524,6 +1543,8 @@ export default function ExamTakeScreen() {
   ) : null;
 
   const lowTime = secondsLeft != null && secondsLeft < 300;
+  // R20: "6/10" keeps the planned length; a re-ask does not raise it.
+  const progress = plannedProgress(questions, safeIdx);
   // Short header title: the paper's own name ("Graphe"), else the subject.
   // The nickname lives in the paper's naming (examHeading, as on the list and
   // the overview), not in the title's topic part — reading only the topic is
@@ -1594,10 +1615,10 @@ export default function ExamTakeScreen() {
           ) : practiceSet && questions.length > 0 ? (
             // Practice sets have no clock: "3/20" says how long the run is.
             <Text
-              accessibilityLabel={t(`Question ${safeIdx + 1} sur ${questions.length}`, `Kesyon ${safeIdx + 1} sou ${questions.length}`)}
+              accessibilityLabel={t(`Question ${progress.n} sur ${progress.total}`, `Kesyon ${progress.n} sou ${progress.total}`)}
               style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}
             >
-              {`${safeIdx + 1}/${questions.length}`}
+              {`${progress.n}/${progress.total}`}
             </Text>
           ) : null}
         </View>
@@ -1611,7 +1632,7 @@ export default function ExamTakeScreen() {
         <SessionTrack
           marks={questions.map((_, i) => markOfStatus(questionResults[i]?.status))}
           current={safeIdx}
-          label={t(`Question ${safeIdx + 1} sur ${questions.length}`, `Kesyon ${safeIdx + 1} sou ${questions.length}`)}
+          label={t(`Question ${progress.n} sur ${progress.total}`, `Kesyon ${progress.n} sou ${progress.total}`)}
           style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 4 }}
         />
       ) : (
@@ -1636,6 +1657,7 @@ export default function ExamTakeScreen() {
         onGoto={setCurrentIdx}
         onSubmit={() => { setGridOpen(false); tapMedium(); handleSubmit(); }}
         submitting={submitting}
+        isExtra={(i) => !isPlannedQuestion(questions[i])}
       />
 
       {/* Question */}
@@ -1820,8 +1842,9 @@ export default function ExamTakeScreen() {
                   guess={guessOffer}
                   keyMarked={choiceQuestion}
                   showPoints={!practiceSet && teach !== 'pending' && !secondResults[safeIdx]}
-                  // The hint bulb only after a miss: after a right answer it has no use.
-                  trailing={hintList(q?.hints).length && !hintsShown[safeIdx] && !['correct', 'scaffold-complete'].includes(String(shownResult?.status)) ? (
+                  // The hint bulb only after a miss that can still be retried:
+                  // after a right answer or the revealed key it has no use.
+                  trailing={hintOpen && hintList(q?.hints).length && !hintsShown[safeIdx] ? (
                     <TouchableOpacity
                       onPress={() => setHintsShown((m) => ({ ...m, [safeIdx]: 1 }))}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -1836,13 +1859,17 @@ export default function ExamTakeScreen() {
                   moreBusy={similar.busy}
                 />
                 {scaffolded && teach !== 'pending' ? <ScaffoldDemarche key={`dm-${safeIdx}`} question={q} /> : null}
-                <ExamHint
-                  key={`hint-${safeIdx}`}
-                  hints={q?.hints}
-                  isCreole={isCreole}
-                  shown={hintsShown[safeIdx] ?? 0}
-                  onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
-                />
+                {/* R20: the hint only while the miss can still be retried; once
+                    solved or the key is revealed it is noise. */}
+                {hintOpen ? (
+                  <ExamHint
+                    key={`hint-${safeIdx}`}
+                    hints={q?.hints}
+                    isCreole={isCreole}
+                    shown={hintsShown[safeIdx] ?? 0}
+                    onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
+                  />
+                ) : null}
               </View>
             ) : null
           ) : (

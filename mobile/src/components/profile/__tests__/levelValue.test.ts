@@ -3,9 +3,13 @@ import { profileLevel } from '../levelValue';
 const at = new Date(2026, 11, 28, 10).getTime();
 const summary = { estimate20: 11, weighted: true, at };
 
-describe('Profil "Mon niveau" (R18 decision 2)', () => {
-  it('result day: the diagnostic estimate, even when readiness exists', () => {
+describe('"Mon niveau" (R20: one unit, % whenever readiness exists)', () => {
+  it('result day with readiness: the readiness %, not the /20 estimate', () => {
     const v = profileLevel({ summary, readiness: { hasData: true, overall: 51 }, now: at + 3600e3 });
+    expect(v).toEqual({ source: 'readiness', value: '51 %', spoken: 'prêt à 51 pour cent' });
+  });
+  it('result day without readiness: the estimate, undated', () => {
+    const v = profileLevel({ summary, readiness: { hasData: false, overall: 0 }, now: at + 3600e3 });
     expect(v).toEqual({ source: 'diagnostic', value: '≈ 11/20', spoken: 'environ 11 sur 20' });
   });
   it('after result day: the readiness %, the same number as Examens', () => {

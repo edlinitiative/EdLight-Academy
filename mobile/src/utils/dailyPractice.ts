@@ -42,7 +42,7 @@ import {
   type SkillMap, type WeakSkill,
 } from './skills';
 import { toPracticeCard } from './practiceCards';
-import { selectSimilar, questionKey, type QuestionCandidate } from './similarQuestions';
+import { selectSimilar, questionKey, bakedChapters, type QuestionCandidate } from './similarQuestions';
 import { reviewStep, type ReviewEntry } from './review';
 import { isAutoGradable } from './gradable';
 
@@ -576,6 +576,7 @@ export function buildDailyExam({
       points: Number(c.q.points) > 0 ? Number(c.q.points) : 1,
       _source: { exam_id: c.q?._source?.exam_id ?? c.examId },
       _slot: slot,
+      ...bakedChapters(c),
     });
   });
   const subjects = Array.from(new Set(final.map((p) => p.c.subject)));

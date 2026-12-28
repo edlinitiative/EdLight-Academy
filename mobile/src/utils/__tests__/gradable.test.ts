@@ -2,9 +2,9 @@
  * One gradability rule (utils/gradable) and the free-text maths it relies on
  * (shared/examUtils freeTextKeyGradable + the grader's equivalence).
  */
-import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP } from '../gradable';
+import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP, promptUnanswerable } from '../gradable';
 import { freeTextKeyGradable, strictNumberOf, answerKeyCore, gradeSingleQuestion } from '../examUtils';
-import { selectSimilar, buildMistakesSet, buildDiagnosticSet, retestPick, type QuestionCandidate } from '../similarQuestions';
+import { selectSimilar, buildMistakesSet, buildDiagnosticSet, retestPick, chapterSet, type QuestionCandidate } from '../similarQuestions';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
@@ -34,6 +34,57 @@ describe('isAutoGradable', () => {
     expect(isAutoGradable({ type: 'essay', question: 'Disserte.' })).toBe(false);
     expect(isAutoGradable({ type: 'multiple_choice', options: { a: 'x' } })).toBe(false);
     expect(isAutoGradable({ type: 'calculation', final_answer: 'Elle est conservée' })).toBe(false);
+  });
+});
+
+describe('promptUnanswerable (R20)', () => {
+  const famille = "Soit l'expérience consistant à établir la composition d'une famille selon le sexe des trois enfants qu'elle comprend. La probabilité de l'événement « l'aîné est une fille ou la famille n'a que des enfants de même sexe est ...............";
+  it('refuses a prompt the extraction cut (a « or ( never closed)', () => {
+    expect(promptUnanswerable(famille)).toBe(true);
+    expect(isAutoGradable({ type: 'fill_blank', question: famille, correct: '$5/8$' })).toBe(false);
+    expect(promptUnanswerable('Calculer la dérivée (on rappelle que f est définie sur')).toBe(true);
+  });
+  it('keeps a probability to complete (the grader takes "62,5 %", R20)', () => {
+    const q = 'On lance deux dés. La probabilité d\'obtenir une somme égale à 8 est.........';
+    expect(promptUnanswerable(q)).toBe(false);
+    expect(isAutoGradable({ type: 'fill_blank', question: q, correct: '5/36' })).toBe(true);
+  });
+  it('keeps answerable prompts', () => {
+    expect(promptUnanswerable('Complétez : La Joconde est une peinture de')).toBe(false);
+    expect(promptUnanswerable('La raison de la suite est égale à ......')).toBe(false);
+    expect(promptUnanswerable('Calculer $f(2)$ si $f(x) = (x+1)^2$.')).toBe(false);
+    expect(promptUnanswerable('Le mot « science » vient du latin (scientia). Il signifie ……')).toBe(false);
+    expect(promptUnanswerable('a) Calculer 2 + 3. b) En déduire 2 × 5.')).toBe(false);
+    expect(isAutoGradable({ type: 'calculation', question: 'La probabilité de A est', final_answer: '3' })).toBe(true);
+  });
+});
+
+describe('chapterSet (R20: a chapter set holds only its chapter)', () => {
+  const cand = (id: string, chapter: string | null, extra: any = {}): QuestionCandidate => ({
+    q: { type: 'multiple_choice', question: `Question ${id}`, options: { a: '1', b: '2' }, correct: 'a', ...(chapter ? { chapter } : {}), ...extra },
+    examId: `ex${id}`, subject: 'Mathématiques', index: 0,
+  });
+  const pool = [
+    cand('c1', 'MATH-NSIV:1'), cand('p1', 'MATH-NSIV:4'), cand('c2', 'MATH-NSIV:1'), cand('p2', 'MATH-NSIV:4'),
+    cand('c3', 'MATH-NSIV:1'), cand('u1', null), cand('c4', 'MATH-NSIV:1'),
+  ];
+  it('only questions of the chapter, even when that makes the set short', () => {
+    const set = chapterSet(pool, 'MATH-NSIV:1', 10, { seed: 's' });
+    expect(set).toHaveLength(4);
+    expect(set.every((c) => c.q.chapter === 'MATH-NSIV:1')).toBe(true);
+    expect(chapterSet(pool, 'MATH-NSIV:1', 2, { seed: 's' })).toHaveLength(2);
+  });
+  it('no duplicates, auto-gradable first, written ones only to top up', () => {
+    const dup = [...pool, cand('c1', 'MATH-NSIV:1')];
+    const keys = chapterSet(dup, 'MATH-NSIV:1', 10, { seed: 's' }).map((c) => c.q.question);
+    expect(new Set(keys).size).toBe(keys.length);
+    const written = cand('w1', 'MATH-NSIV:1', { type: 'short_answer', options: null, correct: null, model_answer: 'x' });
+    const set = chapterSet([written, ...pool], 'MATH-NSIV:1', 10, { seed: 's' });
+    expect(set[set.length - 1].q.question).toBe('Question w1');
+  });
+  it('the subject only when the chapter has no tagged question', () => {
+    expect(chapterSet(pool, 'MATH-NSIV:9', 3, { seed: 's' })).toHaveLength(3);
+    expect(chapterSet(pool, undefined, 10, { seed: 's' })).toHaveLength(7);
   });
 });
 

@@ -121,6 +121,32 @@ export function retestPick(target: QuestionCandidate, pool: QuestionCandidate[],
   return pick ?? null;
 }
 
+/**
+ * A one-chapter set (the result day's weakest-chapter set, Home's "À
+ * travailler"): up to `n` questions of `chapterId`, auto-gradable first. When
+ * the pool holds any question of that chapter, ONLY those are served (a
+ * shorter set rather than another chapter's questions under the chapter's
+ * name, R20: a probability item sat in a "Nombres complexes" set). Only a
+ * chapter with no tagged question in the pool (or no chapter) falls back to
+ * the whole pool (its subject). Deduplicated by stem, seeded order.
+ */
+export function chapterSet(pool: QuestionCandidate[], chapterId: string | null | undefined, n: number, opts: { seed?: string; chaptersOf?: (c: QuestionCandidate) => string[] } = {}): QuestionCandidate[] {
+  const chaptersOf = opts.chaptersOf ?? defaultChapters;
+  const valid = (pool ?? []).filter((c) => c?.q);
+  const inChapter = chapterId ? valid.filter((c) => chaptersOf(c).includes(chapterId)) : [];
+  const source = inChapter.length ? inChapter : valid;
+  const rng = mulberry32(hashSeed(`chapterset:${opts.seed ?? ''}:${chapterId ?? ''}`));
+  const seen = new Set<string>();
+  const unique: QuestionCandidate[] = [];
+  for (const c of seededShuffle(source, rng)) {
+    const k = questionKey(c.q);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    unique.push(c);
+  }
+  return gradableFirst(unique, n, (c) => c.q);
+}
+
 // ── Sessions ─────────────────────────────────────────────────────────────────
 
 export type PracticeKind = 'similar' | 'mistakes' | 'review' | 'diagnostic';
@@ -141,6 +167,18 @@ export function practiceKindOf(examId: unknown): PracticeKind | null {
  * order). Each question keeps its source paper (`_source`), its key (`_qid`)
  * and, for a sibling standing in for a missed item, `_reviewFor`.
  */
+/**
+ * The candidate's chapter tags, baked into the copied question (`chapters`) so
+ * the take screen's subject line ("Mathématiques / Nombres complexes") and the
+ * lesson link find them without the source paper's position. An inline tag
+ * already on the question wins (nothing added).
+ */
+export function bakedChapters(c: QuestionCandidate): { chapters?: string[] } {
+  if (c.q?.chapter || c.q?.chapters) return {};
+  const chapters = defaultChapters(c);
+  return chapters.length ? { chapters } : {};
+}
+
 export function buildPracticePaper({ items, kind, seed, title, level }: {
   items: QuestionCandidate[];
   kind: PracticeKind;
@@ -160,6 +198,7 @@ export function buildPracticePaper({ items, kind, seed, title, level }: {
       _qid: questionKey(c.q),
       _source: { exam_id: c.q?._source?.exam_id ?? c.examId, ...(c.year ? { year: c.year } : {}) },
       ...(c.reviewFor ? { _reviewFor: c.reviewFor } : {}),
+      ...bakedChapters(c),
     })),
   }));
   return {

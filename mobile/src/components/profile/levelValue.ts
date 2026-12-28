@@ -1,12 +1,13 @@
 /**
- * Profil's "Mon niveau" value (R18 decision 2). One student, one level:
+ * "Mon niveau" (Profil, Home's result hero). R20: one student, one level,
+ * one unit:
  *
- *   result day          the diagnostic's estimate ("≈ 11/20"), the number
- *                       Home's result hero shows that day
- *   after, readiness    the live readiness % ("51 %"), the same number as
- *                       Examens' "Prêt pour le Bac" (it moves with every answer)
- *   after, no readiness the estimate, dated ("≈ 11/20 / 28 déc."), so a frozen
- *                       day-1 number never reads as today's
+ *   readiness           the live readiness % ("51 %"), the same number as
+ *                       Examens' "Prêt pour le Bac", on the diagnostic's day
+ *                       too (it is computed from the diagnostic's answers)
+ *   no readiness        the diagnostic's estimate ("≈ 11/20"); after its day
+ *                       dated ("≈ 11/20 / 28 déc."), so a frozen day-1 number
+ *                       never reads as today's
  *
  * Pure: the screen passes the stored summary and useReadiness's figures.
  */
@@ -40,10 +41,10 @@ export function profileLevel(input: {
     ? (summary?.weighted ? tr(`environ ${e20} sur 20`, `anviwon ${e20} sou 20`) : tr(`${e20} sur 20 justes`, `${e20} sou 20 bon`))
     : '';
 
-  if (resultDay && estimate) return { source: 'diagnostic', value: estimate, spoken: spokenEstimate };
   if (pct != null) {
     return { source: 'readiness', value: `${pct} %`, spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
   }
+  if (resultDay && estimate) return { source: 'diagnostic', value: estimate, spoken: spokenEstimate };
   if (estimate && summary) {
     const d = new Date(summary.at);
     const date = `${d.getDate()} ${(ht ? MONTHS_HT : MONTHS_FR)[d.getMonth()]}`;

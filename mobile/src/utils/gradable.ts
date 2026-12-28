@@ -11,6 +11,11 @@
  * grader compares values, not expressions (shared/examUtils
  * freeTextKeyGradable).
  *
+ * A free-text question is also refused when its PROMPT cannot be answered as
+ * written (R20): the extraction cut it (a « or ( never closed). A probability
+ * answered as a percent is accepted by the grader (shared/examUtils), so such
+ * prompts stay.
+ *
  * gradableFirst: the order a set is filled in: auto-gradable questions first,
  * then at most WRITTEN_TOP_UP written ones, only to top up a short set. The
  * diagnostic takes none (writtenCap 0).
@@ -22,11 +27,30 @@ const CHOICE_TYPES = new Set(['multiple_choice', 'qcm', 'true_false']);
 /** Written (non auto-gradable) questions allowed to top up a short set. */
 export const WRITTEN_TOP_UP = 2;
 
+/** Math segments out ($…$, $$…$$, \\(…\\)): their brackets are not prose. */
+function proseOf(text: string): string {
+  return String(text ?? '').replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)/g, ' M ');
+}
+
+/**
+ * True when a free-text prompt cannot be answered as written: an opening «
+ * or ( never closed (the extraction cut the sentence). A sentence ending on
+ * "de" is NOT a sign ("La Joconde est une peinture de" is a fine fill-in).
+ */
+export function promptUnanswerable(question: string): boolean {
+  const raw = String(question ?? '').trim();
+  if (!raw) return false;
+  const prose = proseOf(raw);
+  if ((prose.match(/«/g)?.length ?? 0) !== (prose.match(/»/g)?.length ?? 0)) return true;
+  return (prose.match(/\(/g)?.length ?? 0) > (prose.match(/\)/g)?.length ?? 0);
+}
+
 export function isAutoGradable(q: any): boolean {
   if (!q || typeof q !== 'object') return false;
   const type = String(q.type ?? '');
   const key = q.correct ?? q.final_answer;
   if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '';
+  if ((type === 'calculation' || type === 'fill_blank') && promptUnanswerable(String(q.question ?? ''))) return false;
   if (type === 'calculation') {
     const k = String(q.final_answer ?? q.correct ?? '').trim();
     return k.length > 0 && k.length <= 40 && freeTextKeyGradable(k);

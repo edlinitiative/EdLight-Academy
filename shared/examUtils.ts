@@ -1296,6 +1296,32 @@ function strictNumbersClose(a: any, b: any, tolerance: (expected: number) => num
 }
 
 /**
+ * A probability or proportion asked for: the student may answer it as a
+ * percent ("62,5 %" for a 5/8 key). Read from the prompt.
+ */
+const PROPORTION_PROMPT = /probabilit|proportion|fréquence|pourcentage/i;
+function withQuestionContext(options: Record<string, any>, question: any): Record<string, any> {
+  if (options.proportion != null) return options;
+  return { ...options, proportion: PROPORTION_PROMPT.test(String(question?.question ?? question?.q ?? '')) };
+}
+
+/**
+ * "62,5 %" read as 0.625: only an answer written with "%" (never a bare
+ * "62,5"), against a key whose value lies in [0, 1] and is not itself a
+ * percent.
+ */
+function percentMatches(userCore: string, keyCore: string): boolean {
+  const m = String(userCore).trim().match(/^(-?\d+(?:[.,]\d+)?)\s*%$/);
+  if (!m || /%/.test(keyCore)) return false;
+  const pct = Number(m[1].replace(',', '.')) / 100;
+  if (!Number.isFinite(pct) || pct < 0 || pct > 1) return false;
+  const key = strictNumberOf(keyCore) ?? evaluateExpression(keyCore);
+  if (typeof key === 'number' && Number.isFinite(key)) return key >= 0 && key <= 1 && Math.abs(pct - key) <= Math.max(Math.abs(key) * 0.01, 0.001);
+  // LaTeX keys ("\frac58") the evaluator does not read: the CAS compares the value.
+  try { return checkWithCAS(String(pct), keyCore).correct; } catch { return false; }
+}
+
+/**
  * Check if a user answer matches any of the acceptable answers for a blank.
  * Returns true for exact match, numeric proximity (±1%), CAS equivalence,
  * or (for non-math subjects) fuzzy text match with word-subset support.
@@ -1319,6 +1345,9 @@ function answerMatches(userVal: any, expectedAnswer: any, alternatives: any[] = 
     // answers are plain numbers: never a prefix read ("2x+1" is not 2).
     const close = strictNumbersClose(userCore, core, (e) => Math.max(Math.abs(e) * 0.01, 0.01));
     if (close) return true;
+
+    // A probability / proportion answered as a percent (R20): "62,5 %" = 5/8.
+    if (options.proportion && percentMatches(userCore, core)) return true;
 
     // CAS expression equivalence (fractions, radicals, symbolic)
     if (close == null) {
@@ -1454,6 +1483,7 @@ export function parseScaffoldAnswer(userAnswer: any) {
  * fill-in-the-solution flow instead of single-answer string matching.
  */
 export function gradeScaffoldAnswer(question: any, userAnswer: any, options: Record<string, any> = {}) {
+  options = withQuestionContext(options, question);
   const scaffoldValues = parseScaffoldAnswer(userAnswer);
   if (!scaffoldValues) return null;
   const parts = Array.isArray(question.answer_parts) ? question.answer_parts : [];
@@ -1773,6 +1803,7 @@ function gradeConditionsAnswer(question: any, userAnswer: any, options: Record<s
 }
 
 export function gradeSingleQuestion(question: any, userAnswer: any, preGradedEssay: any, options: Record<string, any> = {}) {
+  options = withQuestionContext(options, question);
   const pts = question.points || 1;
   const meta = (QUESTION_TYPE_META as Record<string, any>)[question.type] || QUESTION_TYPE_META.unknown;
 
@@ -2289,7 +2320,7 @@ export function gradeExam(questions: any, answers: any, preGradedResults: Record
           }
 
           const isCorrect = answerMatches(effectiveUser, q.final_answer,
-            allAcceptable.slice(1), options);
+            allAcceptable.slice(1), withQuestionContext(options, q));
           autoGraded++;
           if (isCorrect) {
             correctCount++;
@@ -2394,6 +2425,7 @@ export function gradeExam(questions: any, answers: any, preGradedResults: Record
 }
 
 function checkAnswer(question: any, userAnswer: any, options: Record<string, any> = {}) {
+  options = withQuestionContext(options, question);
   // `correct` is authored loosely and is not always a string — coerce rather
   // than assume, so one odd question can never throw mid-grade.
   const correct = (typeof question.correct === 'string' ? question.correct : '')
@@ -2468,6 +2500,8 @@ function checkAnswer(question: any, userAnswer: any, options: Record<string, any
 
       // Numeric comparison, only when both are plain numbers (a unit after a
       // space is fine): never a prefix read, "1" is not right for "1/2".
+      // A probability / proportion answered as a percent (R20): "62,5 %" = 5/8.
+      if (options.proportion && percentMatches(userCore, keyCore)) return true;
       const close = strictNumbersClose(userCore, keyCore, () => 0.0099999);
       if (close != null) return close;
 

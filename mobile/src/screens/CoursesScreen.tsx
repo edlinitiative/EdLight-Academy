@@ -24,6 +24,7 @@ import { ErrorState, EmptyState } from '../components/StateViews';
 import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '../utils/mastery';
 import { CoursesParamList } from '../navigation/CoursesNavigator';
 import { useTheme } from '../theme/theme';
+import { LinearGradient } from 'expo-linear-gradient';
 import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -67,6 +68,8 @@ const GRADE_TO_LEVEL: Record<string, string> = {
 const BAC_ROWS = 4;
 /** Fade above the floating tab bar, matching Examens (R14). */
 const COURS_FADE = 56;
+/** Fade under the fixed title + level tabs (R20), the scroll's top edge. */
+const COURS_TOP_FADE = 16;
 
 const levelLabelOf = (code: string) => LEVELS.find((l) => l.code === code)?.label ?? code;
 
@@ -97,7 +100,9 @@ export default function CoursesScreen() {
   // The lesson the student was last in (the same record Home resumes from).
   const lastActivity = useStore((s) => s.lastActivity);
   const lastLesson = lastActivity?.type === 'lesson' && lastActivity.path ? lastActivity : null;
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
+  // Bottom edge of the fixed header, for the top fade (R20).
+  const [headerBottom, setHeaderBottom] = useState<number | null>(null);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const centerColumn = useContentContainerStyle('readable');
@@ -203,6 +208,10 @@ export default function CoursesScreen() {
     () => (quizzesQ.data ? bankQuestionCount(quizzesQ.data as any[], selectedLevel) : null),
     [quizzesQ.data, selectedLevel],
   );
+  const bankLevel = selectedLevel ? levelLabelOf(selectedLevel) : '';
+  const bankMeta = bankCount
+    ? t(`${bankCount} questions des cours${bankLevel ? ` ${bankLevel}` : ''}`, `${bankCount} kesyon kou${bankLevel ? ` ${bankLevel}` : ''}`)
+    : '';
   const testCounts = useMemo(
     // NS IV revises for the Bac: its tests are never locked (CourseDetail).
     () => chapterTestCount(openCourses, (ids, c) => c?.level === 'NSIV' || chapterTestReady(summarize(ids, progress as ProgressMap))),
@@ -290,7 +299,7 @@ export default function CoursesScreen() {
   );
 
   const header = (
-    <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12 }, centerColumn]}>
+    <View onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)} style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12 }, centerColumn]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageTitle>{t('Cours', 'Kou')}</PageTitle>
         {searchButton}
@@ -458,10 +467,13 @@ export default function CoursesScreen() {
                   <ValueRow
                     icon={ListChecks}
                     title={t('Banque de questions', 'Bank kesyon')}
-                    subtitle={bankCount ? t(`${bankCount} questions`, `${bankCount} kesyon`) : undefined}
+                    // R20: say what the count covers (this class's lesson
+                    // questions), so it doesn't read as the grand total over
+                    // the Au Bac rows below.
+                    subtitle={bankMeta || undefined}
                     // S’entraîner takes its level from here (r10: no level menu there).
                     onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
-                    accessibilityLabel={[t('Banque de questions', 'Bank kesyon'), bankCount ? t(`${bankCount} questions`, `${bankCount} kesyon`) : ''].filter(Boolean).join(', ')}
+                    accessibilityLabel={[t('Banque de questions', 'Bank kesyon'), bankMeta].filter(Boolean).join(', ')}
                     last
                   />
                   {chapterTestTarget ? (
@@ -488,12 +500,21 @@ export default function CoursesScreen() {
                   const st = bacState.get(subject);
                   const known = !!st && (st.pct != null || !!st.worst);
                   const stateWords = st?.pct != null
-                    ? [t(`prêt à ${st.pct} %`, `prè a ${st.pct} %`), st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : ''].filter(Boolean).join(', ')
+                    ? [t(`prêt à ${st.pct} %`, `prè a ${st.pct} %`), st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : diag.loaded ? t('À jour', 'Ajou') : ''].filter(Boolean).join(', ')
                     : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
                   // Same row as Examens Matières: the unit in the meta ("N
                   // questions" here, never "sujets"), readiness % on the right.
+                  // R20: scored with nothing left to work on = green dot + "À
+                  // jour", as on Examens Matières.
+                  const upToDate = st?.pct != null && st.weak === 0 && diag.loaded;
                   const meta = st?.pct != null
-                    ? (st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : t(`${count} questions`, `${count} kesyon`))
+                    ? (st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`)
+                      : upToDate ? (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
+                          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('À jour', 'Ajou')}</Text>
+                        </View>
+                      ) : t(`${count} questions`, `${count} kesyon`))
                     : st?.worst ? <SkillStatus state={st.worst} isCreole={isCreole} size={15} />
                     : t(`${count} questions`, `${count} kesyon`);
                   return (
@@ -533,6 +554,16 @@ export default function CoursesScreen() {
           </View>
         </ScrollView>
       )}
+      {/* R20: the page dissolves under the fixed title + level tabs (as it
+          does above the tab bar) instead of being sliced by the hairline.
+          The content starts 20pt down, so nothing sits under it at rest. */}
+      {headerBottom != null ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[colors.bg, isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)']}
+          style={{ position: 'absolute', left: 0, right: 0, top: headerBottom, height: COURS_TOP_FADE }}
+        />
+      ) : null}
       {/* R14: rows dissolve above the floating tab bar instead of being cut. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: tabBarSpace(insets.bottom) - FLOATING_BAR_GAP, backgroundColor: colors.bg }} />
       <BottomFade height={COURS_FADE} style={{ bottom: tabBarSpace(insets.bottom) - FLOATING_BAR_GAP - 1 }} />
