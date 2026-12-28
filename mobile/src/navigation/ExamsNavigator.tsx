@@ -1,6 +1,7 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import ExamLandingScreen from '../screens/ExamLandingScreen';
+import OtherExamsScreen from '../screens/OtherExamsScreen';
 import ExamBrowserScreen from '../screens/ExamBrowserScreen';
 import ExamOverviewScreen from '../screens/ExamOverviewScreen';
 import ExamTakeScreen from '../screens/ExamTakeScreen';
@@ -23,13 +24,15 @@ import type { PracticeHandoff } from '../utils/learningJourney';
  */
 export type ExamsParamList = {
   ExamLanding: undefined;
+  /** "Autres examens": every level's papers (the old landing's catalog half). */
+  OtherExams: undefined;
   /**
    * Quick practice (QuizzesScreen). `handoff` is built with `practiceParams()`
    * (utils/learningJourney); `courseId` alone opens that course's chapters.
    */
   Quizzes: { courseId?: string; handoff?: PracticeHandoff } | undefined;
   /** `explicit`: the level was chosen on the landing switch — no grade curation. */
-  ExamBrowser: { level: string; subject?: string; explicit?: boolean; track?: string; school?: string };
+  ExamBrowser: { level: string; subject?: string; explicit?: boolean; track?: string; school?: string; /** Mon Bac › Annales: preselect one year. */ year?: string };
   /** Coursera-style exam landing: stats, structure, attempts, one clear CTA. */
   ExamOverview: { level: string; examId: string };
   /** `autostart` skips the in-screen intro (set when coming from ExamOverview
@@ -58,6 +61,7 @@ export default function ExamsNavigator() {
   return (
     <Stack.Navigator initialRouteName="ExamLanding" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="ExamLanding" component={ExamLandingScreen} />
+      <Stack.Screen name="OtherExams" component={OtherExamsScreen} />
       <Stack.Screen name="ExamBrowser" component={ExamBrowserScreen} />
       <Stack.Screen name="ExamOverview" component={ExamOverviewScreen} />
       <Stack.Screen name="ExamTake" component={ExamTakeScreen} />

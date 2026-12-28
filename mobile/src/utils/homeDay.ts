@@ -25,6 +25,14 @@ export type DayStart = {
   after?: number | null;
   /** R26: the done hero has shown a change today ("56 → 60 %"): it keeps that form for the day. */
   gain?: boolean;
+  /**
+   * The same three for Mon Bac's /20 estimate (useMonBacCore().standing in
+   * estimate mode), so the done hero says "≈ 11 → 12/20" when that is the
+   * level the student sees elsewhere.
+   */
+  start20?: number | null;
+  after20?: number | null;
+  gain20?: boolean;
 };
 
 export const dayStartKey = (owner: string | null | undefined, date: string) => `edlight:dayStart:${owner || 'guest'}:${date}`;
@@ -41,6 +49,9 @@ export function parseDayStart(raw: string | null | undefined, date: string): Day
       work: Array.isArray(d.work) ? d.work.filter((w: any) => w && typeof w.key === 'string') : [],
       ...(typeof d.after === 'number' && Number.isFinite(d.after) ? { after: d.after } : {}),
       ...(d.gain === true ? { gain: true } : {}),
+      ...(typeof d.start20 === 'number' && Number.isFinite(d.start20) ? { start20: d.start20 } : {}),
+      ...(typeof d.after20 === 'number' && Number.isFinite(d.after20) ? { after20: d.after20 } : {}),
+      ...(d.gain20 === true ? { gain20: true } : {}),
     };
   } catch {
     return null;
@@ -55,7 +66,7 @@ export function parseDayStart(raw: string | null | undefined, date: string): Day
  */
 export function nextDayStart(
   prev: DayStart | null,
-  input: { date: string; readiness: number | null; dailyDone: boolean; work: DayStartItem[] },
+  input: { date: string; readiness: number | null; dailyDone: boolean; work: DayStartItem[]; estimate20?: number | null },
 ): DayStart | null {
   const base: DayStart = prev && prev.date === input.date ? prev : { v: 1, date: input.date, readiness: null, work: [] };
   let changed = !prev || prev.date !== input.date;
@@ -80,7 +91,20 @@ export function nextDayStart(
     if (after !== input.readiness) { after = input.readiness; changed = true; }
     if (!gain && readiness != null && Math.round(readiness) !== Math.round(input.readiness)) { gain = true; changed = true; }
   }
-  return changed ? { v: 1, date: input.date, readiness, work, ...(after != null ? { after } : {}), ...(gain ? { gain: true } : {}) } : null;
+  // The same for the /20 estimate.
+  const e20 = input.estimate20 != null && Number.isFinite(input.estimate20) ? input.estimate20 : null;
+  let start20 = base.start20 ?? null;
+  if (start20 == null && e20 != null && !input.dailyDone) { start20 = e20; changed = true; }
+  let after20 = base.after20 ?? null;
+  let gain20 = !!base.gain20;
+  if (input.dailyDone && e20 != null) {
+    if (after20 !== e20) { after20 = e20; changed = true; }
+    if (!gain20 && start20 != null && Math.round(start20) !== Math.round(e20)) { gain20 = true; changed = true; }
+  }
+  return changed ? {
+    v: 1, date: input.date, readiness, work, ...(after != null ? { after } : {}), ...(gain ? { gain: true } : {}),
+    ...(start20 != null ? { start20 } : {}), ...(after20 != null ? { after20 } : {}), ...(gain20 ? { gain20: true } : {}),
+  } : null;
 }
 
 /**
@@ -88,15 +112,19 @@ export function nextDayStart(
  * (else the latest one seen after the daily, while it reloads). Once a change
  * has been shown today it stays in that form, and extra sets move the "to"
  * only: the student's win is never swapped back for a raw score. Null when
- * nothing moved today.
+ * nothing moved today. `unit` '20' reads the /20 estimate's record instead.
  */
-export function doneDayChange(start: DayStart | null | undefined, live: number | null | undefined): { from: number; to: number } | null {
-  if (!start || start.readiness == null) return null;
-  const now = live != null && Number.isFinite(live) ? live : start.after;
+export function doneDayChange(start: DayStart | null | undefined, live: number | null | undefined, unit: 'pct' | '20' = 'pct'): { from: number; to: number } | null {
+  if (!start) return null;
+  const first = unit === '20' ? start.start20 : start.readiness;
+  const later = unit === '20' ? start.after20 : start.after;
+  const gained = unit === '20' ? start.gain20 : start.gain;
+  if (first == null) return null;
+  const now = live != null && Number.isFinite(live) ? live : later;
   if (now == null || !Number.isFinite(now)) return null;
-  const from = Math.round(start.readiness);
+  const from = Math.round(first);
   const to = Math.round(now);
-  if (from === to && !start.gain) return null;
+  if (from === to && !gained) return null;
   return { from, to };
 }
 

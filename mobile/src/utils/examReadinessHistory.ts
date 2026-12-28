@@ -9,7 +9,7 @@
  * otherwise at the end of each week (Sunday 23:59) that has an attempt.
  * A paper without a date counts from the start (it is in every point).
  */
-import { buildPreparation, type ReadinessExam } from './examReadiness';
+import { buildPreparation, type ScopeExam, type ScopeParams } from './examReadiness';
 
 export type HistoryPoint = { t: number; value: number };
 export type ReadinessHistory = {
@@ -18,8 +18,8 @@ export type ReadinessHistory = {
   bySubject: Record<string, HistoryPoint[]>;
 };
 
-type Inputs = {
-  exam: ReadinessExam;
+type Inputs = ScopeParams & {
+  exam: ScopeExam;
   results: any[];
   index: any[];
   subjects?: string[];

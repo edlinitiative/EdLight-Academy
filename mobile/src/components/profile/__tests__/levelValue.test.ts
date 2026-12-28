@@ -26,4 +26,15 @@ describe('"Mon niveau" (R20: one unit, % whenever readiness exists)', () => {
     expect(profileLevel({ summary: null, readiness: { hasData: true, overall: 40 } })?.value).toBe('40\u202F%');
     expect(profileLevel({ summary: null, readiness: { hasData: false, overall: 0 } })).toBeNull();
   });
+  it('Mon Bac in estimate mode: its /20 everywhere, over the readiness %', () => {
+    const standing = { mode: 'estimate', estimate20: 12 };
+    const v = profileLevel({ summary, readiness: { hasData: true, overall: 59 }, standing, now: at + 2 * 86400e3 });
+    expect(v).toEqual({ source: 'estimate', estimate20: 12, value: '≈ 12/20', spoken: 'environ 12 sur 20' });
+    expect(profileLevel({ summary: null, readiness: null, standing, ht: true })?.spoken).toBe('anviwon 12 sou 20');
+  });
+  it('Mon Bac in readiness mode: the % as before', () => {
+    const v = profileLevel({ summary, readiness: { hasData: true, overall: 59 }, standing: { mode: 'readiness' } });
+    expect(v?.source).toBe('readiness');
+    expect(v?.value).toBe('59\u202F%');
+  });
 });

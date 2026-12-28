@@ -2,6 +2,9 @@
  * "Mon niveau" (Profil, Home's result hero). R20: one student, one level,
  * one unit:
  *
+ *   Mon Bac estimate    "≈ 12/20" whenever Mon Bac's hero is in estimate
+ *                       mode (useMonBacCore().standing, the same gate), so
+ *                       Home, Profil and Mon Bac show one number
  *   readiness           the live readiness % ("51 %"), the same number as
  *                       Examens' "Prêt pour le Bac", on the diagnostic's day
  *                       too (it is computed from the diagnostic's answers)
@@ -9,7 +12,8 @@
  *                       dated ("≈ 11/20 / 28 déc."), so a frozen day-1 number
  *                       never reads as today's
  *
- * Pure: the screen passes the stored summary and useReadiness's figures.
+ * Pure: the screen passes the stored summary, useReadiness's figures and
+ * Mon Bac's standing.
  */
 import { estimateLabel, isDiagnosticDay, type DiagnosticSummary } from '../../utils/diagnosticSummary';
 import { formatPercent } from '../../utils/percent';
@@ -18,7 +22,9 @@ const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'a
 const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
 
 export type LevelValue = {
-  source: 'diagnostic' | 'readiness';
+  source: 'diagnostic' | 'readiness' | 'estimate';
+  /** The /20 behind an 'estimate' value. */
+  estimate20?: number;
   /** The row's value. */
   value: string;
   /** What a screen reader says after "Mon niveau". */
@@ -28,6 +34,8 @@ export type LevelValue = {
 export function profileLevel(input: {
   summary: Pick<DiagnosticSummary, 'estimate20' | 'weighted' | 'at'> | null | undefined;
   readiness: { hasData: boolean; overall: number | null | undefined } | null | undefined;
+  /** Mon Bac's hero (useMonBacCore().standing): its /20 wins in estimate mode. */
+  standing?: { mode: string; estimate20?: number | null } | null;
   ht?: boolean;
   now?: number;
 }): LevelValue | null {
@@ -42,6 +50,10 @@ export function profileLevel(input: {
     ? (summary?.weighted ? tr(`environ ${e20} sur 20`, `anviwon ${e20} sou 20`) : tr(`${e20} sur 20 justes`, `${e20} sou 20 bon`))
     : '';
 
+  const s20 = input.standing?.mode === 'estimate' ? input.standing.estimate20 : null;
+  if (typeof s20 === 'number' && Number.isFinite(s20)) {
+    return { source: 'estimate', estimate20: s20, value: `≈ ${s20}/20`, spoken: tr(`environ ${s20} sur 20`, `anviwon ${s20} sou 20`) };
+  }
   if (pct != null) {
     return { source: 'readiness', value: formatPercent(pct), spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
   }

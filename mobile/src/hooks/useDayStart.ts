@@ -15,6 +15,8 @@ export function useDayStart(input: {
   owner: string | null;
   /** The live readiness % once loaded and scored, else null. */
   readiness: number | null;
+  /** Mon Bac's /20 estimate when its hero is in estimate mode, else null. */
+  estimate20?: number | null;
   dailyDone: boolean;
   work: DayStartItem[];
   /** False until the inputs are settled (skills / readiness still loading). */
@@ -47,12 +49,12 @@ export function useDayStart(input: {
   const workSig = input.work.map((w) => w.key).join('|');
   useEffect(() => {
     if (loaded !== key || !input.ready || !hydrated) return;
-    const next = nextDayStart(start, { date, readiness: input.readiness, dailyDone: input.dailyDone, work: input.work });
+    const next = nextDayStart(start, { date, readiness: input.readiness, estimate20: input.estimate20 ?? null, dailyDone: input.dailyDone, work: input.work });
     if (!next) return;
     setStart(next);
     AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, key, hydrated, input.ready, input.readiness, input.dailyDone, workSig]);
+  }, [loaded, key, hydrated, input.ready, input.readiness, input.estimate20, input.dailyDone, workSig]);
 
   return loaded === key ? start : null;
 }

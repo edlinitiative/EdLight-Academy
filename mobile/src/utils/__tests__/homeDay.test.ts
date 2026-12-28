@@ -97,3 +97,25 @@ describe('R26: the done hero keeps the day\'s gain after extra sets', () => {
     expect(doneDayChange(null, 60)).toBeNull();
   });
 });
+
+describe('the done hero in Mon Bac estimate mode ("≈ 11 → 12/20")', () => {
+  const { doneDayChange } = require('../homeDay');
+  it('remembers the first /20 before the daily and the latest after it', () => {
+    const begin = nextDayStart(null, { date: DATE, readiness: 56, estimate20: 11, dailyDone: false, work: [] })!;
+    expect(begin.start20).toBe(11);
+    const after = nextDayStart(begin, { date: DATE, readiness: 60, estimate20: 12, dailyDone: true, work: [] })!;
+    expect(after).toMatchObject({ start20: 11, after20: 12, gain20: true });
+    expect(doneDayChange(after, 12, '20')).toEqual({ from: 11, to: 12 });
+    // The % record is kept alongside, untouched.
+    expect(doneDayChange(after, 60)).toEqual({ from: 56, to: 60 });
+    // Survives a round trip through storage.
+    expect(parseDayStart(JSON.stringify(after), DATE)).toMatchObject({ start20: 11, after20: 12, gain20: true });
+  });
+  it('no change on the /20 when it did not move, nothing when no /20 was seen before the daily', () => {
+    const begin = nextDayStart(null, { date: DATE, readiness: 56, estimate20: 11, dailyDone: false, work: [] })!;
+    const same = nextDayStart(begin, { date: DATE, readiness: 58, estimate20: 11, dailyDone: true, work: [] })!;
+    expect(doneDayChange(same, 11, '20')).toBeNull();
+    const late = nextDayStart(null, { date: DATE, readiness: 56, estimate20: 12, dailyDone: true, work: [] })!;
+    expect(doneDayChange(late, 12, '20')).toBeNull();
+  });
+});

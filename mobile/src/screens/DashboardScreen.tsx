@@ -48,6 +48,7 @@ import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerC
 import { railCourses, reviewPlaces, tomorrowLine } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
+import { useMonBacCore } from '../hooks/useMonBac';
 import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { DAILY_MINUTES, isDailyExamId, todayDailySize } from '../utils/dailyPractice';
@@ -299,6 +300,11 @@ export default function DashboardScreen() {
   const readinessLoading = homePrep.isLoading;
   const readinessScored = homePrep.overall != null;
   const readinessOverall = homePrep.overall;
+  // One language across tabs: Mon Bac's switch (≈ n/20 when the evidence is
+  // good enough, % otherwise), computed by the same hook. The result hero,
+  // the done hero's change and the strip all follow it.
+  const homeStanding = useMonBacCore().standing;
+  const home20 = homeStanding.mode === 'estimate' && typeof homeStanding.estimate20 === 'number' ? homeStanding.estimate20 : null;
   const openMockExam = () => {
     const level = mockExam === '9e' ? '9e' : 'terminale';
     const nav = navigation as any;
@@ -523,7 +529,7 @@ export default function DashboardScreen() {
   const diagResult = tk === 'weak-set' ? today.summary : null;
   // R20: one level, one unit: the readiness % once it exists (the diagnostic's
   // answers give one on its day), else "≈ 11/20"; labelled "Mon niveau".
-  const diagLevel = diagResult ? profileLevel({ summary: diagResult, readiness: { hasData: readinessScored && !readinessLoading, overall: readinessOverall }, ht: isCreole }) : null;
+  const diagLevel = diagResult ? profileLevel({ summary: diagResult, readiness: { hasData: readinessScored && !readinessLoading, overall: readinessOverall }, standing: readinessLoading ? null : homeStanding, ht: isCreole }) : null;
   const weakStart = today.today?.start.action === 'weak-set' ? today.today.start : null;
   // R14: the reminder ask on the diagnostic's result day, with the concrete
   // reminder ("Demain 18 h : <chapitre>"). The same modal safety as the
@@ -586,6 +592,7 @@ export default function DashboardScreen() {
   const dayStart = useDayStart({
     owner: user?.uid ?? null,
     readiness: readinessScored && !readinessLoading ? Number(readinessOverall) : null,
+    estimate20: readinessLoading ? null : home20,
     dailyDone: !!cal.daily.done,
     work: weakRows.filter((r) => work.work.some((w) => w.skillId === r.key)).map((r) => ({ key: r.key, title: r.title, subject: r.subject, chapterId: r.chapterId })),
     ready: !readinessLoading,
@@ -628,7 +635,16 @@ export default function DashboardScreen() {
   const doneLevel = (() => {
     if (!planDone || !planRun || !(planRun.total > 0)) return null;
     // R26: the day's gain stays through extra sets (doneDayChange).
-    const moved = doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
+    // In estimate mode the level is Mon Bac's /20: "≈ 11 → 12/20".
+    const moved20 = home20 != null ? doneDayChange(dayStart, readinessLoading ? null : home20, '20') : null;
+    if (moved20) {
+      return {
+        text: `≈ ${moved20.from} → ${moved20.to}/20`,
+        spoken: t(`Mon niveau : d’environ ${moved20.from} à ${moved20.to} sur 20`, `Nivo mwen : soti anviwon ${moved20.from} rive ${moved20.to} sou 20`),
+        change: true,
+      };
+    }
+    const moved = home20 != null ? null : doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
     if (moved) {
       return {
         text: formatPercentChange(moved.from, moved.to),
@@ -760,16 +776,19 @@ export default function DashboardScreen() {
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
   const readinessExam = readinessExamForGrade(grade);
+  // homeStanding (above): Mon Bac's switch, ≈ n/20 or %.
   const readinessTarget = useReadinessTarget();
   const examDays = daysUntilExam(readinessExam);
   // The result hero already shows the readiness % as "Mon niveau": no second one.
-  const heroShowsReadiness = heroKind === 'diagResult' && diagLevel?.source === 'readiness';
+  const heroShowsReadiness = heroKind === 'diagResult' && (diagLevel?.source === 'readiness' || diagLevel?.source === 'estimate');
   // The plan line already says "182 j" when it is shown.
   const planLineShown = (isAuthenticated || guestPlan) && cal.items.length > 0;
   const readinessStrip = readinessExam && readinessScored && !readinessLoading && !heroShowsReadiness ? (
     <ReadinessStrip
-      label={readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
+      label={homeStanding.mode === 'estimate' ? t('Moyenne estimée', 'Mwayèn estime') : readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
       overall={Number(readinessOverall) || 0}
+      estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
+      target20={homeStanding.target20}
       target={readinessTarget}
       daysLeft={planLineShown && cal.daysLeft != null ? null : examDays}
       onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}

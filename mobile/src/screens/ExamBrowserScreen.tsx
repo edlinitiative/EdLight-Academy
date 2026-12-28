@@ -206,7 +206,7 @@ export default function ExamBrowserScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
-  const { level, subject: initialSubject, explicit, track, school } = route.params;
+  const { level, subject: initialSubject, explicit, track, school, year: initialYear } = route.params;
   const { user, language } = useStore();
   const grade = useStore((s) => s.grade);
   const colors = useColors();
@@ -223,7 +223,8 @@ export default function ExamBrowserScreen() {
   const [retryCount, setRetryCount] = useState(0);
   const [search, setSearch] = useState('');
   const [subject, setSubject] = useState(initialSubject ?? 'Tout');
-  const [yearFilter, setYearFilter] = useState('Tout');
+  // Mon Bac's Annales rows open the browser on one year (route param `year`).
+  const [yearFilter, setYearFilter] = useState(initialYear || 'Tout');
   const [statusFilter, setStatusFilter] = useState<'all' | 'done' | 'todo'>('all');
   const [showFilters, setShowFilters] = useState(false);
 

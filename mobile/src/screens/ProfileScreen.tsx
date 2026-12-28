@@ -49,6 +49,7 @@ import { READINESS_ROUTE } from '../components/home/HomeSections';
 import { DAILY_MINUTES } from '../utils/dailyPractice';
 import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
 import { profileLevel } from '../components/profile/levelValue';
+import { useMonBacCore } from '../hooks/useMonBac';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { readinessExamForGrade } from '../utils/examReadiness';
 import { reminderHourLabel } from '../services/notificationService';
@@ -142,7 +143,9 @@ export default function ProfileScreen() {
   // readiness % (Examens' number), else the estimate dated (levelValue).
   // The same source as Examens' "Prêt pour le Bac" strip (useExamPreparation).
   const prep = useExamPreparation(readinessExamForGrade(grade));
-  const level = profileLevel({ summary: diag.summary, readiness: { hasData: prep.overall != null && !prep.isLoading, overall: prep.overall }, ht: isCreole });
+  // Mon Bac's hero decides the unit: "≈ 12/20" in estimate mode, else the %.
+  const monBacStanding = useMonBacCore().standing;
+  const level = profileLevel({ summary: diag.summary, readiness: { hasData: prep.overall != null && !prep.isLoading, overall: prep.overall }, standing: prep.isLoading ? null : monBacStanding, ht: isCreole });
   // R12: M = the filière's tagged Bac chapters (useMasteryScope), the same
   // scope as Examens readiness, for the row and the signed-in stat alike.
   const chapters = useMasteryScope();
@@ -484,7 +487,10 @@ export default function ProfileScreen() {
     }] : []),
     // R18: the same level as the guest row (levelValue): readiness once it
     // exists after the diagnostic's day, else the estimate.
-    ...(level?.source === 'readiness' ? [{
+    ...(level?.source === 'estimate' ? [{
+      key: 'score', value: `≈ ${level.estimate20}`, unit: '/20', label: t('Niveau', 'Nivo'),
+      a11y: `${t('Niveau', 'Nivo')} : ${level.spoken}`, onPress: goPrep,
+    }] : level?.source === 'readiness' ? [{
       key: 'score', value: level.value.replace(/\s*%$/, ''), unit: '%', label: t('Niveau', 'Nivo'),
       a11y: `${t('Niveau', 'Nivo')} : ${level.spoken}`, onPress: goPrep,
     }] : score20 != null ? [{

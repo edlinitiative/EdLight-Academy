@@ -22,7 +22,8 @@ import { tapLight } from '../utils/haptics';
 import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName } from '../utils/examUtils';
 import { readinessExamForGrade, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
-import { useReadinessTarget } from '../hooks/useProfileDetails';
+import { useReadinessTarget, useProfileDetails } from '../hooks/useProfileDetails';
+import { resolveMyExam } from '../utils/monBac';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMockReadiness } from '../hooks/useDailyPractice';
 import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
@@ -43,6 +44,11 @@ export default function ExamPreparationScreen() {
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
 
   const exam = readinessExamForGrade(grade);
+  // Mon Bac's title ("Bac SMP") is the way back.
+  const track = useStore((s) => s.track);
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const { targetSchool } = useProfileDetails(uid);
+  const myExam = resolveMyExam({ grade, track, school: targetSchool });
   const prep = useExamPreparation(exam);
   // Entraînement du jour → "Prêt pour un examen blanc" (MOCK_READY).
   const mockReady = useMockReadiness();
@@ -65,8 +71,8 @@ export default function ExamPreparationScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <BackLink label={t('Examens', 'Egzamen yo')} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
-        <PageTitle style={{ marginTop: 4 }}>{t('Ma préparation', 'Preparasyon mwen')}</PageTitle>
+        <BackLink label={t(myExam.title.fr, myExam.title.ht)} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
+        <PageTitle style={{ marginTop: 4 }}>{t('Ma progression', 'Pwogrè mwen')}</PageTitle>
 
         {!exam ? (
           <Label size={15} style={{ marginTop: 16 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>

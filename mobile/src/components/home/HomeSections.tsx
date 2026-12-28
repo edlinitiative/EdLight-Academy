@@ -340,23 +340,34 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
 }
 
 /* ── Readiness strip: slim, one line + a thin meter (~80pt) ────────────── */
-export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t }: {
+export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t, estimate20 = null, target20 = null }: {
   label: string; overall: number;
   /** The Objectif marker: the student's Note visée ×5 when set, else 80. */
   target?: number;
   daysLeft?: number | null; onPress: () => void; t: T;
+  /** Mon Bac's estimate (utils/monBac standingOf): when set, "≈ 12 /20" replaces the %. */
+  estimate20?: number | null;
+  /** Note visée /20, the marker in estimate mode. */
+  target20?: number | null;
 }) {
   const { colors } = useTheme();
+  const est = estimate20 != null;
   return (
     <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[`${label} : ${overall} %`, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
+      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : `${label} : ${overall} %`, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
       style={({ pressed }) => ({ marginTop: 32, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
         <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{label}</Text>
         {daysLeft != null ? <Label size={15}>{t(`${daysLeft} j`, `${daysLeft} j`)}</Label> : null}
-        <StatNumber value={overall} unit="%" size={28} />
+        {est ? (
+          <Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.muted }}>{'≈ '}</Text>
+            <StatNumber value={estimate20} size={28} />
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{' /20'}</Text>
+          </Text>
+        ) : <StatNumber value={overall} unit="%" size={28} />}
       </View>
-      <Meter value={overall} target={target} onSurface={false} height={6} style={{ marginTop: 10 }} />
+      <Meter value={est ? estimate20 * 5 : overall} target={est && target20 != null ? target20 * 5 : target} onSurface={false} height={6} style={{ marginTop: 10 }} />
     </Press>
   );
 }

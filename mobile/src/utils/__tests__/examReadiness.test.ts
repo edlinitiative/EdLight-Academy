@@ -208,3 +208,74 @@ describe('skillReadinessBySubject with drills (R6)', () => {
     expect(pct(floor)).toBeCloseTo(pct(assessed), 6);
   });
 });
+
+describe('scope params (Mon Bac concours)', () => {
+  const { subjectAttempts, levelPaperCounts } = require('../examReadiness');
+  const U = [
+    { exam_id: 'u-fmp', level: 'universite', subject: 'Chimie', school: 'FMP' },
+    { exam_id: 'u-fmp2', level: 'universite', subject: 'SVT', school: 'FMP' },
+    { exam_id: 'u-inag', level: 'universite', subject: 'Chimie', school: 'INAGHEI' },
+    { exam_id: 'b1', level: 'baccalaureat', subject: 'Chimie' },
+  ];
+  const fmp = (e: any) => e?.school === 'FMP';
+  const results = [res('u-fmp', 80, { submitted_at_ms: 1000 }), res('u-inag', 20, { submitted_at_ms: 2000 }), res('b1', 10)];
+
+  it('a concours scope scores only its school', () => {
+    const p = buildPreparation({ exam: 'concours', index: U, normalize: norm, results, inScope: fmp });
+    expect(p.rows.map((r) => [r.subject, r.pct])).toEqual([['Chimie', 80]]);
+    expect(p.overall).toBe(80);
+    const all = buildPreparation({ exam: 'concours', index: U, normalize: norm, results });
+    expect(all.rows.find((r) => r.subject === 'Chimie')?.pct).toBe(50);
+  });
+  it('withLastAt attaches the newest scored answer; off by default', () => {
+    const p = buildPreparation({ exam: 'concours', index: U, normalize: norm, results, withLastAt: true });
+    expect(p.rows.find((r) => r.subject === 'Chimie')?.lastAt).toBe(2000);
+    const q = buildPreparation({ exam: 'concours', index: U, normalize: norm, results });
+    expect(q.rows[0]).not.toHaveProperty('lastAt');
+  });
+  it('levelPaperCounts, subjectAttempts and mockExamTarget honour the scope', () => {
+    expect(levelPaperCounts(U, 'concours', norm, { inScope: fmp })).toEqual({ Chimie: 1, SVT: 1 });
+    expect(levelPaperCounts(U, 'concours', norm)).toEqual({ Chimie: 2, SVT: 1 });
+    expect(subjectAttempts({ exam: 'concours', results, index: U, subject: 'Chimie', normalize: norm, inScope: fmp }).map((a: any) => a.examId)).toEqual(['u-fmp']);
+    expect(mockExamTarget({ rows: [], index: U, exam: 'concours', normalize: norm, inScope: (e: any) => e?.school === 'INAGHEI' }))
+      .toEqual({ kind: 'overview', examId: 'u-inag', subject: 'Chimie' });
+  });
+  it('a levelRe override replaces the level pattern', () => {
+    const p = buildPreparation({ exam: 'bac', index: U, normalize: norm, results, levelRe: /univ/i, inScope: fmp });
+    expect(p.overall).toBe(80);
+  });
+});
+
+describe('skills count only toward their own exam level', () => {
+  const { recordSkillEvents } = require('../skills');
+  const NOW = new Date(2026, 11, 28, 12).getTime();
+  const answered = (skills: any, skillId: string, subject: string, n: number) => recordSkillEvents(skills, Array.from({ length: n }, (_, i) => ({
+    skillIds: [skillId], subject, answer: { qid: `${skillId}-${i}`, correct: true, at: NOW - 3600_000 + i, context: 'daily' },
+  })));
+  const nine = { exam: '9e' as const, results: [], index: INDEX, normalize: norm, subjects: ['Anglais'], now: NOW };
+  const bac = { ...nine, exam: 'bac' as const };
+  const pctOf = (p: any) => p.rows.find((r: any) => r.subject === 'Anglais')?.pct ?? null;
+
+  it('a Bac-level chapter skill does not count for the 9e (and lifts the Bac)', () => {
+    const skills = answered({}, 'ang.comprehension', 'Anglais', 8); // taxonomy level "terminale"
+    expect(pctOf(buildPreparation({ ...nine, skills }))).toBeNull();
+    expect(pctOf(buildPreparation({ ...bac, skills }))).not.toBeNull();
+  });
+  it('a 9e chapter skill counts for the 9e, not for the Bac', () => {
+    const skills = answered({}, 'ang.communication', 'Anglais', 8); // taxonomy level "9e"
+    expect(pctOf(buildPreparation({ ...nine, skills }))).not.toBeNull();
+    expect(pctOf(buildPreparation({ ...bac, skills }))).toBeNull();
+  });
+  it('a subject skill (no level) counts for the Bac only', () => {
+    const skills = answered({}, 'subj:Anglais', 'Anglais', 8);
+    expect(pctOf(buildPreparation({ ...nine, skills }))).toBeNull();
+    expect(pctOf(buildPreparation({ ...bac, skills }))).not.toBeNull();
+  });
+  it('course chapters outside the taxonomy go by their class code', () => {
+    const { skillLevelOf } = require('../examReadiness');
+    expect(skillLevelOf('PHYS-NSIV:99')).toBe('terminale');
+    expect(skillLevelOf('HIST-NSI:99')).toBe('9e');
+    expect(skillLevelOf('PHYS-NSIII:99')).toBe('none');
+    expect(skillLevelOf('PHYS-NSII:7')).toBe('terminale'); // a Bac paper's chapter (taxonomy wins)
+  });
+});
