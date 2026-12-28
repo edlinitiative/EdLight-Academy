@@ -13,7 +13,7 @@
  */
 import React from 'react';
 import { View, Text, type DimensionValue } from 'react-native';
-import { ChevronRight, BookOpen } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { Row, Press } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
@@ -55,13 +55,9 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
         {title ?? name}
       </Text>
-      {/* r12: the lesson count carries the one meta micro icon. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-        {mine && done === 0 ? null : <BookOpen size={15} color={colors.muted} strokeWidth={2} />}
-        <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>
-          {meta}
-        </Text>
-      </View>
+      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+        {meta}
+      </Text>
     </Press>
   );
 }
@@ -96,12 +92,9 @@ export function CourseListRow({ course, title, lessons, done, isCreole, onPress 
       subtitle={(
         <View>
           {done > 0 ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: done > 0 ? 6 : 2 }}>
-            <BookOpen size={15} color={colors.muted} strokeWidth={2} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-              {meta}
-            </Text>
-          </View>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: done > 0 ? 6 : 2, fontVariant: ['tabular-nums'] }}>
+            {meta}
+          </Text>
         </View>
       )}
       right={<ChevronRight color={colors.faint} size={18} />}

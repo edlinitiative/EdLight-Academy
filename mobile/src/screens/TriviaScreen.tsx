@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { View, Text, ScrollView, Dimensions, FlatList, Alert } from 'react-native';
+import { View, Text, ScrollView, Dimensions, Alert } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgUri } from 'react-native-svg';
+import { IconGrid, IconTile } from '../components/games/IconGrid';
+import Flag from '../components/games/Flag';
+import { GAMES } from '../data/games';
+import { ActionBar, actionBarSpace, Press, BackLink, PageTitle } from '../components/bd';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, withSpring, Easing } from 'react-native-reanimated';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Zap, Clock, Shuffle } from 'lucide-react-native';
+import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Zap, Clock, Shuffle, ArrowRight, LogIn } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
 import { getDailyChallengeQuestions } from '../utils/dailyChallenge';
@@ -33,7 +36,7 @@ import { logAnswerEvent } from '../services/answerEventsService';
 import JeuxHub from '../components/games/JeuxHub';
 import DailyChallengeBanner from '../components/games/DailyChallengeBanner';
 import NightResult, { RewardChip } from '../components/games/NightResult';
-import { NightIconButton, NightLink, NightRow, NightSection, nightType } from '../components/games/night';
+import { NightIconButton, NightRow, nightType } from '../components/games/night';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../components/share/ShareCardCapture';
 import ShareCard from '../components/share/ShareCard';
 import { createChallenge, shareChallenge } from '../services/challengeService';
@@ -163,14 +166,13 @@ const SIDE = 16;
 
 // ─── Night header for the pre-game phases ──────────────────────────────────────
 
-function PhaseHeader({ title, subtitle, onBack, backLabel }: { title: string; subtitle?: string; onBack: () => void; backLabel: string }) {
+function PhaseHeader({ title, subtitle, onBack, backLabel, backText }: { title: string; subtitle?: string; onBack: () => void; backLabel: string; backText: string }) {
+  // The app's pushed-screen header (as ExamBrowser): "‹ Parent" back link at the
+  // top, then the 28 title ~8pt below. No spacer, no padding beyond the safe area.
   return (
-    <View style={{ paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 8, gap: 14 }}>
-      <NightIconButton onPress={onBack} label={backLabel} icon={<ChevronLeft color={C.ink} size={22} />} />
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{title}</Text>
-        {subtitle ? <Text style={[nightType.meta, { color: C.muted }]}>{subtitle}</Text> : null}
-      </View>
+    <View style={{ paddingHorizontal: SIDE, paddingBottom: 8 }}>
+      <BackLink label={backText} onPress={onBack} style={{ minHeight: 44 }} />
+      <PageTitle sub={subtitle} style={{ marginTop: 4 }}>{title}</PageTitle>
     </View>
   );
 }
@@ -179,38 +181,6 @@ function PhaseHeader({ title, subtitle, onBack, backLabel }: { title: string; su
 
 // Boards (2026-12-27): two columns of hairline rows, the theme's small art at
 // the left and its name beside it — the website's "choisis un thème".
-const GRID_W = Math.min(Dimensions.get('window').width, 720);
-const COL_GAP = 16;
-const TILE_W = Math.floor((GRID_W - SIDE * 2 - COL_GAP) / 2);
-const ART = 32;
-const ASSET_BASE_URL = 'https://edlight-academy.web.app';
-
-/**
- * Category tile art. The illustration is a REMOTE SVG, so offline (or when
- * hosting hiccups) it renders nothing — fall back to the theme's initial on a
- * tonal disc so a tile is never blank (no emoji).
- */
-function CategoryArt({ image, name, size }: { image?: string; name: string; size: number }) {
-  const [failed, setFailed] = useState(false);
-  if (!image || failed) {
-    return (
-      <View style={{ width: size, height: size, borderRadius: 0, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: Math.round(size * 0.45), color: C.signal }}>{(name || '?').charAt(0).toUpperCase()}</Text>
-      </View>
-    );
-  }
-  return (
-    <View style={{ width: size, height: size, borderRadius: 0, overflow: 'hidden', backgroundColor: C.surface }}>
-      <SvgUri
-        uri={`${ASSET_BASE_URL}${image}`}
-        width={size}
-        height={size}
-        preserveAspectRatio="xMidYMid slice"
-        onError={() => setFailed(true)}
-      />
-    </View>
-  );
-}
 
 // Grade-relevant ordering: when a student has chosen a filière (track), surface
 // the trivia decks whose subject matches that track FIRST, keeping every other
@@ -260,79 +230,54 @@ function CategoryPicker({
     () => orderCategoriesForTrack(TRIVIA_CATEGORIES as any[], track),
     [track],
   );
+  const insets = useSafeAreaInsets();
+  const guestDuel = intent === 'challenge' && !isAuthed;
+  const hasBar = plan.allowMixed || guestDuel;
+  // A guest cannot send a duel: a theme tap opens sign-in instead of a round they could not send.
+  const pick = (id: string) => (guestDuel && onSignIn ? onSignIn() : onSelect(id));
   return (
-    <FlatList
-      style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingBottom: 120 }}
-      showsVerticalScrollIndicator={false}
-      data={orderedCategories}
-      keyExtractor={(cat: any) => cat.id}
-      numColumns={2}
-      columnWrapperStyle={{ gap: COL_GAP, paddingHorizontal: SIDE }}
-      ListHeaderComponent={
-        <View>
-          <PhaseHeader
-            title={copy.title}
-            subtitle={copy.subtitle}
-            onBack={onBack}
-            backLabel={t('Retour aux jeux', 'Tounen nan jwèt yo')}
-          />
-          <View style={{ paddingHorizontal: SIDE, paddingTop: 8, gap: 12 }}>
-            {copy.explainer ? (
-              // The async duel format, said once, before the choice.
-              <View accessible style={{ flexDirection: 'row', gap: 12, padding: 18, backgroundColor: C.surface }}>
-                <Swords color={C.signal} size={20} />
-                <View style={{ flex: 1, gap: 8 }}>
-                  <Text style={[arenaType.body, { color: C.inkSoft }]}>{copy.explainer}</Text>
-                  {!isAuthed ? (
-                    <>
-                      <Text style={[arenaType.status, { color: C.warn }]}>
-                        {t('Connecte-toi pour pouvoir envoyer le défi.', 'Konekte pou w ka voye defi a.')}
-                      </Text>
-                      {onSignIn ? <NightLink label={t('Se connecter', 'Konekte')} onPress={onSignIn} /> : null}
-                    </>
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
-            {plan.showDaily ? header : null}
-            {plan.allowMixed ? (
-              <ArenaButton
-                variant="secondary"
-                label={t('Jouer un mélange de thèmes', 'Jwe yon melanj tèm')}
-                accessibilityHint={t('10 questions tirées de tous les thèmes', '10 kesyon nan tout tèm yo')}
-                icon={<Shuffle color={C.ink} size={18} />}
-                onPress={onMixed}
-                style={{ minHeight: 48 }}
-              />
-            ) : null}
-          </View>
-          <NightSection title={t('Les thèmes', 'Tèm yo')} meta={t(`${orderedCategories.length} thèmes`, `${orderedCategories.length} tèm`)} style={{ marginHorizontal: SIDE, marginBottom: 0, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }} />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: hasBar ? actionBarSpace(insets.bottom) : 120 }} showsVerticalScrollIndicator={false}>
+        <PhaseHeader
+          title={copy.title}
+          subtitle={intent === 'challenge'
+            ? t('Choisis un thème, ton ami joue les mêmes questions', 'Chwazi yon tèm, zanmi w jwe menm kesyon yo')
+            : copy.subtitle}
+          onBack={onBack}
+          backLabel={t('Retour aux jeux', 'Tounen nan jwèt yo')}
+          backText={t('Arène', 'Arèn')}
+        />
+        <View style={{ paddingHorizontal: SIDE }}>
+          {plan.showDaily && header ? <View style={{ marginTop: 8 }}>{header}</View> : null}
+          {/* The same icon grid as Jeux › Quiz à thème (shared component). The
+              suggested theme leads, marked "Suggéré". */}
+          <IconGrid testID="picker-grid" style={{ marginTop: 20 }}>
+            {orderedCategories.map((cat: any) => {
+              const name = isCreole ? (cat.nameHt ?? cat.name) : cat.name;
+              const recommended = cat.id === recommendedId;
+              return (
+                <IconTile
+                  key={cat.id}
+                  tid={`picker-theme-${cat.id}`}
+                  art={cat.id}
+                  name={name}
+                  line={recommended ? t('Suggéré', 'Sijere') : undefined}
+                  lineTone="accent"
+                  a11y={`${name}${recommended ? t(', suggéré pour ta filière', ', sijere pou filyè w') : ''}`}
+                  onPress={() => pick(cat.id)}
+                />
+              );
+            })}
+          </IconGrid>
         </View>
-      }
-      renderItem={({ item: cat }: { item: any }) => {
-        const name = isCreole ? (cat.nameHt ?? cat.name) : cat.name;
-        const recommended = cat.id === recommendedId;
-        return (
-          <PressableScale
-            onPress={() => onSelect(cat.id)}
-            pressedScale={1}
-            accessibilityRole="button"
-            accessibilityLabel={`${name}${recommended ? t(', recommandé pour ta filière', ', rekòmande pou filyè w') : ''}`}
-            style={{
-              width: TILE_W, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10,
-              paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline,
-            }}
-          >
-            <CategoryArt image={cat.image} name={name} size={ART} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text numberOfLines={3} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: C.ink }}>{name}</Text>
-              {recommended ? <Text style={[arenaType.status, { fontSize: 13, color: C.signal }]}>{t('Pour toi', 'Pou ou')}</Text> : null}
-            </View>
-          </PressableScale>
-        );
-      }}
-    />
+      </ScrollView>
+      {/* Practice: the mixed draw is the primary. A guest duel: the one sign-in primary. */}
+      {plan.allowMixed ? (
+        <ActionBar primary={{ label: t('Jouer un mélange', 'Jwe yon melanj'), icon: Shuffle, onPress: onMixed, accessibilityLabel: t('Jouer un mélange de thèmes, 10 questions', 'Jwe yon melanj tèm, 10 kesyon') }} />
+      ) : guestDuel && onSignIn ? (
+        <ActionBar primary={{ label: t('Se connecter pour défier', 'Konekte pou defye'), icon: LogIn, onPress: onSignIn }} />
+      ) : null}
+    </View>
   );
 }
 
@@ -346,8 +291,9 @@ const ROUND_OPTIONS = [
 ];
 
 function RoundPicker({
-  category, onPick, onBack, isCreole,
+  category, onPick, onBack, isCreole, backText,
 }: {
+  backText?: string;
   category: any;
   onPick: (count: number) => void;
   onBack: () => void;
@@ -364,6 +310,7 @@ function RoundPicker({
         subtitle={t(`Combien de questions ? ${totalQuestions} disponibles · 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib · 15 s chak`)}
         onBack={onBack}
         backLabel={t('Retour aux thèmes', 'Tounen nan tèm yo')}
+        backText={backText ?? t('Thèmes', 'Tèm')}
       />
       <View style={{ paddingHorizontal: SIDE, paddingTop: 12, gap: 10 }}>
         {ROUND_OPTIONS.filter((opt) => opt.count === 0 || opt.count <= totalQuestions).map((opt) => {
@@ -425,34 +372,33 @@ function AnswerOption({
   // pick = danger wash, the rest step back.
   const right = confirmed && isCorrectOpt;
   const wrong = confirmed && isPicked && !isCorrectOpt;
-  const bg = right ? C.successSoft : wrong ? C.dangerSoft : C.bg;
-  const edge = right ? C.success : wrong ? C.danger : C.hairline;
-  const squareBg = right ? C.success : wrong ? C.danger : C.surface;
-  const squareInk = right || wrong ? C.bg : C.ink;
+  // Direction A: tonal rows, no borders; state is a soft tint + a filled circle.
+  const bg = right ? '#E8F5EE' : wrong ? '#FCECEC' : C.surface;
+  const circleBg = right ? C.success : wrong ? C.danger : '#FFFFFF';
   const quiet = confirmed && !right && !wrong;
 
   return (
     <Animated.View style={animStyle}>
-      <PressableScale
+      <Press
         onPress={onPress}
         disabled={confirmed}
-        pressedScale={0.98}
         accessibilityRole="button"
         accessibilityState={{ disabled: confirmed, selected: isPicked }}
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
-        style={{
-          flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60,
-          paddingHorizontal: 12, paddingVertical: 12, borderRadius: 0, backgroundColor: bg,
-          borderWidth: 1, borderColor: edge,
+        style={({ pressed }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56,
+          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderCurve: 'continuous', backgroundColor: bg,
+          borderWidth: 1.5, borderColor: pressed && !confirmed ? C.signal : 'transparent',
           opacity: quiet ? 0.6 : 1,
-        }}
+        })}
       >
-        <View style={{ width: 36, height: 36, borderRadius: 0, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: squareInk }}>{label}</Text>
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
+          {right ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
+            : wrong ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+              : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: C.ink }}>{label}</Text>}
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink }}>{opt}</Text>
-        {right ? <Check color={C.success} size={22} /> : wrong ? <X color={C.danger} size={22} /> : null}
-      </PressableScale>
+      </Press>
     </Animated.View>
   );
 }
@@ -508,6 +454,8 @@ export function QuizPlayer({
   // answer throws. Reset on a miss, so the build is something to protect.
   const [run, setRun] = useState(0);
   const mistakesRef = useRef<RoundMistake[]>([]);
+  // Per-question outcome for the header's segments (true = right).
+  const [outcomes, setOutcomes] = useState<boolean[]>([]);
   const picksRef = useRef<(string | null)[]>([]);
 
   const q = questions[idx];
@@ -526,7 +474,7 @@ export function QuizPlayer({
 
   // Deadline-based: re-derived from Date.now() on every tick, so a suspended
   // interval can never make the clock drift. Frozen once answered.
-  const { timeLeft, remainingMs } = useDeadlineCountdown(QUESTION_SECONDS, {
+  const { timeLeft } = useDeadlineCountdown(QUESTION_SECONDS, {
     policy: timerPolicy,
     paused: confirmed,
     resetKey: idx,
@@ -548,6 +496,7 @@ export function QuizPlayer({
     const at = choice === null ? -1 : shown.indexOf(choice);
     picksRef.current[idx] = at >= 0 ? q.options[at] ?? null : null;
     const correct = choice !== null && choice === correctFor(q);
+    setOutcomes((o) => { const n = [...o]; n[idx] = correct; return n; });
     if (correct) {
       success();
       setScore((s) => s + 1);
@@ -578,71 +527,69 @@ export function QuizPlayer({
 
   const questionText = mathToText(isCreole ? q.qHt : q.q);
   const urgent = !confirmed && timeLeft <= 5;
-  const timeFrac = Math.max(0, Math.min(1, remainingMs / (QUESTION_SECONDS * 1000)));
   const categoryName = category ? (isCreole ? (category.nameHt ?? category.name) : category.name) : '';
   const explanation = isCreole ? (q.explanationHt ?? q.explanation) : q.explanation;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      {/* Header: close · title / progress · timer pill */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8 }}>
-        {onQuit ? <NightIconButton onPress={onQuit} label={t('Quitter la partie', 'Kite pati a')} /> : <View style={{ width: 44 }} />}
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 17, color: C.ink }]}>{title ?? `Trivia · ${categoryName}`}</Text>
-          <Text style={[arenaType.status, { color: C.muted }]}>{t('Question', 'Kesyon')} {idx + 1} / {questions.length}</Text>
+      {/* Direction A header: a plain ✕, the round as segments (right ink, wrong
+          muted red, current outlined), the clock. The segments say "3 / 10". */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8, minHeight: 44 }}>
+        {onQuit ? (
+          <Press onPress={onQuit} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Quitter la partie', 'Kite pati a')} style={({ pressed }) => ({ width: 32, height: 44, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+            <X color={C.ink} size={24} strokeWidth={2} />
+          </Press>
+        ) : null}
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={`${title ?? `Trivia · ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
+          style={{ flex: 1, flexDirection: 'row', gap: 4 }}
+        >
+          {questions.map((_, i) => {
+            const o = outcomes[i];
+            const bgSeg = o === true ? C.signal : o === false ? '#E8A3A3' : i === idx ? '#B9C7DC' : '#E1E7F0';
+            return <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: bgSeg }} />;
+          })}
         </View>
         <View
           accessible
           accessibilityRole="timer"
           accessibilityLabel={t(`${timeLeft} secondes`, `${timeLeft} segonn`)}
           accessibilityLiveRegion={urgent ? 'polite' : 'none'}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 4 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, justifyContent: 'flex-end' }}
         >
-          <Clock color={urgent ? C.danger : C.muted} size={18} />
-          <Text style={[arenaType.num, { fontSize: 17, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
+          <Clock color={urgent ? C.danger : C.muted} size={16} strokeWidth={2} />
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: urgent ? C.danger : C.ink, fontVariant: ['tabular-nums'], minWidth: 20, textAlign: 'right' }}>{timeLeft}</Text>
         </View>
       </View>
-      {/* The countdown bar: the clock's proportion, coral on a night track. */}
-      <View style={{ height: 4, backgroundColor: C.surface, marginHorizontal: SIDE, marginTop: 12, overflow: 'hidden' }}>
-        <View style={{ height: 4, width: `${timeFrac * 100}%`, backgroundColor: urgent ? C.danger : C.signal }} />
-      </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: 20, gap: 16 }} showsVerticalScrollIndicator={false}>
-        {/* Score strip: you (and, in a duel, the score you are chasing). A
-            hairline row, not a box (Boards). */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={40} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
-            <View>
-              <Text style={[arenaType.status, { color: C.muted }]}>{t('Toi', 'Ou')}</Text>
-              <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 17, lineHeight: 22, color: C.ink }} />
-            </View>
-          </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 20, gap: 20 }} showsVerticalScrollIndicator={false}>
+        {/* Score: one compact line, no rules. In a duel, the score to beat on the right. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={28} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
+          <ScoreCounter value={score} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] }} />
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.muted, marginLeft: -6 }}>pts</Text>
+          <View style={{ flex: 1 }} />
           {opponent ? (
-            <>
-              <View style={{}}>
-                <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft }]}>VS</Text>
-              </View>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
-                <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
-                  <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{opponent.name}</Text>
-                  <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: C.ink }]}>{opponent.score}</Text>
-                </View>
-                <Avatar seed={opponent.seed} config={opponent.avatar} size={40} />
-              </View>
-            </>
+            <View accessible accessibilityLabel={t(`${opponent.name} : ${opponent.score}`, `${opponent.name} : ${opponent.score}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, color: C.muted }}>{opponent.name}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: C.ink, fontVariant: ['tabular-nums'] }}>{opponent.score}</Text>
+              <Avatar seed={opponent.seed} config={opponent.avatar} size={28} />
+            </View>
           ) : (
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={[arenaType.status, { color: C.muted }]}>{t('Série', 'Seri')}</Text>
-              <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: run > 1 ? C.signal : C.ink }]}>{run}</Text>
+            <View accessible accessibilityLabel={t(`Série ${run}`, `Seri ${run}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Flame color={run > 1 ? '#F97316' : C.muted} size={18} strokeWidth={2} />
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: run > 1 ? C.ink : C.muted, fontVariant: ['tabular-nums'] }}>{run}</Text>
             </View>
           )}
         </View>
 
         {/* The flag IS the question in the flags theme — it stays. */}
+        {/* Real flag artwork (bundled SVG); nothing when we have none — never the emoji. */}
         {q.flag != null ? (
-          <View style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: 44 }} accessibilityLabel={t('Drapeau', 'Drapo')}>{q.flag}</Text>
+          <View style={{ alignItems: 'center', marginTop: 4 }}>
+            <Flag emoji={q.flag} width={180} accessibilityLabel={t('Drapeau', 'Drapo')} />
           </View>
         ) : null}
 
@@ -652,7 +599,7 @@ export function QuizPlayer({
             {/* No category eyebrow here: every caller's header title already
                 names the round ("Défi du jour", "Trivia · Sciences",
                 "Défi · Sciences"), so a dot-label repeated it. */}
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 29, letterSpacing: -0.4, color: C.ink }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 31, letterSpacing: -0.4, color: C.ink }}>
               {questionText}
             </Text>
           </View>
@@ -678,36 +625,33 @@ export function QuizPlayer({
           ))}
         </View>
 
-        {/* Verdict — the word, the right answer when missed, the why. */}
+        {/* Verdict — one line with an icon, then the why in grey. No box. */}
         {confirmed ? (
-          <PopIn from={0.9} style={{ padding: 18, gap: 6, backgroundColor: C.surface }}>
-            <Text accessibilityLiveRegion="polite" style={[arenaType.title, { color: isCorrect ? C.success : C.danger }]}>
-              {isCorrect
-                ? t('Bonne réponse', 'Bon repons')
-                : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
-            </Text>
-            {!isCorrect ? (
-              <Text style={[arenaType.body, { color: C.inkSoft }]}>
-                {t('La bonne réponse : ', 'Bon repons lan : ')}
-                <Text style={{ fontFamily: fonts.bold, color: C.ink }}>{correctFor(q)}</Text>
+          <PopIn from={0.96} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {isCorrect ? <Check color={C.success} size={20} strokeWidth={2.5} /> : picked === null ? <Clock color={C.danger} size={20} strokeWidth={2} /> : <X color={C.danger} size={20} strokeWidth={2.5} />}
+              <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, fontSize: 17, color: isCorrect ? C.success : C.danger }}>
+                {isCorrect ? t('Bravo !', 'Bravo !') : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
               </Text>
-            ) : null}
-            {explanation ? <Text style={[arenaType.body, { color: C.muted }]}>{explanation}</Text> : null}
+            </View>
+            {explanation ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>{explanation}</Text> : null}
           </PopIn>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.faint }}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
-          </View>
-        )}
+        ) : null}
       </ScrollView>
 
       {confirmed ? (
         <View style={{ paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: C.bg }}>
-          <ArenaButton
-            label={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
+          <Press
             onPress={handleNext}
-            style={{ minHeight: 48 }}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
+            style={({ pressed }) => ({ height: 52, borderRadius: 14, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+          >
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>
+              {idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
+            </Text>
+            <ArrowRight color={C.onCoral} size={20} strokeWidth={2.25} />
+          </Press>
         </View>
       ) : null}
     </View>
@@ -1037,8 +981,11 @@ export default function TriviaScreen() {
     });
   }, [challengeIdxs, selectedCategory, finalScore, isCreole]);
 
+  // A theme opened from a Jeux tile returns to the hub, not to the theme list.
+  const [themeFromHub, setThemeFromHub] = useState(false);
   const handleSelectCategory = useCallback((categoryId: string) => {
     select();
+    setThemeFromHub(false);
     const cat = TRIVIA_CATEGORIES.find((c: any) => c.id === categoryId);
     setSelectedCategory(cat ?? null);
     setIsDailyRound(false);
@@ -1054,6 +1001,18 @@ export default function TriviaScreen() {
     }
     setPhase('roundPicker');
   }, [intent]);
+
+  // A "Quiz à thème" tile on the Jeux tab: that theme, in practice, straight to the round picker.
+  const startTheme = useCallback((categoryId: string) => {
+    const cat = TRIVIA_CATEGORIES.find((c: any) => c.id === categoryId);
+    if (!cat) return;
+    select();
+    setThemeFromHub(true);
+    setIntent('practice');
+    setSelectedCategory(cat);
+    setIsDailyRound(false);
+    setPhase('roundPicker');
+  }, []);
 
   const handlePickRound = useCallback(
     (count: number) => {
@@ -1111,6 +1070,26 @@ export default function TriviaScreen() {
     },
     [recordActivity, user, incrementGuestInteraction, recordResult, selectedCategory, isDailyRound, daily, quizAttempts, recordQuizAttempt, qc],
   );
+
+  // Home's game rail / Explorer hand over `game` (open it directly) or `hub` (a
+  // hub segment; the old "records" lands on Classement › Par jeu). Consumed once.
+  const routeGame: string | undefined = route?.params?.game;
+  const routeHub: string | undefined = route?.params?.hub;
+  const [hubRequest, setHubRequest] = useState<{ tab: 'jouer' | 'arene' | 'classement'; scope?: 'game'; nonce: number } | null>(null);
+  useEffect(() => {
+    if (!routeGame && !routeHub) return;
+    if (routeGame) {
+      if (routeGame === 'trivia') startTrivia('practice');
+      else if (GAMES.some((g) => g.id === routeGame)) { setSelectedGame(routeGame); setPhase('arcade'); }
+      else if (TRIVIA_CATEGORIES.some((c: any) => c.id === routeGame)) startTheme(routeGame);
+    } else if (routeHub) {
+      setPhase('hub');
+      setHubRequest(routeHub === 'records'
+        ? { tab: 'classement', scope: 'game', nonce: Date.now() }
+        : { tab: routeHub === 'jouer' || routeHub === 'classement' ? routeHub : 'arene', nonce: Date.now() });
+    }
+    navigation.setParams({ game: undefined, hub: undefined });
+  }, [routeGame, routeHub, startTrivia, startTheme, navigation]);
 
   const exitToHub = useCallback(() => {
     setIntent('practice');
@@ -1186,6 +1165,8 @@ export default function TriviaScreen() {
             onStartTrivia={startTrivia}
             onStartDaily={startDaily}
             onRematch={handleSelectCategory}
+            onStartTheme={startTheme}
+            request={hubRequest}
           />
           {/* Transient ack for the home deep-link when the daily is done. */}
           {dailyDoneNote && (
@@ -1237,7 +1218,8 @@ export default function TriviaScreen() {
         <RoundPicker
           category={selectedCategory}
           onPick={handlePickRound}
-          onBack={() => setPhase('categories')}
+          onBack={() => { if (themeFromHub) { setThemeFromHub(false); exitToHub(); } else setPhase('categories'); }}
+          backText={themeFromHub ? t('Jeux', 'Jwèt') : undefined}
           isCreole={isCreole}
         />
       )}

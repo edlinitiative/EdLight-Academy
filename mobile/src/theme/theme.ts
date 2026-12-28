@@ -139,11 +139,25 @@ export const radius = {
   hero: 0, // the feature block: square too (lesson boards are sharp)
 } as const;
 
+/**
+ * Direction A geometry (Ted, 2026-12-28): the one tonal hero block per screen
+ * and the bottom-bar primary are rounded; rows stay hairline and flat.
+ * Separate from `radius` so the older square surfaces keep compiling.
+ */
+export const radiusA = {
+  hero: 20, // HeroBlock, continue-lesson card, readiness block
+  button: 14, // ActionBar primary
+  tile: 12, // game covers, icon wells
+} as const;
+
 /** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the
  *  weight (don't also set fontWeight). Falls back to system until fonts load. */
 export const fonts = {
   /** Headings, page titles, numerals — Plus Jakarta Sans 800, like the web. */
   heading: 'PlusJakartaSans-Bold',
+  /** Direction A (2026-12-28): Plus Jakarta Sans 800 for the numbers that carry
+   *  a screen's hierarchy (streak, readiness %, XP). Loaded in App.tsx. */
+  numeral: 'PlusJakartaSans-ExtraBold',
   /** Plus Jakarta Sans 700 — badges, small numerals, emphasised labels. */
   headingBold: 'PlusJakartaSans-Bold',
   regular: 'SourceSans3-Regular',

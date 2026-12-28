@@ -1,8 +1,9 @@
 /**
- * Profil settings on the Boards system: a section title, then ONE sheet of
- * hairline rows (the website's /profile settings list). No card, no fill; a
- * row may lead with a small line icon (r12: 20pt, muted, stroke 2, no tile);
- * a row's action is its chevron or its control.
+ * Profil settings: a group title, then the group's rows. Premium pass (Ted,
+ * 2026-12-28, "look at Tikra and Tikèm"): no card, no fill and no hairline
+ * between rows; groups are told apart by the space between them. A row may
+ * lead with a small line icon (20pt, ink blue, no tile); a row's action is its
+ * chevron or its control.
  *
  * Shared by the guest and signed-in Profil (and the edit sheet) so every list
  * reads the same.
@@ -10,7 +11,7 @@
 
 import React from 'react';
 import { View, Text, Switch, StyleProp, ViewStyle } from 'react-native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, ChevronDown, ChevronUp } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { Segmented } from '../bd';
 import { useTheme } from '../../theme/theme';
@@ -30,12 +31,12 @@ export function SettingsCard({
       {title ? (
         <Text
           accessibilityRole="header"
-          style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginBottom: 8 }}
+          style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginBottom: 8 }}
         >
           {title}
         </Text>
       ) : null}
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>{children}</View>
+      <View>{children}</View>
     </View>
   );
 }
@@ -50,6 +51,8 @@ export function SettingsRow({
   tone,
   sublabelTone,
   chevron,
+  expanded,
+  valueTone,
   accessibilityLabel,
 }: {
   /** r12: the small leading line icon (20pt, muted; danger rows in their ink). */
@@ -66,6 +69,11 @@ export function SettingsRow({
   /** 'status' = the sublabel is an essential state: danger tint. */
   sublabelTone?: 'status';
   chevron?: boolean;
+  /** A disclosure row ("Autres notifications"): a down / up chevron, and the
+   *  expanded state for screen readers. */
+  expanded?: boolean;
+  /** 'ink' = the value is the row's content (Profil's "À propos de moi"), not a muted aside. */
+  valueTone?: 'ink';
   accessibilityLabel?: string;
 }) {
   const { colors, fonts, isDark } = useTheme();
@@ -76,13 +84,12 @@ export function SettingsRow({
   const body = () => (
     <View
       style={{
-        flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 12, gap: 14,
-        borderBottomWidth: 1, borderBottomColor: colors.border,
+        flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 10, gap: 14,
       }}
     >
-      {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.muted} strokeWidth={2} /> : null}
+      {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.azure} strokeWidth={1.75} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
             style={{
@@ -96,11 +103,15 @@ export function SettingsRow({
       </View>
       {accessory}
       {!accessory && value ? (
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, flexShrink: 1, maxWidth: '50%', textAlign: 'right' }}>
+        <Text numberOfLines={1} style={{ fontFamily: valueTone === 'ink' ? fonts.medium : fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}
-      {showChevron ? <ChevronRight color={colors.faint} size={18} strokeWidth={2.2} /> : null}
+      {expanded != null ? (
+        expanded
+          ? <ChevronUp color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
+          : <ChevronDown color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
+      ) : showChevron ? <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} /> : null}
     </View>
   );
 
@@ -110,6 +121,7 @@ export function SettingsRow({
       onPress={onPress}
       pressedScale={1}
       accessibilityRole="button"
+      accessibilityState={expanded != null ? { expanded } : undefined}
       accessibilityLabel={accessibilityLabel ?? [label, sublabel, value].filter(Boolean).join(', ')}
     >
       {body()}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
 import { ChevronDown, ChevronUp, ChevronRight, Send, Flag, Ban, Trash2, MessageCircle } from 'lucide-react-native';
 import { addComment, subscribeToComments, reportComment, blockUser, deleteComment, getUserProfile } from '../services/firebase';
 import useStore from '../contexts/store';
@@ -114,7 +114,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
   const small = { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted };
   return (
     // Boards: one hairline row (web "Questions et discussion"), opening in place.
-    <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, marginBottom: 16 }}>
+    <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginBottom: 16 }}>
       <TouchableOpacity
         onPress={onRowPress}
         accessibilityRole="button"
@@ -122,22 +122,22 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
         accessibilityLabel={empty
           ? (isCreole ? 'Kesyon ak diskisyon, ekri yon kòmantè' : 'Questions et discussion, écrire un commentaire')
           : `${isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}, ${visibleComments.length} ${isCreole ? 'mesaj' : visibleComments.length > 1 ? 'messages' : 'message'}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}
       >
         {/* A regular row (same face as Flashcards) with the count as its value. */}
         {/* r12: the small leading line icon; 10 + 4 = the bd Row's 14pt gap, aligned with Flashcards. */}
-        <MessageCircle size={20} color={colors.muted} strokeWidth={2} style={{ marginRight: 4 }} />
-        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+        <MessageCircle size={20} color={colors.azure} strokeWidth={1.75} style={{ marginRight: 4 }} />
+        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>
           {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
         {!empty ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'] }}>
             {visibleComments.length}
           </Text>
         ) : null}
         {expanded
-          ? <ChevronUp color={colors.faint} size={20} />
-          : empty ? <ChevronRight color={colors.faint} size={18} /> : <ChevronDown color={colors.faint} size={20} />}
+          ? <ChevronUp color={colors.faint} size={18} />
+          : empty ? <ChevronRight color={colors.faint} size={18} /> : <ChevronDown color={colors.faint} size={18} />}
       </TouchableOpacity>
 
       {expanded ? (
@@ -153,14 +153,14 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
                 autoFocus={empty}
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
               />
               <TouchableOpacity
                 onPress={post}
                 disabled={sendDisabled}
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Voye' : 'Envoyer'}
-                style={{ width: 48, height: 48, borderRadius: 0, backgroundColor: sendDisabled && !posting ? colors.surface : colors.azureFill, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: sendDisabled && !posting ? colors.surface : colors.azureFill, alignItems: 'center', justifyContent: 'center' }}
               >
                 {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color={sendDisabled ? colors.faint : '#fff'} size={18} />}
               </TouchableOpacity>

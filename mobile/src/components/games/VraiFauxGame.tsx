@@ -5,7 +5,8 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, Image } from 'react-native';
+import { View, Text } from 'react-native';
+import Flag from './Flag';
 import { X, Check, Timer, Flame } from 'lucide-react-native';
 import { buildVraiFauxItems } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
@@ -173,16 +174,9 @@ export default function VraiFauxGame({
         }}
       >
         {item.flag && (
-          <View className="items-center mb-3">
-            {item.flagIso ? (
-              <Image
-                source={{ uri: `https://flagcdn.com/w320/${item.flagIso}.png` }}
-                style={{ width: 150, height: 95, borderRadius: 0 }}
-                resizeMode="contain"
-              />
-            ) : (
-              <Text style={{ fontSize: 44 }}>{item.flag}</Text>
-            )}
+          // Bundled SVG flag (offline, no broken remote image); hidden when we have none.
+          <View style={{ alignItems: 'center', marginBottom: 12 }}>
+            <Flag code={item.flagIso ?? null} emoji={item.flag} width={150} accessibilityLabel={isCreole ? 'Drapo' : 'Drapeau'} />
           </View>
         )}
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center' }]}>

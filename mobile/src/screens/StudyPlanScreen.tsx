@@ -16,10 +16,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Alert, AppState, Pressable, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import {
-  ChevronLeft, ChevronRight, Lock, Check, Bell, WifiOff, Clock,
+  ChevronLeft, ChevronRight, Lock, Check, Bell, WifiOff, Clock, Play,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { auth } from '../services/firebase';
@@ -38,7 +38,8 @@ import {
   type NotificationAskResult,
 } from '../services/notificationService';
 import { STUDY_REMINDER_HOURS, formatHour } from '../settings/notificationPermission';
-import { Fill, Stats, TextLink, Press } from '../components/bd';
+import { TextLink, Press, HeroBlock, StatNumber, Label, Meter, ValueRow, MiniBar, ActionBar, actionBarSpace } from '../components/bd';
+import { subjectIcon } from '../utils/subjectIcon';
 import { Bar, usePq } from '../components/journey/practice/bdPractice';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -57,7 +58,7 @@ import {
 const WEEK_OPTIONS = [4, 6, 8, 12];
 const MINUTE_OPTIONS = [30, 60, 90, 120];
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GUTTER = 16;
+const GUTTER = 20;
 
 const DAYS_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const DAYS_HT = ['Len', 'Mad', 'Mèk', 'Jed', 'Van', 'Sam', 'Dim'];
@@ -124,7 +125,7 @@ function CardTitle({ title, right }: { title: string; right?: string | null }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{title}</Text>
-      {right ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
+      {right ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
     </View>
   );
 }
@@ -227,21 +228,21 @@ function TaskRow({
         <Text
           numberOfLines={3}
           style={{
-            fontFamily: fonts.bold, fontSize: 15, lineHeight: 20,
+            fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2,
             color: done ? colors.muted : colors.ink,
             textDecorationLine: done ? 'line-through' : 'none',
           }}
         >
           {line}
         </Text>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
           {metaParts}
           {overdue ? <Text style={{ fontFamily: fonts.medium, color: pq.warn }}>{`${metaParts ? ' · ' : ''}${isCreole ? 'Pou ratrape' : 'À rattraper'}`}</Text> : null}
         </Text>
       </View>
 
       {lastScore !== null && lastScore !== undefined ? (
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, marginTop: 1, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
       ) : null}
       {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 1 }} /> : null}
     </Press>
@@ -420,6 +421,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const pq = usePq();
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable');
+  const insets = useSafeAreaInsets();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -740,17 +742,10 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
-        <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 40 }, centerColumn]}>
+        <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: actionBarSpace(insets.bottom, false) }, centerColumn]}>
           {errorBanner}
 
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 6 }}>
-            {t(
-              'Pas encore de plan. Sandra en crée un pour toi selon ta filière et tes résultats.',
-              'Ou poko gen plan. Sandra ap kreye youn pou ou selon filyè ou ak rezilta ou.',
-            )}
-          </Text>
-
-          <Card style={{ marginTop: 28 }}>
+          <Card style={{ marginTop: 20 }}>
             <CardTitle title={t('Ta filière', 'Filyè ou')} />
             <View accessibilityRole="radiogroup" style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
               {TRACKS.map((trk: any) => {
@@ -788,20 +783,11 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
             <ChoicePills options={MINUTE_OPTIONS} value={dailyMinutes} onChange={setDailyMinutes} labelOf={(m) => `${m} min`} />
           </Card>
 
-          <Button
-            size="lg"
-            fullWidth
-            disabled={!selTrack}
-            label={t('Créer mon plan', 'Kreye plan mwen')}
-            onPress={handleGenerateFromForm}
-            style={{ marginTop: 32 }}
-          />
-          {!selTrack ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, textAlign: 'center', marginTop: 10 }}>
-              {t("Choisis ta filière d'abord.", 'Chwazi filyè ou anvan.')}
-            </Text>
-          ) : null}
         </ScrollView>
+        <ActionBar
+          tabBar={false}
+          primary={{ label: t('Créer mon plan', 'Kreye plan mwen'), icon: Play, onPress: handleGenerateFromForm, disabled: !selTrack }}
+        />
       </SafeAreaView>
     );
   }
@@ -821,42 +807,47 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: 48 }, centerColumn]}>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: nextTask ? actionBarSpace(insets.bottom, false) : 48 }, centerColumn]}>
         {errorBanner}
-        {!!plan.description && (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.faint, marginTop: 6 }}>{plan.description}</Text>
-        )}
+        {/* The plan in numbers — the screen's one tonal block (direction A). */}
+        <HeroBlock style={{ marginTop: 16 }}>
+          <View accessible accessibilityLabel={t(`Maîtrisé ${progressPct} %, ${masteredCount} tâches sur ${totalTasks}`, `Metrize ${progressPct} %, ${masteredCount} travay sou ${totalTasks}`)}
+            style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <View>
+              <Label size={15}>{t('Maîtrisé', 'Metrize')}</Label>
+              <StatNumber value={progressPct} unit="%" size={44} style={{ marginTop: 4 }} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 24 }}>
+              <View style={{ alignItems: 'flex-end' }}>
+                <StatNumber value={masteredCount} unit={`/${totalTasks}`} size={20} />
+                <Label>{t('Tâches', 'Travay')}</Label>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <StatNumber value={plan.dailyTargetMinutes || 90} unit=" min" size={20} />
+                <Label>{t('Par jour', 'Pa jou')}</Label>
+              </View>
+            </View>
+          </View>
+          <Meter value={progressPct} style={{ marginTop: 16 }} />
+        </HeroBlock>
 
-        {/* The next task: the one fill, with the screen's one primary. */}
-        <Fill style={{ marginTop: 20 }}>
-          {nextTask ? (
-            <>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>{t('Prochaine tâche', 'Pwochen travay')}</Text>
-              <Text numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 4 }}>{nextLabel}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>
-                {[nextTask.subject, nextTask.type === 'practice' && nextTask.questionCount ? `${nextTask.questionCount} ${t('questions', 'kesyon')}` : nextTask.type === 'video' && nextTask.duration ? `${nextTask.duration} min` : ''].filter(Boolean).join(' · ')}
-              </Text>
-              <Button size="lg" fullWidth label={t('Commencer', 'Kòmanse')} accessibilityLabel={t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la')} onPress={() => openTask(nextTask)} style={{ marginTop: 16 }} />
-            </>
-          ) : (
-            <>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, color: colors.ink }}>{t('Tu es à jour', 'Ou ajou')}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>{t("Rien de prévu aujourd'hui.", 'Pa gen anyen pou jodi a.')}</Text>
-            </>
-          )}
-        </Fill>
-
-        <Stats
-          style={{ marginTop: 24, flexWrap: 'wrap', rowGap: 12 }}
-          items={[
-            { label: t('Maîtrisé', 'Metrize'), value: `${progressPct} %` },
-            { label: t('Tâches', 'Travay'), value: `${masteredCount}/${totalTasks}` },
-            { label: t('Par jour', 'Pa jou'), value: `${plan.dailyTargetMinutes || 90} min` },
-          ]}
-        />
+        {/* The next task: one row; its start is the bottom bar's primary. */}
+        {nextTask ? (
+          <Card style={{ marginTop: 28 }}>
+            <CardTitle title={t('Prochaine tâche', 'Pwochen travay')} />
+            <ValueRow
+              icon={subjectIcon(nextTask.subject)}
+              title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{nextLabel}</Text>}
+              subtitle={[nextTask.subject, nextTask.type === 'practice' && nextTask.questionCount ? `${nextTask.questionCount} ${t('questions', 'kesyon')}` : nextTask.type === 'video' && nextTask.duration ? `${nextTask.duration} min` : ''].filter(Boolean).join('  /  ') || undefined}
+              onPress={() => openTask(nextTask)}
+              accessibilityLabel={t(`Prochaine tâche : ${nextLabel}`, `Pwochen travay : ${nextLabel}`)}
+              style={{ borderTopWidth: 1, borderTopColor: colors.border }}
+            />
+          </Card>
+        ) : null}
 
         {/* Week strip: Monday to Sunday, underlined like tabs. A dot = something that day. */}
-        <View style={{ flexDirection: 'row', marginTop: 32, borderBottomWidth: 1, borderBottomColor: colors.border }} accessibilityRole="tablist">
+        <View style={{ flexDirection: 'row', marginTop: 28, borderBottomWidth: 1, borderBottomColor: colors.border }} accessibilityRole="tablist">
           {weekDays.map((d) => {
             const selected = d.start === dayStart;
             const today = d.start === todayStart;
@@ -915,20 +906,20 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         {weakestSubjects.length > 0 && (
           <Card>
             <CardTitle title={t('Maîtrise par matière', 'Metriz pa matyè')} />
-            <View style={{ gap: 14 }}>
-              {weakestSubjects.map(([subject, data]) => {
-                const pct = Math.min(100, Math.max(0, data.masteredPct || 0));
-                return (
-                  <View key={subject} style={{ gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.ink }}>{subject}</Text>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
-                    </View>
-                    <Bar pct={pct} />
-                  </View>
-                );
-              })}
-            </View>
+            {weakestSubjects.map(([subject, data], i) => {
+              const pct = Math.min(100, Math.max(0, data.masteredPct || 0));
+              return (
+                <ValueRow
+                  key={subject}
+                  icon={subjectIcon(subject)}
+                  title={subject}
+                  value={`${pct} %`}
+                  valueBelow={<MiniBar value={pct} width={56} style={{ marginTop: 5 }} />}
+                  accessibilityLabel={`${subject}, ${pct} %`}
+                  last={i === weakestSubjects.length - 1}
+                />
+              );
+            })}
           </Card>
         )}
 
@@ -947,6 +938,12 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
           </Card>
         )}
       </ScrollView>
+      {nextTask ? (
+        <ActionBar
+          tabBar={false}
+          primary={{ label: t('Commencer', 'Kòmanse'), icon: Play, onPress: () => openTask(nextTask), accessibilityLabel: t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la') }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

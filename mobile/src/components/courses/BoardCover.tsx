@@ -2,7 +2,7 @@
  * BoardCover — the Boards `Board` (components/bd) for course and lesson
  * stills that need more than one candidate URL.
  *
- * Same look as bd's Board: sharp 16:9, flush (no mat, no border), the night level tab
+ * Same look as bd's Board: sharp 16:9 on a surface backing (no border), the night level tab
  * bottom-left, an optional 4px progress rule and the centred play disc
  * (the one action colour, azureFill, with a white glyph). On
  * top of that it walks an ordered list of stills on load failure (hq720 is
@@ -16,6 +16,7 @@ import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
+import { Presentation } from 'lucide-react-native';
 
 /** Web parity (src/utils/courseCovers.ts): the cover frames the mobile table
  *  does not carry yet, and the crop the physics frames need. */
@@ -27,15 +28,13 @@ const EXTRA_COVERS: Record<string, string> = {
 };
 export const PHYSICS_CROP = 0.055;
 /**
- * r11: every still is rendered this much TALLER than its frame, centred, and
- * clipped — a vertical-only overscan. YouTube stills of these recordings carry
- * a 1-3px letterbox line baked into the top/bottom pixels (the dark rule under
- * the Math cover); 1.5% a side cuts it. The width is untouched, so the boards'
- * written left/right edges ("Chapitre 1") are never clipped. The 3% vertical
- * stretch of a true-16:9 still (utils/videoThumb only serves 16:9) is not
- * visible.
+ * Every still is zoomed this much past the frame, from the centre. YouTube
+ * stills of these recordings carry a 1-3px letterbox line or a grey scan edge
+ * baked into the pixels (the black rule under the Math cover, the grey left
+ * edge on lesson boards). At most 1.5% per side: the Économie NS IV board is
+ * written to ~1.5% of its left edge, and a 2% trim clipped "Les approches".
  */
-export const VERTICAL_OVERSCAN = 0.015;
+export const EDGE_TRIM = 1.03;
 
 /** The one list thumbnail frame (premium pass r6): 16:9 like the stills
  *  themselves, so a cover fill never crops a board's written edge. */
@@ -76,8 +75,7 @@ export default function BoardCover({
 }) {
   const { colors } = useTheme();
   const { uri, onError } = useThumbCandidates(uris);
-  const scale = crop > 0 ? 1 / (1 - 2 * crop) : 1;
-  const over = `${-VERTICAL_OVERSCAN * 100}%` as const;
+  const scale = (crop > 0 ? 1 / (1 - 2 * crop) : 1) * EDGE_TRIM;
   const hasRule = progress != null;
   const tri = Math.round(playSize * 0.29);
   const body = (
@@ -86,10 +84,16 @@ export default function BoardCover({
         <Image
           source={{ uri }}
           onError={onError}
-          resizeMode="stretch"
-          style={{ position: 'absolute', top: over, left: 0, right: 0, bottom: over, transform: [{ scale }] }}
+          resizeMode="cover"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale }] }}
         />
-      ) : null}
+      ) : (
+        // No still (none known, or every candidate failed): a quiet board
+        // glyph instead of an empty white box (TestFlight Dec 27).
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Presentation color={colors.muted} size={28} strokeWidth={1.5} />
+        </View>
+      )}
       {children}
       {play ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
@@ -98,7 +102,7 @@ export default function BoardCover({
           </View>
         </View>
       ) : null}
-      {level ? (
+      {level && uri ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: hasRule ? 4 : 0, backgroundColor: '#0E1A33', paddingHorizontal: 8, paddingVertical: 5 }}>
           <Text maxFontSizeMultiplier={1.3} style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 13, lineHeight: 17 }}>{level}</Text>
         </View>

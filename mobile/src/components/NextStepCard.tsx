@@ -1,13 +1,14 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { ChevronRight, ClipboardList, RotateCcw, CirclePlay, GraduationCap, BookOpen } from 'lucide-react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { ClipboardList, RotateCcw, CirclePlay, GraduationCap, BookOpen } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { TextLink, Press, Row } from './bd';
-import BoardCover, { boardCropFor } from './courses/BoardCover';
+import { TextLink, ValueRow, Tile, useTileWidth } from './bd';
+import BoardHero from './home/BoardHero';
+import { boardCropFor } from './courses/BoardCover';
 import { videoPositionsKey } from '../utils/videoPositions';
 import { displayCourseName } from '../utils/courseName';
 import { masteryNextStep } from '../utils/mastery';
@@ -49,24 +50,14 @@ export function nextStepHasImagery(step: NonNullable<NextStep>, thumbs?: string[
   }
 }
 
-export default function NextStepCard({
-  step, onOpenReview, thumbs, reviewDue = 0, inline = false,
-}: {
-  step: NonNullable<NextStep>;
-  /** Render the imagery-less row as a bd Row of the enclosing Sheet (no own hairline box). */
-  inline?: boolean;
-  onOpenReview: () => void;
-  /** Missed questions waiting; shown as the card's "↺ N à revoir" link. */
-  reviewDue?: number;
-  /**
-   * Ordered video-still candidates, sharpest first. A list rather than one URL
-   * because the sharp `hq720` still isn't served for every upload: the card
-   * walks down on load failure instead of dropping straight to no image.
-   */
-  thumbs?: string[];
-}) {
+/**
+ * Everything the card says and does for a step, as data — shared by the card
+ * and Home's ActionBar primary (Direction A, 2026-12-28: the primary action
+ * lives at the bottom, in thumb reach). `step` may be null (nothing to do).
+ */
+export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenReview, reviewDue = 0 }: { onOpenReview: () => void; reviewDue?: number }) {
+  const step = (stepIn ?? { kind: '__none' }) as NonNullable<NextStep>;
   const navigation = useNavigation<Nav>();
-  const { colors, fonts } = useTheme();
   // How far into the paper the student already is — "4 réponses" says more
   // than a title next to a generic glyph.
   const [examProgress, setExamProgress] = React.useState<{ done: number; total: number } | null>(null);
@@ -352,7 +343,7 @@ export default function NextStepCard({
       break;
   }
 
-  const showThumb = showImagery && (thumbs?.length ?? 0) > 0;
+  const showThumb = showImagery;
   // The lesson the card opens, for its watch position and level tab.
   const lessonTarget: LessonStep | null = step.kind === 'lesson'
     ? step
@@ -387,146 +378,114 @@ export default function NextStepCard({
   const press = () => { tapLight(); onPress(); };
 
   const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ');
-  const levelTab = lessonTarget?.courseLevel ? (LEVEL_LABEL[lessonTarget.courseLevel] ?? null) : null;
+  return {
+    none: !stepIn, eyebrow, title, course, place, meta, note, tag, cta, short, heroAction, press,
+    secondary, showThumb, lessonTarget, remainingMin, watchPct, lessonDuration, where, isCreole, t, examProgress,
+    /** One or two words for a bottom-bar primary ("Reprendre", "Commencer"). */
+    actionLabel: heroAction || short || cta,
+  };
+}
 
-  // The hero (r11): the board and the title block are ONE tappable block
-  // that opens the lesson, so it carries no separate text action. Title 20
-  // (a step under the 22 section headers), "Mathématiques NS IV · Chapitre 1
-  // · 9 min" under it.
-  const heroText = (
-    <>
-      <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.5, color: colors.ink }} numberOfLines={3}>
-        {title}
-      </Text>
-      {where || meta ? (
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 4 }} numberOfLines={3}>
-          {[where, meta].filter(Boolean).join(' · ')}
-        </Text>
-      ) : null}
-      {tag ? (
-        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink, marginTop: 8 }}>{tag}</Text>
-      ) : null}
-      {note ? (
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 8 }}>
-          {note}
-        </Text>
-      ) : null}
-    </>
-  );
-  const heroSecondary = secondary.length > 0 ? (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4, marginTop: 4 }}>
-      {secondary.map((s) => (
+export default function NextStepCard({
+  step, onOpenReview, thumbs, reviewDue = 0, inline = false,
+}: {
+  step: NonNullable<NextStep>;
+  /** Render the imagery-less row as a hairline row of "Pour aujourd’hui". */
+  inline?: boolean;
+  onOpenReview: () => void;
+  /** Missed questions waiting; shown as the card's "N à revoir" link. */
+  reviewDue?: number;
+  /**
+   * Ordered video-still candidates, sharpest first. A list rather than one URL
+   * because the sharp `hq720` still isn't served for every upload: the card
+   * walks down on load failure instead of dropping straight to no image.
+   */
+  thumbs?: string[];
+}) {
+  const { colors, fonts } = useTheme();
+  const m = useNextStepModel(step, { onOpenReview, reviewDue });
+  const tileW = useTileWidth();
+  const { eyebrow, title, course, place, meta, note, tag, cta, press, secondary, lessonTarget, remainingMin, watchPct, lessonDuration, where, t } = m;
+  const showThumb = m.showThumb && (thumbs?.length ?? 0) > 0;
+
+
+  // Direction A: data, not sentences. "Mathématiques NS IV / 4 min restantes".
+  const timeBit = remainingMin != null
+    ? t(`${remainingMin} min restantes`, `${remainingMin} min ki rete`)
+    : lessonDuration ? `${lessonDuration} min` : null;
+  const heroSub = [course ? displayCourseName(course) : null, timeBit ?? place].filter(Boolean).join(' / ');
+  const linkRow = (items: typeof secondary, style?: any) => (items.length > 0 ? (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }, style]}>
+      {items.map((s) => (
         <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
           <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
         </View>
       ))}
     </View>
-  ) : null;
+  ) : null);
 
   if (!showThumb) {
-    // No imagery: one compact row on the fill — title, one meta line, and a
-    // text action on the right. A full-width button for one action was a
-    // 175pt block (premium pass).
-    const metaLine = [eyebrow, where, meta, tag].filter(Boolean).join(' · ');
+    // No imagery: a hairline row (A): ink line icon, title, one grey line.
+    const metaLine = [eyebrow, where || meta].filter(Boolean).join(' / ');
+    const LeadIcon = step.kind === 'resume-exam' ? ClipboardList
+      : step.kind === 'review' ? RotateCcw
+        : step.kind === 'choose-class' ? GraduationCap
+          : lessonTarget ? CirclePlay : BookOpen;
+    const value = step.kind === 'review' ? String(step.dueCount) : undefined;
+    const hasExtra = !!note || secondary.length > 0;
+    const row = (
+      <ValueRow
+        icon={LeadIcon}
+        title={title}
+        subtitle={metaLine || undefined}
+        value={value}
+        onPress={press}
+        accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+        last={hasExtra}
+      />
+    );
+    const extra = hasExtra ? (
+      <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingBottom: 4, paddingLeft: 34 }}>
+        {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{note}</Text> : null}
+        {linkRow(secondary)}
+      </View>
+    ) : null;
+    // Home's "Pour aujourd’hui" strip (A): a quiet tile, not a hairline row.
     if (inline) {
-      // r12: the small leading line icon, by what the row opens.
-      const LeadIcon = step.kind === 'resume-exam' ? ClipboardList
-        : step.kind === 'review' ? RotateCcw
-          : step.kind === 'choose-class' ? GraduationCap
-            : lessonTarget ? CirclePlay : BookOpen;
-      const inlineIcon = <LeadIcon size={20} color={colors.muted} strokeWidth={2} />;
-      // A row of the enclosing "Pour aujourd’hui" sheet: title + value line.
-      // r10: every row there ends with the same chevron; the action word
-      // closes the value line instead ("Examen en cours · Reprendre").
-      const inlineLine = [metaLine, short || cta].filter(Boolean).join(' · ');
       return (
-        <View>
-          <Row
-            onPress={press}
-            accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
-            left={inlineIcon}
-            title={<Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>}
-            subtitle={
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{inlineLine}</Text>
-            }
-            right={<ChevronRight color={colors.faint} size={18} />}
-            style={note || secondary.length > 0 ? { borderBottomWidth: 0 } : undefined}
-          />
-          {note || secondary.length > 0 ? (
-            <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 4 }}>
-              {note ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{note}</Text>
-              ) : null}
-              {secondary.length > 0 ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
-                  {secondary.map((s) => (
-                    <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
-                      <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
+        <Tile
+          width={tileW}
+          icon={LeadIcon}
+          title={title}
+          meta={eyebrow || where || meta || null}
+          value={value ?? null}
+          onPress={press}
+          accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+        />
       );
     }
-    // A normal row on the 16pt content inset (no band, no fill): hairlines
-    // above and below like the list rows; the title and the action share one
-    // baseline.
     return (
-      <View style={{ marginHorizontal: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 9 }}>
-        <Press
-          onPress={press}
-          accessibilityRole="button"
-          accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
-          style={({ pressed }) => ({ minHeight: 42, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-            <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
-              {title}
-            </Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.azure }}>{short || cta}</Text>
-          </View>
-          {metaLine ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-              {metaLine}
-            </Text>
-          ) : null}
-        </Press>
-        {note ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 }}>{note}</Text>
-        ) : null}
-        {secondary.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: 4 }}>
-            {secondary.map((s) => (
-              <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
-                <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
-              </View>
-            ))}
-          </View>
-        ) : null}
+      <View style={{ marginHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+        {row}{extra}
       </View>
     );
   }
+  // The continue card (A, Ted 2026-12-28): only the board, rounded, with the
+  // title, "course / time" and the ring overlaid on a bottom scrim.
   return (
-    <View>
-      <Press
+    <View style={{ marginHorizontal: 20 }}>
+      <BoardHero
+        uris={thumbs ?? []}
+        crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
+        title={title}
+        meta={heroSub || null}
+        tag={tag}
+        pct={watchPct}
         onPress={press}
-        accessibilityRole="button"
-        accessibilityLabel={[`${cta}. ${title}`, where, meta, tag, note].filter(Boolean).join('. ')}
-        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-      >
-        {/* The real lesson board, edge to edge — the signature (Boards). */}
-        <BoardCover
-          uris={thumbs ?? []}
-          play
-          progress={watchPct}
-          crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
-        />
-        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>{heroText}</View>
-      </Press>
-      {heroSecondary ? <View style={{ paddingHorizontal: 16 }}>{heroSecondary}</View> : null}
+        accessibilityLabel={[`${cta}. ${title}`, heroSub, tag, note].filter(Boolean).join('. ')}
+      />
+      {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 8 }}>{note}</Text> : null}
+      {linkRow(secondary, { marginTop: 4 })}
     </View>
   );
 }

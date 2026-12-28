@@ -68,8 +68,7 @@ export default function ChapterOutline({
 
   // The lesson after which the test opens: "Après 1.7".
   const total = chapterLength ?? startIndex + lessons.length;
-  const lastIsBand = lessons.length > 0
-    && rowState(lessons[lessons.length - 1].id, currentId, progress) === 'current';
+  const lastIsBand = false;
   const lastNo = total > 0 ? (chapterNo != null ? `${chapterNo}.${total}` : `${total}`) : null;
 
   return (
@@ -78,10 +77,12 @@ export default function ChapterOutline({
         const state = rowState(lesson.id, currentId, progress);
         const ev = lessonEvidence(lesson.id, progress);
         const current = state === 'current';
-        const band = current;
+        // Direction A (2026-12-28): no tinted band — the screen's one tonal
+        // block is its hero. Current = the number and title in bold ink blue.
+        const band = false;
         // The row right under the tint drops its hairline (no rule touching
         // the tint's lower edge).
-        const afterBand = i > 0 && rowState(lessons[i - 1].id, currentId, progress) === 'current';
+        const afterBand = false;
         const dur = formatMinutes(lessonMinutes(lesson));
         const words = [
           current ? t('Leçon actuelle', 'Leson kounye a') : null,
@@ -101,34 +102,20 @@ export default function ChapterOutline({
             accessibilityLabel={`${lesson.title}. ${words}${dur ? `, ${dur}` : ''}`}
             style={{ flexDirection: 'row', alignItems: 'stretch' }}
           >
-            {band ? (
-              // r11: the tint sits BEHIND the row and bleeds to the screen
-              // edges (the row keeps its columns), hairlines above and below
-              // at full width. Under a ruleAbove header it covers that rule.
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute', top: ruleAbove && i === 0 ? -1 : 0, bottom: 0,
-                  left: -(bleed + indent), right: -bleed,
-                  backgroundColor: colors.surface,
-                  borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
-                }}
-              />
-            ) : null}
             <View style={numCol}>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
             </View>
             <View style={band || afterBand || (ruleAbove && i === 0) ? { ...body, borderTopWidth: 0 } : body}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: band ? fonts.bold : fonts.regular, fontSize: 17, lineHeight: 22, color: band ? colors.azureInk : colors.ink }}>
+                <Text numberOfLines={2} style={{ fontFamily: current ? fonts.heading : fonts.regular, fontSize: 17, lineHeight: 22, letterSpacing: current ? -0.2 : 0, color: current ? colors.azure : colors.ink }}>
                   {lesson.title}
                 </Text>
                 {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
               </View>
-              {state === 'done' ? <Check color={colors.muted} size={16} strokeWidth={2} /> : null}
+              {state === 'done' ? <Check color={colors.azure} size={16} strokeWidth={2.2} /> : null}
               {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.muted} size={15} strokeWidth={2} /> : null}
               {dur ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
               ) : null}
             </View>
           </PressableScale>
@@ -158,7 +145,7 @@ export default function ChapterOutline({
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
           {testReady ? <ChevronRight color={colors.faint} size={18} /> : lastNo ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
               {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
           ) : null}

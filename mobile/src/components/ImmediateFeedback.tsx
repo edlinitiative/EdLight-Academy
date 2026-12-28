@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Text, View, Pressable } from 'react-native';
+import React from 'react';
+import { Text, View } from 'react-native';
 import { Check, CircleDashed, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
@@ -12,7 +12,7 @@ import MathRunsText from './MathRunsText';
  * "Résultat immédiat" — the correction shown right after a checked answer,
  * the phone twin of the web's ImmediateFeedback (src/pages/ExamTake.tsx):
  * status + points, the AI note for a written answer, the expected answer on a
- * miss, per-blank results for a scaffold, and the explanation on demand. The
+ * miss, per-blank results for a scaffold, and the explanation (no box). The
  * answer above it is locked once checked.
  */
 export default function ImmediateFeedback({ result, question }: { result: any; question: any }) {
@@ -20,15 +20,14 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
   const pq = usePq();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const [open, setOpen] = useState(false);
   const status: string = result?.status ?? 'manual';
 
   // Boards (web pq-correction): one tinted fill per verdict, status in words.
   const cfg: Record<string, { label: string; bg: string; ink: string; Icon: any }> = {
-    correct: { label: t('Correct', 'Kòrèk'), bg: pq.okTint, ink: pq.ok, Icon: Check },
+    correct: { label: t('Bravo !', 'Bravo !'), bg: pq.okTint, ink: pq.ok, Icon: Check },
     'scaffold-complete': { label: t('Complété', 'Konplè'), bg: pq.okTint, ink: pq.ok, Icon: Check },
     partial: { label: t('Partiellement correct', 'Kòrèk an pati'), bg: pq.warnTint, ink: pq.warn, Icon: CircleDashed },
-    incorrect: { label: t('Incorrect', 'Pa kòrèk'), bg: pq.badTint, ink: pq.bad, Icon: X },
+    incorrect: { label: t('Pas tout à fait', 'Pa tout bon'), bg: pq.badTint, ink: pq.bad, Icon: X },
     ungraded: { label: t('Pas encore corrigée', 'Poko korije'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
     manual: { label: t('Évaluation manuelle', 'Koreksyon alamen'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
     unanswered: { label: t('Sans réponse', 'San repons'), bg: colors.surface, ink: colors.muted, Icon: CircleDashed },
@@ -50,12 +49,13 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
 
   const label = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint } as const;
   // Nothing beyond the verdict: the verdict line alone, inline (no empty fill).
-  const hasBody = !!essay || !!correctText || blanks.length > 0 || !!explanation;
+  // Direction A (as the Arène QuizPlayer and practice): no box — one icon
+  // line with the verdict, then the details and the explanation in grey.
   return (
-    <View style={hasBody ? { backgroundColor: colors.surface, paddingVertical: 18, paddingHorizontal: 18, gap: 12 } : { gap: 12 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {/* The verdict in words and colour only: no icon in the panel. */}
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: c.ink }}>{c.label}</Text>
+    <View style={{ gap: 10 }}>
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <c.Icon color={c.ink} size={20} strokeWidth={2.5} />
+        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: c.ink }}>{c.label}</Text>
         {status !== 'ungraded' ? (
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
@@ -94,12 +94,8 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
       ) : null}
 
       {explanation ? (
-        <View style={{ gap: 4 }}>
-          <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
-          </Pressable>
-          {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : null}
-        </View>
+        // Shown straight away, in grey, math typeset (MathText routes KaTeX).
+        <MathText text={explanation} style={{ fontSize: 15, lineHeight: 21, color: colors.muted }} />
       ) : null}
 
     </View>

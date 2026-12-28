@@ -9,11 +9,11 @@
  */
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
-import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp, RotateCcw, ArrowRight, Play, LayoutList } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { Stats, Sheet, Fill, SectionHead, TextLink, BackLink, PageTitle } from '../../bd';
+import { Sheet, SectionHead, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, ValueRow } from '../../bd';
+import SessionFooter from '../../question/SessionFooter';
 import { usePq } from './bdPractice';
-import Button from '../../ui/Button';
 import { AnswerStatus, Correction } from './Answer';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
 import { questionsLabel, type Tx } from './copy';
@@ -109,6 +109,17 @@ export default function PracticeResult({
       default: return '';
     }
   };
+  // Footer labels must fit half the bar: the long form stays the a11y label.
+  const shortLabelFor = (k: NextActionKind): string => {
+    switch (k) {
+      case 'review': return dueInScope > 1 ? t(`Réviser (${dueInScope})`, `Revize (${dueInScope})`) : t('Réviser', 'Revize');
+      case 'nextLesson': return t('Leçon suivante', 'Leson swivan');
+      case 'replay': return mode === 'practice' ? t('Continuer', 'Kontinye') : t('Autre quiz', 'Lòt kwiz');
+      case 'otherChapter': return t('Chapitres', 'Chapit');
+      default: return '';
+    }
+  };
+  const iconFor = (k: NextActionKind) => (k === 'review' ? RotateCcw : k === 'nextLesson' ? ArrowRight : k === 'replay' ? Play : LayoutList);
   const run = (k: NextActionKind) => {
     if (k === 'review') actions.onReview?.();
     else if (k === 'nextLesson') actions.onNextLesson?.();
@@ -135,7 +146,7 @@ export default function PracticeResult({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 28 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 28 }}>
         {onClose ? (
           <BackLink label={t('Fermer', 'Fèmen')} onPress={onClose} />
         ) : null}
@@ -144,27 +155,39 @@ export default function PracticeResult({
         <View style={{ marginTop: 10 }}>
           {context ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, marginBottom: 4 }}>{context}</Text> : null}
           <PageTitle>{headerTitle}</PageTitle>
-          {mode === 'quiz' ? (
-            <>
-              <Text
-                accessibilityLabel={t(`${tl.correct} sur ${tl.scored} bonnes réponses`, `${tl.correct} sou ${tl.scored} bon repons`)}
-                style={{ marginTop: 20, fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'] }}
-              >
-                {tl.correct}
-                <Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{`/${tl.scored}`}</Text>
-              </Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
-                {tl.scored > 0 ? t(`bonnes réponses · ${pct} %`, `bon repons · ${pct} %`) : t('aucune question notée', 'pa gen kesyon ki gen nòt')}
-              </Text>
-            </>
-          ) : (
-            <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 16 }}>
-              {t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}`, `${seen} kesyon ou wè`)}
-            </Text>
-          )}
-          {verdict ? <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, marginTop: 12 }}>{verdict}</Text> : null}
-
-          <Stats items={stats} style={{ marginTop: 22, flexWrap: 'wrap', rowGap: 12 }} />
+          {/* Direction A: the score in the one tonal block, numbers carrying it. */}
+          <HeroBlock style={{ marginTop: 16 }}>
+            {mode === 'quiz' ? (
+              <View accessible accessibilityLabel={t(`${tl.correct} sur ${tl.scored} bonnes réponses`, `${tl.correct} sou ${tl.scored} bon repons`)}
+                style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+                <View>
+                  <Label size={15}>{t('Bonnes réponses', 'Bon repons')}</Label>
+                  <StatNumber value={tl.correct} unit={`/${tl.scored}`} size={44} style={{ marginTop: 4 }} />
+                </View>
+                {tl.scored > 0 ? (
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <StatNumber value={pct} unit="%" size={20} />
+                    <Label>{t('Score', 'Nòt')}</Label>
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View accessible accessibilityLabel={t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}`, `${seen} kesyon ou wè`)}>
+                <Label size={15}>{t(seen > 1 ? 'Questions vues' : 'Question vue', 'Kesyon ou wè')}</Label>
+                <StatNumber value={seen} size={44} style={{ marginTop: 4 }} />
+              </View>
+            )}
+            {mode === 'quiz' && tl.scored > 0 ? <Meter value={pct} style={{ marginTop: 16 }} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, columnGap: 28, rowGap: 10 }}>
+              {stats.map((st) => (
+                <View key={st.label} accessible accessibilityLabel={`${st.label} : ${st.value}`}>
+                  <StatNumber value={st.value} size={20} />
+                  <Label>{st.label}</Label>
+                </View>
+              ))}
+            </View>
+          </HeroBlock>
+          {verdict ? <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink, marginTop: 16 }}>{verdict}</Text> : null}
 
           {/* What was saved */}
           <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16 }}>
@@ -186,10 +209,10 @@ export default function PracticeResult({
         ) : null}
 
         {next.primary === 'nextLesson' && nextLessonTitle ? (
-          <Fill style={{ marginTop: 24 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Leçon conseillée', 'Leson konseye')}</Text>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: colors.ink, marginTop: 2 }}>{nextLessonTitle}</Text>
-          </Fill>
+          <View style={{ marginTop: 24 }}>
+            <Label>{t('Leçon conseillée', 'Leson konseye')}</Label>
+            <ValueRow icon={Play} title={nextLessonTitle} onPress={() => run('nextLesson')} accessibilityLabel={`${t('Leçon conseillée', 'Leson konseye')} : ${nextLessonTitle}`} last />
+          </View>
         ) : null}
 
         {/* À revoir: every miss, each with its correction one tap away. */}
@@ -263,15 +286,12 @@ export default function PracticeResult({
         {children ? <View style={{ marginTop: 28, gap: 12 }}>{children}</View> : null}
       </ScrollView>
 
-      {/* One primary, pinned; the alternative is a text link. */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'stretch' }}>
-        <Button label={labelFor(next.primary)} onPress={() => run(next.primary)} size="lg" fullWidth />
-        {next.secondary ? (
-          <View style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 }}>
-            <TextLink label={labelFor(next.secondary)} onPress={() => run(next.secondary!)} />
-          </View>
-        ) : null}
-      </View>
+      {/* Direction A footer: the alternative as an ink text action with its
+          icon on the left, the one primary with its icon on the right. */}
+      <SessionFooter
+        secondary={next.secondary ? { label: shortLabelFor(next.secondary), accessibilityLabel: labelFor(next.secondary), icon: iconFor(next.secondary), onPress: () => run(next.secondary!) } : null}
+        primary={{ label: shortLabelFor(next.primary), accessibilityLabel: labelFor(next.primary), icon: iconFor(next.primary), onPress: () => run(next.primary) }}
+      />
     </View>
   );
 }

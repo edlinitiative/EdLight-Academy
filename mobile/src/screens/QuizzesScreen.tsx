@@ -16,7 +16,7 @@
  * swap. Mounted in the Courses stack and in the Exams tab stack (ExamsNavigator).
  */
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, RefreshControl, Pressable } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { ChevronRight, RotateCcw } from 'lucide-react-native';
@@ -27,7 +27,7 @@ import { useCrowdOrderedQuestions } from '../hooks/useCrowdOrderedQuestions';
 import useStore from '../contexts/store';
 import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { LargeTitle, PageTitle, Tabs, Sheet, Row, BackLink, Segmented } from '../components/bd';
+import { LargeTitle, PageTitle, Tabs, Sheet, BackLink, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
 import { Bar } from '../components/journey/practice/bdPractice';
 import { summarize, type ProgressMap } from '../utils/mastery';
 import { OfflinePacksHeaderButton } from '../components/OfflinePacksEntry';
@@ -697,7 +697,7 @@ export default function QuizzesScreen() {
             of the header (on the back row when there is one, else on the
             title row) — no longer a row in the topic list. */}
         {stackDepth > 1 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 10 }}>
             <BackLink label={backLabel} onPress={() => navigation.goBack()} />
             {offlineButton}
           </View>
@@ -705,7 +705,7 @@ export default function QuizzesScreen() {
 
         {/* The title alone (r10: no level menu — the level comes from the
             caller or the student's grade). */}
-        <View style={{ paddingHorizontal: 16, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {stackDepth > 1
             ? <PageTitle>{t('S’entraîner', 'Antrene')}</PageTitle>
             : <LargeTitle>{t('S’entraîner', 'Antrene')}</LargeTitle>}
@@ -714,7 +714,7 @@ export default function QuizzesScreen() {
 
         {/* r10: the mode is the first-level switch (17, bd Tabs) with the
             content-width hairline under it, like Cours and Examens. */}
-        <View accessibilityRole="tablist" style={{ marginHorizontal: 16, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View accessibilityRole="tablist" style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <Tabs<SessionMode>
             items={[
               { key: 'practice', label: t('Libre', 'Lib') },
@@ -726,7 +726,7 @@ export default function QuizzesScreen() {
           />
         </View>
         {mode === 'quiz' ? (
-          <View style={{ paddingHorizontal: 16, marginTop: 4, flexDirection: 'row' }}>
+          <View style={{ paddingHorizontal: 20, marginTop: 4, flexDirection: 'row' }}>
             <View accessibilityRole="radiogroup" accessibilityLabel={t('Nombre de questions', 'Kantite kesyon')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               {QUIZ_LENGTHS.map((n) => {
@@ -744,7 +744,7 @@ export default function QuizzesScreen() {
         ) : null}
 
         {subjectGroups.length === 0 ? (
-          <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {noticeView}
             <EmptyState
               message={t('Aucune question disponible pour le moment.', 'Pa gen kesyon disponib pou kounye a.')}
@@ -756,7 +756,7 @@ export default function QuizzesScreen() {
           <>
             {/* r10: subjects are the second-level switch (15, bd Segmented),
                 r11: 12pt under the mode; their hairline opens the list (r8). */}
-            <View style={{ marginTop: 12, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <View style={{ marginTop: 12, marginHorizontal: 20, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: -1 }} contentContainerStyle={{ paddingRight: 36 }}>
               <Segmented<string>
                 items={subjectGroups.map((b) => ({ key: b.baseName, label: subjectTabLabel(b.baseName, isCreole) }))}
@@ -782,7 +782,7 @@ export default function QuizzesScreen() {
             />
             </View>
 
-            <View style={{ paddingHorizontal: 16 }}>
+            <View style={{ paddingHorizontal: 20 }}>
               {noticeView ? <View style={{ marginTop: 14 }}>{noticeView}</View> : null}
               {offlineLine ? <View style={{ marginTop: 14 }}>{offlineLine}</View> : null}
 
@@ -792,26 +792,34 @@ export default function QuizzesScreen() {
                 </Text>
               ) : null}
 
-              {levelChapters.length > 0 || reviewCount > 0 ? (
+              {/* Errors to review — the screen's one tonal block (direction A):
+                  the count is the number that matters here. */}
+              {reviewCount > 0 ? (
+                <HeroBlock
+                  style={{ marginTop: 16, marginBottom: 8 }}
+                  onPress={reviewIsCourse ? openCourseReview : openAllReview}
+                  accessibilityLabel={reviewIsCourse
+                    ? t(`Revoir mes erreurs, ${dueAll} à revoir`, `Revize erè m yo, ${dueAll} pou revize`)
+                    : t(`Ouvrir ma Révision, ${dueAll} à revoir`, `Louvri Revizyon mwen, ${dueAll} pou revize`)}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Label size={15}>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
+                      <StatNumber value={dueAll} size={34} style={{ marginTop: 2 }} />
+                      {reviewSubline || (reviewIsCourse && weakest) ? (
+                        <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
+                      ) : null}
+                    </View>
+                    <RotateCcw color={colors.azure} size={22} strokeWidth={2} />
+                    <ChevronRight color={colors.faint} size={18} />
+                  </View>
+                </HeroBlock>
+              ) : null}
+
+              {levelChapters.length > 0 ? (
                 // r8: the list starts right under the subject tabs — their
                 // hairline is its top rule (no empty band, no second rule).
                 <Sheet style={{ borderTopWidth: 0 }}>
-                  {/* Errors to review: a normal row at the top of the list. */}
-                  {reviewCount > 0 ? (
-                    <Row
-                      onPress={reviewIsCourse ? openCourseReview : openAllReview}
-                      accessibilityLabel={reviewIsCourse
-                        ? t(`Revoir mes erreurs, ${dueAll} à revoir`, `Revize erè m yo, ${dueAll} pou revize`)
-                        : t(`Ouvrir ma Révision, ${dueAll} à revoir`, `Louvri Revizyon mwen, ${dueAll} pou revize`)}
-                      // r11: same 32pt number column + 12pt gap as the chapters;
-                      // r12: a small line glyph fills it.
-                      left={<View style={{ width: 32 }}><RotateCcw color={colors.muted} size={20} strokeWidth={2} /></View>}
-                      style={{ gap: 12 }}
-                      title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }}>{t(`${dueAll} erreur${dueAll > 1 ? 's' : ''} à revoir`, `${dueAll} erè pou revize`)}</Text>}
-                      subtitle={reviewSubline || (reviewIsCourse && weakest ? weakest.ch.title : undefined)}
-                      right={chevron}
-                    />
-                  ) : null}
                   {levelChapters.map((ch, i) => {
                     const n = ch.items.length;
                     const lessons = ch.unitNo != null ? unitLessons.get(ch.unitNo) ?? [] : [];
@@ -821,7 +829,7 @@ export default function QuizzesScreen() {
                     const blockedQuiz = mode === 'quiz' && n > 0 && countQuizzable(ch.items) === 0;
                     const act = started ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse');
                     const dueLabel = due > 0 ? t(`${due} à revoir`, `${due} pou revize`) : '';
-                    const metaParts = [n ? questionsLabel(n, t) : t('Bientôt', 'Talè'), dueLabel, started ? t(`${mastery!.points} % maîtrisé`, `${mastery!.points} % metrize`) : '']
+                    const metaParts = [n ? questionsLabel(n, t) : t('Bientôt', 'Talè'), dueLabel]
                       .filter(Boolean);
                     // r8: for guests a bare "10 questions" carries no progress —
                     // drop it (single-line 52pt row); keep the line when it
@@ -833,21 +841,27 @@ export default function QuizzesScreen() {
                         onPress={n > 0 && !blockedQuiz ? () => openChapter(ch) : undefined}
                         disabled={n === 0 || blockedQuiz}
                         accessibilityRole="button"
-                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' · ')}`}
+                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' · ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
                       >
                         {({ pressed }) => (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 52, paddingVertical: meta ? 12 : 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent' }}>
-                            <Text style={{ width: 32, fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 56, paddingVertical: meta ? 12 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>
+                            <Text style={{ width: 32, fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
+                              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
                               {/* "1 à revoir" muted like the rest of the line (r6): red is only for a wrong answer. */}
                               {meta ? (
-                                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
                                   {meta}
                                 </Text>
                               ) : null}
-                              {started && n > 0 ? <Bar pct={mastery!.points} style={{ width: 96, marginTop: 6 }} /> : null}
                             </View>
+                            {/* Mastery as data on the right: % in ink over a 3pt bar. */}
+                            {started && n > 0 ? (
+                              <View style={{ alignItems: 'flex-end' }}>
+                                <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
+                                <MiniBar value={mastery!.points} width={56} style={{ marginTop: 5 }} />
+                              </View>
+                            ) : null}
                             {n > 0 ? (
                               blockedQuiz ? (
                                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, maxWidth: 90, textAlign: 'right' }}>{t('Pas de quiz ici', 'Pa gen kwiz isit')}</Text>

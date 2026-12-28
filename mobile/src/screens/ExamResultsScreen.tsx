@@ -1,14 +1,17 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle } from 'lucide-react-native';
+import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle, RotateCcw, Files } from 'lucide-react-native';
 import { loadExamResult } from '../services/examResults';
 import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutbox';
 import { shareScore } from '../services/scoreShare';
-import { fetchSingleExam } from '../utils/examCatalog';
-import { flattenQuestions, normalizeLevel, normalizeSubject } from '../utils/examUtils';
+import { fetchSingleExam, fetchCatalogIndex } from '../utils/examCatalog';
+import { entryMatchesLevel } from '../utils/customExam';
+import { useDailyPractice } from '../hooks/useDailyPractice';
+import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
+import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName } from '../utils/examUtils';
 import { matchesContentVersion } from '../../../shared/examDraft';
 import { essayJobsFromDoc, type EssayGradingOutcome } from '../../../shared/essayRegrade';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
@@ -30,7 +33,7 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
 import DefiHandoffCard from '../components/DefiHandoffCard';
-import { Fill, Sheet, SectionHead, TextLink, BackLink, PageTitle, Segmented, SECTION_GAP } from '../components/bd';
+import { TextLink, Sheet, SectionHead, SectionTitle, BackLink, PageTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
 import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -112,32 +115,37 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
     : `${t('Note', 'Nòt')} : ${frNum((percentage / 100) * 20)} ${t('sur 20', 'sou 20')}, ${percentage} ${t('pour cent', 'pou san')}. ${phrase}`;
 
   const items = [
-    { label: t('Points', 'Pwen'), value: pendingOnly ? '–' : maxScore > 0 ? `${scored}/${maxScore}` : `${Math.round(display)} %` },
-    { label: t('Note /20', 'Nòt /20'), value: pendingOnly ? '–' : note },
-    { label: t('Justes', 'Bon'), value: String(correct), color: correct > 0 ? colors.successInk : colors.ink },
-    { label: t('Fausses', 'Fo'), value: String(incorrect), color: incorrect > 0 ? colors.dangerInk : colors.ink },
+    { label: t('Points', 'Pwen'), value: pendingOnly ? '–' : maxScore > 0 ? `${scored}` : `${Math.round(display)}`, suffix: pendingOnly ? '' : maxScore > 0 ? `/${maxScore}` : '%' },
+    { label: t('Justes', 'Bon'), value: String(correct), suffix: '' },
+    { label: t('Fausses', 'Fo'), value: String(incorrect), suffix: '' },
   ];
 
+  // Direction A: the note is the number that carries the screen, in the one
+  // tonal block; the rest are small numbers with grey labels under it.
   return (
-    <View style={{ gap: 16 }}>
-      <Text accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.6, color: colors.ink }}>{phrase}</Text>
-      <View style={{ flexDirection: 'row' }}>
-        {items.map((it, i) => (
-          <View
-            key={it.label}
-            accessible
-            accessibilityLabel={`${it.label} : ${it.value}`}
-            style={{ flex: i === 0 ? 1.25 : 1, paddingLeft: i ? 12 : 0, marginLeft: i ? 12 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border }}
-          >
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 22, letterSpacing: -0.4, marginTop: 2, color: it.color ?? colors.ink, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+    <HeroBlock>
+      <View accessible accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View>
+          <Label size={15}>{pendingOnly ? t('Correction en attente', 'Koreksyon ap tann') : t('Note', 'Nòt')}</Label>
+          <StatNumber value={pendingOnly ? '–' : note} unit={pendingOnly ? undefined : '/20'} size={44} style={{ marginTop: 4 }} />
+        </View>
+        {!pendingOnly ? (
+          <View style={{ alignItems: 'flex-end' }}>
+            <StatNumber value={Math.round(display)} unit="%" size={20} />
+            <Label>{t('Score', 'Nòt')}</Label>
+          </View>
+        ) : null}
+      </View>
+      <Meter value={pendingOnly ? 0 : percentage} style={{ marginTop: 16 }} />
+      <View style={{ flexDirection: 'row', marginTop: 16, gap: 28 }}>
+        {items.map((it) => (
+          <View key={it.label} accessible accessibilityLabel={`${it.label} : ${it.value}${it.suffix}`}>
+            <StatNumber value={it.value} unit={it.suffix || undefined} size={20} />
+            <Label>{it.label}</Label>
           </View>
         ))}
       </View>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 3, backgroundColor: colors.border }}>
-        <View style={{ height: 3, width: `${pendingOnly ? 0 : Math.max(0, Math.min(100, percentage))}%`, backgroundColor: colors.azure }} />
-      </View>
-    </View>
+    </HeroBlock>
   );
 }
 
@@ -341,16 +349,17 @@ function MasteryBar({ section, pct, correct, total }: { section: string; pct: nu
   const colors = useColors();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  // A row of the sheet: name, x/y, a flat ink-blue bar. One colour only.
+  // Compact parts row (Ted, 2026-12-28 "text size too big"): 15pt name,
+  // grey 13pt x/y, % over a 3pt bar on the right, ~44pt tall.
+  const name = section === 'Général' ? t('Général', 'Jeneral') : calmTitle(section);
   return (
-    <View style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{section === 'Général' ? t('Général', 'Jeneral') : calmTitle(section)}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{correct}/{total} {t('justes', 'bon')}</Text>
-        <Text style={{ minWidth: 40, textAlign: 'right', color: colors.ink, fontFamily: fonts.heading, fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
-      </View>
-      <View style={{ height: 3, backgroundColor: colors.border }}>
-        <View style={{ width: `${pct}%` as any, height: 3, backgroundColor: colors.azure }} />
+    <View accessible accessibilityLabel={`${name}, ${correct}/${total} ${t('justes', 'bon')}, ${pct} %`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{correct}/{total}</Text>
+      <View style={{ alignItems: 'flex-end', width: 48 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
+        <MiniBar value={pct} width={48} style={{ marginTop: 3 }} />
       </View>
     </View>
   );
@@ -363,6 +372,8 @@ export default function ExamResultsScreen() {
   const { user, incrementGuestInteraction, language, setShowAuthModal } = useStore();
   const colors = useColors();
   const centerColumn = useContentContainerStyle('readable');
+  const insets = useSafeAreaInsets();
+  const daily = useDailyPractice();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -453,9 +464,9 @@ export default function ExamResultsScreen() {
   };
   const withChrome = (body: React.ReactNode) => (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
-        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
+        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
+        <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
       {body}
     </SafeAreaView>
@@ -512,6 +523,17 @@ export default function ExamResultsScreen() {
   const pendingPoints = Number(summary.pendingPoints) || 0;
   const pendingOnly = maxScore === 0 && (regradableCount > 0 || pendingPoints > 0);
   const examSubject = exam ? normalizeSubject(exam.subject ?? '') : (result?.subject ?? undefined);
+  // The subject's newest full paper, for the "examen blanc" nudge.
+  const openNewestPaper = async (sb: string) => {
+    tapLight();
+    const ix = await fetchCatalogIndex().catch(() => [] as any[]);
+    const lvl = String(level || 'terminale');
+    const best = ix
+      .filter((e: any) => !e?.hidden && entryMatchesLevel(e, lvl) && normalizeSubject(e?.subject ?? '') === sb)
+      .sort((a: any, b: any) => (parseInt(String(b?.year ?? 0), 10) || 0) - (parseInt(String(a?.year ?? 0), 10) || 0))[0];
+    if (best) navigation.navigate('ExamOverview', { level: lvl, examId: String(best.exam_id ?? best.id) });
+    else navigation.navigate('ExamBrowser', { level: lvl, subject: sb, explicit: true });
+  };
   const examLevel = exam ? normalizeLevel(String(exam.level ?? '')) : undefined;
   const gradeNow = () => {
     if (!user?.uid || questions.length === 0 || grading) return;
@@ -535,15 +557,15 @@ export default function ExamResultsScreen() {
     <ExplainProvider>
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {/* Header — shares the page background (no white-bar seam) */}
-      <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
-        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
+        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
+        <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
 
       {/* Celebration burst for a passing result (skipped under reduce-motion) */}
       {Math.round(percentage) >= 70 && !pendingOnly && <Confetti />}
 
-      <ScrollView className="flex-1" contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 100 }, centerColumn]}>
+      <ScrollView className="flex-1" contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]}>
         {/* The paper */}
         {result ? (
           <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]} numberOfLines={2}>
@@ -560,6 +582,21 @@ export default function ExamResultsScreen() {
           correct={correct}
           incorrect={incorrect}
         />
+
+        {/* Entraînement du jour → "Prêt pour un examen blanc" once a subject
+            has enough practice (MOCK_READY: ≥ 30 questions, ≥ 60 %, 14 days). */}
+        {DAILY_PRACTICE_ENABLED && exam?.daily ? (() => {
+          const subs = String(exam.subject ?? '').split(',').map((x: string) => normalizeSubject(x.trim())).filter(Boolean);
+          const ready = subs.filter((sb: string) => daily.mockReady[sb]?.ready);
+          return ready.map((sb: string) => (
+            <View key={sb} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>
+                {t(`Prêt pour un examen blanc de ${subjectDisplayName(sb)}`, `Prè pou yon egzamen blan ${subjectDisplayName(sb)}`)}
+              </Text>
+              <TextLink label={t('Commencer', 'Kòmanse')} onPress={() => openNewestPaper(sb)} />
+            </View>
+          ));
+        })() : null}
 
         {/* Share the score — doubles as a referral invite. Not while nothing is graded. */}
         {pendingOnly ? null : (
@@ -581,7 +618,7 @@ export default function ExamResultsScreen() {
 
         {/* Submitted offline: graded on the phone, waiting for the account. */}
         {result?._queued ? (
-          <Fill style={{ marginTop: 20, gap: 6 }}>
+          <View style={{ marginTop: 20, paddingVertical: 14, gap: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
               <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
               <Text style={[typeScale.body, { color: colors.muted }]}>
@@ -591,12 +628,12 @@ export default function ExamResultsScreen() {
                 )}
               </Text>
             </View>
-          </Fill>
+          </View>
         ) : null}
 
         {/* Written answers not graded yet: "Correction provisoire", never a 0. */}
         {regradableCount > 0 || grading ? (
-          <Fill style={{ marginTop: 20 }}>
+          <View style={{ marginTop: 20, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
               <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
               <Text style={[typeScale.body, { color: colors.muted }]}>
@@ -617,7 +654,7 @@ export default function ExamResultsScreen() {
                 />
               ) : null}
             </View>
-          </Fill>
+          </View>
         ) : null}
 
         {contentChanged && (
@@ -635,8 +672,8 @@ export default function ExamResultsScreen() {
           if (mastery.length <= 1) return null;
           return (
             <View style={{ marginTop: 32 }}>
-              <SectionHead title={t('Par partie', 'Pa pati')} />
-              <Sheet>
+              <SectionTitle title={t('Par partie', 'Pa pati')} style={{ marginTop: 0 }} />
+              <Sheet style={{ borderTopWidth: 0 }}>
                 {mastery.map((m) => (
                   <MasteryBar key={m.section} section={m.section} pct={m.pct} correct={m.correct} total={m.total} />
                 ))}
@@ -694,27 +731,13 @@ export default function ExamResultsScreen() {
           <DefiHandoffCard showWeeklyWhenDone />
         </View>
 
-        {/* Actions — one solid primary, the rest a text link */}
-        <View style={{ marginTop: 28, gap: 6, alignItems: 'center' }}>
-          <Button
-            onPress={() => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); }}
-            variant="primary"
-            size="lg"
-            fullWidth
-            icon={<RefreshCw color="#fff" size={18} />}
-            accessibilityLabel={t('Recommencer', 'Rekòmanse')}
-            label={t('Recommencer', 'Rekòmanse')}
-            
-          />
-          <View style={{ minHeight: 44, justifyContent: 'center' }}>
-            <TextLink
-              onPress={() => { tapLight(); navigation.navigate('ExamBrowser', { level }); }}
-              accessibilityLabel={t("Voir d'autres examens", 'Wè lòt egzamen')}
-              label={t("Voir d'autres examens", 'Wè lòt egzamen')}
-            />
-          </View>
-        </View>
       </ScrollView>
+
+      {/* Direction A bottom bar: other papers on the left, retake as the primary. */}
+      <ActionBar
+        secondary={{ label: t('Autres examens', 'Lòt egzamen'), icon: Files, onPress: () => { tapLight(); navigation.navigate('ExamBrowser', { level }); }, accessibilityLabel: t("Voir d'autres examens", 'Wè lòt egzamen') }}
+        primary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
+      />
     </SafeAreaView>
     </ExplainProvider>
   );

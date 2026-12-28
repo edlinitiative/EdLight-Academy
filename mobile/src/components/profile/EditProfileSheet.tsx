@@ -1,12 +1,15 @@
 import React, { useRef } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
-import { GraduationCap, Pencil, School as SchoolIcon, User as UserIcon, X } from 'lucide-react-native';
+import { Pencil, X } from 'lucide-react-native';
 import { SettingsRow } from './SettingsCard';
 import PressableScale from '../ui/PressableScale';
 import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 
-export type ProfileField = 'name' | 'grade' | 'school' | 'avatar';
+export type ProfileField = 'name' | 'grade' | 'school' | 'place' | 'track' | 'subjects' | 'target' | 'avatar';
+
+/** One editable fact: its icon, label and current value (null = not set yet). */
+export type ProfileFieldRow = { field: ProfileField; icon: React.ComponentType<any>; label: string; value: string | null };
 
 /**
  * "Modifier" on the Profil identity card.
@@ -23,17 +26,14 @@ export type ProfileField = 'name' | 'grade' | 'school' | 'avatar';
 export default function EditProfileSheet({
   visible,
   isCreole,
-  name,
-  grade,
-  school,
+  rows,
   onChoose,
   onClose,
 }: {
   visible: boolean;
   isCreole: boolean;
-  name: string | null;
-  grade: string | null;
-  school: string | null;
+  /** Profil's "À propos de moi" fields, in the same order; the avatar row is added last. */
+  rows: ProfileFieldRow[];
   onChoose: (field: ProfileField) => void;
   onClose: () => void;
 }) {
@@ -54,7 +54,7 @@ export default function EditProfileSheet({
     if (Platform.OS !== 'ios') flush();
   };
 
-  const notSet = t('À choisir', 'Pou chwazi');
+  const notSet = t('Ajouter', 'Ajoute');
 
   return (
     <Modal
@@ -75,8 +75,8 @@ export default function EditProfileSheet({
         style={{
           // A floating sheet: the page ground, a small top corner.
           backgroundColor: colors.bg,
-          borderTopLeftRadius: 12,
-          borderTopRightRadius: 12,
+          borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 34,
@@ -102,28 +102,18 @@ export default function EditProfileSheet({
           </PressableScale>
         </View>
 
-        <View style={{ marginTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-        <SettingsRow
-          icon={UserIcon}
-          label={t('Nom complet', 'Non konplè')}
-          value={name || notSet}
-          onPress={() => pick('name')}
-          accessibilityLabel={`${t('Modifier mon nom', 'Chanje non mwen')}, ${name || notSet}`}
-        />
-        <SettingsRow
-          icon={GraduationCap}
-          label={t('Classe', 'Klas')}
-          value={grade || notSet}
-          onPress={() => pick('grade')}
-          accessibilityLabel={`${t('Modifier ma classe', 'Chanje klas mwen')}, ${grade || notSet}`}
-        />
-        <SettingsRow
-          icon={SchoolIcon}
-          label={t('École', 'Lekòl')}
-          value={school || notSet}
-          onPress={() => pick('school')}
-          accessibilityLabel={`${school ? t('Changer d’école', 'Chanje lekòl') : t('Choisir mon école', 'Chwazi lekòl mwen')}, ${school || notSet}`}
-        />
+        <View style={{ marginTop: 8 }}>
+        {rows.map((r) => (
+          <SettingsRow
+            key={r.field}
+            icon={r.icon}
+            label={r.label}
+            value={r.value || notSet}
+            valueTone={r.value ? 'ink' : undefined}
+            onPress={() => pick(r.field)}
+            accessibilityLabel={`${t('Modifier', 'Modifye')} ${r.label}, ${r.value || notSet}`}
+          />
+        ))}
         <SettingsRow
           icon={Pencil}
           label={t('Avatar', 'Avatar')}

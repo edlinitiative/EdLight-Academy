@@ -17,7 +17,7 @@ import { tapLight } from '../utils/haptics';
 import { formatPackSize, type StoredPack } from '../../../shared/offlinePacks';
 import { packLibrary } from '../services/offlinePacks';
 
-function usePackSummary(kind: 'exam' | 'practice') {
+export function usePackSummary(kind: 'exam' | 'practice') {
   const { language, user } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const [packs, setPacks] = useState<StoredPack[]>([]);

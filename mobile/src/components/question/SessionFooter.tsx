@@ -1,14 +1,16 @@
 /**
- * The full-screen session footer (premium pass r6, binding spec for exam, quiz
- * and chapter test): a white bar with a top hairline, one 52pt row inside.
- * Secondary = ink-blue text, left-aligned on the 16pt margin. Primary = the
- * right half, square azureFill; disabled keeps the same width as a
- * colors.surface fill with a colors.faint label (r8).
+ * The full-screen session footer (exam, quiz and chapter test), in the
+ * direction A bottom-bar language (Ted, 2026-12-28): secondary = ink-blue
+ * text with its icon on the left margin, primary = a 52pt radius-14 ink
+ * button with its icon on the right. Stays in the layout flow (not floating)
+ * so it rides above the keyboard with the KeyboardAvoidingView around it.
+ * A disabled primary keeps its size as a surface fill with a muted label.
  */
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useTheme, fonts } from '../../theme/theme';
-import Button, { BUTTON_HEIGHTS } from '../ui/Button';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { useTheme, fonts, radiusA } from '../../theme/theme';
+
+type Icon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
 
 export type FooterAction = {
   label: string;
@@ -16,7 +18,10 @@ export type FooterAction = {
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
+  icon?: Icon;
 };
+
+const HEIGHT = 52;
 
 export default function SessionFooter({ primary, secondary, bottomInset = 0 }: {
   primary: FooterAction;
@@ -25,15 +30,19 @@ export default function SessionFooter({ primary, secondary, bottomInset = 0 }: {
   bottomInset?: number;
 }) {
   const { colors } = useTheme();
+  const P = primary.icon;
+  const S = secondary?.icon;
+  const pOff = !!primary.disabled;
   return (
     <View
       style={{
-        flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16,
-        paddingTop: 8, paddingBottom: Math.max(bottomInset, 8),
-        backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+        flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20,
+        paddingTop: 10, paddingBottom: Math.max(bottomInset, 10), backgroundColor: colors.bg,
       }}
     >
-      <View style={{ flex: 1, minHeight: BUTTON_HEIGHTS.lg, justifyContent: 'center', alignItems: 'flex-start' }}>
+      {/* A lone primary (no text action) is centred and full width, never
+          pushed right beside an empty half (Ted, 2026-12-28). */}
+      {secondary ? <View style={{ flex: 1, minHeight: HEIGHT, justifyContent: 'center', alignItems: 'flex-start' }}>
         {secondary ? (
           <Pressable
             onPress={secondary.disabled ? undefined : secondary.onPress}
@@ -44,37 +53,38 @@ export default function SessionFooter({ primary, secondary, bottomInset = 0 }: {
             hitSlop={8}
           >
             {({ pressed }) => (
-              <View style={{ height: BUTTON_HEIGHTS.lg, justifyContent: 'center', paddingRight: 12 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: secondary.disabled ? colors.faint : colors.azure, opacity: pressed ? 0.6 : 1 }}>
-                  {secondary.label}
-                </Text>
+              <View style={{ height: HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 12, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 }}>
+                {S ? <S color={colors.azure} size={20} strokeWidth={2} /> : null}
+                <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: colors.azure }}>{secondary.label}</Text>
               </View>
             )}
           </Pressable>
         ) : null}
-      </View>
+      </View> : null}
       <View style={{ flex: 1 }}>
-        {primary.disabled ? (
-          // Disabled primary (r8): same width, surface fill, faint label.
-          <View
-            accessible
-            accessibilityRole="button"
-            accessibilityLabel={primary.accessibilityLabel || primary.label}
-            accessibilityState={{ disabled: true }}
-            style={{ minHeight: BUTTON_HEIGHTS.lg, borderRadius: 0, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.faint }}>{primary.label}</Text>
-          </View>
-        ) : (
-          <Button
-            label={primary.label}
-            accessibilityLabel={primary.accessibilityLabel}
-            onPress={primary.onPress}
-            loading={primary.loading}
-            size="lg"
-            fullWidth
-          />
-        )}
+        <Pressable
+          onPress={pOff || primary.loading ? undefined : primary.onPress}
+          disabled={pOff}
+          accessibilityRole="button"
+          accessibilityLabel={primary.accessibilityLabel || primary.label}
+          accessibilityState={{ disabled: pOff, busy: !!primary.loading }}
+        >
+          {({ pressed }) => (
+            <View style={{
+              height: HEIGHT, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+              backgroundColor: pOff ? colors.surface : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }],
+            }}>
+              {primary.loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <>
+                  {P ? <P color={pOff ? colors.faint : '#FFFFFF'} size={20} strokeWidth={2.25} /> : null}
+                  <Text maxFontSizeMultiplier={2} numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: pOff ? colors.faint : '#FFFFFF' }}>{primary.label}</Text>
+                </>
+              )}
+            </View>
+          )}
+        </Pressable>
       </View>
     </View>
   );

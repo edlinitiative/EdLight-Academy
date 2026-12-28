@@ -15,9 +15,8 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { LargeTitle, Press, Sheet, Row, SectionHead, SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
-import Button from '../components/ui/Button';
-import { CourseTile, CourseResultRow, CourseListRow } from '../components/courses/CourseCards';
+import { LargeTitle, Press, Sheet, Row, SectionHead, SECTION_GAP } from '../components/bd';
+import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
 
@@ -78,11 +77,6 @@ export default function CoursesScreen() {
   const grade = useStore((s) => s.grade);
   // The lesson the student was last in (the same record Home resumes from).
   const lastActivity = useStore((s) => s.lastActivity);
-  const isAuthenticated = useStore((s) => s.isAuthenticated);
-  const toggleAuthModal = useStore((s) => s.toggleAuthModal);
-  const setActiveTab = useStore((s) => s.setActiveTab);
-  // Guests get the sign-in BottomAction (r8); keep the last rows clear of it.
-  const guestSpace = isAuthenticated ? 0 : BOTTOM_ACTION_HEIGHT_WITH_LINK;
   const lastLesson = lastActivity?.type === 'lesson' && lastActivity.path ? lastActivity : null;
   const { colors, fonts } = useTheme();
   const isCreole = language === 'ht';
@@ -222,8 +216,7 @@ export default function CoursesScreen() {
       {!searching && availableLevels.length > 0 ? (
         // The hairline sits under the tabs, inset 16 like the sections below.
         <View accessibilityRole="tablist" style={{ marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          {/* Level tabs = first-level switch (r10): 17 bold ink when chosen
-              (2pt ink-blue rule), 17 medium muted otherwise. */}
+          {/* Level tabs: 17 semibold, the chosen one ink with a 2pt ink-blue rule. */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
             {availableLevels.map((l) => {
               const on = l.code === selectedLevel;
@@ -235,7 +228,7 @@ export default function CoursesScreen() {
                   accessibilityState={{ selected: on }}
                   style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
                 >
-                  <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, lineHeight: 22, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
                 </Press>
               );
             })}
@@ -282,7 +275,7 @@ export default function CoursesScreen() {
           data={searchResults}
           keyExtractor={(course) => course.id}
           style={{ flex: 1 }}
-          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 140 + guestSpace }, centerColumn]}
+          contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 140 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
@@ -316,7 +309,7 @@ export default function CoursesScreen() {
           ref={scrollRef}
           style={{ flex: 1 }}
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
-          contentContainerStyle={{ paddingBottom: 140 + guestSpace }}
+          contentContainerStyle={{ paddingBottom: 140 }}
           showsVerticalScrollIndicator={false}
         >
           <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
@@ -327,21 +320,6 @@ export default function CoursesScreen() {
                   message={t('Pas encore de cours ici', 'Poko gen kou la a')}
                 />
               </View>
-            ) : classCourses.length <= 2 ? (
-              // One or two courses: full-width rows, not a half-empty grid.
-              <Sheet style={{ marginTop: 8, borderTopWidth: 0 }}>
-                {classCourses.map(({ course, lessons, done }) => (
-                  <CourseListRow
-                    key={course.id}
-                    course={course}
-                    title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
-                    lessons={lessons}
-                    done={done}
-                    isCreole={isCreole}
-                    onPress={() => openCourse(course)}
-                  />
-                ))}
-              </Sheet>
             ) : (
               <View style={{ marginTop: 20 }}>
                 {grid(classCourses.map(({ course, lessons, done }) => (
@@ -378,8 +356,6 @@ export default function CoursesScreen() {
                       })}
                       accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${lastLesson.title}`}
                       right={<ChevronRight color={colors.faint} size={18} />}
-                      // r8: a row with a value line is 64pt, a single-line row 52pt.
-                      style={{ minHeight: 64, paddingVertical: 10 }}
                     />
                   ) : null}
                   <Row
@@ -389,7 +365,6 @@ export default function CoursesScreen() {
                     onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
                     accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
                     right={<ChevronRight color={colors.faint} size={18} />}
-                    style={{ minHeight: 52, paddingVertical: 10 }}
                   />
                   {chapterTestTarget ? (
                     <Row
@@ -400,7 +375,6 @@ export default function CoursesScreen() {
                       // rows show values together or not at all (r7).
                       accessibilityLabel={t('Tests de chapitre', 'Tès chapit')}
                       right={<ChevronRight color={colors.faint} size={18} />}
-                      style={{ minHeight: 52, paddingVertical: 10 }}
                     />
                   ) : null}
                 </Sheet>
@@ -410,12 +384,6 @@ export default function CoursesScreen() {
           </View>
         </ScrollView>
       )}
-      {!isAuthenticated ? (
-        <BottomAction>
-          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => { setActiveTab('signup'); toggleAuthModal(); }} fullWidth />
-          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => { setActiveTab('signin'); toggleAuthModal(); }} fullWidth />
-        </BottomAction>
-      ) : null}
     </SafeAreaView>
   );
 }

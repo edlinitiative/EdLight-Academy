@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TextInput, TouchableOpacity, View, Platform, InputAccessoryView, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import MathText from './MathText';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
@@ -62,40 +63,69 @@ const MATH_CHAR_LABELS: Record<string, string> = {
   '∞': 'infini', '/': 'barre de fraction', '(': 'parenthèse ouvrante', ')': 'parenthèse fermante',
 };
 
-export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
+function MathKey({ c, onInsert, compact }: { c: string; onInsert: (char: string) => void; compact?: boolean }) {
   const colors = useColors();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="always"
-      style={{ flexGrow: 0 }}
-      contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+    <TouchableOpacity
+      onPress={() => onInsert(c)}
+      accessibilityRole="button"
+      accessibilityLabel={MATH_CHAR_LABELS[c] ?? c}
+      // A real 44pt-tall target: a mis-tap inserts the wrong operator into a
+      // timed exam answer, so no overlapping hitSlop.
+      style={[
+        { height: 44, borderRadius: 10, backgroundColor: compact ? colors.bg : colors.surface, alignItems: 'center', justifyContent: 'center' },
+        compact ? { width: 44 } : { flexGrow: 1, flexBasis: '12%', minWidth: 40 },
+      ]}
     >
-      {MATH_CHARS.map((c) => (
-        <TouchableOpacity
-          key={c}
-          onPress={() => onInsert(c)}
-          accessibilityRole="button"
-          accessibilityLabel={MATH_CHAR_LABELS[c] ?? c}
-          // A real 44×44 target rather than horizontal hitSlop: these sit 6pt
-          // apart in a scroller, so slop would overlap the neighbours — and a
-          // mis-tap here inserts the wrong operator into a timed exam answer.
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 0,
-            backgroundColor: colors.surface,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{c}</Text>
-        </TouchableOpacity>
-      ))}
-    </ScrollView>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{c}</Text>
+    </TouchableOpacity>
   );
 }
+
+/**
+ * The math symbol keys, wrapped onto two rows so every key is visible (the
+ * single scrolling row cut "≤ ≥ ≠ …" off the right edge with no cue,
+ * TestFlight 2026-12-28 "not easy to answer").
+ *
+ * With `accessoryFor` on iOS the keys ride above the keyboard instead
+ * (InputAccessoryView bound to that TextInput's inputAccessoryViewID) and
+ * nothing is drawn in the page.
+ */
+export function MathChips({ onInsert, accessoryFor }: { onInsert: (char: string) => void; accessoryFor?: string }) {
+  const colors = useColors();
+  if (accessoryFor && Platform.OS === 'ios') {
+    return (
+      <InputAccessoryView nativeID={accessoryFor}>
+        <View style={{ backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="always"
+            contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingVertical: 6, paddingRight: 32 }}
+          >
+            {MATH_CHARS.map((c) => <MathKey key={c} c={c} onInsert={onInsert} compact />)}
+          </ScrollView>
+          {/* Edge fade: the row scrolls, and says so. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[`${colors.surface}00`, colors.surface]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 32 }}
+          />
+        </View>
+      </InputAccessoryView>
+    );
+  }
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      {MATH_CHARS.map((c) => <MathKey key={c} c={c} onInsert={onInsert} />)}
+    </View>
+  );
+}
+
+/** True where the keys go above the keyboard (so a TextInput should bind them). */
+export const MATH_KEYS_AS_ACCESSORY = Platform.OS === 'ios';
 
 // ── Live LaTeX preview ───────────────────────────────────────────────────────
 
@@ -201,11 +231,15 @@ export default function ExamAnswerInput({
     lineHeight: 23,
     color: colors.ink,
   } as const;
+  const accessoryId = `exam-math-${React.useId()}`;
+  const [focused, setFocused] = React.useState(false);
   return (
     <View style={{ gap: 8 }}>
-      {mathy ? <MathChips onInsert={(c) => onChangeText(value + c)} /> : null}
       <TextInput
-        style={[inputStyle, { minHeight }]}
+        inputAccessoryViewID={mathy && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[inputStyle, { minHeight, borderRadius: 12, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
         value={value}
         onChangeText={onChangeText}
         multiline
@@ -213,6 +247,7 @@ export default function ExamAnswerInput({
         placeholder={placeholder ?? t('Ta réponse', 'Repons ou')}
         placeholderTextColor={colors.faint}
       />
+      {mathy ? <MathChips accessoryFor={accessoryId} onInsert={(c) => onChangeText(value + c)} /> : null}
       <MathPreview value={value} />
     </View>
   );

@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { Sheet, Row, SectionHead } from '../bd';
+import { ValueRow, SectionTitle } from '../bd';
 import useStore from '../../contexts/store';
 import PressableScale from '../ui/PressableScale';
-import { useTheme } from '../../theme/theme';
+import { useTheme, radiusA } from '../../theme/theme';
 import { select, tapLight } from '../../utils/haptics';
 import { updateUserGrade } from '../../services/firebase';
 
@@ -25,7 +25,7 @@ const COVERED = [
  * Tiles carry the NS level alone — no invented old-system names (§0.7).
  */
 export default function ClassPickerCard() {
-  const { colors, fonts, radius } = useTheme();
+  const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
   const user = useStore((s) => s.user);
   const grade = useStore((s) => s.grade);
@@ -46,9 +46,6 @@ export default function ClassPickerCard() {
       <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
         {t('Quelle classe ?', 'Ki klas ou ?')}
       </Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 2 }}>
-        {t('Choisis ton niveau pour adapter ton programme', 'Chwazi nivo ou pou nou adapte pwogram ou')}
-      </Text>
       {/* Four classes in one row of quiet segments; the chosen one is ink blue. */}
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
         {COVERED.map((g) => {
@@ -64,7 +61,7 @@ export default function ClassPickerCard() {
               accessibilityLabel={g.label}
               style={{
                 flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center',
-                borderRadius: radius.control,
+                borderRadius: radiusA.tile,
                 backgroundColor: on ? colors.azureFill : colors.surface,
               }}
             >
@@ -101,20 +98,20 @@ export function HowItWorksCard() {
   ];
   return (
     <View>
-      <SectionHead title={t('Comment ça marche', 'Kijan sa mache')} />
-      <Sheet>
-        {steps.map(({ title, body }, i) => (
-          <Row
-            key={title}
-            accessibilityLabel={`${title}. ${body}`}
-            left={(
-              <Text style={{ width: 22, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.azure, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-            )}
-            title={title}
-            subtitle={body}
-          />
-        ))}
-      </Sheet>
+      <SectionTitle title={t('Comment ça marche', 'Kijan sa mache')} style={{ marginTop: 0 }} />
+      {/* A real sequence, so the rows are numbered (Plus Jakarta 800, ink). */}
+      {steps.map(({ title, body }, i) => (
+        <ValueRow
+          key={title}
+          accessibilityLabel={`${title}. ${body}`}
+          iconNode={(
+            <Text style={{ width: 20, textAlign: 'center', fontFamily: fonts.numeral, fontSize: 17, lineHeight: 22, color: colors.azure, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+          )}
+          title={title}
+          subtitle={<Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }}>{body}</Text>}
+          last={i === steps.length - 1}
+        />
+      ))}
     </View>
   );
 }

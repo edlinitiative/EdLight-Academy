@@ -83,6 +83,7 @@ jest.mock('../../../hooks/useLeaderboard', () => ({
   }),
 }));
 jest.mock('../../../services/arenaService', () => ({ formatCountdown: () => '' }));
+jest.mock('../../../services/leaderboardService', () => ({ getGameRecords: jest.fn(() => Promise.resolve({})) }));
 jest.mock('../../../services/notificationService', () => ({
   askForNotifications: jest.fn(() => Promise.resolve('granted')),
   getNotificationPermissionAction: jest.fn(() => Promise.resolve('granted')),
@@ -128,7 +129,8 @@ describe('ArenaArcade', () => {
     const { root, tree } = await render();
     const text = textOf(root);
     // Boards (2026-12-27): the website's lanes and practice rows.
-    for (const label of ['Partie rapide', '10 questions', 'Mode Histoire', 'Défier un ami', 'Tournoi privé', 'Choisir mon école', 'Mon activité']) {
+    // Direction A (2026-12-28): the modes are icon tiles, one short meta each.
+    for (const label of ['Partie rapide', '10 questions', 'Mode Histoire', 'Défier un ami', 'Tournoi privé', 'Mon école', 'Mon activité', '+20 XP']) {
       expect(text).toContain(label);
     }
     // Round 7: no "Modes" header; signed out, ONE school row replaces the board + championship lanes.
@@ -143,18 +145,22 @@ describe('ArenaArcade', () => {
     expect(text).not.toContain('écoles classées cette semaine');
     // r11: Tournoi privé carries no value until a code is set.
     expect(text).not.toContain('Code');
-    // r11: guests get the standard bar; the quick game is a row, not the bar's primary.
-    expect(text).toContain('Créer un compte');
-    expect(text).toContain('Se connecter');
+    // Direction A (2026-12-28): no account bar on the Arène — guests get the same
+    // bottom bar (Défier / Partie rapide); the account ask lives on Home and Profil.
+    expect(text).not.toContain('Créer un compte');
+    expect(text.endsWith('Défier | Partie rapide')).toBe(true);
     expect(text).not.toContain('Jouer une partie');
-    // r11: the list order — quick game first, "Mon activité" in the top group (before En solo).
+    // Tile order: the quick game first; no big banner for a guest (Ted: no big cards).
     expect(text.indexOf('Partie rapide')).toBeLessThan(text.indexOf('Défier un ami'));
-    expect(text.indexOf('Mon activité')).toBeLessThan(text.indexOf('En solo'));
+    expect(byTestId(root, 'cabinet-champ')).toHaveLength(0);
     // Premium pass: no tagline, no helper captions, full school names.
     expect(text).not.toContain('Ton école. Ton rival.');
     expect(text).not.toContain('sans compte');
-    expect(text).toContain('Institution Saint-Louis');
-    expect(text).toContain('Les écoles en tête');
+    // Live context (2026-12-28): this week's podium (short names) for everyone, and the pulse line.
+    expect(text).toContain('Cette semaine');
+    expect(text).toContain('Saint-Louis');
+    expect(byTestId(root, 'week-podium').length).toBeGreaterThan(0);
+    expect(text).toContain('2 élèves jouent cette semaine');
     // Real board: four qualified schools → podium + one more, Espoir still forming.
     expect(text).toContain('Écoles en formation');
     // Unranked schools only under "Écoles en formation" (once), value "2/5" (round 8: no unit).
@@ -162,14 +168,11 @@ describe('ArenaArcade', () => {
     expect(text).toContain('2/5');
     expect(text).not.toContain('2/5 joueurs');
     expect(text).toContain('2/5 élèves'); // r10
-    // Round 8: "En solo" section; the guest school row reads "Aucune".
-    expect(text).toContain('En solo');
-    expect(text).not.toContain('Pour t’entraîner');
+    // The guest school tile reads "Aucune"; Mode Histoire shows its stages as "0/40".
+    expect(text).not.toContain('En solo');
     expect(text).toContain('Aucune');
-    // Round 6: guests get the primary + "Se connecter" in the bottom bar.
-    expect(text).toContain('Se connecter');
     expect(text).not.toContain('Non classée');
-    expect(text).toMatch(/0\/\d+ étapes/);
+    expect(text).toMatch(/Mode Histoire \| 0\/\d+/);
     // Every cabinet is a labelled button.
     for (const key of ['story', 'duel', 'room', 'school', 'activity']) {
       const [cab] = byTestId(root, `cabinet-${key}`);
@@ -188,10 +191,11 @@ describe('ArenaArcade', () => {
     expect(text).toContain('Moi');
     expect(text).toContain('2/5 joueurs · il en manque 3');
     expect(text).toContain('Rival : Ana, 280 XP devant');
-    // Signed in: the school board + the championship lanes (correct plural on the latter).
+    // Signed in with a school: the school board tile + the compact championship row.
     expect(text).toContain('Dans mon école');
-    expect(text).toContain('Représenter mon école');
-    expect(text).not.toContain('Choisir mon école');
+    const [champ] = byTestId(root, 'cabinet-champ');
+    expect(String(champ.props.accessibilityLabel)).toContain('Représenter mon école');
+    expect(text).not.toContain('Mon école |');
     // The student's (unranked) school is marked where it is listed: under "En formation".
     expect(root.findAll((n) => String(n.props?.accessibilityLabel || '').startsWith('Ton école')).length).toBeGreaterThan(0);
     tree.unmount();

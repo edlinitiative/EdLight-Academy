@@ -1,97 +1,73 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
-import { View, Text, ScrollView, Alert, Image, AppState, Linking } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tabBarSpace } from '../navigation/tabBarSpace';
-import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight, User, GraduationCap, Sun, Languages, Vibrate, Info, Bell, Users, School, Eye, Mail, Presentation, Share2, HandHeart, Megaphone, AtSign, Trash2 } from 'lucide-react-native';
+import {
+  Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark,
+} from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
-import * as Notifications from 'expo-notifications';
 import { Avatar as Face, SchoolCrest } from '../components/arena/art';
 import { schoolColors } from '../components/arena/art/crest/SchoolCrest';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
-import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
-import { Stats, TextLink, LargeTitle, Row, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
-import ReleaseLine from '../components/profile/ReleaseLine';
+import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, Meter, ValueRow, SectionTitle } from '../components/bd';
+import AuthBrandBand from '../components/auth/AuthBrandBand';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
-import { useQueryClient } from '@tanstack/react-query';
 import useStore from '../contexts/store';
-import { logoutUser, deleteAccount } from '../services/authService';
-import { saveNotificationPrefs, getNotificationPrefs } from '../services/firebase';
-import { setLeaderboardOptIn } from '../services/triviaService';
-import { setBoardVisibility } from '../services/leaderboardService';
 import { useTrivia } from '../hooks/useTrivia';
 import { useStreak } from '../hooks/useStreak';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
+import { useProfileDetails } from '../hooks/useProfileDetails';
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { getFirstName } from '../utils/shared';
 import ReadinessCard from '../components/ReadinessCard';
 import GradeProgress from '../components/GradeProgress';
-import InviteSheet from '../components/InviteSheet';
 import SchoolPicker from '../components/SchoolPicker';
-import EditProfileSheet, { type ProfileField } from '../components/profile/EditProfileSheet';
+import EditProfileSheet, { type ProfileField, type ProfileFieldRow } from '../components/profile/EditProfileSheet';
+import ProfileOptionSheet from '../components/profile/ProfileOptionSheet';
 import ArenaNameSheet from '../components/arena/ArenaNameSheet';
 import { useChangeSchool } from '../hooks/useChangeSchool';
 import { useSaveFullName } from '../hooks/useSaveFullName';
-import { openInstagram } from '../components/FollowInstagram';
-import { gradeProfile } from '../config/trackConfig';
+import { gradeProfile, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
+import { HAITI_DEPARTMENTS, citiesOf } from '../data/haitiGeo';
+import { SUBJECT_META } from '../utils/subjectMeta';
+import { knownSchools, schoolShortName } from '../utils/examSchools';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { useTheme, touch } from '../theme/theme';
-import { usePreference } from '../settings/preferences';
 import { countLessonEvidence } from '../settings/profileEvidence';
 import { evidenceLabel } from '../utils/learningJourney';
-import { select as hapticSelect } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import {
-  areNotificationsEnabled,
-  setNotificationsEnabled as persistNotificationsEnabled,
-  askForNotifications,
-  getNotificationPermissionAction,
-  openNotificationSettings,
-  scheduleEngagementReminders,
-} from '../services/notificationService';
 
 /**
- * Profil on the Boards system (the website's redesigned /profile):
+ * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
+ * different from settings"). Everything about how the app behaves moved to
+ * Réglages (SettingsScreen), behind the gear at the top right.
  *
- *   guest      title, one fill block saying what an account keeps (one solid
- *              "Créer un compte", sign-in as a text link), then Réglages as a
- *              sheet of rows (night mode and language work without an account).
- *   signed in  avatar, name and class with Stats (Niveau / Points / Série),
- *              then sections split by space: classement (one fill), leçons,
- *              niveau, readiness, succès, Réglages and Compte as sheets of
- *              rows, then invite / sign-out text links. At most one primary.
+ *   signed in  a centred identity (104pt face with an edit badge, name in 28,
+ *              class and school as one grey line), one row of numbers with a
+ *              thin level line, "À propos de moi" (nom, classe, école, ville,
+ *              filière du Bac, matières, université visée; "Ajouter" when
+ *              empty, each row opens its own editor), then ton école, leçons,
+ *              readiness and succès.
+ *   guest      a compact brand invite (the sign-in chalkboard, 100pt), the
+ *              class, and the GuestBar's one "Se connecter".
  */
 
 const GUTTER = 16;
 const GAP = 32;
+const AVATAR = 104;
 
-const ABOUT_URL = 'https://edlight.org';
-
-// ── main screen ───────────────────────────────────────────────────────────────
+// Bac séries only (PREFAC is a university track).
+const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
 export default function ProfileScreen() {
-  const { colors, typeScale, fonts, isDark } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  // `danger` (#ef4444) is 3.8:1 on white: too light for a text label. Deeper red in light.
-  const dangerInk = isDark ? colors.danger : "#B91C1C";
-  const {
-    user,
-    isAuthenticated,
-    language,
-    setLanguage,
-    theme,
-    setTheme,
-    logout,
-    quizAttempts,
-    progress,
-    grade,
-    setGradeChosen,
-    toggleAuthModal,
-    setActiveTab,
-  } = useStore();
+  const { user, isAuthenticated, language, quizAttempts, progress, grade, track, setGradeChosen, toggleAuthModal, setActiveTab } = useStore();
 
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -100,15 +76,18 @@ export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
 
-  const { level, profile } = useTrivia();
+  const { level, profile, setLeaderboardOptIn } = useTrivia();
   const { avatar: myAvatar } = useMyAvatar();
   const { streak } = useStreak();
-  const { myRank, showingLastWeek } = useLeaderboard(25);
-  const queryClient = useQueryClient();
+  const { myRank } = useLeaderboard(25);
+  const details = useProfileDetails(isAuthenticated ? user?.uid : null);
 
-  // The student's school, as stored on the board profile. Its rank comes from
-  // the server-side collective ranking — never estimated on the device.
-  const school: string | null = (profile as any)?.leaderboard?.school || null;
+  // The student's school and ville, as stored on the board profile. The
+  // school's rank comes from the server-side collective ranking.
+  const lb: any = (profile as any)?.leaderboard || {};
+  const school: string | null = lb.school || null;
+  const city: string | null = lb.city || null;
+  const department: string | null = lb.department || null;
   const { groups: schoolGroups } = useCollectives('school', 'week', !!school && isAuthenticated);
   const schoolRank = useMemo(() => {
     if (!school || !schoolGroups.length) return null;
@@ -117,244 +96,67 @@ export default function ProfileScreen() {
     return g ? { rank: g.rank as number, of: schoolGroups.length, label: g.label as string } : null;
   }, [school, schoolGroups]);
 
-  // Public-board visibility. Everyone appears by default (auto-alias); this
-  // switch is the opt-out. Local override for instant feedback, profile as the
-  // source of truth otherwise.
-  const [boardVisibleOverride, setBoardVisibleOverride] = useState<boolean | null>(null);
-  const boardVisible = boardVisibleOverride ?? (profile?.leaderboard?.optedIn !== false);
-  const handleBoardVisibilityToggle = async (next: boolean) => {
-    setBoardVisibleOverride(next);
-    if (!user?.uid) return;
-    // Profile flag (drives this switch + future awards) and the entry flags
-    // (hide/show the current week + all-time rows immediately).
-    await Promise.all([
-      setLeaderboardOptIn(user.uid, { optedIn: next }),
-      setBoardVisibility(user.uid, next),
-    ]);
-    queryClient.invalidateQueries({ queryKey: ['leaderboard-weekly'] });
-  };
-
   const allAttempts = Object.values(quizAttempts).flat() as { score: number; total: number; date: number }[];
   const totalQuizzes = allAttempts.length;
   const firstName = getFirstName(user);
   const isAmbassador = useIsAmbassador(user?.uid);
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  // Refused at the OS level: the switch can't fix it, only the system settings can.
-  const [notificationsBlocked, setNotificationsBlocked] = useState(false);
-  const [emailRemindersEnabled, setEmailRemindersEnabled] = useState(true);
-  const [competitionUpdatesEnabled, setCompetitionUpdatesEnabled] = useState(true);
-  const [arenaAnnouncementsEnabled, setArenaAnnouncementsEnabled] = useState(true);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  // Identity editors (TestFlight build 63: "how do we change your school?").
+  // Identity editors.
   const [editOpen, setEditOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
+  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target'>(null);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
-  const [hapticsEnabled, setHapticsEnabled] = usePreference('hapticsEnabled');
   const [scrolled, setScrolled] = useState(false);
   const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => {
     const next = e.nativeEvent.contentOffset.y > 4;
     if (next !== scrolled) setScrolled(next);
   };
 
-  // Read on mount and every time the app comes back to the foreground — the
-  // student may have just changed the permission in the system settings.
-  useEffect(() => {
-    const refresh = () => {
-      areNotificationsEnabled().then(setNotificationsEnabled).catch(() => {});
-      getNotificationPermissionAction()
-        .then((a) => setNotificationsBlocked(a === 'settings'))
-        .catch(() => {});
-    };
-    refresh();
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(); });
-    return () => sub.remove();
-  }, []);
-
-  // Server-side prefs are a separate store from the device toggle above: the
-  // backend crons read only Firestore, so this is what governs emails.
-  useEffect(() => {
-    if (!user?.uid) return;
-    getNotificationPrefs(user.uid)
-      .then((p) => {
-        setEmailRemindersEnabled(p.emailNotifications !== false);
-        setCompetitionUpdatesEnabled(p.competitionUpdates !== false);
-        setArenaAnnouncementsEnabled(p.arenaAnnouncements !== false);
-      })
-      .catch(() => {});
-  }, [user?.uid]);
-
-  async function handleEmailRemindersToggle(value: boolean) {
-    setEmailRemindersEnabled(value);
-    if (!user?.uid) return;
-    try {
-      await saveNotificationPrefs(user.uid, { emailNotifications: value });
-    } catch {
-      setEmailRemindersEnabled(!value); // put the switch back if the write failed
-    }
-  }
-
-  async function handleCompetitionUpdatesToggle(value: boolean) {
-    setCompetitionUpdatesEnabled(value);
-    if (!user?.uid) return;
-    try {
-      await saveNotificationPrefs(user.uid, { competitionUpdates: value });
-    } catch {
-      setCompetitionUpdatesEnabled(!value);
-    }
-  }
-
-  async function handleArenaAnnouncementsToggle(value: boolean) {
-    setArenaAnnouncementsEnabled(value);
-    if (!user?.uid) return;
-    try {
-      await saveNotificationPrefs(user.uid, { arenaAnnouncements: value });
-    } catch {
-      setArenaAnnouncementsEnabled(!value);
-    }
-  }
-
-  async function handleNotificationToggle(value: boolean) {
-    if (value) {
-      // Explicit opt-in: explain → OS dialog (at most once) → or the settings
-      // path after an earlier refusal. Never a silent re-prompt.
-      setNotificationsEnabled(true);
-      const result = await askForNotifications('profile');
-      if (result !== 'granted') {
-        setNotificationsEnabled(false);
-        await persistNotificationsEnabled(false);
-        setNotificationsBlocked(result === 'blocked' || result === 'denied');
-        return;
-      }
-      setNotificationsBlocked(false);
-      await persistNotificationsEnabled(true);
-      // Also record it server-side. Without this, switching notifications off
-      // silenced only the LOCAL schedule while the backend kept sending nudges.
-      if (user?.uid) saveNotificationPrefs(user.uid, { studyReminders: true }).catch(() => {});
-      await scheduleEngagementReminders();
-    } else {
-      setNotificationsEnabled(false);
-      await persistNotificationsEnabled(false);
-      if (user?.uid) saveNotificationPrefs(user.uid, { studyReminders: false }).catch(() => {});
-      await Notifications.cancelAllScheduledNotificationsAsync();
-    }
-  }
-
-  function handleHapticsToggle(value: boolean) {
-    setHapticsEnabled(value);
-    // Confirm "on" with the very feedback it enables (the setter is synchronous).
-    if (value) hapticSelect();
-  }
-
-  function handleLanguageChange(next: string) {
-    if (next === language) return;
-    setLanguage(next);
-    areNotificationsEnabled()
-      .then((enabled) => { if (enabled) return scheduleEngagementReminders(); })
-      .catch(() => {});
-  }
-
   function openAuth(tab: 'signin' | 'signup') {
     setActiveTab(tab);
     toggleAuthModal();
   }
 
-  async function handleLogout() {
-    Alert.alert(
-      t('Déconnexion', 'Dekoneksyon'),
-      t('Tu veux vraiment te déconnecter ?', 'Ou vle dekonekte?'),
-      [
-        { text: t('Annuler', 'Anile'), style: 'cancel' },
-        {
-          text: t('Se déconnecter', 'Dekonekte'),
-          style: 'destructive',
-          onPress: async () => {
-            try { await logoutUser(); } catch { /* ignore */ }
-            logout();
-          },
-        },
-      ],
-    );
-  }
-
-  function handleDeleteAccount() {
-    Alert.alert(
-      t('Supprimer le compte', 'Efase kont lan'),
-      t(
-        'Cette action est définitive. Ton compte et tes données personnelles (progression, XP, scores) seront supprimés. Dans les compétitions déjà jouées, tes résultats restent dans les classements sous le nom « Compte supprimé », sans ton nom ni ta photo. Impossible de revenir en arrière.',
-        'Aksyon sa a definitif. Kont ou ak done pèsonèl ou yo (pwogrè, XP, nòt) ap efase. Nan konpetisyon ki deja jwe yo, rezilta ou rete nan klasman an sou non « Kont efase », san non ou ni foto ou. Ou pa ka defè sa.',
-      ),
-      [
-        { text: t('Annuler', 'Anile'), style: 'cancel' },
-        {
-          text: t('Supprimer', 'Efase'),
-          style: 'destructive',
-          onPress: () =>
-            Alert.alert(
-              t('Confirmer la suppression', 'Konfime efasman an'),
-              t('Dernière étape : supprimer ton compte pour de bon ?', 'Dènye etap : efase kont ou nèt ?'),
-              [
-                { text: t('Annuler', 'Anile'), style: 'cancel' },
-                {
-                  text: t('Supprimer définitivement', 'Efase nèt'),
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      await deleteAccount();
-                      logout();
-                    } catch (e: any) {
-                      Alert.alert(
-                        t('Erreur', 'Erè'),
-                        e?.message || t('Suppression impossible. Réessaie.', 'Efasman echwe. Eseye ankò.'),
-                      );
-                    }
-                  },
-                },
-              ],
-            ),
-        },
-      ],
-    );
-  }
-
-  // Shared settings controls (guest + signed in): underlined text choices.
-  const languageControl = (
-    <SettingsChoice
-      accessibilityLabel={t('Langue', 'Lang')}
-      options={[
-        { key: 'ht', label: 'Kreyòl' },
-        { key: 'fr', label: 'Français' },
-      ]}
-      value={isCreole ? 'ht' : 'fr'}
-      onChange={handleLanguageChange}
-    />
-  );
-  const themeControl = (
-    <SettingsChoice
-      accessibilityLabel={t('Thème', 'Tèm')}
-      options={[
-        { key: 'light', label: t('Jour', 'Jou') },
-        { key: 'dark', label: t('Nuit', 'Nwit') },
-      ]}
-      value={theme === 'dark' ? 'dark' : 'light'}
-      onChange={(k) => setTheme(k as 'light' | 'dark')}
-    />
-  );
-
-  // A solid sticky header: the page title on the page colour, a hairline once
-  // content scrolls beneath it (nothing slides under the status bar unstyled).
+  // A solid sticky header: the page title and the gear to Réglages, a hairline
+  // once content scrolls beneath it.
   const header = (
     <View
       style={{
-        // paddingTop 12: the same title baseline as Cours / Examens / Arène.
         backgroundColor: colors.bg, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12,
         borderBottomWidth: 1, borderBottomColor: scrolled ? colors.border : 'transparent',
       }}
     >
-      <LargeTitle>{t('Profil', 'Pwofil')}</LargeTitle>
+      {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink }}>
+        {t('Profil', 'Pwofil')}
+      </Text>
+      <PressableScale
+        onPress={() => navigation.navigate('Settings')}
+        accessibilityRole="button"
+        accessibilityLabel={t('Réglages', 'Paramèt')}
+        pressedScale={0.92}
+        haptic={false}
+        testID="profile-settings"
+        style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
+      >
+        <SettingsIcon size={24} color={colors.ink} strokeWidth={1.75} />
+      </PressableScale>
+      </View>
     </View>
+  );
+
+  const gradeLabel = gradeShortLabel(grade, isCreole);
+  const classRow = (
+    <SettingsRow
+      icon={GraduationCap}
+      label={t('Classe', 'Klas')}
+      value={gradeLabel || t('Ajouter', 'Ajoute')}
+      valueTone={gradeLabel ? 'ink' : undefined}
+      onPress={() => setGradeChosen(false)}
+    />
   );
 
   // ── Guest state ─────────────────────────────────────────────────────────────
@@ -363,7 +165,7 @@ export default function ProfileScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + BOTTOM_ACTION_HEIGHT_WITH_LINK + 16 }, centerColumn]}
+          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[0]}
           onScroll={onScroll}
@@ -371,62 +173,25 @@ export default function ProfileScreen() {
         >
           {header}
 
-          {/* Round 7: a guest identity row above Réglages — neutral face + "Invité", no description.
-              r11: the row is the way in — it opens sign-in, with a chevron like every row; avatar 44. */}
           <PressableScale
             onPress={() => openAuth('signin')}
-            pressedScale={1}
+            pressedScale={0.98}
             accessibilityRole="button"
-            accessibilityLabel={t('Invité', 'Envite')}
-            accessibilityHint={t('Se connecter', 'Konekte')}
+            accessibilityLabel={t('Invité. Se connecter', 'Envite. Konekte')}
             testID="profile-guest-row"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, marginTop: 12, minHeight: 52 }}
+            style={{ marginHorizontal: GUTTER, marginTop: 8 }}
           >
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <User size={22} color={colors.muted} />
-            </View>
-            {/* r8: 17 bold, like every row title. */}
-            <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Invité', 'Envite')}</Text>
-            <ChevronRight size={18} strokeWidth={2.2} color={colors.faint} />
+            <AuthBrandBand height={100} isDark={isDark} style={{ borderRadius: 20 }} />
           </PressableScale>
 
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 32 }}>
-            <SettingsCard title={t('Réglages', 'Paramèt')}>
-              {/* r8: the class the onboarding asked for, changeable here (as it promises). */}
-              <SettingsRow
-                icon={GraduationCap}
-                label={t('Classe', 'Klas')}
-                value={gradeShortLabel(grade, isCreole) || t('Non définie', 'Pa defini')}
-                onPress={() => setGradeChosen(false)}
-              />
-              <SettingsRow icon={Sun} label={t('Thème', 'Tèm')} accessory={themeControl} />
-              <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
-              <SettingsRow
-                icon={Vibrate}
-                label={t('Vibrations', 'Vibrasyon')}
-                accessory={
-                  <SettingsSwitch
-                    value={hapticsEnabled}
-                    onValueChange={handleHapticsToggle}
-                    accessibilityLabel={t('Vibrations', 'Vibrasyon')}
-                  />
-                }
-              />
-              <SettingsRow
-                icon={Info}
-                label={t('À propos d’EdLight', 'Konsènan EdLight')}
-                onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
-              />
-            </SettingsCard>
-            <ReleaseLine lang={isCreole ? 'ht' : 'fr'} />
+          {/* r8: the class the onboarding asked for, changeable here (as it promises). */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+            <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>{classRow}</SettingsCard>
           </View>
         </ScrollView>
 
-        {/* Round 6 (Ted): the account ask lives at the bottom, in thumb reach. */}
-        <BottomAction>
-          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
-          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
-        </BottomAction>
+        {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
+        <GuestBar onPress={() => openAuth('signin')} />
       </SafeAreaView>
     );
   }
@@ -434,8 +199,8 @@ export default function ProfileScreen() {
   // ── Authenticated state ──────────────────────────────────────────────────────
   const displayName = user.name || user.displayName || firstName || t('Élève', 'Elèv');
   const photo: string | null = (user as any).picture || (user as any).photoURL || null;
-  const gradeLabel = gradeShortLabel(grade, isCreole);
   const identityMeta = [gradeLabel, school].filter(Boolean).join(' · ');
+  const fullName: string | null = user.name || user.displayName || null;
 
   // Lessons by EVIDENCE (learningJourney): a finished video is "Terminée",
   // never "Maîtrisée" — only a chapter test confirms mastery.
@@ -443,8 +208,7 @@ export default function ProfileScreen() {
   const hasEvidence = evidence.completed + evidence.practised + evidence.mastered > 0;
   const currentStreak = streak?.currentStreak ?? 0;
 
-  // Badges the student has actually EARNED. Locked ones are not shown: a row of
-  // grey pills reads as a wall of failures and explains nothing.
+  // Badges the student has actually EARNED. Locked ones are not shown.
   const earned = [
     { key: 's1', label: t('1er jour', '1ye jou'), target: 1, Icon: Sprout },
     { key: 's7', label: t('7 jours', '7 jou'), target: 7, Icon: Flame },
@@ -458,16 +222,44 @@ export default function ProfileScreen() {
   const goAvatar = () => navigation.navigate('AvatarEditor');
   const openSchoolPicker = () => { if (!savingSchool) setSchoolPickerOpen(true); };
   const changeSchoolLabel = school ? t('Changer d’école', 'Chanje lekòl') : t('Choisir mon école', 'Chwazi lekòl mwen');
-  const fullName: string | null = user.name || user.displayName || null;
+
+  // À propos de moi: real values only; a field that does not apply to the
+  // class is not shown (filière from NS3, université visée from NS4).
+  const showTrack = grade === 'NS3' || grade === 'NS4';
+  const showTarget = grade === 'NS4' || grade === 'POSTBAC' || !!details.targetSchool;
+  const trackLabel = track ? (BAC_TRACKS.find((x) => x.code === track)?.shortLabel ?? track) : null;
+  const placeLabel = [city, department && department !== city ? department : null].filter(Boolean).join(', ') || null;
+  const subjectsLabel = details.subjects.length
+    ? details.subjects.map((c) => (SUBJECT_META[c] ? (isCreole ? SUBJECT_META[c].nameHt : SUBJECT_META[c].name) : c)).join(', ')
+    : null;
+  const targetLabel = details.targetSchool ? schoolShortName(details.targetSchool) : null;
+  const aboutRows: ProfileFieldRow[] = [
+    { field: 'name', icon: UserIcon, label: t('Nom', 'Non'), value: fullName },
+    { field: 'grade', icon: GraduationCap, label: t('Classe', 'Klas'), value: gradeLabel },
+    { field: 'school', icon: School, label: t('École', 'Lekòl'), value: school },
+    { field: 'place', icon: MapPin, label: t('Ville', 'Vil'), value: placeLabel },
+    ...(showTrack ? [{ field: 'track' as const, icon: BookMarked, label: t('Filière du Bac', 'Filyè Bak la'), value: trackLabel }] : []),
+    { field: 'subjects', icon: Library, label: t('Matières', 'Matyè'), value: subjectsLabel },
+    ...(showTarget ? [{ field: 'target' as const, icon: Landmark, label: t('Université visée', 'Inivèsite ou vize'), value: targetLabel }] : []),
+  ];
   const editField = (f: ProfileField) => {
     if (f === 'name') setNameSheetOpen(true);
     else if (f === 'grade') setGradeChosen(false);
     else if (f === 'school') openSchoolPicker();
-    else goAvatar();
+    else if (f === 'avatar') goAvatar();
+    else setSheet(f);
   };
 
   const xp = Number((profile as any)?.xp) || 0;
-  const sectionTitle = { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink } as const;
+  const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
+    ...(level ? [{ key: 'level', value: level.level, label: t('Niveau', 'Nivo'), a11y: `${t('Niveau', 'Nivo')} ${level.level}`, onPress: () => openPractice(navigation, grade) }] : []),
+    { key: 'xp', value: profile ? xp.toLocaleString('fr-FR') : '—', label: 'XP', a11y: `${xp.toLocaleString('fr-FR')} XP`, onPress: () => openPractice(navigation, grade) },
+    { key: 'streak', value: currentStreak, label: t('Série', 'Seri'), a11y: t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`) },
+    ...(myRank ? [{
+      key: 'rank', value: myRank, unit: isCreole ? (myRank === 1 ? 'ye' : 'yèm') : (myRank === 1 ? 'er' : 'e'),
+      label: t('Rang', 'Ran'), a11y: `${t('Rang', 'Ran')} ${ordinal(myRank, isCreole)}`, onPress: goLeaderboard,
+    }] : [{ key: 'lessons', value: evidence.completed, label: t('Leçons', 'Leson'), a11y: `${evidenceLabel('completed', isCreole)} ${evidence.completed}` }]),
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -482,125 +274,127 @@ export default function ProfileScreen() {
       >
         {header}
 
-        {/* Identity: avatar, name and class, then the three numbers. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            {/* The face is the way into the avatar editor. A chosen avatar wins over the photo. */}
+        {/* Identity: a large centred face with an edit badge, the name in 28,
+            class and school as one grey line. The face opens the avatar
+            editor; the badge and the name open "Modifier mon profil". */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 4, alignItems: 'center' }}>
+          <View style={{ width: AVATAR, height: AVATAR }}>
             <PressableScale
               onPress={goAvatar}
               accessibilityRole="button"
               accessibilityLabel={t('Modifier mon avatar', 'Modifye avatar mwen')}
-              pressedScale={0.95}
-              style={{ width: 72, height: 72 }}
+              pressedScale={0.96}
+              style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, overflow: 'hidden', backgroundColor: colors.surface }}
             >
               {photo && !myAvatar ? (
-                <Image source={{ uri: photo }} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface }} />
+                <Image source={{ uri: photo }} style={{ width: AVATAR, height: AVATAR }} />
               ) : (
-                <Face seed={user.uid || displayName} config={myAvatar} colors={school ? schoolColors(school) : undefined} size={72} still />
+                <Face seed={user.uid || displayName} config={myAvatar} colors={school ? schoolColors(school) : undefined} size={AVATAR} still />
               )}
             </PressableScale>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                numberOfLines={2}
-                style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.7, color: colors.ink }}
-              >
-                {displayName}
-              </Text>
-              <Text numberOfLines={2} style={[typeScale.meta, { color: colors.muted, marginTop: 3 }]}>
-                {identityMeta || user.email}
-              </Text>
-              {isAmbassador && (
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => navigation.navigate('Ambassador')}
-                  style={[typeScale.meta, { alignSelf: 'flex-start', marginTop: 2, color: colors.azure, fontFamily: fonts.bold }]}
-                >
-                  {isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr}
-                </Text>
-              )}
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4, marginTop: 12 }}>
-            <View style={{ minHeight: 32, justifyContent: 'center' }}>
-              <TextLink
-                small
-                label={t('Modifier le profil', 'Modifye pwofil la')}
-                accessibilityLabel={t('Modifier mon profil : nom, classe, école', 'Modifye pwofil mwen : non, klas, lekòl')}
-                onPress={() => setEditOpen(true)}
-              />
-            </View>
-            <View style={{ minHeight: 32, justifyContent: 'center' }}>
-              <TextLink small label={t('Modifier mon avatar', 'Modifye avatar mwen')} onPress={goAvatar} />
-            </View>
+            <PressableScale
+              onPress={() => setEditOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('Modifier mon profil', 'Modifye pwofil mwen')}
+              hitSlop={8}
+              pressedScale={0.92}
+              style={{
+                position: 'absolute', right: 0, bottom: 0, width: 34, height: 34, borderRadius: 17,
+                backgroundColor: colors.azureFill, borderWidth: 3, borderColor: colors.bg,
+                alignItems: 'center', justifyContent: 'center',
+              }}
+            >
+              <Pencil size={15} color="#FFFFFF" strokeWidth={2.25} />
+            </PressableScale>
           </View>
 
-          <Stats
-            style={{ marginTop: 18 }}
-            items={[
-              { label: t('Niveau', 'Nivo'), value: level ? String(level.level) : '—' },
-              { label: t('Points', 'Pwen'), value: profile ? xp.toLocaleString('fr-FR') : '—' },
-              { label: t('Série', 'Seri'), value: t(`${currentStreak} ${currentStreak > 1 ? 'jours' : 'jour'}`, `${currentStreak} jou`) },
-            ]}
-          />
-          {profile && level ? (
-            <PressableScale
-              onPress={() => openPractice(navigation, grade)}
-              pressedScale={1}
-              haptic={false}
-              accessibilityRole="button"
-              accessibilityLabel={[
-                `${t('Niveau', 'Nivo')} ${level.level}`,
-                `${level.xpIntoLevel} / ${level.xpForNext} XP`,
-                totalQuizzes ? `${totalQuizzes} quiz` : null,
-              ].filter(Boolean).join(', ')}
-              accessibilityHint={t('Ouvre les quiz et examens', 'Louvri quiz ak egzamen yo')}
-              style={{ marginTop: 16, paddingVertical: 4 }}
-            >
-              <View style={{ height: 4, backgroundColor: colors.border }}>
-                <View style={{ height: 4, width: `${Math.max(0, Math.min(100, level.progressPct ?? 0))}%`, backgroundColor: colors.azure }} />
-              </View>
-              <Text maxFontSizeMultiplier={1.3} style={[typeScale.meta, { color: colors.muted, marginTop: 8, fontVariant: ['tabular-nums'] }]}>
-                {t(
-                  `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP vers le niveau ${level.level + 1}`,
-                  `${level.xpIntoLevel.toLocaleString('fr-FR')} / ${level.xpForNext.toLocaleString('fr-FR')} XP pou nivo ${level.level + 1}`,
-                )}
-              </Text>
-            </PressableScale>
+          <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')} style={{ marginTop: 14 }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, textAlign: 'center' }}>
+              {displayName}
+            </Text>
+          </Pressable>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2, textAlign: 'center' }}>
+            {identityMeta || user.email}
+          </Text>
+          {isAmbassador ? (
+            <View style={{ minHeight: 32, justifyContent: 'center', marginTop: 2 }}>
+              <TextLink small label={isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr} onPress={() => navigation.navigate('Ambassador')} />
+            </View>
           ) : null}
         </View>
 
-        {/* Ton école: one row, no explanations (Ted, TestFlight 2026-12-27:
-            "be conservative with the amount of explanatory text"). The row
-            opens the leaderboard; with no school yet it opens the picker. */}
+        {/* Stats: one row of numbers, no card. Niveau and XP open practice,
+            Rang opens the leaderboard (only when there is one). The thin
+            level line says how far to the next level. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
+          <View style={{ flexDirection: 'row' }}>
+            {stats.map((s) => {
+              const body = (
+                <View style={{ alignItems: 'center' }}>
+                  <StatNumber value={s.value} unit={s.unit} size={22} />
+                  <Label style={{ marginTop: 2 }}>{s.label}</Label>
+                </View>
+              );
+              return s.onPress ? (
+                <PressableScale key={s.key} onPress={s.onPress} pressedScale={0.96} haptic={false} accessibilityRole="button" accessibilityLabel={s.a11y} style={{ flex: 1 }}>
+                  {body}
+                </PressableScale>
+              ) : (
+                <View key={s.key} accessible accessibilityLabel={s.a11y} style={{ flex: 1 }}>{body}</View>
+              );
+            })}
+          </View>
+          {profile && level ? (
+            <View
+              accessible
+              accessibilityLabel={`${t('Niveau', 'Nivo')} ${level.level + 1} : ${level.xpIntoLevel} / ${level.xpForNext} XP`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 }}
+            >
+              <Meter value={level.progressPct ?? 0} height={4} onSurface={false} style={{ flex: 1 }} />
+              <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                {level.xpIntoLevel.toLocaleString('fr-FR')} / {level.xpForNext.toLocaleString('fr-FR')} XP
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* À propos de moi: the facts, each one its own editor. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <Row
+          <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>
+            {aboutRows.map((r) => (
+              <SettingsRow
+                key={r.field}
+                icon={r.icon}
+                label={r.label}
+                value={r.value || t('Ajouter', 'Ajoute')}
+                valueTone={r.value ? 'ink' : undefined}
+                onPress={() => editField(r.field)}
+                accessibilityLabel={`${r.label}, ${r.value || t('Ajouter', 'Ajoute')}`}
+              />
+            ))}
+          </SettingsCard>
+        </View>
+
+        {/* Ton école: one row, numbers only. The row opens the leaderboard;
+            with no school yet it opens the picker. No rank = no value. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP - 12 }}>
+          <ValueRow
             onPress={school ? goLeaderboard : openSchoolPicker}
             accessibilityLabel={school
               ? `${schoolRank?.label || school}${schoolRank ? `, ${t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`)}` : ''}`
               : changeSchoolLabel}
-            // r12: no tile behind the icon — the crest once a school is set, else
-            // the small action icon (Choisir mon école = School, azure).
-            left={school ? <SchoolCrest name={schoolRank?.label || school} size={36} /> : (
-              <School color={colors.azure} size={20} strokeWidth={2} />
-            )}
+            iconNode={school ? <SchoolCrest name={schoolRank?.label || school} size={32} /> : undefined}
+            icon={school ? undefined : School}
             title={school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}
-            right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {school && schoolRank ? (
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-                    {t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`)}
-                  </Text>
-                ) : null}
-                <ChevronRight color={colors.faint} size={18} />
-              </View>
-            }
-            style={{ borderTopWidth: 1, borderTopColor: colors.border }}
+            value={school && schoolRank ? ordinal(schoolRank.rank, isCreole) : undefined}
+            valueSuffix={school && schoolRank ? `/${schoolRank.of}` : undefined}
+            last
           />
         </View>
 
-        {/* Leçons: evidence, the same words as the lesson and course screens. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <Text accessibilityRole="header" style={[sectionTitle, { marginBottom: 12 }]}>{t('Leçons', 'Leson')}</Text>
+        {/* Leçons by evidence: three numbers, the same words as the course screens. */}
+        <View style={{ paddingHorizontal: GUTTER }}>
+          <SectionTitle title={t('Leçons', 'Leson')} />
           {hasEvidence ? (
             <View
               accessible
@@ -610,26 +404,22 @@ export default function ProfileScreen() {
                 `${evidenceLabel('practised', isCreole)} ${evidence.practised}`,
                 `${evidenceLabel('mastered', isCreole)} ${evidence.mastered}`,
               ].join(', ')}
+              style={{ flexDirection: 'row', gap: 28, marginTop: 8 }}
             >
-              <Stats
-                items={(['completed', 'practised', 'mastered'] as const).map((e) => ({
-                  label: evidenceLabel(e, isCreole),
-                  value: String(evidence[e]),
-                }))}
-              />
+              {(['completed', 'practised', 'mastered'] as const).map((e) => (
+                <View key={e}>
+                  <StatNumber value={evidence[e]} size={28} />
+                  <Label size={15}>{evidenceLabel(e, isCreole)}</Label>
+                </View>
+              ))}
             </View>
           ) : (
-            <View style={{ gap: 14 }}>
-              <Text style={[typeScale.body, { color: colors.muted }]}>
-                {t('Ta première leçon remplira cette section.', 'Premye leson ou ap ranpli pati sa a.')}
-              </Text>
-              {/* The page's one solid action, only while nothing has started. */}
-              <Button
-                label={t('Commencer un cours', 'Kòmanse yon kou')}
-                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-                style={{ alignSelf: 'flex-start' }}
-              />
-            </View>
+            // The page's one solid action, only while nothing has started.
+            <Button
+              label={t('Commencer un cours', 'Kòmanse yon kou')}
+              onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+              style={{ alignSelf: 'flex-start', marginTop: 8 }}
+            />
           )}
         </View>
 
@@ -654,7 +444,7 @@ export default function ProfileScreen() {
         {/* Succès: earned only; hidden until the first one. */}
         {earned.length > 0 ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <Text accessibilityRole="header" style={[sectionTitle, { marginBottom: 12 }]}>{t('Succès', 'Siksè')}</Text>
+            <SectionTitle title={t('Succès', 'Siksè')} style={{ marginTop: 0, marginBottom: 12 }} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }}>
               {earned.map((a) => (
                 <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={a.label}>
@@ -665,157 +455,12 @@ export default function ProfileScreen() {
             </View>
           </View>
         ) : null}
-
-        {/* Réglages */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <SettingsCard title={t('Réglages', 'Paramèt')}>
-            <SettingsRow
-              icon={Vibrate}
-              label={t('Vibrations', 'Vibrasyon')}
-              accessory={
-                <SettingsSwitch
-                  value={hapticsEnabled}
-                  onValueChange={handleHapticsToggle}
-                  accessibilityLabel={t('Vibrations', 'Vibrasyon')}
-                />
-              }
-            />
-            {notificationsBlocked ? (
-              // Refused at the OS level: a switch would only flip back. Offer the
-              // one thing that works — the system settings — and never re-prompt.
-              <SettingsRow
-                icon={Bell}
-                label={t('Notifications', 'Notifikasyon')}
-                sublabel={t('Désactivées dans les réglages du téléphone', 'Dezaktive nan paramèt telefòn nan')}
-                sublabelTone="status"
-                value={t('Réglages', 'Paramèt')}
-                onPress={openNotificationSettings}
-              />
-            ) : (
-              <SettingsRow
-                icon={Bell}
-                label={t('Notifications', 'Notifikasyon')}
-                accessory={
-                  <SettingsSwitch
-                    value={notificationsEnabled}
-                    onValueChange={handleNotificationToggle}
-                    accessibilityLabel={t('Notifications', 'Notifikasyon')}
-                  />
-                }
-              />
-            )}
-            {/* Server-side: api/_lib/competitionNotify.ts skips the push when this
-                is false. The "Mon activité" inbox records the item either way. */}
-            <SettingsRow
-              icon={Users}
-              label={t('Compétitions et équipes', 'Konpetisyon ak ekip')}
-              accessory={
-                <SettingsSwitch
-                  value={competitionUpdatesEnabled}
-                  onValueChange={handleCompetitionUpdatesToggle}
-                  accessibilityLabel={t('Compétitions et équipes', 'Konpetisyon ak ekip')}
-                />
-              }
-            />
-            {/* Server-side: api/arena/_announce.ts skips this student when false. */}
-            <SettingsRow
-              icon={Trophy}
-              label={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
-              accessory={
-                <SettingsSwitch
-                  value={arenaAnnouncementsEnabled}
-                  onValueChange={handleArenaAnnouncementsToggle}
-                  accessibilityLabel={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
-                />
-              }
-            />
-            <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
-            <SettingsRow icon={Sun} label={t('Thème', 'Tèm')} accessory={themeControl} />
-            <SettingsRow
-              icon={GraduationCap}
-              label={t('Classe', 'Klas')}
-              value={gradeLabel || t('Non définie', 'Pa defini')}
-              onPress={() => setGradeChosen(false)}
-            />
-            <SettingsRow
-              icon={School}
-              label={t('École', 'Lekòl')}
-              value={school || t('Non définie', 'Pa defini')}
-              onPress={openSchoolPicker}
-              accessibilityLabel={`${changeSchoolLabel}, ${school || t('Non définie', 'Pa defini')}`}
-            />
-          </SettingsCard>
-        </View>
-
-        {/* Compte */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          <SettingsCard title={t('Compte', 'Kont')}>
-            <SettingsRow
-              icon={Eye}
-              label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
-              accessory={
-                <SettingsSwitch
-                  value={boardVisible}
-                  onValueChange={handleBoardVisibilityToggle}
-                  accessibilityLabel={t('Apparaître dans le classement', 'Parèt nan klasman an')}
-                />
-              }
-            />
-            <SettingsRow
-              icon={Mail}
-              label={t('Emails de rappel', 'Imèl rapèl')}
-              accessory={
-                <SettingsSwitch
-                  value={emailRemindersEnabled}
-                  onValueChange={handleEmailRemindersToggle}
-                  accessibilityLabel={t('Emails de rappel', 'Imèl rapèl')}
-                />
-              }
-            />
-            <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
-            <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
-            <SettingsRow icon={HandHeart} label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
-            <SettingsRow icon={Megaphone} label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
-            <SettingsRow
-              icon={AtSign}
-              label={t('Suivre EdLight sur Instagram', 'Swiv EdLight sou Instagram')}
-              value="@edlightacademy"
-              onPress={openInstagram}
-            />
-            <SettingsRow
-              icon={Info}
-              label={t('À propos d’EdLight', 'Konsènan EdLight')}
-              onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
-            />
-            <SettingsRow
-              icon={Trash2}
-              tone="danger"
-              chevron={false}
-              label={t('Supprimer mon compte', 'Efase kont mwen')}
-              onPress={handleDeleteAccount}
-            />
-          </SettingsCard>
-        </View>
-
-        {/* Text links under the sheets. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 8 }}>
-          <View style={{ minHeight: 44, justifyContent: 'center' }}>
-            <TextLink label={t('Inviter des amis', 'Envite zanmi')} onPress={() => setInviteOpen(true)} />
-          </View>
-          <View style={{ minHeight: 44, justifyContent: 'center' }}>
-            <TextLink label={t('Déconnexion', 'Dekoneksyon')} onPress={handleLogout} style={{ color: dangerInk }} />
-          </View>
-        </View>
-        <ReleaseLine lang={isCreole ? 'ht' : 'fr'} style={{ paddingHorizontal: GUTTER, marginTop: 4 }} />
       </ScrollView>
 
-      <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} lang={isCreole ? 'ht' : 'fr'} />
       <EditProfileSheet
         visible={editOpen}
         isCreole={isCreole}
-        name={fullName}
-        grade={gradeLabel || null}
-        school={school}
+        rows={aboutRows}
         onChoose={editField}
         onClose={() => setEditOpen(false)}
       />
@@ -823,7 +468,7 @@ export default function ProfileScreen() {
           ranks the search only — a school's location is never inferred from it. */}
       <SchoolPicker
         visible={schoolPickerOpen}
-        commune={(profile as any)?.leaderboard?.city || null}
+        commune={city}
         onSelect={(s) => chooseSchool(s.name)}
         onClose={() => setSchoolPickerOpen(false)}
       />
@@ -834,6 +479,52 @@ export default function ProfileScreen() {
         saving={savingName}
         onSave={async (next) => { await saveFullName(next); setNameSheetOpen(false); }}
         onClose={() => setNameSheetOpen(false)}
+      />
+
+      {/* Ville: département, then commune (the board profile's own fields,
+          the same list as the leaderboard sheet). */}
+      <ProfileOptionSheet
+        visible={sheet === 'place'}
+        isCreole={isCreole}
+        title={t('Département', 'Depatman')}
+        options={HAITI_DEPARTMENTS.map((d) => ({ key: d.name, label: d.name }))}
+        value={department ? [department] : []}
+        next={(dept) => {
+          const cities = citiesOf(dept);
+          return cities.length ? { title: t('Ville', 'Vil'), options: cities.map((c) => ({ key: c, label: c })), value: city ? [city] : [] } : null;
+        }}
+        onSave={([dept, commune]) => {
+          setLeaderboardOptIn({ optedIn: lb.optedIn !== false, department: dept || null, city: commune || null }).catch(() => {});
+        }}
+        onClose={() => setSheet(null)}
+      />
+      <ProfileOptionSheet
+        visible={sheet === 'track'}
+        isCreole={isCreole}
+        title={t('Filière du Bac', 'Filyè Bak la')}
+        options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label !== tr.shortLabel ? tr.label : undefined }))}
+        value={track ? [track] : []}
+        onSave={([code]) => { if (code) details.saveTrack(code); }}
+        onClose={() => setSheet(null)}
+      />
+      <ProfileOptionSheet
+        visible={sheet === 'subjects'}
+        isCreole={isCreole}
+        title={t('Mes matières', 'Matyè mwen yo')}
+        max={3}
+        options={Object.entries(SUBJECT_META).map(([code, m]) => ({ key: code, label: isCreole ? m.nameHt : m.name }))}
+        value={details.subjects}
+        onSave={(codes) => details.saveSubjects(codes)}
+        onClose={() => setSheet(null)}
+      />
+      <ProfileOptionSheet
+        visible={sheet === 'target'}
+        isCreole={isCreole}
+        title={t('Université visée', 'Inivèsite ou vize')}
+        options={knownSchools().filter((s) => s.key !== 'PREFAC').map((s) => ({ key: s.key, label: s.short }))}
+        value={details.targetSchool ? [details.targetSchool] : []}
+        onSave={([key]) => details.saveTargetSchool(key || null)}
+        onClose={() => setSheet(null)}
       />
     </SafeAreaView>
   );

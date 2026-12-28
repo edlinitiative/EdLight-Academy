@@ -1,7 +1,7 @@
-import { Press, Tabs, BackLink, PageTitle, SECTION_GAP } from '../components/bd';
+import { Press, Tabs, BackLink, PageTitle, SECTION_GAP, MiniBar } from '../components/bd';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, FlatList,
+  View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, FlatList, StyleSheet,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
@@ -23,6 +23,8 @@ import SearchField from '../components/ui/SearchField';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { subjectIcon } from '../utils/subjectIcon';
+import { paperInTrack } from '../utils/examTracks';
+import { paperInSchool, schoolOptions, schoolShortName } from '../utils/examSchools';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { JS_TAB_BAR } from '../onboarding/tourGeometry';
@@ -87,7 +89,7 @@ function ExamRow({
   showSubject,
   showYear,
   first,
-  last: _last,
+  last,
   hideMeta,
   showDuration = true,
   groupYear,
@@ -155,32 +157,36 @@ function ExamRow({
         // Boards: one sheet of hairline rows on the white page (no fill card).
         // r11: every row single-line 52pt, content centred.
         flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 52,
-        backgroundColor: pressed ? colors.surface : 'transparent',
-        borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
+        opacity: pressed ? 0.6 : 1,
+        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderColor: colors.border,
       })}
     >
       {showYear ? (
         <Text
           maxFontSizeMultiplier={1.3}
-          style={{ width: 46, fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.faint, fontVariant: ['tabular-nums'] }}
+          style={{ width: 46, fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}
         >
           {yearNum ? String(yearNum) : t('Type', 'Tip')}
         </Text>
       ) : showSubject ? (
         // Across subjects the row is named by its subject: lead with its glyph.
         // (A year column already leads ungrouped rows; one-subject pages skip it.)
-        <SubjectGlyph color={colors.muted} size={20} strokeWidth={2} />
+        <SubjectGlyph color={colors.azure} size={20} strokeWidth={1.75} />
       ) : null}
-      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>{title}</Text>
+      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{title}</Text>
       {value ? (
         <Text style={{ flexShrink: 1, maxWidth: '50%', fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, textAlign: 'right' }} numberOfLines={1}>{value}</Text>
       ) : null}
       {/* A finished paper shows its score: the number is the reason to come back. */}
       {done ? (
         pct !== null ? (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 18, color: good ? colors.successInk : colors.warnInk, fontVariant: ['tabular-nums'] }}>
-            {pct} %
-          </Text>
+          // Direction A: the score in ink with its 3pt bar, no traffic-light colour.
+          <View style={{ alignItems: 'flex-end', minWidth: 44 }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+              {pct} %
+            </Text>
+            <MiniBar value={pct} width={44} style={{ marginTop: 4 }} />
+          </View>
         ) : (
           <CheckCircle2 color={colors.successInk} size={20} />
         )
@@ -199,7 +205,7 @@ export default function ExamBrowserScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
-  const { level, subject: initialSubject, explicit } = route.params;
+  const { level, subject: initialSubject, explicit, track, school } = route.params;
   const { user, language } = useStore();
   const grade = useStore((s) => s.grade);
   const colors = useColors();
@@ -288,12 +294,19 @@ export default function ExamBrowserScreen() {
         return filters.some((f) => lvl.includes(f));
       });
     }
+    // Filière chosen on the landing: that série's papers + the common ones.
+    if (track) pool = pool.filter((e: any) => paperInTrack(e, track));
+    // École visée chosen on the landing (Université).
+    if (school) {
+      const others = schoolOptions(pool).others;
+      pool = pool.filter((e: any) => paperInSchool(e, school, others));
+    }
     return [...pool].sort((a: any, b: any) => {
       const ya = parseInt(String(a.year ?? '0'), 10);
       const yb = parseInt(String(b.year ?? '0'), 10);
       return yb - ya;
     });
-  }, [catalog, activeLevel]);
+  }, [catalog, activeLevel, track, school]);
 
   // Per-subject ability estimate (Adaptive Engine, Slice 3a): fold the student's
   // past exam results into a 0–100 skill per subject, reusing data already loaded
@@ -402,9 +415,12 @@ export default function ExamBrowserScreen() {
   // Opened on one subject: no cross-subject switcher on its page.
   const singleSubject = !!initialSubject;
   const levelLabelPair = LEVEL_LABEL[activeLevel] ?? LEVEL_LABEL[level];
+  // Filière (Bac) / école (Université) carried from the landing.
+  const routeFilterLabel = track ? (track === 'LET' ? t('Lettres', 'Lèt') : track === 'ARTS' ? 'Arts' : track) : school ? schoolShortName(school) : '';
+  const clearRouteFilter = () => { (navigation as any).setParams({ track: undefined, school: undefined }); };
   const levelTitle = activeLevel === 'all'
     ? t('Tous les examens', 'Tout egzamen')
-    : (levelLabelPair ? t(levelLabelPair[0], levelLabelPair[1]) : level);
+    : `${levelLabelPair ? t(levelLabelPair[0], levelLabelPair[1]) : level}${track ? ` ${track === 'LET' ? t('Lettres', 'Lèt') : track === 'ARTS' ? 'Arts' : track}` : ''}${school ? ` · ${schoolShortName(school)}` : ''}`;
   const screenTitle = subject !== 'Tout' ? subjectDisplayName(subject) : levelTitle;
   const inSubject = subject !== 'Tout' ? exams.filter((e) => normalizeSubject(e.subject ?? '') === subject) : exams;
   const inSubjectDone = inSubject.filter((e) => !!results[String(e.exam_id ?? e.id ?? '')]).length;
@@ -457,16 +473,17 @@ export default function ExamBrowserScreen() {
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, minHeight: 44, justifyContent: 'center' }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 44, minHeight: 44, justifyContent: 'center', paddingRight: 8 }}
           >
-            <SlidersHorizontal color={colors.azure} size={20} />
-            {activeFilterCount > 0 ? (
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{activeFilterCount}</Text>
-            ) : null}
+            {/* Labelled, so the icon explains itself (Ted: "I don't get this page"). */}
+            <SlidersHorizontal color={colors.azure} size={18} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>
+              {activeFilterCount > 0 ? `${t('Filtres', 'Filt')} · ${activeFilterCount}` : t('Filtres', 'Filt')}
+            </Text>
           </TouchableOpacity>
         ) : null}
       </View>
-      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
         <PageTitle
           sub={withFilters && exams.length > 0
             ? [subject !== 'Tout' ? levelTitle : '', `${inSubject.length} ${t('sujets', 'sijè')}`, inSubjectDone > 0 ? `${inSubjectDone} ${t(inSubjectDone > 1 ? 'terminés' : 'terminé', 'fini')}` : ''].filter(Boolean).join(' · ')
@@ -482,11 +499,11 @@ export default function ExamBrowserScreen() {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
         {headerRow(false)}
-        <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
           <Skeleton height={44} radius={8} />
         </View>
         {/* Card skeletons match the real ExamCard so nothing resizes on load. */}
-        <View style={{ marginHorizontal: 16, marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ marginHorizontal: 20, marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
           {Array.from({ length: 7 }).map((_, i) => (
             <View key={i} style={{ paddingVertical: 14, minHeight: 68, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
               <Skeleton width="55%" height={16} />
@@ -515,7 +532,7 @@ export default function ExamBrowserScreen() {
           with a one-tap escape to browse every level. Only shown when the
           student's grade implies a different pool than the default Bac papers. */}
       {curatedLevel ? (
-        <View style={{ paddingHorizontal: 16, paddingTop: 4, backgroundColor: colors.bg }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 4, backgroundColor: colors.bg }}>
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -554,11 +571,11 @@ export default function ExamBrowserScreen() {
           placeholder={t('Rechercher un examen…', 'Chèche yon egzamen…')}
           clearLabel={t('Effacer', 'Efase')}
           keyboardAppearance={isDark ? 'dark' : 'light'}
-          style={{ marginHorizontal: 16, height: 44, borderRadius: 0, borderWidth: 0 }}
+          style={{ marginHorizontal: 20, height: 44, borderRadius: 0, borderWidth: 0 }}
         />
         {/* Matières — underline tabs, only when browsing every subject. */}
         {!singleSubject ? (
-          <View style={{ marginHorizontal: 16, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <View style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Tabs<string>
               items={subjects.map((s) => ({ key: s, label: s === 'Tout' ? t('Toutes', 'Tout') : subjectDisplayName(s) }))}
               value={subject}
@@ -569,9 +586,20 @@ export default function ExamBrowserScreen() {
         ) : null}
       </View>
 
-      {/* Active filters row */}
-      {(yearFilter !== 'Tout' || statusFilter !== 'all') && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: colors.bg }}>
+      {/* Active filters row — the filière / école chosen on the landing too. */}
+      {(yearFilter !== 'Tout' || statusFilter !== 'all' || !!track || !!school) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingVertical: 6, backgroundColor: colors.bg }}>
+          {routeFilterLabel ? (
+            <TouchableOpacity
+              onPress={clearRouteFilter}
+              accessibilityRole="button"
+              accessibilityLabel={t(`Retirer le filtre ${routeFilterLabel}`, `Retire filt ${routeFilterLabel}`)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surface }}
+            >
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{routeFilterLabel}</Text>
+              <X color={colors.muted} size={14} />
+            </TouchableOpacity>
+          ) : null}
           {yearFilter !== 'Tout' && (
             <TouchableOpacity
               onPress={() => setYearFilter('Tout')}
@@ -603,7 +631,7 @@ export default function ExamBrowserScreen() {
         className="flex-1"
         data={listItems}
         keyExtractor={(item) => item.key}
-        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: Math.max(insets.bottom, JS_TAB_BAR.minBottomOffset) + JS_TAB_BAR.height + 24 }, centerColumn]}
+        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 4, paddingBottom: Math.max(insets.bottom, JS_TAB_BAR.minBottomOffset) + JS_TAB_BAR.height + 24 }, centerColumn]}
         refreshControl={
           <RefreshControl
             refreshing={false}
@@ -625,11 +653,29 @@ export default function ExamBrowserScreen() {
           ) : null
         }
         ListEmptyComponent={
-          <EmptyState
-            message={t('Aucun examen trouvé.', 'Nou pa jwenn okenn egzamen.')}
-            ctaLabel={activeFilterCount > 0 || search ? t('Effacer les filtres', 'Efase filt yo') : undefined}
-            onCta={() => { setSubject('Tout'); setYearFilter('Tout'); setStatusFilter('all'); setSearch(''); }}
-          />
+          // Never a bare "nothing found": say which filter empties the list
+          // and offer the way out.
+          routeFilterLabel ? (
+            <EmptyState
+              message={t(`Pas de sujet ${subject !== 'Tout' ? `de ${subjectDisplayName(subject)} ` : ''}pour ${routeFilterLabel}.`, `Pa gen sijè ${subject !== 'Tout' ? `${subjectDisplayName(subject)} ` : ''}pou ${routeFilterLabel}.`)}
+              ctaLabel={t('Voir tous les sujets', 'Wè tout sijè yo')}
+              onCta={() => { clearRouteFilter(); setYearFilter('Tout'); setStatusFilter('all'); setSearch(''); }}
+            />
+          ) : activeFilterCount > 0 || search ? (
+            <EmptyState
+              message={t('Aucun sujet pour ces filtres.', 'Pa gen sijè pou filt sa yo.')}
+              ctaLabel={t('Effacer les filtres', 'Efase filt yo')}
+              onCta={() => { setYearFilter('Tout'); setStatusFilter('all'); setSearch(''); }}
+            />
+          ) : (
+            <EmptyState
+              message={subject !== 'Tout'
+                ? t(`Pas encore de sujet de ${subjectDisplayName(subject)} à ce niveau.`, `Poko gen sijè ${subjectDisplayName(subject)} nan nivo sa a.`)
+                : t('Pas encore de sujet à ce niveau.', 'Poko gen sijè nan nivo sa a.')}
+              ctaLabel={subject !== 'Tout' ? t('Voir tous les sujets', 'Wè tout sijè yo') : undefined}
+              onCta={() => setSubject('Tout')}
+            />
+          )
         }
         renderItem={({ item, index }) => {
           if (item.kind === 'year') {
@@ -639,7 +685,7 @@ export default function ExamBrowserScreen() {
               // r11: heading and count are sibling Texts so they share one
               // baseline (a nested View breaks baseline alignment on native).
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: index === 0 ? 16 : SECTION_GAP, marginBottom: 8 }}>
-                <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>{item.label}</Text>
+                <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{item.label}</Text>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
               </View>
             );
@@ -673,7 +719,7 @@ export default function ExamBrowserScreen() {
         />
         <View
           accessibilityViewIsModal
-          style={{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
+          style={{ backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
         >
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 14 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>

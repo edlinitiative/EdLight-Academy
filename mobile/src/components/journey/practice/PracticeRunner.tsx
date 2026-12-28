@@ -12,7 +12,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert, BackHandler, Pressable } from 'react-native';
-import { X } from 'lucide-react-native';
+import { X, Check, ArrowRight, Flag, BarChart3 } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import SessionFooter from '../../question/SessionFooter';
 import { useReduceMotion } from '../../../utils/motion';
@@ -214,17 +214,21 @@ export default function PracticeRunner({
       <SessionFooter
         bottomInset={12}
         secondary={chrome === 'full' && mode === 'practice' && answeredAny && !isLast ? {
+          icon: Flag,
           label: t('Terminer', 'Fini'),
           accessibilityLabel: t('Terminer et voir mon bilan', 'Fini epi wè rezilta m'),
           onPress: () => finish('stopped'),
         } : null}
         primary={!checked ? {
+          icon: Check,
           label: t('Vérifier', 'Verifye'),
           accessibilityLabel: t('Vérifier ma réponse', 'Verifye repons mwen'),
           disabled: pending == null,
           onPress: check,
         } : {
-          label: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Question suivante', 'Kesyon swivan'),
+          icon: isLast ? BarChart3 : ArrowRight,
+          label: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Suivante', 'Pwochen'),
+          accessibilityLabel: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Question suivante', 'Kesyon swivan'),
           onPress: advance,
         }}
       />

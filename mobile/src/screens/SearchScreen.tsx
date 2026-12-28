@@ -18,10 +18,11 @@ import {
   FlatList,
   Keyboard,
   Image,
+  StyleSheet,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, AlertCircle,
+  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, AlertCircle, CalendarCheck, MessageCircle,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, touch } from '../theme/theme';
@@ -34,10 +35,9 @@ import { getCachedCourses } from '../services/dataService';
 import SearchField from '../components/ui/SearchField';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
-import { Tabs, TextLink } from '../components/bd';
+import { Tabs, SectionTitle, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
 import { ListSkeleton } from '../components/StateViews';
 import VideoCover from '../components/ui/VideoCover';
-import SandraFace from '../components/sandra/SandraFace';
 import { useThumbCandidates } from '../hooks/useCourseThumb';
 import { lessonVideoThumbs, courseVideoThumbs } from '../utils/videoThumb';
 import { courseCover } from '../utils/courseCovers';
@@ -82,6 +82,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors, typeScale, fonts } = useTheme();
+  const insets = useSafeAreaInsets();
 
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<SearchItem[]>([]);
@@ -264,17 +265,16 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
 
   const featureCard = (item: RankedRow) => {
     const m = mediaFor(item);
-    const isLesson = item.type === 'lesson';
-    return (
+        return (
       <PressableScale
         onPress={() => go(item)}
         pressedScale={1}
         accessibilityRole="button"
         accessibilityLabel={`${typeTag(item.type, isCreole)} : ${displayCourseName(item.title)}, ${metaFor(item)}`}
-        style={{ paddingTop: 14, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}
+        style={{ paddingTop: 14, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}
       >
         {/* The real board, sharp and full width: the screen's signature. */}
-        <View style={{ borderWidth: 1, borderColor: colors.border }}>
+        <View>
           <VideoCover
             uris={m?.thumbs ?? []}
             levelLabel={m?.level ? displayLevel(m.level) : null}
@@ -286,11 +286,8 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           {displayCourseName(item.title)}
         </Text>
         {metaFor(item) ? (
-          <Text numberOfLines={2} style={[typeScale.meta, { color: colors.muted, marginTop: 3 }]}>{metaFor(item)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{metaFor(item)}</Text>
         ) : null}
-        <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>
-          <TextLink label={isLesson ? t('Regarder la leçon', 'Gade leson an') : t('Ouvrir le cours', 'Louvri kou a')} onPress={() => go(item)} />
-        </View>
       </PressableScale>
     );
   };
@@ -312,41 +309,31 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
         pressedScale={1}
         accessibilityRole="button"
         accessibilityLabel={`${tag} : ${displayCourseName(item.title)}${meta ? `, ${meta}` : ''}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 64, borderBottomWidth: 1, borderBottomColor: colors.border }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}
       >
         {visual ? (
           <Thumb uris={m!.thumbs} />
         ) : (
-          <View style={{ width: 96, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
-            <Icon size={22} color={colors.azure} strokeWidth={2} />
-          </View>
+          <Icon size={20} color={colors.azure} strokeWidth={1.75} />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={2}>
             {displayCourseName(item.title)}
           </Text>
           {meta ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2 }} numberOfLines={2}>{meta}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
           ) : null}
         </View>
-        <ChevronRight size={18} color={colors.faint} strokeWidth={2.2} />
+        <ChevronRight size={18} color={colors.faint} strokeWidth={2} />
       </PressableScale>
     );
   };
 
   const renderRow = ({ item: row, index: i }: { item: Row; index: number }) => {
     if (row.kind === 'header') {
-      // The header closes with the sheet's top hairline; its rows follow.
       return (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: i === 0 ? 16 : 28, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
-            {row.label}
-          </Text>
-          {row.count ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>
-              {row.count} {row.count > 1 ? t('résultats', 'rezilta') : t('résultat', 'rezilta')}
-            </Text>
-          ) : null}
+        <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingBottom: 8 }}>
+          <SectionTitle title={row.label} meta={row.count ? String(row.count) : undefined} style={{ marginTop: i === 0 ? 16 : 28 }} />
         </View>
       );
     }
@@ -364,9 +351,9 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
   const visibleFilters = filters.filter((f) => f.key === 'all' || presentTypes.has(f.key as SearchItemType));
 
   const suggestions = [
-    { label: t('Créer mon plan d’étude', 'Kreye plan etid mwen'), run: () => go({ type: 'action', title: '', nav: { kind: 'studyPlan' } }) },
-    { label: t('Examens du Bac', 'Egzamen Bak'), run: () => go({ type: 'action', title: '', nav: { kind: 'exams' } }) },
-    { label: t('Jeux', 'Jwèt'), run: () => go({ type: 'action', title: '', nav: { kind: 'games' } }) },
+    { icon: CalendarCheck, label: t('Créer mon plan d’étude', 'Kreye plan etid mwen'), run: () => go({ type: 'action', title: '', nav: { kind: 'studyPlan' } }) },
+    { icon: ClipboardList, label: t('Examens du Bac', 'Egzamen Bak'), run: () => go({ type: 'action', title: '', nav: { kind: 'exams' } }) },
+    { icon: Gamepad2, label: t('Jeux', 'Jwèt'), run: () => go({ type: 'action', title: '', nav: { kind: 'games' } }) },
   ];
 
   const hasQuery = !!query.trim();
@@ -410,33 +397,12 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
       ) : null}
 
       {!hasQuery ? (
-        <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>
-            {t('Suggestions', 'Sijesyon')}
-          </Text>
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ paddingHorizontal: GUTTER }}>
+          <SectionTitle title={t('Suggestions', 'Sijesyon')} style={{ marginTop: 12 }} />
+          <View>
             {suggestions.map((s) => (
-              <PressableScale
-                key={s.label}
-                onPress={s.run}
-                pressedScale={1}
-                accessibilityRole="button"
-                accessibilityLabel={s.label}
-                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
-              >
-                <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{s.label}</Text>
-                <ChevronRight size={18} color={colors.faint} strokeWidth={2.2} />
-              </PressableScale>
+              <ValueRow key={s.label} icon={s.icon} title={s.label} onPress={s.run} accessibilityLabel={s.label} />
             ))}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 }}>
-            <SandraFace size={36} />
-            <Text style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>
-              {t(
-                'Astuce : tape une question et envoie-la à Sandra. Elle peut aussi créer ton plan d’étude.',
-                'Ti konsèy : ekri yon kesyon epi voye l bay Sandra. Li ka kreye plan etid ou tou.',
-              )}
-            </Text>
           </View>
         </View>
       ) : status === 'loading' && index.length === 0 ? (
@@ -463,7 +429,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           renderItem={renderRow}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 140 }}
+          contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: actionBarSpace(insets.bottom, false) }}
           ListHeaderComponent={examsMissing ? (
             <PressableScale onPress={retry} haptic={false} accessibilityRole="button" style={{ paddingTop: 8, minHeight: touch.min, justifyContent: 'center' }}>
               <Text style={[typeScale.meta, { color: colors.muted }]}>
@@ -489,24 +455,18 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
         />
       )}
 
-      {/* Pinned AI handoff — Sandra: a floating bar (the one shadow allowed). */}
+      {/* Pinned AI handoff — the A bottom bar: one primary that sends the
+          query to Sandra (no tab bar under this modal). */}
       {hasQuery ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: 24, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
-          <PressableScale
-            onPress={askSandra}
-            pressedScale={0.985}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('Demander à Sandra', 'Mande Sandra')} : ${query.trim()}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
-          >
-            <SandraFace size={40} online />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('Demander à Sandra', 'Mande Sandra')}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }} numberOfLines={1}>« {query.trim()} »</Text>
-            </View>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Discuter', 'Diskite')}</Text>
-          </PressableScale>
-        </View>
+        <ActionBar
+          tabBar={false}
+          primary={{
+            label: t('Demander à Sandra', 'Mande Sandra'),
+            icon: MessageCircle,
+            onPress: askSandra,
+            accessibilityLabel: `${t('Demander à Sandra', 'Mande Sandra')} : ${query.trim()}`,
+          }}
+        />
       ) : null}
     </SafeAreaView>
   );

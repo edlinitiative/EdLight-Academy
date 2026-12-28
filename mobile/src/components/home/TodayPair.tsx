@@ -1,12 +1,10 @@
 import React from 'react';
-import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight, CalendarCheck, RotateCcw, FileText, Trophy } from 'lucide-react-native';
+import { Target, RotateCcw, FileText, Trophy } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useOpenArenaTournament, useActiveArenaTournament, useArenaMyRegistration } from '../../hooks/useArena';
-import { Sheet, Row } from '../bd';
-import { useTheme } from '../../theme/theme';
+import { Tile, TileStrip, useTileWidth } from '../bd';
 import { tapLight } from '../../utils/haptics';
 import { arenaTile, reviewPlacesLine } from './homeLayout';
 
@@ -20,11 +18,13 @@ import { arenaTile, reviewPlacesLine } from './homeLayout';
  *
  * (Kept under its old name so the import site stays stable.)
  */
-export default function TodayPair({ lead, onStartDaily, school, hideArena = false, reviewDue = 0, reviewPlaces = [], onOpenReview, onStartMock }: {
+export default function TodayPair({ lead, onStartDaily, school, hideArena = false, hideDaily = false, reviewDue = 0, reviewPlaces = [], onOpenReview, onStartMock }: {
   /** The resume row (an exam in progress, the last activity): first row (r7). */
   lead?: React.ReactNode;
   onStartDaily: () => void;
   school?: string | null;
+  /** The défi is Home's hero already. */
+  hideDaily?: boolean;
   /** The Arène event is already the first block on Home (SpotlightCard). */
   hideArena?: boolean;
   /** Missed questions due today; the row hides at 0. */
@@ -35,67 +35,57 @@ export default function TodayPair({ lead, onStartDaily, school, hideArena = fals
   /** Bac track with no scored mock exam yet: the "Commencer un examen blanc" row. */
   onStartMock?: (() => void) | null;
 }) {
+  // A (Ted, 2026-12-28): quiet tiles instead of hairline rows; two side by
+  // side, more scroll sideways.
   return (
-    <Sheet>
+    <TileStrip>
       {lead ?? null}
-      <DailyRow onStart={onStartDaily} />
+      {hideDaily ? null : <DailyRow onStart={onStartDaily} />}
       {reviewDue > 0 && onOpenReview ? <ReviewRow count={reviewDue} places={reviewPlaces} onOpen={onOpenReview} /> : null}
       {onStartMock ? <MockRow onStart={onStartMock} /> : null}
       {hideArena ? null : <ArenaRow school={school ?? null} />}
-    </Sheet>
+    </TileStrip>
   );
 }
 
-function Chevron() {
-  const { colors } = useTheme();
-  return <ChevronRight color={colors.faint} size={18} />;
-}
-
-/** r12: the small leading line icon of each row (20pt, muted, stroke 2). */
-function Lead({ Icon }: { Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }> }) {
-  const { colors } = useTheme();
-  return <Icon size={20} color={colors.muted} strokeWidth={2} />;
-}
+// Direction A (2026-12-28): hairline ValueRows — 20pt ink line icon, title,
+// one grey line, and the datum on the right (+50 XP, the count).
 
 function DailyRow({ onStart }: { onStart: () => void }) {
-  const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const w = useTileWidth();
   const { daily } = useTrivia();
   const done = !!daily.completedToday;
-  const meta = done
-    ? (daily.xpEarned > 0 ? t(`Fait · +${daily.xpEarned} XP`, `Fini · +${daily.xpEarned} XP`) : t('Fait', 'Fini'))
-    // One descriptor app-wide (Jeux, Arène): "10 questions · +50 XP".
-    : t('10 questions · +50 XP', '10 kesyon · +50 XP');
+  const sub = done ? t('Fait', 'Fini') : t('10 questions', '10 kesyon');
+  const value = done ? (daily.xpEarned > 0 ? `+${daily.xpEarned} XP` : undefined) : '+50 XP';
   return (
-    <Row
+    <Tile width={w}
       onPress={() => { tapLight(); onStart(); }}
-      accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${meta}`}
-      left={<Lead Icon={CalendarCheck} />}
+      accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${sub}${value ? `, ${value}` : ''}`}
+      icon={Target}
       title={t('Défi du jour', 'Defi jodi a')}
-      subtitle={<Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{meta}</Text>}
-      right={<Chevron />}
+      meta={sub}
+      value={value}
     />
   );
 }
 
 function ReviewRow({ count, places, onOpen }: { count: number; places: string[]; onOpen: () => void }) {
-  const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
-  const title = count === 1 ? t('1 erreur à revoir', '1 erè pou revize') : t(`${count} erreurs à revoir`, `${count} erè pou revize`);
-  // The value line names where the mistakes are, so the row matches its
-  // neighbours' height: the chapter, or "3 chapitres" when several (r7).
+  const w = useTileWidth();
+  const title = t('Erreurs à revoir', 'Erè pou revize');
+  // The grey line names where the mistakes are: the chapter, or "3 chapitres".
   const line = reviewPlacesLine(places, t);
   return (
-    <Row
+    <Tile width={w}
       onPress={() => { tapLight(); onOpen(); }}
-      accessibilityLabel={line ? `${title}. ${line}` : title}
-      left={<Lead Icon={RotateCcw} />}
+      accessibilityLabel={`${count} ${title}${line ? `. ${line}` : ''}`}
+      icon={RotateCcw}
       title={title}
-      subtitle={line ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{line}</Text> : undefined}
-      right={<Chevron />}
-      style={{ minHeight: 52 }}
+      meta={line || undefined}
+      value={String(count)}
     />
   );
 }
@@ -103,25 +93,24 @@ function ReviewRow({ count, places, onOpen }: { count: number; places: string[];
 function MockRow({ onStart }: { onStart: () => void }) {
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const w = useTileWidth();
   const action = t('Commencer un examen blanc', 'Kòmanse yon egzamen blan');
   return (
-    <Row
+    <Tile width={w}
       onPress={() => { tapLight(); onStart(); }}
       accessibilityLabel={action}
-      left={<Lead Icon={FileText} />}
+      icon={FileText}
       title={action}
-      right={<Chevron />}
-      style={{ minHeight: 52 }}
     />
   );
 }
 
 function ArenaRow({ school }: { school: string | null }) {
   const navigation = useNavigation<any>();
-  const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const w = useTileWidth();
 
   // Same three reads, in the same unconditional order, as ArenaAnnounceCard.
   const { data: open } = useOpenArenaTournament();
@@ -146,13 +135,12 @@ function ArenaRow({ school }: { school: string | null }) {
   const line = [tile.line, school].filter(Boolean).join(', ');
 
   return (
-    <Row
+    <Tile width={w}
       onPress={go}
       accessibilityLabel={`${t('Arène', 'Arèn')}. ${title !== t('Arène', 'Arèn') ? `${title}. ` : ''}${line}`}
-      left={<Lead Icon={Trophy} />}
+      icon={Trophy}
       title={title}
-      subtitle={<Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{line}</Text>}
-      right={<Chevron />}
+      meta={line || undefined}
     />
   );
 }

@@ -4,9 +4,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle } from 'lucide-react-native';
-import { Fill, TextLink, SectionHead, Stats, LargeTitle, Press, SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
-import Button from '../components/ui/Button';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play } from 'lucide-react-native';
+import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
 import { withBoardCover } from '../components/courses/BoardCover';
@@ -24,14 +23,14 @@ import { gradeProfile } from '../config/trackConfig';
 import Leaderboard from '../components/Leaderboard';
 import ResumeBanner from '../components/ResumeBanner';
 import { useFirstRunDialogVisible } from '../components/NavTour';
-import NextStepCard, { nextStepHasImagery } from '../components/NextStepCard';
+import NextStepCard, { nextStepHasImagery, useNextStepModel } from '../components/NextStepCard';
 import { practicePackLabel } from '../services/dataService';
 import TournamentCard from '../components/TournamentCard';
 import ReviewSession from '../components/ReviewSession';
 import { computeNextStep } from '../utils/nextStep';
 import { dueQuestionIds } from '../utils/review';
 import { TabParamList } from '../navigation/TabNavigator';
-import { resetTabToRoot } from '../navigation/navHelpers';
+import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
@@ -40,16 +39,48 @@ import {
 } from '../components/journey/home/homeJourney';
 import TodayPair from '../components/home/TodayPair';
 import CourseRail, { CourseRailSkeleton } from '../components/home/CourseRail';
+import CourseHero from '../components/home/CourseHero';
 import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerCard';
 import { railCourses, reviewPlaces } from '../components/home/homeLayout';
+import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { ExamHero, DailyHero, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, HOME_SECTION, READINESS_ROUTE, type SchoolStats } from '../components/home/HomeSections';
+import { useTrivia } from '../hooks/useTrivia';
+import { useCollectives } from '../hooks/useLeaderboard';
+import { rankTeams, teamStandingFor, normalizeName, TEAM_SIZE } from '../../../shared/leaderboardAgg';
+import { displaySchoolName } from '../components/arena/schoolName';
 import { displayCourseName } from '../utils/courseName';
 import SpotlightCard, { type SpotlightTarget } from '../components/home/SpotlightCard';
 import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
-/** Page gutter (16); section rhythm is bd's SECTION_GAP (32). */
-const GUTTER = 16;
+/** Page gutter (Direction A: 20). Sections carry their own 28pt top (SectionTitle). */
+const GUTTER = 20;
+
+const DAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const DAYS_HT = ['Dimanch', 'Lendi', 'Madi', 'Mèkredi', 'Jedi', 'Vandredi', 'Samdi'];
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
+/** "Dimanche 28 déc." — the date line over the greeting. */
+export function homeDateLine(d: Date, isCreole: boolean): string {
+  const days = isCreole ? DAYS_HT : DAYS_FR;
+  const months = isCreole ? MONTHS_HT : MONTHS_FR;
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** This week, Monday first, from the streak's active days (YYYY-MM-DD, local). */
+export function weekDots(activeDays: string[] | undefined, frozenDays: string[] | undefined, now: Date): StreakDay[] {
+  const on = new Set([...(activeDays ?? []), ...(frozenDays ?? [])]);
+  const todayIdx = (now.getDay() + 6) % 7;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIdx);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const done = on.has(ymd(d));
+    if (i === todayIdx) return done ? 'todayDone' : 'today';
+    return done ? 'done' : 'off';
+  });
+}
 
 /**
  * A course section that could not load (audit #5): said locally, with its own
@@ -102,7 +133,7 @@ export default function DashboardScreen() {
   const { data: courses, isLoading, isError, refetch, isFetching } = useCourses();
   const { streak } = useStreak();
   const { progress: allProgress } = useAllProgress();
-  const { myEntry, showingLastWeek } = useLeaderboard(25);
+  const { myEntry, showingLastWeek, myRank } = useLeaderboard(25);
   // Something time-sensitive the student can act on now (the Arène event, a
   // tournament they are in) — when present it is the FIRST content card.
   const spotlight = useHomeSpotlight();
@@ -219,10 +250,22 @@ export default function DashboardScreen() {
   // Require a KNOWN grade: gradeProfile(null) falls through to the NS4/Bac
   // default, so a student who tapped "Passer" was shown Bac readiness.
   const isBacTrack = !!grade && gradeProfile(grade).examLevel === 'baccalaureat';
-  const { hasData: readinessScored, isLoading: readinessLoading } = useReadiness() as any;
+  const { hasData: readinessScored, isLoading: readinessLoading, overall: readinessOverall } = useReadiness() as any;
   // No mock exam scored yet: "Commencer un examen blanc" is a row of "Pour
   // aujourd’hui" (no section of its own); once scored, the readiness section.
   const mockStart = useMockExamStart(isBacTrack);
+  // "Examen blanc" never lands on an empty list (Ted, 2026-12-28): the exam
+  // worker's resolver picks a subject with papers, a specific paper, or the
+  // landing (utils/examReadiness mockExamTarget).
+  const mockExam = readinessExamForGrade(grade);
+  const { mockTarget } = useExamPreparation(mockExam);
+  const openMockExam = () => {
+    const level = mockExam === '9e' ? '9e' : 'terminale';
+    const nav = navigation as any;
+    if (mockTarget.kind === 'browser') nav.navigate('Exams', { screen: 'ExamBrowser', params: { level, subject: mockTarget.subject, explicit: true }, initial: false });
+    else if (mockTarget.kind === 'overview') nav.navigate('Exams', { screen: 'ExamOverview', params: { level, examId: mockTarget.examId }, initial: false });
+    else nav.navigate('Exams', { screen: 'ExamLanding' });
+  };
   const openExamBrowser = (subject: string) =>
     // initial:false keeps ExamLanding mounted beneath ExamBrowser.
     (navigation as any).navigate('Exams', {
@@ -265,9 +308,13 @@ export default function DashboardScreen() {
     <ResumeBanner />
   ) : null;
 
+  // The continue hero falls back to the course in progress (else the first of the class).
+  const heroCourse = rail.find((r) => r.summary.completed > 0) ?? rail[0] ?? null;
+  const showCourseSection = coursesPending || (coursesFailed && !!nextStep) || rail.length > 0;
   const courseSection = (
-    <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
-      <SectionHead
+    <View>
+      <SectionTitle
+        style={HOME_SECTION}
         title={t('Mes cours', 'Kou mwen yo')}
         action={t('Catalogue', 'Katalòg')}
         onAction={() => { tapLight(); goCourseList(); }}
@@ -275,28 +322,32 @@ export default function DashboardScreen() {
       {coursesPending ? (
         <CourseRailSkeleton />
       ) : coursesFailed ? (
-        // Shown here only when the next-step block above did not already say it.
         nextStep ? <View style={{ marginHorizontal: -GUTTER }}><CourseFeedError onRetry={() => refetch()} isCreole={isCreole} /></View> : null
       ) : (
-        <CourseRail rows={rail} isCreole={isCreole} onOpenCourse={goCourse} />
+        <CourseRail rows={rail.slice(0, 3)} isCreole={isCreole} onOpenCourse={goCourse} />
       )}
     </View>
   );
-  const showCourseSection = coursesPending || (coursesFailed && !!nextStep) || rail.length > 0;
 
   // Greeting: "Bonjour, <prénom>" on the same large-title spec as the other
   // tabs (bd Title), then the real stats.
   const firstName = String(user?.name || user?.displayName || '').trim().split(/\s+/)[0] || '';
   const streakDays = streak?.currentStreak ?? 0;
-  // Weekly XP only when the board actually holds this week's entry for them.
-  const weekXp = myEntry && !showingLastWeek ? Number((myEntry as any).xp) || 0 : null;
-  // The week the Home board shows (its Monday fallback is last week's board).
-  const stats: { label: string; value: string }[] = [];
-  if (user?.uid) {
-    stats.push({ label: t('Série', 'Seri'), value: streakDays === 1 ? t('1 jour', '1 jou') : t(`${streakDays} jours`, `${streakDays} jou`) });
-    if (weekXp != null) stats.push({ label: t('Cette semaine', 'Semèn sa a'), value: `${weekXp} XP` });
-  }
-  if (lessonsDone > 0) stats.push({ label: t('Leçons terminées', 'Leson fini'), value: String(lessonsDone) });
+  // Streak row (A): this week's dots, the flame count, and the weekly rank
+  // when the board holds this week's entry — real data only, never a guess.
+  const week = React.useMemo(
+    () => weekDots(streak?.activeDays, streak?.frozenDays, new Date()),
+    [streak?.activeDays, streak?.frozenDays],
+  );
+  const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
+  // Signed-in learners only: a guest's empty week + "0" looked bare.
+  const showStreakRow = !!user?.uid;
+  const dateLine = homeDateLine(new Date(), isCreole);
+  // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
+  const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
+  const goLeaderboard = () => { tapLight(); (navigation as any).navigate('Leaderboard'); };
+  const { daily, profile: triviaProfile } = useTrivia();
+  const { groups: schoolWeek } = useCollectives('school', 'week', !!user?.uid);
 
   // ---------------------------------------------------------------------------
   // Render
@@ -310,11 +361,90 @@ export default function DashboardScreen() {
       accessibilityRole="button"
       accessibilityLabel={label}
       // 28pt glyphs, 20pt apart (the row's gap); the 44pt height keeps the target.
-      style={{ width: 28, height: 44, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 28, height: 36, alignItems: 'center', justifyContent: 'center' }}
     >
       {child}
     </TouchableOpacity>
   );
+
+  // ── Dynamic Home (Ted, 2026-12-28) ────────────────────────────────────
+  // The hero is the most relevant "continue": exam in progress → lesson in
+  // progress → défi not done today → first lesson of the class.
+  const dailyDone = !!daily?.completedToday;
+  const examStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
+  const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
+  const heroKind: 'exam' | 'lesson' | 'course' | 'daily' | 'pending' | 'failed' | null =
+    examStep ? 'exam'
+      : lessonHero ? 'lesson'
+        : heroCourse && heroCourse.summary.completed > 0 ? 'course'
+          : !dailyDone ? 'daily'
+            : heroCourse ? 'course'
+              : coursesPending ? 'pending'
+                : coursesFailed ? 'failed' : null;
+  const hero = heroKind === 'exam' && examStep ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <ExamHero
+        subject={examStep.resume.title}
+        title={nextModel.title}
+        done={nextModel.examProgress?.done ?? null}
+        total={nextModel.examProgress?.total ?? null}
+        onPress={nextModel.press}
+        t={t}
+      />
+    </View>
+  ) : heroKind === 'lesson' ? nextStepBlock
+    : heroKind === 'course' && heroCourse ? <CourseHero row={heroCourse} isCreole={isCreole} onOpen={() => { tapLight(); goCourse(heroCourse.course); }} />
+      : heroKind === 'daily' ? <View style={{ paddingHorizontal: GUTTER }}><DailyHero onPress={() => { tapLight(); startDaily(); }} t={t} /></View>
+        : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
+  // The resume row joins the Today tiles unless the hero already is it.
+  const lead = heroKind === 'exam' ? null : todayLead;
+
+  // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
+  // 9e → 9e AF, everyone else sees no readiness at all.
+  const readinessExam = readinessExamForGrade(grade);
+  const examDays = daysUntilExam(readinessExam);
+  const readinessStrip = readinessExam && readinessScored && !readinessLoading ? (
+    <ReadinessStrip
+      label={readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
+      overall={Number(readinessOverall) || 0}
+      daysLeft={examDays}
+      onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}
+      t={t}
+    />
+  ) : null;
+
+  const readinessSoon = !!readinessStrip && examDays != null && examDays < 60;
+  const openTrivia = (params?: Record<string, unknown>) => (navigation as any).navigate('Trivia', params);
+  const openJeux = () => openTrivia({ hub: 'jouer', nonce: Date.now() });
+  const explore = [
+    { key: 'cours' as const, label: t('Cours', 'Kou'), onPress: () => { tapLight(); goCourseList(); } },
+    { key: 'quiz' as const, label: t('Quiz', 'Quiz'), onPress: () => { tapLight(); openPractice(navigation, grade); } },
+    { key: 'examens' as const, label: t('Examens', 'Egzamen'), onPress: () => { tapLight(); resetTabToRoot(navigation, 'Exams', 'ExamLanding'); } },
+    { key: 'arene' as const, label: t('Arène', 'Arèn'), onPress: () => { tapLight(); openTrivia(); } },
+    { key: 'jeux' as const, label: t('Jeux', 'Jwèt'), onPress: () => { tapLight(); openJeux(); } },
+  ];
+
+  // Mon école (signed in): the school's week from the same collectives the
+  // Arène reads. Every stat is omitted when the board doesn't hold it.
+  const mySchool: string | null = user?.uid
+    ? (((triviaProfile as any)?.leaderboard?.school || (myEntry as any)?.school || null) as string | null)
+    : null;
+  const schoolStats: SchoolStats | null = React.useMemo(() => {
+    if (!mySchool) return null;
+    const standings = rankTeams(schoolWeek ?? []);
+    const mine = teamStandingFor(standings, mySchool);
+    const group = (schoolWeek ?? []).find((g: any) => g.key === normalizeName(mySchool));
+    const qualified = standings.filter((x) => x.qualified).length;
+    return {
+      name: displaySchoolName(mySchool),
+      rank: mine?.qualified && mine.rank > 0 ? mine.rank : null,
+      of: mine?.qualified && mine.rank > 0 && qualified > 0 ? qualified : null,
+      weekXp: group ? Number(group.totalXp) || 0 : null,
+      members: group ? Number(group.members) || 0 : null,
+      myXp: myEntry && !showingLastWeek ? Number((myEntry as any).xp) || 0 : null,
+      forming: mine && !mine.qualified ? { have: Math.min(mine.members, TEAM_SIZE), need: TEAM_SIZE } : null,
+    };
+  }, [mySchool, schoolWeek, myEntry, showingLastWeek]);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -322,137 +452,128 @@ export default function DashboardScreen() {
         ref={scrollRef}
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
-        // r10: clear the floating tab bar (+ the guest bar) by 16pt, so the last
-        // row at the end of the scroll is never cut by either.
-        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + (isAuthenticated ? 0 : BOTTOM_ACTION_HEIGHT_WITH_LINK) + 16 }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={isFetching}
-            onRefresh={refetch}
-            tintColor={colors.azure}
-            colors={[colors.azure]}
-          />
+          <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
         }
       >
-        {/* Greeting + stats. Same title spec and inset as Cours / Profil; the
-            icons sit centred on the title line. Sandra lives here rather than
-            floating, so she never covers a row. */}
-        <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
+        {/* 1. Header (Ted: no greeting): the date left, Sandra + search right, then the week. */}
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <LargeTitle>{firstName ? `${t('Bonjour', 'Bonjou')}, ${firstName}` : t('Bonjour', 'Bonjou')}</LargeTitle>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-              {/* Chat + search only: the Profil tab is the way to the profile. */}
-              {iconButton(
-                () => (navigation as any).navigate('Sandra'),
-                'Sandra',
-                <MessageCircle size={26} color={colors.azure} strokeWidth={1.8} />,
-              )}
-              {iconButton(
-                () => navigation.getParent()?.navigate('Search'),
-                t('Rechercher', 'Chèche'),
-                <SearchIcon size={28} color={colors.azure} strokeWidth={1.8} />,
-              )}
+            <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{dateLine}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+              {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.azure} strokeWidth={1.75} />)}
+              {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.azure} strokeWidth={1.75} />)}
             </View>
           </View>
-          {stats.length > 0 ? <Stats items={stats} style={{ marginTop: 14 }} /> : null}
+          {showStreakRow ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <StreakDots days={week} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+                <IconStat
+                  icon={Flame}
+                  value={streakDays}
+                  accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)}
+                />
+                {rank ? (
+                  <IconStat
+                    icon={Trophy}
+                    value={rank}
+                    unit={rank === 1 ? (isCreole ? 'ye' : 'er') : (isCreole ? 'yèm' : 'e')}
+                    onPress={goLeaderboard}
+                    accessibilityLabel={t(`Classement : ${rank}e cette semaine`, `Klasman : ${rank}yèm semèn sa a`)}
+                  />
+                ) : null}
+              </View>
+            </View>
+          ) : null}
         </View>
 
         {isNew ? (
-          <View style={{ marginTop: 24, gap: SECTION_GAP }}>
+          // A brand-new learner with no class: the class picker is the hero.
+          <View style={{ marginTop: 24, gap: 28 }}>
             {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER }}>{spotlightBlock}</View> : null}
-            {/* Stitch 02: ask the class where the content will appear, then a
-                real first lesson, then how the ladder works. */}
             <View style={{ paddingHorizontal: GUTTER }}><ClassPickerCard /></View>
             {nextStepBlock}
+            <View style={{ paddingHorizontal: GUTTER }}>
+              <ExploreRow items={explore} t={t} />
+            </View>
             <View style={{ paddingHorizontal: GUTTER }}><HowItWorksCard /></View>
           </View>
         ) : (
           <>
-            {spotlightBlock ? (
-              <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>{spotlightBlock}</View>
-            ) : null}
-            {/* Reprendre: the real lesson board, edge to edge (the plain row
-                lives in "Pour aujourd’hui" instead). */}
-            {nextStepInline || !nextStepBlock ? null : <View style={{ marginTop: 24 }}>{nextStepBlock}</View>}
+            {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
+            {/* 2. The one big element. */}
+            {hero ? <View style={{ marginTop: 16 }}>{hero}</View> : null}
+            {/* Under 60 days to the exam, readiness moves right under the hero. */}
+            {readinessSoon ? <View style={{ paddingHorizontal: GUTTER }}>{readinessStrip}</View> : null}
 
-            {/* Pour aujourd'hui: the daily challenge, missed questions, the Arène. */}
-            <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
-              <SectionHead title={t('Pour aujourd’hui', 'Pou jodi a')} />
+            <View style={{ paddingHorizontal: GUTTER }}>
+              {/* 3. Pour aujourd'hui: quiet tiles. */}
+              <SectionTitle title={t('Pour aujourd’hui', 'Pou jodi a')} style={HOME_SECTION} />
               <TodayPair
-                lead={todayLead}
+                lead={lead}
                 onStartDaily={startDaily}
                 school={(myEntry as any)?.school ?? null}
                 hideArena={spotlight?.kind === 'arena'}
+                hideDaily={heroKind === 'daily'}
                 reviewDue={nextStep?.kind === 'review' ? 0 : dueReviewCount}
                 reviewPlaces={duePlaces}
                 onOpenReview={() => setReviewOpen(true)}
-                onStartMock={mockStart ? () => openExamBrowser(mockStart) : null}
+                onStartMock={mockStart ? () => { tapLight(); openMockExam(); } : null}
               />
-            </View>
 
-            {showCourseSection ? courseSection : null}
+              {/* 4. Explorer: everything is here. */}
+              <ExploreRow items={explore} t={t} />
+
+              {/* 5. Mes cours (max 3). */}
+              {showCourseSection ? courseSection : null}
+
+              {/* 6. Readiness, for the grades that sit a national exam. */}
+              {readinessSoon ? null : readinessStrip}
+
+              {/* 7. Jeux. */}
+              <GamesRail
+                isCreole={isCreole}
+                highScores={((triviaProfile as any)?.games?.highScores || {}) as Record<string, number>}
+                dailyDone={dailyDone}
+                onDaily={() => { tapLight(); startDaily(); }}
+                onGame={(id) => { tapLight(); openTrivia(id === 'trivia' ? { intent: 'practice', nonce: Date.now() } : { game: id, nonce: Date.now() }); }}
+                onAll={() => { tapLight(); openJeux(); }}
+                t={t}
+              />
+
+              {/* 8. Mon école (signed in). */}
+              {user?.uid ? (
+                schoolStats ? (
+                  <MySchool s={schoolStats} onPress={goLeaderboard} t={t} />
+                ) : (
+                  <SchoolPrompt onPress={goLeaderboard} t={t} />
+                )
+              ) : null}
+            </View>
           </>
         )}
 
-        {/* Readiness — Bac-track only (same gate as Profile), once scored. */}
-        {isBacTrack && readinessScored && !readinessLoading && (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
-            <HomeReadiness onFocusPress={openExamBrowser} />
-          </View>
-        )}
-
-        {!isNew ? (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
-            {/* r8: "Classement" + an ink-blue "Tout voir" (opens the full board). */}
-            <SectionHead
-              title={t('Classement', 'Klasman')}
-              action={t('Tout voir', 'Wè tout')}
-              onAction={() => { tapLight(); (navigation as any).navigate('Leaderboard'); }}
-            />
-            {/* The school race sits directly above the personal board: the
-                collective ranking is what makes students recruit. It
-                self-hides, so it carries its own bottom gap. */}
-            <View style={{ gap: 16 }}>
-              <TournamentCard />
-              <PressableScale
-                onPress={() => { tapLight(); (navigation as any).navigate('Leaderboard'); }}
-                pressedScale={0.99}
-                accessibilityRole="button"
-                accessibilityLabel={t('Classement', 'Klasman')}
-              >
-                <Leaderboard compact maxRows={3} />
-              </PressableScale>
-            </View>
-          </View>
-        ) : null}
-
-        {/* One-time community nudge — only once there is real usage behind it.
-            The component self-hides forever after follow or dismiss. */}
         {igPromptEligible && (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 32 }}>
             <FollowInstagramPrompt />
           </View>
         )}
       </ScrollView>
 
-      {/* Revizyon — a quiz built from the student's own missed questions */}
-      <ReviewSession
-        visible={reviewOpen}
-        onClose={() => setReviewOpen(false)}
-        isCreole={isCreole}
-      />
+      <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
 
-      {/* Guests: the save path for their progress, in thumb reach (Ted, 2026-12-27). */}
-      {/* r11: hidden while a first-run dialog (welcome / first quiz / tour) is up. */}
-      {!isAuthenticated && !firstRunDialog ? (
-        <BottomAction>
-          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => { setActiveTab('signup'); toggleAuthModal(); }} fullWidth />
-          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => { setActiveTab('signin'); toggleAuthModal(); }} fullWidth />
-        </BottomAction>
-      ) : null}
+      {/* Guests: one "Se connecter". Signed in: "Classement" + the next step. */}
+      {!isAuthenticated ? (
+        firstRunDialog ? null : <GuestBar />
+      ) : (
+        <ActionBar
+          secondary={{ label: t('Classement', 'Klasman'), icon: Trophy, onPress: goLeaderboard }}
+          primary={!nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined}
+        />
+      )}
     </SafeAreaView>
   );
 }
