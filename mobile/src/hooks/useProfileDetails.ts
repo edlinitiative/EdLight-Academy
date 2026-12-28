@@ -3,6 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { getUserProfile, updateUser } from '../services/firebase';
 import { ALL_SCHOOLS, schoolStorageKey } from '../utils/examSchools';
+import { readinessTargetOf } from '../utils/readinessTarget';
+
+export { readinessTargetOf };
 
 /**
  * The Profil "À propos de moi" fields that are not already held elsewhere.
@@ -32,6 +35,40 @@ export const DAILY_MINUTE_CHOICES = [10, 15, 20, 30, 45, 60] as const;
 const validScore = (v: unknown) => (typeof v === 'number' && v >= 10 && v <= 20 ? Math.round(v) : null);
 const validMinutes = (v: unknown) => (typeof v === 'number' && v >= 5 && v <= 180 ? Math.round(v) : null);
 
+// The last known Note visée per account, shared by every screen that draws
+// the Objectif marker (Home, Examens, Ma préparation) without each one
+// reading the users doc. Profil's save and the doc load update it.
+const knownTargets = new Map<string, number | null>();
+const targetListeners = new Set<() => void>();
+function setKnownTarget(uid: string, v: number | null) {
+  if (knownTargets.get(uid) === v) return;
+  knownTargets.set(uid, v);
+  targetListeners.forEach((l) => l());
+}
+
+/** The Objectif marker (%) for the signed-in student: Note visée ×5, else 80. */
+export function useReadinessTarget(): number {
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const [score, setScore] = useState<number | null>(uid ? knownTargets.get(uid) ?? null : null);
+  useEffect(() => {
+    if (!uid) { setScore(null); return undefined; }
+    const sync = () => setScore(knownTargets.get(uid) ?? null);
+    targetListeners.add(sync);
+    if (knownTargets.has(uid)) sync();
+    else {
+      AsyncStorage.getItem(cacheKey(uid))
+        .then((raw) => {
+          const c = raw ? JSON.parse(raw) : {};
+          if (!knownTargets.has(uid)) setKnownTarget(uid, validScore(c.targetScore));
+          sync();
+        })
+        .catch(() => {});
+    }
+    return () => { targetListeners.delete(sync); };
+  }, [uid]);
+  return readinessTargetOf(score);
+}
+
 export function useProfileDetails(uid: string | null | undefined) {
   const setTrack = useStore((s) => s.setTrack);
   const [subjects, setSubjects] = useState<string[]>([]);
@@ -52,6 +89,7 @@ export function useProfileDetails(uid: string | null | undefined) {
         const c = cached ? JSON.parse(cached) : {};
         if (Array.isArray(c.subjects)) setSubjects(c.subjects);
         if (validScore(c.targetScore) != null) setTargetScore(validScore(c.targetScore));
+        if (!knownTargets.has(uid)) setKnownTarget(uid, validScore(c.targetScore));
         if (validMinutes(c.dailyMinutes) != null) setDailyMinutes(validMinutes(c.dailyMinutes));
         const local = examSchool && examSchool !== ALL_SCHOOLS ? examSchool : c.targetSchool ?? null;
         setTargetSchool(local);
@@ -62,6 +100,12 @@ export function useProfileDetails(uid: string | null | undefined) {
         if (Array.isArray(doc.favorite_subjects)) setSubjects(doc.favorite_subjects.filter((x: unknown) => typeof x === 'string'));
         if (typeof doc.target_school === 'string' && doc.target_school) setTargetSchool((cur) => cur ?? doc.target_school);
         if (validScore(doc.target_score) != null) setTargetScore(validScore(doc.target_score));
+        if ('target_score' in doc) {
+          setKnownTarget(uid, validScore(doc.target_score));
+          AsyncStorage.getItem(cacheKey(uid))
+            .then((raw) => AsyncStorage.setItem(cacheKey(uid), JSON.stringify({ ...(raw ? JSON.parse(raw) : {}), targetScore: validScore(doc.target_score) })))
+            .catch(() => {});
+        }
         if (validMinutes(doc.daily_minutes) != null) {
           setDailyMinutes(validMinutes(doc.daily_minutes));
           AsyncStorage.setItem(dailyMinutesKey(uid), String(validMinutes(doc.daily_minutes))).catch(() => {});
@@ -102,6 +146,7 @@ export function useProfileDetails(uid: string | null | undefined) {
     const v = validScore(score);
     setTargetScore(v);
     persist({ targetScore: v });
+    if (uid) setKnownTarget(uid, v);
     if (uid) await updateUser(uid, { target_score: v }).catch(() => {});
   }, [uid, persist]);
 

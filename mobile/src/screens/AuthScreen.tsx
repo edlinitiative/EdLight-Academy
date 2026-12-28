@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, Pressable,
-  KeyboardAvoidingView, Platform, StatusBar, StyleSheet,
+  KeyboardAvoidingView, Platform, StatusBar,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { Eye, EyeOff, Check, AlertCircle, ChevronDown, ChevronUp, PartyPopper, ThumbsUp } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, touch } from '../theme/theme';
+import { useTheme, touch, CORNER } from '../theme/theme';
 import Button from '../components/ui/Button';
 import { Press } from '../components/bd';
 import AuthBrandBand from '../components/auth/AuthBrandBand';
@@ -239,11 +239,12 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
 
   const isSignIn = activeTab === 'signin';
 
-  // Fields (premium pass, Ted 2026-12-28): 52pt, radius 14, the tonal surface
-  // fill, no border at rest; focus is a 2pt ink ring (always reserved, so the
-  // text never shifts).
+  // Fields (premium pass, Ted 2026-12-28; R6): 52pt, the app's one corner,
+  // the tonal surface fill, no border at rest; focus is a 2pt ink ring
+  // (always reserved, so the text never shifts). The placeholder names the
+  // field (no second label above it); screen readers get accessibilityLabel.
   const FIELD_H = 52;
-  const RADIUS = 14;
+  const RADIUS = CORNER;
   const fieldStyle = (key: 'name' | 'email' | 'password' | 'referral') => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -255,9 +256,6 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
     borderColor: focused === key ? AZURE : 'transparent',
   });
   const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 17 } as const;
-  const FieldLabel = ({ children }: { children: string }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: MUTED, marginBottom: 6 }}>{children}</Text>
-  );
   // Social buttons share the fields' height and radius.
   const socialStyle = { height: FIELD_H, borderRadius: RADIUS, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 };
   const appleInk = isDark ? '#000000' : '#FFFFFF';
@@ -268,7 +266,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
     : isSignIn ? t('Se connecter', 'Konekte') : t('Créer un compte', 'Kreye yon kont');
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -276,7 +274,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
       >
         <ScrollView alwaysBounceVertical={false}
           style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 + insets.bottom }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -287,7 +285,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             {title}
           </Text>
 
-          <View style={{ marginTop: 24, gap: 16 }}>
+          <View style={{ marginTop: 24, gap: 12 }}>
             {/* R2 (both reviews): the one-tap providers first — most students
                 sign in with Google or Apple — then the email form. */}
             <Press
@@ -324,19 +322,15 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                 <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
               </Press>
             )}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-              <Text style={{ color: colors.faint, fontFamily: fonts.regular, fontSize: 13 }}>{t('ou', 'oswa')}</Text>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-            </View>
+            {/* "ou" on its own: spacing separates the providers from the form, no rules. */}
+            <Text style={{ alignSelf: 'center', color: colors.faint, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 }}>{t('ou', 'oswa')}</Text>
 
             {!isSignIn && (
               <View>
-                <FieldLabel>{t('Nom complet', 'Non konplè')}</FieldLabel>
                 <View style={fieldStyle('name')}>
                   <TextInput
                     style={inputStyle}
-                    placeholder={t('Prénom et nom', 'Non ak siyati')}
+                    placeholder={t('Nom complet', 'Non konplè')}
                     accessibilityLabel={t('Nom complet', 'Non konplè')}
                     value={name}
                     onChangeText={(v) => { setName(v); setError(null); }}
@@ -352,11 +346,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             )}
 
             <View>
-              <FieldLabel>{t('Adresse email', 'Adrès imèl')}</FieldLabel>
               <View style={fieldStyle('email')}>
                 <TextInput
                   style={inputStyle}
-                  placeholder="nom@exemple.com"
+                  placeholder={t('Adresse email', 'Adrès imèl')}
                   accessibilityLabel={t('Adresse email', 'Adrès imèl')}
                   value={email}
                   onChangeText={(v) => { setEmail(v); setError(null); }}
@@ -373,11 +366,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             </View>
 
             <View>
-              <FieldLabel>{t('Mot de passe', 'Modpas')}</FieldLabel>
               <View style={fieldStyle('password')}>
                 <TextInput
                   style={inputStyle}
-                  placeholder={isSignIn ? t('Ton mot de passe', 'Modpas ou') : t('6 caractères minimum', '6 karaktè minimòm')}
+                  placeholder={isSignIn ? t('Mot de passe', 'Modpas') : t('Mot de passe (6 caractères min.)', 'Modpas (6 karaktè min.)')}
                   accessibilityLabel={t('Mot de passe', 'Modpas')}
                   value={password}
                   onChangeText={(v) => { setPassword(v); setError(null); }}
@@ -415,7 +407,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                     </Pressable>
                   )}
                 </View>
-              ) : null /* the placeholder already says "6 caractères minimum" */}
+              ) : null /* the placeholder already says "6 caractères min." */}
             </View>
 
             {/* Optional referral code — secondary, collapsible, signup only. */}
@@ -509,10 +501,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                 : <ThumbsUp color="#ffffff" size={44} strokeWidth={1.75} />}
               {celebration.result.kind === 'ok' ? (
                 <>
-                  <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
+                  <Text style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 17, textAlign: 'center' }}>
                     {t('Bonus débloqué !', 'Bonus debloke !')}
                   </Text>
-                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center', opacity: 0.95 }}>
+                  <Text style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 15, textAlign: 'center', opacity: 0.95 }}>
                     {t(
                       `+${celebration.result.reward.streakFreeze} gel de série, +${celebration.result.reward.xp} XP`,
                       `+${celebration.result.reward.streakFreeze} jèl seri, +${celebration.result.reward.xp} XP`,
@@ -520,11 +512,11 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   </Text>
                 </>
               ) : celebration.result.kind === 'rejected' ? (
-                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center', lineHeight: 20 }}>
+                <Text style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 15, textAlign: 'center', lineHeight: 20 }}>
                   {reasonNote(celebration.result.reason)}
                 </Text>
               ) : null}
-              <Text style={{ color: '#fff', fontSize: 13, opacity: 0.8, marginTop: 6 }}>
+              <Text style={{ color: '#fff', fontFamily: fonts.regular, fontSize: 13, opacity: 0.8, marginTop: 6 }}>
                 {t('Touche pour continuer', 'Touche pou kontinye')}
               </Text>
             </View>

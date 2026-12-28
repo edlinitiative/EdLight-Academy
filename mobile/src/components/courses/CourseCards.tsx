@@ -6,15 +6,15 @@
  *                     and a real lesson count; a thin bar once started.
  *  - CourseListRow    a course as a full-width row (a class with ≤ 2
  *                     courses): 96×54 board, name, count, chevron.
- *  - CourseResultRow  a search result: one row of the sheet, small board,
- *                     name, level and count, chevron.
+ *  - CourseResultRow  a search result: small board, name, level and
+ *                     count, chevron; no rules.
  *
  * No cards, no shadows, no pills: the boards carry the page.
  */
 import React from 'react';
 import { View, Text, type DimensionValue } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
-import { Row, Press } from '../bd';
+import { Row, Press, metaLine } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
@@ -116,7 +116,7 @@ export function CourseResultRow({ course, levelLabel, lessons, isCreole, onPress
 }) {
   const { colors, fonts } = useTheme();
   const name = displayCourseName(course.name);
-  const meta = `${levelLabel} · ${lessons} ${isCreole ? 'leson' : (lessons > 1 ? 'leçons' : 'leçon')}`;
+  const meta = metaLine(levelLabel, `${lessons} ${isCreole ? 'leson' : (lessons > 1 ? 'leçons' : 'leçon')}`);
   return (
     <Row
       onPress={onPress}
@@ -125,7 +125,8 @@ export function CourseResultRow({ course, levelLabel, lessons, isCreole, onPress
       title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
       subtitle={meta}
       right={<ChevronRight color={colors.faint} size={18} />}
-      style={{ paddingVertical: 12 }}
+      // R6: search results sit on the Cours root: no per-row rule.
+      style={{ paddingVertical: 12, borderBottomWidth: 0 }}
     />
   );
 }

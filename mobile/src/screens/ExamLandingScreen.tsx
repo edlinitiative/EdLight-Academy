@@ -18,7 +18,8 @@ import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
-import { readinessExamForGrade, READINESS_TARGET, daysUntilExam } from '../utils/examReadiness';
+import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
+import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { paperInTrack, trackPaperCounts } from '../utils/examTracks';
 import { schoolOptions, paperInSchool, schoolStorageKey, ALL_SCHOOLS } from '../utils/examSchools';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -217,6 +218,8 @@ function durationLabel(min: number, t: (fr: string, ht: string) => string): stri
 }
 
 export default function ExamLandingScreen() {
+  // The Objectif marker: the student's Note visée ×5 (Profil), else 80.
+  const readinessTarget = useReadinessTarget();
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -610,7 +613,7 @@ export default function ExamLandingScreen() {
               <Press
                 onPress={openPreparation}
                 accessibilityRole="button"
-                accessibilityLabel={t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}. Voir ma préparation${examDays != null ? `. ${examDays} jours avant l’examen` : ''}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}. Wè preparasyon mwen`)}
+                accessibilityLabel={t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${readinessTarget}. Voir ma préparation${examDays != null ? `. ${examDays} jours avant l’examen` : ''}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${readinessTarget}. Wè preparasyon mwen`)}
                 style={({ pressed }) => ({ marginTop: 16, backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.8 : 1 })}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -621,10 +624,10 @@ export default function ExamLandingScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
                   <StatNumber value={prep.overall} unit="%" size={28} style={{ flex: 1 }} />
-                  <Label tone="accent">{t(`Objectif ${READINESS_TARGET}`, `Objektif ${READINESS_TARGET}`)}</Label>
+                  <Label tone="accent">{t(`Objectif ${readinessTarget}`, `Objektif ${readinessTarget}`)}</Label>
                   <ChevronRight color={colors.faint} size={18} strokeWidth={2} />
                 </View>
-                <Meter value={prep.overall} target={READINESS_TARGET} height={4} style={{ marginTop: 10 }} />
+                <Meter value={prep.overall} target={readinessTarget} height={4} style={{ marginTop: 10 }} />
               </Press>
               ) : (
               /* No score yet: the strip IS the action. The countdown on the

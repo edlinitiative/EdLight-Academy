@@ -27,6 +27,14 @@
  * One right answer brings it back (the last 3 are then still right); a wrong
  * one drops it to "En progrès". The UI never paints that red.
  *
+ * Only a CHAPTER can be "Maîtrisé". A subject-level skill ("subj:Physique",
+ * the fallback for untagged questions) lumps every chapter together, so it
+ * stops at "En progrès": "Physique maîtrisée" would be a claim we can't back.
+ *
+ * Low-weight signals (2026-12-28, R6): "Passer" counts as a miss at
+ * SKIP_WEIGHT, a flashcard "À revoir / Je sais" moves the estimate at
+ * FLASHCARD_WEIGHT and never counts toward mastery (it is self-rated).
+ *
  * Everything here is pure: state in → state out. Persistence and sync live in
  * services/skillStore.
  */
@@ -40,13 +48,26 @@ export type SkillContext =
   | 'exam' // a real past paper
   | 'mock' // a custom (Créer un examen) paper
   | 'daily' // Entraînement du jour
-  | 'diagnostic';
+  | 'diagnostic'
+  | 'flashcard'; // a lesson's flashcards, self-rated « À revoir / Je sais »
 
 /** Contexts where the question sat among other chapters' questions. */
 export const MIXED_CONTEXTS: ReadonlySet<SkillContext> = new Set<SkillContext>(['chapterTest', 'exam', 'mock', 'daily', 'diagnostic']);
 
-/** One graded answer. `qid` identifies the QUESTION (not the attempt). */
-export type SkillAnswer = { qid: string; correct: boolean; at: number; context: SkillContext };
+/**
+ * One graded answer. `qid` identifies the QUESTION (not the attempt).
+ * `weight` (0–1, default 1) scales how far it moves the estimates: a skipped
+ * question (SKIP_WEIGHT) or a flashcard rating (FLASHCARD_WEIGHT) is a
+ * weaker signal than an answer.
+ */
+export type SkillAnswer = { qid: string; correct: boolean; at: number; context: SkillContext; weight?: number };
+
+/** "Passer": a miss, but a weak one (the student may just have run out of time). */
+export const SKIP_WEIGHT = 0.5;
+/** Flashcard self-ratings: a hint of what the student knows, not proof. */
+export const FLASHCARD_WEIGHT = 0.3;
+/** Contexts whose answers never count toward mastery (self-rated). */
+export const SELF_RATED_CONTEXTS: ReadonlySet<SkillContext> = new Set<SkillContext>(['flashcard']);
 
 /** A stored attempt: q = question id, c = right, t = time, m = mixed, x = excluded from mastery. */
 export type SkillAttempt = { q: string; c: 0 | 1; t: number; m?: 1; x?: 1 };
@@ -70,13 +91,19 @@ export type SkillRecord = {
   chapterId?: string;
   /**
    * Readiness estimate, 0–1 (see readinessAnswer). Moved by every answer in a
-   * mixed set and by RIGHT answers in drills (Révision, mistakes, "3 de
-   * plus", lessons); a wrong drill answer never moves it, so practising
-   * mistakes can't lower readiness. Absent on records written before 2026-12-28.
+   * mixed set, and in drills (Révision, mistakes, "3 de plus", lessons) half a
+   * step up for a right answer and a small step down for a wrong one, never
+   * below `ra`. Absent on records written before 2026-12-28.
    */
   rd?: number;
   /** How much assessment stands behind `rd`: mixed-set answers only. */
   rn?: number;
+  /**
+   * The estimate where the last mixed-set answer left it (the assessment
+   * anchor): wrong drill answers can pull `rd` back down to it, not below, so
+   * practising errors never makes readiness worse than the last assessment.
+   */
+  ra?: number;
 };
 
 export type SkillMap = Record<string, SkillRecord | undefined>;
@@ -163,7 +190,7 @@ export function dayKeyOf(t: number): string {
 export function applySkillAnswer(
   prev: SkillRecord | undefined,
   answer: SkillAnswer,
-  meta?: { subject?: string; chapterId?: string },
+  meta?: { subject?: string; chapterId?: string; subjectLevel?: boolean },
 ): SkillRecord {
   const at = Number(answer.at) || 0;
   if (prev?.recent?.some((a) => a.t === at && a.q === answer.qid)) return prev;
@@ -171,47 +198,91 @@ export function applySkillAnswer(
   const attempt: SkillAttempt = { q: String(answer.qid ?? ''), c: answer.correct ? 1 : 0, t: at };
   if (MIXED_CONTEXTS.has(answer.context)) attempt.m = 1;
   // The 48 h rule: a chapter test right after first meeting the chapter is
-  // practice, not proof.
+  // practice, not proof. A self-rating is never proof.
   if (answer.context === 'chapterTest' && at - firstAt < CHAPTER_TEST_SKILL_DELAY_MS) attempt.x = 1;
+  if (SELF_RATED_CONTEXTS.has(answer.context)) attempt.x = 1;
   const recent = [...(prev?.recent ?? []), attempt].sort((a, b) => a.t - b.t).slice(-RECENT_CAP);
   const ewma0 = prev ? prev.ewma : EWMA_PRIOR;
+  const alpha = EWMA_ALPHA * weightOf(answer);
   const next: SkillRecord = {
     ...prev,
     n: (prev?.n ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (answer.correct ? 1 : 0),
-    ewma: round4(EWMA_ALPHA * (answer.correct ? 1 : 0) + (1 - EWMA_ALPHA) * ewma0),
+    ewma: round4(alpha * (answer.correct ? 1 : 0) + (1 - alpha) * ewma0),
     firstAt,
     lastAt: Math.max(prev?.lastAt ?? 0, at),
     recent,
   };
   const r = readinessAnswer(prev, answer);
-  if (r) { next.rd = r.rd; next.rn = r.rn; }
+  if (r) {
+    next.rd = r.rd; next.rn = r.rn;
+    if (typeof r.ra === 'number') next.ra = r.ra;
+  }
   if (meta?.subject && !next.subject) next.subject = meta.subject;
   if (meta?.chapterId && !next.chapterId) next.chapterId = meta.chapterId;
-  if (next.masteredAt == null && masteryMet(next)) next.masteredAt = at;
+  const subjectLevel = meta?.subjectLevel ?? isSubjectLevelRecord(next);
+  if (next.masteredAt == null && !subjectLevel && masteryMet(next)) next.masteredAt = at;
   return next;
 }
 
-/** Step of the readiness estimate for a mixed-set answer / a right drill answer. */
-export const READINESS_ALPHA = { mixed: 0.25, drill: 0.125 } as const;
+/** An answer's weight, clamped to 0–1 (default 1). */
+function weightOf(answer: SkillAnswer): number {
+  const w = answer.weight;
+  return typeof w === 'number' && Number.isFinite(w) ? Math.max(0, Math.min(1, w)) : 1;
+}
+
+/**
+ * Steps of the readiness estimate: a mixed-set answer, a right drill answer
+ * (half a step up) and a wrong drill answer (a quarter step down, floored at
+ * the assessment anchor `ra`).
+ */
+export const READINESS_ALPHA = { mixed: 0.25, drill: 0.125, drillWrong: 0.0625 } as const;
 
 /**
  * The readiness estimate after one answer, or null when it does not move:
  *
  *   mixed set (exam, daily, diagnostic, chapter test, custom paper)
- *     right or wrong, full step; adds 1 to the weight `rn`
+ *     right or wrong, full step; adds 1 to the weight `rn` (a skip, weight
+ *     < 1, moves it but adds no weight); the result becomes the anchor `ra`
  *   drill (Révision, mistakes, similar, lesson, quiz)
- *     right: half a step up, weight unchanged; wrong: nothing
+ *     right: half a step up; wrong: a small step down, never below `ra`.
+ *     Weight unchanged either way
+ *   flashcard (self-rated): nothing
  *
+ * So drills alone can't inflate readiness (the misses pull it back) and
+ * practising errors can't push it under where the last assessment put it.
  * Keeping the weight still on drills is what makes a right drill answer
  * always raise a weighted readiness (utils/examReadiness), never dilute it.
  */
-export function readinessAnswer(prev: SkillRecord | undefined, answer: SkillAnswer): { rd: number; rn: number } | null {
+export function readinessAnswer(prev: SkillRecord | undefined, answer: SkillAnswer): { rd: number; rn: number; ra?: number } | null {
+  if (SELF_RATED_CONTEXTS.has(answer.context)) return null;
   const mixed = MIXED_CONTEXTS.has(answer.context);
-  if (!mixed && !answer.correct) return null;
+  const w = weightOf(answer);
+  if (w <= 0) return null;
   const rd0 = prev?.rd ?? prev?.ewma ?? EWMA_PRIOR;
-  const a = mixed ? READINESS_ALPHA.mixed : READINESS_ALPHA.drill;
-  return { rd: round4(rd0 + a * ((answer.correct ? 1 : 0) - rd0)), rn: (prev?.rn ?? 0) + (mixed ? 1 : 0) };
+  const rn0 = prev?.rn ?? 0;
+  const target = answer.correct ? 1 : 0;
+  if (mixed) {
+    const rd = round4(rd0 + READINESS_ALPHA.mixed * w * (target - rd0));
+    return { rd, rn: rn0 + (w >= 1 ? 1 : 0), ra: rd };
+  }
+  // Records from before the anchor existed: the estimate they carry is the
+  // last word of an assessment (drills could only raise it), so it anchors.
+  const ra = prev?.ra ?? (rn0 > 0 ? rd0 : undefined);
+  const keep = typeof ra === 'number' ? { ra } : {};
+  if (answer.correct) return { rd: round4(rd0 + READINESS_ALPHA.drill * w * (1 - rd0)), rn: rn0, ...keep };
+  const floor = typeof ra === 'number' ? ra : 0;
+  if (rd0 <= floor) return null;
+  return { rd: round4(Math.max(floor, rd0 - READINESS_ALPHA.drillWrong * w * rd0)), rn: rn0, ...keep };
+}
+
+/**
+ * True for a subject-level skill (no chapter): `id` decides when given, else
+ * a record that names a subject but no chapter.
+ */
+export function isSubjectLevelRecord(rec: SkillRecord | null | undefined, id?: string): boolean {
+  if (id) return isSubjectSkillId(id);
+  return !!rec && !rec.chapterId && !!rec.subject;
 }
 
 export type SkillEvent = { skillIds: string[]; answer: SkillAnswer; subject?: string };
@@ -227,6 +298,7 @@ export function recordSkillEvents(map: SkillMap, events: SkillEvent[]): SkillMap
       const next = applySkillAnswer(base, ev.answer, {
         subject: ev.subject,
         chapterId: isSubjectSkillId(id) ? undefined : id,
+        subjectLevel: isSubjectSkillId(id),
       });
       if (next === base) continue;
       out = out ?? { ...map };
@@ -272,9 +344,16 @@ export function masteryMet(rec?: SkillRecord | null): boolean {
   return c.answers && c.accuracy && c.streak && c.days && c.mixed;
 }
 
-/** The state shown to the student. */
-export function skillState(rec: SkillRecord | null | undefined, now: number = Date.now()): SkillState {
+/**
+ * The state shown to the student. Pass the skill id when known: a subject-level
+ * skill never reads "Maîtrisé" / "À rafraîchir" (see header).
+ */
+export function skillState(rec: SkillRecord | null | undefined, now: number = Date.now(), id?: string): SkillState {
   if (!rec || !rec.n) return 'new';
+  if (isSubjectLevelRecord(rec, id)) {
+    if (rec.n < MIN_ANSWERS_FOR_STATE) return 'new';
+    return rec.ewma < WEAK_BELOW ? 'weak' : 'learning';
+  }
   const met = masteryMet(rec);
   const stale = now - rec.lastAt > DECAY_MS;
   if ((met || rec.masteredAt != null) && stale) return 'refresh';
@@ -331,7 +410,7 @@ function toWeak(id: string, rec: SkillRecord, now: number): WeakSkill {
     skillId: id,
     chapterId: rec.chapterId ?? (isSubjectSkillId(id) ? undefined : id),
     subject: rec.subject ?? (isSubjectSkillId(id) ? id.slice(SUBJECT_SKILL_PREFIX.length) : undefined),
-    state: skillState(rec, now),
+    state: skillState(rec, now, id),
     pct: skillPct(rec),
     n: rec.n,
     lastAt: rec.lastAt,
@@ -452,6 +531,8 @@ export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord 
   if (masteredAt != null) merged.masteredAt = masteredAt;
   const rd = lead.rd ?? other.rd;
   if (typeof rd === 'number') merged.rd = rd;
+  const ra = lead.ra ?? other.ra;
+  if (typeof ra === 'number') merged.ra = ra;
   const rn = Math.max(a.rn ?? 0, b.rn ?? 0);
   if (rn > 0) merged.rn = rn;
   const subject = a.subject ?? b.subject;
@@ -504,6 +585,7 @@ export function toSkillsWire(map: SkillMap): Record<string, SkillRecord> {
     if (typeof r.masteredAt === 'number') clean.masteredAt = r.masteredAt;
     if (typeof r.rd === 'number') clean.rd = r.rd;
     if (typeof r.rn === 'number' && r.rn > 0) clean.rn = r.rn;
+    if (typeof r.ra === 'number') clean.ra = r.ra;
     if (r.subject) clean.subject = r.subject;
     if (r.chapterId) clean.chapterId = r.chapterId;
     out[id] = clean;

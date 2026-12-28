@@ -1,4 +1,5 @@
-import { readinessExamForGrade, buildPreparation, mockExamTarget } from '../examReadiness';
+import { readinessExamForGrade, buildPreparation, mockExamTarget, skillReadinessBySubject } from '../examReadiness';
+import { applySkillAnswer, type SkillRecord } from '../skills';
 
 describe('readinessExamForGrade', () => {
   it('shows the Bac only to NS4 and the 9e only to 9e AF', () => {
@@ -184,5 +185,26 @@ describe('readiness that rewards progress', () => {
     const p = buildPreparation({ ...base, results: [], skills });
     expect(pctOf(p, 'Chimie')).not.toBeNull();
     expect(p.overall).not.toBeNull();
+  });
+});
+
+// R6: drills move readiness both ways, never below the last assessment.
+
+describe('skillReadinessBySubject with drills (R6)', () => {
+  const T = 1_700_000_000_000;
+  const after = (steps: Array<[boolean, 'daily' | 'review']>) => {
+    let r: SkillRecord | undefined;
+    steps.forEach(([ok, ctx], i) => { r = applySkillAnswer(r, { qid: `q${i}`, correct: ok, at: T + i, context: ctx }); });
+    return { ...r!, subject: 'Physique', chapterId: 'PHYS:1' };
+  };
+  const pct = (rec: SkillRecord) => skillReadinessBySubject({ 'PHYS:1': rec }, (x) => x).Physique.pct;
+  it('a wrong drill answer lowers it, but not under the assessment', () => {
+    const assessed = after([[true, 'daily'], [false, 'daily']]);
+    const drilledUp = after([[true, 'daily'], [false, 'daily'], [true, 'review'], [true, 'review']]);
+    const drilledDown = after([[true, 'daily'], [false, 'daily'], [true, 'review'], [true, 'review'], [false, 'review']]);
+    expect(pct(drilledUp)).toBeGreaterThan(pct(assessed));
+    expect(pct(drilledDown)).toBeLessThan(pct(drilledUp));
+    const floor = after([[true, 'daily'], [false, 'daily'], ...Array.from({ length: 30 }, () => [false, 'review'] as [boolean, 'review'])]);
+    expect(pct(floor)).toBeCloseTo(pct(assessed), 6);
   });
 });

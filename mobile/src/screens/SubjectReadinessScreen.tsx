@@ -21,7 +21,8 @@ import { ReadinessChart, shortDate } from '../components/exams/ReadinessChart';
 import { tapLight } from '../utils/haptics';
 import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName, normalizeExamTitle, normalizeYear } from '../utils/examUtils';
-import { readinessExamForGrade, READINESS_TARGET } from '../utils/examReadiness';
+import { readinessExamForGrade } from '../utils/examReadiness';
+import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { trendOver } from '../utils/examReadinessHistory';
 import { isCustomExamId } from '../utils/customExam';
 import { courseSubjectCode, SUBJECT_META } from '../utils/subjectMeta';
@@ -49,6 +50,8 @@ function courseForSubject(courses: any[] | undefined, subject: string, exam: 'ba
 }
 
 export default function SubjectReadinessScreen() {
+  // The Objectif marker: the student's Note visée ×5 (Profil), else 80.
+  const readinessTarget = useReadinessTarget();
   const navigation = useNavigation<Nav>();
   const { subject } = useRoute<Route>().params;
   const { colors } = useTheme();
@@ -172,7 +175,7 @@ export default function SubjectReadinessScreen() {
             {series.length >= 2 ? (
               <ReadinessChart
                 points={series}
-                target={READINESS_TARGET}
+                target={readinessTarget}
                 ht={ht}
                 accessibilityLabel={t(`${name} : de ${series[0].value} % à ${series[series.length - 1].value} %`, `${name} : soti ${series[0].value} % rive ${series[series.length - 1].value} %`)}
               />

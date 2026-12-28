@@ -25,7 +25,7 @@ import { examReviewId } from '../utils/review';
 import { isStandaloneQuestion } from '../utils/customExam';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { isDailyExamId } from '../utils/dailyPractice';
-import type { SkillContext } from '../utils/skills';
+import { SKIP_WEIGHT, type SkillContext } from '../utils/skills';
 
 /** right / wrong / not graded (null) for a grader status. */
 export function outcomeOfStatus(status: unknown): boolean | null {
@@ -126,4 +126,55 @@ export function recordExamOutcomes(input: ExamOutcomeInput): ExamOutcomeRow[] {
     console.warn('[ExamOutcomes] record failed:', e);
   }
   return rows;
+}
+
+/**
+ * "Passer" on question `index` (practice sets and "Résultat immédiat"): a
+ * low-weight miss for its skill (SKIP_WEIGHT) and, when it stands on its own,
+ * a place in the review pile, so a skipped question comes back like a missed
+ * one. Not an answer: no crowd event. Returns the row, or null when the
+ * question can't be identified. Never throws.
+ */
+export function skippedQuestionRow(input: Omit<ExamOutcomeInput, 'results' | 'indices'> & { index: number }): ExamOutcomeRow | null {
+  const { index } = input;
+  const results: Record<number, { status: string }> = { [index]: { status: 'incorrect' } };
+  return examOutcomeRows({ ...input, results, indices: [index] })[0] ?? null;
+}
+
+export function recordSkippedQuestion(input: Omit<ExamOutcomeInput, 'results' | 'indices'> & { index: number }): ExamOutcomeRow | null {
+  try {
+    const row = skippedQuestionRow(input);
+    if (!row) return null;
+    const context = examSkillContext(input.exam, input.examId);
+    recordSkillAnswers([{ qid: row.qid, correct: false, context, chapters: row.chapters, subject: row.subject || undefined, weight: SKIP_WEIGHT }]);
+    const { recordReviewOutcome } = useStore.getState() as any;
+    const meta = { examId: row.sourceExamId, subject: row.subject || undefined, chapterId: row.chapters[0] };
+    if (row.reviewFor) recordReviewOutcome?.(row.reviewFor, false, meta);
+    else if (row.standalone) recordReviewOutcome?.(examReviewId(row.qid), false, meta);
+    return row;
+  } catch (e) {
+    console.warn('[ExamOutcomes] skip record failed:', e);
+    return null;
+  }
+}
+
+/** At most this many skipped questions of one set are recorded (skill + review pile). */
+export const SKIP_RECORD_CAP = 3;
+
+/**
+ * Which "Passer" taps of a set are worth recording, decided at submission:
+ * none when the student answered nothing (an abandoned set says nothing
+ * about the chapters: 10 skips must not read "Nombres complexes 13 %" or put
+ * 10 questions in Révision), else the first SKIP_RECORD_CAP skipped questions
+ * that were not answered after all.
+ */
+export function skipsToRecord(skipped: number[], answered: Set<number> | number[], cap: number = SKIP_RECORD_CAP): number[] {
+  const done = answered instanceof Set ? answered : new Set(answered);
+  if (done.size === 0) return [];
+  const out: number[] = [];
+  for (const i of skipped) {
+    if (out.length >= cap) break;
+    if (!done.has(i) && !out.includes(i)) out.push(i);
+  }
+  return out;
 }

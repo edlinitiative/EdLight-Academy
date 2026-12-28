@@ -35,13 +35,17 @@ import { paperInSchool, schoolOptions, schoolStorageKey, ALL_SCHOOLS } from '../
 import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
-  mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, type DailyCandidate, type MockReadiness,
+  mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
+  COMEBACK_COUNT, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
+import { examDraftKey } from '../../../shared/examDraft';
+import { pickQuizSibling } from '../utils/similarQuestions';
+import { toPracticeCard } from '../utils/practiceCards';
 import { rankStudySubjects } from '../utils/studyCalendar';
 import { skillReadinessBySubject } from '../utils/examReadiness';
 import { skillsOf, useSkills } from '../services/skillStore';
 import { subjectOfCode } from '../utils/skills';
-import { dueExamQuestionIds, dueQuestionIds, type ReviewMap } from '../utils/review';
+import { dueExamQuestionIds, dueQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
 import { questionKey } from '../utils/similarQuestions';
 import { loadAppData } from '../services/dataService';
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,6 +59,7 @@ export function useDailyPractice() {
   const uid = useStore((s) => s.user?.uid ?? null);
   const grade = useStore((s) => s.grade);
   const track = useStore((s) => s.track);
+  const isCreole = useStore((s) => s.language) === 'ht';
   const exam = readinessExamForGrade(grade);
   const level: LevelId = LEVEL_OF_EXAM[examLandingLevel(grade) ?? 'baccalaureat'] ?? 'terminale';
   const prep = useExamPreparation(exam);
@@ -92,6 +97,19 @@ export function useDailyPractice() {
   }, [uid, details.dailyMinutes]);
   const count = dailyCountForMinutes(details.dailyMinutes ?? storedMinutes);
   const minutes = dailyMinutesFor(count);
+
+  // Back after 2+ missed plan days (Mon plan's done marks, kept by
+  // useStudyCalendar under edlight:calendar:<uid|guest>): today's set is the
+  // short "On reprend" (COMEBACK_COUNT questions).
+  const [comeback, setComeback] = useState(false);
+  const readComeback = useCallback(() => {
+    AsyncStorage.getItem(`edlight:calendar:${uid || 'guest'}`).then((raw) => {
+      const saved = raw ? JSON.parse(raw) : null;
+      setComeback(isComebackDay({ done: saved?.done ?? {}, today: date, start: saved?.start?.date ?? null }));
+    }).catch(() => setComeback(false));
+  }, [uid, date]);
+  useEffect(readComeback, [readComeback]);
+  const todayCount = comeback ? Math.min(count, COMEBACK_COUNT) : count;
 
   // The papers this student can draw from: their level, série / école.
   const pool = useMemo(() => {
@@ -133,14 +151,21 @@ export function useDailyPractice() {
    */
   const prepare = useCallback(async (leadIn?: string | null): Promise<string | null> => {
     const existing = await fetchSingleExam(examId).catch(() => null);
-    if (existing?.sections?.length) return examId;
+    if (existing?.sections?.length) {
+      // Saved under older rules and untouched today: rebuilt below.
+      const doneRaw = await AsyncStorage.getItem(dailyDoneKey(uid, date)).catch(() => null);
+      const draftRaw = await AsyncStorage.getItem(examDraftKey(examId)).catch(() => null);
+      let draftAnswers = 0;
+      try { draftAnswers = Object.keys(JSON.parse(draftRaw || 'null')?.answers ?? {}).length; } catch { /* unreadable draft */ }
+      if (!dailyNeedsRebuild(existing, { started: !!doneRaw || draftAnswers > 0 })) return examId;
+    }
     const lead = leadIn && core.includes(leadIn) ? leadIn : ranked[0];
     if (!lead) return null;
     const seed = `${uid || 'guest'}:${date}`;
     const rng = mulberry32(hashSeed(`papers:${seed}`));
     const norm = (x: string) => normalizeSubject(x);
-    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count });
-    const reviewSlots = dailyMix(count).review;
+    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count: todayCount });
+    const reviewSlots = dailyMix(todayCount).review;
     const fallback = ranked.filter((s) => s !== lead);
 
     // Questions: more papers for the day's subject (to find its chapters),
@@ -166,7 +191,12 @@ export function useDailyPractice() {
       const paper = papers.get(e.examId);
       if (!paper) continue;
       const q = (flattenQuestions(paper) as any[]).find((x) => questionKey(x) === id.slice(3));
-      if (q) reviews.push({ subject: e.subject || norm(paper.subject ?? ''), q, examId: e.examId });
+      if (!q) continue;
+      const original: DailyCandidate = { subject: e.subject || norm(paper.subject ?? ''), q, examId: e.examId };
+      // From the 3-day return on, a question like it (same chapter) stands in.
+      const pool = [...(pools[original.subject] ?? []), ...candidatesFromPaper(paper, original.subject)];
+      const used = new Set(reviews.map((r) => questionKey(r.q)));
+      reviews.push(reviewStandIn({ id, entry: e, original, pool, seed, exclude: used }));
     }
     const cardIds = dueQuestionIds(review);
     if (reviews.length < reviewSlots && cardIds.length) {
@@ -175,7 +205,13 @@ export function useDailyPractice() {
       for (const row of app?.quizBank?.raw ?? []) if (row?.id) byId.set(String(row.id), row);
       for (const id of cardIds) {
         if (reviews.length >= reviewSlots) break;
-        const row = byId.get(id);
+        const missed = byId.get(id);
+        // From the 3-day return on, a sibling of the same chapter stands in.
+        const usable = (r: any) => { const c = toPracticeCard(r, 0); return !!c && c.gradable !== false; };
+        const sib = missed && reviewStep(review[id]) >= 2
+          ? pickQuizSibling(missed, app?.quizBank?.raw ?? [], { exclude: new Set(Object.keys(review)), seed, usable })
+          : null;
+        const row = sib ?? missed;
         const q = row ? quizRowAsExamQuestion(row, id) : null;
         if (!q) continue;
         const subject = norm(subjectOfCode(review[id]?.subjectCode ?? row?.subject_code ?? '') || lead);
@@ -183,11 +219,14 @@ export function useDailyPractice() {
       }
     }
 
-    const built = buildDailyExam({ pools, reviews, plan, lead, fallback, seed, examId, level, count });
+    const built = buildDailyExam({
+      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback,
+      ...(comeback ? { title: isCreole ? 'Ann rekòmanse' : 'On reprend' } : {}),
+    });
     if (!built.sections.length) return null;
     await registerLocalExam(built);
     return examId;
-  }, [examId, uid, date, core, ranked, pool, level, queryClient, count]);
+  }, [examId, uid, date, core, ranked, pool, level, queryClient, todayCount, comeback, isCreole]);
 
   const start = useCallback(async (open: (examId: string, level: LevelId) => void, opts?: { subject?: string | null }) => {
     if (busy) return false;
@@ -202,7 +241,7 @@ export function useDailyPractice() {
     }
   }, [busy, prepare, level]);
 
-  return { date, examId, level, done, busy, count, minutes, ranked, hasData, core, coefficients, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
+  return { date, examId, level, done, busy, count, minutes, comeback, todayCount, todayMinutes: dailyMinutesFor(todayCount), ranked, hasData, core, coefficients, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
 }
 
 /**

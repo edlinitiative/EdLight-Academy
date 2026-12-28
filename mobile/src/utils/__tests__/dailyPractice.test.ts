@@ -1,6 +1,7 @@
 import {
   buildDailyExam, dailyExamId, localDateKey, mockReadinessBySubject, MOCK_READY, isAutoGradable, dailySkillPlan,
   quizRowAsExamQuestion, interleave, DAILY_MIX,
+  DAILY_RULES_VERSION, dailyNeedsRebuild, missedPlanDays, isComebackDay, reviewStandIn, COMEBACK_COUNT, dailyCountsAsDone,
   type DailyCandidate,
 } from '../dailyPractice';
 import { buildPreparation, subjectBreakdownOf } from '../examReadiness';
@@ -155,13 +156,14 @@ describe('buildDailyExam: from the skill model, with chapter tags', () => {
     expect(m.every((x) => x._slot === 'maintenance')).toBe(true);
   });
 
-  it('subject fallback: a subject mastered as a whole is skipped too', () => {
+  it('subject fallback: a subject-level skill is never "mastered", so its subject is not skipped (R6)', () => {
     const plan3 = dailySkillPlan({ skills: { 'subj:Chimie': masteredRec('Chimie', '') }, lead: 'Physique', available: Object.keys(POOLS), now: NOW });
-    expect(plan3.mastered.subjects.has('Chimie')).toBe(true);
+    expect(plan3.mastered.subjects.has('Chimie')).toBe(false);
+    expect(plan3.maintenance).toEqual([]);
     const e3 = buildDailyExam({ pools: { ...POOLS, 'Physique': pool('Physique', 2) }, plan: plan3, lead: 'Physique', fallback: ['Chimie', 'SVT'], seed: 's', examId: 'x', level: 'terminale' });
     const chem = all(e3).filter((_, i) => subjectOfQ(e3)[i] === 'Chimie');
-    expect(chem.length).toBeLessThanOrEqual(1);
-    expect(chem.every((x) => x._slot === 'maintenance')).toBe(true);
+    expect(chem.length).toBeGreaterThan(0);
+    expect(chem.some((x) => x._slot === 'maintenance')).toBe(false);
   });
 });
 
@@ -254,5 +256,81 @@ describe('set length follows "Temps par jour"', () => {
     expect(all(mk(7)).filter((x) => x._retry)).toHaveLength(dailyMix(7).review);
     expect(all(mk(20))).toHaveLength(20);
     expect(all(mk(20)).filter((x) => x._retry)).toHaveLength(6);
+  });
+});
+
+
+// ── R6 (2026-12-28) ──────────────────────────────────────────────────────────
+
+describe('version stamp: a paper built under older rules is rebuilt', () => {
+  it('stamps the built paper', () => {
+    const e = buildDailyExam({ pools: POOLS, plan: EMPTY_PLAN, lead: 'Physique', seed: 's', examId: 'x', level: 'terminale' });
+    expect(e.rules_version).toBe(DAILY_RULES_VERSION);
+    expect(dailyNeedsRebuild(e)).toBe(false);
+  });
+  it('rebuilds an older or unstamped paper, unless the student started it', () => {
+    const old = { sections: [{ questions: [{}] }] };
+    expect(dailyNeedsRebuild(old)).toBe(true);
+    expect(dailyNeedsRebuild({ ...old, rules_version: DAILY_RULES_VERSION - 1 })).toBe(true);
+    expect(dailyNeedsRebuild(old, { started: true })).toBe(false);
+    expect(dailyNeedsRebuild(null)).toBe(true);
+  });
+});
+
+describe('comeback: "On reprend" after 2+ missed plan days', () => {
+  // 2026-12-28 is a Monday; 2026-12-27 a Sunday (rest).
+  it('counts missed study days back from yesterday, stepping over Sundays, stopping at a done day', () => {
+    expect(missedPlanDays({ done: {}, today: '2026-12-31', start: '2026-12-20' })).toBe(9); // 30 back to 21, Sundays 27 and 20 stepped over
+    expect(missedPlanDays({ done: { '2026-12-29': true }, today: '2026-12-31', start: '2026-12-20' })).toBe(1);
+    expect(missedPlanDays({ done: { '2026-12-26': true }, today: '2026-12-29', start: '2026-12-20' })).toBe(1); // Mon missed, Sun rest, Sat done
+  });
+  it('never counts days before the plan existed', () => {
+    expect(missedPlanDays({ done: {}, today: '2026-12-31', start: '2026-12-30' })).toBe(1);
+    expect(missedPlanDays({ done: {}, today: '2026-12-31', start: null })).toBe(0);
+    expect(missedPlanDays({ done: {}, today: '2026-12-31', start: '2026-12-31' })).toBe(0);
+  });
+  it('isComebackDay from 2 missed days', () => {
+    expect(isComebackDay({ done: {}, today: '2026-12-30', start: '2026-12-01' })).toBe(true);
+    expect(isComebackDay({ done: { '2026-12-28': true }, today: '2026-12-30', start: '2026-12-01' })).toBe(false);
+  });
+  it('the comeback paper is the short set, flagged', () => {
+    const e = buildDailyExam({ pools: POOLS, plan: EMPTY_PLAN, lead: 'Physique', seed: 's', examId: 'x', level: 'terminale', comeback: true, title: 'On reprend' });
+    expect(all(e)).toHaveLength(COMEBACK_COUNT);
+    expect(e.comeback).toBe(true);
+    expect(e.exam_title).toBe('On reprend');
+    const normal = buildDailyExam({ pools: POOLS, plan: EMPTY_PLAN, lead: 'Physique', seed: 's', examId: 'x', level: 'terminale' });
+    expect(normal.comeback).toBeUndefined();
+  });
+});
+
+describe('reviewStandIn: from the 3-day return on, a question like the missed one', () => {
+  const missed: DailyCandidate = { subject: 'Physique', examId: 'P1', q: { type: 'multiple_choice', question: 'Raté: la loi d Ohm ?', options: { a: '1', b: '2', c: '3' }, correct: 'a', chapter: 'PHYS:3' } };
+  const sameChapter: DailyCandidate = { subject: 'Physique', examId: 'P2', q: { type: 'multiple_choice', question: 'Autre question sur Ohm ?', options: { a: '1', b: '2', c: '3' }, correct: 'b', chapter: 'PHYS:3' } };
+  const DAYMS = 86_400_000;
+  it('serves the question itself on the first rungs', () => {
+    const c = reviewStandIn({ id: 'ex:1', entry: { missedAt: 1 }, original: missed, pool: [sameChapter], seed: 's' });
+    expect(c).toBe(missed);
+    const c1 = reviewStandIn({ id: 'ex:1', entry: { missedAt: 1, correctAt: 2, step: 1 }, original: missed, pool: [sameChapter], seed: 's' });
+    expect(c1).toBe(missed);
+  });
+  it('from step 2 serves a sibling credited to the missed question', () => {
+    const c = reviewStandIn({ id: 'ex:1', entry: { missedAt: 1, correctAt: 2 + DAYMS, step: 2 }, original: missed, pool: [missed, sameChapter], seed: 's' });
+    expect(c.q.question).toBe(sameChapter.q.question);
+    expect(c.q._reviewFor).toBe('ex:1');
+  });
+  it('falls back to the original when nothing is like it', () => {
+    const c = reviewStandIn({ id: 'ex:1', entry: { missedAt: 1, correctAt: 2, step: 3 }, original: missed, pool: [missed], seed: 's' });
+    expect(c).toBe(missed);
+  });
+});
+
+describe('dailyCountsAsDone: half the questions really answered', () => {
+  it('ticks the plan day from half on', () => {
+    expect(dailyCountsAsDone(5, 10)).toBe(true);
+    expect(dailyCountsAsDone(4, 10)).toBe(false);
+    expect(dailyCountsAsDone(3, 5)).toBe(true);
+    expect(dailyCountsAsDone(2, 5)).toBe(false);
+    expect(dailyCountsAsDone(0, 10)).toBe(false);
+    expect(dailyCountsAsDone(0, 0)).toBe(false);
   });
 });

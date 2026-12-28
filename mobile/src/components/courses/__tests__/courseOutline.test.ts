@@ -42,7 +42,7 @@ describe('courseOutline', () => {
     expect(formatMinutes(125)).toBe('2 h 05');
     expect(formatMinutes(null)).toBeNull();
     expect(lessonMinutes({ duration: 0 })).toBeNull();
-    expect(chapterMeta({ lessonCount: 5, minutes: 52 }, false)).toBe('5 leçons · 52 min');
+    expect(chapterMeta({ lessonCount: 5, minutes: 52 }, false)).toBe('5 leçons  /  52 min');
     expect(chapterMeta({ lessonCount: 1, minutes: null }, false)).toBe('1 leçon');
     expect(chapterMeta({ lessonCount: 5, minutes: null }, true)).toBe('5 leson');
   });

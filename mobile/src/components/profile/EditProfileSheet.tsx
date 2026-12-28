@@ -7,7 +7,7 @@ import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import { CORNER } from '../../theme/theme';
 
-export type ProfileField = 'name' | 'grade' | 'school' | 'place' | 'track' | 'subjects' | 'target' | 'avatar';
+export type ProfileField = 'name' | 'grade' | 'school' | 'place' | 'track' | 'subjects' | 'target' | 'avatar' | 'exam' | 'score' | 'minutes';
 
 /** One editable fact: its icon, label and current value (null = not set yet). */
 export type ProfileFieldRow = { field: ProfileField; icon: React.ComponentType<any>; label: string; value: string | null };
@@ -30,9 +30,15 @@ export default function EditProfileSheet({
   rows,
   onChoose,
   onClose,
+  title,
+  avatarRow = true,
 }: {
   visible: boolean;
   isCreole: boolean;
+  /** Sheet title; "Modifier mon profil" by default (Mon objectif passes its own). */
+  title?: string;
+  /** The trailing Avatar row (identity sheet only). */
+  avatarRow?: boolean;
   /** Profil's "À propos de moi" fields, in the same order; the avatar row is added last. */
   rows: ProfileFieldRow[];
   onChoose: (field: ProfileField) => void;
@@ -90,7 +96,7 @@ export default function EditProfileSheet({
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
-            {t('Modifier mon profil', 'Modifye pwofil mwen')}
+            {title ?? t('Modifier mon profil', 'Modifye pwofil mwen')}
           </Text>
           <PressableScale
             onPress={onClose}
@@ -115,12 +121,14 @@ export default function EditProfileSheet({
             accessibilityLabel={`${t('Modifier', 'Modifye')} ${r.label}, ${r.value || notSet}`}
           />
         ))}
-        <SettingsRow
-          icon={Pencil}
-          label={t('Avatar', 'Avatar')}
-          onPress={() => pick('avatar')}
-          accessibilityLabel={t('Modifier mon avatar', 'Modifye avatar mwen')}
-        />
+        {avatarRow ? (
+          <SettingsRow
+            icon={Pencil}
+            label={t('Avatar', 'Avatar')}
+            onPress={() => pick('avatar')}
+            accessibilityLabel={t('Modifier mon avatar', 'Modifye avatar mwen')}
+          />
+        ) : null}
         </View>
       </View>
     </Modal>

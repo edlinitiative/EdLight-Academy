@@ -30,6 +30,11 @@ export default function AuthModal() {
       onRequestClose={dismissable ? () => setShowAuthModal(false) : undefined}
     >
       <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityViewIsModal>
+
+        {/* Not dismissable = the guest hit the exploration limit: AuthScreen
+            asks for an account in its title. */}
+        <AuthScreen gated={!dismissable} />
+        {/* After the screen, so the close button sits above its scroll view for touches too. */}
         {dismissable && (
           <TouchableOpacity
             onPress={() => setShowAuthModal(false)}
@@ -50,10 +55,6 @@ export default function AuthModal() {
             <X color="#FFFFFF" size={22} strokeWidth={2} />
           </TouchableOpacity>
         )}
-
-        {/* Not dismissable = the guest hit the exploration limit: AuthScreen
-            asks for an account in its title. */}
-        <AuthScreen gated={!dismissable} />
       </View>
     </Modal>
   );

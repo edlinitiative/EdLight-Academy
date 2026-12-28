@@ -5,13 +5,13 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { subjectBreakdownOf } from '../utils/examReadiness';
-import { dailyDoneKey, localDateKey } from '../utils/dailyPractice';
+import { dailyDoneKey, localDateKey, dailyCountsAsDone } from '../utils/dailyPractice';
 import { markPlanDayDone } from '../services/notificationService';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward } from 'lucide-react-native';
+import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward, RotateCcw, Eye } from 'lucide-react-native';
 import { fetchSingleExam } from '../utils/examCatalog';
 import { examHeading } from '../../../shared/examNaming';
 import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
@@ -28,7 +28,7 @@ import useStore from '../contexts/store';
 import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import { tapMedium } from '../utils/haptics';
+import { tapMedium, success as hapticSuccess } from '../utils/haptics';
 import { normalizeOptions } from '../utils/examOptions';
 import { LoadingState, ErrorState } from '../components/StateViews';
 import MathText from '../components/MathText';
@@ -47,12 +47,14 @@ import ProofAnswer from '../components/ProofAnswer';
 import { OptionRow } from '../components/ExamBits';
 import { Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
-import { recordExamOutcomes, examOutcomeRows } from '../services/examOutcomes';
+import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
-import { summarizeSession, type SessionSummary } from '../utils/sessionSummary';
+import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked } from '../utils/teachLoop';
+import { useCourses } from '../hooks/useData';
 import { skillsOf } from '../services/skillStore';
-import { isSubjectSkillId } from '../utils/skills';
-import { chapterInfo } from '../data/questionChapters';
+import { isSubjectSkillId, MIXED_CONTEXTS } from '../utils/skills';
+import { chapterInfo, chaptersOfQuestion } from '../data/questionChapters';
 import { isDailyExamId } from '../utils/dailyPractice';
 import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey } from '../hooks/usePracticeSessions';
 import { practiceKindOf } from '../utils/similarQuestions';
@@ -392,6 +394,19 @@ export default function ExamTakeScreen() {
   const [skillsBefore] = useState(() => skillsOf(user?.uid));
   // Practice sets: hints revealed per question (the trigger is an icon on the verdict line).
   const [hintsShown, setHintsShown] = useState<Record<number, number>>({});
+  // Teach on a mistake (utils/teachLoop): "Réessayer" tapped, the first try's
+  // answer it replaced (the one graded at submission), the second try's
+  // result (shown, never recorded), "Voir la réponse".
+  const [retried, setRetried] = useState<Record<number, true>>({});
+  const [firstTry, setFirstTry] = useState<Record<number, Answer>>({});
+  const [secondResults, setSecondResults] = useState<Record<number, any>>({});
+  const [revealed, setRevealed] = useState<Record<number, true>>({});
+  const retryOpenRef = useRef<Record<number, boolean>>({});
+  retryOpenRef.current = Object.fromEntries(Object.keys(retried).map((k) => [k, !secondResults[Number(k)] && !revealed[Number(k)]]));
+  // "Passer" taps, in order. Recorded at submission only (skipsToRecord):
+  // never for an abandoned set, at most SKIP_RECORD_CAP per set.
+  const skippedRef = useRef<number[]>([]);
+  const { data: courses } = useCourses();
 
   const [exam, setExam] = useState<any | null>(null);
   // Version stamp saved on drafts/results (see shared/examDraft matchesContentVersion).
@@ -686,8 +701,8 @@ export default function ExamTakeScreen() {
   }
 
   function setAnswer(idx: number, value: Answer) {
-    // A checked answer in "Résultat immédiat" is final.
-    if (feedbackModeRef.current === 'immediate' && questionResultsRef.current[idx]) return;
+    // A checked answer in "Résultat immédiat" is final (except during its second try).
+    if (feedbackModeRef.current === 'immediate' && questionResultsRef.current[idx] && !retryOpenRef.current[idx]) return;
     // An emptied answer is not an answer. `answeredCount` counts KEYS, so
     // leaving the key behind after a student clears a field inflates the
     // header count, under-reports the "N unanswered" warning on submit, and
@@ -704,7 +719,26 @@ export default function ExamTakeScreen() {
     });
   }
 
+  /** Questions really answered: checked in "Résultat immédiat", filled otherwise. */
+  function answeredIndices(): Set<number> {
+    if (feedbackModeRef.current === 'immediate') return new Set(Object.keys(questionResultsRef.current).map(Number));
+    return new Set(questions.map((_, i) => i).filter((i) => isAnswerFilled(answers[i])));
+  }
+
   async function handleSubmit() {
+    // A practice set with nothing answered is not submitted: nothing is
+    // recorded and the plan day stays open.
+    if (practiceSubmitBlocked({ practice: practiceSet, answered: answeredIndices().size })) {
+      Alert.alert(
+        t('Aucune réponse', 'Okenn repons'),
+        t('Réponds au moins à une question pour voir ton score.', 'Reponn omwen yon kesyon pou w wè nòt ou.'),
+        [
+          { text: t('Reprendre', 'Kontinye'), style: 'cancel' },
+          { text: t('Quitter', 'Kite'), style: 'destructive', onPress: () => navigation.goBack() },
+        ],
+      );
+      return;
+    }
     const answeredCount = questions.filter((_, i) => isAnswerFilled(answers[i])).length;
     const unanswered = questions.length - answeredCount;
 
@@ -755,8 +789,11 @@ export default function ExamTakeScreen() {
       // of the score) instead of `manual` with 0 points: they are graded right
       // after the paper is saved (startEssayGrading below), never before, so a
       // slow or absent grader can never block the submission.
+      // Only the first try counts: a question answered again after
+      // "Réessayer" is graded (and saved) on the answer it replaced.
+      const finalAnswers = answersForGrading(answers, firstTry);
       const graded = gradeExamPendingEssays(
-        questions, answers, { subject, track: track ?? undefined },
+        questions, finalAnswers, { subject, track: track ?? undefined },
         feedbackMode === 'immediate' ? questionResults : {},
       );
 
@@ -772,14 +809,31 @@ export default function ExamTakeScreen() {
       // Every graded answer teaches the skill model, feeds the review pile
       // and the crowd difficulty (services/examOutcomes). Once per question.
       recordOutcomes(gradedResults);
+      // "Passer": a low-weight miss, only inside a set the student worked on, capped.
+      const answeredSet = answeredIndices();
+      for (const i of skipsToRecord(skippedRef.current, answeredSet)) {
+        recordSkippedQuestion({ exam, examId, questions, subjectAt: subjectAtIndex, index: i });
+      }
       // Practice runs and every guest paper end on the compact result, built
       // here from the grades and the skill model (works signed out, offline).
+      const session = sessionSummaryOf(gradedResults);
+      // A chapter just became "Maîtrisé": the success haptic doubles the
+      // result screen's line.
+      if (session.mastered?.length) hapticSuccess();
+      if (practiceSet || !user?.uid) {
+        const next = await AsyncStorage.getItem(planNextKey(user?.uid)).then((raw) => (raw ? JSON.parse(raw) : null)).catch(() => null);
+        const tomorrow = tomorrowLine({ next, review: (useStore.getState() as any).review });
+        if (tomorrow) session.tomorrow = tomorrow;
+      }
       const resultsParams = {
         level,
         examId,
         ...(practiceSet || !user?.uid ? {
-          session: sessionSummaryOf(gradedResults),
+          session,
           sessionTitle: String(route.params?.paperName || exam?.title || ''),
+          // A guest keeps no stored result: the results screen builds the
+          // correction from the paper and these answers (W2, R6).
+          ...(!user?.uid ? { answers: JSON.parse(JSON.stringify(finalAnswers)) } : {}),
         } : {}),
       };
       if (exam?.diagnostic) {
@@ -794,7 +848,8 @@ export default function ExamTakeScreen() {
 
       // Entraînement du jour: mark the day done on this phone (guests and
       // offline too), with the score Home / Examens / Mon plan show.
-      if (exam?.daily) {
+      // Done only when at least half the questions were really answered.
+      if (exam?.daily && dailyCountsAsDone(answeredSet.size, questions.length)) {
         AsyncStorage.setItem(dailyDoneKey(user?.uid, localDateKey()), JSON.stringify({
           examId,
           correct: Math.round(graded.summary?.correctCount ?? 0),
@@ -835,7 +890,7 @@ export default function ExamTakeScreen() {
           track: track ?? undefined,
           summary: graded.summary,
           results: gradedResults,
-          answers,
+          answers: finalAnswers,
           submitted_at_ms: submittedAtMs,
           submission_op_id: opId,
           ...examStampRef.current,
@@ -847,13 +902,13 @@ export default function ExamTakeScreen() {
           examId,
           submittedAtMs,
           result: JSON.parse(JSON.stringify(resultDoc)),
-          attempt: { answers },
+          attempt: { answers: finalAnswers },
           pendingEssays: graded.pending.length,
           subject: subject || undefined,
           level: normalizeLevel(String(exam?.level ?? '')) || undefined,
           source: fromPackRef.current ? 'pack' : 'network',
         });
-        const commit = commitExamSubmission(user.uid, examId, resultDoc, { answers });
+        const commit = commitExamSubmission(user.uid, examId, resultDoc, { answers: finalAnswers });
         const outcome = await settleWithin(commit, 12000);
         const saved = outcome.status === 'confirmed' && !!outcome.value;
         if (saved) {
@@ -936,9 +991,17 @@ export default function ExamTakeScreen() {
   async function checkAnswer(idx: number, qSubject: string, scaffolded: boolean) {
     const q = questions[idx];
     const ans = answers[idx];
-    if (!q || ans == null || ans === '' || questionResults[idx] || checking != null) return;
+    const secondTry = !!questionResults[idx] && !!retryOpenRef.current[idx];
+    if (!q || ans == null || ans === '' || (questionResults[idx] && !secondTry) || checking != null) return;
     tapMedium();
     const lean = (r: any) => { const { question: _q, ...rest } = r ?? {}; return rest; };
+    if (secondTry) {
+      // The second try teaches; it is shown, never graded or recorded.
+      const again = lean(gradeSingleQuestion(q, ans, null, { subject: qSubject }));
+      setSecondResults((prev) => ({ ...prev, [idx]: again }));
+      if (again?.status === 'correct' || again?.status === 'scaffold-complete') hapticSuccess();
+      return;
+    }
     if (q.type === 'short_answer' && !scaffolded) {
       // A written answer needs the AI grader, like the web.
       setChecking(idx);
@@ -957,6 +1020,23 @@ export default function ExamTakeScreen() {
     const graded = lean(gradeSingleQuestion(q, ans, null, { subject: qSubject }));
     setQuestionResults((prev) => ({ ...prev, [idx]: graded }));
     recordOutcomes({ [idx]: graded }, [idx]);
+    // A miss that earns a second try opens on the first hint.
+    if (canRetry(q, graded) && hintList(q?.hints).length) setHintsShown((m) => ({ ...m, [idx]: Math.max(1, m[idx] ?? 0) }));
+  }
+
+  /** "Réessayer": keep the first answer for grading, open the question again. */
+  function startRetry(idx: number) {
+    tapMedium();
+    setFirstTry((m) => ({ ...m, [idx]: answers[idx] }));
+    setRetried((m) => ({ ...m, [idx]: true }));
+    setAnswers((prev) => { const next = { ...prev }; delete next[idx]; return next; });
+  }
+
+  /** "Passer": noted now, recorded at submission (skipsToRecord). */
+  function skipQuestion(idx: number) {
+    if (feedbackModeRef.current === 'immediate' && !questionResultsRef.current[idx] && !skippedRef.current.includes(idx)) {
+      skippedRef.current.push(idx);
+    }
   }
 
   // Normalized subject drives the scaffold / math-input routing (PWA parity).
@@ -1016,6 +1096,8 @@ export default function ExamTakeScreen() {
       rows,
       before: skillsBefore,
       after: skillsOf(user?.uid),
+      mixed: MIXED_CONTEXTS.has(examSkillContext(exam, examId)),
+      comeback: !!exam?.comeback,
       labelOf: (id, row) => {
         if (!isSubjectSkillId(id)) {
           const info = chapterInfo(id);
@@ -1202,9 +1284,32 @@ export default function ExamTakeScreen() {
   // truth and no second copy of the answer to keep in step.
   const response = usesEngine && compiled ? storedToResponse(compiled, rawAnswer) : {};
   const immediateResult = feedbackMode === 'immediate' ? questionResults[safeIdx] ?? null : null;
-  const locked = !!immediateResult;
-  // Immediate mode, not checked yet: the footer primary is "Vérifier".
+  // Teach on a mistake: a first miss → hint + "Réessayer" (key hidden), the
+  // second try → the full correction (utils/teachLoop).
+  const teach = teachPhase({
+    first: immediateResult,
+    eligible: !!immediateResult && canRetry(q, immediateResult, { aiGraded: qType === 'short_answer' && !scaffolded }),
+    retried: !!retried[safeIdx],
+    second: secondResults[safeIdx] ?? null,
+    revealed: !!revealed[safeIdx],
+  });
+  const locked = !!immediateResult && teach !== 'retrying';
+  // Immediate mode, not checked yet (or on its second try): the footer primary is "Vérifier".
   const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
+  const shownResult = teach === 'final' ? (secondResults[safeIdx] ?? immediateResult) : immediateResult;
+  // "Revoir la leçon · N min" once a missed question's correction is out.
+  const lessonLink = (() => {
+    if (teach !== 'final' || !immediateResult || !['incorrect', 'partial'].includes(String(immediateResult.status))) return null;
+    const ch = chaptersOfQuestion(q, { examId: String(q?._source?.exam_id ?? examId), index: q?._source?.exam_id ? undefined : safeIdx })[0];
+    const l = lessonForChapter(ch, courses as any[]);
+    if (!l) return null;
+    return {
+      label: lessonLinkLabel(l.minutes, isCreole),
+      onPress: () => (navigation as any).navigate('Courses', {
+        screen: 'CourseDetail', initial: false, params: { courseId: l.courseId, courseName: l.courseName, lessonId: l.lessonId },
+      }),
+    };
+  })();
 
   const setWidgetValue = (id: string, value: string) => {
     if (!compiled) return;
@@ -1487,12 +1592,25 @@ export default function ExamTakeScreen() {
               the method before an attempt: the hint (an icon on the verdict
               line) and "Voir la démarche". Essays have their own loop. */}
           {feedbackMode === 'immediate' && qType !== 'essay' ? (
-            immediateResult ? (
+            teach === 'retrying' ? (
+              // Second try: the hint stays, the correction waits.
+              <View style={{ marginTop: 20 }}>
+                <ExamHint
+                  key={`hint-${safeIdx}`}
+                  hints={q?.hints}
+                  isCreole={isCreole}
+                  shown={hintsShown[safeIdx] ?? 0}
+                  onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
+                />
+              </View>
+            ) : shownResult ? (
               <View style={{ marginTop: 20, gap: 12 }}>
                 <ImmediateFeedback
-                  result={immediateResult}
+                  result={shownResult}
                   question={q}
-                  showPoints={!practiceSet}
+                  pending={teach === 'pending'}
+                  lesson={lessonLink}
+                  showPoints={!practiceSet && teach !== 'pending' && !secondResults[safeIdx]}
                   trailing={hintList(q?.hints).length && !hintsShown[safeIdx] ? (
                     <TouchableOpacity
                       onPress={() => setHintsShown((m) => ({ ...m, [safeIdx]: 1 }))}
@@ -1507,7 +1625,7 @@ export default function ExamTakeScreen() {
                   onMoreLikeThis={subjectAtIndex(safeIdx) ? () => openSimilar(safeIdx) : undefined}
                   moreBusy={similar.busy}
                 />
-                {scaffolded ? <ScaffoldDemarche key={`dm-${safeIdx}`} question={q} /> : null}
+                {scaffolded && teach !== 'pending' ? <ScaffoldDemarche key={`dm-${safeIdx}`} question={q} /> : null}
                 <ExamHint
                   key={`hint-${safeIdx}`}
                   hints={q?.hints}
@@ -1531,12 +1649,22 @@ export default function ExamTakeScreen() {
           on the right half. */}
       <SessionFooter
         bottomInset={insets.bottom}
-        secondary={checkFirst ? {
-          // Practice: skip without answering (nothing is recorded for it).
+        secondary={teach === 'pending' || teach === 'retrying' ? {
+          // Out of the loop: show the full correction now.
+          icon: Eye,
+          label: t('Voir la réponse', 'Wè repons lan'),
+          accessibilityLabel: t('Voir la bonne réponse', 'Wè bon repons lan'),
+          onPress: () => {
+            // Mid second try: the first answer goes back on screen with its correction.
+            if (teach === 'retrying' && firstTry[safeIdx] !== undefined) setAnswers((prev) => ({ ...prev, [safeIdx]: firstTry[safeIdx] }));
+            setRevealed((m) => ({ ...m, [safeIdx]: true }));
+          },
+        } : checkFirst ? {
+          // Practice: skip without answering, a low-weight miss (it comes back in Révision).
           icon: SkipForward,
           label: t('Passer', 'Sote'),
           accessibilityLabel: t('Passer cette question', 'Sote kesyon sa a'),
-          onPress: () => (isLast ? (tapMedium(), handleSubmit()) : setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1))),
+          onPress: () => { skipQuestion(safeIdx); if (isLast) { tapMedium(); handleSubmit(); } else setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1)); },
         } : feedbackMode === 'immediate' ? null : {
           icon: ChevronLeft,
           label: t('Précédente', 'Anvan'),
@@ -1546,7 +1674,12 @@ export default function ExamTakeScreen() {
           accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
           onPress: () => setCurrentIdx(Math.max(0, safeIdx - 1)),
         }}
-        primary={checkFirst ? {
+        primary={teach === 'pending' ? {
+          icon: RotateCcw,
+          label: t('Réessayer', 'Eseye ankò'),
+          accessibilityLabel: t('Réessayer cette question', 'Eseye kesyon sa a ankò'),
+          onPress: () => startRetry(safeIdx),
+        } : checkFirst ? {
           // Commit to an answer first: "Vérifier", disabled until answered.
           icon: Check,
           label: t('Vérifier', 'Verifye'),

@@ -33,6 +33,8 @@ import {
   type SkillMap, type WeakSkill,
 } from './skills';
 import { toPracticeCard } from './practiceCards';
+import { selectSimilar, type QuestionCandidate } from './similarQuestions';
+import { reviewStep, type ReviewEntry } from './review';
 
 /** Entry points: the Examens row, the results nudge and Mon plan's calendar.
  *  On since R2 (2026-12-28), with the calendar and its reminders. */
@@ -53,6 +55,94 @@ export function dailyExamId(uid: string | null | undefined, date: string): strin
   return `${CUSTOM_EXAM_PREFIX}daily-${date}-${hashSeed(uid || 'guest').toString(36)}`;
 }
 export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUSTOM_EXAM_PREFIX}daily-`);
+
+/**
+ * The rules the day's paper was built under. A paper saved on the phone under
+ * older rules (an earlier selection, before the comeback set…) is rebuilt the
+ * next time it opens, unless the student already started or finished it.
+ * Bump on any change to the selection.
+ */
+export const DAILY_RULES_VERSION = 6;
+
+/**
+ * True when a saved daily paper must be rebuilt: built under older rules (or
+ * before the stamp existed) and not yet touched today (`started` = a draft
+ * with answers, or the day's done flag).
+ */
+export function dailyNeedsRebuild(paper: any, opts: { started?: boolean } = {}): boolean {
+  if (!paper?.sections?.length) return true;
+  if (opts.started) return false;
+  return Number(paper?.rules_version ?? 0) < DAILY_RULES_VERSION;
+}
+
+/**
+ * The day's set counts as done (plan day ticked, reminder silenced) only when
+ * at least half its questions were really answered (checked, not skipped):
+ * opening it and tapping "Passer" through is not a day of work.
+ */
+export function dailyCountsAsDone(answered: number, total: number): boolean {
+  return total > 0 && answered * 2 >= total;
+}
+
+// ── Comeback: "On reprend" ───────────────────────────────────────────────────
+
+/** Questions in the comeback set, after COMEBACK_AFTER_MISSED missed plan days. */
+export const COMEBACK_COUNT = 5;
+export const COMEBACK_AFTER_MISSED = 2;
+
+const shiftDay = (iso: string, n: number) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return localDateKey(new Date(y, m - 1, d + n));
+};
+const isSunday = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getDay() === 0; };
+
+/**
+ * Plan days missed in a row just before `today`: walking back from yesterday,
+ * Sundays (rest) are stepped over, a done day stops the count, and so does the
+ * plan's first day (`start`): days before the plan existed were never missed.
+ * Capped at 14 so a long absence doesn't walk back forever.
+ */
+export function missedPlanDays({ done, today, start }: { done: Record<string, unknown>; today: string; start?: string | null }): number {
+  if (!start || start >= today) return 0;
+  let missed = 0;
+  for (let i = 1; i <= 14; i++) {
+    const day = shiftDay(today, -i);
+    if (day < start) break;
+    if (isSunday(day)) continue;
+    if (done?.[day]) break;
+    missed += 1;
+  }
+  return missed;
+}
+
+/** Back after 2+ missed plan days: today's set is the short "On reprend". */
+export const isComebackDay = (input: Parameters<typeof missedPlanDays>[0]) => missedPlanDays(input) >= COMEBACK_AFTER_MISSED;
+
+// ── Reviews: the same question, or one like it ───────────────────────────────
+
+/**
+ * What the daily serves for a due past-exam mistake: the question itself
+ * while the student is on the first rungs, and from the 3-day return on
+ * (review step 2+) a question LIKE it (same chapter, else same subject) so the
+ * ladder checks the skill, not the memory of one answer. The stand-in carries
+ * `_reviewFor` so its outcome climbs the missed question's ladder. Falls back
+ * to the original when the pool has nothing like it.
+ */
+export function reviewStandIn({ id, entry, original, pool, seed, exclude }: {
+  id: string;
+  entry: ReviewEntry | undefined;
+  original: DailyCandidate;
+  pool: DailyCandidate[];
+  seed: string;
+  exclude?: Set<string>;
+}): DailyCandidate {
+  if (reviewStep(entry) < 2) return original;
+  const asCand = (c: DailyCandidate): QuestionCandidate => ({ q: c.q, examId: c.examId, subject: c.subject });
+  const usable = pool.filter((c) => isDailyQuestion(c.q));
+  const [sib] = selectSimilar(asCand(original), usable.map(asCand), { n: 1, seed, exclude });
+  if (!sib) return original;
+  return { subject: sib.subject || original.subject, examId: sib.examId, q: { ...sib.q, _reviewFor: id } };
+}
 
 /** Local "done" flag for a day (works for guests and offline). */
 export const dailyDoneKey = (uid: string | null | undefined, date: string) => `edlight:daily:${uid || 'guest'}:${date}`;
@@ -189,7 +279,7 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
   const maintenance = maintenanceSkillsOf(skills, 50, now).map((w) => targetOf(w, normalize)).filter(ok).slice(0, mix.maintenance);
   const mastered = { chapters: new Set<string>(), subjects: new Set<string>() };
   for (const [id, rec] of Object.entries(skills ?? {})) {
-    if (!rec || skillState(rec, now) !== 'mastered') continue;
+    if (!rec || skillState(rec, now, id) !== 'mastered') continue;
     if (isSubjectSkillId(id)) mastered.subjects.add(normalize(id.slice(5)));
     else mastered.chapters.add(rec.chapterId ?? id);
   }
@@ -243,7 +333,7 @@ export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
  */
 export function buildDailyExam({
   pools, reviews = [], plan, lead, fallback = [], seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level,
-  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }),
+  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false,
 }: {
   pools: Record<string, DailyCandidate[]>;
   reviews?: DailyCandidate[];
@@ -256,7 +346,10 @@ export function buildDailyExam({
   title?: string;
   level: string;
   chaptersOf?: (c: DailyCandidate) => string[];
+  /** Back after missed days: the short "On reprend" set (COMEBACK_COUNT, at most `count`). */
+  comeback?: boolean;
 }): any {
+  if (comeback) count = Math.min(count, COMEBACK_COUNT);
   const rng = mulberry32(hashSeed(`daily:${seed}`));
   const mix = dailyMix(count);
   const used = new Set<string>();
@@ -364,6 +457,8 @@ export function buildDailyExam({
     tracks: ['ALL'],
     custom: true,
     daily: true,
+    rules_version: DAILY_RULES_VERSION,
+    ...(comeback ? { comeback: true } : {}),
     lead,
     sections,
   };

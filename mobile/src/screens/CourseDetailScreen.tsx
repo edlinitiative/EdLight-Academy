@@ -48,6 +48,8 @@ import { displayCourseName } from '../utils/courseName';
 import { CoursesParamList } from '../navigation/CoursesNavigator';
 import { useTheme, courseTint } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import { useBacCounts, prepareChapterBac, BAC_MIN } from '../components/courses/auBac';
+import { usePracticeRunner } from '../hooks/usePracticeSessions';
 
 type Route = RouteProp<CoursesParamList, 'CourseDetail'>;
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseDetail'>;
@@ -144,13 +146,13 @@ export function parseCourseDescription(raw?: string | null): ParsedDescription {
 
 /**
  * One chapter of the course plan (Boards, web course page): a hairline row
- * with the chapter number, its title, "5 leçons · 52 min" (or the chapter's
+ * with the chapter number, its title, "5 leçons / 52 min" (or the chapter's
  * evidence once started), a thin bar once started, and a chevron that flips
  * when open. Open, it lists the lessons (ChapterOutline) and closes on the
  * chapter test.
  */
 function ChapterCard({
-  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill,
+  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill, bac,
 }: {
   unit: any;
   /** The chapter's skill state (skill model), once the student has answered in it. */
@@ -163,6 +165,8 @@ function ChapterCard({
   onChapterTest: (unit: any) => void;
   isCreole: boolean;
   onLayoutY?: (y: number) => void;
+  /** The chapter's "Au Bac" row (tagged Bac questions), when it has enough. */
+  bac?: { count: number; onPress: () => void; busy?: boolean } | null;
 }) {
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -193,7 +197,8 @@ function ChapterCard({
   return (
     <View
       onLayout={onLayoutY ? (e) => onLayoutY(e.nativeEvent.layout.y) : undefined}
-      style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}
+      // R6: no rule between chapters; an open chapter keeps 12pt under its list.
+      style={open ? { paddingBottom: 12 } : undefined}
     >
       <PressableScale
         onPress={() => setOpen((v) => !v)}
@@ -246,6 +251,7 @@ function ChapterCard({
             // Same lesson-row geometry as the lesson page: numbers in the
             // 32pt column under the chapter number, titles on the 32 edge.
             mark="next"
+            bac={bac}
           />
         </View>
       ) : null}
@@ -412,6 +418,37 @@ export default function CourseDetailScreen() {
     [rawBank, course?.code, activeRef?.unit, activeLesson?.id],
   );
 
+  // "Au Bac" (R6): each chapter's tagged Bac questions, as one quiet row that
+  // opens a 5–10 question set (immediate feedback, no timer).
+  const chapterIds = useMemo(
+    () => (course?.modules ?? []).map((u: any, i: number) => chapterIdOfUnit(course, u, i)).filter(Boolean),
+    [course],
+  );
+  const bacCounts = useBacCounts(chapterIds);
+  const bacRun = usePracticeRunner();
+  const [bacBusy, setBacBusy] = useState<string | null>(null);
+  const bacRowFor = (chapterId: string, title?: string) => {
+    const count = bacCounts?.[chapterId] ?? 0;
+    if (!chapterId || count < BAC_MIN) return null;
+    const name = String(title ?? '').trim() || t('Au Bac', 'Nan Bak');
+    return {
+      count,
+      busy: bacBusy === chapterId,
+      onPress: () => {
+        if (bacRun.busy) return;
+        setBacBusy(chapterId);
+        trackJourney('practice_handoff_opened', { course_id: course?.id, chapter_id: chapterId, count, from: 'au-bac' });
+        void bacRun.run(
+          () => prepareChapterBac(chapterId, name),
+          (examId) => (navigation as any).navigate('Exams', {
+            screen: 'ExamTake', initial: false,
+            params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: name },
+          }),
+        ).finally(() => setBacBusy(null));
+      },
+    };
+  };
+
   const goBack = () => {
     // A lesson open: back returns to the course overview (LJ-04 "clear return").
     if (activeLesson) {
@@ -528,7 +565,7 @@ export default function CourseDetailScreen() {
 
   const shareCourse = () => {
     Share.share({
-      message: `${name} · EdLight Academy\nhttps://academy.edlight.org/courses/${course.id}`,
+      message: `${metaLine(name, 'EdLight Academy')}\nhttps://academy.edlight.org/courses/${course.id}`,
     }).catch(() => { /* dismissed */ });
   };
 
@@ -546,7 +583,7 @@ export default function CourseDetailScreen() {
     const chapterNoLabel = `${t('Chapitre', 'Chapit')} ${(activeRef?.unitIndex ?? 0) + 1}`;
     // "1.2" — the number the chapter plan uses; the course name is the back label.
     const lessonNo = activeRef && pos ? `${activeRef.unitIndex + 1}.${pos.n}` : null;
-    // Said in words to screen readers: "Chapitre 1 · Leçon 2 sur 5".
+    // Said in words to screen readers: "Chapitre 1 / Leçon 2 sur 5".
     const lessonPlace = [
       activeRef ? `${t('Chapitre', 'Chapit')} ${activeRef.unitIndex + 1}` : null,
       pos ? t(`Leçon ${pos.n} sur ${pos.of}`, `Leson ${pos.n} sou ${pos.of}`) : null,
@@ -570,6 +607,7 @@ export default function CourseDetailScreen() {
     const hasPrimary = primaryKind != null;
     const showNextLink = !!nextLessonObj && primaryKind !== 'next';
     // The open lesson's chapter state (skill model), once answered in.
+    const pageBac = activeRef?.unit ? bacRowFor(chapterIdOfUnit(course, activeRef.unit, activeRef.unitIndex ?? 0), chapterTitle) : null;
     const pageSkill = activeRef?.unit ? chapterSkill(skillMap, chapterIdOfUnit(course, activeRef.unit, activeRef.unitIndex ?? 0)) : null;
     // Chapter progress for the lesson page's one tonal hero.
     const chapterDone = chapterLessons.filter((l) => {
@@ -617,7 +655,7 @@ export default function CourseDetailScreen() {
 
           <View style={{ paddingHorizontal: 16 }}>
             {/* r11: title first (20pt under the hero, like the course page),
-                then "1.1 · 12 min" 6pt under it (15, like course/home), with
+                then "1.1 / 12 min" 6pt under it (15, like course/home), with
                 the finish check at the end of that line. The 44pt tick
                 overhangs the meta line (negative margins), adding no height. */}
             <Text
@@ -671,9 +709,10 @@ export default function CourseDetailScreen() {
           {/* The lesson's own tools, as rows: Flashcards always; the lesson's
               exercises only when the chapter bank (the primary button) is absent. */}
           <View ref={practiceRowRef} collapsable={false} style={{ marginTop: 16, paddingHorizontal: 16 }}>
-            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+            <View>
               <ValueRow
                 icon={Layers}
+                last
                 title={t('Flashcards', 'Kat etid')}
                 accessibilityLabel={t('Flashcards de cette leçon', 'Kat etid leson sa a')}
                 onPress={() => setPracticeMode('flashcards')}
@@ -681,6 +720,7 @@ export default function CourseDetailScreen() {
               {primaryKind !== 'practice' && primaryKind !== 'loading' ? (
                 <ValueRow
                   icon={ListChecks}
+                  last
                   title={t('Exercices', 'Egzèsis')}
                   value={typeof lessonBest === 'number' ? String(Math.round(lessonBest)) : undefined}
                   valueSuffix={typeof lessonBest === 'number' ? ' %' : undefined}
@@ -700,7 +740,7 @@ export default function CourseDetailScreen() {
             <View style={{ marginTop: SECTION_GAP, paddingHorizontal: 16 }}>
               {/* r11: the chapter's own title ("Le Mercantilisme"); when it
                   only repeats the lesson title, "Dans ce chapitre". */}
-              {/* The chapter: its title, then one quiet line "2/5 leçons · 40 %". */}
+              {/* The chapter: its title, then one quiet line "2/5 leçons / 40 %". */}
               <View accessible accessibilityRole="header" style={{ marginBottom: 8 }}
                 accessibilityLabel={`${chapterTitle || chapterNoLabel}. ${t(`${chapterDone} leçons sur ${chapterLessons.length}`, `${chapterDone} leson sou ${chapterLessons.length}`)}${pageSkill ? `. ${skillStateLabel(pageSkill.state, isCreole)}` : ''}`}>
                 <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{chapterTitle || chapterNoLabel}</Text>
@@ -722,7 +762,7 @@ export default function CourseDetailScreen() {
                 onChapterTest={() => setTestUnit(activeRef?.unit ?? null)}
                 chapterNo={(activeRef?.unitIndex ?? 0) + 1}
                 chapterLength={chapterLessons.length}
-                ruleAbove
+                bac={pageBac}
               />
             </View>
           ) : null}
@@ -852,7 +892,7 @@ export default function CourseDetailScreen() {
         ) : null}
 
         {/* Ted (2026-12-28): title, ONE quiet meta line, then the board —
-            no caption block, no big numbers. Started: "8/33 leçons · 24 %"
+            no caption block, no big numbers. Started: "8/33 leçons / 24 %"
             with the numbers in semibold ink, and a 3pt ink line under the still. */}
         <View style={{ paddingHorizontal: 16 }}>
           <PageTitle style={{ marginTop: 4 }}>{name}</PageTitle>
@@ -893,7 +933,6 @@ export default function CourseDetailScreen() {
               a symbol AND words. */}
           <SectionTitle title={t('Chapitres', 'Chapit')} style={{ marginTop: 28 }} />
           <View
-            style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}
             onLayout={(e) => { planY.current = e.nativeEvent.layout.y; tryScrollToChapter(); }}
           >
             {(course.modules ?? []).map((unit: any, unitIndex: number) => (
@@ -908,6 +947,7 @@ export default function CourseDetailScreen() {
                 onChapterTest={setTestUnit}
                 isCreole={isCreole}
                 skill={chapterSkill(skillMap, chapterIdOfUnit(course, unit, unitIndex))}
+                bac={bacRowFor(chapterIdOfUnit(course, unit, unitIndex), unit?.title)}
                 onLayoutY={unitIndex === chapterIndex ? (y) => { chapterY.current = y; tryScrollToChapter(); } : undefined}
               />
             ))}

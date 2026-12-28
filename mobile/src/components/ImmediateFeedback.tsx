@@ -15,8 +15,13 @@ import { TextLink } from './bd';
  * status + points, the AI note for a written answer, the expected answer on a
  * miss, per-blank results for a scaffold, and the explanation (no box). The
  * answer above it is locked once checked.
+ *
+ * `pending` (utils/teachLoop): a first wrong answer that earns a second try.
+ * The verdict alone shows; the key, the expected blanks, the explanation and
+ * "3 de plus" wait until the second try or "Voir la réponse". `lesson`:
+ * "Revoir la leçon · N min" under a revealed correction.
  */
-export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing }: {
+export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson }: {
   result: any;
   question: any;
   /** "1/2 pts" on the verdict line (off in practice sets: no paper chrome). */
@@ -26,6 +31,10 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   /** "3 de plus comme celle-ci" after a miss (siblings, utils/similarQuestions). */
   onMoreLikeThis?: () => void;
   moreBusy?: boolean;
+  /** First try missed, second try to come: keep the key hidden. */
+  pending?: boolean;
+  /** "Revoir la leçon · N min" (shown only once the key is revealed). */
+  lesson?: { label: string; onPress: () => void } | null;
 }) {
   const colors = useColors();
   const pq = usePq();
@@ -50,13 +59,13 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   const essayOk = essay && classifyEssayResponse(essay) !== 'failed';
   const blanks: any[] = Array.isArray(result?.result?.blankResults) ? result.result.blankResults : [];
   const correctText = (() => {
-    if (status !== 'incorrect' || !question?.correct || question?.type === 'essay') return '';
+    if (pending || status !== 'incorrect' || !question?.correct || question?.type === 'essay') return '';
     const k = String(question.correct);
     const opts = question?.options;
     if (opts && typeof opts === 'object' && !Array.isArray(opts) && opts[k]) return `${k.toUpperCase()}. ${opts[k]}`;
     return k;
   })();
-  const explanation = String(question?.explanation || question?.model_answer || '').trim();
+  const explanation = pending ? '' : String(question?.explanation || question?.model_answer || '').trim();
 
   const label = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint } as const;
   // Nothing beyond the verdict: the verdict line alone, inline (no empty fill).
@@ -97,7 +106,7 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
             <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
               {b.correct ? <Check color={pq.ok} size={15} style={{ marginTop: 3 }} /> : <X color={pq.bad} size={15} style={{ marginTop: 3 }} />}
               <MathRunsText
-                text={`${b.label ? `${b.label} : ` : ''}${b.correct ? String(b.userValue ?? '') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`}
+                text={`${b.label ? `${b.label} : ` : ''}${b.correct || pending ? String(b.userValue || '—') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`}
                 style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, flex: 1, color: colors.ink }}
               />
             </View>
@@ -110,7 +119,13 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         <MathText text={explanation} style={{ fontSize: 15, lineHeight: 21, color: colors.muted }} />
       ) : null}
 
-      {onMoreLikeThis && (status === 'incorrect' || status === 'partial') ? (
+      {lesson && !pending ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} />
+        </View>
+      ) : null}
+
+      {onMoreLikeThis && !pending && (status === 'incorrect' || status === 'partial') ? (
         <View style={{ alignSelf: 'flex-start' }}>
           <TextLink
             small

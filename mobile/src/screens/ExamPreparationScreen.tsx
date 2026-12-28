@@ -21,7 +21,8 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
 import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName } from '../utils/examUtils';
-import { readinessExamForGrade, READINESS_TARGET, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
+import { readinessExamForGrade, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
+import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMockReadiness } from '../hooks/useDailyPractice';
 import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
@@ -31,6 +32,8 @@ import { CORNER } from '../theme/theme';
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamPreparation'>;
 
 export default function ExamPreparationScreen() {
+  // The Objectif marker: the student's Note visée ×5 (Profil), else 80.
+  const readinessTarget = useReadinessTarget();
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -80,7 +83,7 @@ export default function ExamPreparationScreen() {
               accessible
               accessibilityLabel={[
                 prep.overall != null
-                  ? t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}`)
+                  ? t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${readinessTarget}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${readinessTarget}`)
                   : t(`Prêt pour ${examName} : pas encore de score`, `Prè pou ${examName} : poko gen nòt`),
                 examDays != null ? t(`${examDays} jours avant l’examen`, `${examDays} jou anvan egzamen an`) : '',
               ].filter(Boolean).join('. ')}
@@ -99,8 +102,8 @@ export default function ExamPreparationScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                   <StatNumber value={prep.overall} unit="%" size={28} />
                   <View style={{ flex: 1 }}>
-                    <Meter value={prep.overall} target={READINESS_TARGET} height={4} />
-                    <Label tone="accent" style={{ alignSelf: 'flex-end', marginTop: 4 }}>{t(`Objectif ${READINESS_TARGET}`, `Objektif ${READINESS_TARGET}`)}</Label>
+                    <Meter value={prep.overall} target={readinessTarget} height={4} />
+                    <Label tone="accent" style={{ alignSelf: 'flex-end', marginTop: 4 }}>{t(`Objectif ${readinessTarget}`, `Objektif ${readinessTarget}`)}</Label>
                   </View>
                 </View>
               ) : (
@@ -113,7 +116,7 @@ export default function ExamPreparationScreen() {
             {prep.history.overall.length >= 2 ? (
               <ReadinessChart
                 points={prep.history.overall}
-                target={READINESS_TARGET}
+                target={readinessTarget}
                 ht={language === 'ht'}
                 accessibilityLabel={t(
                   `Évolution : de ${prep.history.overall[0].value} % à ${prep.history.overall[prep.history.overall.length - 1].value} %`,
@@ -142,7 +145,7 @@ export default function ExamPreparationScreen() {
                   subtitle={basis(r)}
                   below={r.pct != null || ready ? (
                     <>
-                      {r.pct != null ? <Meter value={r.pct} target={READINESS_TARGET} height={4} onSurface={false} /> : null}
+                      {r.pct != null ? <Meter value={r.pct} target={readinessTarget} height={4} onSurface={false} /> : null}
                       {readyLine}
                     </>
                   ) : undefined}

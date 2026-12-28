@@ -15,7 +15,7 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { LargeTitle, Press, Sheet, Row, SectionHead, SECTION_GAP } from '../components/bd';
+import { LargeTitle, Press, Row, SectionTitle, SECTION_GAP } from '../components/bd';
 import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
@@ -48,6 +48,9 @@ const GRADE_TO_LEVEL: Record<string, string> = {
   // Post-Bac students revise Terminale material.
   POSTBAC: 'NSIV',
 };
+
+/** Practice rows without their bottom rule (R6: spacing separates them). */
+const ROW_PLAIN = { borderBottomWidth: 0, paddingVertical: 12 } as const;
 
 const levelLabelOf = (code: string) => LEVELS.find((l) => l.code === code)?.label ?? code;
 
@@ -342,8 +345,9 @@ export default function CoursesScreen() {
             {/* Practice for the selected class */}
             {openCourses.length > 0 ? (
               <View style={{ marginTop: SECTION_GAP }}>
-                <SectionHead title={t('S’entraîner', 'Egzèse w')} />
-                <Sheet>
+                {/* R6: the 20pt section title; rows separated by spacing, no rules. */}
+                <SectionTitle title={t('S’entraîner', 'Egzèse w')} style={{ marginTop: 0 }} />
+                <View>
                   {lastLesson ? (
                     <Row
                       left={<CirclePlay size={20} color={colors.muted} strokeWidth={2} />}
@@ -356,6 +360,7 @@ export default function CoursesScreen() {
                       })}
                       accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${lastLesson.title}`}
                       right={<ChevronRight color={colors.faint} size={18} />}
+                      style={ROW_PLAIN}
                     />
                   ) : null}
                   <Row
@@ -365,6 +370,7 @@ export default function CoursesScreen() {
                     onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
                     accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
                     right={<ChevronRight color={colors.faint} size={18} />}
+                    style={ROW_PLAIN}
                   />
                   {chapterTestTarget ? (
                     <Row
@@ -375,9 +381,10 @@ export default function CoursesScreen() {
                       // rows show values together or not at all (r7).
                       accessibilityLabel={t('Tests de chapitre', 'Tès chapit')}
                       right={<ChevronRight color={colors.faint} size={18} />}
+                      style={ROW_PLAIN}
                     />
                   ) : null}
-                </Sheet>
+                </View>
               </View>
             ) : null}
 

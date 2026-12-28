@@ -36,7 +36,7 @@ export type ExamsParamList = {
    *  or a resume card); a plain deep link still gets the intro. */
   ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string };
   /** `session`: a practice run's result computed on the phone (utils/sessionSummary), shown compact. */
-  ExamResults: { level: string; examId: string; session?: import('../utils/sessionSummary').SessionSummary; sessionTitle?: string };
+  ExamResults: { level: string; examId: string; session?: import('../utils/sessionSummary').SessionSummary; sessionTitle?: string; /** Guest: the answers, for a correction built on the phone. */ answers?: Record<string, unknown> };
   /** "Créer un examen": a one-off paper drawn from the real papers (utils/customExam). */
   ExamBuilder: { level?: string; track?: string; school?: string } | undefined;
   /** "Ma préparation": readiness per subject for the student's exam (Bac / 9e AF). */

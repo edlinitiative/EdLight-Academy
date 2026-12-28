@@ -20,6 +20,7 @@ import {
   generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, mondayOf, type CalendarItem,
 } from '../utils/studyCalendar';
 import { localDateKey } from '../utils/dailyPractice';
+import { planNextKey } from '../utils/sessionSummary';
 import { subjectDisplayName } from '../utils/examUtils';
 import { schoolExamDate } from '../data/schoolExamDates';
 import { syncPlanReminders, markPlanDayDone } from '../services/notificationService';
@@ -101,6 +102,19 @@ export function useStudyCalendar() {
     if (!loaded || keepFrozen || !computed.length) return;
     persist({ ...saved, rotation: { week, for: planFor, subjects: computed, basis } });
   }, [loaded, keepFrozen, computed, saved, week, planFor, basis, persist]);
+
+  // Tomorrow's item, kept on the phone for the session result's "Demain :"
+  // line (utils/sessionSummary tomorrowLine), which ExamTake builds without
+  // this hook. Written only when it changes.
+  const nextDay = useMemo(() => {
+    const [y, m, d] = today.split('-').map(Number);
+    const date = localDateKey(new Date(y, m - 1, d + 1));
+    return items.find((c) => c.date === date) ?? null;
+  }, [items, today]);
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.setItem(planNextKey(uid), JSON.stringify(nextDay)).catch(() => {});
+  }, [loaded, uid, nextDay?.date, nextDay?.kind, nextDay?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const isDone = useCallback((date: string) => !!saved.done[date] || (date === today && !!daily.done), [saved.done, today, daily.done]);
 

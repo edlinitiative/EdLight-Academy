@@ -11,6 +11,7 @@ import { lessonEvidence, isDone } from '../journey/home/homeJourney';
 import { extractYouTubeId, lessonVideoThumbs } from '../../utils/videoThumb';
 import { courseCoverFor } from '../../utils/courseCovers';
 import type { ProgressMap } from '../../utils/mastery';
+import { META_SEP } from '../bd';
 
 /** Shelf order on the Cours tab (DIRECTION §3): Math, Physique, Chimie, Économie, SVT, then languages. */
 export const SHELF_SUBJECT_ORDER = ['MATH', 'PHYS', 'CHEM', 'ECON', 'SVT', 'FR', 'EN'];
@@ -148,9 +149,9 @@ export function joinNames(names: string[], isCreole: boolean): string {
   return `${list.slice(0, -1).join(', ')} ${and} ${list[list.length - 1]}`;
 }
 
-/** "5 leçons · 52 min" / "5 leson · 52 min". */
+/** "5 leçons  /  52 min" / "5 leson  /  52 min" (META_SEP). */
 export function chapterMeta(card: Pick<ChapterCard, 'lessonCount' | 'minutes'>, isCreole: boolean): string {
   const lessons = isCreole ? `${card.lessonCount} leson` : `${card.lessonCount} leçon${card.lessonCount > 1 ? 's' : ''}`;
   const dur = formatMinutes(card.minutes);
-  return dur ? `${lessons} · ${dur}` : lessons;
+  return dur ? `${lessons}${META_SEP}${dur}` : lessons;
 }

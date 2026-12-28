@@ -36,4 +36,13 @@ describe('skillStore', () => {
     recordSkillAnswers([{ qid: 'x', correct: true, context: 'quiz' }]);
     expect(skillsOf(null)).toEqual({});
   });
+
+  it('passes a low weight through (flashcard ratings, R6)', () => {
+    recordQuizBankAnswer('f1', true, { subjectCode: 'PHYS-NSIV', unitNo: 3 }, 'flashcard', 0.3);
+    recordQuizBankAnswer('c1', true, { subjectCode: 'PHYS-NSIV', unitNo: 4 }, 'lesson');
+    const map = skillsOf(null);
+    expect(map['PHYS-NSIV:3']!.ewma).toBeCloseTo(0.5 + 0.25 * 0.3 * 0.5, 4);
+    expect(map['PHYS-NSIV:3']!.recent[0].x).toBe(1);
+    expect(map['PHYS-NSIV:4']!.ewma).toBeCloseTo(0.625, 4);
+  });
 });

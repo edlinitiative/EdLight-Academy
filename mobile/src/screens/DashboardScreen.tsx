@@ -28,7 +28,8 @@ import TournamentCard from '../components/TournamentCard';
 import ReviewSession from '../components/ReviewSession';
 import { computeNextStep } from '../utils/nextStep';
 import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
-import { prepareExamReview, prepareSkillPractice, usePracticeRunner, currentLevelId, DIAGNOSTIC_COUNT } from '../hooks/usePracticeSessions';
+import { prepareExamReview, prepareSkillPractice, usePracticeRunner, currentLevelId, DIAGNOSTIC_COUNT, diagnosticDoneKey } from '../hooks/usePracticeSessions';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSkills } from '../services/skillStore';
 import { weakestSkillsOf } from '../utils/skills';
 import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
@@ -49,7 +50,9 @@ import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, WeakSkills, HOME_SECTION, READINESS_ROUTE, type SchoolStats, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
-import { DAILY_MINUTES } from '../utils/dailyPractice';
+import { DAILY_MINUTES, isDailyExamId } from '../utils/dailyPractice';
+import { practiceKindOf } from '../utils/similarQuestions';
+import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { maybeAskAfterFirstSession } from '../services/notificationService';
 import { subjectDisplayName } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
@@ -398,6 +401,39 @@ export default function DashboardScreen() {
     const id = setTimeout(() => { maybeAskAfterFirstSession().catch(() => {}); }, 600);
     return () => clearTimeout(id);
   }, [homeFocused, cal.daily.done]);
+  // A paper left mid-run. Practice sets (daily, diagnostic, mistakes, "3 de
+  // plus") are titled by what they are, never "Examen en cours" or a joined
+  // list of subjects. A guest's headline stays "Mesurer mon niveau" unless the
+  // diagnostic itself is the paper in progress (a guest keeps no draft, so
+  // any other half-done practice set would only restart).
+  const resumeStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
+  const resumePath = resumeStep ? String(resumeStep.resume.path ?? '') : '';
+  const resumeKind = resumeStep ? (practiceKindOf(resumePath) ?? (isDailyExamId(resumePath) ? 'daily' : null)) : null;
+  const resumingDiagnostic = resumeKind === 'diagnostic';
+  const examStep = resumeStep && (isAuthenticated || !resumeKind) ? resumeStep : null;
+  const resumeTitle = (() => {
+    if (!examStep) return '';
+    const raw = String(examStep.resume.title ?? '');
+    const single = raw && !raw.includes(',') ? subjectDisplayName(raw) : '';
+    switch (resumeKind) {
+      case 'daily': return t('Entraînement du jour', 'Antrènman jodi a');
+      case 'diagnostic': return t('Mesurer mon niveau', 'Mezire nivo mwen');
+      case 'mistakes': return t('Mes erreurs', 'Erè mwen yo');
+      case 'review': return t('Révision', 'Revizyon');
+      case 'similar': return single || t('3 de plus', '3 lòt');
+      default: return raw.includes(',') ? t('Mon examen', 'Egzamen mwen') : nextModel.title;
+    }
+  })();
+  const [diagDone, setDiagDone] = React.useState<{ correct: number; total: number } | null>(null);
+  useEffect(() => {
+    if (!homeFocused) return;
+    AsyncStorage.getItem(diagnosticDoneKey(user?.uid))
+      .then((raw) => {
+        const d = raw ? JSON.parse(raw) : null;
+        setDiagDone(d && Number(d.total) > 0 ? { correct: Number(d.correct) || 0, total: Number(d.total) } : null);
+      })
+      .catch(() => setDiagDone(null));
+  }, [homeFocused, user?.uid]);
   const todayItem = cal.todayItem;
   const dailyRun = cal.daily.done;
   const planKind: PlanHeroKind | null = !isAuthenticated
@@ -406,7 +442,10 @@ export default function DashboardScreen() {
       : todayItem.kind === 'mock' && todayItem.subject ? 'mock'
         : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
   const planShort = planKind === 'practice' || planKind === 'diagnostic';
-  const planDone = planKind == null ? false : planShort ? !!dailyRun : cal.isDone(todayItem!.date);
+  // The guest hero is the diagnostic: it is done only by the diagnostic
+  // itself (never by today's daily, whose 0/10 used to show on it).
+  const planRun = planKind === 'diagnostic' ? diagDone : dailyRun;
+  const planDone = planKind == null ? false : planShort ? !!planRun : cal.isDone(todayItem!.date);
   // R4: the hero is titled by what is worked (the subject when known); the
   // kind, size and minutes are one meta line.
   const planSubject = (planKind === 'practice' || planKind === 'mock') && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
@@ -417,7 +456,11 @@ export default function DashboardScreen() {
   const planTitle = planSubject ?? planKindLabel;
   const planMinutes = planKind === 'practice' ? (cal.daily.minutes || DAILY_MINUTES) : planKind === 'diagnostic' ? 25 /* the 20-question diagnostic (R4 take worker) */ : (todayItem?.minutes || null);
   const duration = planMinutes == null ? null : planMinutes >= 60 ? t(`${Math.round(planMinutes / 60)} h`, `${Math.round(planMinutes / 60)} è`) : `${planMinutes} min`;
-  const planMeta = [
+  const diagProgress = !isAuthenticated && resumingDiagnostic ? nextModel.examProgress : null;
+  const planMeta = !isAuthenticated && resumingDiagnostic ? [
+    diagProgress && diagProgress.total > 0 ? `${Math.min(diagProgress.done, diagProgress.total)}/${diagProgress.total}` : null,
+    t('Reprendre', 'Kontinye'),
+  ].filter(Boolean).join(' / ') : [
     planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
     planKind === 'diagnostic' ? t(`${DIAGNOSTIC_COUNT} questions`, `${DIAGNOSTIC_COUNT} kesyon`) : planKind === 'practice' ? t(`${cal.daily.count || 10} questions`, `${cal.daily.count || 10} kesyon`) : null,
     duration,
@@ -427,13 +470,16 @@ export default function DashboardScreen() {
     tapLight();
     if (cal.daily.busy) return;
     // A guest's "Mesurer mon niveau" is the 20-question diagnostic.
-    if (!isAuthenticated) { (navigation as any).navigate('Exams', { screen: 'Diagnostic', initial: false }); return; }
+    if (!isAuthenticated) {
+      if (resumingDiagnostic) { nextModel.press(); return; }
+      (navigation as any).navigate('Exams', { screen: 'Diagnostic', initial: false });
+      return;
+    }
     void cal.targetFor(todayItem, planTitle).then((target) => {
       if (target) (navigation as any).navigate('Exams', { screen: target.screen, initial: false, params: target.params });
       else resetTabToRoot(navigation, 'Exams', 'ExamLanding');
     });
   };
-  const examStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
   const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
   const heroKind: 'exam' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
     examStep ? 'exam'
@@ -450,7 +496,7 @@ export default function DashboardScreen() {
         kind={planKind}
         title={planTitle}
         meta={planMeta}
-        result={planDone && planShort && dailyRun ? { correct: dailyRun.correct, total: dailyRun.total } : null}
+        result={planDone && planShort && planRun && planRun.total > 0 ? { correct: planRun.correct, total: planRun.total } : null}
         busy={cal.daily.busy}
         onPress={planDone ? openPlan : startPlan}
         t={t}
@@ -461,7 +507,8 @@ export default function DashboardScreen() {
     <View style={{ paddingHorizontal: GUTTER }}>
       <ExamHero
         subject={examStep.resume.title}
-        title={nextModel.title}
+        title={resumeTitle}
+        practice={!!resumeKind}
         done={nextModel.examProgress?.done ?? null}
         total={nextModel.examProgress?.total ?? null}
         onPress={nextModel.press}
@@ -474,7 +521,7 @@ export default function DashboardScreen() {
         : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
   // The resume / next-lesson row leads "Pour aujourd’hui" unless the hero is
   // it. Under the plan hero, a lesson with a still becomes a plain row too.
-  const lead = heroKind === 'exam' || heroKind === 'lesson' ? null
+  const lead = heroKind === 'exam' || heroKind === 'lesson' || (resumeStep && !examStep) ? null
     : heroKind === 'plan' && nextStep && nextStep.kind !== 'resume-exam' ? (
       <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={openReview} />
     ) : todayLead;
@@ -516,11 +563,13 @@ export default function DashboardScreen() {
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
   const readinessExam = readinessExamForGrade(grade);
+  const readinessTarget = useReadinessTarget();
   const examDays = daysUntilExam(readinessExam);
   const readinessStrip = readinessExam && readinessScored && !readinessLoading ? (
     <ReadinessStrip
       label={readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
       overall={Number(readinessOverall) || 0}
+      target={readinessTarget}
       daysLeft={examDays}
       onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}
       t={t}
@@ -566,7 +615,8 @@ export default function DashboardScreen() {
         ref={scrollRef}
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
-        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
+        // The last row (the Jeux rail) clears the bottom fade at rest (WCAG 1.4.3).
+        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />

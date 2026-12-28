@@ -54,16 +54,18 @@ import { READINESS_ROUTE } from '../components/home/HomeSections';
  * different from settings"). Everything about how the app behaves moved to
  * Réglages (SettingsScreen), behind the gear at the top right.
  *
- *   signed in  a centred identity (104pt face with an edit badge, name in 28,
+ *   signed in  a centred identity (104pt face with an edit badge, name in 22,
  *              class and school as one grey line), one row of numbers,
  *              "À propos de moi" (nom, classe, école, ville, filière du Bac,
  *              matières, université visée; "Ajouter" when empty, each row
  *              opens its own editor), then ton école, leçons and succès.
  *              (R2: readiness / grade progress live in Examens, the XP level
  *              line in Arène; Profil stays identity.)
- *   guest      R2: the same page, empty: an empty face, dashed numbers, the
- *              À propos rows with "Ajouter" (the account holds them), and the
- *              GuestBar's one "Se connecter". No brand banner.
+ *   guest      the same page, empty: an empty face, no stat row (a guest has
+ *              no stats, and ••• means loading), the À propos rows with
+ *              "Ajouter" (the account holds them), and the GuestBar's one
+ *              "Se connecter". No brand banner.
+ *   type       title 28, name 22, section 20, rows 17 (R6).
  */
 
 const GUTTER = 16;
@@ -114,6 +116,7 @@ export default function ProfileScreen() {
 
   // Identity editors.
   const [editOpen, setEditOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
   const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes'>(null);
@@ -151,7 +154,7 @@ export default function ProfileScreen() {
     >
       {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink }}>
         {t('Profil', 'Pwofil')}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -209,20 +212,6 @@ export default function ProfileScreen() {
             {gradeLabel ? (
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{gradeLabel}</Text>
             ) : null}
-          </View>
-
-          {/* The stats an account will fill, pending as ••• (no outline). */}
-          <View
-            accessible
-            accessibilityLabel={t('Série, leçons et rang : pas encore de données', 'Seri, leson ak ran : poko gen done')}
-            style={{ flexDirection: 'row', paddingHorizontal: GUTTER, marginTop: 24 }}
-          >
-            {[t('Série', 'Seri'), t('Leçons', 'Leson'), t('Rang', 'Ran')].map((label) => (
-              <View key={label} style={{ flex: 1, alignItems: 'center' }}>
-                <View style={{ height: 28, justifyContent: 'center', opacity: 0.55 }}><StatNumber value="•••" size={17} color={colors.faint} /></View>
-                <Label style={{ marginTop: 2 }}>{label}</Label>
-              </View>
-            ))}
           </View>
 
           {/* The class stays editable (the onboarding asked for it); the rest
@@ -301,11 +290,21 @@ export default function ProfileScreen() {
     : cal.anchor.kind === 'school' && cal.anchor.school ? schoolShortName(cal.anchor.school) : null;
   const examDate = cal.anchor.date ? (() => { const [, m, d] = cal.anchor.date!.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; })() : null;
   const examValue = examName ? [examName, examDate].filter(Boolean).join(', ') : null;
+  const scoreValue = details.targetScore != null ? `${details.targetScore}/20` : null;
+  const minutesValue = details.dailyMinutes != null ? t(`${details.dailyMinutes} min par jour`, `${details.dailyMinutes} min pa jou`) : null;
+  const goalSummary = [examName ? [examName, examDate].filter(Boolean).join(' ') : null, scoreValue, minutesValue].filter(Boolean).join(', ');
+  const goalSheetRows: ProfileFieldRow[] = [
+    ...(examValue ? [{ field: 'exam' as const, icon: CalendarDays, label: t('Examen', 'Egzamen'), value: examValue }] : []),
+    ...goalRows,
+    { field: 'score', icon: Gauge, label: t('Note visée', 'Nòt ou vize'), value: scoreValue },
+    { field: 'minutes', icon: Clock, label: t('Temps par jour', 'Tan pa jou'), value: details.dailyMinutes != null ? `${details.dailyMinutes} min` : null },
+  ];
   const editField = (f: ProfileField) => {
     if (f === 'name') setNameSheetOpen(true);
     else if (f === 'grade') setGradeChosen(false);
     else if (f === 'school') openSchoolPicker();
     else if (f === 'avatar') goAvatar();
+    else if (f === 'exam') navigation.navigate('StudyPlan');
     else setSheet(f);
   };
 
@@ -333,7 +332,7 @@ export default function ProfileScreen() {
       >
         {header}
 
-        {/* Identity: a large centred face with an edit badge, the name in 28,
+        {/* Identity: a large centred face with an edit badge, the name in 22,
             class and school as one grey line. The face opens the avatar
             editor; the badge and the name open "Modifier mon profil". */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: 4, alignItems: 'center' }}>
@@ -368,7 +367,7 @@ export default function ProfileScreen() {
           </View>
 
           <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')} style={{ marginTop: 14 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, textAlign: 'center' }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, textAlign: 'center' }}>
               {displayName}
             </Text>
           </Pressable>
@@ -438,29 +437,16 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Mon objectif (R4): exam + date (the plan's anchor), filière,
-            Université visée, target /20, minutes per day. */}
+        {/* Mon objectif (R6): one summary row ("Bac 28 juin, 14/20, 15 min
+            par jour"); the five inputs live in its sheet. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
-            {examValue ? (
-              <SettingsRow icon={CalendarDays} label={t('Examen', 'Egzamen')} value={examValue} valueTone="ink"
-                onPress={() => navigation.navigate('StudyPlan')}
-                accessibilityLabel={`${t('Examen', 'Egzamen')}, ${examValue}`} />
-            ) : null}
-            {goalRows.map((r) => (
-              <SettingsRow key={r.field} icon={r.icon} label={r.label}
-                value={r.value || t('Ajouter', 'Ajoute')} valueTone={r.value ? 'ink' : undefined}
-                onPress={() => editField(r.field)}
-                accessibilityLabel={`${r.label}, ${r.value || t('Ajouter', 'Ajoute')}`} />
-            ))}
-            <SettingsRow icon={Gauge} label={t('Note visée', 'Nòt ou vize')}
-              value={details.targetScore != null ? `${details.targetScore}/20` : t('Ajouter', 'Ajoute')}
-              valueTone={details.targetScore != null ? 'ink' : undefined}
-              onPress={() => setSheet('score')} />
-            <SettingsRow icon={Clock} label={t('Temps par jour', 'Tan pa jou')}
-              value={details.dailyMinutes != null ? `${details.dailyMinutes} min` : t('Ajouter', 'Ajoute')}
-              valueTone={details.dailyMinutes != null ? 'ink' : undefined}
-              onPress={() => setSheet('minutes')} />
+            <SettingsRow
+              icon={Target}
+              label={goalSummary || t('Ajouter mon objectif', 'Ajoute objektif mwen')}
+              onPress={() => setGoalOpen(true)}
+              accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
+            />
           </SettingsCard>
         </View>
 
@@ -520,6 +506,15 @@ export default function ProfileScreen() {
         rows={editRows}
         onChoose={editField}
         onClose={() => setEditOpen(false)}
+      />
+      <EditProfileSheet
+        visible={goalOpen}
+        isCreole={isCreole}
+        title={t('Mon objectif', 'Objektif mwen')}
+        avatarRow={false}
+        rows={goalSheetRows}
+        onChoose={editField}
+        onClose={() => setGoalOpen(false)}
       />
       {/* The student's ville narrows the list, as in the leaderboard sheet. It
           ranks the search only — a school's location is never inferred from it. */}

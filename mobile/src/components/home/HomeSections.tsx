@@ -26,23 +26,30 @@ export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
 export const READINESS_ROUTE = 'ExamPreparation';
 
 /* ── Exam in progress: the tonal hero (A: one #F2F5FA block, no gradient) ── */
-export function ExamHero({ subject, title, done, total, onPress, t }: {
-  subject: string; title: string; done?: number | null; total?: number | null; onPress: () => void; t: T;
+/**
+ * A paper left mid-run. A real paper reads "Examen en cours / Q 4/20"; a
+ * practice set (Entraînement du jour, Mes erreurs, 3 de plus) is titled by
+ * what it is and never called an exam: "Entraînement du jour" + "Q 4/10",
+ * with the ring once the draft says how far the student got.
+ */
+export function ExamHero({ subject, title, practice = false, done, total, onPress, t }: {
+  subject: string; title: string; practice?: boolean; done?: number | null; total?: number | null; onPress: () => void; t: T;
 }) {
   const { colors } = useTheme();
-  const Icon = subjectIcon(subject);
+  const Icon = practice ? Target : subjectIcon(subject);
   const pct = done != null && total ? Math.round((done / total) * 100) : null;
   const q = done != null && total ? `Q ${Math.min(done + 1, total)}/${total}` : null;
+  const meta = practice ? (q ?? t('Reprendre', 'Kontinye')) : [t('Examen en cours', 'Egzamen an kou'), q].filter(Boolean).join(' / ');
   return (
     <HeroBlock onPress={onPress}
-      accessibilityLabel={[t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
+      accessibilityLabel={[practice ? t('Reprendre', 'Kontinye') : t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Icon color={colors.azure} size={22} strokeWidth={1.75} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
-          <Label size={13}>{[t('Examen en cours', 'Egzamen an kou'), q].filter(Boolean).join(' / ')}</Label>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
+          <Label size={15} style={{ marginTop: 1 }}>{meta}</Label>
         </View>
-        {pct != null ? <ProgressRing value={pct} label={`${pct}%`} size={44} /> : null}
+        {pct != null ? <ProgressRing value={pct} label={`${pct}%`} size={48} /> : null}
       </View>
     </HeroBlock>
   );
@@ -177,8 +184,11 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
 }
 
 /* ── Readiness strip: slim, one line + a thin meter (~80pt) ────────────── */
-export function ReadinessStrip({ label, overall, daysLeft, onPress, t }: {
-  label: string; overall: number; daysLeft?: number | null; onPress: () => void; t: T;
+export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t }: {
+  label: string; overall: number;
+  /** The Objectif marker: the student's Note visée ×5 when set, else 80. */
+  target?: number;
+  daysLeft?: number | null; onPress: () => void; t: T;
 }) {
   const { colors } = useTheme();
   return (
@@ -190,7 +200,7 @@ export function ReadinessStrip({ label, overall, daysLeft, onPress, t }: {
         {daysLeft != null ? <Label size={15}>{t(`${daysLeft} j`, `${daysLeft} j`)}</Label> : null}
         <StatNumber value={overall} unit="%" size={28} />
       </View>
-      <Meter value={overall} target={80} onSurface={false} height={6} style={{ marginTop: 10 }} />
+      <Meter value={overall} target={target} onSurface={false} height={6} style={{ marginTop: 10 }} />
     </Press>
   );
 }
@@ -209,13 +219,13 @@ export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
   return (
     <View>
       <SectionTitle title={t('Jeux', 'Jwèt')} action={t('Tout voir', 'Wè tout')} onAction={onAll} style={HOME_SECTION} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 12 }}>
         {items.map((it) => (
           <Press key={it.id} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={`${it.name}. ${it.sub}`}
-            style={({ pressed }) => ({ width: 72, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ width: 76, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
             <GameArt gameId={it.id} size={56} />
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ width: 72, textAlign: 'center', fontFamily: fonts.heading, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
-            <Text numberOfLines={1} style={{ width: 72, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
+            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.heading, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
+            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
           </Press>
         ))}
       </ScrollView>

@@ -7,6 +7,7 @@ import { X, RotateCcw, Check } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { recordQuizBankAnswer } from '../services/skillStore';
+import { FLASHCARD_WEIGHT } from '../utils/skills';
 import { useColors, fonts, radiusA, type Palette } from '../theme/theme';
 import { Tabs, StatNumber, TextLink } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
@@ -39,7 +40,13 @@ function useLessonCards(subjectCode?: string, unitNo?: any, lessonNo?: any): { c
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────
 
-function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole: boolean; onExercices?: () => void }) {
+function Flashcards({ cards, isCreole, onExercices, onRate }: {
+  cards: Card[];
+  isCreole: boolean;
+  onExercices?: () => void;
+  /** « À revoir » (false) / « Je sais » (true): the first rating of each card feeds Révision and the skill model. */
+  onRate?: (card: Card, knows: boolean) => void;
+}) {
   const colors = useColors();
   const styles = makeStyles(colors);
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -69,9 +76,14 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
     if (n >= deck.length) { setDone(true); return; }
     show(n);
   };
+  // One signal per card per opening: a second pass on « Revoir les cartes »
+  // is practice, like a second try.
+  const rated = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => { rated.current = new Set(); }, [cards]);
   const grade = (knows: boolean) => {
     if (!card) return;
     const id = card.id;
+    if (!rated.current.has(String(id))) { rated.current.add(String(id)); onRate?.(card, knows); }
     setKnown((k) => { const x = new Set(k); if (knows) x.add(id); else x.delete(id); return x; });
     setReview((r) => { const x = new Set(r); if (knows) x.delete(id); else x.add(id); return x; });
     go(1);
@@ -379,6 +391,13 @@ export default function LessonPractice({
     });
     recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'lesson');
   };
+  // Flashcards are self-rated: « À revoir » puts the card in Révision and
+  // « Je sais » climbs its ladder; the skill model hears both at low weight
+  // and never counts them toward "Maîtrisé" (utils/skills FLASHCARD_WEIGHT).
+  const rateFlashcard = (card: Card, knows: boolean) => {
+    recordReviewOutcome(card.id, knows, { subjectCode, unitNo: toInt(unitNo) ?? undefined, lessonId });
+    recordQuizBankAnswer(card.id, knows, { subjectCode, unitNo }, 'flashcard', FLASHCARD_WEIGHT);
+  };
 
   return (
     <Modal visible={visible} animationType={modalAnimation(isReduceMotionOn(), 'slide')} onRequestClose={onClose}>
@@ -410,7 +429,7 @@ export default function LessonPractice({
             </Text>
           </View>
         ) : mode === 'flashcards' ? (
-          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} /> : (
+          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} onRate={lessonId ? rateFlashcard : undefined} /> : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
                 {t('Pas de flashcards pour cette leçon.', 'Pa gen kat etid pou leson sa a.')}

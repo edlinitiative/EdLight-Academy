@@ -11,7 +11,8 @@ import { shareScore } from '../services/scoreShare';
 import { fetchSingleExam, fetchCatalogIndex } from '../utils/examCatalog';
 import { entryMatchesLevel } from '../utils/customExam';
 import { useDailyPractice } from '../hooks/useDailyPractice';
-import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
+import { DAILY_PRACTICE_ENABLED, isDailyExamId } from '../utils/dailyPractice';
+import { practiceKindOf } from '../utils/similarQuestions';
 import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName, subjectFromText } from '../utils/examUtils';
 import { matchesContentVersion } from '../../../shared/examDraft';
 import { essayJobsFromDoc, type EssayGradingOutcome } from '../../../shared/essayRegrade';
@@ -390,7 +391,7 @@ export default function ExamResultsScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  const [result, setResult] = useState<any | null>(null);
+  const [storedResult, setResult] = useState<any | null>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [contentChanged, setContentChanged] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -478,10 +479,30 @@ export default function ExamResultsScreen() {
     if (stackRoutes.length > 1) navigation.goBack();
     else navigation.reset({ index: 0, routes: [{ name: examStackRoot(navigation) as 'ExamLanding' }] });
   };
+  // Practice runs and guest papers open on the compact result; "Voir la
+  // correction" switches to the full page, whose back returns to it.
+  const session = route.params?.session;
+  const backFromFull = session && showFull ? () => setShowFull(false) : goBack;
+  const backLabel = session && showFull ? t('Résultat', 'Rezilta') : t('Examens', 'Egzamen');
+  // A guest keeps no stored result: the correction is built on the phone
+  // from the run's grades and the answers the take screen passed along.
+  const localResult = !user?.uid && session ? {
+    title: String(route.params?.sessionTitle ?? ''),
+    answers: route.params?.answers ?? {},
+    results: session.statuses.map((status) => ({ status })),
+    summary: {
+      percentage: session.total ? Math.round((session.correct / session.total) * 100) : 0,
+      correctCount: session.correct,
+      incorrectCount: session.missed,
+      earnedPoints: 0,
+      totalPoints: 0,
+    },
+  } : null;
+  const result: any = storedResult ?? localResult;
   const withChrome = (body: React.ReactNode) => (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
+        <BackLink label={backLabel} onPress={backFromFull} />
         <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
       {body}
@@ -490,7 +511,6 @@ export default function ExamResultsScreen() {
 
   // Practice runs and guest papers: the compact result, from the phone's own
   // numbers (no wait on the account, works signed out).
-  const session = route.params?.session;
   if (session && !showFull) {
     const moreOnMistakes = () => {
       tapMedium();
@@ -517,13 +537,19 @@ export default function ExamResultsScreen() {
         session={session}
         title={String(route.params?.sessionTitle ?? '')}
         guest={!user?.uid}
+        isCreole={isCreole}
         backLabel={t('Examens', 'Egzamen')}
         onBack={goBack}
         onFinish={() => { tapLight(); goBack(); }}
         onKeep={() => { tapMedium(); setShowAuthModal(true); }}
         onMore={session.missed > 0 ? moreOnMistakes : undefined}
         moreBusy={practice.busy}
-        onReview={user?.uid && result ? () => setShowFull(true) : undefined}
+        onReview={result && (user?.uid || questions.length > 0) ? () => { tapLight(); setShowFull(true); } : undefined}
+        onRetake={() => {
+          tapLight();
+          const practiceRun = !!(practiceKindOf(examId) || isDailyExamId(examId));
+          navigation.replace('ExamTake', { level, examId, autostart: true, ...(practiceRun ? { feedbackMode: 'immediate' as const } : {}) });
+        }}
         t={t}
       />
     );
@@ -638,7 +664,7 @@ export default function ExamResultsScreen() {
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {/* Header — shares the page background (no white-bar seam) */}
       <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
+        <BackLink label={backLabel} onPress={backFromFull} />
         <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
 

@@ -3,6 +3,7 @@ import {
   weakestSkillsOf, nearMasterySkillsOf, maintenanceSkillsOf, subjectSummaries, mergeSkillRecord, mergeSkills,
   sameSkills, toSkillsWire, skillIdsFor, subjectSkillId, quizBankChapterId, subjectOfCode, skillStateLabel,
   CHAPTER_TEST_SKILL_DELAY_MS, DECAY_MS, RECENT_CAP,
+  readinessAnswer, isSubjectLevelRecord, SKIP_WEIGHT, FLASHCARD_WEIGHT, READINESS_ALPHA,
   type SkillRecord, type SkillContext, type SkillMap,
 } from '../skills';
 
@@ -295,5 +296,113 @@ describe('merge', () => {
     expect(Object.keys(w)).toEqual(['a']);
     expect(JSON.stringify(w)).not.toContain('undefined');
     expect(w.a.recent[0]).toEqual({ q: 'a', c: 1, t: T0, m: 1 });
+  });
+});
+
+// ── R6 (2026-12-28): honesty and low-weight signals ─────────────────────────
+
+describe('only chapters reach "Maîtrisé"', () => {
+  it('a subject-level skill meeting every rule stays "En progrès", with no masteredAt', () => {
+    const steps: Step[] = [];
+    for (let i = 0; i < 4; i++) steps.push({ q: `a${i}`, ok: true, at: T0 + i * 60_000, ctx: 'daily' });
+    for (let i = 0; i < 4; i++) steps.push({ q: `b${i}`, ok: true, at: T0 + DAY + i * 60_000, ctx: 'daily' });
+    let map: SkillMap = {};
+    for (const s of steps) map = recordSkillEvents(map, [{ skillIds: ['subj:Physique'], subject: 'Physique', answer: { qid: s.q, correct: s.ok, at: s.at, context: s.ctx! } }]);
+    const rec = map['subj:Physique']!;
+    expect(masteryMet(rec)).toBe(true);
+    expect(rec.masteredAt).toBeUndefined();
+    expect(skillState(rec, T0 + DAY + H, 'subj:Physique')).toBe('learning');
+    expect(skillState(rec, T0 + DAY + H)).toBe('learning'); // from the record alone (subject, no chapter)
+    expect(skillState(rec, T0 + DAY + DECAY_MS * 2, 'subj:Physique')).toBe('learning'); // never "À rafraîchir"
+  });
+  it('the same answers on a chapter skill do reach "Maîtrisé"', () => {
+    let map: SkillMap = {};
+    for (let i = 0; i < 8; i++) {
+      map = recordSkillEvents(map, [{ skillIds: ['PHYS-NSIV:3'], subject: 'Physique', answer: { qid: `q${i}`, correct: true, at: T0 + (i < 4 ? 0 : DAY) + i * 60_000, context: 'daily' } }]);
+    }
+    expect(skillState(map['PHYS-NSIV:3'], T0 + DAY + H, 'PHYS-NSIV:3')).toBe('mastered');
+    expect(map['PHYS-NSIV:3']!.masteredAt).toBeDefined();
+  });
+  it('isSubjectLevelRecord: the id decides, else subject without chapter', () => {
+    expect(isSubjectLevelRecord(undefined, 'subj:SVT')).toBe(true);
+    expect(isSubjectLevelRecord({ subject: 'SVT', chapterId: 'SVT-NSIV:2' } as any)).toBe(false);
+    expect(isSubjectLevelRecord({ subject: 'SVT' } as any)).toBe(true);
+    expect(isSubjectLevelRecord({} as any)).toBe(false);
+  });
+  it('weakest skills read subject skills as "En progrès", never mastered', () => {
+    const steps: Step[] = [];
+    for (let i = 0; i < 8; i++) steps.push({ q: `a${i}`, ok: true, at: T0 + (i < 4 ? 0 : DAY) + i * 60_000, ctx: 'daily' });
+    const rec = { ...run(steps), subject: 'Physique' };
+    const [w] = weakestSkillsOf({ 'subj:Physique': rec }, 5, { now: T0 + DAY + H });
+    expect(w.state).toBe('learning');
+  });
+});
+
+describe('readiness: drills move both ways, floored at the assessment', () => {
+  const mixedOnce = (ok: boolean) => applySkillAnswer(undefined, { qid: 'm', correct: ok, at: T0, context: 'daily' });
+  it('a mixed answer sets the anchor ra', () => {
+    const r = mixedOnce(true);
+    expect(r.ra).toBe(r.rd);
+    expect(r.rn).toBe(1);
+  });
+  it('a wrong drill answer moves rd down a little, never below the anchor', () => {
+    let r = mixedOnce(true); // rd 0.625, ra 0.625
+    const anchor = r.ra!;
+    r = applySkillAnswer(r, { qid: 'd1', correct: true, at: T0 + 1, context: 'review' });
+    const up = r.rd!;
+    expect(up).toBeGreaterThan(anchor);
+    r = applySkillAnswer(r, { qid: 'd2', correct: false, at: T0 + 2, context: 'review' });
+    expect(r.rd!).toBeLessThan(up);
+    expect(r.rd!).toBeCloseTo(Math.max(anchor, up - READINESS_ALPHA.drillWrong * up), 4);
+    for (let i = 0; i < 20; i++) r = applySkillAnswer(r, { qid: `w${i}`, correct: false, at: T0 + 10 + i, context: 'similar' });
+    expect(r.rd).toBe(anchor);
+    expect(r.rn).toBe(1); // drills add no assessment weight
+  });
+  it('drills alone cannot inflate readiness: rights and wrongs roughly cancel', () => {
+    let r: SkillRecord | undefined;
+    for (let i = 0; i < 40; i++) r = applySkillAnswer(r, { qid: `d${i}`, correct: i % 2 === 0, at: T0 + i, context: 'review' });
+    expect(r!.rd!).toBeLessThan(0.75);
+  });
+  it('a wrong drill answer at or under the anchor does not move it', () => {
+    const r = mixedOnce(false);
+    expect(readinessAnswer(r, { qid: 'x', correct: false, at: T0 + 1, context: 'review' })).toBeNull();
+  });
+  it('legacy records (rd, rn, no ra) anchor at their current estimate', () => {
+    const legacy = { ...mixedOnce(true), rd: 0.7, rn: 3 } as SkillRecord;
+    delete (legacy as any).ra;
+    expect(readinessAnswer(legacy, { qid: 'x', correct: false, at: T0 + 1, context: 'review' })).toBeNull();
+    const up = readinessAnswer(legacy, { qid: 'y', correct: true, at: T0 + 1, context: 'review' })!;
+    expect(up.ra).toBe(0.7);
+    expect(up.rd).toBeGreaterThan(0.7);
+  });
+  it('ra survives merge and wire', () => {
+    const r = mixedOnce(true);
+    expect(mergeSkillRecord(r, { ...r, lastAt: T0 - 1, ra: 0.1 })!.ra).toBe(r.ra);
+    expect(toSkillsWire({ a: r }).a.ra).toBe(r.ra);
+  });
+});
+
+describe('low-weight signals', () => {
+  it('a skip (SKIP_WEIGHT) moves the estimate less than a wrong answer, and still breaks the streak', () => {
+    const base = masteredRecord();
+    const wrong = applySkillAnswer(base, { qid: 'z', correct: false, at: T0 + 2 * DAY, context: 'daily' });
+    const skip = applySkillAnswer(base, { qid: 'z', correct: false, at: T0 + 2 * DAY, context: 'daily', weight: SKIP_WEIGHT });
+    expect(skip.ewma).toBeGreaterThan(wrong.ewma);
+    expect(skip.ewma).toBeLessThan(base.ewma);
+    expect(masteryChecks(skip).streak).toBe(false);
+    expect(skip.rn).toBe(base.rn); // a skip adds no assessment weight
+    expect(skip.rd!).toBeLessThan(base.rd!);
+  });
+  it('a flashcard rating moves the estimate a little, never readiness, never mastery', () => {
+    const base = run([{ q: 'a', ok: true, at: T0 }]);
+    const knows = applySkillAnswer(base, { qid: 'f', correct: true, at: T0 + 1, context: 'flashcard', weight: FLASHCARD_WEIGHT });
+    expect(knows.ewma).toBeGreaterThan(base.ewma);
+    expect(knows.ewma - base.ewma).toBeLessThan(0.25 * (1 - base.ewma));
+    expect(knows.rd).toBe(base.rd);
+    expect(knows.recent[knows.recent.length - 1].x).toBe(1);
+    // Eight "Je sais" over two days are not "Maîtrisé".
+    let r: SkillRecord | undefined;
+    for (let i = 0; i < 8; i++) r = applySkillAnswer(r, { qid: `f${i}`, correct: true, at: T0 + (i < 4 ? 0 : DAY) + i, context: 'flashcard', weight: FLASHCARD_WEIGHT });
+    expect(masteryMet(r)).toBe(false);
   });
 });

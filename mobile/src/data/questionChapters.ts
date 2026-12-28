@@ -62,6 +62,8 @@ let exams: Record<string, number[]> = {};
 let stems: Record<string, number> = {};
 let taxonomy: Record<string, ChapterInfo> = {};
 let loaded = false;
+/** Lazily built index for questionRefsOfChapter (cleared when a file is installed). */
+let refsByChapter: Record<string, Array<{ examId: string; indices: number[] }>> | null = null;
 
 function normalize(file: QuestionChapterFile | null | undefined) {
   const out: Record<string, string[]> = {};
@@ -82,6 +84,7 @@ export function loadQuestionChapters(file: QuestionChapterFile | null | undefine
   exams = file?.exams ?? {};
   stems = file?.stems ?? {};
   taxonomy = { ...(file?.taxonomy ?? {}) };
+  refsByChapter = null;
   loaded = true;
 }
 
@@ -162,4 +165,30 @@ export function chaptersOfQuestion(q: any, ctx?: { examId?: string; index?: numb
     if (byPos) return byPos;
   }
   return [];
+}
+
+/** Where a chapter's tagged questions sit: exam id → flat indices. */
+export type ChapterQuestionRefs = Array<{ examId: string; indices: number[] }>;
+
+/**
+ * Every tagged question of a chapter, by paper ("<examId>" + flat indices),
+ * from the per-position tags (v2 `exams`). Built once per installed file.
+ * Used by the course page's "Au Bac" row (components/courses/auBac).
+ */
+export function questionRefsOfChapter(chapterId: string | null | undefined): ChapterQuestionRefs {
+  if (!chapterId) return [];
+  ensureLoaded();
+  if (!refsByChapter) {
+    const out: Record<string, ChapterQuestionRefs> = {};
+    for (const [examId, refs] of Object.entries(exams)) {
+      const here: Record<string, number[]> = {};
+      refs.forEach((r, i) => {
+        const id = r ? ids[r - 1] : undefined;
+        if (id) (here[id] ??= []).push(i);
+      });
+      for (const [id, indices] of Object.entries(here)) (out[id] ??= []).push({ examId, indices });
+    }
+    refsByChapter = out;
+  }
+  return refsByChapter[chapterId] ?? [];
 }

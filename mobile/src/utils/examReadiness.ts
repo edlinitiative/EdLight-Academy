@@ -107,9 +107,11 @@ export function skillReadinessBySubject(skills: SkillMap | null | undefined, nor
  *   - the skill model (`skills`, optional): see skillReadinessBySubject.
  * Overall: weighted by the série coefficients.
  *
- * So practising one's errors can only move readiness up (a right drill
- * answer lifts the skill's estimate, a wrong one leaves it), while a mixed
- * set (the daily, a paper) measures honestly in both directions.
+ * Drills move it a little both ways (a right drill answer lifts the skill's
+ * estimate, a wrong one pulls it back, never below where the last mixed set
+ * left it: skills.ts `ra`), so drills alone can't inflate readiness and
+ * practising one's errors can't sink it, while a mixed set (the daily, a
+ * paper) measures honestly in both directions.
  *
  * `subjects` lists the exam's subjects (the série's coefficient table, or the
  * catalog's subjects) so the page shows every subject, the ones not started

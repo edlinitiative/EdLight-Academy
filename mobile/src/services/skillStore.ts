@@ -88,6 +88,8 @@ export type GradedAnswer = {
   /** Display subject ("Physique"), the fallback skill when there is no chapter. */
   subject?: string;
   at?: number;
+  /** 0–1, default 1: a skip or a flashcard rating is a weaker signal (utils/skills). */
+  weight?: number;
 };
 
 /** Record graded answers for the current student (guest or signed in). */
@@ -99,7 +101,7 @@ export function recordSkillAnswers(answers: GradedAnswer[]): void {
     if (!a?.qid || !skillIds.length) return;
     // Distinct times inside one batch, so two answers in one paper never
     // collapse into one by the (question, time) de-duplication.
-    events.push({ skillIds, subject: a.subject, answer: { qid: a.qid, correct: !!a.correct, context: a.context, at: a.at ?? now + i } });
+    events.push({ skillIds, subject: a.subject, answer: { qid: a.qid, correct: !!a.correct, context: a.context, at: a.at ?? now + i, ...(a.weight != null ? { weight: a.weight } : {}) } });
   });
   if (events.length) useSkillStore.getState().record(currentOwner(), events);
 }
@@ -110,6 +112,7 @@ export function recordQuizBankAnswer(
   correct: boolean,
   where: { subjectCode?: string | null; unitNo?: number | string | null },
   context: SkillContext,
+  weight?: number,
 ): void {
   const chapter = quizBankChapterId(where?.subjectCode, where?.unitNo);
   recordSkillAnswers([{
@@ -118,6 +121,7 @@ export function recordQuizBankAnswer(
     context,
     chapters: chapter ? [chapter] : [],
     subject: subjectOfCode(where?.subjectCode) || undefined,
+    ...(weight != null ? { weight } : {}),
   }]);
 }
 
