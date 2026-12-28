@@ -9,6 +9,7 @@ import { OptionRow } from './ExamBits';
 import {
   MathChips,
   MathPreview,
+  AnswerReading,
   hasLatexMarkers,
   looksMathy,
   MATH_KEYS_AS_ACCESSORY,
@@ -17,7 +18,7 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
 import { CORNER } from '../theme/theme';
-import { answerFormatExample, unicodeMath, needsTypesetOption } from '../utils/autoMath';
+import { answerFormatExample, unicodeMath, optionGroupTypeset, dropBlankLeaders, typesetValue } from '../utils/autoMath';
 import { usePq } from './journey/practice/bdPractice';
 
 /**
@@ -106,11 +107,33 @@ export function scaffoldNeedsMath(q: any, subject: string): boolean {
  * null for a real sentence label, which stays above the field.
  */
 export function inlineLabel(raw: string): string | null {
-  const plain = mathToText(String(raw ?? '')).trim().replace(/\s*[=:]\s*$/, '');
+  // R26: "b = ........" is the symbol label "b =" (the field is the blank).
+  const plain = mathToText(dropBlankLeaders(String(raw ?? ''))).trim().replace(/\s*[=:]\s*$/, '');
   if (!plain || plain.length > 10 || /\s{1}\S+\s\S+/.test(plain)) return null;
   if (/^(étape|etap)\b/i.test(plain)) return null;
   if (/[a-zà-ÿ]{4,}/i.test(plain)) return null; // a word, not a symbol
   return `${plain} =`;
+}
+
+/**
+ * R26: an inline label ("a", "z⁶", "$\\Delta$") as MathText source, "… =" set
+ * as math: "$a =$", "$z⁶ =$". Marked labels keep their TeX.
+ */
+export function labelMath(raw: string): string {
+  const src = dropBlankLeaders(String(raw ?? '')).trim().replace(/\s*[=:]\s*$/, '');
+  if (/\$|\\[A-Za-z]/.test(src)) return `$${src.replace(/\$/g, '')} =$`;
+  const plain = inlineLabel(src) ?? `${src} =`;
+  const tex = typesetValue(plain);
+  return tex.includes('$') ? tex : plain;
+}
+
+/** R26: the prompt (its blank leaders dropped) ends on "label =" already. */
+export function promptEndsOnLabel(prompt: string, label: string): boolean {
+  const sym = inlineLabel(label);
+  if (!sym) return false;
+  const norm = (x: string) => mathToText(x).replace(/[\s$]/g, '').replace(/[−–]/g, '-');
+  const p = norm(dropBlankLeaders(String(prompt ?? '')).replace(/[\s.:]+$/, ''));
+  return p.endsWith(norm(sym));
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
@@ -212,6 +235,14 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
     [question?.scaffold_text, question?._displayText, question?.question],
   );
 
+  // R26: one voice per question. If any option of any part needs math,
+  // every option of the question is typeset ("b − 6 = 0" next to "±√6").
+  const typesetGroup = optionGroupTypeset(blanks.flatMap((b, i) => {
+    const p = parts[i] && typeof parts[i] === 'object' ? parts[i] : {};
+    const opts = Array.isArray(p.options) && p.options.length ? p.options : Array.isArray(b?.options) ? b.options : [];
+    return opts.map((o: any) => String(o ?? ''));
+  }));
+
   if (blanks.length === 0) return null; // usesScaffold() guards this upstream
 
   return (
@@ -225,7 +256,8 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           : Array.isArray(blank?.options) && blank.options.length > 0
             ? blank.options
             : null;
-        const label = String(blank?.label ?? part?.label ?? '').trim() || t(`Étape ${i + 1}`, `Etap ${i + 1}`);
+        // R26: a dotted blank in the label is the field itself: dropped.
+        const label = dropBlankLeaders(String(blank?.label ?? part?.label ?? '').trim()) || t(`Étape ${i + 1}`, `Etap ${i + 1}`);
         const mathy = mathMode || looksMathy(
           typeof part?.answer === 'string' ? part.answer : undefined,
           typeof blank?.answer === 'string' ? blank.answer : undefined,
@@ -236,6 +268,9 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
         const single = blanks.length === 1;
         const key = typeof part?.answer === 'string' ? part.answer : typeof blank?.answer === 'string' ? blank.answer : '';
         const fieldTone = single ? tone : undefined;
+        // R26: a lone field whose prompt already ends on its label ("… alors
+        // z⁶ =") does not repeat it beside the field.
+        const echoed = single && promptEndsOnLabel(String(question?._displayText ?? question?.question ?? ''), label);
 
         return (
           // One sheet of steps, hairline between them — never a stack of
@@ -271,7 +306,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                       label={optValue}
                       selected={selected}
                       onPress={() => setBlank(i, selected ? '' : optValue)}
-                      labelNode={needsTypesetOption(optValue)
+                      labelNode={typesetGroup
                         ? <OptionMath label={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
                         : <MathRunsText text={unicodeMath(optValue)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
                     />
@@ -281,10 +316,12 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             ) : (
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  {inlineLabel(label) ? (
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.ink }} accessibilityElementsHidden>
-                      {inlineLabel(label)}
-                    </Text>
+                  {inlineLabel(label) && !echoed ? (
+                    // R26: the label in the prompt's math voice (italic a,
+                    // upright =), at the field's 17, never bold sans.
+                    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                      <MathText fit text={labelMath(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
+                    </View>
                   ) : null}
                   <TextInput
                     onFocus={() => { setFocused(i); setActive(i); }}
@@ -312,7 +349,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     returnKeyType={i < blanks.length - 1 ? 'next' : 'done'}
                   />
                 </View>
-                {hasLatexMarkers(current) ? <MathPreview value={current} /> : null}
+                {mathy ? <AnswerReading value={current} /> : hasLatexMarkers(current) ? <MathPreview value={current} /> : null}
               </View>
             )}
           </View>

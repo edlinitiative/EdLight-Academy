@@ -46,12 +46,12 @@ import { toPracticeCard } from '../utils/practiceCards';
 import { rankStudySubjects } from '../utils/studyCalendar';
 import { skillReadinessBySubject } from '../utils/examReadiness';
 import { skillsOf, useSkills } from '../services/skillStore';
-import { subjectOfCode } from '../utils/skills';
+import { subjectOfCode, quizBankChapterId } from '../utils/skills';
 import { dueExamQuestionIds, dueQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
 import { questionKey } from '../utils/similarQuestions';
 import { loadAppData } from '../services/dataService';
 import { useQueryClient } from '@tanstack/react-query';
-import { readDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets } from '../utils/diagnosticSummary';
+import { readDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets, markVerifyUncheckable } from '../utils/diagnosticSummary';
 import { questionRefsOfChapter, isPractisableRef } from '../data/questionChapters';
 
 /**
@@ -237,6 +237,22 @@ export function useDailyPractice() {
     }
 
     const recent = recentlyAnswered(seenLog);
+    // R26: the check always runs. Its fallback when the papers hold no
+    // gradable question of the chapter: a course question of that unit (the
+    // quiz bank shares the "<code>:<unit>" chapter ids).
+    const loadApp = () => queryClient.fetchQuery({ queryKey: ['appData'], queryFn: loadAppData, staleTime: 5 * 60 * 1000 }).catch(() => null);
+    const checkPools: Record<string, DailyCandidate[]> = {};
+    if (plan.check.length) {
+      const app: any = await loadApp();
+      for (const t of plan.check) {
+        if (!t.chapterId) continue;
+        checkPools[t.chapterId] = ((app?.quizBank?.raw ?? []) as any[])
+          .filter((row) => quizBankChapterId(String(row?.subject_code ?? row?.course_code ?? ''), row?.unit_no ?? row?.Chapter_Number) === t.chapterId)
+          .map((row) => quizRowAsExamQuestion(row))
+          .filter(Boolean)
+          .map((q) => ({ subject: t.subject, q, examId: 'quiz-bank' }));
+      }
+    }
     // Reviews: the due pile, one merged list (past-exam items first).
     const review = ((useStore.getState() as any).review ?? {}) as ReviewMap;
     const reviews: DailyCandidate[] = [];
@@ -259,7 +275,7 @@ export function useDailyPractice() {
     }
     const cardIds = dueQuestionIds(review);
     if (reviews.length < reviewSlots && cardIds.length) {
-      const app: any = await queryClient.fetchQuery({ queryKey: ['appData'], queryFn: loadAppData, staleTime: 5 * 60 * 1000 }).catch(() => null);
+      const app: any = await loadApp();
       const byId = new Map<string, any>();
       for (const row of app?.quizBank?.raw ?? []) if (row?.id) byId.set(String(row.id), row);
       for (const id of cardIds) {
@@ -281,9 +297,12 @@ export function useDailyPractice() {
     // R16: questions served in the last 14 days go last (fresh items first);
     // R24: those answered in any practice set in the last 2 days after them.
     const fresh = buildDailyExam({
-      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback, seen: seenSet(seenLog), recent,
+      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback, seen: seenSet(seenLog), recent, checkPools,
       ...(comeback ? { title: isCreole ? 'Ann rekòmanse' : 'On reprend' } : {}),
     });
+    // A check chapter with no gradable question anywhere leaves the plan (and
+    // Home / Examens / Cours) instead of staying "à vérifier" forever (R26).
+    if (fresh.checks_missing?.length) await markVerifyUncheckable(uid, fresh.checks_missing);
     if (keepStarted) {
       // A started paper keeps its answered questions where they are; only the
       // stale open ones change (positions kept, so the draft still fits).

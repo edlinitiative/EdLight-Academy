@@ -109,7 +109,8 @@ export function SettingsRow({
       </View>
       {accessory}
       {!accessory && value ? (
-        <Text numberOfLines={1} style={{ fontFamily: valueTone ? fonts.medium : fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : valueTone === 'accent' ? colors.azure : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
+        // R26: one weight for every value; only the colour says default (muted) or set (ink).
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : valueTone === 'accent' ? colors.azure : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}

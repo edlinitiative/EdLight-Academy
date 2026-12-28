@@ -97,6 +97,8 @@ export type GradedAnswer = {
   at?: number;
   /** 0–1, default 1: a skip or a flashcard rating is a weaker signal (utils/skills). */
   weight?: number;
+  /** "Passer": not an answer (utils/skills `skipped`). */
+  skip?: boolean;
 };
 
 /** Record graded answers for the current student (guest or signed in). */
@@ -108,7 +110,7 @@ export function recordSkillAnswers(answers: GradedAnswer[]): void {
     if (!a?.qid || !skillIds.length) return;
     // Distinct times inside one batch, so two answers in one paper never
     // collapse into one by the (question, time) de-duplication.
-    events.push({ skillIds, subject: a.subject, answer: { qid: a.qid, correct: !!a.correct, context: a.context, at: a.at ?? now + i, ...(a.weight != null ? { weight: a.weight } : {}) } });
+    events.push({ skillIds, subject: a.subject, answer: { qid: a.qid, correct: !!a.correct, context: a.context, at: a.at ?? now + i, ...(a.weight != null ? { weight: a.weight } : {}), ...(a.skip ? { skip: true } : {}) } });
   });
   if (events.length) useSkillStore.getState().record(currentOwner(), events);
 }

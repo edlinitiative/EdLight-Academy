@@ -13,7 +13,11 @@ describe('the day start (R22: "51 → 54 %")', () => {
   it('takes the first readiness seen before the daily, then keeps it', () => {
     const a = nextDayStart(null, { date: DATE, readiness: 51.2, dailyDone: false, work: [nc, cm] })!;
     expect(a).toEqual({ v: 1, date: DATE, readiness: 51.2, work: [nc, cm] });
-    expect(nextDayStart(a, { date: DATE, readiness: 54, dailyDone: true, work: [cm] })).toBeNull();
+    // R26: the start stays; only the after-daily % and the gain flag are added.
+    const b = nextDayStart(a, { date: DATE, readiness: 54, dailyDone: true, work: [cm] })!;
+    expect(b.readiness).toBe(51.2);
+    expect(b.work).toEqual([nc, cm]);
+    expect(nextDayStart(b, { date: DATE, readiness: 54, dailyDone: true, work: [cm] })).toBeNull();
   });
   it('never records a readiness first seen after the daily as the start', () => {
     const a = nextDayStart(null, { date: DATE, readiness: 54, dailyDone: true, work: [] })!;
@@ -66,5 +70,30 @@ describe('the done bar names what it resumes', () => {
     expect(doneBarChoice({ kind: 'lesson', reason: 'next', lessonTitle: 'X' }, true)).toEqual({ kind: 'more' });
     expect(doneBarChoice(null, true)).toEqual({ kind: 'more' });
     expect(doneBarChoice(null, false)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('R26: the done hero keeps the day\'s gain after extra sets', () => {
+  const { doneDayChange } = require('../homeDay');
+  const begin = nextDayStart(null, { date: DATE, readiness: 56, dailyDone: false, work: [] })!;
+  it('56 → 60 % after the daily', () => {
+    const done = nextDayStart(begin, { date: DATE, readiness: 60, dailyDone: true, work: [] })!;
+    expect(doneDayChange(done, 60)).toEqual({ from: 56, to: 60 });
+  });
+  it('an extra set moves the "to", and the change form stays even back at 56', () => {
+    const done = nextDayStart(begin, { date: DATE, readiness: 60, dailyDone: true, work: [] })!;
+    const extra = nextDayStart(done, { date: DATE, readiness: 58, dailyDone: true, work: [] })!;
+    expect(doneDayChange(extra, 58)).toEqual({ from: 56, to: 58 });
+    const back = nextDayStart(extra, { date: DATE, readiness: 56, dailyDone: true, work: [] })!;
+    expect(doneDayChange(back, 56)).toEqual({ from: 56, to: 56 });
+  });
+  it('while the live % reloads, the latest one seen after the daily stands in', () => {
+    const done = nextDayStart(begin, { date: DATE, readiness: 60, dailyDone: true, work: [] })!;
+    expect(doneDayChange(parseDayStart(JSON.stringify(done), DATE), null)).toEqual({ from: 56, to: 60 });
+  });
+  it('nothing moved today: no change (the score shows)', () => {
+    const same = nextDayStart(begin, { date: DATE, readiness: 56.2, dailyDone: true, work: [] })!;
+    expect(doneDayChange(same, 56.2)).toBeNull();
+    expect(doneDayChange(null, 60)).toBeNull();
   });
 });

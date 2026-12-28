@@ -1,4 +1,4 @@
-import { groupBetweenRelations, groupInlineMath, stepsOnLines, GROUP_MAX } from '../mathBreaks';
+import { groupBetweenRelations, groupInlineMath, stepsOnLines, bindRelations, GROUP_MAX } from '../mathBreaks';
 
 describe('groupBetweenRelations', () => {
   it('keeps each stretch of a chain together, breaking only after "="', () => {
@@ -40,7 +40,7 @@ describe('groupBetweenRelations', () => {
 
 describe('groupInlineMath', () => {
   it('groups inline formulas only', () => {
-    expect(groupInlineMath('Donc $a+b = c-d$ et $$x+1 = y-1$$.')).toBe('Donc ${a+b} = {c-d}$ et $$x+1 = y-1$$.');
+    expect(groupInlineMath('Donc $a+b = c-d$ et $$x+1 = y-1$$.')).toBe('Donc ${a+b} =\\nobreak {c-d}$ et $$x+1 = y-1$$.');
   });
   it('is a no-op on prose', () => {
     expect(groupInlineMath('Pas de formule ici = rien.')).toBe('Pas de formule ici = rien.');
@@ -84,5 +84,28 @@ describe('scriptFracs (R22): a fraction in an exponent stays script size', () =>
     expect(scriptFracs('e^{i\\frac{\\pi}{3}}')).toBe('e^{i\\tfrac{\\pi}{3}}');
     expect(scriptFracs('\\frac{1}{2}x^{2}')).toBe('\\frac{1}{2}x^{2}');
     expect(gim('$z=\\frac{-\\sqrt{2}e^{i\\frac{\\pi}{3}}}{1+i}$')).toContain('e^{i\\tfrac{\\pi}{3}}');
+  });
+});
+
+describe('bindRelations (R26): a relation keeps its right side', () => {
+  it('forbids the break after a lone relation', () => {
+    expect(bindRelations('a < 0')).toBe('a <\\nobreak 0');
+    expect(bindRelations('z = x + iy')).toBe('z =\\nobreak x + iy');
+    expect(bindRelations('x \\le 3')).toBe('x \\le\\nobreak 3');
+  });
+  it('lets a chain wrap before its second relation, never after one', () => {
+    expect(bindRelations('S = {a+b} = {c+d} = 10'))
+      .toBe('S =\\nobreak {a+b} \\allowbreak =\\nobreak {c+d} \\allowbreak =\\nobreak 10');
+  });
+  it('leaves a relation that ends the formula, braces, \\left…\\right and environments', () => {
+    expect(bindRelations('|z|=')).toBe('|z|=');
+    expect(bindRelations('\\text{a = b}')).toBe('\\text{a = b}');
+    expect(bindRelations('f\\left(x = 1\\right)')).toBe('f\\left(x = 1\\right)');
+    const env = '\\begin{cases} a = 1 \\\\ b = 2 \\end{cases}';
+    expect(bindRelations(env)).toBe(env);
+    expect(bindRelations('\\left(a+b\\right) \\leq 2')).toBe('\\left(a+b\\right) \\leq\\nobreak 2');
+  });
+  it('runs inside groupInlineMath', () => {
+    expect(groupInlineMath('Si $a < 0$ alors')).toBe('Si $a <\\nobreak 0$ alors');
   });
 });

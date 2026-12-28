@@ -62,7 +62,11 @@ export const MIXED_CONTEXTS: ReadonlySet<SkillContext> = new Set<SkillContext>([
  * question (SKIP_WEIGHT) or a flashcard rating (FLASHCARD_WEIGHT) is a
  * weaker signal than an answer.
  */
-export type SkillAnswer = { qid: string; correct: boolean; at: number; context: SkillContext; weight?: number };
+export type SkillAnswer = {
+  qid: string; correct: boolean; at: number; context: SkillContext; weight?: number;
+  /** "Passer" (R26): moves the estimate as a weak miss but is not an answer, so it is counted in `skipped`, never shown as wrong. */
+  skip?: boolean;
+};
 
 /** "Passer": a miss, but a weak one (the student may just have run out of time). */
 export const SKIP_WEIGHT = 0.5;
@@ -84,6 +88,11 @@ export type SkillRecord = {
   n: number;
   /** Right answers ever recorded. */
   correct: number;
+  /**
+   * Of `n`, the "Passer" entries (R26): not answers. "x/y justes" counts
+   * answered questions only (answeredOf), so a skip never reads as wrong.
+   */
+  skipped?: number;
   /** Recency-weighted rate of right answers, 0–1 (starts at 0.5). */
   ewma: number;
   firstAt: number;
@@ -215,6 +224,7 @@ export function applySkillAnswer(
     ...prev,
     n: (prev?.n ?? 0) + 1,
     correct: (prev?.correct ?? 0) + (answer.correct ? 1 : 0),
+    ...(answer.skip || prev?.skipped ? { skipped: (prev?.skipped ?? 0) + (answer.skip ? 1 : 0) } : {}),
     ewma: round4(alpha * (answer.correct ? 1 : 0) + (1 - alpha) * ewma0),
     firstAt,
     lastAt: Math.max(prev?.lastAt ?? 0, at),
@@ -230,6 +240,15 @@ export function applySkillAnswer(
   const subjectLevel = meta?.subjectLevel ?? isSubjectLevelRecord(next);
   if (next.masteredAt == null && !subjectLevel && masteryMet(next)) next.masteredAt = at;
   return next;
+}
+
+/**
+ * Questions really answered for a skill: `n` without the "Passer" entries
+ * (R26). The denominator of every "x/y justes".
+ */
+export function answeredOf(rec: Pick<SkillRecord, 'n' | 'skipped'> | null | undefined): number {
+  if (!rec) return 0;
+  return Math.max(0, (Number(rec.n) || 0) - (Number(rec.skipped) || 0));
 }
 
 /** An answer's weight, clamped to 0–1 (default 1). */
@@ -468,6 +487,8 @@ export type WeakSkill = {
   /** 0–100 */
   pct: number;
   n: number;
+  /** Of `n`, the questions really answered (answeredOf): "x/y justes" uses it. */
+  answered: number;
   lastAt: number;
 };
 
@@ -481,6 +502,7 @@ function toWeak(id: string, rec: SkillRecord, now: number): WeakSkill {
     state: skillState(rec, now, id),
     pct: skillPct(rec),
     n: rec.n,
+    answered: answeredOf(rec),
     lastAt: rec.lastAt,
   };
 }
@@ -590,6 +612,7 @@ export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord 
   const merged: SkillRecord = {
     n: Math.max(a.n, b.n, recent.length),
     correct: Math.max(a.correct, b.correct),
+    ...(a.skipped || b.skipped ? { skipped: Math.max(a.skipped ?? 0, b.skipped ?? 0) } : {}),
     ewma: lead.ewma,
     firstAt: Math.min(a.firstAt, b.firstAt),
     lastAt: Math.max(a.lastAt, b.lastAt),
@@ -626,7 +649,7 @@ export function sameSkills(a: SkillMap, b: SkillMap): boolean {
     const x = a?.[id];
     const y = b?.[id];
     if (!x || !y) { if (x || y) return false; continue; }
-    if (x.n !== y.n || x.correct !== y.correct || x.lastAt !== y.lastAt || (x.masteredAt ?? 0) !== (y.masteredAt ?? 0)) return false;
+    if (x.n !== y.n || x.correct !== y.correct || (x.skipped ?? 0) !== (y.skipped ?? 0) || x.lastAt !== y.lastAt || (x.masteredAt ?? 0) !== (y.masteredAt ?? 0)) return false;
     if ((x.recent?.length ?? 0) !== (y.recent?.length ?? 0)) return false;
     // A guess marked after the answer changes no counter, only the flags.
     const flags = (r: SkillRecord) => (r.recent ?? []).reduce((n, a) => n + (a.x ? 1 : 0) + (a.g ? 1 : 0), 0);
@@ -655,6 +678,7 @@ export function toSkillsWire(map: SkillMap): Record<string, SkillRecord> {
       }),
     };
     if (typeof r.masteredAt === 'number') clean.masteredAt = r.masteredAt;
+    if (typeof r.skipped === 'number' && r.skipped > 0) clean.skipped = r.skipped;
     if (typeof r.rd === 'number') clean.rd = r.rd;
     if (typeof r.rn === 'number' && r.rn > 0) clean.rn = r.rn;
     if (typeof r.ra === 'number') clean.ra = r.ra;

@@ -3,7 +3,8 @@ import { Text, TextInput, View } from 'react-native';
 import { validate, type Block, type CompiledQuestion, type Response, type Widget } from '../../utils/question';
 import MathText from '../MathText';
 import ExamFigure from '../ExamFigure';
-import { MathChips, MathPreview, MATH_KEYS_AS_ACCESSORY } from '../ExamAnswerInput';
+import { MathChips, MathPreview, AnswerReading, MATH_KEYS_AS_ACCESSORY } from '../ExamAnswerInput';
+import { inlineLabel, labelMath } from '../ScaffoldAnswer';
 import useStore from '../../contexts/store';
 import { useColors, useTheme, typeScale, fonts } from '../../theme/theme';
 import { mathToText } from '../../utils/mathText';
@@ -106,7 +107,7 @@ function WidgetInput({ widget, value, onChange, inline, fullWidth, mathy, hideLa
   } as const;
 
   if (inline) {
-    return (
+    const input = (
       <TextInput
         value={text}
         onChangeText={onChange}
@@ -126,18 +127,40 @@ function WidgetInput({ widget, value, onChange, inline, fullWidth, mathy, hideLa
           : [field, { minWidth: INLINE_MIN_WIDTH, textAlign: 'center', marginHorizontal: 2 }]}
       />
     );
+    // R26: a full-width trailing field of a maths prompt shows its typeset
+    // reading under it ("= −2π/3"); an in-sentence field has no room.
+    if (fullWidth && mathy && !numeric) {
+      return (
+        <View style={{ gap: 6 }}>
+          {input}
+          <AnswerReading value={text} />
+        </View>
+      );
+    }
+    return input;
   }
 
   const unit = numeric && widget.unit ? String(widget.unit) : '';
   const keys = mathy && !numeric;
+  // R26: a symbol label ("z⁶", "a") sits before its field as "z⁶ =", set
+  // in the prompt's math voice at the field's size; a sentence label stays
+  // above in the label voice.
+  const rawLabel = widgetLabel(widget) && !hideLabel ? String((widget as any).label) : '';
+  const symbolLabel = rawLabel && inlineLabel(rawLabel) ? labelMath(rawLabel) : '';
   return (
     <View style={{ gap: 6 }}>
-      {widgetLabel(widget) && !hideLabel ? (
-        <MathRunsText text={unicodeMath(String((widget as any).label))} style={[typeScale.label, { color: colors.muted }]} />
+      {rawLabel && !symbolLabel ? (
+        <MathRunsText text={unicodeMath(rawLabel)} style={[typeScale.label, { color: colors.muted }]} />
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {symbolLabel ? (
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <MathText fit text={symbolLabel} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
+          </View>
+        ) : null}
         <TextInput
           inputAccessoryViewID={keys && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
+          accessibilityLabel={symbolLabel ? `${widgetLabel(widget)} =` : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           value={text}
@@ -159,7 +182,7 @@ function WidgetInput({ widget, value, onChange, inline, fullWidth, mathy, hideLa
         ) : null}
       </View>
       {keys ? <MathChips accessoryFor={accessoryId} onInsert={(c) => onChange(text + c)} /> : null}
-      {!numeric ? <MathPreview value={text} /> : null}
+      {!numeric ? (mathy ? <AnswerReading value={text} /> : <MathPreview value={text} />) : null}
       <ValidityNote widget={widget} value={value} />
     </View>
   );
@@ -171,13 +194,15 @@ export { flowPieces } from '../../utils/flowPieces';
  * The prompt, with its inputs in place. Text is laid out word by word in one
  * wrapping row, so a field sits in the sentence rather than under it.
  */
-function Prompt({ blocks, widgets, response, onChange, autoMath, tone }: {
+function Prompt({ blocks, widgets, response, onChange, autoMath, tone, mathy }: {
   blocks: Block[];
   widgets: Record<string, Widget>;
   response: Response;
   onChange: (id: string, v: string) => void;
   autoMath?: boolean;
   tone?: FieldTone;
+  /** A maths question: the trailing field shows its typeset reading (R26). */
+  mathy?: boolean;
 }) {
   const colors = useColors();
   const hasHole = blocks.some((b) => b.type === 'widget');
@@ -220,7 +245,7 @@ function Prompt({ blocks, widgets, response, onChange, autoMath, tone }: {
           ? <MathText key={`t${i}`} text={runText.get(i) ?? block.content} autoMath={autoMath} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
           : block.type === 'figure' ? <ExamFigure key={`f${i}`} description={block.description} /> : null))}
         {widget ? (
-          <WidgetInput widget={widget} value={response[hole.id] ?? ''} onChange={(v) => onChange(hole.id, v)} inline fullWidth tone={tone} />
+          <WidgetInput widget={widget} value={response[hole.id] ?? ''} onChange={(v) => onChange(hole.id, v)} inline fullWidth tone={tone} mathy={mathy} />
         ) : null}
       </View>
     );
@@ -297,6 +322,7 @@ export default function QuestionView({ question, response, onChange, mathy, head
           onChange={onChange}
           autoMath={autoMath}
           tone={single ? tone : undefined}
+          mathy={mathy}
         />
       </View>
 

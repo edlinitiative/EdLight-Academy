@@ -146,7 +146,7 @@ export function recordSkippedQuestion(input: Omit<ExamOutcomeInput, 'results' | 
     const row = skippedQuestionRow(input);
     if (!row) return null;
     const context = examSkillContext(input.exam, input.examId);
-    recordSkillAnswers([{ qid: row.qid, correct: false, context, chapters: row.chapters, subject: row.subject || undefined, weight: SKIP_WEIGHT }]);
+    recordSkillAnswers([{ qid: row.qid, correct: false, context, chapters: row.chapters, subject: row.subject || undefined, weight: SKIP_WEIGHT, skip: true }]);
     const { recordReviewOutcome } = useStore.getState() as any;
     const meta = { examId: row.sourceExamId, subject: row.subject || undefined, chapterId: row.chapters[0] };
     if (row.reviewFor) recordReviewOutcome?.(row.reviewFor, false, meta);

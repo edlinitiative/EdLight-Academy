@@ -473,8 +473,8 @@ describe('one answer log for every practice set (R24)', () => {
   const ids = (exam: any) => all(exam).map((x) => questionKey(x));
   const HOUR = 3_600_000;
 
-  it('rules version 11: papers built before R24 rebuild when untouched', () => {
-    expect(DAILY_RULES_VERSION).toBe(11);
+  it('rules version 12 (R26): papers built before rebuild when untouched', () => {
+    expect(DAILY_RULES_VERSION).toBe(12);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 })).toBe(true);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 }, { started: true })).toBe(false);
   });
@@ -547,5 +547,139 @@ describe('one answer log for every practice set (R24)', () => {
     // Nothing to swap in: the paper stays as it is.
     expect(swapDailyQuestions(paper, [1], { sections: [] }).swapped).toBe(0);
     expect(swapDailyQuestions(paper, [], fresh).paper).toBe(paper);
+  });
+});
+
+// ── R26: daily composition ───────────────────────────────────────────────────
+describe('R26: one chapter at most half the set, the check always runs, spread fill', () => {
+  const NC = 'MATH-NSIV:1'; // Nombres complexes (weak)
+  const SU = 'MATH-NSIV:3'; // Suites numériques (à vérifier)
+  const chapterOfQ = (c: DailyCandidate) => (c.q.chapter ? [c.q.chapter] : []);
+  const mathPool = (spec: Record<string, number>): DailyCandidate[] => Object.entries(spec).flatMap(([ch, n]) =>
+    Array.from({ length: n }, (_, i) => ({ subject: 'Mathématiques', q: q('Mathématiques', 0, { question: `${ch} question ${i} ?`, chapter: ch }), examId: `m-${ch}` })));
+  const planWith = (weak: string[], check: string[] = []) => ({
+    check: check.map((chapterId) => ({ subject: 'Mathématiques', chapterId })),
+    weak: weak.map((chapterId) => ({ subject: 'Mathématiques', chapterId })),
+    near: [], maintenance: [], mastered: { chapters: new Set<string>(), subjects: new Set<string>() },
+  });
+  const build = (pools: Record<string, DailyCandidate[]>, plan: any, extra: Record<string, any> = {}) => buildDailyExam({
+    pools, plan, lead: 'Mathématiques', fallback: ['Physique'], seed: 'u:2026-12-28', examId: 'custom-daily-r26', level: 'terminale', chaptersOf: chapterOfQ, ...extra,
+  });
+  const perChapter = (e: any) => all(e).reduce<Record<string, number>>((m, x) => { const k = x.chapter ?? x.chapters?.[0] ?? '-'; m[k] = (m[k] ?? 0) + 1; return m; }, {});
+
+  it('weak = [Nombres complexes], check = [Suites]: the check is 2nd, 2+ chapters, none above 5 of 10', () => {
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 15, [SU]: 2, 'MATH-NSIV:2': 4, 'MATH-NSIV:4': 4 }) }, planWith([NC], [SU]));
+    expect(all(e)).toHaveLength(10);
+    expect(all(e)[1].chapter).toBe(SU);
+    expect(all(e)[1]._slot).toBe('check');
+    const counts = perChapter(e);
+    expect(Object.keys(counts).length).toBeGreaterThanOrEqual(2);
+    for (const n of Object.values(counts)) expect(n).toBeLessThanOrEqual(5);
+  });
+
+  it('the weak chapter keeps its weak slots; the rest spreads over other chapters before it repeats', () => {
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 10, 'MATH-NSIV:2': 3, 'MATH-NSIV:4': 3, 'MATH-NSIV:5': 3 }) }, planWith([NC]));
+    const qs = all(e);
+    expect(qs.filter((x) => x._slot === 'weak').every((x) => x.chapter === NC)).toBe(true);
+    expect(qs.filter((x) => x.chapter === NC)).toHaveLength(DAILY_MIX.weak);
+    const fill = qs.filter((x) => x._slot === 'fill');
+    expect(fill.some((x) => x.chapter === NC)).toBe(false);
+    expect(new Set(fill.map((x) => x.chapter)).size).toBe(3);
+    for (let i = 1; i < qs.length; i++) expect(qs[i].chapter === NC && qs[i - 1].chapter === NC).toBe(false);
+  });
+
+  it('a weak chapter never passes half the set, even with many weak slots and reviews of it', () => {
+    const reviews = mathPool({ [NC]: 3 }).map((c) => ({ ...c, q: { ...c.q, question: `R ${c.q.question}` } }));
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 20, 'MATH-NSIV:2': 10 }) }, planWith([NC]), { reviews, count: 14 });
+    expect(all(e)).toHaveLength(14);
+    expect(all(e).filter((x) => x.chapter === NC).length).toBe(7);
+  });
+
+  it('no paper question of the check chapter: a course question of that unit takes the check', () => {
+    const course = [{ subject: 'Mathématiques', q: { type: 'multiple_choice', question: 'Suite arithmétique : u1 = 2, r = 3, u3 = ?', options: { a: '8', b: '6' }, correct: 'a', chapter: SU, _qid: 'qb-1' }, examId: 'quiz-bank' }];
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 8, 'MATH-NSIV:2': 6 }) }, planWith([NC], [SU]), { checkPools: { [SU]: course } });
+    expect(all(e)[1]).toMatchObject({ _slot: 'check', chapter: SU, _qid: 'qb-1' });
+    expect(e.checks_missing).toBeUndefined();
+    expect(all(e)).toHaveLength(10);
+  });
+
+  it('no gradable question of the check chapter anywhere: reported (checks_missing), never a silent skip', () => {
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 8, 'MATH-NSIV:2': 6 }) }, planWith([NC], [SU]), { checkPools: { [SU]: [] } });
+    expect(e.checks_missing).toEqual([SU]);
+    expect(all(e).some((x) => x._slot === 'check')).toBe(false);
+    expect(all(e)).toHaveLength(10);
+  });
+
+  it('length always equals the target, even when one chapter is all there is (the cap lifts last)', () => {
+    for (const count of [5, 7, 10, 13]) {
+      expect(all(build({ 'Mathématiques': mathPool({ [NC]: 30 }) }, planWith([NC]), { count }))).toHaveLength(count);
+      expect(all(build({ 'Mathématiques': mathPool({ [NC]: 20, [SU]: 1 }), 'Physique': pool('Physique', 3) }, planWith([NC], [SU]), { count, reviews: reviewsOf(3) }))).toHaveLength(count);
+    }
+  });
+
+  it('only mastered chapters left: still the full length (the last resort)', () => {
+    const plan = { ...planWith([]), mastered: { chapters: new Set([NC]), subjects: new Set<string>() } };
+    expect(all(build({ 'Mathématiques': mathPool({ [NC]: 20 }) }, plan))).toHaveLength(10);
+  });
+
+  it('a built daily holds nothing the take screen would drop as unanswerable', () => {
+    const { withoutUnanswerable } = require('../gradable');
+    const e = build({ 'Mathématiques': mathPool({ [NC]: 8, 'MATH-NSIV:2': 6 }), 'Physique': pool('Physique', 6) }, planWith([NC], [SU]));
+    expect(withoutUnanswerable(e).keep).toBeNull();
+  });
+});
+
+describe('R26: the 2-day swap replaces in place, same chapter first', () => {
+  const mk = (ch: string, i: number, sec = 'Mathématiques') => ({ ...q(sec, i, { question: `${ch} n°${i} ?`, chapter: ch }) });
+  const paper = { sections: [{ section_title: 'Mathématiques', questions: [mk('A', 1), mk('B', 2), mk('A', 3)] }, { section_title: 'Physique', questions: [mk('P', 4, 'Physique')] }] };
+  const fresh = { sections: [{ section_title: 'Mathématiques', questions: [mk('C', 10), mk('B', 11)] }, { section_title: 'Physique', questions: [mk('P', 12, 'Physique')] }] };
+  const chOf = (x: any) => (x?.chapter ? [x.chapter] : []);
+
+  it('prefers a question of the same chapter, then the same subject', () => {
+    const { paper: out, swapped } = swapDailyQuestions(paper, [1], fresh, new Set(), chOf);
+    expect(swapped).toBe(1);
+    expect(all(out)[1].question).toBe('B n°11 ?');
+    const { paper: out2 } = swapDailyQuestions(paper, [0], fresh, new Set(), chOf);
+    expect(all(out2)[0].question).toBe('C n°10 ?'); // no other A: the same subject
+  });
+
+  it('never adds or removes a question, whatever is swapped or left', () => {
+    for (const idx of [[0], [1, 2], [0, 1, 2, 3], [3]]) {
+      const { paper: out } = swapDailyQuestions(paper, idx, fresh, new Set(), chOf);
+      expect(all(out)).toHaveLength(all(paper).length);
+      expect(out.sections.map((s: any) => s.questions.length)).toEqual(paper.sections.map((s) => s.questions.length));
+    }
+    expect(all(swapDailyQuestions(paper, [0, 1, 2, 3], { sections: [] }, new Set(), chOf).paper)).toHaveLength(4);
+  });
+});
+
+describe('R26: the done record counts answered questions only', () => {
+  const { dailyDoneRecord } = require('../dailyPractice');
+  it('7 right of 8 answered on a 10-question paper reads 7/8', () => {
+    expect(dailyDoneRecord({ examId: 'x', correct: 7, answered: 8, size: 10, at: 1 })).toEqual({ examId: 'x', correct: 7, total: 8, size: 10, pct: 88, at: 1 });
+  });
+  it('nothing answered is 0/0, never 0/10', () => {
+    expect(dailyDoneRecord({ examId: 'x', correct: 0, answered: 0, size: 10, at: 1 })).toMatchObject({ correct: 0, total: 0, pct: 0 });
+  });
+});
+
+describe('R26: the result day\'s set is a composed daily (weakSetPlan)', () => {
+  const { weakSetPlan } = require('../dailyPractice');
+  const base = { check: [{ subject: 'Mathématiques', chapterId: 'MATH-NSIV:3' }], weak: [{ subject: 'Mathématiques', chapterId: 'MATH-NSIV:2' }, { subject: 'Mathématiques', chapterId: 'MATH-NSIV:1' }], near: [], maintenance: [], mastered: { chapters: new Set(), subjects: new Set() } };
+  it('the weakest chapter leads the weak slots, once', () => {
+    expect(weakSetPlan(base, { subject: 'Mathématiques', chapterId: 'MATH-NSIV:1' }).weak.map((w: any) => w.chapterId)).toEqual(['MATH-NSIV:1', 'MATH-NSIV:2']);
+  });
+  it('a target that is itself the pending check stays a check', () => {
+    expect(weakSetPlan(base, { subject: 'Mathématiques', chapterId: 'MATH-NSIV:3' })).toBe(base);
+  });
+  it('composed at 10: the weakest chapter at most 5, the check in place 2', () => {
+    const mk = (ch: string, n: number) => Array.from({ length: n }, (_, i) => ({ subject: 'Mathématiques', q: q('Mathématiques', 0, { question: `${ch} q${i} ?`, chapter: ch }), examId: 'p' }));
+    const plan = weakSetPlan(base, { subject: 'Mathématiques', chapterId: 'MATH-NSIV:1' });
+    const e = buildDailyExam({ pools: { 'Mathématiques': [...mk('MATH-NSIV:1', 12), ...mk('MATH-NSIV:3', 1), ...mk('MATH-NSIV:2', 3), ...mk('MATH-NSIV:5', 3)] }, plan, lead: 'Mathématiques', seed: 's', examId: 'x', level: 'terminale', chaptersOf: (c: DailyCandidate) => [c.q.chapter] });
+    const qs = all(e);
+    expect(qs).toHaveLength(10);
+    expect(qs[1].chapter).toBe('MATH-NSIV:3');
+    expect(qs.filter((x: any) => x.chapter === 'MATH-NSIV:1').length).toBeLessThanOrEqual(5);
+    expect(qs.filter((x: any) => x.chapter === 'MATH-NSIV:1').length).toBeGreaterThanOrEqual(1);
   });
 });

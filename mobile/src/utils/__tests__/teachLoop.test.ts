@@ -309,3 +309,12 @@ describe('plannedTrack (R24): partly right, and a chain of inserted questions', 
     expect(plannedTrack(qs, ['w', 'c', 'c'], 1, key)).toEqual({ marks: ['w'], current: 0 });
   });
 });
+
+describe('R26: plannedScore counts answered planned questions only', () => {
+  const { plannedScore } = require('../teachLoop');
+  it('a re-ask is not an extra question; a skip is not wrong', () => {
+    const questions = [{}, {}, { _reaskFor: 'k' }, {}, {}];
+    const statuses = ['correct', 'incorrect', 'correct', null, 'correct'];
+    expect(plannedScore({ questions, statuses, answered: new Set([0, 1, 2, 4]) })).toEqual({ correct: 2, answered: 3, size: 4 });
+  });
+});

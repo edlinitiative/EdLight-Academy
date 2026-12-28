@@ -175,12 +175,56 @@ export function scriptFracs(tex: string): string {
   return out;
 }
 
+/**
+ * R26: a relation keeps its right side. KaTeX may break after any top-level
+ * relation, which left "a <" / "0" and "z =" / "x + iy" on two lines. A
+ * \nobreak after each relation forbids that; from the second relation on, an
+ * \allowbreak BEFORE it lets a long chain still wrap ("S = {…}" / "= {…}").
+ * A short "a < 0" never breaks. Alignment environments are left alone.
+ */
+export function bindRelations(tex: string): string {
+  const s = String(tex ?? '');
+  if (!s || /\\begin|&|\\\\/.test(s)) return s;
+  let out = '';
+  let depth = 0;
+  let seen = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    let rel = 0;
+    if (ch === '\\') {
+      const name = /^[A-Za-z]+/.exec(s.slice(i + 1))?.[0] ?? '';
+      if (name === 'left') depth++;
+      else if (name === 'right') depth = Math.max(0, depth - 1);
+      if (depth === 0) rel = relationAt(s, i);
+      if (!rel) {
+        const len = 1 + Math.max(1, name.length);
+        out += s.slice(i, i + len);
+        i += len - 1;
+        continue;
+      }
+    } else if (ch === '{') { depth++; out += ch; continue; }
+    else if (ch === '}') { depth = Math.max(0, depth - 1); out += ch; continue; }
+    else if (depth === 0) rel = relationAt(s, i);
+    if (!rel) { out += ch; continue; }
+    const token = s.slice(i, i + rel);
+    const before = out.trim().length > 0;
+    const after = s.slice(i + rel).trim().length > 0;
+    if (seen > 0 && before) out += '\\allowbreak ';
+    out += token;
+    // (A space after \nobreak ends the command name; reuse the source's own.)
+    if (after) out += /\s/.test(s[i + rel] ?? '') ? '\\nobreak' : '\\nobreak ';
+    seen++;
+    i += rel - 1;
+  }
+  return out;
+}
+
 /** Every inline `$…$` formula of a text grouped (groupBetweenRelations); `$$…$$` only gets scriptFracs. */
 export function groupInlineMath(text: string): string {
   return String(text ?? '').replace(/(\$\$[\s\S]*?\$\$)|(\\\$)|\$([^$]+?)\$/g, (m, display, escaped, inner) => {
     if (escaped) return m;
     if (display) return scriptFracs(m);
-    return `$${groupBetweenRelations(scriptFracs(inner))}$`;
+    return `$${bindRelations(groupBetweenRelations(scriptFracs(inner)))}$`;
   });
 }
 

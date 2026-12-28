@@ -67,7 +67,7 @@ import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
 import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
 import { useDayStart } from '../hooks/useDayStart';
-import { levelChange, progressedToday, doneBarChoice } from '../utils/homeDay';
+import { doneDayChange, progressedToday, doneBarChoice } from '../utils/homeDay';
 import { formatPercentChange } from '../utils/percent';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
@@ -133,6 +133,10 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
 // ---------------------------------------------------------------------------
 // Main screen
 // ---------------------------------------------------------------------------
+
+
+/** R26: Home's fade ramp above the bar (BOTTOM_FADE is 28). */
+const HOME_FADE = 64;
 
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
@@ -568,7 +572,7 @@ export default function DashboardScreen() {
       pct: w.pct,
       chapterId: w.chapterId,
       correct: (skillMap as any)?.[w.skillId]?.correct ?? 0,
-      n: w.n,
+      n: w.answered,
     }));
   }, [work, skillMap, chapterIdx, isCreole]);
   // R22: where the student stood before today's work (the first % and the
@@ -623,7 +627,8 @@ export default function DashboardScreen() {
   // the readiness moved since the day's start (useDayStart), else the score.
   const doneLevel = (() => {
     if (!planDone || !planRun || !(planRun.total > 0)) return null;
-    const moved = readinessScored && !readinessLoading ? levelChange(dayStart?.readiness, Number(readinessOverall)) : null;
+    // R26: the day's gain stays through extra sets (doneDayChange).
+    const moved = doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
     if (moved) {
       return {
         text: formatPercentChange(moved.from, moved.to),
@@ -862,7 +867,8 @@ export default function DashboardScreen() {
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
         // The last row (the Jeux rail) clears the bottom fade at rest (WCAG 1.4.3).
-        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
+        // R26: + HOME_FADE, so the last row also clears the taller fade.
+        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 + HOME_FADE }, centerColumn]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
@@ -980,6 +986,9 @@ export default function DashboardScreen() {
         <GuestBar />
       ) : (
         <ActionBar
+          // R26: a taller dissolve on Home, so a row resting under the bar
+          // fades out instead of showing as a half-cut ghost (Mes cours).
+          fade={HOME_FADE}
           secondary={isAuthenticated
             ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan }
             // Compact beside the primary (R16); still the screen's one sign-in.

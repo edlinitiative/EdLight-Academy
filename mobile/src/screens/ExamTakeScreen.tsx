@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { subjectBreakdownOf } from '../utils/examReadiness';
-import { dailyDoneKey, localDateKey, dailyCountsAsDone } from '../utils/dailyPractice';
+import { dailyDoneKey, localDateKey, dailyCountsAsDone, dailyDoneRecord } from '../utils/dailyPractice';
 import { markPlanDayDone } from '../services/notificationService';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -53,9 +53,9 @@ import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnost
 import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
-import { answerFormatExample, needsTypesetOption } from '../utils/autoMath';
+import { answerFormatExample, optionGroupTypeset } from '../utils/autoMath';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, plannedTrack, isPlannedQuestion, type LessonLink } from '../utils/teachLoop';
+import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, plannedTrack, isPlannedQuestion, plannedScore, type LessonLink } from '../utils/teachLoop';
 import { hintForDisplay } from '../utils/hintText';
 import { mathOptionLabel } from '../utils/optionMath';
 import LessonRevisitSheet from '../components/LessonRevisitSheet';
@@ -232,6 +232,11 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
     );
   }
 
+  // R26: one voice per question. When any option needs math, every option
+  // of the question is typeset (numbers too), never a sans row next to a
+  // KaTeX one.
+  const typesetGroup = optionGroupTypeset(entries.map((e) => e.label));
+
   // Quiet fill rows; the chosen one takes the ink-blue tint. No outlines,
   // no letter circles, no shadows.
   return (
@@ -248,7 +253,7 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
             letter={key.toUpperCase()}
             // The prompt's math voice: "−4𝑖", not "-4i" (utils/optionMath).
             label={mathOptionLabel(String(label))}
-            labelNode={needsTypesetOption(label) ? <OptionMath label={String(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} /> : undefined}
+            labelNode={typesetGroup ? <OptionMath label={String(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} /> : undefined}
             accessibilityLabel={`${key.toUpperCase()}. ${String(label)}`}
             selected={selected}
             tone={toneOf?.(value, selected)}
@@ -949,13 +954,9 @@ export default function ExamTakeScreen() {
       // The diagnostic result day's weakest-chapter set IS the daily (R12,
       // hooks/useToday): it counts the same way.
       if ((exam?.daily || exam?.countsAsDaily) && dailyCountsAsDone(answeredSet.size, questions.length)) {
-        AsyncStorage.setItem(dailyDoneKey(user?.uid, localDateKey()), JSON.stringify({
-          examId,
-          correct: Math.round(graded.summary?.correctCount ?? 0),
-          total: questions.length,
-          pct: graded.summary?.percentage ?? 0,
-          at: Date.now(),
-        })).catch(() => {});
+        // R26: "x/y justes" over the answered questions only.
+        const score = plannedScore({ questions, statuses: gradedResults.map((r: any) => r?.status), answered: answeredSet });
+        AsyncStorage.setItem(dailyDoneKey(user?.uid, localDateKey()), JSON.stringify(dailyDoneRecord({ examId, ...score }))).catch(() => {});
         // Done = silence: today's plan reminder is cancelled right away.
         markPlanDayDone().catch(() => {});
       }
@@ -1523,7 +1524,17 @@ export default function ExamTakeScreen() {
   const shownMark = locked && shownResult && !choiceQuestion ? markOfStatus(shownResult.status) : '';
   const fieldTone: 'c' | 'w' | undefined = shownMark === 'c' ? 'c' : shownMark ? 'w' : undefined;
   // Maths / physics prompts typed without LaTeX get the light auto pass.
-  const autoMathOn = ['Mathématiques', 'Physique'].includes(questionSubject);
+  // R26: a copy of an item served without its paper's subject (a mixed set,
+  // a remapped draft) still takes it from the item itself, or, when nothing
+  // names a subject, from a conjugate bar in it ("z̄-3i+2" stayed plain).
+  const autoMathOn = (() => {
+    const MATHY = ['Mathématiques', 'Physique'];
+    if (MATHY.includes(questionSubject)) return true;
+    const own = normalizeSubject(String(q?.subject ?? ''));
+    if (own && MATHY.includes(own)) return true;
+    const unresolved = !questionSubject || questionSubject === 'Mixed' || questionSubject === 'Autre' || questionSubject.includes(',');
+    return unresolved && /[A-Za-z][̄̅]/.test(`${questionText} ${JSON.stringify(q?.options ?? '')}`);
+  })();
   // "C'était au hasard": a right first try on a 3+ option choice question,
   // once its outcome is recorded (the guess re-weights that record).
   const guessOffer = (guessed[safeIdx] || (recordedRef.current.has(safeIdx) && canMarkGuess({

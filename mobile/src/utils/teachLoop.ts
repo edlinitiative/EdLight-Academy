@@ -376,6 +376,29 @@ export function isPlannedQuestion(q: any): boolean {
   return !q?._reaskFor && !q?._retestFor;
 }
 
+/**
+ * The planned set's score (R26), for the day's done record: right first tries
+ * over ANSWERED planned questions. A re-ask or re-test is not an extra
+ * question, and a skipped or unreached one is not a wrong one.
+ */
+export function plannedScore({ questions, statuses, answered }: {
+  questions: any[];
+  statuses: Array<string | null | undefined>;
+  answered: ReadonlySet<number>;
+}): { correct: number; answered: number; size: number } {
+  let correct = 0;
+  let n = 0;
+  let size = 0;
+  (questions ?? []).forEach((q, i) => {
+    if (!isPlannedQuestion(q)) return;
+    size++;
+    if (!answered.has(i)) return;
+    n++;
+    if (statuses[i] === 'correct') correct++;
+  });
+  return { correct, answered: n, size };
+}
+
 export function plannedProgress(questions: any[], current: number): { n: number; total: number } {
   const list = questions ?? [];
   const planned = isPlannedQuestion;

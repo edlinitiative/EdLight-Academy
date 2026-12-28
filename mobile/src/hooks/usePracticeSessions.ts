@@ -28,7 +28,13 @@ import {
   type QuestionCandidate, type CrowdStats,
 } from '../utils/similarQuestions';
 import { dueExamQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
-import { localDateKey } from '../utils/dailyPractice';
+import {
+  localDateKey, buildDailyExam, dailySkillPlan, weakSetPlan, quizRowAsExamQuestion, DAILY_CHECK_MAX, DAILY_RULES_VERSION, type DailyCandidate,
+} from '../utils/dailyPractice';
+import { readDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets, markVerifyUncheckable } from '../utils/diagnosticSummary';
+import { skillsOf } from '../services/skillStore';
+import { quizBankChapterId } from '../utils/skills';
+import { examDraftKey } from '../../../shared/examDraft';
 import { chaptersOfQuestion, chapterInfo, questionRefsOfChapter, isPractisableRef } from '../data/questionChapters';
 import { gradableFirst } from '../utils/gradable';
 
@@ -254,13 +260,68 @@ export async function prepareWeakSet(
   const date = opts.date ?? localDateKey();
   const examId = weakSetExamId(uid, date);
   const existing = await fetchSingleExam(examId).catch(() => null);
-  if (existing?.sections?.length) return examId;
+  if (existing?.sections?.length) {
+    // Built under older rules (one chapter only) and not started: rebuilt (R26).
+    const draft = await AsyncStorage.getItem(examDraftKey(examId)).catch(() => null);
+    let started = false;
+    try { started = Object.keys(JSON.parse(draft || 'null')?.answers ?? {}).length > 0; } catch { /* unreadable draft */ }
+    if (started || Number(existing?.rules_version ?? 0) >= DAILY_RULES_VERSION) return examId;
+  }
   const subject = target.subject || chapterInfo(target.chapterId)?.subject;
   if (!subject) return null;
-  const paper = await buildSkillPaper({ ...target, subject }, Math.max(1, Math.round(n)), `weakset:${uid || 'guest'}:${date}`);
+  const paper = await buildComposedWeakSet({ ...target, subject }, Math.max(1, Math.round(n)), `weakset:${uid || 'guest'}:${date}`, examId, uid);
   if (!paper) return null;
   await registerLocalExam({ ...paper, countsAsDaily: true });
   return paper.exam_id;
+}
+
+/**
+ * R26: the result day's set is composed like any daily (utils/dailyPractice
+ * buildDailyExam): the weakest chapter first but at most half the set, the
+ * pending "à vérifier" checks (a course question of the unit when no paper
+ * holds one), the rest spread over the subject's other chapters.
+ */
+async function buildComposedWeakSet(
+  target: { chapterId?: string; subject: string; title?: string }, n: number, seed: string, examId: string, uid: string | null,
+): Promise<any | null> {
+  const level = currentLevelId();
+  const norm = (x: string) => normalizeSubject(x);
+  const { subject } = target;
+  const summary = await readDiagnosticSummary(uid);
+  const skills = skillsOf(uid);
+  const checks = pendingVerifyTargets(summary, skills, norm).slice(0, DAILY_CHECK_MAX);
+  const pools: Record<string, DailyCandidate[]> = {};
+  const add = (s: string, cands: QuestionCandidate[]) => {
+    if (!s) return;
+    pools[s] = [...(pools[s] ?? []), ...cands.map((c) => ({ subject: s, q: c.q, examId: c.examId, index: c.index }))];
+  };
+  if (target.chapterId) add(subject, await chapterPoolFor(target.chapterId, level, seed, 10));
+  add(subject, await poolFor(subject, level, seed, 4));
+  for (const t of checks) add(t.subject, await chapterPoolFor(t.chapterId, level, seed, 2));
+  const checkPools: Record<string, DailyCandidate[]> = {};
+  if (checks.length) {
+    // Lazy: the app data service pulls Firebase in (kept out of this module's load).
+    const { loadAppData } = require('../services/dataService') as typeof import('../services/dataService');
+    const app: any = await loadAppData().catch(() => null);
+    for (const t of checks) {
+      checkPools[t.chapterId] = ((app?.quizBank?.raw ?? []) as any[])
+        .filter((row) => quizBankChapterId(String(row?.subject_code ?? row?.course_code ?? ''), row?.unit_no ?? row?.Chapter_Number) === t.chapterId)
+        .map((row) => quizRowAsExamQuestion(row))
+        .filter(Boolean)
+        .map((q) => ({ subject: t.subject, q, examId: 'quiz-bank' }));
+    }
+  }
+  const base = dailySkillPlan({
+    skills, lead: subject, available: Object.keys(pools), normalize: norm, count: n,
+    exclude: pendingVerifyChapters(summary, skills), checks, promoted: promotedVerifyTargets(summary, skills, norm),
+  });
+  const plan = weakSetPlan(base, { subject, chapterId: target.chapterId });
+  const paper = buildDailyExam({
+    pools, plan, lead: subject, fallback: Object.keys(pools).filter((s) => s !== subject), seed, examId, count: n,
+    level, checkPools, title: target.title || subject,
+  });
+  if (paper.checks_missing?.length) await markVerifyUncheckable(uid, paper.checks_missing);
+  return paper.sections.length ? paper : null;
 }
 
 /**

@@ -18,7 +18,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, PageTitle } from '../components/bd';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, PageTitle, META_SEP } from '../components/bd';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
@@ -231,7 +231,13 @@ export default function ProfileScreen() {
   const ratio = `${chapters.mastered}/${chapters.total}`;
   const chaptersValue = masteryLabel({ mastered: chapters.mastered, total: chapters.total, inProgress }, isCreole);
   const valueIsProgress = chaptersValue !== ratio;
-  const chaptersSub = valueIsProgress ? ratio : inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null;
+  // R26: the label says "Chapitres", the value the movement ("9 en cours"),
+  // the caption what is mastered ("0/21 maîtrisés"); once one is mastered,
+  // the value is "2/21" and the caption "maîtrisés / 9 en cours".
+  const masteredWord = t('maîtrisés', 'metrize');
+  const chaptersSub = valueIsProgress
+    ? `${ratio} ${masteredWord}`
+    : [masteredWord, inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null].filter(Boolean).join(META_SEP);
   const chaptersSpoken = [
     t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`),
     inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null,
@@ -239,7 +245,7 @@ export default function ProfileScreen() {
   const chaptersRow = chapters.total > 0 ? (
     <SettingsRow
       icon={Layers}
-      label={t('Chapitres maîtrisés', 'Chapit metrize')}
+      label={t('Chapitres', 'Chapit')}
       sublabel={chaptersSub}
       value={chaptersValue}
       // R16: a bare 0/N with nothing started is a default (muted); real work is ink.

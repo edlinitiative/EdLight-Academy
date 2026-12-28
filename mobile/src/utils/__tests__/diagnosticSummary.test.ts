@@ -247,3 +247,29 @@ describe('storage + day', () => {
     expect(isDiagnosticDay(null)).toBe(false);
   });
 });
+
+describe('R26: a check that can never run leaves the plan', () => {
+  const ds = require('../diagnosticSummary');
+  const summary = {
+    v: 1, estimate20: 11, correct: 11, total: 20, at: 1000, weakest: [],
+    verify: [{ skillId: 'MATH-NSIV:3', level: 'verifier', kind: 'chapter', chapterId: 'MATH-NSIV:3', subject: 'Mathématiques', label: 'Suites numériques' }],
+  };
+  it('pending until marked uncheckable, then gone from every list', () => {
+    expect([...ds.pendingVerifyChapters(summary, {})]).toEqual(['MATH-NSIV:3']);
+    const next = ds.withUncheckable(summary, ['MATH-NSIV:3']);
+    expect(next.unchecked).toEqual(['MATH-NSIV:3']);
+    expect(ds.pendingVerifyChapters(next, {}).size).toBe(0);
+    expect(ds.pendingVerifyTargets(next, {})).toEqual([]);
+    expect(ds.workList(next, {}).verify).toEqual([]);
+    expect(ds.withUncheckable(next, ['MATH-NSIV:3'])).toBe(next);
+  });
+  it('workList counts answered questions only (a skip is not a wrong answer)', () => {
+    const { applySkillAnswer: apply } = require('../skills');
+    let r = apply(undefined, { qid: 'a', correct: false, at: 2000, context: 'daily', weight: 0.5, skip: true });
+    r = apply(r, { qid: 'b', correct: false, at: 2001, context: 'daily', weight: 0.5, skip: true });
+    r = apply(r, { qid: 'c', correct: false, at: 2002, context: 'daily', weight: 0.5, skip: true });
+    const s2 = { ...summary, verify: [], weakest: [{ skillId: 'MATH-NSIV:1', level: 'travailler', kind: 'chapter', chapterId: 'MATH-NSIV:1', subject: 'Mathématiques', label: 'Nombres complexes', correct: 0, total: 3 }] };
+    const item = ds.workList(s2, { 'MATH-NSIV:1': { ...r, chapterId: 'MATH-NSIV:1', subject: 'Mathématiques' } }).work[0];
+    expect(item).toMatchObject({ correct: 0, total: 0 });
+  });
+});

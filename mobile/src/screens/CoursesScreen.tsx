@@ -556,7 +556,8 @@ export default function CoursesScreen() {
                   <ValueRow
                     icon={LayoutList}
                     title={t('Toutes les matières', 'Tout matyè yo')}
-                    value={String(bacSubjects.length)}
+                    // R26: a count in the muted 15 of the counts above, not bold ink.
+                    value={<Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{bacSubjects.length}</Text>}
                     onPress={() => { tapLight(); setBacAll(true); }}
                     chevron
                     accessibilityLabel={t(`Toutes les matières, ${bacSubjects.length}`, `Tout matyè yo, ${bacSubjects.length}`)}

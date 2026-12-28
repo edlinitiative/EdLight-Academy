@@ -5,7 +5,7 @@ import { fonts, useColors } from '../theme/theme';
 import { KATEX_CSS, KATEX_JS } from './katexAssets';
 import { APP_FONT_WOFF } from './appFontAsset';
 import { groupInlineMath } from '../utils/mathBreaks';
-import { autoMath as autoMathPass, typesetValue } from '../utils/autoMath';
+import { autoMath as autoMathPass, typesetOption, plainMath } from '../utils/autoMath';
 import { katexSource } from '../utils/mathRouting';
 import { mathToRuns } from '../utils/mathText';
 import { renderRuns } from './MathRunsText';
@@ -39,7 +39,7 @@ import { CORNER } from '../theme/theme';
  * The WebView reports its rendered height back through postMessage so long,
  * wrapping questions are never cut off.
  */
-const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, lineHeight?: number) => `
+const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, lineHeight?: number, fit = false) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -57,7 +57,10 @@ const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, line
   }
   /* The text's own line breaks ("a) …\nb) …") are kept; HTML would run the
      sub-questions of a paper into one paragraph. */
-  #math { white-space: pre-line; }
+  #math { white-space: pre-line; }${fit ? `
+  /* fit (R26): one line, as wide as its content; the width is reported. */
+  #math { display: inline-block; white-space: nowrap; vertical-align: top; }
+  body { line-height: 0; } #math { line-height: ${lineHeight ? `${lineHeight}px` : 1.45}; }` : ''}
   /* KaTeX inherits currentColor, so themed body color carries into the math. */
   .katex { font-size: ${display ? '1.15em' : '1.05em'}; color: ${ink}; }
   /* A little air above / below inline math, so a tall inline fraction does
@@ -72,7 +75,9 @@ const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, line
 <script>
   function postHeight() {
     if (window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(String(document.body.scrollHeight));
+      ${fit
+        ? 'var r = document.getElementById("math").getBoundingClientRect(); window.ReactNativeWebView.postMessage(String(document.body.scrollHeight) + "|" + String(Math.ceil(r.width) + 2));'
+        : 'window.ReactNativeWebView.postMessage(String(document.body.scrollHeight));'}
     }
   }
   document.addEventListener("DOMContentLoaded", function() {
@@ -123,6 +128,8 @@ interface MathTextProps {
   style?: any;
   /** Typeset unmarked math ("z = x + iy", "|z - 1|"): utils/autoMath. Maths / physics prompts only. */
   autoMath?: boolean;
+  /** R26: one line, as wide as its content (a label in a row: "a =" before its field). */
+  fit?: boolean;
 }
 
 /**
@@ -158,7 +165,7 @@ function CodeBlock({ text }: { text: string }) {
   );
 }
 
-function MathTextBody({ text, display = false, style, autoMath = false }: MathTextProps) {
+function MathTextBody({ text, display = false, style, autoMath = false, fit = false }: MathTextProps) {
   const colors = useColors();
   const rawText = autoMath ? autoMathPass(String(text ?? '')) : String(text ?? '');
   // KaTeX only typesets DELIMITED segments. Undelimited LaTeX — which exam
@@ -172,6 +179,8 @@ function MathTextBody({ text, display = false, style, autoMath = false }: MathTe
   const useKatex = katex != null;
   const safeText = useKatex ? katex : rawText;
   const [height, setHeight] = useState(display ? 44 : 28);
+  // fit: the content's own width (reported by the page), first an estimate.
+  const [fitWidth, setFitWidth] = useState<number | null>(null);
   // Cold-start safety (2026-12-27): the WebView can take seconds to load, or
   // not load at all, which left exam questions blank. Until it reports its
   // height, the readable native version shows in its place; the typeset one
@@ -181,11 +190,14 @@ function MathTextBody({ text, display = false, style, autoMath = false }: MathTe
   const flatStyle = StyleSheet.flatten(style) ?? {};
   const size = typeof flatStyle.fontSize === 'number' ? flatStyle.fontSize : 16;
   const lh = typeof flatStyle.lineHeight === 'number' ? flatStyle.lineHeight : undefined;
+  // R26: the caller's colour on the typeset path too (it was always ink, so a
+  // muted line read in ink once its math loaded; the native path took it).
+  const ink = typeof flatStyle.color === 'string' ? flatStyle.color : colors.ink;
   // Native Text scales with the system text size; the WebView must too.
   const scale = PixelRatio.getFontScale() || 1;
   const html = useMemo(
-    () => KATEX_HTML(groupInlineMath(safeText), display, colors.ink, size * scale, lh ? lh * scale : undefined),
-    [safeText, display, colors.ink, size, lh, scale],
+    () => KATEX_HTML(groupInlineMath(safeText), display, ink, size * scale, lh ? lh * scale : undefined, fit),
+    [safeText, display, ink, size, lh, scale, fit],
   );
 
   useEffect(() => {
@@ -223,9 +235,17 @@ function MathTextBody({ text, display = false, style, autoMath = false }: MathTe
       // formula in dark mode (near-white ink on white). `opaque={false}` makes
       // the Android surface genuinely transparent; it's a no-op on iOS.
       opaque={false}
-      style={{ height, backgroundColor: 'transparent', ...StyleSheet.flatten(style) }}
+      style={{
+        height,
+        backgroundColor: 'transparent',
+        ...StyleSheet.flatten(style),
+        ...(fit ? { width: fitWidth ?? Math.ceil(String(rawText).replace(/\$/g, '').length * size * scale * 0.62) + 8 } : null),
+      }}
       onMessage={(e) => {
-        const h = Number(e.nativeEvent?.data);
+        const [hs, ws] = String(e.nativeEvent?.data ?? '').split('|');
+        const h = Number(hs);
+        const w = Number(ws);
+        if (fit && Number.isFinite(w) && w > 0) setFitWidth(Math.min(w, 400));
         if (Number.isFinite(h) && h > 0) { setHeight(Math.min(Math.max(h, 24), 800)); setLoaded(true); }
       }}
       scrollEnabled={false}
@@ -238,21 +258,23 @@ function MathTextBody({ text, display = false, style, autoMath = false }: MathTe
   // invisibly on top and takes over on its first height message.
   return (
     <View>
-      {plain(rawText)}
+      {/* R26: the stand-in in the math voice too (italic letters, true minus). */}
+      {plain(plainMath(rawText))}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 }}>{web}</View>
     </View>
   );
 }
 
 /**
- * An answer option with a radical or ± (utils/autoMath needsTypesetOption),
- * typeset (R24: the sans √ read as a slanted slash). Touches pass through to
- * the row it sits in.
+ * An answer option of a typeset group (R26, utils/autoMath optionGroupTypeset:
+ * one voice per question; R24: the sans √ read as a slanted slash). Numbers
+ * of the group are typeset too (typesetOption). Touches pass through to the
+ * row it sits in.
  */
 export function OptionMath({ label, style }: { label: string; style?: any }) {
   return (
     <View pointerEvents="none">
-      <MathText text={typesetValue(label)} style={style} />
+      <MathText text={typesetOption(label)} style={style} />
     </View>
   );
 }

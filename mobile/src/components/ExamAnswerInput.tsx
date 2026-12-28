@@ -7,6 +7,7 @@ import { useColors, typeScale, fonts } from '../theme/theme';
 import { usePq } from './journey/practice/bdPractice';
 import { mathToText } from '../utils/mathText';
 import { CORNER } from '../theme/theme';
+import { answerReading } from '../utils/autoMath';
 
 /**
  * Answer inputs for open exam questions, mirroring the PWA (src/pages/ExamTake.tsx):
@@ -154,6 +155,22 @@ export function MathPreview({ value }: { value: string }) {
   );
 }
 
+/**
+ * R26: under a written math answer, how the app reads it, once it parses:
+ * "-2pi/3" → "= −2π/3", typeset, quiet 13pt in the muted voice. No label, no
+ * box (the old "Aperçu" panel); nothing while the input does not parse.
+ */
+export function AnswerReading({ value }: { value: string }) {
+  const colors = useColors();
+  const reading = answerReading(value);
+  if (!reading) return null;
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ paddingHorizontal: 2 }}>
+      <MathText text={reading} style={{ fontSize: 13, lineHeight: 18, color: colors.muted }} />
+    </View>
+  );
+}
+
 // ── Essay / short answer with word-count helper ──────────────────────────────
 
 export function countWords(value: string): number {
@@ -254,7 +271,7 @@ export default function ExamAnswerInput({
         placeholderTextColor={colors.faint}
       />
       {mathy ? <MathChips accessoryFor={accessoryId} onInsert={(c) => onChangeText(value + c)} /> : null}
-      <MathPreview value={value} />
+      {mathy ? <AnswerReading value={value} /> : <MathPreview value={value} />}
     </View>
   );
 }

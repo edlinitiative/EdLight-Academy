@@ -32,7 +32,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { estimateOn20, primarySkillId, ESTIMATE_MIN_QUESTIONS, type SessionRow } from './sessionSummary';
-import { isSubjectSkillId, skillState, weakestSkillsOf, SUBJECT_SKILL_PREFIX, type SkillMap, type SkillRecord, type SkillState } from './skills';
+import { answeredOf, isSubjectSkillId, skillState, weakestSkillsOf, SUBJECT_SKILL_PREFIX, type SkillMap, type SkillRecord, type SkillState } from './skills';
 
 /**
  * R12 decision (2), honest weakness from a 20-question diagnostic:
@@ -74,6 +74,8 @@ export type DiagnosticSummary = {
   /** "À vérifier": a single miss, weakest first. */
   verify: DiagnosticWeak[];
   at: number;
+  /** R26: "à vérifier" chapter ids the daily found no gradable check for (withUncheckable): out of the plan. */
+  unchecked?: string[];
 };
 
 export const DIAGNOSTIC_WEAKEST = 3;
@@ -238,8 +240,30 @@ type SkillLike = Record<string, (Partial<SkillRecord> & { lastAt?: number }) | u
 const recOf = (skills: SkillLike, w: DiagnosticWeak) => (skills?.[w.skillId] ?? (w.chapterId ? skills?.[w.chapterId] : undefined)) as SkillRecord | undefined;
 
 /** The summary's "à vérifier" skills with their status (verifyStatusOf). */
-export function verifyStatuses(summary: Pick<DiagnosticSummary, 'verify' | 'at'> | null | undefined, skills: SkillLike): Array<{ w: DiagnosticWeak; status: VerifyStatus }> {
-  return (summary?.verify ?? []).map((w) => ({ w, status: verifyStatusOf(recOf(skills, w), summary!.at) }));
+export function verifyStatuses(summary: Pick<DiagnosticSummary, 'verify' | 'at' | 'unchecked'> | null | undefined, skills: SkillLike): Array<{ w: DiagnosticWeak; status: VerifyStatus }> {
+  // R26: a chapter with no gradable check question anywhere left the plan.
+  const gone = new Set(summary?.unchecked ?? []);
+  return (summary?.verify ?? [])
+    .filter((w) => !gone.has(w.chapterId ?? w.skillId))
+    .map((w) => ({ w, status: verifyStatusOf(recOf(skills, w), summary!.at) }));
+}
+
+/**
+ * R26: "à vérifier" chapters the daily could not check (no gradable paper or
+ * course question of the unit) leave the summary's plan, so no surface keeps
+ * showing "À vérifier" for a check that can never run. Pure.
+ */
+export function withUncheckable<T extends Pick<DiagnosticSummary, 'unchecked'>>(summary: T, ids: string[]): T {
+  const next = Array.from(new Set([...(summary.unchecked ?? []), ...ids.filter(Boolean)]));
+  return next.length === (summary.unchecked ?? []).length ? summary : { ...summary, unchecked: next };
+}
+
+/** withUncheckable on the stored summary (best-effort; guests too). */
+export async function markVerifyUncheckable(uid: string | null | undefined, ids: string[]): Promise<void> {
+  const summary = await readDiagnosticSummary(uid);
+  if (!summary) return;
+  const next = withUncheckable(summary, ids);
+  if (next !== summary) await saveDiagnosticSummary(uid, next);
 }
 
 /**
@@ -248,7 +272,7 @@ export function verifyStatuses(summary: Pick<DiagnosticSummary, 'verify' | 'at'>
  * comes first instead (pendingVerifyTargets).
  */
 export function pendingVerifyChapters(
-  summary: Pick<DiagnosticSummary, 'verify' | 'at'> | null | undefined,
+  summary: Pick<DiagnosticSummary, 'verify' | 'at' | 'unchecked'> | null | undefined,
   skills: SkillLike,
 ): Set<string> {
   const out = new Set<string>();
@@ -267,7 +291,7 @@ export type VerifyTarget = { subject: string; chapterId: string };
  * chapter). `normalize` maps the stored subject to the daily's subject keys.
  */
 export function pendingVerifyTargets(
-  summary: Pick<DiagnosticSummary, 'verify' | 'at'> | null | undefined,
+  summary: Pick<DiagnosticSummary, 'verify' | 'at' | 'unchecked'> | null | undefined,
   skills: SkillLike,
   normalize: (s: string) => string = (s) => s,
 ): VerifyTarget[] {
@@ -283,7 +307,7 @@ export function pendingVerifyTargets(
  * weakest-first rules take over.
  */
 export function promotedVerifyTargets(
-  summary: Pick<DiagnosticSummary, 'verify' | 'at'> | null | undefined,
+  summary: Pick<DiagnosticSummary, 'verify' | 'at' | 'unchecked'> | null | undefined,
   skills: SkillLike,
   normalize: (s: string) => string = (s) => s,
   now: number = Date.now(),
@@ -358,7 +382,8 @@ export function workList(
     seen.add(key); seen.add(w.skillId);
     work.push({
       skillId: w.skillId, kind: w.kind, chapterId: w.chapterId, subject: w.subject, label: w.label, state,
-      correct: rec?.n ? rec.correct ?? 0 : w.correct, total: rec?.n ? rec.n : w.total, source: 'diagnostic',
+      // R26: answered questions only ("Passer" is not a wrong answer).
+      correct: rec?.n ? rec.correct ?? 0 : w.correct, total: rec?.n ? answeredOf(rec) : w.total, source: 'diagnostic',
     });
   }
   for (const s of weakestSkillsOf((skills ?? {}) as SkillMap, 1000, { now })) {
@@ -368,7 +393,7 @@ export function workList(
     const rec = skills?.[s.skillId];
     work.push({
       skillId: s.skillId, kind: isSubjectSkillId(s.skillId) ? 'subject' : 'chapter', chapterId: s.chapterId, subject: s.subject,
-      state: s.state, correct: rec?.correct ?? 0, total: s.n, source: 'skill',
+      state: s.state, correct: rec?.correct ?? 0, total: s.answered, source: 'skill',
     });
   }
   return { work, verify: diag.verify };

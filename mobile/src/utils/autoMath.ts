@@ -51,7 +51,8 @@ const MARKED = /\$|\\\(|\\\[|\\[A-Za-z]/;
 
 function isMathSpan(span: string): boolean {
   // A relation, or + − × between operands (a lone "/" is a unit: "m/s").
-  if (!/[=+×<>≤≥≠]|\s[-−–]\s|[\w)|²³][-−–][\w(|]/.test(span)) return false;
+  // R26: a conjugate bar before the operator counts ("z̄-3i").
+  if (!/[=+×<>≤≥≠]|\s[-−–]\s|[\w)|²³\u0304\u0305][-−–][\w(|]/.test(span)) return false;
   // Letters joined by hyphens are words or names ("a-t", "R-L-C").
   if (/^[A-Za-z](?:[-–][A-Za-z])+$/.test(span)) return false;
   // At least one variable: a letter that is not just a unit after a number.
@@ -72,9 +73,34 @@ function eachSpan(text: string, fn: (span: string) => string): string {
   });
 }
 
+/**
+ * R26: a dotted blank ("........", "…", "____") right after a relation, or
+ * ending the text, is dropped: the field under the prompt is the blank, and
+ * the leader alone wrapped onto its own line ("b =" / "........"). Leaders in
+ * the middle of a sentence ("la ........ de") are kept.
+ */
+export function dropBlankLeaders(text: string): string {
+  const s = String(text ?? '');
+  if (!/\.{3}|…|_{3}|\\[lc]?dots/.test(s)) return s;
+  // TeX leaders: "$b = \\ldots \\ldots$" → "$b =$", a lone "$\\dots$" ending the text goes.
+  const TEXDOTS = '(?:\\\\[lc]?dots\\s*)+';
+  const tex = s
+    .replace(new RegExp(`([=<>]|\\\\(?:le|ge|leq|geq|neq))\\s*${TEXDOTS}(?=\\$)`, 'g'), '$1')
+    .replace(new RegExp(`\\s*\\$\\s*${TEXDOTS}\\$\\s*([.?!]?)\\s*$`), (m, p: string) => (p && p !== '.' ? ` ${p}` : ''));
+  if (tex !== s) return dropBlankLeaders(tex);
+  const LEADER = '(?:\\.{3,}|…+|_{3,})(?:\\s*(?:\\.{3,}|…+|_{3,}))*';
+  return s
+    // After a relation (or a formula closing on one: "$|z|=$ ....").
+    // (Only when the line ends there: "x = ...... cm" keeps its blank.)
+    .replace(new RegExp(`([=<>≤≥]\\$?)[ \\t\\u00a0]*${LEADER}(?=[ \\t\\u00a0]*(?:[.,;:?!][ \\t\\u00a0]*)?$)`, 'gm'), '$1')
+    // Ending the text (only spaces / closing punctuation after it).
+    .replace(new RegExp(`[ \\t\\u00a0]*${LEADER}[ \\t\\u00a0]*([.?!]?)\\s*$`), (m, p: string) => (p === '.' ? '' : p ? ` ${p}` : ''))
+    .replace(/[ \t\u00a0]+$/, '');
+}
+
 /** Unmarked math stretches wrapped as `$…$` for KaTeX, then the lone variables (loneVariables). */
 export function autoMath(text: string): string {
-  return loneVariables(eachSpan(text, (span) => `$${span
+  return loneVariables(eachSpan(dropBlankLeaders(text), (span) => `$${span
     .replace(/[−–]/g, '-')
     // A conjugate bar as KaTeX draws it (a combining mark is not math).
     .replace(new RegExp(`([A-Za-z])${BAR}`, 'g'), '\\overline{$1}')
@@ -146,6 +172,93 @@ export function needsTypesetOption(label: unknown): boolean {
   return /√|±|\\sqrt|\\pm/.test(String(label ?? ''));
 }
 
+/**
+ * R26: does this option label carry math? A radical or ±, a formula already
+ * marked up, a conjugate bar, or a stretch autoMath would typeset ("b − 6 = 0",
+ * "3 + 4i", "-4i"). A plain (signed) number does not: it reads the same in
+ * either voice, and a group of numbers stays native.
+ */
+export function optionNeedsMath(label: unknown): boolean {
+  const s = String(label ?? '').trim();
+  if (!s) return false;
+  if (needsTypesetOption(s) || /\$|\\[A-Za-z]/.test(s) || /[A-Za-z][̄̅]/.test(s)) return true;
+  if (autoMath(s).includes('$')) return true;
+  // A short formula with a variable that autoMath leaves alone ("-4i", "2i").
+  return /^[\s\d.,+\-−–×()²³]*[ixyzn][\s\d.,+\-−–×()²³]*$/.test(s) && /\d|[-−–]/.test(s);
+}
+
+/**
+ * R26: one voice per question. When any option of the question (every part
+ * of a multi-part one) needs math, every option of it is typeset.
+ */
+export function optionGroupTypeset(labels: unknown[]): boolean {
+  return (labels ?? []).some(optionNeedsMath);
+}
+
+/**
+ * An option of a typeset group, as MathText source: the math of `typesetValue`,
+ * and also a plain number or a lone letter ("6", "−2", "i") in `$…$`, so the
+ * group shares one face. A sentence keeps its words in prose.
+ */
+export function typesetOption(label: unknown): string {
+  const s = String(label ?? '').trim();
+  if (!s || s.includes('$')) return s;
+  if (/^[-−–]?\s?\d+(?:[.,]\d+)?$/.test(s) || /^[-−–]?[A-Za-z]$/.test(s)) {
+    return `$${s.replace(/[−–]/g, '-').replace(/\s/g, '').replace(/(\d),(\d)/g, '$1{,}$2')}$`;
+  }
+  return typesetValue(s);
+}
+
+/**
+ * R26: the typeset reading of a typed answer, shown quietly under a math
+ * field once it parses: "-2pi/3" → "$= -2\pi /3$", "sqrt(3)/2" →
+ * "$= \sqrt{3}/2$". Null while it does not parse (an open bracket, a
+ * trailing operator), for a plain number (nothing to add), for words, and for
+ * a number with a unit ("12 m").
+ */
+export function answerReading(input: unknown): string | null {
+  let s = String(input ?? '').trim();
+  if (!s || s.length > 80) return null;
+  s = s.replace(/^\$+|\$+$/g, '').trim();
+  if (!s || s.includes('$')) return null;
+  const FN = /(?<![A-Za-z\\])(?:sqrt|pi|ln|log|exp|sin|cos|tan|infty)(?![A-Za-z])/g;
+  const bare = s.replace(/\\[A-Za-z]+/g, '').replace(FN, '');
+  if (/[A-Za-zÀ-ÿ]{2,}/.test(bare)) return null; // a word
+  if (/\d\s+[A-Za-z]/.test(bare)) return null; // a unit
+  if (/^[-−–+]?\s?\d+(?:[.,]\d+)?$/.test(s)) return null; // a plain number
+  // Something worth typesetting: a variable, π, √, ±, a power, a product, a minus, TeX.
+  if (!/[A-Za-z√π±^*×−–-]|\\/.test(s)) return null;
+  // It parses: brackets balance, no dangling operator at either end.
+  let depth = 0;
+  for (const ch of s) {
+    if ('({['.includes(ch)) depth++;
+    else if (')}]'.includes(ch)) { depth--; if (depth < 0) return null; }
+  }
+  if (depth !== 0) return null;
+  if (/[+\-−–×*/^=<>≤≥(,±√_]$/.test(s) || /^[*/^×=<>≤≥)_]/.test(s) || /\\$/.test(s)) return null;
+  if (/[+\-−–×*/^]{2,}/.test(s.replace(/\s/g, '').replace(/\*\*/g, '^'))) return null;
+  const tex = s
+    .replace(/\*\*/g, '^')
+    .replace(/[−–]/g, '-')
+    .replace(/(?<!\\)sqrt\s*\(([^()]*)\)/g, '\\sqrt{$1}')
+    .replace(/√\s*\(([^()]*)\)/g, '\\sqrt{$1}')
+    .replace(/√\s*(\d+(?:[.,]\d+)?|[A-Za-z])/g, '\\sqrt{$1}')
+    .replace(/(?<![A-Za-z\\])pi(?![A-Za-z])/g, '\\pi ')
+    .replace(/π/g, '\\pi ')
+    .replace(/(?<![A-Za-z\\])(ln|log|exp|sin|cos|tan)(?![A-Za-z])/g, '\\$1 ')
+    .replace(/(?<![A-Za-z\\])infty(?![A-Za-z])/g, '\\infty ')
+    .replace(/±\s*/g, '\\pm ')
+    .replace(/[*×]\s*/g, '\\times ')
+    .replace(/≤/g, '\\le ')
+    .replace(/≥/g, '\\ge ')
+    .replace(/\^\(([^()]*)\)/g, '^{$1}')
+    .replace(new RegExp(`([A-Za-z])${BAR}`, 'g'), '\\overline{$1}')
+    .replace(/(\d),(\d)/g, '$1{,}$2')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return /[=<>]|\\le |\\ge /.test(tex) ? `$${tex}$` : `$= ${tex}$`;
+}
+
 /** The same stretches with a true minus, for text drawn without KaTeX. */
 export function unicodeMath(text: string): string {
   const s = String(text ?? '');
@@ -191,4 +304,39 @@ export function answerFormatExample(answer: unknown): string | null {
   // An expression in one variable "2x + 1".
   const v = variableOf(a);
   return v && v !== 'i' ? pick(`Ex. 3${v} + 1`, `Ex. 2${v} − 5`) : null;
+}
+
+/** A Latin letter in mathematical italic (U+1D434…; "h" is U+210E). */
+function italicLetter(c: string): string {
+  if (c === 'h') return 'ℎ';
+  const code = c.charCodeAt(0);
+  if (code >= 97 && code <= 122) return String.fromCodePoint(0x1d44e + code - 97);
+  if (code >= 65 && code <= 90) return String.fromCodePoint(0x1d434 + code - 65);
+  return c;
+}
+
+/**
+ * R26: the native stand-in shown while KaTeX loads (a cold start can take
+ * ~10 s) in the math voice too: each simple `$…$` formula as Unicode math,
+ * italic letters, a true minus, spaced relations and + − ×, a conjugate bar
+ * ("$\overline{z}-3i+2$" → "z̄ − 3𝑖 + 2"). Formulas with other TeX (fractions,
+ * powers, roots) are left for the plain renderer.
+ */
+export function plainMath(text: string): string {
+  return String(text ?? '').replace(/\$([^$]+)\$/g, (m, inner: string) => {
+    const bars = inner.replace(/\\overline\{([A-Za-z])\}|\\bar\s*\{([A-Za-z])\}|\\bar\s+([A-Za-z])/g, (_x, a, b, c) => `${a || b || c}̄`);
+    if (/[\\^_{}]/.test(bars.replace(/\{,\}/g, ','))) return m;
+    const s = bars
+      .replace(/\{,\}/g, ',')
+      .replace(/[-–]/g, '−')
+      .replace(/\s*([=+−<>×≤≥≠])\s*/g, ' $1 ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      // A sign, not an operator: at the start, after a relation or "(".
+      .replace(/^− /, '−')
+      .replace(/([=<>≤≥≠(]) − /g, (_y, r: string) => (r === '(' ? '(−' : `${r} −`))
+      .replace(/\( /g, '(')
+      .replace(/[A-Za-z]/g, italicLetter);
+    return s;
+  });
 }

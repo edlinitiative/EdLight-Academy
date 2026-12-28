@@ -19,7 +19,13 @@
 type SkillLike = Record<string, { lastAt?: number } | undefined> | null | undefined;
 
 export type DayStartItem = { key: string; title: string; subject?: string; chapterId?: string };
-export type DayStart = { v: 1; date: string; readiness: number | null; work: DayStartItem[] };
+export type DayStart = {
+  v: 1; date: string; readiness: number | null; work: DayStartItem[];
+  /** R26: the latest readiness % seen after the daily was done (the done hero's "to" while the live % reloads). */
+  after?: number | null;
+  /** R26: the done hero has shown a change today ("56 → 60 %"): it keeps that form for the day. */
+  gain?: boolean;
+};
 
 export const dayStartKey = (owner: string | null | undefined, date: string) => `edlight:dayStart:${owner || 'guest'}:${date}`;
 
@@ -33,6 +39,8 @@ export function parseDayStart(raw: string | null | undefined, date: string): Day
       date,
       readiness: typeof d.readiness === 'number' && Number.isFinite(d.readiness) ? d.readiness : null,
       work: Array.isArray(d.work) ? d.work.filter((w: any) => w && typeof w.key === 'string') : [],
+      ...(typeof d.after === 'number' && Number.isFinite(d.after) ? { after: d.after } : {}),
+      ...(d.gain === true ? { gain: true } : {}),
     };
   } catch {
     return null;
@@ -64,7 +72,32 @@ export function nextDayStart(
     work.push({ key: w.key, title: w.title, subject: w.subject, chapterId: w.chapterId });
     changed = true;
   }
-  return changed ? { v: 1, date: input.date, readiness, work } : null;
+  // R26: after the daily, remember the latest % and whether it ever moved
+  // today, so the done hero keeps "56 → 60 %" through extra sets.
+  let after = base.after ?? null;
+  let gain = !!base.gain;
+  if (input.dailyDone && input.readiness != null && Number.isFinite(input.readiness)) {
+    if (after !== input.readiness) { after = input.readiness; changed = true; }
+    if (!gain && readiness != null && Math.round(readiness) !== Math.round(input.readiness)) { gain = true; changed = true; }
+  }
+  return changed ? { v: 1, date: input.date, readiness, work, ...(after != null ? { after } : {}), ...(gain ? { gain: true } : {}) } : null;
+}
+
+/**
+ * The done hero's "from → to" (R26): from the day's first %, to the live %
+ * (else the latest one seen after the daily, while it reloads). Once a change
+ * has been shown today it stays in that form, and extra sets move the "to"
+ * only: the student's win is never swapped back for a raw score. Null when
+ * nothing moved today.
+ */
+export function doneDayChange(start: DayStart | null | undefined, live: number | null | undefined): { from: number; to: number } | null {
+  if (!start || start.readiness == null) return null;
+  const now = live != null && Number.isFinite(live) ? live : start.after;
+  if (now == null || !Number.isFinite(now)) return null;
+  const from = Math.round(start.readiness);
+  const to = Math.round(now);
+  if (from === to && !start.gain) return null;
+  return { from, to };
 }
 
 /** "51 → 54 %": the rounded readiness moved since the day's start; else null. */

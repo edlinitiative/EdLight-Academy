@@ -72,7 +72,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 11; // 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
+export const DAILY_RULES_VERSION = 12; // 12: one chapter ≤ half the set, checks fall back to a course question of the unit, spread fill (R26); 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -92,6 +92,19 @@ export function dailyNeedsRebuild(paper: any, opts: { started?: boolean } = {}):
  */
 export function dailyCountsAsDone(answered: number, total: number): boolean {
   return total > 0 && answered * 2 >= total;
+}
+
+/**
+ * The day's done record (R26): the score counts ANSWERED questions only, so
+ * a "Passer" or an unreached question never reads as wrong ("7/8 justes", not
+ * "7/10"). `size` keeps the paper's length.
+ */
+export function dailyDoneRecord({ examId, correct, answered, size, at = Date.now() }: {
+  examId: string; correct: number; answered: number; size: number; at?: number;
+}): { examId: string; correct: number; total: number; size: number; pct: number; at: number } {
+  const total = Math.max(0, Math.round(answered));
+  const ok = Math.max(0, Math.min(total, Math.round(correct)));
+  return { examId, correct: ok, total, size: Math.max(total, Math.round(size)), pct: total ? Math.round((ok / total) * 100) : 0, at };
 }
 
 // ── Comeback: "On reprend" ───────────────────────────────────────────────────
@@ -238,9 +251,11 @@ export const isDailyQuestion = (q: any, section?: any) => isStandaloneQuestion(q
 /**
  * A quiz-bank Révision item as an exam question (multiple choice with letter
  * keys), credited back to its review entry (`_reviewFor`) and its chapter.
+ * Without `reviewId` (R26: a check's course question) it keeps the row id as
+ * its question id (`_qid`), so the answer reaches the chapter like a quiz.
  * Null when the row has no gradable key.
  */
-export function quizRowAsExamQuestion(row: any, reviewId: string): any | null {
+export function quizRowAsExamQuestion(row: any, reviewId?: string): any | null {
   const card = toPracticeCard(row, 0);
   if (!card || card.gradable === false || card.correctIndex < 0) return null;
   const letters = 'abcdefgh';
@@ -256,7 +271,7 @@ export function quizRowAsExamQuestion(row: any, reviewId: string): any | null {
     points: 1,
     ...(card.explanation ? { explanation: card.explanation } : {}),
     ...(chapter ? { chapter } : {}),
-    _reviewFor: reviewId,
+    ...(reviewId ? { _reviewFor: reviewId } : row?.id ? { _qid: String(row.id) } : {}),
   };
 }
 
@@ -267,6 +282,8 @@ export type DailyTarget = { subject: string; chapterId?: string };
 export const DAILY_CHECK_MAX = 2;
 /** Where the checks go in the paper (0-based): 2nd and 4th (R16 decision 3). */
 export const CHECK_PLACES: readonly number[] = [1, 3];
+/** R26: one chapter holds at most this share of a daily (5 of 10). */
+export const CHAPTER_SHARE_MAX = 0.5;
 
 // ── Seen log: questions served in the last SEEN_DAYS days (R16) ──────────────
 export const SEEN_DAYS = 14;
@@ -365,11 +382,15 @@ export function staleDailyIndices(paper: any, log: SeenLog, { now = Date.now(), 
 /**
  * `paper` with the questions at flat `indices` replaced, in place, by
  * questions of `fresh` (a daily built just now) that the paper does not hold
- * and that were not answered recently: same subject (section) first, then any.
- * Positions do not move, so a draft's answers keep their indices. A question
- * with no replacement stays (the set never shrinks).
+ * and that were not answered recently: same CHAPTER first, then the same
+ * subject (section), then any (R26). Positions do not move, so a draft's
+ * answers keep their indices, and the length never changes: a question with
+ * no replacement stays.
  */
-export function swapDailyQuestions(paper: any, indices: number[], fresh: any, recent: ReadonlySet<string> = new Set()): { paper: any; swapped: number } {
+export function swapDailyQuestions(
+  paper: any, indices: number[], fresh: any, recent: ReadonlySet<string> = new Set(),
+  chaptersOf: (q: any) => string[] = (q) => chaptersOfQuestion(q, { examId: q?._source?.exam_id }),
+): { paper: any; swapped: number } {
   if (!indices.length || !paper?.sections?.length) return { paper, swapped: 0 };
   const held = new Set<string>();
   for (const sec of paper.sections) for (const q of sec?.questions ?? []) held.add(questionKey(q));
@@ -386,7 +407,10 @@ export function swapDailyQuestions(paper: any, indices: number[], fresh: any, re
     questions: (sec?.questions ?? []).map((q: any) => {
       const at = i++;
       if (!todo.has(at) || !spare.length) return q;
-      const j = spare.findIndex((x) => x.title === String(sec?.section_title ?? ''));
+      const chapters = chaptersOf(q);
+      const sameChapter = chapters.length ? spare.findIndex((x) => chaptersOf(x.q).some((ch) => chapters.includes(ch))) : -1;
+      const sameSubject = spare.findIndex((x) => x.title === String(sec?.section_title ?? ''));
+      const j = sameChapter >= 0 ? sameChapter : sameSubject;
       const [pick] = spare.splice(j >= 0 ? j : 0, 1);
       swapped++;
       return { ...pick.q, number: q.number, points: Number(pick.q.points) > 0 ? Number(pick.q.points) : 1, ...(q._slot ? { _slot: q._slot } : {}) };
@@ -466,7 +490,19 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
   return { check, weak, near, maintenance, mastered };
 }
 
-export type DailyCandidate = { subject: string; q: any; examId: string };
+/** `index`: the question's flat index in its paper, when known (position-tagged chapters need it). */
+/**
+ * The diagnostic result day's set (R26): the day's plan with the weakest
+ * chapter (`target`) first in the weak slots, unless it is itself a pending
+ * check. buildDailyExam then keeps it to half the set, runs the checks and
+ * spreads the rest over other chapters, like any daily.
+ */
+export function weakSetPlan(base: DailySkillPlan, target: DailyTarget): DailySkillPlan {
+  if (!target.chapterId || base.check.some((t) => t.chapterId === target.chapterId)) return base;
+  return { ...base, weak: [target, ...base.weak.filter((w) => w.chapterId !== target.chapterId)] };
+}
+
+export type DailyCandidate = { subject: string; q: any; examId: string; index?: number };
 type Slot = 'check' | 'review' | 'weak' | 'near' | 'maintenance' | 'fill';
 
 const keyOf = (c: DailyCandidate) => String(c.q?.question ?? '').trim().slice(0, 160);
@@ -518,7 +554,7 @@ export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
  */
 export function buildDailyExam({
   pools, reviews = [], plan, lead, fallback = [], seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level,
-  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false, seen: seenIn, recent,
+  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId, index: c.q?._source?.exam_id ? undefined : c.index }), comeback = false, seen: seenIn, recent, checkPools,
 }: {
   pools: Record<string, DailyCandidate[]>;
   reviews?: DailyCandidate[];
@@ -537,6 +573,8 @@ export function buildDailyExam({
   seen?: ReadonlySet<string>;
   /** Answered in a practice set in the last 2 days (recentlyAnswered): tried after every other question. */
   recent?: ReadonlySet<string>;
+  /** Course (quiz-bank) questions per "à vérifier" chapter id: the check's fallback when no paper question fits (R26). */
+  checkPools?: Record<string, DailyCandidate[]>;
 }): any {
   if (comeback) count = Math.min(count, COMEBACK_COUNT);
   // A question answered in the last 2 days counts as seen too, and goes after
@@ -562,91 +600,136 @@ export function buildDailyExam({
     const ch = chaptersOf(c);
     return ch.length ? ch.some((x) => plan.mastered.chapters.has(x)) : plan.mastered.subjects.has(c.subject);
   };
-  /** First unused candidate of `t`: its chapter when it has one, else any non-mastered question of its subject. */
+  // R26: one chapter holds at most half the set (CHAPTER_SHARE_MAX). Lifted
+  // only at the very end, when nothing else can bring the set to its length.
+  const cap = Math.max(1, Math.floor(count * CHAPTER_SHARE_MAX));
+  const perChapter = new Map<string, number>();
+  let relaxed = false;
+  const capOk = (c: DailyCandidate) => relaxed || chaptersOf(c).every((ch) => (perChapter.get(ch) ?? 0) < cap);
+  const topicOf = (c: DailyCandidate) => chaptersOf(c)[0] ?? `subj:${c.subject}`;
+  const perTopic = new Map<string, number>();
+  const picked: { c: DailyCandidate; slot: Slot }[] = [];
+  const push = (c: DailyCandidate, slot: Slot) => {
+    used.add(keyOf(c));
+    for (const ch of chaptersOf(c)) perChapter.set(ch, (perChapter.get(ch) ?? 0) + 1);
+    perTopic.set(topicOf(c), (perTopic.get(topicOf(c)) ?? 0) + 1);
+    picked.push({ c, slot });
+  };
   const isFresh = (c: DailyCandidate) => !seen?.has(questionKey(c.q));
-  const take = (t: DailyTarget, allowMastered = false, freshOnly = false): DailyCandidate | null => {
+  /** First unused candidate of `t`: its chapter when it has one, else any non-mastered question of its subject. */
+  const take = (t: DailyTarget, allowMastered = false): DailyCandidate | null => {
     const list = queues[t.subject] ?? [];
-    if (freshOnly) {
-      const i = list.findIndex((c) => !used.has(keyOf(c)) && isFresh(c) && (allowMastered || !isMastered(c)));
-      if (i < 0) return null;
-      const [c] = list.splice(i, 1); used.add(keyOf(c)); return c;
-    }
-    const pickAt = (i: number) => { const [c] = list.splice(i, 1); used.add(keyOf(c)); return c; };
+    const pickAt = (i: number) => list.splice(i, 1)[0];
     if (t.chapterId) {
-      const i = list.findIndex((c) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!));
+      const i = list.findIndex((c) => !used.has(keyOf(c)) && capOk(c) && chaptersOf(c).includes(t.chapterId!));
       if (i >= 0) return pickAt(i);
       if (allowMastered) return null; // a maintenance check must be the mastered chapter itself
     }
-    const i = list.findIndex((c) => !used.has(keyOf(c)) && (allowMastered || !isMastered(c)));
+    const i = list.findIndex((c) => !used.has(keyOf(c)) && capOk(c) && (allowMastered || !isMastered(c)));
     return i >= 0 ? pickAt(i) : null;
   };
+  /**
+   * R26, spaced and interleaved: an unused question of `subject` from the
+   * chapter the set holds least of (a chapter not in it yet first), so the
+   * fill spreads over other chapters before repeating one. Queue order
+   * (fresh first) breaks ties.
+   */
+  const takeSpread = (subject: string, { freshOnly = false, allowMastered = false } = {}): DailyCandidate | null => {
+    const list = queues[subject] ?? [];
+    let best = -1;
+    let bestN = Infinity;
+    list.forEach((c, i) => {
+      if (used.has(keyOf(c)) || !capOk(c) || (!allowMastered && isMastered(c)) || (freshOnly && !isFresh(c))) return;
+      const n = perTopic.get(topicOf(c)) ?? 0;
+      if (n < bestN) { bestN = n; best = i; }
+    });
+    return best >= 0 ? list.splice(best, 1)[0] : null;
+  };
 
-  const picked: { c: DailyCandidate; slot: Slot }[] = [];
-  // 0. The diagnostic's "à vérifier" checks: a question of that very chapter
-  // (never a stand-in from its subject), in the weak slots first, then near.
+  // 0. The diagnostic's "à vérifier" checks always run (R26): a question of
+  // that very chapter from the papers, else a course question of that unit
+  // (`checkPools`: the quiz bank), never a stand-in from another chapter.
+  // A chapter with neither is reported (`checks_missing`) so the app can drop
+  // it from the plan instead of leaving it "à vérifier" forever.
+  const missing: string[] = [];
   for (const t of (plan.check ?? []).slice(0, DAILY_CHECK_MAX)) {
     if (picked.length >= count || !t.chapterId) continue;
+    const ofChapter = (c: DailyCandidate) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!);
     const list = queues[t.subject] ?? [];
-    const i = list.findIndex((c) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!));
-    if (i < 0) continue;
-    const [c] = list.splice(i, 1);
-    used.add(keyOf(c));
-    picked.push({ c, slot: 'check' });
+    const i = list.findIndex(ofChapter);
+    let c: DailyCandidate | null = i >= 0 ? list.splice(i, 1)[0] : null;
+    if (!c) {
+      const course = (checkPools?.[t.chapterId] ?? []).filter((x) => isDailyQuestion(x.q));
+      c = course.find((x) => ofChapter(x) && isFresh(x)) ?? course.find(ofChapter) ?? null;
+    }
+    if (!c) { missing.push(t.chapterId); continue; }
+    push(c, 'check');
     if (mix.weak > 1) mix.weak -= 1;
     else if (mix.near > 0) mix.near -= 1;
     else if (mix.review > 0) mix.review -= 1;
     else if (mix.maintenance > 0) mix.maintenance -= 1;
   }
   const checks = picked.length;
-  // 1. Reviews: the due pile, most urgent first.
+  // 1. Reviews: the due pile, most urgent first (within the chapter cap).
   for (const c of reviews) {
     if (picked.filter((p) => p.slot === 'review').length >= mix.review) break;
-    if (!isAutoGradable(c.q) || used.has(keyOf(c))) continue;
-    used.add(keyOf(c));
-    picked.push({ c: { ...c, q: { ...c.q, _retry: true } }, slot: 'review' });
+    if (!isAutoGradable(c.q) || used.has(keyOf(c)) || !capOk(c)) continue;
+    push({ ...c, q: { ...c.q, _retry: true } }, 'review');
   }
   const fillTargets = (targets: DailyTarget[], n: number, slot: Slot, allowMastered = false) => {
     let got = 0;
     for (const t of targets) {
       if (got >= n) break;
       const c = take(t, allowMastered);
-      if (c) { picked.push({ c, slot }); got++; }
-    }
-    // A weak slot with no chapter left: more of the same weak chapters, round robin.
-    if (slot === 'weak' && targets.length) {
-      let progressed = true;
-      while (got < n && progressed) {
-        progressed = false;
-        for (const t of targets) {
-          if (got >= n) break;
-          const c = take(t);
-          if (c) { picked.push({ c, slot }); got++; progressed = true; }
-        }
-      }
+      if (c) { push(c, slot); got++; }
     }
     return got;
   };
-  // 2. The day's subject: its weakest chapters, then any of its questions.
+  // 2. The day's subject: its weakest chapters take the weak slots (one each,
+  // then round robin, within the chapter cap); slots they cannot fill go to
+  // other chapters of the subject, spread (R26).
   const weakTargets = plan.weak.length ? plan.weak : [{ subject: lead }];
   let weakGot = fillTargets(weakTargets, mix.weak, 'weak');
-  if (weakGot < mix.weak) weakGot += fillTargets([{ subject: lead }], mix.weak - weakGot, 'weak');
+  let progressed = true;
+  while (weakGot < mix.weak && progressed) {
+    progressed = false;
+    for (const t of weakTargets) {
+      if (weakGot >= mix.weak) break;
+      const c = take(t);
+      if (c) { push(c, 'weak'); weakGot++; progressed = true; }
+    }
+  }
+  for (const freshOnly of seen?.size ? [true, false] : [false]) {
+    while (weakGot < mix.weak) {
+      const c = takeSpread(lead, { freshOnly });
+      if (!c) break;
+      push(c, 'weak'); weakGot++;
+    }
+  }
   // 3. Quick wins and 4. one maintenance check.
   fillTargets(plan.near, mix.near, 'near');
   fillTargets(plan.maintenance, mix.maintenance, 'maintenance', true);
-  // Anything short: the day's subject, then the plan's next subjects (never
-  // mastered); fresh questions of any of them before a recently seen one.
+  // Anything short (R26: from other chapters before a weak one repeats): the
+  // day's subject spread over its chapters (the least-held first), then the
+  // plan's next subjects (never mastered); fresh questions before a recently
+  // seen one. Last resorts, in order, so the set always has its length: the
+  // chapter cap is lifted, then a mastered chapter may be used.
   const order = [lead, ...fallback, ...Object.keys(queues)].filter((s, i, a) => s && a.indexOf(s) === i);
-  for (const freshOnly of seen?.size ? [true, false] : [false]) {
-    let progressed = true;
-    while (picked.length < count && progressed) {
-      progressed = false;
+  const fill = (opts: { freshOnly?: boolean; allowMastered?: boolean }) => {
+    let more = true;
+    while (picked.length < count && more) {
+      more = false;
       for (const s of order) {
         if (picked.length >= count) break;
-        const c = take({ subject: s }, false, freshOnly);
-        if (c) { picked.push({ c, slot: 'fill' }); progressed = true; if (s === lead) break; }
+        const c = takeSpread(s, opts);
+        if (c) { push(c, 'fill'); more = true; if (s === lead) break; }
       }
     }
-  }
+  };
+  if (seen?.size) fill({ freshOnly: true });
+  fill({});
+  if (picked.length < count) { relaxed = true; fill({}); }
+  if (picked.length < count) fill({ allowMastered: true });
 
   // Interleave: the slot pattern first, then no two neighbours on one chapter.
   const bySlot = (slot: Slot) => picked.filter((p) => p.slot === slot);
@@ -656,7 +739,7 @@ export function buildDailyExam({
   const ordered: { c: DailyCandidate; slot: Slot }[] = [];
   for (let i = 0; i < Math.max(count, PATTERN.length); i++) { const x = buckets[PATTERN[i % PATTERN.length]].shift(); if (x) ordered.push(x); }
   for (const slot of ['weak', 'fill', 'near', 'review', 'maintenance'] as Slot[]) ordered.push(...buckets[slot]);
-  const topic = (p: { c: DailyCandidate }) => chaptersOf(p.c)[0] ?? `subj:${p.c.subject}`;
+  const topic = (p: { c: DailyCandidate }) => topicOf(p.c);
   // The rest interleaves; the checks go 2nd and 4th (CHECK_PLACES), in the
   // order they were picked (earlier when the paper is shorter).
   const final = interleave(ordered.slice(0, Math.max(0, count - checks)), topic);
@@ -691,6 +774,7 @@ export function buildDailyExam({
     daily: true,
     rules_version: DAILY_RULES_VERSION,
     ...(comeback ? { comeback: true } : {}),
+    ...(missing.length ? { checks_missing: missing } : {}),
     lead,
     sections,
   };
@@ -700,8 +784,12 @@ export function buildDailyExam({
 export function candidatesFromPaper(paper: any, subject: string): DailyCandidate[] {
   const examId = String(paper?.exam_id ?? paper?.id ?? '');
   const out: DailyCandidate[] = [];
+  let index = 0;
   for (const sec of paper?.sections || []) {
-    for (const q of sec?.questions || []) if (isStandaloneQuestion(q, sec)) out.push({ subject, q, examId });
+    for (const q of sec?.questions || []) {
+      if (isStandaloneQuestion(q, sec)) out.push({ subject, q, examId, index });
+      index += 1;
+    }
   }
   return out;
 }

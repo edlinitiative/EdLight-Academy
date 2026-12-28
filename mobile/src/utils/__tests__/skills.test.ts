@@ -406,3 +406,21 @@ describe('low-weight signals', () => {
     expect(masteryMet(r)).toBe(false);
   });
 });
+
+describe('R26: "Passer" is not an answer in "x/y justes"', () => {
+  const { applySkillAnswer: apply, answeredOf, mergeSkillRecord: merge, toSkillsWire: wire } = require('../skills');
+  it('a skip moves n but not the answered count', () => {
+    let r = apply(undefined, { qid: 'a', correct: false, at: 1, context: 'daily', weight: 0.5, skip: true });
+    r = apply(r, { qid: 'b', correct: true, at: 2, context: 'daily' });
+    expect(r.n).toBe(2);
+    expect(r.skipped).toBe(1);
+    expect(answeredOf(r)).toBe(1);
+    expect(wire({ x: r }).x.skipped).toBe(1);
+    expect(merge(r, { ...r, skipped: 0 }).skipped).toBe(1);
+  });
+  it('records without skips are unchanged', () => {
+    const r = apply(undefined, { qid: 'a', correct: false, at: 1, context: 'daily' });
+    expect(r.skipped).toBeUndefined();
+    expect(answeredOf(r)).toBe(1);
+  });
+});
