@@ -47,12 +47,13 @@ describe('subject rows', () => {
     expect(uncoveredBacSubjects({}, [])).toEqual([]);
   });
 
-  it('lists every subject with BAC_MIN questions, heaviest coefficient first (R12)', () => {
+  it('lists every subject with BAC_MIN questions, coefficient then name (R18)', () => {
     const c = { Philosophie: 7, 'Histoire-Géo': 6, Mathématiques: 6, Kreyòl: 1 };
+    // Equal coefficients read by name, never by question count.
     expect(trackBacSubjects(c, { Mathématiques: 5, Philosophie: 2, 'Histoire-Géo': 2 }).map((r) => r.subject))
-      .toEqual(['Mathématiques', 'Philosophie', 'Histoire-Géo']);
-    // No filière: most questions first.
-    expect(trackBacSubjects(c).map((r) => r.subject)).toEqual(['Philosophie', 'Histoire-Géo', 'Mathématiques']);
+      .toEqual(['Mathématiques', 'Histoire-Géo', 'Philosophie']);
+    // No filière: alphabetical.
+    expect(trackBacSubjects(c).map((r) => r.subject)).toEqual(['Histoire-Géo', 'Mathématiques', 'Philosophie']);
   });
 });
 

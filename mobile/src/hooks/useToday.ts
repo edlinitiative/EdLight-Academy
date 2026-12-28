@@ -18,8 +18,8 @@
  *                               mon niveau", Gauge, meta "Q 7/20 / 18 min"
  *                               (question on / minutes left, from the saved
  *                               draft; guests' drafts are kept on the phone)
- *          'weak-set'           the diagnostic's day: label = title = the
- *                               weakest chapter, Target, "10 questions /
+ *          'weak-set'           the diagnostic's day: label "Entraînement du
+ *                               jour" (R18), title = the weakest chapter, Target, "10 questions /
  *                               15 min" (a 5-question check when only "à
  *                               vérifier" chapters). It IS today's daily: the
  *                               same paper from either tab, and finishing it

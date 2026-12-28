@@ -45,14 +45,14 @@ import ExamQuestionGrid from '../components/ExamQuestionGrid';
 import { MultiSelectAnswer, MatchingAnswer, hasStructuredMatching } from '../components/ExamChoiceInputs';
 import ProofAnswer from '../components/ProofAnswer';
 import { OptionRow } from '../components/ExamBits';
-import { Fill, TextLink } from '../components/bd';
+import { BottomFade, Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
 import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnosticSummary';
 import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, type LessonLink } from '../utils/teachLoop';
+import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, type LessonLink } from '../utils/teachLoop';
 import LessonRevisitSheet from '../components/LessonRevisitSheet';
 import { useCourses } from '../hooks/useData';
 import { skillsOf } from '../services/skillStore';
@@ -432,6 +432,12 @@ export default function ExamTakeScreen() {
   const examStampRef = useRef<{ content_version?: string }>({});
   examStampRef.current = contentVersionStamp(exam);
   const [questions, setQuestions] = useState<any[]>([]);
+  // Latest paper and questions for work that resolves after an await (a
+  // re-ask or a lesson re-test inserted while the student moves on).
+  const examRef = useRef<any | null>(exam);
+  examRef.current = exam;
+  const questionsRef = useRef<any[]>(questions);
+  questionsRef.current = questions;
   const [answers, setAnswers] = useState<Record<number, Answer>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
   // Moving to another question drops a pending submit confirmation.
@@ -1062,15 +1068,89 @@ export default function ExamTakeScreen() {
       }
       const graded = lean(gradeSingleQuestion(q, ans, essayResp, { subject: qSubject }));
       setQuestionResults((prev) => ({ ...prev, [idx]: graded }));
-      recordOutcomes({ [idx]: graded }, [idx]);
+      recordFirstTry(idx, q, graded);
       setChecking(null);
       return;
     }
     const graded = lean(gradeSingleQuestion(q, ans, null, { subject: qSubject }));
     setQuestionResults((prev) => ({ ...prev, [idx]: graded }));
-    recordOutcomes({ [idx]: graded }, [idx]);
+    recordFirstTry(idx, q, graded);
     // A miss that earns a second try opens on the first hint.
     if (canRetry(q, graded) && hintList(q?.hints).length) setHintsShown((m) => ({ ...m, [idx]: Math.max(1, m[idx] ?? 0) }));
+  }
+
+  /**
+   * A first try is graded: it reaches the skill model (a re-ask answered
+   * after a hint does not, utils/teachLoop reaskCounts), and a miss queues
+   * its re-ask.
+   */
+  function recordFirstTry(idx: number, q: any, graded: any) {
+    if (reaskCounts(q, hintsShown[idx])) recordOutcomes({ [idx]: graded }, [idx]);
+    else recordedRef.current.add(idx);
+    scheduleReask(idx, q, graded);
+  }
+
+  /**
+   * Same-session re-ask (R18): a first-try miss brings back one question of
+   * the same chapter REASK_GAP questions later (utils/teachLoop reaskAllowed /
+   * reaskInsertAfter). Fetched in the background; dropped if the set was
+   * handed in, or the miss already got its lesson re-test (one sibling each).
+   */
+  function scheduleReask(idx: number, q: any, graded: any) {
+    const ex = examRef.current;
+    if (!reaskAllowed({ paper: ex, question: q, status: String(graded?.status ?? ''), done: retestedRef.current })) return;
+    const key = questionKey(q);
+    const target: QuestionCandidate = {
+      q, examId: String(q?._source?.exam_id ?? examId), subject: subjectAtIndex(idx) || subject,
+      level: levelIdOf(ex), index: q?._source?.exam_id ? undefined : idx,
+    };
+    void pickRetest(target, new Set(questionsRef.current.map((x) => questionKey(x)))).catch(() => null).then((pick) => {
+      if (!pick?.q || submittedRef.current || retestedRef.current.has(key)) return;
+      const qs = questionsRef.current;
+      const at = qs.findIndex((x) => questionKey(x) === key);
+      if (at < 0 || qs.some((x) => questionKey(x) === questionKey(pick.q))) return;
+      const after = reaskInsertAfter({ missedAt: at, current: currentIdxRef.current, total: qs.length });
+      if (insertQuestion(after, pick, { _reaskFor: key })) retestedRef.current.add(key);
+    });
+  }
+
+  /**
+   * Put `pick` into the practice paper right after flat index `after`; every
+   * per-question record from there moves up one place, and the paper is saved
+   * again so drafts and the result screen see the same questions.
+   */
+  function insertQuestion(after: number, pick: QuestionCandidate, extra: Record<string, unknown>): boolean {
+    const ex = examRef.current;
+    const at = after + 1;
+    const chapters = chaptersOfQuestion(pick.q, { examId: pick.examId, index: pick.index });
+    const item = {
+      ...pick.q,
+      points: Number(pick.q?.points) > 0 ? Number(pick.q.points) : 1,
+      _qid: questionKey(pick.q),
+      _source: { exam_id: pick.q?._source?.exam_id ?? pick.examId },
+      ...extra,
+      ...(chapters.length && !pick.q?.chapter && !pick.q?.chapters ? { chapters } : {}),
+    };
+    const nextExam = insertAfterInPaper(ex, after, item);
+    if (nextExam === ex) return false;
+    const nextQuestions = flattenQuestions(nextExam) as any[];
+    examRef.current = nextExam;
+    questionsRef.current = nextQuestions;
+    setExam(nextExam);
+    setQuestions(nextQuestions);
+    setAnswers((m) => shiftIndexed(m, at));
+    setQuestionResults((m) => shiftIndexed(m, at));
+    setHintsShown((m) => shiftIndexed(m, at));
+    setRetried((m) => shiftIndexed(m, at));
+    setFirstTry((m) => shiftIndexed(m, at));
+    setSecondResults((m) => shiftIndexed(m, at));
+    setRevealed((m) => shiftIndexed(m, at));
+    setGuessed((m) => shiftIndexed(m, at));
+    setEssayWork((m) => shiftIndexed(m, at));
+    recordedRef.current = new Set(shiftIndices(recordedRef.current, at));
+    skippedRef.current = shiftIndices(skippedRef.current, at);
+    void registerLocalExam(nextExam);
+    return true;
   }
 
   /** "Réessayer": keep the first answer for grading, open the question again. */
@@ -1095,35 +1175,9 @@ export default function ExamTakeScreen() {
     if (!r) return;
     const pick = await r.pick;
     if (!pick?.q || submittedRef.current || retestedRef.current.has(r.key)) return;
-    const missed = questions[r.after];
+    const missed = questionsRef.current[r.after];
     if (!missed || questionKey(missed) !== r.key) return; // the paper moved on meanwhile
-    retestedRef.current.add(r.key);
-    const at = r.after + 1;
-    const chapters = chaptersOfQuestion(pick.q, { examId: pick.examId, index: pick.index });
-    const retest = {
-      ...pick.q,
-      points: Number(pick.q?.points) > 0 ? Number(pick.q.points) : 1,
-      _qid: questionKey(pick.q),
-      _source: { exam_id: pick.q?._source?.exam_id ?? pick.examId },
-      _retestFor: r.key,
-      ...(chapters.length && !pick.q?.chapter && !pick.q?.chapters ? { chapters } : {}),
-    };
-    const nextExam = insertAfterInPaper(exam, r.after, retest);
-    if (nextExam === exam) return;
-    setExam(nextExam);
-    setQuestions(flattenQuestions(nextExam) as any[]);
-    setAnswers((m) => shiftIndexed(m, at));
-    setQuestionResults((m) => shiftIndexed(m, at));
-    setHintsShown((m) => shiftIndexed(m, at));
-    setRetried((m) => shiftIndexed(m, at));
-    setFirstTry((m) => shiftIndexed(m, at));
-    setSecondResults((m) => shiftIndexed(m, at));
-    setRevealed((m) => shiftIndexed(m, at));
-    setGuessed((m) => shiftIndexed(m, at));
-    setEssayWork((m) => shiftIndexed(m, at));
-    recordedRef.current = new Set(shiftIndices(recordedRef.current, at));
-    skippedRef.current = shiftIndices(skippedRef.current, at);
-    void registerLocalExam(nextExam);
+    if (insertQuestion(r.after, pick, { _retestFor: r.key })) retestedRef.current.add(r.key);
   }
 
   /** "Passer": noted now, recorded at submission (skipsToRecord). */
@@ -1610,7 +1664,7 @@ export default function ExamTakeScreen() {
           {usesEngine || regexBlanks || qType === 'essay' ? null : (
             <View style={{ gap: 14, marginBottom: 20 }}>
               {questionHeader}
-              <MathText text={questionText} style={{ fontSize: 17, color: colors.ink, lineHeight: 30 }} />
+              <MathText text={questionText} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
               {q?.has_figure && q?.figure_description ? (
                 <ExamFigure description={String(q.figure_description)} />
               ) : null}
@@ -1758,13 +1812,16 @@ export default function ExamTakeScreen() {
             ) : shownResult ? (
               <View style={{ marginTop: 20, gap: 12 }}>
                 <ImmediateFeedback
+                  key={`fb-${safeIdx}`}
                   result={shownResult}
                   question={q}
                   pending={teach === 'pending'}
                   lesson={lessonLink}
                   guess={guessOffer}
+                  keyMarked={choiceQuestion}
                   showPoints={!practiceSet && teach !== 'pending' && !secondResults[safeIdx]}
-                  trailing={hintList(q?.hints).length && !hintsShown[safeIdx] ? (
+                  // The hint bulb only after a miss: after a right answer it has no use.
+                  trailing={hintList(q?.hints).length && !hintsShown[safeIdx] && !['correct', 'scaffold-complete'].includes(String(shownResult?.status)) ? (
                     <TouchableOpacity
                       onPress={() => setHintsShown((m) => ({ ...m, [safeIdx]: 1 }))}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -1795,6 +1852,8 @@ export default function ExamTakeScreen() {
             <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} />
           )}
         </ScrollView>
+        {/* The correction scrolls under the footer: fade it out, as on the tabs. */}
+        <BottomFade style={{ bottom: 0 }} />
       </KeyboardAvoidingView>
 
       {/* Bottom bar — the r6 session footer: « Précédente » as ink-blue text

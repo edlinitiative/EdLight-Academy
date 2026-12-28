@@ -230,7 +230,8 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
         return (
           // One sheet of steps, hairline between them — never a stack of
           // shadowed cards. The step number is the only colour.
-          <View key={i} style={{ paddingVertical: 12, gap: 10, borderBottomWidth: blanks.length > 1 && i < blanks.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+          // Practice sets (flat): spacing alone between the parts, no hairline (R18).
+          <View key={i} style={{ paddingVertical: 12, gap: 10, borderBottomWidth: !flat && blanks.length > 1 && i < blanks.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
             {/* A short symbol label ("J") sits INLINE before its field as
                 "J =", so it reads as the equation being completed; a long
                 label stays above. The step number shows only with 2+ blanks. */}

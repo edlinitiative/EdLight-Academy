@@ -14,13 +14,13 @@ describe('Profil "Rappel" row truth (R16 decision 5)', () => {
     expect(permissionOfAction('preprompt')).toBe('undetermined');
     expect(permissionOfAction('settings')).toBe('denied');
   });
-  it('granted → the hour; never asked → "Activer"; denied → "Désactivé"', () => {
+  it('granted → the hour; never asked → "Activer"; denied → "Bloqué"', () => {
     expect(reminderRowLabel('granted', undefined)).toBe('18 h');
     expect(reminderRowLabel('granted', 19)).toBe('19 h');
     expect(reminderRowLabel('granted', null)).toBe('Désactivé');
     expect(reminderRowLabel('undetermined', 19)).toBe('Activer');
-    expect(reminderRowLabel('denied', 19)).toBe('Désactivé');
+    expect(reminderRowLabel('denied', 19)).toBe('Bloqué');
     expect(reminderRowLabel('undetermined', undefined, true)).toBe('Aktive');
-    expect(reminderRowLabel('denied', undefined, true)).toBe('Dezaktive');
+    expect(reminderRowLabel('denied', undefined, true)).toBe('Bloke');
   });
 });

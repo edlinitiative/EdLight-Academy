@@ -361,13 +361,7 @@ export default function DashboardScreen() {
   const streakDays = streak?.currentStreak ?? 0;
   // Streak row (A): this week's dots, the flame count, and the weekly rank
   // when the board holds this week's entry — real data only, never a guess.
-  const week = React.useMemo(
-    () => weekDots(streak?.activeDays, streak?.frozenDays, new Date()),
-    [streak?.activeDays, streak?.frozenDays],
-  );
   const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
-  // Signed-in learners only: a guest's empty week + "0" looked bare.
-  const showStreakRow = !!user?.uid;
   const dateLine = homeDateLine(new Date(), isCreole);
   // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
   const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
@@ -432,6 +426,21 @@ export default function DashboardScreen() {
   // → the weakest chapter on the diagnostic's day → the daily → Mon plan.
   const today = useToday(cal);
   const tk = today.today?.kind ?? null;
+  // The week's dots. Signed in: the streak's days. R18: a guest who has
+  // started (the diagnostic is behind them) gets them too, from the plan's
+  // done days kept on the phone, without the flame / rank (account stats).
+  // A fresh guest still sees none: an empty week looked bare.
+  const guestDays = React.useMemo(() => {
+    if (user?.uid) return null;
+    const keys = Object.keys(((cal as any).doneDates ?? {}) as Record<string, unknown>);
+    return cal.daily.done ? [...keys, localDateKey()] : keys;
+  }, [user?.uid, cal]);
+  const week = React.useMemo(
+    () => (guestDays ? weekDots(guestDays, [], new Date()) : weekDots(streak?.activeDays, streak?.frozenDays, new Date())),
+    [guestDays, streak?.activeDays, streak?.frozenDays],
+  );
+  const guestDots = !user?.uid && !!tk && tk !== 'diagnostic' && tk !== 'diagnostic-resume';
+  const showStreakRow = !!user?.uid || guestDots;
   // Monday recap (R8): the first open of a week shows last week's line for that day.
   const [recapOn, setRecapOn] = React.useState(false);
   useEffect(() => {
@@ -654,10 +663,14 @@ export default function DashboardScreen() {
       }),
     ).finally(() => setSkillBusy(null));
   };
-  // The hero already offers the weakest chapter: the list below skips it.
-  const weakList = (heroKind === 'diagResult' && weakStart
-    ? weakRows.filter((r) => !(r.chapterId && r.chapterId === weakStart.chapterId) && r.title !== weakStart.title)
-    : weakRows).slice(0, 3);
+  // R18: the list matches the hero's count. On the result day every "à
+  // travailler" chapter is listed; the one today's set works on comes first,
+  // marked "Aujourd'hui", and opens that set (the bar's start), not a side set.
+  const isTodayRow = (r: WeakRow) => !!weakStart && ((!!r.chapterId && r.chapterId === weakStart.chapterId) || r.title === weakStart.title);
+  const weakList: WeakRow[] = heroKind === 'diagResult' && weakStart
+    ? [...weakRows.filter(isTodayRow).slice(0, 1).map((r) => ({ ...r, today: true })), ...weakRows.filter((r) => !isTodayRow(r))]
+    : weakRows.slice(0, 3);
+  const openWeakRow = (row: WeakRow) => (row.today ? startToday() : openWeak(row));
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -750,7 +763,7 @@ export default function DashboardScreen() {
           {showStreakRow ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
               <StreakDots days={week} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+              {user?.uid ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <IconStat
                   icon={Flame}
                   value={streakDays}
@@ -765,7 +778,7 @@ export default function DashboardScreen() {
                     accessibilityLabel={t(`Classement : ${rank}e cette semaine`, `Klasman : ${rank}yèm semèn sa a`)}
                   />
                 ) : null}
-              </View>
+              </View> : null}
             </View>
           ) : null}
         </View>
@@ -809,7 +822,7 @@ export default function DashboardScreen() {
               />
 
               {/* 3b. À travailler: the weakest chapters, one tap = 5 targeted questions. */}
-              <WeakSkills rows={weakList} busyKey={skillBusy} onOpen={openWeak} isCreole={isCreole} t={t} />
+              <WeakSkills rows={weakList} busyKey={today.busy ? weakList.find((r) => r.today)?.key ?? skillBusy : skillBusy} todayMeta={weakStart ? t(`${weakStart.count} questions`, `${weakStart.count} kesyon`) : null} onOpen={openWeakRow} isCreole={isCreole} t={t} />
 
               {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}

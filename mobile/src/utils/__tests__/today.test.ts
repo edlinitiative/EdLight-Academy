@@ -71,16 +71,18 @@ describe('resolveToday', () => {
   it('result day: the weakest chapter\'s set is the daily, sized like it', () => {
     const t = resolveToday(base({ diagnosticDone: true, summary: summary(), daily: { done: null, size: { count: 13, minutes: 20 } } }))!;
     expect(t).toMatchObject({
-      kind: 'weak-set', label: 'Nombres complexes', title: 'Nombres complexes', icon: 'target', meta: '13 questions / 20 min',
+      kind: 'weak-set', label: 'Entraînement du jour', title: 'Nombres complexes', icon: 'target', meta: '13 questions / 20 min',
       start: { action: 'weak-set', chapterId: 'MATH:3', subject: 'Mathématiques', title: 'Nombres complexes', count: 13, check: false },
     });
     // The screen's relabel wins (course catalogue title).
-    expect(resolveToday(base({ diagnosticDone: true, summary: summary(), weakTitle: () => 'Complexes' }))!.label).toBe('Complexes');
+    expect(resolveToday(base({ diagnosticDone: true, summary: summary(), weakTitle: () => 'Complexes' }))!.title).toBe('Complexes');
+    // R18: the button names the action, the chapter is for the screen reader.
+    expect(t.accessibilityLabel).toBe('Entraînement du jour : Nombres complexes, 13 questions / 20 min');
   });
 
   it('result day with only "à vérifier" chapters: the 5-question check', () => {
     const t = resolveToday(base({ diagnosticDone: true, summary: summary({ weakest: [] }) }))!;
-    expect(t).toMatchObject({ kind: 'weak-set', label: 'Électricité', meta: '5 questions / 8 min', start: { count: 5, check: true, chapterId: 'PHYS:2' } });
+    expect(t).toMatchObject({ kind: 'weak-set', label: 'Entraînement du jour', title: 'Électricité', meta: '5 questions / 8 min', start: { count: 5, check: true, chapterId: 'PHYS:2' } });
   });
 
   it('result day, set finished (daily done): Mon plan, from either tab', () => {

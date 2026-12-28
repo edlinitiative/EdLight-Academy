@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { fonts, useColors } from '../theme/theme';
 import { KATEX_CSS, KATEX_JS } from './katexAssets';
+import { APP_FONT_WOFF } from './appFontAsset';
+import { groupInlineMath } from '../utils/mathBreaks';
 import { katexSource } from '../utils/mathRouting';
 import { mathToRuns } from '../utils/mathText';
 import { renderRuns } from './MathRunsText';
@@ -18,9 +20,12 @@ import { CORNER } from '../theme/theme';
  * (the old code fed the entire sentence to katex.render, which painted it in
  * KaTeX's red error style and clipped it at a fixed height).
  *
- * Prose inside the WebView uses the system sans. Embedding Source Sans here
- * (2026-12-27) made the page heavy enough that the WebView sometimes never
- * painted on a cold start, leaving the question blank. Reliability first.
+ * Prose inside the WebView is set in the app's face (R18): a ~27 KB subset of
+ * Source Sans 3 (appFontAsset), at the caller's size and line height scaled by
+ * the system text size (Dynamic Type), so a question with a formula reads in
+ * the same type as one without. (The full 381 KB TTF, tried 2026-12-27, made
+ * the page too heavy to paint reliably on a cold start.) Inline formulas wrap
+ * only after a relation ("=", "≤"…): utils/mathBreaks.
  *
  * TRUE OFFLINE: the KaTeX CSS (with every woff2 font inlined as a base64
  * data: URI), engine, and auto-render helper are all bundled via `katexAssets`
@@ -40,10 +45,11 @@ const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, line
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${KATEX_CSS}</style>
 <style>
+  @font-face { font-family: 'AppSans'; src: url(data:font/woff;base64,${APP_FONT_WOFF}) format('woff'); font-weight: 400; font-style: normal; }
   /* Flush with the native 16pt margin; only the $…$ segments use KaTeX's glyphs. */
   html, body {
     margin: 0; padding: 0;
-    font-family: -apple-system, system-ui, sans-serif;
+    font-family: 'AppSans', -apple-system, system-ui, sans-serif;
     font-size: ${size}px; line-height: ${lineHeight ? `${lineHeight}px` : 1.45}; color: ${ink};
     -webkit-text-size-adjust: 100%;
     background: transparent;
@@ -172,7 +178,12 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   const flatStyle = StyleSheet.flatten(style) ?? {};
   const size = typeof flatStyle.fontSize === 'number' ? flatStyle.fontSize : 16;
   const lh = typeof flatStyle.lineHeight === 'number' ? flatStyle.lineHeight : undefined;
-  const html = useMemo(() => KATEX_HTML(safeText, display, colors.ink, size, lh), [safeText, display, colors.ink, size, lh]);
+  // Native Text scales with the system text size; the WebView must too.
+  const scale = PixelRatio.getFontScale() || 1;
+  const html = useMemo(
+    () => KATEX_HTML(groupInlineMath(safeText), display, colors.ink, size * scale, lh ? lh * scale : undefined),
+    [safeText, display, colors.ink, size, lh, scale],
+  );
 
   useEffect(() => {
     if (!useKatex || loaded || attempt >= 1) return;

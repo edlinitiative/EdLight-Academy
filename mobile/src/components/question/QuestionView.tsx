@@ -173,7 +173,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
           // Raw: MathText typesets delimited LaTeX and falls back to
           // mathToText itself. Transforming first strips the `$…$` and makes
           // the KaTeX path unreachable.
-          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 17, color: colors.ink, lineHeight: 25 }} />
+          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
           : block.type === 'figure' ? <ExamFigure key={`f${i}`} description={block.description} /> : null))}
       </View>
     );
@@ -185,10 +185,12 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const balanced = balanceMathAcrossBlanks(textIdx.map((i) => (blocks[i] as Extract<Block, { type: 'text' }>).content));
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
-  const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 31, color: colors.ink } as const;
   // One blank ending the sentence: the field goes full width on its own line
   // under it (a big target), the punctuation after the blank is dropped.
   const trailing = soleTrailingBlank(blocks);
+  // The prompt's own 17/26 (as every other prompt, MathText included); the
+  // taller 31 only where a field sits inside a line and needs the room.
+  const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: trailing ? 26 : 31, color: colors.ink } as const;
   const holeAt = blocks.findIndex((b) => b.type === 'widget');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>

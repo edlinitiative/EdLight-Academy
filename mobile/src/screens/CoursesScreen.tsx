@@ -5,7 +5,7 @@ import { tabBarSpace, FLOATING_BAR_GAP } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Search, X, BookOpen, ChevronDown, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
-import { useCourses } from '../hooks/useData';
+import { useCourses, usePracticeQuizzes } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
@@ -30,7 +30,8 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
 import { PageTitle, Press, SectionTitle, ValueRow, BottomFade, SECTION_GAP } from '../components/bd';
 import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
-import { compareCourseNames } from '../components/home/homeLayout';
+import { compareCourseNames, courseSubjectName } from '../components/home/homeLayout';
+import { trackCoefficients, bankQuestionCount, chapterTestCount } from '../components/courses/subjectOrder';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
 
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
@@ -154,13 +155,16 @@ export default function CoursesScreen() {
   const selectedLevel = levelChoice
     ?? (myLevelAvailable ? myLevel : availableLevels[0]?.code ?? null);
 
-  const levelCourses = useMemo(
-    () => all
+  // R18: the stills follow the filière's coefficient, heaviest first, then
+  // the name: the same order as Home's "Mes cours" (the look is unchanged).
+  const storeTrack = useStore((s) => s.track);
+  const coefficients = useMemo(() => trackCoefficients(storeTrack), [storeTrack]);
+  const levelCourses = useMemo(() => {
+    const weight = (c: any) => { const sub = courseSubjectName(c); return sub ? (coefficients[sub] ?? 0) : 0; };
+    return all
       .filter((c) => c.level === selectedLevel)
-      // Alphabetical by subject name — the same order as Home's "Mes cours" (r7).
-      .sort(compareCourseNames),
-    [all, selectedLevel],
-  );
+      .sort((a, b) => weight(b) - weight(a) || compareCourseNames(a, b));
+  }, [all, selectedLevel, coefficients]);
   const openCourses = useMemo(() => levelCourses.filter((c) => !c.comingSoon), [levelCourses]);
 
   /** Each open course of the class, with its real completion count. */
@@ -191,12 +195,25 @@ export default function CoursesScreen() {
     return { course: best, chapterIndex: ready >= 0 ? ready : undefined };
   }, [openCourses, lessonIdsByCourse, progress]);
 
+  // S’entraîner counts (R18): the bank's questions for this class, and the
+  // class's chapter tests (open now / all). Only true numbers: nothing shows
+  // while the bank loads.
+  const quizzesQ = usePracticeQuizzes();
+  const bankCount = useMemo(
+    () => (quizzesQ.data ? bankQuestionCount(quizzesQ.data as any[], selectedLevel) : null),
+    [quizzesQ.data, selectedLevel],
+  );
+  const testCounts = useMemo(
+    // NS IV revises for the Bac: its tests are never locked (CourseDetail).
+    () => chapterTestCount(openCourses, (ids, c) => c?.level === 'NSIV' || chapterTestReady(summarize(ids, progress as ProgressMap))),
+    [openCourses, progress],
+  );
+
   // Au Bac par matière (R10, additive; R12): on NS IV, the filière's Bac
   // subjects (same paperInTrack source as Examens' selector), heaviest
   // coefficient first, each with the student's state when known.
   const uid = useStore((s) => s.user?.uid ?? null);
   const insets = useSafeAreaInsets();
-  const storeTrack = useStore((s) => s.track);
   const bacTrack = storeTrack && TRACK_LEVEL[storeTrack] === 'baccalaureat' ? storeTrack : null;
   const bacOn = selectedLevel === 'NSIV';
   const bacSubjects = useBacSubjects(bacTrack, bacOn);
@@ -241,6 +258,15 @@ export default function CoursesScreen() {
       }),
     ).finally(() => setBacBusy(null));
   };
+
+  // "24 tests", or "3 prêts / 24 tests" once some (not all) are open; never a
+  // bare "0/24", which reads as a failing score to a new student.
+  const testsMeta = testCounts.total === 0 ? ''
+    : testCounts.open === testCounts.total || testCounts.open === 0 ? t(`${testCounts.total} tests`, `${testCounts.total} tès`)
+    : t(`${testCounts.open} prêts / ${testCounts.total} tests`, `${testCounts.open} pare / ${testCounts.total} tès`);
+  const testsA11y = testCounts.total === 0 ? ''
+    : testCounts.open === testCounts.total ? testsMeta
+    : t(`${testCounts.open} ouverts sur ${testCounts.total}`, `${testCounts.open} louvri sou ${testCounts.total}`);
 
   const openCourse = (course: any, chapterIndex?: number) =>
     navigation.navigate('CourseDetail', {
@@ -432,19 +458,19 @@ export default function CoursesScreen() {
                   <ValueRow
                     icon={ListChecks}
                     title={t('Banque de questions', 'Bank kesyon')}
+                    subtitle={bankCount ? t(`${bankCount} questions`, `${bankCount} kesyon`) : undefined}
                     // S’entraîner takes its level from here (r10: no level menu there).
                     onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
-                    accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
+                    accessibilityLabel={[t('Banque de questions', 'Bank kesyon'), bankCount ? t(`${bankCount} questions`, `${bankCount} kesyon`) : ''].filter(Boolean).join(', ')}
                     last
                   />
                   {chapterTestTarget ? (
                     <ValueRow
                       icon={ClipboardCheck}
                       title={t('Tests de chapitre', 'Tès chapit')}
+                      subtitle={testsMeta || undefined}
                       onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
-                      // No count: the question bank has none cheaply, and the two
-                      // rows show values together or not at all (r7).
-                      accessibilityLabel={t('Tests de chapitre', 'Tès chapit')}
+                      accessibilityLabel={[t('Tests de chapitre', 'Tès chapit'), testsA11y].filter(Boolean).join(', ')}
                       last
                     />
                   ) : null}

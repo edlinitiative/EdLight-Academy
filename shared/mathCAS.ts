@@ -304,6 +304,137 @@ export function roundedDecimalMatches(user: any, expected: any): boolean {
   return Math.abs(Math.round(value * f) / f - userValue) < 0.5 / f / 10;
 }
 
+// ─── Expressions and equations with variables ──────────────────────────────
+
+// Points the variables are evaluated at: irrational-ish values, so a wrong
+// expression agreeing with the key at every one of them is out of reach.
+const SAMPLE_POINTS = [0.618, 1.732, -2.236, 3.141, -0.577, 2.718];
+const MAX_IDENT = 3;
+
+/**
+ * An expression with variables as a function of them, or null when it is not
+ * maths: x, y, t, v_0, "gt" (g·t), i (a formal variable: an identity that
+ * holds for every value also holds for i). Words never pass: an identifier of
+ * more than MAX_IDENT letters, or no digit / operator at all, is not maths.
+ */
+function compileWithVariables(raw: any, opts: { bareName?: boolean } = {}): { vars: string[]; at: (values: Record<string, number>) => number } | null {
+  let s = unicodeMathToLatex(String(raw ?? '').trim().replace(/^\$+|\$+$/g, '')).toLowerCase();
+  if (!s || /[=,;<>≤≥]/.test(s)) return null;
+  // A lone name ("y") is maths only as a side of an equation.
+  const bare = opts.bareName && /^[a-z](?:_\{?[a-z0-9]+\}?)?$/.test(s);
+  if (!bare && !/[0-9+\-*/^()\\]/.test(s)) return null;
+  // Subscripted names (v_0, x_{1}) become one placeholder letter each.
+  const subs = new Map<string, string>();
+  s = s.replace(/([a-z])_\{?([a-z0-9]+)\}?/g, (m) => {
+    if (!subs.has(m)) subs.set(m, String.fromCharCode(65 + subs.size));
+    return subs.get(m)!;
+  });
+  if (subs.size > 20) return null;
+  const js = latexToJs(s);
+  if (!js) return null;
+  const vars = new Set<string>();
+  let bad = false;
+  const body = js.replace(/Math\.[A-Za-z]+|[A-Za-z]+/g, (id) => {
+    if (id.startsWith('Math.')) return id;
+    if (id.length > MAX_IDENT) { bad = true; return id; }
+    for (const ch of id) vars.add(ch);
+    return `(${[...id].map((ch) => `V.${ch}`).join('*')})`;
+  })
+    .replace(/\)\(/g, ')*(')
+    .replace(/\)(\d|Math\.)/g, ')*$1');
+  if (bad || !vars.size) return null;
+  // Same whitelist as safeEvaluate once the variables are taken out.
+  if (/[^0-9+\-*/().,%e ]/.test(body.replace(/Math\.\w+|V\.[A-Za-z]/g, ''))) return null;
+  let fn: (Math: Math, V: Record<string, number>) => unknown;
+  try {
+    fn = new Function('Math', 'V', `"use strict"; return (${body});`) as any;
+  } catch { return null; }
+  return {
+    vars: [...vars].sort(),
+    at: (values) => {
+      try { const r = fn(Math, values); return typeof r === 'number' ? r : NaN; } catch { return NaN; }
+    },
+  };
+}
+
+/** The variable values of sample point k for a set of names (each name its own value). */
+function pointFor(names: string[], k: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  names.forEach((n, j) => { out[n] = SAMPLE_POINTS[(k + 2 * j) % SAMPLE_POINTS.length] * (1 + 0.37 * j); });
+  return out;
+}
+
+const close = (a: number, b: number) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
+
+/**
+ * Two expressions with variables that are the same function: equal at every
+ * sample point ("2x+1" and "1 + 2x", "(x-1)(x+1)" and "x^2-1"). False when
+ * either is not maths or has no variable (plain numbers go through
+ * areExpressionsEquivalent).
+ */
+export function expressionsWithVariablesEquivalent(a: any, b: any): boolean {
+  const fa = compileWithVariables(a);
+  const fb = compileWithVariables(b);
+  if (!fa || !fb) return false;
+  const names = [...new Set([...fa.vars, ...fb.vars])];
+  let seen = 0;
+  for (let k = 0; k < SAMPLE_POINTS.length; k++) {
+    const p = pointFor(names, k);
+    const x = fa.at(p);
+    const y = fb.at(p);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (!close(x, y)) return false;
+    seen++;
+  }
+  return seen >= 3;
+}
+
+/** "L = R" as L − R, or null when it is not exactly one equation of maths. */
+function equationSides(raw: any): { f: (p: Record<string, number>) => number; vars: string[] } | null {
+  const s = String(raw ?? '').trim().replace(/^\$+|\$+$/g, '');
+  const parts = s.split('=');
+  if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) return null;
+  const numericOrVar = (side: string) => {
+    const c = compileWithVariables(side, { bareName: true });
+    if (c) return c;
+    const v = evaluateExpression(side);
+    return Number.isFinite(v) ? { vars: [] as string[], at: () => v } : null;
+  };
+  const l = numericOrVar(parts[0]);
+  const r = numericOrVar(parts[1]);
+  if (!l || !r) return null;
+  const vars = [...new Set([...l.vars, ...r.vars])];
+  if (!vars.length) return null;
+  return { vars, f: (p) => l.at(p) - r.at(p) };
+}
+
+/**
+ * Two equations with the same solutions: L₁ − R₁ = k·(L₂ − R₂) for one
+ * constant k ≠ 0 at every sample point. "y=2x+1", "2x+1=y", "2x−y+1=0" and
+ * "2y=4x+2" are one line; "y=2x" is another.
+ */
+export function equationsEquivalent(a: any, b: any): boolean {
+  const ea = equationSides(a);
+  const eb = equationSides(b);
+  if (!ea || !eb) return false;
+  const names = [...new Set([...ea.vars, ...eb.vars])];
+  let ratio: number | null = null;
+  let seen = 0;
+  for (let k = 0; k < SAMPLE_POINTS.length; k++) {
+    const p = pointFor(names, k);
+    const x = ea.f(p);
+    const y = eb.f(p);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (Math.abs(y) < 1e-9) { if (Math.abs(x) > 1e-7) return false; continue; }
+    const q = x / y;
+    if (Math.abs(q) < 1e-9) return false;
+    if (ratio == null) ratio = q;
+    else if (!close(q, ratio)) return false;
+    seen++;
+  }
+  return seen >= 3;
+}
+
 // ─── Public API for grading ────────────────────────────────────────────────
 
 /**
@@ -336,6 +467,15 @@ export function checkWithCAS(userAnswer: any, correctAnswer: any) {
   //     student's own number of decimals).
   if (roundedDecimalMatches(userAnswer, correctAnswer)) {
     return { correct: true, method: 'rounded', details: cas };
+  }
+
+  // 3c. Equations and expressions with variables, compared as functions:
+  //     "2x+1=y" for "y=2x+1", "1 + 2x" for "2x+1".
+  if (equationsEquivalent(userAnswer, correctAnswer)) {
+    return { correct: true, method: 'equation', details: cas };
+  }
+  if (expressionsWithVariablesEquivalent(userAnswer, correctAnswer)) {
+    return { correct: true, method: 'identity', details: cas };
   }
 
   // 4.  Not equivalent

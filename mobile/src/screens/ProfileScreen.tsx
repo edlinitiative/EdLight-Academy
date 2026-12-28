@@ -48,7 +48,9 @@ import { useMasteryScope } from '../hooks/useMasteryScope';
 import { READINESS_ROUTE } from '../components/home/HomeSections';
 import { DAILY_MINUTES } from '../utils/dailyPractice';
 import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
-import { estimateLabel } from '../utils/diagnosticSummary';
+import { profileLevel } from '../components/profile/levelValue';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { readinessExamForGrade } from '../utils/examReadiness';
 import { reminderHourLabel } from '../services/notificationService';
 import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
 
@@ -135,7 +137,11 @@ export default function ProfileScreen() {
   const score20: number | null = diag.summary?.estimate20 ?? null;
   // R14: "≈ 11/20" only when weighted by coefficients, else "11/20 justes".
   const weighted = !!diag.summary?.weighted;
-  const scoreLabel = estimateLabel(diag.summary, isCreole);
+  // R18: one level. The estimate on the diagnostic's day, then the live
+  // readiness % (Examens' number), else the estimate dated (levelValue).
+  // The same source as Examens' "Prêt pour le Bac" strip (useExamPreparation).
+  const prep = useExamPreparation(readinessExamForGrade(grade));
+  const level = profileLevel({ summary: diag.summary, readiness: { hasData: prep.overall != null && !prep.isLoading, overall: prep.overall }, ht: isCreole });
   // R12: M = the filière's tagged Bac chapters (useMasteryScope), the same
   // scope as Examens readiness, for the row and the signed-in stat alike.
   const chapters = useMasteryScope();
@@ -216,19 +222,24 @@ export default function ProfileScreen() {
       onClose={() => setSheet(null)}
     />
   );
-  // Chapitres maîtrisés (skill model), guests and accounts alike: masteryLabel
-  // says "3 en cours" while none is mastered but work has started, else N/M.
-  const chaptersStarted = chapters.mastered === 0 && (chapters.inProgress ?? 0) > 0;
-  const chaptersSpoken = chaptersStarted
-    ? t(`${chapters.inProgress} en cours`, `${chapters.inProgress} an kou`)
-    : t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`);
+  // Chapitres maîtrisés (skill model), guests and accounts alike (R18): the
+  // value is always mastered/total ("0/21"), so it agrees with its label;
+  // chapters started but not mastered are the sub-line ("10 en cours").
+  const inProgress = chapters.inProgress ?? 0;
+  const chaptersValue = `${chapters.mastered}/${chapters.total}`;
+  const chaptersSub = inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null;
+  const chaptersSpoken = [
+    t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`),
+    chaptersSub,
+  ].filter(Boolean).join(', ');
   const chaptersRow = chapters.total > 0 ? (
     <SettingsRow
       icon={Layers}
       label={t('Chapitres maîtrisés', 'Chapit metrize')}
-      value={chapters.label}
-      // R16: a bare 0/N is a default (muted); real work ("3 en cours", 2/21) is ink.
-      valueTone={chapters.mastered > 0 || (chapters.inProgress ?? 0) > 0 ? 'ink' : undefined}
+      sublabel={chaptersSub}
+      value={chaptersValue}
+      // R16: a bare 0/N with nothing started is a default (muted); real work is ink.
+      valueTone={chapters.mastered > 0 || inProgress > 0 ? 'ink' : undefined}
       onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
       accessibilityLabel={`${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}. ${t('Ma préparation', 'Preparasyon mwen')}`}
     />
@@ -236,7 +247,8 @@ export default function ProfileScreen() {
   // Rappel (R14/R16): the study reminder, truthful about the permission.
   // Granted: the hour (the same setting as Réglages and Mon plan), a chosen
   // hour in ink, the 18 h default muted. Never asked: "Activer" in the
-  // accent, tap asks. Denied: "Désactivé", tap opens the system settings.
+  // accent, tap asks. Denied: "Bloqué" (R18), tap opens the system settings;
+  // turned off by choice: "Désactivé", tap opens the hour picker.
   const reminder = useStudyReminderHour();
   const reminderValue = reminder.loaded ? reminder.rowLabel : null;
   const reminderTone = !reminder.loaded ? undefined
@@ -254,7 +266,8 @@ export default function ProfileScreen() {
       value={reminderValue}
       valueTone={reminderTone}
       onPress={onReminder}
-      accessibilityLabel={[t('Rappel', 'Rapèl'), reminderValue].filter(Boolean).join(', ')}
+      accessibilityLabel={[t('Rappel', 'Rapèl'), reminderValue,
+        reminder.loaded && reminder.permission === 'denied' ? t('Ouvre les réglages', 'Louvri paramèt yo') : null].filter(Boolean).join(', ')}
     />
   );
   const reminderSheet = (
@@ -293,7 +306,8 @@ export default function ProfileScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         <ScrollView alwaysBounceVertical={false}
           ref={scrollRef}
-          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
+          // The last row (Mon niveau) clears the bar's fade at rest (R18).
+          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[0]}
           onScroll={onScroll}
@@ -347,16 +361,15 @@ export default function ProfileScreen() {
           </View>
 
           {/* Mes progrès from the skills kept on this phone; hidden until there are any. */}
-          {chaptersRow || score20 != null ? (
+          {chaptersRow || level ? (
             <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
               <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
                 {chaptersRow}
-                {score20 != null && scoreLabel ? (
-                  <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={scoreLabel} valueTone="ink"
-                    chevronInset
-                    accessibilityLabel={weighted
-                      ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`)
-                      : t(`Mon niveau : ${score20} sur 20 justes`, `Nivo mwen : ${score20} sou 20 bon`)} />
+                {level ? (
+                  // R18: opens Ma préparation, where the same readiness lives.
+                  <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={level.value} valueTone="ink"
+                    onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
+                    accessibilityLabel={`${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}. ${t('Ma préparation', 'Preparasyon mwen')}`} />
                 ) : null}
               </SettingsCard>
             </View>
@@ -446,11 +459,16 @@ export default function ProfileScreen() {
   const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
   const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
     ...(chapters.total > 0 ? [{
-      key: 'chapters', value: chaptersStarted ? chapters.inProgress : chapters.mastered,
-      unit: chaptersStarted ? t(' en cours', ' an kou') : `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
+      key: 'chapters', value: chapters.mastered,
+      unit: `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
       a11y: `${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}`, onPress: goPrep,
     }] : []),
-    ...(score20 != null ? [{
+    // R18: the same level as the guest row (levelValue): readiness once it
+    // exists after the diagnostic's day, else the estimate.
+    ...(level?.source === 'readiness' ? [{
+      key: 'score', value: level.value.replace(/\s*%$/, ''), unit: '%', label: t('Niveau', 'Nivo'),
+      a11y: `${t('Niveau', 'Nivo')} : ${level.spoken}`, onPress: goPrep,
+    }] : score20 != null ? [{
       key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Niveau', 'Nivo') : t('Justes', 'Bon'),
       a11y: weighted ? t(`Niveau estimé : environ ${score20} sur 20`, `Nivo estime : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
     }] : []),
@@ -459,7 +477,7 @@ export default function ProfileScreen() {
       key: 'rank', value: myRank, unit: isCreole ? (myRank === 1 ? 'ye' : 'yèm') : (myRank === 1 ? 'er' : 'e'),
       label: t('Rang', 'Ran'), a11y: `${t('Rang', 'Ran')} ${ordinal(myRank, isCreole)}`, onPress: goLeaderboard,
     }] : []),
-    ...(chapters.total > 0 && score20 != null && myRank ? [] : [{ key: 'lessons', value: evidence.completed, label: t('Leçons', 'Leson'), a11y: `${evidenceLabel('completed', isCreole)} ${evidence.completed}` }]),
+    ...(chapters.total > 0 && (score20 != null || !!level) && myRank ? [] : [{ key: 'lessons', value: evidence.completed, label: t('Leçons', 'Leson'), a11y: `${evidenceLabel('completed', isCreole)} ${evidence.completed}` }]),
   ].slice(0, 4);
 
   return (

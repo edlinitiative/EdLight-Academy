@@ -1324,6 +1324,7 @@ function answerMatches(userVal: any, expectedAnswer: any, alternatives: any[] = 
     if (close == null) {
       try {
         if (checkWithCAS(userCore, core).correct) return true;
+        if ((user.includes('=') || expected.includes('=')) && checkWithCAS(user, expected).correct) return true;
       } catch { /* CAS unavailable */ }
     }
 
@@ -2472,6 +2473,9 @@ function checkAnswer(question: any, userAnswer: any, options: Record<string, any
 
       // CAS expression equivalence (handles fractions, radicals, etc.)
       if (checkWithCAS(userCore, keyCore).correct) return true;
+      // An equation written another way ("x+y=0" for "y = -x"): compared whole,
+      // since the cores drop one side.
+      if ((effectiveUser.includes('=') || correctClean.includes('=')) && checkWithCAS(effectiveUser, correctClean).correct) return true;
 
       // Loose text match (ignore accents and extra spaces)
       const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');

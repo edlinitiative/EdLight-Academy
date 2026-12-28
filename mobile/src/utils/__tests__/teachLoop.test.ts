@@ -1,4 +1,4 @@
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices } from '../teachLoop';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, REASK_GAP } from '../teachLoop';
 import { flattenQuestions } from '../examUtils';
 
 const mcq = (n: number, extra: any = {}) => ({ type: 'multiple_choice', question: 'Q ?', options: Object.fromEntries(Array.from({ length: n }, (_, i) => ['abcd'[i], `o${i}`])), correct: 'a', ...extra });
@@ -64,9 +64,9 @@ describe('lessonForChapter', () => {
     expect(lessonForChapter('PHYS-NSIV:1', null)).toBeNull();
   });
   it('labels', () => {
-    expect(lessonLinkLabel(6)).toBe('Revoir la leçon · 6 min');
+    expect(lessonLinkLabel(6)).toBe('Revoir la leçon  /  6 min');
     expect(lessonLinkLabel(null)).toBe('Revoir la leçon');
-    expect(lessonLinkLabel(4, true)).toBe('Revize leson an · 4 min');
+    expect(lessonLinkLabel(4, true)).toBe('Revize leson an  /  4 min');
   });
 });
 
@@ -154,3 +154,28 @@ describe('practiceSubmitPrompt (in-screen, no native alert)', () => {
   });
 });
 
+
+describe('same-session re-ask', () => {
+  const paper = { custom: true };
+  const q = { _qid: 'e1#3', question: 'Q' };
+  it('only a first-try miss in an app-built paper, once per question', () => {
+    expect(reaskAllowed({ paper, question: q, status: 'incorrect' })).toBe(true);
+    expect(reaskAllowed({ paper, question: q, status: 'partial' })).toBe(true);
+    expect(reaskAllowed({ paper, question: q, status: 'correct' })).toBe(false);
+    expect(reaskAllowed({ paper: {}, question: q, status: 'incorrect' })).toBe(false);
+    expect(reaskAllowed({ paper, question: q, status: 'incorrect', done: new Set(['e1#3']) })).toBe(false);
+    expect(reaskAllowed({ paper, question: { ...q, _reaskFor: 'x' }, status: 'incorrect' })).toBe(false);
+    expect(reaskAllowed({ paper, question: { ...q, _retestFor: 'x' }, status: 'incorrect' })).toBe(false);
+  });
+  it('goes REASK_GAP questions on, clamped to the end, never behind the screen', () => {
+    expect(REASK_GAP).toBe(3);
+    expect(reaskInsertAfter({ missedAt: 1, current: 1, total: 10 })).toBe(4); // served at index 5: three questions between
+    expect(reaskInsertAfter({ missedAt: 8, current: 8, total: 10 })).toBe(9); // last question
+    expect(reaskInsertAfter({ missedAt: 1, current: 6, total: 10 })).toBe(6); // the student already moved on
+  });
+  it('a re-ask counts toward mastery only without a hint', () => {
+    expect(reaskCounts({ _reaskFor: 'k' }, 0)).toBe(true);
+    expect(reaskCounts({ _reaskFor: 'k' }, 1)).toBe(false);
+    expect(reaskCounts({}, 2)).toBe(true);
+  });
+});

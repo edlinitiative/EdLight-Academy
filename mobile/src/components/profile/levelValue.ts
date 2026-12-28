@@ -1,0 +1,53 @@
+/**
+ * Profil's "Mon niveau" value (R18 decision 2). One student, one level:
+ *
+ *   result day          the diagnostic's estimate ("≈ 11/20"), the number
+ *                       Home's result hero shows that day
+ *   after, readiness    the live readiness % ("51 %"), the same number as
+ *                       Examens' "Prêt pour le Bac" (it moves with every answer)
+ *   after, no readiness the estimate, dated ("≈ 11/20 / 28 déc."), so a frozen
+ *                       day-1 number never reads as today's
+ *
+ * Pure: the screen passes the stored summary and useReadiness's figures.
+ */
+import { estimateLabel, isDiagnosticDay, type DiagnosticSummary } from '../../utils/diagnosticSummary';
+
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
+
+export type LevelValue = {
+  source: 'diagnostic' | 'readiness';
+  /** The row's value. */
+  value: string;
+  /** What a screen reader says after "Mon niveau". */
+  spoken: string;
+};
+
+export function profileLevel(input: {
+  summary: Pick<DiagnosticSummary, 'estimate20' | 'weighted' | 'at'> | null | undefined;
+  readiness: { hasData: boolean; overall: number | null | undefined } | null | undefined;
+  ht?: boolean;
+  now?: number;
+}): LevelValue | null {
+  const { summary, readiness, ht } = input;
+  const now = input.now ?? Date.now();
+  const tr = (fr: string, h: string) => (ht ? h : fr);
+  const resultDay = !!summary && isDiagnosticDay(summary, now);
+  const pct = readiness?.hasData && Number.isFinite(Number(readiness.overall)) ? Math.round(Number(readiness.overall)) : null;
+  const estimate = estimateLabel(summary ?? null, ht);
+  const e20 = summary?.estimate20;
+  const spokenEstimate = typeof e20 === 'number'
+    ? (summary?.weighted ? tr(`environ ${e20} sur 20`, `anviwon ${e20} sou 20`) : tr(`${e20} sur 20 justes`, `${e20} sou 20 bon`))
+    : '';
+
+  if (resultDay && estimate) return { source: 'diagnostic', value: estimate, spoken: spokenEstimate };
+  if (pct != null) {
+    return { source: 'readiness', value: `${pct} %`, spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
+  }
+  if (estimate && summary) {
+    const d = new Date(summary.at);
+    const date = `${d.getDate()} ${(ht ? MONTHS_HT : MONTHS_FR)[d.getMonth()]}`;
+    return { source: 'diagnostic', value: `${estimate} / ${date}`, spoken: `${spokenEstimate}, ${tr('mesuré le', 'mezire')} ${date}` };
+  }
+  return null;
+}

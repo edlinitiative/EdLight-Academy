@@ -7,7 +7,7 @@
  *   Réessayer           the answer opens again ("retrying")
  *   second try          right or wrong, the correction now shows in full, key
  *                       included ("final"); "Voir la réponse" gets there too
- *   after the reveal    "Revoir la leçon · N min" when the question's chapter
+ *   after the reveal    "Revoir la leçon / N min" when the question's chapter
  *                       maps to a course lesson (lessonForChapter: the
  *                       chapter's lesson that best matches the question),
  *                       opened in a sheet over the take screen
@@ -241,10 +241,62 @@ export function shiftIndexed<V>(rec: Record<number, V>, at: number): Record<numb
 /** Index list / set with every index at or after `at` moved up by one. */
 export const shiftIndices = (list: Iterable<number>, at: number): number[] => Array.from(list, (i) => (i >= at ? i + 1 : i));
 
-/** "Revoir la leçon · 6 min" (minutes only when known). */
+/** The app's one meta separator (components/bd META_SEP), kept here so this file stays pure. */
+const SEP = '  /  ';
+
+/** "Revoir la leçon  /  6 min" (minutes only when known). */
 export function lessonLinkLabel(minutes: number | null | undefined, isCreole?: boolean): string {
   const base = isCreole ? 'Revize leson an' : 'Revoir la leçon';
-  return minutes && minutes > 0 ? `${base} · ${minutes} min` : base;
+  return minutes && minutes > 0 ? `${base}${SEP}${minutes} min` : base;
+}
+
+// ── Same-session re-ask ──────────────────────────────────────────────────────
+
+/** Questions between a miss and its re-ask (R18: "3–4 questions later"). */
+export const REASK_GAP = 3;
+
+/**
+ * A missed question earns one re-ask later in the same set: a different
+ * question of the same chapter (pickRetest), REASK_GAP questions on, so the
+ * student retrieves the idea again after a short delay instead of right after
+ * the correction. Only in a practice paper the app built, only on a first-try
+ * miss, never for a re-ask or a lesson re-test, once per question (`done`
+ * also holds the questions given a lesson re-test: one sibling per miss).
+ */
+export function reaskAllowed({ paper, question, status, done }: {
+  paper: any;
+  question: any;
+  status: string | null | undefined;
+  done?: Set<string>;
+}): boolean {
+  if (!paper?.custom) return false;
+  if (!question || question._retestFor || question._reaskFor) return false;
+  if (status !== 'incorrect' && status !== 'partial') return false;
+  const key = String(question._qid ?? question.question ?? '');
+  return !!key && !done?.has(key);
+}
+
+/**
+ * Flat index after which the re-ask of the question missed at `missedAt` goes:
+ * REASK_GAP questions on, at the latest the last question, never at or before
+ * the one on screen (`current`), so it is never served out of order.
+ */
+export function reaskInsertAfter({ missedAt, current, total, gap = REASK_GAP }: {
+  missedAt: number;
+  current: number;
+  total: number;
+  gap?: number;
+}): number {
+  const last = Math.max(0, total - 1);
+  return Math.max(Math.min(missedAt + gap, last), current);
+}
+
+/**
+ * Whether a re-ask's first try may reach the skill model: only when it was
+ * answered without a hint (a hinted answer says little about what is known).
+ */
+export function reaskCounts(question: any, hintsShown: number | undefined): boolean {
+  return !question?._reaskFor || !(Number(hintsShown) > 0);
 }
 
 /**

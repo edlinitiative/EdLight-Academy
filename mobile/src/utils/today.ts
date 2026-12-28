@@ -45,7 +45,7 @@ export type TodayStart =
 
 export type Today = {
   kind: TodayKind;
-  /** The button's words ("Reprendre", the chapter, "Mon plan"…). */
+  /** The button's words ("Mesurer mon niveau", "Reprendre", "Entraînement du jour", "Mon plan"…). */
   label: string;
   /** What it is, for a hero title ("Mesurer mon niveau", "Entraînement du jour", the chapter). */
   title: string;
@@ -153,8 +153,10 @@ export function resolveToday(input: TodayInput): Today | null {
       const count = check ? CHECK_SET_COUNT : todayDailySize(input.daily.size).count;
       const minutes = check ? dailyMinutesFor(count) : todayDailySize(input.daily.size).minutes;
       const title = (input.weakTitle?.(target) || target.label || '').trim() || dailyTitle;
+      // R18: the button says the action, the same name every day ("one
+      // today"); the chapter is the title (the take screen, the hero's row).
       return make({
-        kind: 'weak-set', label: title, title, icon: 'target',
+        kind: 'weak-set', label: dailyTitle, title, icon: 'target',
         meta: tr(`${count} questions${SEP}${minutes} min`, `${count} kesyon${SEP}${minutes} min`),
         start: { action: 'weak-set', chapterId: target.chapterId, subject: target.subject, title, count, check },
       });

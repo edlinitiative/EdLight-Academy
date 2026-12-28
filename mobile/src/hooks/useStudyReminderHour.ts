@@ -17,7 +17,7 @@
  *                 (returning from the system settings).
  *   r.rowLabel    the truthful row value: granted → "18 h" (or "Désactivé"
  *                 when the reminder is off), undetermined → "Activer",
- *                 denied → "Désactivé"
+ *                 denied → "Bloqué" (R18: told apart from "Désactivé", off by choice)
  *   r.options     the hours offered (STUDY_REMINDER_HOURS)
  *   r.set(h)      save (null = off) and reschedule; asks for permission when
  *                 needed and returns that outcome (setStudyReminder)
@@ -49,7 +49,9 @@ export function permissionOfAction(action: PermissionAction): ReminderPermission
 /** Profil's "Rappel" value from the permission and the hour setting. Pure. */
 export function reminderRowLabel(permission: ReminderPermission, stored: number | null | undefined, ht?: boolean): string {
   if (permission === 'undetermined') return ht ? 'Aktive' : 'Activer';
-  if (permission === 'denied') return ht ? 'Dezaktive' : 'Désactivé';
+  // R18: blocked by the OS (the tap opens the system settings) is not the
+  // same as turned off by choice (the tap opens the hour picker).
+  if (permission === 'denied') return ht ? 'Bloke' : 'Bloqué';
   return reminderHourLabel(stored, ht);
 }
 

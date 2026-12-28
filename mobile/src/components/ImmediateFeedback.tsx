@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Check, CircleDashed, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
@@ -8,6 +8,7 @@ import { classifyEssayResponse } from '../../../shared/essayGradeCore';
 import MathText from './MathText';
 import MathRunsText from './MathRunsText';
 import { TextLink } from './bd';
+import { stepsOnLines } from '../utils/mathBreaks';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -18,13 +19,17 @@ import { TextLink } from './bd';
  *
  * `pending` (utils/teachLoop): a first wrong answer that earns a second try.
  * The verdict alone shows; the key, the expected blanks, the explanation and
- * "3 de plus" wait until the second try or "Voir la réponse". `lesson`:
- * "Revoir la leçon · N min" under a revealed correction. `guess`: after a
- * right first try on a choice question (utils/teachLoop canMarkGuess), one
- * quiet optional link "C'était au hasard"; once tapped, a muted line says it
- * comes back tomorrow (services/examOutcomes recordGuess).
+ * "3 de plus" wait until the second try or "Voir la réponse".
+ *
+ * Order (R18): the verdict line (with "C'était au hasard" at its end after a
+ * right first try on a choice question, utils/teachLoop canMarkGuess; the
+ * hint bulb, `trailing`, only after a miss) → on a miss, "Revoir la leçon / N
+ * min" right under it → the key, only for a written answer (a choice
+ * question's key is its green row, `keyMarked`) → the explanation, folded
+ * behind "Voir l'explication" after a right answer (the worked solution
+ * matters after an error; after a success it is only more to read).
  */
-export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson, guess }: {
+export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson, guess, keyMarked = false }: {
   result: any;
   question: any;
   /** "1/2 pts" on the verdict line (off in practice sets: no paper chrome). */
@@ -40,6 +45,8 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   lesson?: { label: string; onPress: () => void } | null;
   /** "C'était au hasard": offered (marked false) or already tapped (marked true). */
   guess?: { marked: boolean; onPress: () => void } | null;
+  /** The right option is already marked on the answer rows: no "Bonne réponse" line. */
+  keyMarked?: boolean;
 }) {
   const colors = useColors();
   const pq = usePq();
@@ -64,13 +71,16 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   const essayOk = essay && classifyEssayResponse(essay) !== 'failed';
   const blanks: any[] = Array.isArray(result?.result?.blankResults) ? result.result.blankResults : [];
   const correctText = (() => {
-    if (pending || status !== 'incorrect' || !question?.correct || question?.type === 'essay') return '';
+    if (pending || keyMarked || status !== 'incorrect' || !question?.correct || question?.type === 'essay') return '';
     const k = String(question.correct);
     const opts = question?.options;
     if (opts && typeof opts === 'object' && !Array.isArray(opts) && opts[k]) return `${k.toUpperCase()}. ${opts[k]}`;
     return k;
   })();
-  const explanation = pending ? '' : String(question?.explanation || question?.model_answer || '').trim();
+  const explanation = pending ? '' : stepsOnLines(String(question?.explanation || question?.model_answer || '').trim());
+  const right = status === 'correct' || status === 'scaffold-complete';
+  const [explOpen, setExplOpen] = useState(false);
+  const missed = status === 'incorrect' || status === 'partial';
 
   const label = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint } as const;
   // Nothing beyond the verdict: the verdict line alone, inline (no empty fill).
@@ -78,14 +88,36 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   // line with the verdict, then the details and the explanation in grey.
   return (
     <View style={{ gap: 10 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${showPoints && status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <c.Icon color={c.ink} size={20} strokeWidth={2.5} />
-        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: c.ink }}>{c.label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {/* Only the verdict is one accessible element: the links after it stay tappable for VoiceOver. */}
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${showPoints && status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <c.Icon color={c.ink} size={20} strokeWidth={2.5} />
+          <Text style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 17, color: c.ink }}>{c.label}</Text>
+        </View>
+        {guess ? (guess.marked ? (
+          <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint }}>
+            {t('On la revoit demain', 'N ap revize l demen')}
+          </Text>
+        ) : (
+          <TextLink
+            small
+            label={t('C’était au hasard', 'Se te o aza')}
+            accessibilityLabel={t('C’était au hasard : revoir cette question demain', 'Se te o aza : revize kesyon sa a demen')}
+            onPress={guess.onPress}
+            style={{ fontFamily: fonts.medium, color: colors.muted }}
+          />
+        )) : null}
         {showPoints && status !== 'ungraded' ? (
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
         {trailing}
       </View>
+
+      {lesson && !pending && missed ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} />
+        </View>
+      ) : null}
 
       {essay && !essayOk ? (
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>{t('La correction automatique n’a pas abouti. Tu pourras la relancer depuis tes résultats.', 'Koreksyon otomatik la pa t mache. W ap ka relanse l nan rezilta ou yo.')}</Text>
@@ -119,32 +151,13 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         </View>
       ) : null}
 
-      {explanation ? (
-        // Shown straight away, in grey, math typeset (MathText routes KaTeX).
+      {explanation && right && !explOpen ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <TextLink small label={t('Voir l’explication', 'Wè eksplikasyon an')} accessibilityLabel={t('Voir l’explication', 'Wè eksplikasyon an')} onPress={() => setExplOpen(true)} />
+        </View>
+      ) : explanation ? (
+        // In grey, math typeset (MathText routes KaTeX).
         <MathText text={explanation} style={{ fontSize: 15, lineHeight: 24, color: colors.muted }} />
-      ) : null}
-
-      {lesson && !pending ? (
-        <View style={{ alignSelf: 'flex-start' }}>
-          <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} />
-        </View>
-      ) : null}
-
-      {guess ? (
-        <View style={{ alignSelf: 'flex-start' }}>
-          {guess.marked ? (
-            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint }}>
-              {t('On la revoit demain', 'N ap revize l demen')}
-            </Text>
-          ) : (
-            <TextLink
-              label={t('C’était au hasard', 'Se te o aza')}
-              accessibilityLabel={t('C’était au hasard : revoir cette question demain', 'Se te o aza : revize kesyon sa a demen')}
-              onPress={guess.onPress}
-              style={{ fontFamily: fonts.medium, color: colors.muted }}
-            />
-          )}
-        </View>
       ) : null}
 
       {onMoreLikeThis && !pending && (status === 'incorrect' || status === 'partial') ? (

@@ -13,7 +13,7 @@ import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, H
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts } from '../../theme/theme';
-import { Target, FileText, Gauge, Calendar, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
+import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
@@ -88,6 +88,22 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
   );
 }
 
+/**
+ * Done (R18): a closed ring in the success colour with a check. A part-filled
+ * ring with "6/10" read as "6 of 10 done, keep going"; the score is in the
+ * label (and on Examens / the results screen). successInk keeps the ring and
+ * check above 3:1 on the tonal hero (WCAG 1.4.11).
+ */
+export function DoneRing({ size = 48 }: { size?: number }) {
+  const { colors } = useTheme();
+  return (
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.successInk, alignItems: 'center', justifyContent: 'center' }}>
+      <Check color={colors.successInk} size={Math.round(size * 0.46)} strokeWidth={2.5} />
+    </View>
+  );
+}
+
 /* ── Today's plan item: the curriculum hero (Entraînement du jour / Examen blanc) ── */
 export type PlanHeroKind = 'practice' | 'mock' | 'bacBlanc' | 'diagnostic';
 /**
@@ -105,9 +121,10 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
   busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
-  // Done (R14, ≤100pt): the ring carries the score, the meta line says what
-  // comes tomorrow (Mon plan's Calendar, which the tap opens); no track.
-  const doneLine = result ? (tomorrow ?? null) : null;
+  // Done (R14, ≤100pt; R18): the closed green ring says it is finished, the
+  // meta line says what comes tomorrow (Mon plan's Calendar, which the tap opens); no track.
+  // A rest day tomorrow: "Fait", never today's size again.
+  const doneLine = result ? (tomorrow ?? t('Fait', 'Fèt')) : null;
   const Icon = doneLine ? Calendar : kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
   const line = busy ? t('Préparation…', 'N ap prepare…') : (doneLine ?? meta);
   return (
@@ -120,7 +137,7 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
           {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
         </View>
         {result ? (
-          <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
+          <DoneRing size={48} />
         ) : busy || !onPress ? null : (
           // R8: a start the hero opens reads as tappable.
           <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
@@ -208,11 +225,19 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
   );
 }
 
-/* ── À travailler: the 1–2 weakest chapters (skill model), dot + evidence ── */
-/** `correct` / `n`: the answers behind the state ("2/7 justes"). */
-export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number };
-export function WeakSkills({ rows, busyKey, onOpen, isCreole, t }: {
-  rows: WeakRow[]; busyKey?: string | null; onOpen: (row: WeakRow) => void; isCreole: boolean; t: T;
+/* ── À travailler: the weakest chapters (workList), dot + evidence ── */
+/**
+ * `correct` / `n`: the answers behind the state ("2/7 justes"). `today`: the
+ * chapter today's Entraînement du jour works on (R18): listed first with the
+ * daily's Target and "Aujourd'hui", never hidden, so the list matches the
+ * hero's count. Titles wrap to two lines.
+ */
+export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number; today?: boolean };
+export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
+  rows: WeakRow[]; busyKey?: string | null;
+  /** The today row's set size for the screen reader ("10 questions"); others are 5. */
+  todayMeta?: string | null;
+  onOpen: (row: WeakRow) => void; isCreole: boolean; t: T;
 }) {
   const { colors } = useTheme();
   if (!rows.length) return null;
@@ -228,17 +253,25 @@ export function WeakSkills({ rows, busyKey, onOpen, isCreole, t }: {
             key={r.key}
             style={{ borderBottomWidth: 0, paddingVertical: 10 }}
             icon={subjectIcon(r.subject ?? '')}
-            title={r.title}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{r.title}</Text>}
             subtitle={busyKey === r.key
               ? t('Préparation…', 'N ap prepare…')
               : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                   <SkillDot state={r.state} size={8} />
                   <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{evidence}</Text>
+                  {r.today ? (
+                    // The daily's app-wide icon: this row IS today's set.
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 }}>
+                      <Target color={colors.azure} size={14} strokeWidth={2} />
+                      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Aujourd’hui', 'Jodi a')}</Text>
+                    </View>
+                  ) : null}
                 </View>
               )}
             onPress={() => onOpen(r)}
-            accessibilityLabel={[r.title, skillStateLabel(r.state, isCreole), r.n ? evidence : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
+            accessibilityLabel={[r.title, r.today ? t('Entraînement du jour', 'Antrènman jodi a') : null, skillStateLabel(r.state, isCreole), r.n ? evidence : null,
+              r.today ? (todayMeta ?? null) : t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
           />
         );
       })}

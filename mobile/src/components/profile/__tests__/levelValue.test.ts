@@ -1,0 +1,25 @@
+import { profileLevel } from '../levelValue';
+
+const at = new Date(2026, 11, 28, 10).getTime();
+const summary = { estimate20: 11, weighted: true, at };
+
+describe('Profil "Mon niveau" (R18 decision 2)', () => {
+  it('result day: the diagnostic estimate, even when readiness exists', () => {
+    const v = profileLevel({ summary, readiness: { hasData: true, overall: 51 }, now: at + 3600e3 });
+    expect(v).toEqual({ source: 'diagnostic', value: '≈ 11/20', spoken: 'environ 11 sur 20' });
+  });
+  it('after result day: the readiness %, the same number as Examens', () => {
+    const v = profileLevel({ summary, readiness: { hasData: true, overall: 51.4 }, now: at + 2 * 86400e3 });
+    expect(v?.source).toBe('readiness');
+    expect(v?.value).toBe('51 %');
+  });
+  it('after result day without readiness: the estimate, dated', () => {
+    const v = profileLevel({ summary, readiness: { hasData: false, overall: 0 }, now: at + 2 * 86400e3 });
+    expect(v?.value).toBe('≈ 11/20 / 28 déc.');
+    expect(profileLevel({ summary, readiness: null, ht: true, now: at + 2 * 86400e3 })?.value).toBe('≈ 11/20 / 28 des.');
+  });
+  it('no diagnostic: readiness alone, else nothing', () => {
+    expect(profileLevel({ summary: null, readiness: { hasData: true, overall: 40 } })?.value).toBe('40 %');
+    expect(profileLevel({ summary: null, readiness: { hasData: false, overall: 0 } })).toBeNull();
+  });
+});

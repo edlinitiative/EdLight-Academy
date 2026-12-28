@@ -6,7 +6,7 @@
  * Maths is never "missing").
  *
  *   bacSubjectCounts(papers)        subject → practisable Bac questions (pure)
- *   trackBacSubjects(counts, co)    the subjects to list, by coefficient (pure)
+ *   trackBacSubjects(counts, co)    the subjects to list, coefficient then name (pure)
  *   useBacSubjects(track)           those rows for the filière; null while loading
  *   prepareSubjectBac(subject, t)   a 10-question set spread across the
  *                                   subject's tagged chapters (round-robin,
@@ -21,13 +21,13 @@
  */
 import { useEffect, useState } from 'react';
 import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../../utils/examCatalog';
-import { isListedExam, normalizeSubject } from '../../utils/examUtils';
+import { isListedExam, normalizeSubject, subjectDisplayName } from '../../utils/examUtils';
 import { hashSeed, mulberry32, seededShuffle } from '../../utils/seededDraw';
 import { buildPracticePaper, candidatesOfPaper, questionKey, type QuestionCandidate } from '../../utils/similarQuestions';
 import { practisableIndicesOfExam, chaptersOfQuestion } from '../../data/questionChapters';
 import { gradableFirst } from '../../utils/gradable';
 import { paperInTrack } from '../../utils/examTracks';
-import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
+import { compareSubjects, trackCoefficients } from './subjectOrder';
 import { BAC_MIN, BAC_SET } from './auBac';
 
 /** `tracks`: the catalogue entry's séries (["SMP","SVT"], ["ALL"]…), for paperInTrack. */
@@ -64,15 +64,14 @@ export function uncoveredBacSubjects(counts: Record<string, number>, courseSubje
 }
 
 /**
- * Every subject with at least BAC_MIN questions, heaviest coefficient first
- * (the filière's weighting), then most questions. Pure.
+ * Every subject with at least BAC_MIN questions, in the one subject order
+ * (R18, subjectOrder): heaviest coefficient first, then by name. Pure.
  */
 export function trackBacSubjects(counts: Record<string, number>, coefficients: Record<string, number> = {}): BacSubject[] {
   return Object.entries(counts)
     .filter(([, count]) => count >= BAC_MIN)
     .map(([subject, count]) => ({ subject, count }))
-    .sort((a, b) => (coefficients[b.subject] ?? 0) - (coefficients[a.subject] ?? 0)
-      || b.count - a.count || a.subject.localeCompare(b.subject));
+    .sort((a, b) => compareSubjects(a.subject, b.subject, coefficients, subjectDisplayName));
 }
 
 let bacPapers: Promise<BacSubjectPaper[]> | null = null;
@@ -107,7 +106,7 @@ export function useBacSubjects(track: string | null | undefined, enabled = true)
     loadBacPapers().then((papers) => {
       if (!live) return;
       const mine = papers.filter((p) => paperInTrack({ tracks: p.tracks }, track));
-      const co: Record<string, number> = track ? ((TRACK_COEFFICIENTS as any)[track] ?? {}) : {};
+      const co = trackCoefficients(track);
       setRows(trackBacSubjects(bacSubjectCounts(mine), co));
     });
     return () => { live = false; };

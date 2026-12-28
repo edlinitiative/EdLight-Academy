@@ -34,6 +34,7 @@ import { isOtherAccountDraft } from '../../../shared/examDraft';
 import { CORNER } from '../theme/theme';
 import { useSkills } from '../services/skillStore';
 import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
+import { compareSubjects, trackCoefficients } from '../components/courses/subjectOrder';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -335,7 +336,10 @@ export default function ExamLandingScreen() {
         });
       }
     }
-    const list = Array.from(bySubject.values()).sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject, 'fr'));
+    // R18: the one subject order (Cours Au Bac too): the filière's
+    // coefficient, heaviest first, then the name.
+    const co = level === 'terminale' && trackView !== 'all' ? trackCoefficients(trackView) : {};
+    const list = Array.from(bySubject.values()).sort((a, b) => compareSubjects(a.subject, b.subject, co, subjectDisplayName));
     const papers = Array.from(newest.values()).sort((a, b) => b.year - a.year || a.subject.localeCompare(b.subject, 'fr'));
     // The newest session: that year's paper in each subject (the web's
     // "Session 2025"), so the year is the heading, not a badge on every row.
@@ -436,6 +440,12 @@ export default function ExamLandingScreen() {
   const examName = readinessExam === '9e' ? t('le 9e', '9yèm nan') : t('le Bac', 'Bak la');
   // Days to the first exam day (MENFP 2026-2027 calendar); hidden once it starts.
   const examDays = daysUntilExam(readinessExam);
+  // R18: with no score yet, "Bac dans 182 j" joins the level tabs (right
+  // side) instead of a lone band; once scored, the strip carries the days.
+  const daysInTabs = showStrip && !offLevel && !prep.isLoading && prep.overall == null && examDays != null;
+  const daysShort = examDays != null
+    ? t(`${readinessExam === '9e' ? '9e AF' : 'Bac'} dans ${examDays} j`, `${readinessExam === '9e' ? '9yèm AF' : 'Bak'} nan ${examDays} j`)
+    : '';
   const openPreparation = () => { tapLight(); navigation.navigate('ExamPreparation', undefined); };
   const openDiagnostic = () => {
     tapLight();
@@ -461,14 +471,10 @@ export default function ExamLandingScreen() {
     for (const [k, n] of workCountBySubject(diagSummary.summary, skillMap, normalizeSubject)) m.set(k, n);
     return m;
   }, [showSubjectReadiness, skillMap, diagSummary.summary]);
-  const orderedSubjects = React.useMemo(() => {
-    if (!showSubjectReadiness) return subjects;
-    // Weakest first; unscored subjects keep their catalog order after them.
-    return subjects
-      .map((x, i) => ({ x, i, p: pctBySubject.get(x.subject) ?? null }))
-      .sort((a, b) => (a.p == null && b.p == null ? a.i - b.i : a.p == null ? 1 : b.p == null ? -1 : a.p - b.p || a.i - b.i))
-      .map((e) => e.x);
-  }, [subjects, showSubjectReadiness, pctBySubject]);
+  // R18: scored or not, Matières keep the one subject order (coefficient,
+  // then name) so the list never reshuffles; the % on each row says which
+  // is weakest.
+  const orderedSubjects = subjects;
 
   // Entraînement du jour / today's calendar item (Mon plan), one row.
   const cal = useStudyCalendar();
@@ -492,14 +498,16 @@ export default function ExamLandingScreen() {
   const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!dailyDone;
   const todaySub = todayIsDone
     ? (dailyDone && todayItem?.kind !== 'mock' && todayItem?.kind !== 'bacBlanc'
-      ? t(`Fait${META_SEP}${dailyDone.correct}/${dailyDone.total}`, `Fèt${META_SEP}${dailyDone.correct}/${dailyDone.total}`)
+      ? // R18: a comma, not " / ", so the score's own slash reads as a fraction.
+      t(`Fait, ${dailyDone.correct}/${dailyDone.total}`, `Fèt, ${dailyDone.correct}/${dailyDone.total}`)
       : t('Fait', 'Fèt'))
     : todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc'
       ? t(`${Math.round((todayItem.minutes || 120) / 60)} h`, `${Math.round((todayItem.minutes || 120) / 60)} è`)
       : t(`${dailyCount} questions${META_SEP}${dailyMinutes} min`, `${dailyCount} kesyon${META_SEP}${dailyMinutes} min`);
   const todaySubNode = todayIsDone ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
+      {/* R18: done is a success status, so the dot is success green. */}
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{todaySub}</Text>
     </View>
   ) : todaySub;
@@ -558,6 +566,15 @@ export default function ExamLandingScreen() {
                 onChange={(k) => { levelTouched.current = true; tapLight(); setLevel(k); setTrackOpen(false); }}
               />
             </View>
+            {daysInTabs ? (
+              <Text
+                numberOfLines={1}
+                accessibilityLabel={t(`${readinessExam === '9e' ? '9e' : 'Bac'} dans ${examDays} jours`, `${readinessExam === '9e' ? '9yèm' : 'Bak'} nan ${examDays} jou`)}
+                style={{ paddingLeft: 12, fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}
+              >
+                {level === 'terminale' && shownTracks.length > 0 ? `${examDays} j` : daysShort}
+              </Text>
+            ) : null}
             {level === 'terminale' && shownTracks.length > 0 ? (
               <Press
                 onPress={() => { tapLight(); setTrackOpen((o) => !o); }}
@@ -689,26 +706,19 @@ export default function ExamLandingScreen() {
                 <Meter value={prep.overall} target={readinessTarget} height={4} style={{ marginTop: 10 }} />
               </Press>
               ) : (
-              /* No score yet (R12): one quiet text line, no filled block for
-                 a single number. "Bac dans 182 j", and the diagnostic as a
-                 text link unless the bottom primary already says it. */
+              /* No score yet: the days sit in the tab row (R18), so only the
+                 diagnostic link remains, and only when the bottom primary
+                 does not already say it. */
+              diagnosticFirst ? null : (
               <Press
                 onPress={openDiagnostic}
                 accessibilityRole="button"
-                accessibilityLabel={examDays != null
-                  ? t(`${readinessExam === '9e' ? '9e' : 'Bac'} dans ${examDays} jours. Mesurer mon niveau`, `${readinessExam === '9e' ? '9yèm' : 'Bak'} nan ${examDays} jou. Mezire nivo mwen`)
-                  : t('Mesurer mon niveau', 'Mezire nivo mwen')}
-                style={({ pressed }) => ({ marginTop: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}
+                accessibilityLabel={t('Mesurer mon niveau', 'Mezire nivo mwen')}
+                style={({ pressed }) => ({ marginTop: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.55 : 1 })}
               >
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                  {examDays != null
-                    ? t(`${readinessExam === '9e' ? '9e AF' : 'Bac'} dans ${examDays} j`, `${readinessExam === '9e' ? '9yèm AF' : 'Bak'} nan ${examDays} j`)
-                    : (readinessExam === '9e' ? t('9e AF', '9yèm AF') : t('Bac', 'Bak'))}
-                </Text>
-                {diagnosticFirst ? null : (
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
-                )}
+                <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
               </Press>
+              )
               )
             )
           ) : null}
