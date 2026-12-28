@@ -58,7 +58,7 @@ import { skillsOf } from '../services/skillStore';
 import { isSubjectSkillId, MIXED_CONTEXTS } from '../utils/skills';
 import { chapterInfo, chaptersOfQuestion } from '../data/questionChapters';
 import { isDailyExamId } from '../utils/dailyPractice';
-import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey, pickRetest } from '../hooks/usePracticeSessions';
+import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey, pickRetest, draftOwnerFor } from '../hooks/usePracticeSessions';
 import { practiceKindOf, questionKey, type QuestionCandidate } from '../utils/similarQuestions';
 import { buildEssayGradeBody } from '../../../shared/essayRegrade';
 import { postEssayForGrading } from '../services/essayGrading';
@@ -501,6 +501,10 @@ export default function ExamTakeScreen() {
   );
 
   const localDraftKey = examDraftKey(examId);
+  // Who the device mirror belongs to: the account, or a guest taking the
+  // diagnostic (local only, R12: the guest's half-done diagnostic resumes and
+  // Home / Examens say "Q 7/20"). Other guest papers keep no draft.
+  const draftOwner = draftOwnerFor(user?.uid, exam);
 
   // Save the current draft immediately (used by the 10s timer, the final flush
   // on unmount/blur, and the AppState background handler). No-op after submit or
@@ -509,11 +513,11 @@ export default function ExamTakeScreen() {
   // debounced/unmount Firestore write may never complete, but the local mirror
   // persists and is preferred on next load when newer.
   const flushDraft = useCallback(() => {
-    if (!user?.uid || submittedRef.current || phaseRef.current !== 'questions') return;
+    if (!draftOwner || submittedRef.current || phaseRef.current !== 'questions') return;
     const payload = {
       // Owner of this mirror: on a shared phone it is only ever restored into
       // this account, never into the next student's (P0 validation).
-      uid: user.uid,
+      uid: draftOwner,
       answers: answersRef.current,
       currentIdx: currentIdxRef.current,
       // Stored so a resume surface can say "4/10" without refetching the paper
@@ -528,6 +532,7 @@ export default function ExamTakeScreen() {
       ...examStampRef.current,
     };
     AsyncStorage.setItem(localDraftKey, JSON.stringify(payload)).catch(() => {});
+    if (!user?.uid) return; // a guest's diagnostic: the device mirror only
     saveExamAttemptDraft(user.uid, examId, {
       answers: answersRef.current,
       currentIdx: currentIdxRef.current,
@@ -546,7 +551,7 @@ export default function ExamTakeScreen() {
     })
       .then(() => setSaveState({ kind: 'saved', at: Date.now() }))
       .catch(() => setSaveState({ kind: 'failed' }));
-  }, [user?.uid, examId, localDraftKey]);
+  }, [user?.uid, draftOwner, examId, localDraftKey]);
 
   // Flush when the app is backgrounded/inactivated (iOS/Android): unmount only
   // fires on in-app navigation, NOT when the user swipes the app away or the OS
@@ -588,17 +593,20 @@ export default function ExamTakeScreen() {
           ts: Date.now(),
         });
         // Load draft (in-progress attempts only)
-        if (user?.uid) {
+        const owner = draftOwnerFor(user?.uid, e);
+        if (owner) {
           (async () => {
             let draft: any = null;
-            try { draft = await loadExamAttemptDraft(user.uid, examId); } catch { /* ignore */ }
+            if (user?.uid) {
+              try { draft = await loadExamAttemptDraft(user.uid, examId); } catch { /* ignore */ }
+            }
             // Prefer the local mirror when it's newer — a background/app-kill can
             // lose the debounced Firestore write, but the AsyncStorage mirror is
             // written on every flush and holds the true latest state.
             // Only THIS account's mirror is considered (shared phones).
             let local: any = null;
             try {
-              local = readLocalExamDraft(await AsyncStorage.getItem(localDraftKey), user.uid);
+              local = readLocalExamDraft(await AsyncStorage.getItem(localDraftKey), owner);
             } catch { /* storage unavailable */ }
             draft = pickResumeDraft(draft, local);
             // A draft saved before this exam was corrected indexes other questions.
@@ -653,10 +661,10 @@ export default function ExamTakeScreen() {
 
   // Auto-save draft every 10s (only while actually taking the exam)
   useEffect(() => {
-    if (!user?.uid || questions.length === 0 || phase !== 'questions') return;
+    if (!draftOwner || questions.length === 0 || phase !== 'questions') return;
     draftTimer.current = setTimeout(flushDraft, 10000);
     return () => { if (draftTimer.current) clearTimeout(draftTimer.current); };
-  }, [answers, currentIdx, essayWork, questionResults, user?.uid, examId, questions.length, phase, flushDraft]);
+  }, [answers, currentIdx, essayWork, questionResults, draftOwner, examId, questions.length, phase, flushDraft]);
 
   // The clock runs only while the questions are on screen.
   const timed = secondsLeft != null;
@@ -877,7 +885,9 @@ export default function ExamTakeScreen() {
       // Entraînement du jour: mark the day done on this phone (guests and
       // offline too), with the score Home / Examens / Mon plan show.
       // Done only when at least half the questions were really answered.
-      if (exam?.daily && dailyCountsAsDone(answeredSet.size, questions.length)) {
+      // The diagnostic result day's weakest-chapter set IS the daily (R12,
+      // hooks/useToday): it counts the same way.
+      if ((exam?.daily || exam?.countsAsDaily) && dailyCountsAsDone(answeredSet.size, questions.length)) {
         AsyncStorage.setItem(dailyDoneKey(user?.uid, localDateKey()), JSON.stringify({
           examId,
           correct: Math.round(graded.summary?.correctCount ?? 0),
@@ -1002,6 +1012,8 @@ export default function ExamTakeScreen() {
         void recordPlanEvent(user.uid, { kind: 'exam', examId }, graded.summary?.percentage ?? 0);
       } else {
         if (!sideTrip) clearActivity();
+        // A guest's diagnostic mirror (draftOwnerFor) is done with.
+        AsyncStorage.removeItem(localDraftKey).catch(() => {});
       }
 
       navigation.replace('ExamResults', resultsParams);

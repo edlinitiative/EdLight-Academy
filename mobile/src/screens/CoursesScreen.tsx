@@ -3,12 +3,18 @@ import { View, Text, ScrollView, RefreshControl, FlatList, ActivityIndicator } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Search, X, BookOpen, ChevronRight, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
+import { Search, X, BookOpen, ChevronRight, ChevronDown, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses } from '../hooks/useData';
-import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
+import { SUBJECT_META } from '../utils/subjectMeta';
 import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName } from '../utils/examUtils';
 import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSubjects';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { useSkills } from '../services/skillStore';
+import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
+import { skillStateLabel, type SkillState } from '../utils/skills';
+import SkillStatus, { SkillDot } from '../components/ui/SkillStatus';
+import { TRACK_LEVEL } from '../config/trackConfig';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { trackJourney } from '../utils/learningJourney';
 import useStore from '../contexts/store';
@@ -53,6 +59,9 @@ const GRADE_TO_LEVEL: Record<string, string> = {
   // Post-Bac students revise Terminale material.
   POSTBAC: 'NSIV',
 };
+
+/** "Au Bac par matière" shows this many subjects before "Toutes les matières". */
+const BAC_ROWS = 4;
 
 /** Practice rows without their bottom rule (R6: spacing separates them). */
 const ROW_PLAIN = { borderBottomWidth: 0, paddingVertical: 12 } as const;
@@ -181,22 +190,46 @@ export default function CoursesScreen() {
     return { course: best, chapterIndex: ready >= 0 ? ready : undefined };
   }, [openCourses, lessonIdsByCourse, progress]);
 
-  // Au Bac par matière (R10, additive): on NS IV, the Bac subjects with no
-  // course in this class, each opening a 10-question set of its Bac questions.
-  const courseSubjects = useMemo(
-    () => openCourses.map((c) => { const code = courseSubjectCode(c); return code ? SUBJECT_META[code].name : ''; }).filter(Boolean),
-    [openCourses],
-  );
-  const bacSubjects = useBacSubjects(courseSubjects, selectedLevel === 'NSIV');
+  // Au Bac par matière (R10, additive; R12): on NS IV, the filière's Bac
+  // subjects (same paperInTrack source as Examens' selector), heaviest
+  // coefficient first, each with the student's state when known.
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const storeTrack = useStore((s) => s.track);
+  const bacTrack = storeTrack && TRACK_LEVEL[storeTrack] === 'baccalaureat' ? storeTrack : null;
+  const bacOn = selectedLevel === 'NSIV';
+  const bacSubjects = useBacSubjects(bacTrack, bacOn);
+  const [bacAll, setBacAll] = useState(false);
+  const prep = useExamPreparation(bacOn ? 'bac' : null);
+  const skillMap = useSkills(uid);
+  /** subject → { pct, weak chapters, worst chapter state } (only what is true). */
+  const bacState = useMemo(() => {
+    const out = new Map<string, { pct: number | null; weak: number; worst: SkillState | null }>();
+    if (!bacOn || !bacSubjects) return out;
+    const index = chapterIndexOf(courses as any[]);
+    for (const { subject } of bacSubjects) {
+      const rows = chapterRows(skillMap, index, { subject });
+      const pct = prep.rows.find((r) => r.subject === subject)?.pct ?? null;
+      out.set(subject, { pct, weak: rows.filter((r) => r.state === 'weak').length, worst: rows[0]?.state ?? null });
+    }
+    return out;
+  }, [bacOn, bacSubjects, courses, skillMap, prep.rows]);
   const bacRun = usePracticeRunner();
   const [bacBusy, setBacBusy] = useState<string | null>(null);
   const openBacSubject = (subject: string, count: number) => {
     if (bacRun.busy) return;
+    const st = bacState.get(subject);
+    // Known readiness → the subject page (weakest chapters, 5 targeted
+    // questions each). Nothing known yet → a random 10-question set.
+    if (st && (st.pct != null || st.worst)) {
+      trackJourney('practice_handoff_opened', { subject, count, from: 'au-bac-subject-readiness' });
+      (navigation as any).navigate('Exams', { screen: 'SubjectReadiness', initial: false, params: { subject, from: 'courses' } });
+      return;
+    }
     const name = subjectDisplayName(subject);
     setBacBusy(subject);
     trackJourney('practice_handoff_opened', { subject, count, from: 'au-bac-subject' });
     void bacRun.run(
-      () => prepareSubjectBac(subject, name),
+      () => prepareSubjectBac(subject, name, undefined, bacTrack),
       (examId) => (navigation as any).navigate('Exams', {
         screen: 'ExamTake', initial: false,
         params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: t('Au Bac', 'Nan Bak'), paperSub: name },
@@ -419,20 +452,35 @@ export default function CoursesScreen() {
             {bacSubjects && bacSubjects.length > 0 ? (
               <View style={{ marginTop: SECTION_GAP }}>
                 <SectionTitle title={t('Au Bac par matière', 'Nan Bak pa matyè')} style={{ marginTop: 0 }} />
-                {bacSubjects.map(({ subject, count }) => {
+                {(bacAll ? bacSubjects : bacSubjects.slice(0, BAC_ROWS)).map(({ subject, count }) => {
                   const Icon = subjectIcon(subject);
                   const name = subjectDisplayName(subject);
                   const busy = bacBusy === subject;
+                  const st = bacState.get(subject);
+                  const known = !!st && (st.pct != null || !!st.worst);
+                  const stateWords = st?.pct != null
+                    ? [t(`prêt à ${st.pct} %`, `prè a ${st.pct} %`), st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : ''].filter(Boolean).join(', ')
+                    : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
                   return (
                     <Row
                       key={subject}
                       left={<Icon size={20} color={colors.muted} strokeWidth={2} />}
                       title={name}
                       onPress={busy ? undefined : () => openBacSubject(subject, count)}
-                      accessibilityLabel={t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
+                      accessibilityLabel={known
+                        ? `${name} ${t('au Bac', 'nan Bak')}, ${stateWords}`
+                        : t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
                       right={(
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                          {busy ? <ActivityIndicator size="small" color={colors.muted} /> : (
+                          {busy ? <ActivityIndicator size="small" color={colors.muted} /> : st?.pct != null ? (
+                            // Readiness: the % (an amber dot first when a chapter needs work).
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                              {st.weak > 0 ? <SkillDot state="weak" size={7} /> : null}
+                              <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{`${st.pct} %`}</Text>
+                            </View>
+                          ) : st?.worst ? (
+                            <SkillStatus state={st.worst} isCreole={isCreole} size={15} />
+                          ) : (
                             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                               {t(`${count} questions`, `${count} kesyon`)}
                             </Text>
@@ -444,6 +492,20 @@ export default function CoursesScreen() {
                     />
                   );
                 })}
+                {bacSubjects.length > BAC_ROWS ? (
+                  <Press
+                    onPress={() => setBacAll((v) => !v)}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: bacAll }}
+                    accessibilityLabel={bacAll ? t('Moins de matières', 'Mwens matyè') : t(`Toutes les matières, ${bacSubjects.length}`, `Tout matyè yo, ${bacSubjects.length}`)}
+                    style={({ pressed }: any) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 34, alignSelf: 'flex-start', opacity: pressed ? 0.55 : 1 })}
+                  >
+                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>
+                      {bacAll ? t('Moins', 'Mwens') : t('Toutes les matières', 'Tout matyè yo')}
+                    </Text>
+                    <ChevronDown color={colors.azure} size={16} strokeWidth={2} style={bacAll ? { transform: [{ rotate: '180deg' }] } : undefined} />
+                  </Press>
+                ) : null}
               </View>
             ) : null}
 

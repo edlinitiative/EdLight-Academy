@@ -13,7 +13,7 @@ import {
   type PlannedReminder,
 } from '../utils/planReminders';
 import type { CalendarItem, PlanExamKind } from '../utils/studyCalendar';
-import { localDateKey, dailyMinutesFor, COMEBACK_COUNT, DAILY_COUNT, DAILY_MINUTES } from '../utils/dailyPractice';
+import { localDateKey, dailyMinutesFor, COMEBACK_COUNT, todayDailySize, dailySizeKey, parseDailySize, type DailySize } from '../utils/dailyPractice';
 import { skillsOf } from './skillStore';
 import { weakestChapterTitle } from '../utils/reminderFocus';
 
@@ -319,13 +319,26 @@ export function plannedFromSnapshot(snap: PlanReminderSnapshot, hour: number, no
   });
 }
 
+/**
+ * The student's usual set size as useDailyPractice last saw it ("Temps par
+ * jour"), else 10 / 15: the reminders sent without a plan say the real size.
+ */
+async function storedDailySize(): Promise<DailySize> {
+  const uid = (useStore.getState() as any).user?.uid ?? null;
+  try {
+    return parseDailySize(await AsyncStorage.getItem(dailySizeKey(uid)));
+  } catch {
+    return todayDailySize(null);
+  }
+}
+
 /** Without any plan yet (Examens never opened): one daily reminder, no emoji. */
-async function scheduleFallbackDaily(hour: number): Promise<void> {
+async function scheduleFallbackDaily(hour: number, size: DailySize): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     identifier: 'plan:today:daily',
     content: {
       title: t('Entraînement du jour', 'Antrènman jodi a'),
-      body: t(`${DAILY_COUNT} questions${REMINDER_SEP}${DAILY_MINUTES} min`, `${DAILY_COUNT} kesyon${REMINDER_SEP}${DAILY_MINUTES} min`),
+      body: t(`${size.count} questions${REMINDER_SEP}${size.minutes} min`, `${size.count} kesyon${REMINDER_SEP}${size.minutes} min`),
       sound: true,
       data: { type: 'plan-today' },
       ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
@@ -347,14 +360,17 @@ export const COMEBACK_REMINDER_ID = 'plan:comeback';
  * days away, the last word before the plan's reminders run out. Data type
  * 'plan-today' (opens today's set, the short comeback set after missed days).
  */
-export function comebackReminder(now: Date, hour: number, ht: boolean): { id: string; at: Date; title: string; body: string; data: Record<string, unknown> } {
+export function comebackReminder(now: Date, hour: number, ht: boolean, usual?: DailySize | null): { id: string; at: Date; title: string; body: string; data: Record<string, unknown> } {
   const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + COMEBACK_REMINDER_DAYS, hour, 0, 0, 0);
-  const minutes = dailyMinutesFor(COMEBACK_COUNT);
+  // The set that opens after missed days: the usual one, capped at
+  // COMEBACK_COUNT (useDailyPractice todayCount), so the body is its real size.
+  const count = Math.min(todayDailySize(usual).count, COMEBACK_COUNT);
+  const minutes = dailyMinutesFor(count);
   return {
     id: COMEBACK_REMINDER_ID,
     at,
     title: ht ? 'Nou rekòmanse' : 'On reprend',
-    body: ht ? `${COMEBACK_COUNT} kesyon${REMINDER_SEP}${minutes} min` : `${COMEBACK_COUNT} questions${REMINDER_SEP}${minutes} min`,
+    body: ht ? `${count} kesyon${REMINDER_SEP}${minutes} min` : `${count} questions${REMINDER_SEP}${minutes} min`,
     data: { type: 'plan-today', comeback: true },
   };
 }
@@ -401,13 +417,14 @@ export function syncPlanReminders(snapshot?: PlanReminderSnapshot, opts: { force
     const hour = clampHour(chosen ?? DEFAULT_REMINDER_HOUR);
     const snap = snapshot ?? (await readSnapshot());
     const planned = snap ? plannedFromSnapshot(snap, hour) : null;
-    const comeback = comebackReminder(new Date(), hour, useStore.getState().language === 'ht');
-    const signature = JSON.stringify({ hour, lang: useStore.getState().language, comeback: comeback.at.getTime(), planned: planned?.map((p) => [p.id, p.at.getTime(), p.body]) ?? 'fallback' });
+    const size = await storedDailySize();
+    const comeback = comebackReminder(new Date(), hour, useStore.getState().language === 'ht', size);
+    const signature = JSON.stringify({ hour, lang: useStore.getState().language, comeback: [comeback.at.getTime(), comeback.body], planned: planned?.map((p) => [p.id, p.at.getTime(), p.body]) ?? ['fallback', size.count, size.minutes] });
     if (!opts.force && signature === lastSignature) return;
     await cancelPlanReminders();
     try {
       if (!planned) {
-        await scheduleFallbackDaily(hour);
+        await scheduleFallbackDaily(hour, size);
       } else {
         for (const p of planned) {
           await Notifications.scheduleNotificationAsync({

@@ -38,7 +38,7 @@ import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
   mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
-  COMEBACK_COUNT, todayDailySize, type DailyCandidate, type MockReadiness,
+  COMEBACK_COUNT, todayDailySize, dailySizeKey, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
 import { examDraftKey } from '../../../shared/examDraft';
 import { pickQuizSibling } from '../utils/similarQuestions';
@@ -51,6 +51,7 @@ import { dueExamQuestionIds, dueQuestionIds, reviewStep, type ReviewMap } from '
 import { questionKey } from '../utils/similarQuestions';
 import { loadAppData } from '../services/dataService';
 import { useQueryClient } from '@tanstack/react-query';
+import { readDiagnosticSummary, pendingVerifyChapters } from '../utils/diagnosticSummary';
 
 export type DailyDone = { examId: string; correct: number; total: number; pct: number; at: number };
 type LevelId = 'terminale' | '9e' | 'university';
@@ -112,6 +113,11 @@ export function useDailyPractice() {
   }, [uid, date]);
   useEffect(readComeback, [readComeback]);
   const todayCount = comeback ? Math.min(count, COMEBACK_COUNT) : count;
+  // Today's real size, kept on the phone for the reminder sent without a plan
+  // (services/notificationService scheduleFallbackDaily).
+  useEffect(() => {
+    AsyncStorage.setItem(dailySizeKey(uid), JSON.stringify({ count, minutes })).catch(() => {});
+  }, [uid, count, minutes]);
 
   // The papers this student can draw from: their level, série / école.
   const pool = useMemo(() => {
@@ -166,7 +172,9 @@ export function useDailyPractice() {
     const seed = `${uid || 'guest'}:${date}`;
     const rng = mulberry32(hashSeed(`papers:${seed}`));
     const norm = (x: string) => normalizeSubject(x);
-    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count: todayCount });
+    // The diagnostic's "à vérifier" chapters wait for their check (R12).
+    const exclude = pendingVerifyChapters(await readDiagnosticSummary(uid), skillsOf(uid));
+    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count: todayCount, exclude });
     const reviewSlots = dailyMix(todayCount).review;
     const fallback = ranked.filter((s) => s !== lead);
 

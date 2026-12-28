@@ -63,7 +63,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 7;
+export const DAILY_RULES_VERSION = 8; // 8: diagnostic "à vérifier" chapters wait for their check (R12)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -185,6 +185,22 @@ export function todayDailySize(daily?: { todayCount?: number; todayMinutes?: num
   return { count, minutes };
 }
 
+/**
+ * Where useDailyPractice keeps the usual size of the student's set
+ * ({ count, minutes }), for the reminder scheduled without a plan.
+ */
+export const dailySizeKey = (uid: string | null | undefined) => `edlight:daily-size:${uid || 'guest'}`;
+
+/** A stored size ({ count, minutes }), or the default 10 / 15 when missing or unreadable. */
+export function parseDailySize(raw: string | null | undefined): DailySize {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    return todayDailySize(v && typeof v === 'object' ? { count: Number(v.count), minutes: Number(v.minutes) } : null);
+  } catch {
+    return todayDailySize(null);
+  }
+}
+
 /** "10 questions / 15 min" (Kreyòl "10 kesyon / 15 min"): the daily's size as one meta line. */
 export function dailySizeLabel(size: DailySize, ht?: boolean): string {
   return ht ? `${size.count} kesyon / ${size.minutes} min` : `${size.count} questions / ${size.minutes} min`;
@@ -256,8 +272,13 @@ const targetOf = (w: WeakSkill, normalize: (s: string) => string): DailyTarget |
  * rafraîchir", "En progrès", and chapters with a miss); near-mastery prefers
  * it too. Only subjects that have questions (`available`).
  */
-export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT }: {
+export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT, exclude }: {
   skills: SkillMap;
+  /**
+   * Chapters the plan must not target yet: the diagnostic's "à vérifier"
+   * chapters before their check (utils/diagnosticSummary pendingVerifyChapters).
+   */
+  exclude?: ReadonlySet<string>;
   lead: string;
   available: string[];
   normalize?: (s: string) => string;
@@ -267,7 +288,7 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
 }): DailySkillPlan {
   const mix = dailyMix(count);
   const avail = new Set(available);
-  const ok = (t: DailyTarget | null): t is DailyTarget => !!t && avail.has(t.subject);
+  const ok = (t: DailyTarget | null): t is DailyTarget => !!t && avail.has(t.subject) && !(t.chapterId && exclude?.has(t.chapterId));
   const weak = weakestSkillsOf(skills, 50, { includeNew: true, now })
     .map((w) => targetOf(w, normalize)).filter(ok).filter((t) => t.subject === lead).slice(0, mix.weak);
   const nearAll = nearMasterySkillsOf(skills, 50, now).map((w) => targetOf(w, normalize)).filter(ok);

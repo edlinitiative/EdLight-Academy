@@ -37,6 +37,8 @@ const UI_PAIRS: [Key, Key][] = [
   ['azure', 'bg'], ['azure', 'surface'],
   ['danger', 'bg'], ['danger', 'surface'],
   ['successInk', 'bg'], ['warnInk', 'bg'],
+  // Status dots (weak chapter, À tester) on the page and the fills (R12).
+  ['warn', 'bg'], ['warn', 'surface'], ['warn', 'surfaceAlt'],
   ['azureFill', 'bg'],
 ];
 

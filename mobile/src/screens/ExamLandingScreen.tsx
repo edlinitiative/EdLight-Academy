@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History, Zap, Plus, CalendarDays, CloudDownload, ChevronRight, ChevronDown, Target, FileText, Gauge } from 'lucide-react-native';
+import { X, History, Zap, Plus, Calendar, CloudDownload, ChevronRight, ChevronDown, Target, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { gradeProfile, examLandingLevel, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { useTheme, fonts } from '../theme/theme';
@@ -17,8 +17,8 @@ import { Skeleton, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { useToday } from '../hooks/useToday';
 import { DAILY_PRACTICE_ENABLED, DAILY_COUNT, DAILY_MINUTES, todayDailySize } from '../utils/dailyPractice';
-import { diagnosticDoneKey } from '../hooks/usePracticeSessions';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { paperInTrack, trackPaperCounts } from '../utils/examTracks';
@@ -32,6 +32,9 @@ import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
 import { CORNER } from '../theme/theme';
+import { useSkills } from '../services/skillStore';
+import { useCourses } from '../hooks/useData';
+import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -230,7 +233,6 @@ export default function ExamLandingScreen() {
   useScrollToTop(scrollRef);
   const { language, track, grade, lastActivity, setTrack, setOnboardingCompleted } = useStore();
   const uid = useStore((s) => s.user?.uid ?? null);
-  const isAuthenticated = useStore((s) => s.isAuthenticated);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -437,18 +439,6 @@ export default function ExamLandingScreen() {
     tapLight();
     navigation.navigate('Diagnostic', { exam: readinessExam });
   };
-  // A guest's first step on every tab is the diagnostic (as on Home): read
-  // the same done-mark Home reads, on focus, so a finished diagnostic
-  // switches the primary back to today's practice.
-  const [diag, setDiag] = React.useState<{ loaded: boolean; done: boolean }>({ loaded: false, done: false });
-  useFocusEffect(React.useCallback(() => {
-    let alive = true;
-    AsyncStorage.getItem(diagnosticDoneKey(uid))
-      .then((raw) => { const d = raw ? JSON.parse(raw) : null; if (alive) setDiag({ loaded: true, done: !!d && Number(d.total) > 0 }); })
-      .catch(() => { if (alive) setDiag({ loaded: true, done: false }); });
-    return () => { alive = false; };
-  }, [uid]));
-  const guestNeedsDiagnostic = !isAuthenticated && diag.loaded && !diag.done;
   // Readiness per subject (A's examens.png): only on the level the student
   // sits, once at least one subject is scored. Rows come weakest first.
   const showSubjectReadiness = showStrip && prep.overall != null;
@@ -457,6 +447,18 @@ export default function ExamLandingScreen() {
     for (const r of prep.rows) m.set(r.subject, r.pct);
     return m;
   }, [prep.rows]);
+  // Chapters "à travailler" per subject (skill model), for the scored rows'
+  // meta: "2 à travailler" instead of the years (R12).
+  const skillMap = useSkills(uid);
+  const { data: courseList } = useCourses();
+  const weakBySubject = React.useMemo(() => {
+    const m = new Map<string, number>();
+    if (!showSubjectReadiness) return m;
+    for (const r of chapterRows(skillMap, chapterIndexOf(courseList as any[]))) {
+      if (r.state === 'weak' && r.subject) m.set(r.subject, (m.get(r.subject) ?? 0) + 1);
+    }
+    return m;
+  }, [showSubjectReadiness, skillMap, courseList]);
   const orderedSubjects = React.useMemo(() => {
     if (!showSubjectReadiness) return subjects;
     // Weakest first; unscored subjects keep their catalog order after them.
@@ -468,23 +470,19 @@ export default function ExamLandingScreen() {
 
   // Entraînement du jour / today's calendar item (Mon plan), one row.
   const cal = useStudyCalendar();
+  // R12: the bottom primary is the ONE shared "today" (hooks/useToday), so it
+  // matches Home in every state: Mesurer mon niveau, Reprendre mid-diagnostic,
+  // the weakest-chapter set on the result day, the daily, Mon plan once done.
+  const today = useToday(cal);
+  const tk = today.today?.kind ?? null;
+  const diagnosticFirst = tk === 'diagnostic' || tk === 'diagnostic-resume';
+  const startTodayShared = () => { tapLight(); void today.start(navigation, { inExamsStack: true }); };
   const todayItem = cal.todayItem;
   const dailyDone = cal.daily.done;
   // The real size of today's set (adaptive), the same numbers Home shows.
   const dailySize = todayDailySize(cal.daily);
   const dailyCount = dailySize.count;
   const dailyMinutes = dailySize.minutes;
-  const startToday = () => {
-    tapLight();
-    if (todayItem?.kind === 'mock' && todayItem.subject) {
-      navigation.navigate('ExamBrowser', { level: cal.daily.level, subject: todayItem.subject, explicit: true });
-      return;
-    }
-    if (todayItem?.kind === 'bacBlanc') { navigation.navigate('ExamBrowser', { level: cal.daily.level, explicit: true }); return; }
-    void cal.daily.start((examId, lvl) => navigation.navigate('ExamTake', {
-      level: lvl, examId, autostart: true, feedbackMode: 'immediate', paperName: t('Entraînement du jour', 'Antrènman jodi a'),
-    }));
-  };
   const todayTitle = todayItem?.kind === 'mock' && todayItem.subject
     ? t(`Examen blanc${META_SEP}${subjectDisplayName(todayItem.subject)}`, `Egzamen blan${META_SEP}${subjectDisplayName(todayItem.subject)}`)
     : todayItem?.kind === 'bacBlanc' ? t('Bac blanc', 'Bak blan') : t('Entraînement du jour', 'Antrènman jodi a');
@@ -510,7 +508,7 @@ export default function ExamLandingScreen() {
   React.useEffect(() => {
     if (!startParam || handledStart.current === startParam || !todayItem || cal.daily.core.length === 0) return;
     handledStart.current = startParam;
-    if (!todayIsDone) startToday();
+    if (!todayIsDone) void today.start(navigation, { inExamsStack: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startParam, todayItem, cal.daily.core.length]);
 
@@ -528,8 +526,10 @@ export default function ExamLandingScreen() {
   // What the bottom primary does: today's item, Mon plan once it is done, or
   // quick quizzes where there is no daily.
   const hasDaily = DAILY_PRACTICE_ENABLED && !offLevel;
-  const primaryKind: 'diagnostic' | 'today' | 'plan' | 'quiz' | null = !isAuthenticated && !diag.loaded ? null
-    : guestNeedsDiagnostic ? 'diagnostic' : !hasDaily ? 'quiz' : todayIsDone ? 'plan' : 'today';
+  // The diagnostic (or its Reprendre) leads everywhere; 7ᵉ–NS III have no
+  // daily, so Quiz rapides; otherwise whatever useToday resolves.
+  const primaryKind: 'today' | 'quiz' | null = !today.today ? null
+    : diagnosticFirst ? 'today' : !hasDaily ? 'quiz' : 'today';
 
   const resumePct = resume && resume.total > 0 ? Math.min(100, Math.round((resume.answered / resume.total) * 100)) : null;
   const yearsOf = (s: SubjectStat) => (s.minYear && s.maxYear ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear}–${s.maxYear}`) : '');
@@ -688,28 +688,24 @@ export default function ExamLandingScreen() {
                 <Meter value={prep.overall} target={readinessTarget} height={4} style={{ marginTop: 10 }} />
               </Press>
               ) : (
-              /* No score yet: the strip IS the action. The countdown on the
-                 left, "Mesurer mon niveau" on the right; no empty meter. */
+              /* No score yet (R12): one quiet text line, no filled block for
+                 a single number. "Bac dans 182 j", and the diagnostic as a
+                 text link unless the bottom primary already says it. */
               <Press
                 onPress={openDiagnostic}
                 accessibilityRole="button"
                 accessibilityLabel={examDays != null
                   ? t(`${readinessExam === '9e' ? '9e' : 'Bac'} dans ${examDays} jours. Mesurer mon niveau`, `${readinessExam === '9e' ? '9yèm' : 'Bak'} nan ${examDays} jou. Mezire nivo mwen`)
                   : t('Mesurer mon niveau', 'Mezire nivo mwen')}
-                style={({ pressed }) => ({ marginTop: 16, minHeight: 56, backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}
+                style={({ pressed }) => ({ marginTop: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.55 : 1 })}
               >
-                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted }}>{readinessExam === '9e' ? t('9e AF', '9yèm AF') : t('Bac', 'Bak')}</Text>
-                  {examDays != null ? <StatNumber value={examDays} unit=" j" size={20} color={colors.ink} /> : null}
-                </View>
-                {/* The guest's bottom primary already says it: no second label. */}
-                {primaryKind === 'diagnostic' ? (
-                  <ChevronRight color={colors.faint} size={18} strokeWidth={2} />
-                ) : (
-                  <>
-                    <Gauge color={colors.azure} size={18} strokeWidth={2} />
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
-                  </>
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                  {examDays != null
+                    ? t(`${readinessExam === '9e' ? '9e AF' : 'Bac'} dans ${examDays} j`, `${readinessExam === '9e' ? '9yèm AF' : 'Bak'} nan ${examDays} j`)
+                    : (readinessExam === '9e' ? t('9e AF', '9yèm AF') : t('Bac', 'Bak'))}
+                </Text>
+                {diagnosticFirst ? null : (
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
                 )}
               </Press>
               )
@@ -746,20 +742,23 @@ export default function ExamLandingScreen() {
               const years = yearsOf(s);
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
               const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
+              const weak = pct != null ? (weakBySubject.get(s.subject) ?? 0) : 0;
+              const weakText = weak > 0 ? t(`${weak} à travailler`, `${weak} pou travay`) : '';
               return (
                 <ValueRow
                   key={s.subject}
                   icon={subjectIcon(s.subject)}
                   title={name}
-                  // With readiness the % carries the row; the paper count stays as the
-                  // one grey datum (years move to the browser).
-                  subtitle={pct !== undefined ? count : metaLine(count, years)}
+                  // Scored (R12): the % on the right, the chapters to work on as
+                  // the meta ("2 à travailler"), else the paper count. Unscored
+                  // subjects (and guests) keep count / years.
+                  subtitle={pct != null ? (weakText || count) : metaLine(count, years)}
                   // Only true data: an unscored subject shows no number and no bar.
                   value={pct != null ? String(pct) : undefined}
                   valueSuffix={pct != null ? ' %' : undefined}
                   valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
-                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', count, pct === undefined ? years : ''].filter(Boolean).join(', ')}
+                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', weakText || count, pct == null ? years : ''].filter(Boolean).join(', ')}
                   // R8: no rules between Matières rows; the icon rows separate.
                   last
                 />
@@ -815,20 +814,17 @@ export default function ExamLandingScreen() {
           Guest before the diagnostic: Mesurer mon niveau. Done for today:
           Mon plan alone. No daily (7ᵉ–NS III): Quiz rapides. */}
       <ActionBar
-        secondary={primaryKind === 'today' || primaryKind === 'quiz' ? { label: t('Mon plan', 'Plan mwen'), icon: CalendarDays, onPress: openPlan } : undefined}
-        primary={primaryKind === 'diagnostic'
-          ? { label: t('Mesurer mon niveau', 'Mezire nivo mwen'), icon: Gauge, onPress: openDiagnostic }
-          : primaryKind === 'today'
-            ? {
-              label: todayItem?.kind === 'mock' ? t('Examen blanc', 'Egzamen blan') : todayItem?.kind === 'bacBlanc' ? t('Bac blanc', 'Bak blan') : t('Entraînement du jour', 'Antrènman jodi a'),
-              icon: todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc' ? FileText : Target,
-              onPress: startToday,
-              loading: cal.daily.busy,
-              accessibilityLabel: `${todayTitle}, ${todaySub}`,
-            }
-            : primaryKind === 'plan'
-              ? { label: t('Mon plan', 'Plan mwen'), icon: CalendarDays, onPress: openPlan }
-              : primaryKind === 'quiz' ? { label: t('Quiz rapides', 'Quiz rapid'), icon: Zap, onPress: openQuizzes } : undefined}
+        secondary={(primaryKind === 'today' && (tk === 'daily' || tk === 'weak-set')) || primaryKind === 'quiz'
+          ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan } : undefined}
+        primary={primaryKind === 'today' && today.today
+          ? {
+            label: today.today.label,
+            icon: today.today.Icon,
+            onPress: startTodayShared,
+            loading: today.busy,
+            accessibilityLabel: today.today.accessibilityLabel,
+          }
+          : primaryKind === 'quiz' ? { label: t('Quiz rapides', 'Quiz rapid'), icon: Zap, onPress: openQuizzes } : undefined}
       />
     </SafeAreaView>
   );

@@ -22,6 +22,7 @@ import { LEVEL_LABEL } from './journey/home/homeJourney';
 import { GRADES } from '../config/trackConfig';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { readLocalExamDraft, pickResumeDraft } from '../../../shared/examDraft';
+import { GUEST_DRAFT_OWNER } from '../hooks/usePracticeSessions';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -75,7 +76,8 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       // Same rule as ExamOverview/ExamTake: newest wins, own account only.
       let local: any = null;
       try {
-        local = readLocalExamDraft(await AsyncStorage.getItem(`edlight-exam-draft-${examPath}`), user?.uid);
+        // A guest's diagnostic keeps a device mirror under GUEST_DRAFT_OWNER (R12).
+        local = readLocalExamDraft(await AsyncStorage.getItem(`edlight-exam-draft-${examPath}`), user?.uid || GUEST_DRAFT_OWNER);
       } catch { /* storage unavailable */ }
       draft = pickResumeDraft(draft, local);
       if (!active) return;

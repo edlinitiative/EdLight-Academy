@@ -6,10 +6,14 @@
  *   estimate20  right answers over all questions, on 20 (sessionSummary
  *               estimateOn20; null under its minimum)
  *   correct / total
- *   weakest     up to 3 skills of the run with a miss, weakest first
- *               (rate of right answers, then the most asked): chapters
- *               first, then a subject for untagged questions (`kind` says
- *               which, so copy never calls a subject a chapter)
+ *   weakest     up to 3 skills "à travailler", weakest first (rate of
+ *               right answers, then the most asked): chapters first, then a
+ *               subject for untagged questions (`kind` says which, so copy
+ *               never calls a subject a chapter)
+ *   verify      up to 3 skills "à vérifier": one miss is not a weakness
+ *               (R12 decision 2). Each gets a 5-question check set
+ *               (prepareDiagnosticCheck) and stays out of the daily's weak
+ *               slots until it was worked again (pendingVerifyChapters)
  *   at          when it was taken (epoch ms)
  *
  * Stored in AsyncStorage per student (`uid`, else 'guest');
@@ -23,8 +27,25 @@ import useStore from '../contexts/store';
 import { estimateOn20, primarySkillId, type SessionRow } from './sessionSummary';
 import { isSubjectSkillId, SUBJECT_SKILL_PREFIX } from './skills';
 
+/**
+ * R12 decision (2), honest weakness from a 20-question diagnostic:
+ *   'travailler'  ≥ 2 misses, or no right answer when it was asked ≥ 2 times
+ *   'verifier'    a single miss (could be a slip): check before planning on it
+ * null when the skill had no miss.
+ */
+export type WeakLevel = 'travailler' | 'verifier';
+export function weakLevelOf(correct: number, total: number): WeakLevel | null {
+  const n = Math.max(0, Math.round(Number(total) || 0));
+  const ok = Math.max(0, Math.min(n, Math.round(Number(correct) || 0)));
+  const misses = n - ok;
+  if (misses <= 0) return null;
+  if (misses >= 2 || (ok === 0 && n >= 2)) return 'travailler';
+  return 'verifier';
+}
+
 export type DiagnosticWeak = {
   skillId: string;
+  level: WeakLevel;
   kind: 'chapter' | 'subject';
   chapterId?: string;
   subject?: string;
@@ -39,7 +60,10 @@ export type DiagnosticSummary = {
   estimate20: number | null;
   correct: number;
   total: number;
+  /** "À travailler" only (weakLevelOf), weakest first. */
   weakest: DiagnosticWeak[];
+  /** "À vérifier": a single miss, weakest first. */
+  verify: DiagnosticWeak[];
   at: number;
 };
 
@@ -66,17 +90,17 @@ export function buildDiagnosticSummary({ rows, correct, total, labelOf, at = Dat
     if (r.correct) g.ok += 1;
     groups.set(id, g);
   });
-  const weakest = Array.from(groups.entries())
+  const missed = Array.from(groups.entries())
     .filter(([, g]) => g.ok < g.n)
     .sort(([a, x], [b, y]) => Number(isSubjectSkillId(a)) - Number(isSubjectSkillId(b))
       || x.ok / x.n - y.ok / y.n
       || y.n - x.n
       || x.first - y.first)
-    .slice(0, Math.max(0, max))
     .map(([id, g]): DiagnosticWeak => {
       const subjectLevel = isSubjectSkillId(id);
       return {
         skillId: id,
+        level: weakLevelOf(g.ok, g.n) as WeakLevel,
         kind: subjectLevel ? 'subject' : 'chapter',
         ...(subjectLevel ? {} : { chapterId: id }),
         ...(g.row.subject || subjectLevel ? { subject: g.row.subject || id.slice(SUBJECT_SKILL_PREFIX.length) } : {}),
@@ -85,8 +109,11 @@ export function buildDiagnosticSummary({ rows, correct, total, labelOf, at = Dat
         total: g.n,
       };
     });
+  const cap = Math.max(0, max);
+  const weakest = missed.filter((w) => w.level === 'travailler').slice(0, cap);
+  const verify = missed.filter((w) => w.level === 'verifier').slice(0, cap);
   const c = Math.max(0, Math.round(correct));
-  return { v: 1, estimate20: estimateOn20(c, total), correct: c, total, weakest, at };
+  return { v: 1, estimate20: estimateOn20(c, total), correct: c, total, weakest, verify, at };
 }
 
 /** A stored summary, or null when it is missing or unreadable. */
@@ -95,12 +122,22 @@ export function parseDiagnosticSummary(raw: string | null | undefined): Diagnost
   try {
     const s = JSON.parse(raw);
     if (!s || typeof s !== 'object' || typeof s.at !== 'number' || typeof s.total !== 'number') return null;
+    // Summaries written before R12 listed every skill with a miss under
+    // `weakest` and had no level: re-sort them by the same rule.
+    const all = [...(Array.isArray(s.weakest) ? s.weakest : []), ...(Array.isArray(s.verify) ? s.verify : [])]
+      .filter((w: any) => w && typeof w.skillId === 'string')
+      .map((w: any): DiagnosticWeak | null => {
+        const level = weakLevelOf(Number(w.correct) || 0, Number(w.total) || 0);
+        return level ? { ...w, level } : null;
+      })
+      .filter((w): w is DiagnosticWeak => !!w);
     return {
       v: 1,
       estimate20: typeof s.estimate20 === 'number' ? s.estimate20 : null,
       correct: Number(s.correct) || 0,
       total: s.total,
-      weakest: Array.isArray(s.weakest) ? s.weakest.filter((w: any) => w && typeof w.skillId === 'string') : [],
+      weakest: all.filter((w) => w.level === 'travailler'),
+      verify: all.filter((w) => w.level === 'verifier'),
       at: s.at,
     };
   } catch {
@@ -114,6 +151,26 @@ export function isDiagnosticDay(summary: Pick<DiagnosticSummary, 'at'> | null | 
   const a = new Date(summary.at);
   const b = new Date(now);
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/**
+ * The "à vérifier" chapters not worked since the diagnostic: no answer in the
+ * skill model after `summary.at` (the check set, a daily, anything). The
+ * daily keeps them out of its weak slots until then (utils/dailyPractice
+ * dailySkillPlan `exclude`), so one slip never becomes a week of the plan.
+ */
+export function pendingVerifyChapters(
+  summary: Pick<DiagnosticSummary, 'verify' | 'at'> | null | undefined,
+  skills: Record<string, { lastAt?: number } | undefined> | null | undefined,
+): Set<string> {
+  const out = new Set<string>();
+  for (const w of summary?.verify ?? []) {
+    const id = w.chapterId ?? w.skillId;
+    if (!id) continue;
+    const last = Number(skills?.[w.skillId]?.lastAt ?? skills?.[id]?.lastAt) || 0;
+    if (last <= summary!.at) out.add(id);
+  }
+  return out;
 }
 
 export async function saveDiagnosticSummary(uid: string | null | undefined, summary: DiagnosticSummary): Promise<void> {

@@ -54,7 +54,7 @@ export default function SubjectReadinessScreen() {
   // The Objectif marker: the student's Note visée ×5 (Profil), else 80.
   const readinessTarget = useReadinessTarget();
   const navigation = useNavigation<Nav>();
-  const { subject } = useRoute<Route>().params;
+  const { subject, from } = useRoute<Route>().params;
   const { colors } = useTheme();
   const pq = usePq();
   const insets = useSafeAreaInsets();
@@ -119,7 +119,15 @@ export default function SubjectReadinessScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <BackLink label={t('Ma préparation', 'Preparasyon mwen')} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
+        {/* From Cours (Au Bac par matière) the way back is Cours, not this stack's root. */}
+        <BackLink
+          label={from === 'courses' ? t('Cours', 'Kou') : t('Ma préparation', 'Preparasyon mwen')}
+          onPress={() => {
+            if (from === 'courses') { navigation.goBack(); (navigation as any).navigate('Courses'); return; }
+            navigation.goBack();
+          }}
+          style={{ marginTop: 4 }}
+        />
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
           <Glyph color={colors.azure} size={22} strokeWidth={1.75} />

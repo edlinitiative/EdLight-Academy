@@ -3,7 +3,7 @@
  * subjects a course of the class already covers.
  */
 import { loadQuestionChapters, resetQuestionChapters, practisableIndicesOfExam } from '../../../data/questionChapters';
-import { bacSubjectCounts, uncoveredBacSubjects, subjectCovered } from '../auBacSubjects';
+import { bacSubjectCounts, uncoveredBacSubjects, subjectCovered, trackBacSubjects } from '../auBacSubjects';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
@@ -45,5 +45,13 @@ describe('subject rows', () => {
     ]);
     expect(uncoveredBacSubjects(counts, ['Histoire'])).toEqual([{ subject: 'Philosophie', count: 7 }]);
     expect(uncoveredBacSubjects({}, [])).toEqual([]);
+  });
+
+  it('lists every subject with BAC_MIN questions, heaviest coefficient first (R12)', () => {
+    const c = { Philosophie: 7, 'Histoire-Géo': 6, Mathématiques: 6, Kreyòl: 1 };
+    expect(trackBacSubjects(c, { Mathématiques: 5, Philosophie: 2, 'Histoire-Géo': 2 }).map((r) => r.subject))
+      .toEqual(['Mathématiques', 'Philosophie', 'Histoire-Géo']);
+    // No filière: most questions first.
+    expect(trackBacSubjects(c).map((r) => r.subject)).toEqual(['Philosophie', 'Histoire-Géo', 'Mathématiques']);
   });
 });

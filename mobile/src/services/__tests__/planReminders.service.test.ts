@@ -130,6 +130,19 @@ describe('"On reprend" after 13 days away', () => {
     await setStudyReminder(null);
     expect(mockScheduled.some((n) => n.identifier === COMEBACK_REMINDER_ID)).toBe(false);
   });
+  it('comebackReminder says the real size: the usual set capped at 5', () => {
+    expect(comebackReminder(new Date(2026, 11, 30, 22), 7, false, { count: 20, minutes: 30 }).body).toBe('5 questions / 8 min');
+    expect(comebackReminder(new Date(2026, 11, 30, 22), 7, false, null).body).toBe('5 questions / 8 min');
+  });
+  it('the reminder sent without a plan says the student\'s real daily size', async () => {
+    await AsyncStorage.setItem('edlight:daily-size:guest', JSON.stringify({ count: 20, minutes: 30 }));
+    await syncPlanReminders(undefined, { force: true });
+    const daily = mockScheduled.find((n) => n.identifier === 'plan:today:daily')!;
+    expect(daily.content.body).toBe('20 questions / 30 min');
+    await AsyncStorage.removeItem('edlight:daily-size:guest');
+    await syncPlanReminders(undefined, { force: true });
+    expect(mockScheduled.find((n) => n.identifier === 'plan:today:daily')!.content.body).toBe('10 questions / 15 min');
+  });
   it('comebackReminder is pure and speaks Kreyòl', () => {
     const r = comebackReminder(new Date(2026, 11, 30, 22), 7, true);
     expect(r.title).toBe('Nou rekòmanse');

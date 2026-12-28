@@ -43,10 +43,7 @@ import { evidenceLabel } from '../utils/learningJourney';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { TARGET_SCORES, DAILY_MINUTE_CHOICES } from '../hooks/useProfileDetails';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
-import { useSkills } from '../services/skillStore';
-import { useCourses } from '../hooks/useData';
-import { chapterIndexOf, masteredChapters } from '../utils/skillProgress';
-import { GRADE_TO_LEVEL } from '../components/journey/home/homeJourney';
+import { useMasteryScope } from '../hooks/useMasteryScope';
 import { READINESS_ROUTE } from '../components/home/HomeSections';
 import { DAILY_MINUTES } from '../utils/dailyPractice';
 import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
@@ -127,18 +124,14 @@ export default function ProfileScreen() {
   };
 
   // Mon objectif: the plan's anchor (exam + date); Mes progrès: chapters
-  // mastered by the skill model over the chapters of the class.
+  // mastered by the skill model (guests' skills are kept on the phone).
   const cal = useStudyCalendar();
-  // Guests have skills too (kept on the phone): useSkills(null) reads them.
-  const skillMap = useSkills(isAuthenticated ? user?.uid ?? null : null);
   // ≈ n/20 from the diagnostic, when the student has taken it.
   const diag = useDiagnosticSummary();
   const score20: number | null = diag.summary?.estimate20 ?? null;
-  const { data: courses } = useCourses();
-  const chapters = useMemo(
-    () => masteredChapters(skillMap, chapterIndexOf(courses as any[]), grade ? GRADE_TO_LEVEL[grade] : null),
-    [skillMap, courses, grade],
-  );
+  // R12: M = the filière's tagged Bac chapters (useMasteryScope), the same
+  // scope as Examens readiness, for the row and the signed-in stat alike.
+  const chapters = useMasteryScope();
 
   function openAuth(tab: 'signin' | 'signup') {
     setActiveTab(tab);

@@ -224,3 +224,18 @@ export function practisableIndicesOfExam(examId: string): number[] {
   refs.forEach((r, i) => { if (r && !skip?.[examId]?.has(i)) out.push(i); });
   return out;
 }
+
+/**
+ * Every chapter tagged on one paper (v2 per-position tags), in first-seen
+ * order. Used for the mastery denominator (utils/masteryScope): the chapters
+ * the filière's Bac papers actually ask.
+ */
+export function chaptersOfExam(examId: string): string[] {
+  ensureLoaded();
+  const out: string[] = [];
+  for (const r of exams[examId] ?? []) {
+    const id = r ? ids[r - 1] : undefined;
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}

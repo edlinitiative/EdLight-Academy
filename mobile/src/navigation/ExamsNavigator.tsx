@@ -42,7 +42,8 @@ export type ExamsParamList = {
   /** "Ma préparation": readiness per subject for the student's exam (Bac / 9e AF). */
   ExamPreparation: undefined;
   /** One subject's readiness over time and the papers behind it. */
-  SubjectReadiness: { subject: string };
+  /** from 'courses': opened from Cours › Au Bac par matière (back returns there). */
+  SubjectReadiness: { subject: string; from?: 'courses' };
   /** "Mesurer mon niveau": builds the 20-question diagnostic, then replaces itself with ExamTake. */
   Diagnostic: { exam?: string | null } | undefined;
   /** "Mes résultats" — every submitted exam, newest first. */

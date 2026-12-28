@@ -1,4 +1,4 @@
-import { todayDailySize, dailySizeLabel, DAILY_COUNT, DAILY_MINUTES, dailyMinutesFor } from '../dailyPractice';
+import { todayDailySize, dailySizeLabel, DAILY_COUNT, DAILY_MINUTES, dailyMinutesFor, parseDailySize, dailySizeKey } from '../dailyPractice';
 
 describe('todayDailySize (one source for the daily’s count / minutes)', () => {
   it('today’s set first (Temps par jour, the short "On reprend" set)', () => {
@@ -13,5 +13,14 @@ describe('todayDailySize (one source for the daily’s count / minutes)', () => 
   it('one meta line, "/" separated, French and Kreyòl', () => {
     expect(dailySizeLabel({ count: 10, minutes: 15 })).toBe('10 questions / 15 min');
     expect(dailySizeLabel({ count: 7, minutes: 11 }, true)).toBe('7 kesyon / 11 min');
+  });
+});
+
+describe('parseDailySize (the size kept for reminders sent without a plan)', () => {
+  it('reads the stored size, else 10 / 15', () => {
+    expect(parseDailySize(JSON.stringify({ count: 20, minutes: 30 }))).toEqual({ count: 20, minutes: 30 });
+    expect(parseDailySize(null)).toEqual({ count: DAILY_COUNT, minutes: DAILY_MINUTES });
+    expect(parseDailySize('{bad')).toEqual({ count: DAILY_COUNT, minutes: DAILY_MINUTES });
+    expect(dailySizeKey(null)).toBe('edlight:daily-size:guest');
   });
 });

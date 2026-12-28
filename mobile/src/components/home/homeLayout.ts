@@ -225,3 +225,16 @@ export function reviewPlacesLine(places: string[], t: T): string {
   return t(`${places.length} chapitres`, `${places.length} chapit`);
 }
 
+
+import type { TomorrowPreview } from '../../utils/today';
+
+/** The done hero's quiet line (R12): "Demain / Nombres complexes / 10 questions". */
+export function tomorrowLine(p: TomorrowPreview | null, isCreole: boolean): string | null {
+  if (!p) return null;
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const bits = p.kind === 'bacBlanc' ? [t('Bac blanc', 'Bak blan')]
+    : p.kind === 'mock' ? [t('Examen blanc', 'Egzamen blan'), p.chapterTitle]
+      : [p.chapterTitle, p.count ? t(`${p.count} questions`, `${p.count} kesyon`) : null];
+  const rest = bits.filter(Boolean);
+  return rest.length ? [t('Demain', 'Demen'), ...rest].join(' / ') : null;
+}

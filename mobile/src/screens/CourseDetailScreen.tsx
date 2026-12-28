@@ -152,8 +152,10 @@ export function parseCourseDescription(raw?: string | null): ParsedDescription {
  * chapter test.
  */
 function ChapterCard({
-  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill, bac,
+  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill, bac, testAlwaysOpen,
 }: {
+  /** Bac-review class (NS IV): the chapter test is open from the start (test first). */
+  testAlwaysOpen?: boolean;
   unit: any;
   /** The chapter's skill state (skill model), once the student has answered in it. */
   skill?: { state: SkillState; pct: number | null } | null;
@@ -189,7 +191,8 @@ function ChapterCard({
   }, [lessons]);
   const started = evidence.completed + evidence.practised > 0;
   // The test is worth offering once anything in the chapter is solid.
-  const testReady = chapterTestReady(summary);
+  // NS IV revises for the Bac: test-first, so its tests are never locked.
+  const testReady = !!testAlwaysOpen || chapterTestReady(summary);
   const meta = started ? evidenceLine(evidence, isCreole) : chapterMeta({ lessonCount: lessons.length, minutes }, isCreole);
 
   const pct = evidence.total > 0 ? Math.round((evidence.completed / evidence.total) * 100) : 0;
@@ -328,6 +331,9 @@ export default function CourseDetailScreen() {
   }, [activeLesson?.id, practiceTipSeen]);
 
   const course = useMemo(() => courses?.find((c) => c.id === courseId), [courses, courseId]);
+  // R12: NS IV is Bac review, where testing first beats watching first, so
+  // its chapter tests open from the start. NS I–III keep the "Après 1.7" gate.
+  const bacReview = course?.level === 'NSIV';
 
   // Flat list of all lessons for prev/next navigation
   const allLessons = useMemo(() => {
@@ -618,7 +624,7 @@ export default function CourseDetailScreen() {
     // R2 (review B, Cours #3): once this lesson's exercises are done and the
     // chapter test is open, the test (the only road to Maîtrisé) takes the
     // primary slot instead of re-doing the same exercises.
-    const testReadyHere = chapterTestReady(unitSummary) && (activeEvidence === 'practised' || activeEvidence === 'mastered');
+    const testReadyHere = (bacReview || chapterTestReady(unitSummary)) && (activeEvidence === 'practised' || activeEvidence === 'mastered');
     const primaryKind: 'test' | 'practice' | 'loading' | 'next' | null = testReadyHere
       ? 'test'
       : practice.status === 'ready'
@@ -783,7 +789,7 @@ export default function CourseDetailScreen() {
                 progress={progress as ProgressMap}
                 isCreole={isCreole}
                 onLessonPress={onLessonPress}
-                testReady={chapterTestReady(unitSummary)}
+                testReady={bacReview || chapterTestReady(unitSummary)}
                 onChapterTest={() => setTestUnit(activeRef?.unit ?? null)}
                 chapterNo={(activeRef?.unitIndex ?? 0) + 1}
                 chapterLength={chapterLessons.length}
@@ -971,6 +977,7 @@ export default function CourseDetailScreen() {
                 defaultOpen={unitIndex === openChapter}
                 onLessonPress={onLessonPress}
                 onChapterTest={setTestUnit}
+                testAlwaysOpen={bacReview}
                 isCreole={isCreole}
                 skill={chapterSkill(skillMap, chapterIdOfUnit(course, unit, unitIndex))}
                 bac={bacRowFor(chapterIdOfUnit(course, unit, unitIndex), unit?.title)}

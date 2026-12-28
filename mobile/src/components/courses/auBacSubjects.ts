@@ -1,14 +1,16 @@
 /**
- * "Au Bac par matière" on the Cours tab (NS IV): the Bac subjects that have
- * no EdLight course at that level (Philosophie, Kreyòl, …), each with the
- * number of its Bac questions a practice set can actually serve, and a
- * 10-question set drawn from those same questions.
+ * "Au Bac par matière" on the Cours tab (NS IV): the student's filière
+ * subjects, heaviest Bac coefficient first, each with the number of its Bac
+ * questions a practice set can actually serve (R12: filière-true, same
+ * `paperInTrack` source as Examens' SMP selector, one complete list so
+ * Maths is never "missing").
  *
  *   bacSubjectCounts(papers)        subject → practisable Bac questions (pure)
- *   useBacSubjects(courseSubjects)  the uncovered subjects, most questions
- *                                   first; null while the catalogue loads
- *   prepareSubjectBac(subject, t)   the set, as a local practice paper
- *                                   (immediate feedback, no timer)
+ *   trackBacSubjects(counts, co)    the subjects to list, by coefficient (pure)
+ *   useBacSubjects(track)           those rows for the filière; null while loading
+ *   prepareSubjectBac(subject, t)   a random 10-question set, as a local
+ *                                   practice paper (the fallback when the
+ *                                   student has no readiness in the subject)
  *
  * Same rules as the chapter rows (components/courses/auBac): Bac papers only,
  * standalone and graded on the spot (data/questionChapters `skip` flags), at
@@ -21,9 +23,12 @@ import { hashSeed, mulberry32, seededShuffle } from '../../utils/seededDraw';
 import { buildPracticePaper, candidatesOfPaper, questionKey, type QuestionCandidate } from '../../utils/similarQuestions';
 import { practisableIndicesOfExam } from '../../data/questionChapters';
 import { gradableFirst } from '../../utils/gradable';
+import { paperInTrack } from '../../utils/examTracks';
+import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
 import { BAC_MIN, BAC_SET } from './auBac';
 
-export type BacSubjectPaper = { examId: string; subject: string };
+/** `tracks`: the catalogue entry's séries (["SMP","SVT"], ["ALL"]…), for paperInTrack. */
+export type BacSubjectPaper = { examId: string; subject: string; tracks?: unknown };
 export type BacSubject = { subject: string; count: number };
 
 /** Lowercase, no accents, letters only: "Histoire-Géo" → "histoiregeo". */
@@ -55,6 +60,18 @@ export function uncoveredBacSubjects(counts: Record<string, number>, courseSubje
     .sort((a, b) => b.count - a.count || a.subject.localeCompare(b.subject));
 }
 
+/**
+ * Every subject with at least BAC_MIN questions, heaviest coefficient first
+ * (the filière's weighting), then most questions. Pure.
+ */
+export function trackBacSubjects(counts: Record<string, number>, coefficients: Record<string, number> = {}): BacSubject[] {
+  return Object.entries(counts)
+    .filter(([, count]) => count >= BAC_MIN)
+    .map(([subject, count]) => ({ subject, count }))
+    .sort((a, b) => (coefficients[b.subject] ?? 0) - (coefficients[a.subject] ?? 0)
+      || b.count - a.count || a.subject.localeCompare(b.subject));
+}
+
 let bacPapers: Promise<BacSubjectPaper[]> | null = null;
 function loadBacPapers(): Promise<BacSubjectPaper[]> {
   if (!bacPapers) {
@@ -64,7 +81,7 @@ function loadBacPapers(): Promise<BacSubjectPaper[]> {
         for (const e of index ?? []) {
           if (String(e?.level ?? '') !== 'baccalaureat' || !isListedExam(e)) continue;
           const examId = String(e.exam_id ?? e.id ?? '');
-          if (examId) out.push({ examId, subject: normalizeSubject(e.subject ?? '') });
+          if (examId) out.push({ examId, subject: normalizeSubject(e.subject ?? ''), tracks: e.tracks });
         }
         if (out.length === 0) bacPapers = null; // offline first launch: retry next time
         return out;
@@ -74,19 +91,24 @@ function loadBacPapers(): Promise<BacSubjectPaper[]> {
   return bacPapers;
 }
 
-/** The uncovered Bac subjects for a class whose courses cover `courseSubjects`; null while loading. */
-export function useBacSubjects(courseSubjects: string[], enabled = true): BacSubject[] | null {
+/**
+ * The filière's Bac subjects (papers of the série plus the common ones),
+ * heaviest coefficient first; every série when `track` is empty. Null while
+ * the catalogue loads.
+ */
+export function useBacSubjects(track: string | null | undefined, enabled = true): BacSubject[] | null {
   const [rows, setRows] = useState<BacSubject[] | null>(null);
-  const key = courseSubjects.join('|');
   useEffect(() => {
     if (!enabled) { setRows(null); return; }
     let live = true;
     loadBacPapers().then((papers) => {
-      if (live) setRows(uncoveredBacSubjects(bacSubjectCounts(papers), courseSubjects));
+      if (!live) return;
+      const mine = papers.filter((p) => paperInTrack({ tracks: p.tracks }, track));
+      const co: Record<string, number> = track ? ((TRACK_COEFFICIENTS as any)[track] ?? {}) : {};
+      setRows(trackBacSubjects(bacSubjectCounts(mine), co));
     });
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, enabled]);
+  }, [track, enabled]);
   return rows;
 }
 
@@ -95,8 +117,8 @@ export function useBacSubjects(courseSubjects: string[], enabled = true): BacSub
  * shuffle of its papers (two taps, two sets), up to 8 papers read, auto-graded
  * questions first. Returns the local paper id, or null.
  */
-export async function prepareSubjectBac(subject: string, title: string, max = BAC_SET): Promise<string | null> {
-  const papers = (await loadBacPapers()).filter((p) => p.subject === subject);
+export async function prepareSubjectBac(subject: string, title: string, max = BAC_SET, track?: string | null): Promise<string | null> {
+  const papers = (await loadBacPapers()).filter((p) => p.subject === subject && paperInTrack({ tracks: p.tracks }, track));
   const seed = `bac-subject:${subject}:${Date.now()}`;
   const rng = mulberry32(hashSeed(seed));
   const order = seededShuffle(papers, rng).map((p) => ({ ...p, indices: practisableIndicesOfExam(p.examId) })).filter((p) => p.indices.length);

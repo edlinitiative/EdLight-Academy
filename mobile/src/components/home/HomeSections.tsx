@@ -106,10 +106,12 @@ function QuestionTrack({ count, filled }: { count: number; filled: number }) {
  * kind, size and minutes as one meta line, no number on the right and no
  * empty track before there is a result.
  */
-export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
+export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t }: {
   kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
+  /** Once done (R12): "Demain / Nombres complexes / 10 questions", one quiet line. */
+  tomorrow?: string | null;
   busy?: boolean; onPress: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
@@ -117,7 +119,7 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
   const short = kind === 'practice' || kind === 'diagnostic';
   return (
     <HeroBlock onPress={busy ? undefined : onPress}
-      accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
+      accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, result ? tomorrow : null, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
@@ -131,45 +133,39 @@ export function PlanHero({ kind, title, meta, result, busy, onPress, t }: {
         )}
       </View>
       {short && result && result.total > 0 ? <QuestionTrack count={result.total} filled={result.correct} /> : null}
+      {result && tomorrow ? <Label size={15} style={{ marginTop: 12 }}>{tomorrow}</Label> : null}
     </HeroBlock>
   );
 }
 
 /**
- * The diagnostic's payoff (R10), for the rest of the day it was taken:
- * "≈ 11/20", "3 chapitres à travailler", and the weakest chapter as the
- * action (the whole block opens 5 questions on it). Tomorrow the hero is the
- * daily again.
+ * The diagnostic's payoff (R10/R12), for the rest of the day it was taken:
+ * "≈ 11/20" and one meta line ("3 chapitres à travailler", or "à vérifier"
+ * for single-miss chapters). Under 100pt; the whole block is one tap target
+ * (it opens the weakest chapter's set, which the bar button names).
  */
-export function DiagnosticResultHero({ score20, weakCount, weakUnit = 'chapter', weakest, busy, onPress, t }: {
-  score20: number | null; weakCount: number;
-  /** Untagged questions give subjects: the copy then says "matières". */
-  weakUnit?: 'chapter' | 'subject';
-  weakest: { title: string; subject?: string } | null;
+export function DiagnosticResultHero({ score20, meta, weakestTitle, busy, onPress, t }: {
+  score20: number | null;
+  /** "3 chapitres à travailler" / "1 chapitre à vérifier" / "Tout juste". */
+  meta: string;
+  /** The chapter the tap opens (for the screen reader; the bar shows it). */
+  weakestTitle: string | null;
   busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
   const title = score20 != null ? `≈ ${score20}/20` : t('Niveau mesuré', 'Nivo mezire');
-  const meta = weakCount <= 0 ? t('Tout juste', 'Tout bon')
-    : weakUnit === 'subject'
-      ? (weakCount === 1 ? t('1 matière à travailler', '1 matyè pou travay') : t(`${weakCount} matières à travailler`, `${weakCount} matyè pou travay`))
-      : (weakCount === 1 ? t('1 chapitre à travailler', '1 chapit pou travay') : t(`${weakCount} chapitres à travailler`, `${weakCount} chapit pou travay`));
-  const SubjIcon = weakest ? subjectIcon(weakest.subject ?? '') : null;
+  const tappable = !busy && !!weakestTitle && !!onPress;
   return (
-    <HeroBlock onPress={busy || !weakest ? undefined : onPress}
+    <HeroBlock onPress={tappable ? onPress : undefined}
       accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), score20 != null ? t(`environ ${score20} sur 20`, `anviwon ${score20} sou 20`) : null, meta,
-        weakest ? t(`Travailler : ${weakest.title}`, `Travay : ${weakest.title}`) : null].filter(Boolean).join('. ')}>
-      <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
-      <HeroMeta icon={Gauge} text={meta} />
-      {weakest && SubjIcon ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 }}>
-          <SubjIcon color={colors.azure} size={20} strokeWidth={1.75} />
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
-            {busy ? t('Préparation…', 'N ap prepare…') : weakest.title}
-          </Text>
-          <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
+        weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
+          <HeroMeta icon={Gauge} text={busy ? t('Préparation…', 'N ap prepare…') : meta} />
         </View>
-      ) : null}
+        {tappable ? <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} /> : null}
+      </View>
     </HeroBlock>
   );
 }

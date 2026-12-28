@@ -119,6 +119,12 @@ describe('buildDailyExam: from the skill model, with chapter tags', () => {
   const e = buildDailyExam({ pools, reviews, plan, lead: 'Physique', fallback: ['SVT'], seed: 's', examId: 'custom-daily-y', level: 'terminale', chaptersOf });
   const qs = all(e);
 
+  it('leaves out the diagnostic\'s "à vérifier" chapters until checked (exclude)', () => {
+    const held = dailySkillPlan({ skills, lead: 'Physique', available: Object.keys(pools), now: NOW, exclude: new Set(['PHYS:1', 'CHEM:1']) });
+    expect(held.weak.map((t) => t.chapterId)).toEqual(['PHYS:2']);
+    expect(held.near.map((t) => t.chapterId)).not.toContain('CHEM:1');
+  });
+
   it('plans the day\'s weakest chapters, quick wins and one maintenance check', () => {
     expect(plan.weak.map((t) => t.chapterId)).toEqual(['PHYS:1', 'PHYS:2']);
     expect(plan.near.map((t) => t.chapterId)).toEqual(['CHEM:1']);

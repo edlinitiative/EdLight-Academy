@@ -133,12 +133,11 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
       {guess ? (
         <View style={{ alignSelf: 'flex-start' }}>
           {guess.marked ? (
-            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.faint }}>
+            <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint }}>
               {t('On la revoit demain', 'N ap revize l demen')}
             </Text>
           ) : (
             <TextLink
-              small
               label={t('C’était au hasard', 'Se te o aza')}
               accessibilityLabel={t('C’était au hasard : revoir cette question demain', 'Se te o aza : revize kesyon sa a demen')}
               onPress={guess.onPress}

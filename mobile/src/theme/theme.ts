@@ -31,7 +31,7 @@ export type Palette = {
    * Status colours for TEXT and meaning-carrying icons. The base `danger` /
    * `success` / `warn` / `coral` are tuned as bright accents (dots, bars,
    * tints) and fall under AA as text on the light grounds — success #22c55e is
-   * 2.16:1 on `bg`, warn #f59e0b 2.04:1, danger #ef4444 3.57:1. Use these for
+   * 2.16:1 on `bg`, warn #C2680A 3.98:1 (non-text only), danger #ef4444 3.57:1. Use these for
    * any word or glyph a student must read. (Contrast test:
    * src/theme/__tests__/contrast.test.ts)
    */
@@ -70,7 +70,9 @@ export const lightColors: Palette = {
   // Status
   danger: '#ef4444',
   dangerSoft: '#fef2f2',
-  warn: '#f59e0b',
+  // Status dots and bars carry meaning (a weak chapter): ≥ 3:1 on every light
+  // ground (WCAG 1.4.11). Was #f59e0b, 2.15:1 on white (R11 B #5).
+  warn: '#C2680A', // 3.98:1 on bg, 3.64:1 on surface, 3.41:1 on surfaceAlt
   warnSoft: '#fffbeb',
   success: '#22c55e',
   successSoft: '#ecfdf5',

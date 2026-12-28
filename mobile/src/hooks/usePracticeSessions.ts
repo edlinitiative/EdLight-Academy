@@ -24,7 +24,7 @@ import { paperInTrack } from '../utils/examTracks';
 import { TRACK_COEFFICIENTS, examLandingLevel } from '../config/trackConfig';
 import { loadQuestionStats } from '../services/answerEventsService';
 import {
-  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey, retestPick,
+  selectSimilar, buildMistakesSet, buildDiagnosticSet, buildPracticePaper, candidatesOfPaper, questionKey, retestPick, practiceExamId,
   type QuestionCandidate, type CrowdStats,
 } from '../utils/similarQuestions';
 import { dueExamQuestionIds, reviewStep, type ReviewMap } from '../utils/review';
@@ -184,8 +184,16 @@ export async function prepareExamReview(max = 10): Promise<string | null> {
 export async function prepareSkillPractice(skill: { chapterId?: string; subject?: string; title?: string }, n = 5): Promise<string | null> {
   const subject = skill.subject || chapterInfo(skill.chapterId)?.subject;
   if (!subject) return null;
+  const paper = await buildSkillPaper({ ...skill, subject }, n, `skill:${skill.chapterId || subject}:${Date.now()}`);
+  if (!paper) return null;
+  await registerLocalExam(paper);
+  return paper.exam_id;
+}
+
+/** The skill set as a paper (see prepareSkillPractice); null when the bank has nothing. */
+async function buildSkillPaper(skill: { chapterId?: string; subject: string; title?: string }, n: number, seed: string): Promise<any | null> {
+  const { subject } = skill;
   const level = currentLevelId();
-  const seed = `skill:${skill.chapterId || subject}:${Date.now()}`;
   const pool = await poolFor(subject, level, seed, 6);
   const rng = mulberry32(hashSeed(seed));
   const inChapter = (c: QuestionCandidate) => !!skill.chapterId && chaptersOfQuestion(c.q, { examId: c.examId, index: c.index }).includes(skill.chapterId);
@@ -201,8 +209,47 @@ export async function prepareSkillPractice(skill: { chapterId?: string; subject?
   // Auto-gradable first (the chapter's, then its subject's), at most 2 written to top up.
   const items = gradableFirst(unique, n, (c) => c.q);
   if (!items.length) return null;
-  const paper = buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
-  await registerLocalExam(paper);
+  return buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
+}
+
+/** Questions in the check set of an "à vérifier" chapter (R12 decision 2). */
+export const DIAGNOSTIC_CHECK_COUNT = 5;
+
+/**
+ * The check set of a diagnostic "à vérifier" chapter (a single miss): 5
+ * questions of that chapter, before it can enter the plan (utils/diagnosticSummary).
+ */
+export function prepareDiagnosticCheck(w: { chapterId?: string; subject?: string; label?: string; title?: string }): Promise<string | null> {
+  return prepareSkillPractice({ chapterId: w.chapterId, subject: w.subject, title: w.title || w.label }, DIAGNOSTIC_CHECK_COUNT);
+}
+
+/** Paper id of the day's weakest-chapter set (stable for the day: same set from every tab). */
+export function weakSetExamId(uid: string | null | undefined, date: string = localDateKey()): string {
+  return practiceExamId('similar', `weakset:${uid || 'guest'}:${date}`);
+}
+
+/**
+ * The diagnostic result day's set (R12 decision 1): `n` questions of the
+ * weakest chapter, which IS that day's Entraînement du jour. Built once per
+ * day under weakSetExamId and reopened as is afterwards, so Home and Examens
+ * start the very same set; the paper carries `countsAsDaily`, so finishing
+ * it (half answered, dailyCountsAsDone) marks the daily done in ExamTake.
+ */
+export async function prepareWeakSet(
+  target: { chapterId?: string; subject?: string; title?: string },
+  n: number,
+  opts: { uid?: string | null; date?: string } = {},
+): Promise<string | null> {
+  const uid = opts.uid === undefined ? ((useStore.getState() as any).user?.uid ?? null) : opts.uid;
+  const date = opts.date ?? localDateKey();
+  const examId = weakSetExamId(uid, date);
+  const existing = await fetchSingleExam(examId).catch(() => null);
+  if (existing?.sections?.length) return examId;
+  const subject = target.subject || chapterInfo(target.chapterId)?.subject;
+  if (!subject) return null;
+  const paper = await buildSkillPaper({ ...target, subject }, Math.max(1, Math.round(n)), `weakset:${uid || 'guest'}:${date}`);
+  if (!paper) return null;
+  await registerLocalExam({ ...paper, countsAsDaily: true });
   return paper.exam_id;
 }
 
@@ -242,6 +289,21 @@ export async function pickRetest(target: QuestionCandidate, exclude: Set<string>
 export const DIAGNOSTIC_COUNT = 20;
 export const diagnosticDoneKey = (uid: string | null | undefined) => `edlight:diagnostic:${uid || 'guest'}`;
 export type DiagnosticDone = { examId: string; correct: number; total: number; pct: number; at: number };
+/** Diagnostic length shown before it starts ("20 questions / 25 min"). */
+export const DIAGNOSTIC_MINUTES = 25;
+
+/**
+ * Owner of a guest's local draft of the diagnostic (no account, so no
+ * Firestore copy): ExamTake writes the device mirror under it and restores
+ * it, so a half-done diagnostic resumes at the right question and Home /
+ * Examens can say "Q 7/20". Never a real uid, so a mirror written as a guest
+ * is never restored into an account (shared/examDraft readLocalExamDraft).
+ * Only the diagnostic: any other guest paper still restarts.
+ */
+export const GUEST_DRAFT_OWNER = 'guest:local';
+export function draftOwnerFor(uid: string | null | undefined, exam: { diagnostic?: unknown } | null | undefined): string | null {
+  return uid || (exam?.diagnostic ? GUEST_DRAFT_OWNER : null);
+}
 
 /** The student's subjects for the diagnostic, by série coefficient, then the bank's order. */
 export function diagnosticSubjects(index: any[], level: LevelId, track: string | null | undefined, max = 6): string[] {
