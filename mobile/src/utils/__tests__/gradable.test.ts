@@ -2,7 +2,7 @@
  * One gradability rule (utils/gradable) and the free-text maths it relies on
  * (shared/examUtils freeTextKeyGradable + the grader's equivalence).
  */
-import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP, promptUnanswerable, questionVoided, choiceKeyInOptions, cannotBeAnsweredRight } from '../gradable';
+import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP, promptUnanswerable, questionVoided, choiceKeyInOptions, cannotBeAnsweredRight, withoutUnanswerable, remapIndexed, remapPosition } from '../gradable';
 import { freeTextKeyGradable, strictNumberOf, answerKeyCore, gradeSingleQuestion } from '../examUtils';
 import { selectSimilar, buildMistakesSet, buildDiagnosticSet, retestPick, chapterSet, type QuestionCandidate } from '../similarQuestions';
 
@@ -219,5 +219,33 @@ describe('questions that cannot be answered right (R22)', () => {
     expect(cannotBeAnsweredRight(mc('e'))).toBe(true);
     const set = gradableFirst([mc('e'), voidedWritten, okWritten, mc('a')], 5, (q) => q);
     expect(set).toEqual([mc('a'), okWritten]);
+  });
+});
+
+describe('withoutUnanswerable (R24): the take screen drops what cannot be answered right', () => {
+  const ok = (n: number) => ({ type: 'multiple_choice', question: `Q${n} ?`, options: { a: '1', b: '2' }, correct: 'a' });
+  const voided = { type: 'multiple_choice', question: 'Q ?', options: { a: '1', b: '2' }, correct: 'a', explanation: "L'énoncé est erroné et la question est neutralisée." };
+  const keyMissing = { type: 'multiple_choice', question: 'Q ?', options: { a: '1', b: '2' }, correct: 'd' };
+  it('drops voided and key-not-in-options questions, and empty sections', () => {
+    const paper = { custom: true, sections: [{ questions: [voided, ok(1)] }, { questions: [keyMissing] }, { questions: [ok(2)] }] };
+    const { paper: out, keep } = withoutUnanswerable(paper);
+    expect(keep).toEqual([1, 3]);
+    expect(out.sections).toHaveLength(2);
+    expect(out.sections.flatMap((s: any) => s.questions)).toEqual([ok(1), ok(2)]);
+    expect(out.custom).toBe(true);
+  });
+  it('leaves a clean paper (and one with nothing answerable) as it is', () => {
+    const clean = { sections: [{ questions: [ok(1)] }] };
+    expect(withoutUnanswerable(clean)).toEqual({ paper: clean, keep: null });
+    const bad = { sections: [{ questions: [voided] }] };
+    expect(withoutUnanswerable(bad).paper).toBe(bad);
+    expect(withoutUnanswerable(null).keep).toBeNull();
+  });
+  it('re-keys a draft to the new indices', () => {
+    expect(remapIndexed({ 0: 'x', 1: 'b', 3: 'd' }, [1, 3])).toEqual({ 0: 'b', 1: 'd' });
+    expect(remapIndexed(null, [0])).toEqual({});
+    expect(remapPosition(0, [1, 3])).toBe(0);
+    expect(remapPosition(2, [1, 3])).toBe(1);
+    expect(remapPosition(5, [1, 3])).toBe(1);
   });
 });

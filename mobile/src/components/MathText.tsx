@@ -5,7 +5,7 @@ import { fonts, useColors } from '../theme/theme';
 import { KATEX_CSS, KATEX_JS } from './katexAssets';
 import { APP_FONT_WOFF } from './appFontAsset';
 import { groupInlineMath } from '../utils/mathBreaks';
-import { autoMath as autoMathPass } from '../utils/autoMath';
+import { autoMath as autoMathPass, typesetValue } from '../utils/autoMath';
 import { katexSource } from '../utils/mathRouting';
 import { mathToRuns } from '../utils/mathText';
 import { renderRuns } from './MathRunsText';
@@ -240,6 +240,19 @@ function MathTextBody({ text, display = false, style, autoMath = false }: MathTe
     <View>
       {plain(rawText)}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 }}>{web}</View>
+    </View>
+  );
+}
+
+/**
+ * An answer option with a radical or ± (utils/autoMath needsTypesetOption),
+ * typeset (R24: the sans √ read as a slanted slash). Touches pass through to
+ * the row it sits in.
+ */
+export function OptionMath({ label, style }: { label: string; style?: any }) {
+  return (
+    <View pointerEvents="none">
+      <MathText text={typesetValue(label)} style={style} />
     </View>
   );
 }

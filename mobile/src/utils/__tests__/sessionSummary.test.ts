@@ -11,7 +11,7 @@ const labelOf = (id: string, r: { subject: string }) => (id.startsWith('subj:') 
 
 describe('markOfStatus', () => {
   it('right / wrong / not checked', () => {
-    expect(['correct', 'scaffold-complete', 'incorrect', 'partial', 'unanswered', undefined].map(markOfStatus)).toEqual(['c', 'c', 'w', 'w', '', '']);
+    expect(['correct', 'scaffold-complete', 'incorrect', 'partial', 'unanswered', undefined].map(markOfStatus)).toEqual(['c', 'c', 'w', 'p', '', '']);
   });
 });
 
@@ -22,9 +22,9 @@ describe('summarizeSession', () => {
     const after = apply(before, rows);
     const s = summarizeSession({ statuses: ['correct', 'incorrect', 'correct', 'incorrect', 'partial', 'unanswered'], rows, before, after, labelOf });
     expect(s.correct).toBe(2);
-    expect(s.missed).toBe(3);
+    expect(s.missed).toBe(3); // partly right counts as missed (amber on the track)
     expect(s.total).toBe(6);
-    expect(s.marks).toEqual(['c', 'w', 'c', 'w', 'w', '']);
+    expect(s.marks).toEqual(['c', 'w', 'c', 'w', 'p', '']);
     // Physique (3 answers) first, with a "before"; Chimie new → from null.
     expect(s.moves.map((m) => m.label)).toEqual(['Physique', 'Chimie']);
     expect(s.moves[0].from).not.toBeNull();

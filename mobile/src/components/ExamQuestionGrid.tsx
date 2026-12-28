@@ -11,8 +11,9 @@ import { calmTitle } from './ExamSectionContext';
 
 /**
  * The exam's question overview — the phone version of the web's sidebar
- * (src/pages/ExamTake.tsx: the grid grouped by section with x/y per section,
- * "N questions sans réponse · Aller à la suivante", and the legend).
+ * (src/pages/ExamTake.tsx: the grid grouped by section). R24: ONE count, the
+ * header's "n/N répondues"; no per-part counts, no "sans réponse" row, no
+ * hairlines. The cells say which are answered.
  *
  * The horizontal rail only shows a handful of pills at a time; on a 20-question
  * paper with four parts the student could not see which part they were in or
@@ -28,7 +29,7 @@ export default function ExamQuestionGrid({
   current: number;
   filled: (i: number) => boolean;
   onGoto: (i: number) => void;
-  /** "Remettre" lives here (and on the last question), not in the top bar. */
+  /** "Rendre ma copie" lives here (and on the last question), not in the top bar. */
   onSubmit?: () => void;
   submitting?: boolean;
   /**
@@ -40,9 +41,10 @@ export default function ExamQuestionGrid({
   isExtra?: (i: number) => boolean;
   /**
    * A practice set (daily, diagnostic, chapter set: R22). While questions are
-   * still open the one primary action is the next unanswered question, and
-   * "Remettre" steps down to a quiet link; once all are answered it is the
-   * primary again. A Bac paper keeps "Remettre" as its primary throughout.
+   * still open the one primary action is the next unanswered question
+   * ("Continuer" when that is the open one, R24), and "Rendre ma copie"
+   * steps down to a quiet link; once all are answered it is the primary
+   * again. A Bac paper keeps "Rendre ma copie" as its primary throughout.
    */
   practice?: boolean;
 }) {
@@ -72,9 +74,13 @@ export default function ExamQuestionGrid({
     return n;
   };
   const goNextFirst = !!practice && unanswered.length > 0 && nextEmpty != null;
-  const nextLabel = goNextFirst
-    ? t(`Aller à la question ${shownNumber(nextEmpty)}`, `Ale nan kesyon ${shownNumber(nextEmpty)}`)
-    : '';
+  // R24: on the open question itself the primary just goes back to it.
+  const nextLabel = !goNextFirst ? ''
+    : nextEmpty === current ? t('Continuer', 'Kontinye')
+    : t(`Aller à la question ${shownNumber(nextEmpty)}`, `Ale nan kesyon ${shownNumber(nextEmpty)}`);
+  const submitLabel = t('Rendre ma copie', 'Remèt kopi mwen');
+  // One group (no parts, or a one-subject set): no group title, the header says it.
+  const titled = sections.length > 1;
 
   const go = (i: number) => { onGoto(i); onClose(); };
 
@@ -95,28 +101,15 @@ export default function ExamQuestionGrid({
         </View>
 
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 18 }}>
-          {unanswered.length > 0 && nextEmpty != null ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{unanswered.length}</Text>
-              <Text style={[typeScale.bodyMd, { flex: 1, color: colors.muted }]}>
-                {t(`question${unanswered.length > 1 ? 's' : ''} sans réponse`, 'kesyon san repons')}
-              </Text>
-              {goNextFirst ? null : <TextLink small label={t('Aller à la suivante', 'Ale nan pwochen an')} onPress={() => go(nextEmpty)} />}
-            </View>
-          ) : null}
-
           {groups.map((g, gi) => {
             const cells: number[] = [];
             for (let i = g.start; i <= g.end; i++) if (counted(i)) cells.push(i);
-            const count = cells.length;
-            let done = 0;
-            for (const i of cells) if (filled(i)) done++;
+            if (!cells.length) return null;
             return (
               <View key={gi} style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{calmTitle(g.title)}</Text>
-                  <Text style={[typeScale.meta, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{done}/{count}</Text>
-                </View>
+                {titled ? (
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{calmTitle(g.title)}</Text>
+                ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {cells.map((i, k) => {
                     const active = i === current;
@@ -153,12 +146,12 @@ export default function ExamQuestionGrid({
                 size="lg"
                 fullWidth
               />
-              {onSubmit ? <TextLink small label={t('Remettre', 'Remèt')} onPress={onSubmit} /> : null}
+              {onSubmit ? <TextLink small label={submitLabel} onPress={onSubmit} /> : null}
             </View>
           ) : onSubmit ? (
             <Button
-              label={t('Remettre', 'Remèt')}
-              accessibilityLabel={t('Remettre', 'Remèt')}
+              label={submitLabel}
+              accessibilityLabel={submitLabel}
               onPress={onSubmit}
               loading={!!submitting}
               size="lg"

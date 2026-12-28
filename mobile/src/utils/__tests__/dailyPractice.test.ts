@@ -3,6 +3,7 @@ import {
   quizRowAsExamQuestion, interleave, DAILY_MIX,
   DAILY_RULES_VERSION, dailyNeedsRebuild, missedPlanDays, isComebackDay, reviewStandIn, COMEBACK_COUNT, dailyCountsAsDone,
   parseSeenLog, recordSeen, seenSet, dailySeenKey, SEEN_DAYS, SEEN_CAP,
+  recordAnswered, recentlyAnswered, answeredAt, staleDailyIndices, swapDailyQuestions, RECENT_ANSWER_DAYS,
   type DailyCandidate,
 } from '../dailyPractice';
 import { buildPreparation, subjectBreakdownOf } from '../examReadiness';
@@ -464,5 +465,87 @@ describe('fresh questions first: the 14-day seen log (R16 decision 3)', () => {
     expect(Object.keys(parseSeenLog(JSON.stringify(big), NOW))).toHaveLength(SEEN_CAP);
     expect(parseSeenLog(JSON.stringify(big), NOW).q0).toBe(NOW);
     expect(dailySeenKey('u1')).not.toBe(dailySeenKey(null));
+  });
+});
+
+describe('one answer log for every practice set (R24)', () => {
+  const { questionKey } = require('../similarQuestions');
+  const ids = (exam: any) => all(exam).map((x) => questionKey(x));
+  const HOUR = 3_600_000;
+
+  it('rules version 11: papers built before R24 rebuild when untouched', () => {
+    expect(DAILY_RULES_VERSION).toBe(11);
+    expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 })).toBe(true);
+    expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 }, { started: true })).toBe(false);
+  });
+
+  it('answers are kept apart from served ids, both count as seen, only the last 2 days are recent', () => {
+    let log = recordSeen({}, { sections: [{ questions: [q('Physique', 1)] }] }, NOW - 5 * DAY);
+    log = recordAnswered(log, ['k-old'], NOW - (RECENT_ANSWER_DAYS + 1) * DAY);
+    log = recordAnswered(log, ['k-new', ''], NOW - HOUR);
+    expect(answeredAt(log, 'k-new')).toBe(NOW - HOUR);
+    expect(answeredAt(log, 'nope')).toBeNull();
+    expect([...recentlyAnswered(log, NOW)]).toEqual(['k-new']);
+    expect(recentlyAnswered(log, NOW, NOW).size).toBe(0); // nothing answered after `since`
+    const seen = seenSet(log, NOW);
+    expect(seen.has('k-new') && seen.has('k-old') && seen.has(questionKey(q('Physique', 1)))).toBe(true);
+    expect([...seen].some((k) => k.startsWith('a|'))).toBe(false);
+    // Survives a round trip through storage.
+    expect(parseSeenLog(JSON.stringify(log), NOW)).toEqual(log);
+  });
+
+  it('the build serves a question answered in the last 2 days only when nothing else fits', () => {
+    const mk = (recent?: Set<string>, pools: any = POOLS) =>
+      buildDailyExam({ pools, plan: EMPTY_PLAN, lead: 'Physique', fallback: ['Chimie'], seed: 'u:d1', examId: 'x', level: 'terminale', recent });
+    const big = { ...POOLS, 'Physique': pool('Physique', 25) };
+    const first = mk(undefined, big);
+    const recent = new Set(ids(first).slice(0, 4));
+    const again = mk(recent, big);
+    expect(all(again)).toHaveLength(10);
+    expect(ids(again).filter((k) => recent.has(k))).toEqual([]);
+    // A tiny pool still fills the set (never shrinks).
+    const small = { 'Physique': pool('Physique', 6), 'Chimie': pool('Chimie', 4) };
+    expect(all(mk(new Set(ids(mk(undefined, small))), small))).toHaveLength(10);
+  });
+
+  it('a due review answered elsewhere today gets a question like it, whatever its step', () => {
+    const missed: DailyCandidate = { subject: 'Physique', examId: 'P1', q: { type: 'multiple_choice', question: 'Raté: la loi d Ohm ?', options: { a: '1', b: '2', c: '3' }, correct: 'a', chapter: 'PHYS:3' } };
+    const sib: DailyCandidate = { subject: 'Physique', examId: 'P2', q: { type: 'multiple_choice', question: 'Autre question sur Ohm ?', options: { a: '1', b: '2', c: '3' }, correct: 'b', chapter: 'PHYS:3' } };
+    expect(reviewStandIn({ id: 'ex:1', entry: { missedAt: 1 }, original: missed, pool: [sib], seed: 's' })).toBe(missed);
+    const c = reviewStandIn({ id: 'ex:1', entry: { missedAt: 1 }, original: missed, pool: [sib], seed: 's', force: true });
+    expect(c.q.question).toBe(sib.q.question);
+    expect(c.q._reviewFor).toBe('ex:1');
+  });
+
+  it('a built daily swaps, in place, the open questions answered in another set since it was built', () => {
+    const paper = { sections: [
+      { section_title: 'Physique', questions: [q('Physique', 1), q('Physique', 2), q('Physique', 3)] },
+      { section_title: 'Chimie', questions: [q('Chimie', 1)] },
+    ] };
+    const k = (x: any) => questionKey(x);
+    const builtAt = NOW - 3 * HOUR;
+    let log = recordAnswered({}, [k(q('Physique', 2)), k(q('Chimie', 1))], NOW - HOUR);
+    log = recordAnswered(log, [k(q('Physique', 3))], NOW - 5 * HOUR); // before the paper: kept
+    // Index 1 was answered in the paper itself: kept.
+    expect(staleDailyIndices(paper, log, { now: NOW, builtAt, answeredHere: new Set([1]) })).toEqual([3]);
+    expect(staleDailyIndices(paper, log, { now: NOW, builtAt })).toEqual([1, 3]);
+    expect(staleDailyIndices(paper, {}, { now: NOW, builtAt })).toEqual([]);
+
+    const fresh = { sections: [
+      { section_title: 'Chimie', questions: [q('Chimie', 7)] },
+      { section_title: 'Physique', questions: [q('Physique', 1), q('Physique', 9)] },
+    ] };
+    const { paper: out, swapped } = swapDailyQuestions(paper, [1, 3], fresh, recentlyAnswered(log, NOW));
+    expect(swapped).toBe(2);
+    const flat = all(out);
+    expect(flat).toHaveLength(4);
+    // Same section first; Physique 1 is already in the paper, so Physique 9.
+    expect(flat[1].question).toBe(q('Physique', 9).question);
+    expect(flat[1].number).toBe(2);
+    expect(flat[3].question).toBe(q('Chimie', 7).question);
+    expect(flat[0]).toBe(paper.sections[0].questions[0]);
+    // Nothing to swap in: the paper stays as it is.
+    expect(swapDailyQuestions(paper, [1], { sections: [] }).swapped).toBe(0);
+    expect(swapDailyQuestions(paper, [], fresh).paper).toBe(paper);
   });
 });

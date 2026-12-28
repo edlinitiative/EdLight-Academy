@@ -72,7 +72,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 10; // 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16)
+export const DAILY_RULES_VERSION = 11; // 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -138,15 +138,17 @@ export const isComebackDay = (input: Parameters<typeof missedPlanDays>[0]) => mi
  * `_reviewFor` so its outcome climbs the missed question's ladder. Falls back
  * to the original when the pool has nothing like it.
  */
-export function reviewStandIn({ id, entry, original, pool, seed, exclude }: {
+export function reviewStandIn({ id, entry, original, pool, seed, exclude, force = false }: {
   id: string;
+  /** Use a question like it whatever the review step (R24: the original was answered in the last 2 days). */
+  force?: boolean;
   entry: ReviewEntry | undefined;
   original: DailyCandidate;
   pool: DailyCandidate[];
   seed: string;
   exclude?: Set<string>;
 }): DailyCandidate {
-  if (reviewStep(entry) < 2) return original;
+  if (reviewStep(entry) < 2 && !force) return original;
   const asCand = (c: DailyCandidate): QuestionCandidate => ({ q: c.q, examId: c.examId, subject: c.subject });
   const usable = pool.filter((c) => isDailyQuestion(c.q));
   const [sib] = selectSimilar(asCand(original), usable.map(asCand), { n: 1, seed, exclude });
@@ -304,8 +306,94 @@ export function recordSeen(log: SeenLog, exam: any, now: number = Date.now()): S
   return pruneSeenLog(next, now);
 }
 
-/** The ids of a seen log, for buildDailyExam's `seen`. */
-export const seenSet = (log: SeenLog, now: number = Date.now()): Set<string> => new Set(Object.keys(pruneSeenLog(log, now)));
+/**
+ * The ids of a seen log, for buildDailyExam's `seen`: served in a daily, or
+ * answered in any practice set (the `a|` entries, recordAnswered).
+ */
+export const seenSet = (log: SeenLog, now: number = Date.now()): Set<string> =>
+  new Set(Object.keys(pruneSeenLog(log, now)).map((k) => (k.startsWith(ANSWERED) ? k.slice(ANSWERED.length) : k)));
+
+// ── One answer log for every practice set (R24) ──────────────────────────────
+// The same stored log also keeps, as `a|<questionKey>`, the moment a question
+// was ANSWERED in any practice set: the daily, a weak or chapter set, Au Bac,
+// "3 de plus", re-asks and re-tests. Serving it again minutes later is recall
+// from working memory, not retrieval (R23 review B), so the daily swaps out a
+// question answered in the last RECENT_ANSWER_DAYS days when it has another.
+const ANSWERED = 'a|';
+export const RECENT_ANSWER_DAYS = 2;
+
+/** `log` plus `keys` answered at `now` (pruned and capped like the served ids). */
+export function recordAnswered(log: SeenLog, keys: Iterable<string>, now: number = Date.now()): SeenLog {
+  const next: SeenLog = { ...log };
+  for (const k of keys) if (k) next[`${ANSWERED}${k}`] = now;
+  return pruneSeenLog(next, now);
+}
+
+/** When `key` was last answered in a practice set (ms), else null. */
+export function answeredAt(log: SeenLog, key: string): number | null {
+  const t = log?.[`${ANSWERED}${key}`];
+  return typeof t === 'number' && Number.isFinite(t) ? t : null;
+}
+
+/** Ids answered in a practice set in the last RECENT_ANSWER_DAYS days (after `since` when given). */
+export function recentlyAnswered(log: SeenLog, now: number = Date.now(), since = 0): Set<string> {
+  const from = Math.max(since, now - RECENT_ANSWER_DAYS * 86_400_000);
+  const out = new Set<string>();
+  for (const [k, t] of Object.entries(log ?? {})) {
+    if (k.startsWith(ANSWERED) && typeof t === 'number' && t >= from) out.add(k.slice(ANSWERED.length));
+  }
+  return out;
+}
+
+/**
+ * Flat indices of a built daily to swap: answered elsewhere in the last 2 days
+ * after the paper was built (`builtAt`), and not answered in the paper itself
+ * (`answeredHere`, the draft's answer indices).
+ */
+export function staleDailyIndices(paper: any, log: SeenLog, { now = Date.now(), builtAt = 0, answeredHere }: { now?: number; builtAt?: number; answeredHere?: ReadonlySet<number> } = {}): number[] {
+  const recent = recentlyAnswered(log, now, builtAt);
+  if (!recent.size) return [];
+  const out: number[] = [];
+  let i = 0;
+  for (const sec of paper?.sections ?? []) for (const q of sec?.questions ?? []) {
+    if (!answeredHere?.has(i) && recent.has(questionKey(q))) out.push(i);
+    i++;
+  }
+  return out;
+}
+
+/**
+ * `paper` with the questions at flat `indices` replaced, in place, by
+ * questions of `fresh` (a daily built just now) that the paper does not hold
+ * and that were not answered recently: same subject (section) first, then any.
+ * Positions do not move, so a draft's answers keep their indices. A question
+ * with no replacement stays (the set never shrinks).
+ */
+export function swapDailyQuestions(paper: any, indices: number[], fresh: any, recent: ReadonlySet<string> = new Set()): { paper: any; swapped: number } {
+  if (!indices.length || !paper?.sections?.length) return { paper, swapped: 0 };
+  const held = new Set<string>();
+  for (const sec of paper.sections) for (const q of sec?.questions ?? []) held.add(questionKey(q));
+  const spare: { title: string; q: any }[] = [];
+  for (const sec of fresh?.sections ?? []) for (const q of sec?.questions ?? []) {
+    const k = questionKey(q);
+    if (!held.has(k) && !recent.has(k)) spare.push({ title: String(sec?.section_title ?? ''), q });
+  }
+  const todo = new Set(indices);
+  let swapped = 0;
+  let i = 0;
+  const sections = paper.sections.map((sec: any) => ({
+    ...sec,
+    questions: (sec?.questions ?? []).map((q: any) => {
+      const at = i++;
+      if (!todo.has(at) || !spare.length) return q;
+      const j = spare.findIndex((x) => x.title === String(sec?.section_title ?? ''));
+      const [pick] = spare.splice(j >= 0 ? j : 0, 1);
+      swapped++;
+      return { ...pick.q, number: q.number, points: Number(pick.q.points) > 0 ? Number(pick.q.points) : 1, ...(q._slot ? { _slot: q._slot } : {}) };
+    }),
+  }));
+  return swapped ? { paper: { ...paper, sections }, swapped } : { paper, swapped: 0 };
+}
 export type DailySkillPlan = {
   /** "À vérifier" chapters to check first, one question each (at most DAILY_CHECK_MAX). */
   check: DailyTarget[];
@@ -425,10 +513,12 @@ export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
  *   chaptersOf  a candidate's chapter ids (default: data/questionChapters)
  *   seen      question ids (questionKey) served in the last SEEN_DAYS days:
  *             tried last within each pool, never dropped
+ *   recent    ids answered in any practice set in the last 2 days: after
+ *             the seen ones (R24)
  */
 export function buildDailyExam({
   pools, reviews = [], plan, lead, fallback = [], seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level,
-  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false, seen,
+  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false, seen: seenIn, recent,
 }: {
   pools: Record<string, DailyCandidate[]>;
   reviews?: DailyCandidate[];
@@ -445,8 +535,13 @@ export function buildDailyExam({
   comeback?: boolean;
   /** Recently served question ids (seenSet): fresh questions are preferred. */
   seen?: ReadonlySet<string>;
+  /** Answered in a practice set in the last 2 days (recentlyAnswered): tried after every other question. */
+  recent?: ReadonlySet<string>;
 }): any {
   if (comeback) count = Math.min(count, COMEBACK_COUNT);
+  // A question answered in the last 2 days counts as seen too, and goes after
+  // the ones only seen (R24): it is used only when nothing else fits.
+  const seen: ReadonlySet<string> | undefined = recent?.size ? new Set([...(seenIn ?? []), ...recent]) : seenIn;
   const rng = mulberry32(hashSeed(`daily:${seed}`));
   const mix = { ...dailyMix(count) };
   const used = new Set<string>();
@@ -456,7 +551,11 @@ export function buildDailyExam({
     // Fresh first, recently seen after (stable): every pick below takes the
     // first match, so a seen question is used only when no fresh one fits.
     queues[s] = seen?.size
-      ? [...shuffled.filter((c) => !seen.has(questionKey(c.q))), ...shuffled.filter((c) => seen.has(questionKey(c.q)))]
+      ? [
+        ...shuffled.filter((c) => !seen.has(questionKey(c.q))),
+        ...shuffled.filter((c) => seen.has(questionKey(c.q)) && !recent?.has(questionKey(c.q))),
+        ...shuffled.filter((c) => !!recent?.has(questionKey(c.q))),
+      ]
       : shuffled;
   }
   const isMastered = (c: DailyCandidate) => {

@@ -405,12 +405,28 @@ export function plannedTrack<M extends string>(questions: any[], marks: M[], cur
     out.push(marks[i] ?? ('' as M));
   });
   if (!out.length) return { marks: list.map((_, i) => marks[i] ?? ('' as M)), current };
+  // R24: a re-test of a re-ask (or any inserted question pointing at another
+  // inserted one) traces back through the chain to its planned original.
+  const insertedByKey = new Map<string, any>();
+  list.forEach((q) => { if (!isPlannedQuestion(q)) { const k = keyOf(q); if (k && !insertedByKey.has(k)) insertedByKey.set(k, q); } });
+  const rootSlot = (q: any): number | undefined => {
+    let parent = String(q?._reaskFor ?? q?._retestFor ?? '');
+    for (let hops = 0; parent && hops < 8; hops++) {
+      const at = keyToSlot.get(parent);
+      if (at != null) return at;
+      const up = insertedByKey.get(parent);
+      if (!up) return undefined;
+      parent = String(up?._reaskFor ?? up?._retestFor ?? '');
+    }
+    return undefined;
+  };
   let cur = 0;
   list.forEach((q, i) => {
     if (isPlannedQuestion(q)) { if (i <= current) cur = slot[i]; return; }
-    const orig = keyToSlot.get(String(q?._reaskFor ?? q?._retestFor ?? ''));
+    const orig = rootSlot(q);
     if (i === current) cur = orig ?? cur;
-    if (orig != null && marks[i] === 'c' && out[orig] === 'w') out[orig] = 'c' as M;
+    // Solved: the original's segment turns green, a wrong or a partly right one alike.
+    if (orig != null && marks[i] === 'c' && (out[orig] === 'w' || out[orig] === 'p')) out[orig] = 'c' as M;
   });
   return { marks: out, current: cur };
 }
@@ -435,7 +451,7 @@ export type SubmitPrompt = {
 /**
  * The in-screen confirmation of a practice set (no native alert): null when
  * every question is answered (submit at once). Nothing answered → "Quitter"
- * (nothing recorded); some left → "Remettre quand même ?".
+ * (nothing recorded); some left → "Rendre ma copie quand même ?".
  */
 export function practiceSubmitPrompt({ answered, total, isCreole }: { answered: number; total: number; isCreole?: boolean }): SubmitPrompt | null {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -446,8 +462,8 @@ export function practiceSubmitPrompt({ answered, total, isCreole }: { answered: 
   if (!left) return null;
   return {
     kind: 'unanswered',
-    line: t(`${left} question${left > 1 ? 's' : ''} sans réponse. Remettre quand même ?`, `${left} kesyon san repons. Remèt kanmèm ?`),
-    primary: t('Remettre', 'Remèt'),
+    line: t(`${left} question${left > 1 ? 's' : ''} sans réponse. Rendre ma copie quand même ?`, `${left} kesyon san repons. Remèt kopi mwen kanmèm ?`),
+    primary: t('Rendre ma copie', 'Remèt kopi mwen'),
     secondary: t('Continuer', 'Kontinye'),
   };
 }

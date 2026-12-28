@@ -53,6 +53,7 @@ import { useExamPreparation } from '../hooks/useExamPreparation';
 import { readinessExamForGrade } from '../utils/examReadiness';
 import { reminderHourLabel } from '../services/notificationService';
 import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
+import { masteryLabel } from '../utils/masteryScope';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
@@ -222,15 +223,18 @@ export default function ProfileScreen() {
       onClose={() => setSheet(null)}
     />
   );
-  // Chapitres maîtrisés (skill model), guests and accounts alike (R18): the
-  // value is always mastered/total ("0/21"), so it agrees with its label;
-  // chapters started but not mastered are the sub-line ("10 en cours").
+  // Chapitres maîtrisés (skill model), guests and accounts alike. R24: the
+  // meaningful value first: "9 en cours" while none is mastered, with the
+  // "0/21" as the caption; once one is mastered the value is "2/21" and the
+  // caption the chapters still in progress.
   const inProgress = chapters.inProgress ?? 0;
-  const chaptersValue = `${chapters.mastered}/${chapters.total}`;
-  const chaptersSub = inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null;
+  const ratio = `${chapters.mastered}/${chapters.total}`;
+  const chaptersValue = masteryLabel({ mastered: chapters.mastered, total: chapters.total, inProgress }, isCreole);
+  const valueIsProgress = chaptersValue !== ratio;
+  const chaptersSub = valueIsProgress ? ratio : inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null;
   const chaptersSpoken = [
     t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`),
-    chaptersSub,
+    inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null,
   ].filter(Boolean).join(', ');
   const chaptersRow = chapters.total > 0 ? (
     <SettingsRow
@@ -467,8 +471,9 @@ export default function ProfileScreen() {
   const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
   const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
     ...(chapters.total > 0 ? [{
-      key: 'chapters', value: chapters.mastered,
-      unit: `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
+      // R24: the meaningful value first, as the row: "9 en cours" while none is mastered.
+      key: 'chapters', value: valueIsProgress ? inProgress : chapters.mastered,
+      unit: valueIsProgress ? t(' en cours', ' an kou') : `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
       a11y: `${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}`, onPress: goPrep,
     }] : []),
     // R18: the same level as the guest row (levelValue): readiness once it

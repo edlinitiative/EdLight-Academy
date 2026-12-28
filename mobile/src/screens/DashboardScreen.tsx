@@ -68,6 +68,7 @@ import { useToday } from '../hooks/useToday';
 import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
 import { useDayStart } from '../hooks/useDayStart';
 import { levelChange, progressedToday, doneBarChoice } from '../utils/homeDay';
+import { formatPercentChange } from '../utils/percent';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -625,7 +626,7 @@ export default function DashboardScreen() {
     const moved = readinessScored && !readinessLoading ? levelChange(dayStart?.readiness, Number(readinessOverall)) : null;
     if (moved) {
       return {
-        text: `${moved.from} → ${moved.to} %`,
+        text: formatPercentChange(moved.from, moved.to),
         spoken: t(`Mon niveau : de ${moved.from} à ${moved.to} pour cent`, `Nivo mwen : soti ${moved.from} rive ${moved.to} pousan`),
         change: true,
       };

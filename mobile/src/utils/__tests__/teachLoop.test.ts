@@ -159,10 +159,10 @@ describe('practiceSubmitPrompt (in-screen, no native alert)', () => {
   it('nothing answered: Quitter, nothing to grade', () => {
     expect(practiceSubmitPrompt({ answered: 0, total: 10 })).toMatchObject({ kind: 'empty', primary: 'Quitter', secondary: 'Reprendre' });
   });
-  it('some left: "Remettre quand même ?" in tu', () => {
-    expect(practiceSubmitPrompt({ answered: 7, total: 10 })).toEqual({ kind: 'unanswered', line: '3 questions sans réponse. Remettre quand même ?', primary: 'Remettre', secondary: 'Continuer' });
-    expect(practiceSubmitPrompt({ answered: 9, total: 10 })?.line).toBe('1 question sans réponse. Remettre quand même ?');
-    expect(practiceSubmitPrompt({ answered: 9, total: 10, isCreole: true })?.line).toBe('1 kesyon san repons. Remèt kanmèm ?');
+  it('some left: "Rendre ma copie quand même ?" in tu', () => {
+    expect(practiceSubmitPrompt({ answered: 7, total: 10 })).toEqual({ kind: 'unanswered', line: '3 questions sans réponse. Rendre ma copie quand même ?', primary: 'Rendre ma copie', secondary: 'Continuer' });
+    expect(practiceSubmitPrompt({ answered: 9, total: 10 })?.line).toBe('1 question sans réponse. Rendre ma copie quand même ?');
+    expect(practiceSubmitPrompt({ answered: 9, total: 10, isCreole: true })?.line).toBe('1 kesyon san repons. Remèt kopi mwen kanmèm ?');
   });
   it('all answered: submit at once', () => {
     expect(practiceSubmitPrompt({ answered: 10, total: 10 })).toBeNull();
@@ -286,5 +286,26 @@ describe('plannedTrack (R22: the track has the counter\'s N)', () => {
   it('a re-test after the lesson counts the same way', () => {
     const r = [{ _qid: 'a' }, { _qid: 'x', _retestFor: 'a' }, { _qid: 'b' }];
     expect(plannedTrack(r, ['w', 'c', ''], 1, key)).toEqual({ marks: ['c', ''], current: 0 });
+  });
+});
+
+describe('plannedTrack (R24): partly right, and a chain of inserted questions', () => {
+  const key = (q: any) => String(q?._qid ?? '');
+  it('a partly right original turns green when its re-ask is solved', () => {
+    const qs = [{ _qid: 'a' }, { _qid: 'b' }, { _qid: 'r', _reaskFor: 'a' }];
+    expect(plannedTrack(qs, ['p', 'c', 'c'], 2, key).marks).toEqual(['c', 'c']);
+    expect(plannedTrack(qs, ['p', 'c', 'w'], 2, key).marks).toEqual(['p', 'c']);
+  });
+  it('a re-test of a re-ask traces back to the original\'s segment', () => {
+    const qs = [{ _qid: 'a' }, { _qid: 'b' }, { _qid: 'r', _reaskFor: 'a' }, { _qid: 't', _retestFor: 'r' }, { _qid: 'c' }];
+    const t = plannedTrack(qs, ['w', 'c', 'w', 'c', ''], 3, key);
+    expect(t.marks).toEqual(['c', 'c', '']);
+    expect(t.current).toBe(0);
+    // Unsolved: stays red; the next planned question is the open one after it.
+    expect(plannedTrack(qs, ['w', 'c', 'w', 'w', ''], 4, key)).toEqual({ marks: ['w', 'c', ''], current: 2 });
+  });
+  it('a broken or looping chain changes nothing', () => {
+    const qs = [{ _qid: 'a' }, { _qid: 'x', _reaskFor: 'y' }, { _qid: 'y', _reaskFor: 'x' }];
+    expect(plannedTrack(qs, ['w', 'c', 'c'], 1, key)).toEqual({ marks: ['w'], current: 0 });
   });
 });

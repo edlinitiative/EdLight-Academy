@@ -38,7 +38,7 @@ import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
   mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
-  COMEBACK_COUNT, todayDailySize, dailySizeKey, dailySeenKey, parseSeenLog, recordSeen, seenSet, type DailyCandidate, type MockReadiness,
+  COMEBACK_COUNT, todayDailySize, dailySizeKey, dailySeenKey, parseSeenLog, recordSeen, seenSet, recordAnswered, recentlyAnswered, staleDailyIndices, swapDailyQuestions, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
 import { examDraftKey } from '../../../shared/examDraft';
 import { pickQuizSibling } from '../utils/similarQuestions';
@@ -53,6 +53,20 @@ import { loadAppData } from '../services/dataService';
 import { useQueryClient } from '@tanstack/react-query';
 import { readDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets } from '../utils/diagnosticSummary';
 import { questionRefsOfChapter, isPractisableRef } from '../data/questionChapters';
+
+/**
+ * One answer log for every practice set (R24): the take screen notes each
+ * question answered in a daily, a weak or chapter set, Au Bac, "3 de plus",
+ * a re-ask or a re-test. The daily then swaps out what was answered in the
+ * last 2 days (dailyPractice recentlyAnswered). Same store as the served log.
+ */
+export async function noteAnswered(uid: string | null | undefined, keys: string[]): Promise<void> {
+  const ks = keys.filter(Boolean);
+  if (!ks.length) return;
+  const key = dailySeenKey(uid);
+  const log = parseSeenLog(await AsyncStorage.getItem(key).catch(() => null));
+  await AsyncStorage.setItem(key, JSON.stringify(recordAnswered(log, ks))).catch(() => {});
+}
 
 export type DailyDone = { examId: string; correct: number; total: number; pct: number; at: number };
 type LevelId = 'terminale' | '9e' | 'university';
@@ -160,13 +174,24 @@ export function useDailyPractice() {
    */
   const prepare = useCallback(async (leadIn?: string | null): Promise<string | null> => {
     const existing = await fetchSingleExam(examId).catch(() => null);
+    const seenKey = dailySeenKey(uid);
+    const seenLog = parseSeenLog(await AsyncStorage.getItem(seenKey).catch(() => null));
+    // R24: questions of the saved paper answered in another practice set since
+    // it was built (last 2 days) are swapped out before it is served.
+    let keepStarted: { paper: any; stale: number[] } | null = null;
     if (existing?.sections?.length) {
       // Saved under older rules and untouched today: rebuilt below.
       const doneRaw = await AsyncStorage.getItem(dailyDoneKey(uid, date)).catch(() => null);
       const draftRaw = await AsyncStorage.getItem(examDraftKey(examId)).catch(() => null);
-      let draftAnswers = 0;
-      try { draftAnswers = Object.keys(JSON.parse(draftRaw || 'null')?.answers ?? {}).length; } catch { /* unreadable draft */ }
-      if (!dailyNeedsRebuild(existing, { started: !!doneRaw || draftAnswers > 0 })) return examId;
+      let answeredHere = new Set<number>();
+      try { answeredHere = new Set(Object.keys(JSON.parse(draftRaw || 'null')?.answers ?? {}).map(Number)); } catch { /* unreadable draft */ }
+      const started = !!doneRaw || answeredHere.size > 0;
+      const stale = doneRaw ? [] : staleDailyIndices(existing, seenLog, { builtAt: Number(existing?.built_at) || 0, answeredHere });
+      if (!dailyNeedsRebuild(existing, { started })) {
+        if (!stale.length) return examId;
+        if (started) keepStarted = { paper: existing, stale };
+        // Untouched: rebuilt below (fresh questions first).
+      }
     }
     const lead = leadIn && core.includes(leadIn) ? leadIn : ranked[0];
     if (!lead) return null;
@@ -211,6 +236,7 @@ export function useDailyPractice() {
       pools[t.subject] = [...(pools[t.subject] ?? []), ...got.filter(Boolean).flatMap((p: any) => candidatesFromPaper(p, t.subject))];
     }
 
+    const recent = recentlyAnswered(seenLog);
     // Reviews: the due pile, one merged list (past-exam items first).
     const review = ((useStore.getState() as any).review ?? {}) as ReviewMap;
     const reviews: DailyCandidate[] = [];
@@ -228,7 +254,8 @@ export function useDailyPractice() {
       // From the 3-day return on, a question like it (same chapter) stands in.
       const pool = [...(pools[original.subject] ?? []), ...candidatesFromPaper(paper, original.subject)];
       const used = new Set(reviews.map((r) => questionKey(r.q)));
-      reviews.push(reviewStandIn({ id, entry: e, original, pool, seed, exclude: used }));
+      // Answered in another set in the last 2 days: a question like it instead (R24).
+      reviews.push(reviewStandIn({ id, entry: e, original, pool, seed, exclude: used, force: recent.has(questionKey(q)) }));
     }
     const cardIds = dueQuestionIds(review);
     if (reviews.length < reviewSlots && cardIds.length) {
@@ -251,16 +278,27 @@ export function useDailyPractice() {
       }
     }
 
-    // R16: questions served in the last 14 days go last (fresh items first).
-    const seenKey = dailySeenKey(uid);
-    const seenLog = parseSeenLog(await AsyncStorage.getItem(seenKey).catch(() => null));
-    const built = buildDailyExam({
-      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback, seen: seenSet(seenLog),
+    // R16: questions served in the last 14 days go last (fresh items first);
+    // R24: those answered in any practice set in the last 2 days after them.
+    const fresh = buildDailyExam({
+      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback, seen: seenSet(seenLog), recent,
       ...(comeback ? { title: isCreole ? 'Ann rekòmanse' : 'On reprend' } : {}),
     });
-    if (!built.sections.length) return null;
+    if (keepStarted) {
+      // A started paper keeps its answered questions where they are; only the
+      // stale open ones change (positions kept, so the draft still fits).
+      const { paper, swapped } = swapDailyQuestions(keepStarted.paper, keepStarted.stale, fresh, recent);
+      if (swapped) {
+        const next = { ...paper, built_at: Date.now() };
+        await registerLocalExam(next);
+        await AsyncStorage.setItem(seenKey, JSON.stringify(recordSeen(parseSeenLog(await AsyncStorage.getItem(seenKey).catch(() => null)), next))).catch(() => {});
+      }
+      return examId;
+    }
+    if (!fresh.sections.length) return null;
+    const built = { ...fresh, built_at: Date.now() };
     await registerLocalExam(built);
-    await AsyncStorage.setItem(seenKey, JSON.stringify(recordSeen(seenLog, built))).catch(() => {});
+    await AsyncStorage.setItem(seenKey, JSON.stringify(recordSeen(parseSeenLog(await AsyncStorage.getItem(seenKey).catch(() => null)), built))).catch(() => {});
     return examId;
   }, [examId, uid, date, core, ranked, pool, level, queryClient, todayCount, comeback, isCreole]);
 

@@ -24,6 +24,7 @@ import useStore from '../../contexts/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace, FLOATING_BAR_GAP } from '../../navigation/tabBarSpace';
 import { CORNER } from '../../theme/theme';
+import { normalizePercentUnit } from '../../utils/percent';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
 export function Board({
@@ -400,7 +401,7 @@ export function StatNumber({ value, unit, size = 22, color, unitSize, style, acc
   return (
     <Text accessibilityLabel={accessibilityLabel} style={[{ fontFamily: fonts.numeral, fontSize: size, lineHeight: Math.round(size * (size >= 34 ? 1.05 : 1.2)), letterSpacing: -0.02 * size, color: c, fontVariant: ['tabular-nums'] }, style]}>
       {value}
-      {unit ? <Text style={{ fontFamily: fonts.heading, fontSize: u, letterSpacing: 0 }}>{unit}</Text> : null}
+      {unit ? <Text style={{ fontFamily: fonts.heading, fontSize: u, letterSpacing: 0 }}>{normalizePercentUnit(unit)}</Text> : null}
     </Text>
   );
 }
@@ -568,7 +569,7 @@ export function ValueRow({
           {typeof value === 'string' || typeof value === 'number' ? (
             <Text style={{ fontFamily: fonts.heading, fontSize: valueTone === 'accent' ? 15 : 17, color: valueTone === 'accent' ? colors.azure : colors.ink, fontVariant: ['tabular-nums'] }}>
               {value}
-              {valueSuffix ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{valueSuffix}</Text> : null}
+              {valueSuffix ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{normalizePercentUnit(valueSuffix)}</Text> : null}
             </Text>
           ) : value}
           {valueBelow}

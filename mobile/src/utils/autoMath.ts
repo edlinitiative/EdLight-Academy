@@ -25,7 +25,9 @@ const NUM = '\\d+(?:[.,]\\d+)?';
 // joining words ("a-t-il", "R-L-C").
 const END = "(?=$|[\\s.,;:!?)\\]|=+×<>≤≥≠/^²³⁴⁵⁶⁷⁸⁹⁰¹⁻ⁿ]|[-−–]\\s?[\\d(|]|−\\s?[A-Za-z]|\\s[-−–])";
 // A letter may carry a combining bar (conjugate "z̄").
-const LETTER = `[A-Za-z]\u0304?${END}`;
+// R24: the overline U+0305 too (the bank uses both).
+const BAR = '[\\u0304\\u0305]';
+const LETTER = `[A-Za-z]${BAR}?${END}`;
 const PAIR = `(?:i[xyzb]|[by]i)${END}`;
 const NUMVAR = `${NUM}(?:[a-z])?${END}`;
 const CALL = `[A-Za-z]\\([A-Za-z0-9 ;,]{1,10}\\)${END}`;
@@ -70,12 +72,78 @@ function eachSpan(text: string, fn: (span: string) => string): string {
   });
 }
 
-/** Unmarked math stretches wrapped as `$…$` for KaTeX. */
+/** Unmarked math stretches wrapped as `$…$` for KaTeX, then the lone variables (loneVariables). */
 export function autoMath(text: string): string {
-  return eachSpan(text, (span) => `$${span
+  return loneVariables(eachSpan(text, (span) => `$${span
     .replace(/[−–]/g, '-')
+    // A conjugate bar as KaTeX draws it (a combining mark is not math).
+    .replace(new RegExp(`([A-Za-z])${BAR}`, 'g'), '\\overline{$1}')
     // A decimal comma stays a decimal comma (KaTeX spaces a bare ",").
-    .replace(/(\d),(\d)/g, '$1{,}$2')}$`);
+    .replace(/(\d),(\d)/g, '$1{,}$2')}$`));
+}
+
+// Lowercase letters that are also French words ("il y a") never count as a lone variable.
+const WORD_LETTERS = new Set(['a', 'y']);
+
+/**
+ * In a prompt that has math (`$…$`, its own or autoMath's), a single
+ * lowercase letter standing alone between words that is also a variable of
+ * that math is the same variable: "Un nombre complexe z est tel que $4z = …$"
+ * sets that z in math too (R24; R23 review A: "de z est θ"). Letters that
+ * are French words (a, y), a unit after a number ("10 m de long") and text
+ * with TeX outside its delimiters are left alone.
+ */
+export function loneVariables(text: string): string {
+  const s = String(text ?? '');
+  if (!s.includes('$') || /\\\(|\\\[/.test(s)) return s;
+  const parts = s.split(/(\$\$[\s\S]*?\$\$|\$[^$]+\$)/);
+  if (parts.some((p, i) => i % 2 === 0 && /\\[A-Za-z]/.test(p))) return s;
+  const vars = new Set<string>();
+  parts.forEach((p, i) => {
+    if (i % 2) for (const c of p.replace(/\\[A-Za-z]+/g, '').match(/[a-z]/g) ?? []) vars.add(c);
+  });
+  for (const w of WORD_LETTERS) vars.delete(w);
+  if (!vars.size) return s;
+  return parts.map((p, i) => (i % 2 ? p : p.replace(/(^|[\s(«“"])([a-z])(?=$|[\s.,;:!?)»”"])/g, (m, pre: string, c: string, at: number) => {
+    if (!vars.has(c)) return m;
+    // A unit after a number ("3 m", "10 s").
+    if (/\d\s*$/.test(p.slice(0, at + pre.length))) return m;
+    return `${pre}$${c}$`;
+  }))).join('');
+}
+
+/**
+ * A short answer value set in the math voice, for the multi-part feedback
+ * lines and the options with a radical or ± (R24): "b - 6 = 0" →
+ * "$b - 6 = 0$", "± √6" → "$\pm \sqrt{6}$", "\pm \sqrt{2}" →
+ * "$\pm \sqrt{2}$". Values already in `$…$`, words and plain numbers come
+ * back as they are (a number stays in the sans voice).
+ */
+export function typesetValue(value: unknown): string {
+  const s = String(value ?? '').trim();
+  if (!s || s.includes('$')) return s;
+  const bare = s.replace(/\\[A-Za-z]+/g, '');
+  if (/[A-Za-zÀ-ÿ]{2,}/.test(bare)) return autoMath(s);
+  if (/\\[A-Za-z]|[√±π²³^×]/.test(s)) {
+    const tex = s
+      .replace(/√\s*\(([^()]*)\)/g, '\\sqrt{$1}')
+      .replace(/√\s*(\d+(?:[.,]\d+)?|[A-Za-z])/g, '\\sqrt{$1}')
+      .replace(/±\s*/g, '\\pm ')
+      .replace(/×\s*/g, '\\times ')
+      .replace(/π/g, '\\pi ')
+      .replace(/²/g, '^{2}')
+      .replace(/³/g, '^{3}')
+      .replace(/[−–]/g, '-')
+      .replace(/(\d),(\d)/g, '$1{,}$2')
+      .trim();
+    return `$${tex}$`;
+  }
+  return autoMath(s);
+}
+
+/** An option label that needs the typeset voice: a radical or ± (the sans √ reads as a slash). */
+export function needsTypesetOption(label: unknown): boolean {
+  return /√|±|\\sqrt|\\pm/.test(String(label ?? ''));
 }
 
 /** The same stretches with a true minus, for text drawn without KaTeX. */

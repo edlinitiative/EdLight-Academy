@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { scaffoldRevealsAnswer } from '../../../shared/scaffoldReveal';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import MathText from './MathText';
+import MathText, { OptionMath } from './MathText';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { OptionRow } from './ExamBits';
@@ -17,7 +17,7 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
 import { CORNER } from '../theme/theme';
-import { answerFormatExample, unicodeMath } from '../utils/autoMath';
+import { answerFormatExample, unicodeMath, needsTypesetOption } from '../utils/autoMath';
 import { usePq } from './journey/practice/bdPractice';
 
 /**
@@ -271,7 +271,9 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                       label={optValue}
                       selected={selected}
                       onPress={() => setBlank(i, selected ? '' : optValue)}
-                      labelNode={<MathRunsText text={unicodeMath(optValue)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
+                      labelNode={needsTypesetOption(optValue)
+                        ? <OptionMath label={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+                        : <MathRunsText text={unicodeMath(optValue)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
                     />
                   );
                 })}

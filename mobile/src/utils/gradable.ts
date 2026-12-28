@@ -127,3 +127,46 @@ export function gradableFirst<T>(items: T[], n: number, questionOf: (x: T) => an
   const room = Math.min(Math.max(0, writtenCap), max - out.length);
   return room > 0 ? [...out, ...written.slice(0, room)] : out;
 }
+
+/**
+ * A practice paper without the questions that cannot be answered right
+ * (R24): the take screen drops them even from sets built before the filter
+ * (a daily saved this morning, a chapter set). `keep` lists the old flat
+ * indices that stay, in order (null when nothing was dropped), so a draft's
+ * per-index records can follow (remapIndexed). A paper with nothing
+ * answerable left is returned as is.
+ */
+export function withoutUnanswerable(paper: any): { paper: any; keep: number[] | null } {
+  const sections: any[] = Array.isArray(paper?.sections) ? paper.sections : [];
+  const keep: number[] = [];
+  let i = 0;
+  let dropped = 0;
+  const next = sections.map((sec: any) => {
+    const qs: any[] = Array.isArray(sec?.questions) ? sec.questions : [];
+    return {
+      ...sec,
+      questions: qs.filter((q) => {
+        const at = i++;
+        if (cannotBeAnsweredRight(q)) { dropped++; return false; }
+        keep.push(at);
+        return true;
+      }),
+    };
+  });
+  if (!dropped || !keep.length) return { paper, keep: null };
+  return { paper: { ...paper, sections: next.filter((s) => s.questions.length > 0) }, keep };
+}
+
+/** Per-question records keyed by an old flat index, re-keyed to the new ones (`keep` from withoutUnanswerable); dropped ones go. */
+export function remapIndexed<T>(rec: Record<number, T> | null | undefined, keep: number[]): Record<number, T> {
+  const out: Record<number, T> = {};
+  if (!rec || typeof rec !== 'object') return out;
+  keep.forEach((oldIdx, newIdx) => { if (Object.prototype.hasOwnProperty.call(rec, oldIdx)) out[newIdx] = (rec as any)[oldIdx]; });
+  return out;
+}
+
+/** An old flat position on the new paper: the first kept question at or after it (else the last). */
+export function remapPosition(pos: number, keep: number[]): number {
+  const i = keep.findIndex((k) => k >= pos);
+  return i >= 0 ? i : Math.max(0, keep.length - 1);
+}

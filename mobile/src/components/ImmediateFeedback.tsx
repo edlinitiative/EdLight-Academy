@@ -9,7 +9,8 @@ import MathText from './MathText';
 import MathRunsText from './MathRunsText';
 import { TextLink } from './bd';
 import { stepsOnLines } from '../utils/mathBreaks';
-import { unicodeMath } from '../utils/autoMath';
+import { unicodeMath, typesetValue } from '../utils/autoMath';
+import { HAS_MATH } from './MathText';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -22,14 +23,16 @@ import { unicodeMath } from '../utils/autoMath';
  * The verdict alone shows; the key, the expected blanks, the explanation and
  * "3 de plus" wait until the second try or "Voir la réponse".
  *
- * Order (R18): the verdict line (with "C'était au hasard" at its end after a
+ * Order (R24): the verdict line (with "C'était au hasard" at its end after a
  * right first try on a choice question, utils/teachLoop canMarkGuess; the
- * hint bulb, `trailing`, only after a miss) → on a miss, "Revoir la leçon / N
- * min" right under it → the key, only for a written answer (a choice
- * question's key is its green row, `keyMarked`; R22: said once: one field
- * = "Bonne réponse", several = the per-field "a → b" lines) → the explanation, folded
- * behind "Voir l'explication" after a right answer (the worked solution
- * matters after an error; after a success it is only more to read).
+ * hint bulb, `trailing`, only after a miss) → the key, only for a written
+ * answer (a choice question's key is its green row, `keyMarked`; R22: said
+ * once: one field = "Bonne réponse", several = the per-field "a → b" lines,
+ * their values typeset) → the explanation, folded behind "Voir
+ * l'explication" after a right answer (the worked solution matters after an
+ * error; after a success it is only more to read) → on a miss, the two
+ * remedies together at the end: "Revoir la leçon / N min" and "3 de plus".
+ * Partly right is amber (warn), as its segment on the track.
  */
 export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false, showPoints = true, trailing, pending = false, lesson, guess, keyMarked = false }: {
   result: any;
@@ -121,12 +124,6 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         {trailing}
       </View>
 
-      {lesson && !pending && missed ? (
-        <View style={{ alignSelf: 'flex-start' }}>
-          <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} />
-        </View>
-      ) : null}
-
       {essay && !essayOk ? (
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>{t('La correction automatique n’a pas abouti. Tu pourras la relancer depuis tes résultats.', 'Koreksyon otomatik la pa t mache. W ap ka relanse l nan rezilta ou yo.')}</Text>
       ) : null}
@@ -150,9 +147,10 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
           {blanks.map((b, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
               {b.correct ? <Check color={pq.ok} size={15} style={{ marginTop: 3 }} /> : <X color={pq.bad} size={15} style={{ marginTop: 3 }} />}
-              <MathRunsText
-                text={unicodeMath(`${b.label ? `${b.label} : ` : ''}${b.correct || pending ? String(b.userValue || '—') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`)}
-                style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, flex: 1, color: colors.ink }}
+              <PartLine
+                label={String(b.label ?? '')}
+                value={b.correct || pending ? typesetValue(b.userValue || '—') : `${typesetValue(b.userValue || '—')} → ${typesetValue(b.expectedAnswer ?? '')}`}
+                color={colors.ink}
               />
             </View>
           ))}
@@ -168,17 +166,35 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         <MathText text={explanation} style={{ fontSize: 15, lineHeight: 24, color: colors.muted }} />
       ) : null}
 
-      {onMoreLikeThis && !pending && (status === 'incorrect' || status === 'partial') ? (
-        <View style={{ alignSelf: 'flex-start' }}>
-          <TextLink
-            small
-            label={moreBusy ? '•••' : t('3 de plus comme celle-ci', '3 lòt tankou sa a')}
-            accessibilityLabel={t('3 questions de plus comme celle-ci', '3 lòt kesyon tankou sa a')}
-            onPress={moreBusy ? undefined : onMoreLikeThis}
-          />
+      {/* The remedies, together at the end (R24): the lesson, then "3 de plus". */}
+      {!pending && missed && ((lesson) || onMoreLikeThis) ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20, rowGap: 6 }}>
+          {lesson ? <TextLink small label={lesson.label} accessibilityLabel={lesson.label} onPress={lesson.onPress} /> : null}
+          {onMoreLikeThis ? (
+            <TextLink
+              small
+              label={moreBusy ? '•••' : t('3 de plus comme celle-ci', '3 lòt tankou sa a')}
+              accessibilityLabel={t('3 questions de plus comme celle-ci', '3 lòt kesyon tankou sa a')}
+              onPress={moreBusy ? undefined : onMoreLikeThis}
+            />
+          ) : null}
         </View>
       ) : null}
 
     </View>
   );
+}
+
+/**
+ * One line of a multi-part correction, "Label : a → b": with math in it the
+ * whole line goes to KaTeX (R24: the values in the explanation's voice, not
+ * sans next to a typeset paragraph); otherwise native runs as before.
+ */
+function PartLine({ label, value, color }: { label: string; value: string; color: string }) {
+  const text = `${label ? `${label} : ` : ''}${value}`;
+  const style = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color } as const;
+  if (HAS_MATH.test(text)) {
+    return <View style={{ flex: 1 }}><MathText text={text} style={style} /></View>;
+  }
+  return <MathRunsText text={unicodeMath(text)} style={[style, { flex: 1 }]} />;
 }

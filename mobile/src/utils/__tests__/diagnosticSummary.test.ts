@@ -3,7 +3,7 @@ import {
   buildDiagnosticSummary, parseDiagnosticSummary, isDiagnosticDay, saveDiagnosticSummary, readDiagnosticSummary,
   diagnosticSummaryKey, DIAGNOSTIC_WEAKEST, weakLevelOf, pendingVerifyChapters,
   weightedEstimate20, estimateLabel, verifyStatusOf, pendingVerifyTargets, promotedVerifyTargets, diagnosticWeakNow,
-  workList, workCountBySubject,
+  workList, workCountBySubject, verifyCountBySubject,
 } from '../diagnosticSummary';
 import { applySkillAnswer, markGuess, type SkillRecord } from '../skills';
 import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
@@ -210,6 +210,13 @@ describe('workList: the one "à travailler" list', () => {
   it('counts per subject from the same list (Examens / Cours rows)', () => {
     const m = workCountBySubject(summary, skills, (x) => x, AT);
     expect(Object.fromEntries(m)).toEqual({ 'Mathématiques': 2, Chimie: 1, Physique: 1 });
+  });
+  it('counts the pending "à vérifier" per subject; a done check leaves it', () => {
+    expect(Object.fromEntries(verifyCountBySubject(summary, {}, (x) => x))).toEqual({ 'Mathématiques': 1 });
+    // MATH:3 answered after the diagnostic (passed or missed): no longer pending.
+    const checked = { 'MATH:3': { ...answers('m3b', [true], AT + 3_600_000), subject: 'Mathématiques', chapterId: 'MATH:3' } };
+    expect(verifyCountBySubject(summary, checked, (x) => x).size).toBe(0);
+    expect(verifyCountBySubject(null, {}).size).toBe(0);
   });
   it('drops a diagnostic chapter once the skill model has it progressing', () => {
     const better = { ...skills, 'CHEM:4': { ...answers('c4b', [false, false, true, true, true, true, true, true], AT - 3_600_000), subject: 'Chimie', chapterId: 'CHEM:4' } };

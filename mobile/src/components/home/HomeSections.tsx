@@ -17,6 +17,7 @@ import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookO
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
+import { formatPercent } from '../../utils/percent';
 
 type T = (fr: string, ht: string) => string;
 /** Section rhythm on Home: 32 above, 12 below, no rules. */
@@ -82,7 +83,7 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
           <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
           <HeroMeta icon={Icon} text={meta} />
         </View>
-        {pct != null ? <ProgressRing value={pct} label={`${pct}%`} size={48} /> : null}
+        {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={48} /> : null}
       </View>
     </HeroBlock>
   );
@@ -115,7 +116,7 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
   kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
-  /** Done (R22): what today changed, "51 → 54 %" (`change`), else "6/10 justes". */
+  /** Done (R22/R24): the hero's value, what today changed "51 → 54 %" (`change`), else "6/10 justes". */
   level?: { text: string; spoken: string; change: boolean } | null;
   /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
   tomorrow?: string | null;
@@ -135,16 +136,19 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
         result && level?.change ? level.spoken : null, line].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {/* Done: one line each, so the block stays under 100pt (18 + 34 + 24 + 18). */}
-          <Text numberOfLines={result ? 1 : 2} adjustsFontSizeToFit={!!result} minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
-          {result && level ? (
-            // R22: the level's change in ink (Gauge, the level's icon); the
-            // score in grey when the % did not move.
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-              {level.change ? <Gauge color={colors.azure} size={16} strokeWidth={2} /> : <CircleCheck color={colors.azure} size={16} strokeWidth={2} />}
-              <Text numberOfLines={1} style={{ fontFamily: level.change ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 20, color: level.change ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{level.text}</Text>
-            </View>
-          ) : null}
+          {result ? (
+            // R24: done = label + value, the same shape as "Mon niveau": the
+            // step named small (13pt), what it changed at 28pt ("56 → 60 %",
+            // else "6/10 justes"), so no title crowds the ring.
+            <>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{title}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
+                {level?.text ?? `${result.correct}/${result.total}`}
+              </Text>
+            </>
+          ) : (
+            <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          )}
           {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
         </View>
         {result ? (

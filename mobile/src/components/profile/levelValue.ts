@@ -12,6 +12,7 @@
  * Pure: the screen passes the stored summary and useReadiness's figures.
  */
 import { estimateLabel, isDiagnosticDay, type DiagnosticSummary } from '../../utils/diagnosticSummary';
+import { formatPercent } from '../../utils/percent';
 
 const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
@@ -42,7 +43,7 @@ export function profileLevel(input: {
     : '';
 
   if (pct != null) {
-    return { source: 'readiness', value: `${pct} %`, spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
+    return { source: 'readiness', value: formatPercent(pct), spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
   }
   if (resultDay && estimate) return { source: 'diagnostic', value: estimate, spoken: spokenEstimate };
   if (estimate && summary) {

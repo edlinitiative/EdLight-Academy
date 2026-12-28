@@ -18,12 +18,14 @@
 import { skillIdsFor, skillPct, skillState, isSubjectSkillId, type SkillMap } from './skills';
 import { isDue, type ReviewMap } from './review';
 
-export type TrackMark = 'c' | 'w' | '';
+/** Right, wrong, partly right (R24: amber, never red), not checked. */
+export type TrackMark = 'c' | 'w' | 'p' | '';
 
-/** Grader status → track mark (right / wrong / not checked). */
+/** Grader status → track mark (right / wrong / partly right / not checked). */
 export function markOfStatus(status: unknown): TrackMark {
   if (status === 'correct' || status === 'scaffold-complete') return 'c';
-  if (status === 'incorrect' || status === 'partial') return 'w';
+  if (status === 'incorrect') return 'w';
+  if (status === 'partial') return 'p';
   return '';
 }
 
@@ -126,7 +128,7 @@ export function summarizeSession({ statuses, rows, before, after, labelOf, mixed
 }): SessionSummary {
   const marks = statuses.map(markOfStatus);
   const correct = marks.filter((m) => m === 'c').length;
-  const missed = marks.filter((m) => m === 'w').length;
+  const missed = marks.filter((m) => m === 'w' || m === 'p').length;
 
   const groups = new Map<string, { row: SessionRow; n: number; ok: number }>();
   for (const r of rows) {

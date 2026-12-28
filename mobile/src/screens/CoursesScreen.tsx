@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace, FLOATING_BAR_GAP } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Search, X, BookOpen, ChevronDown, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
+import { Search, X, BookOpen, ListChecks, LayoutList, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses, usePracticeQuizzes } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import { subjectIcon } from '../utils/subjectIcon';
@@ -13,7 +13,7 @@ import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSu
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
-import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
+import { workCountBySubject, verifyCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
 import { skillStateLabel, type SkillState } from '../utils/skills';
 import { useSkillDotColor } from '../components/ui/SkillStatus';
 import { TRACK_LEVEL } from '../config/trackConfig';
@@ -29,11 +29,12 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { PageTitle, Press, SectionTitle, ValueRow, BottomFade, SECTION_GAP } from '../components/bd';
+import { PageTitle, Press, SectionTitle, ValueRow, BottomFade, SECTION_GAP, META_SEP } from '../components/bd';
 import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames, courseSubjectName } from '../components/home/homeLayout';
 import { trackCoefficients, bankQuestionCount, chapterTestCount } from '../components/courses/subjectOrder';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
+import { tapLight } from '../utils/haptics';
 
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
 
@@ -239,15 +240,17 @@ export default function CoursesScreen() {
   const skillDotColor = useSkillDotColor();
   /** subject → { pct, weak chapters, worst chapter state } (only what is true). */
   const bacState = useMemo(() => {
-    const out = new Map<string, { pct: number | null; weak: number; worst: SkillState | null }>();
+    const out = new Map<string, { pct: number | null; weak: number; verify: number; worst: SkillState | null }>();
     if (!bacOn || !bacSubjects) return out;
     const index = chapterIndexOf(courses as any[]);
     // "n à travailler" from the one list (workList), like Home and Examens.
     const work = workCountBySubject(diag.summary, skillMap, normalizeSubject);
+    // R24: a pending diagnostic check keeps the row amber ("À vérifier").
+    const verify = verifyCountBySubject(diag.summary, skillMap, normalizeSubject);
     for (const { subject } of bacSubjects) {
       const rows = chapterRows(skillMap, index, { subject });
       const pct = prep.rows.find((r) => r.subject === subject)?.pct ?? null;
-      out.set(subject, { pct, weak: work.get(normalizeSubject(subject)) ?? 0, worst: rows[0]?.state ?? null });
+      out.set(subject, { pct, weak: work.get(normalizeSubject(subject)) ?? 0, verify: verify.get(normalizeSubject(subject)) ?? 0, worst: rows[0]?.state ?? null });
     }
     return out;
   }, [bacOn, bacSubjects, courses, skillMap, prep.rows, diag.summary]);
@@ -512,21 +515,23 @@ export default function CoursesScreen() {
                   const st = bacState.get(subject);
                   const known = !!st && (st.pct != null || !!st.worst);
                   // R22: Cours counts practice QUESTIONS; readiness % lives on
-                  // Examens. A row here is "N questions" plus one state dot:
-                  // amber = chapters to work on, green = up to date, else the
+                  // Examens. R24: the state dot carries its word, first in the
+                  // meta: "● À travailler  /  120 questions". Amber = chapters
+                  // to work on or a pending check, green = up to date, else the
                   // worst chapter's skill dot. Nothing known = no dot.
-                  const upToDate = st?.pct != null && st.weak === 0 && diag.loaded;
-                  const stateWords = st?.weak ? t(`${st.weak} à travailler`, `${st.weak} pou travay`)
+                  const upToDate = st?.pct != null && st.weak === 0 && st.verify === 0 && diag.loaded;
+                  const stateWords = st?.weak ? skillStateLabel('weak', isCreole)
+                    : st?.verify ? t('À vérifier', 'Pou verifye')
                     : upToDate ? t('À jour', 'Ajou')
                     : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
-                  const dot = st?.weak ? { color: colors.warn, opacity: 1 }
+                  const dot = st?.weak || st?.verify ? { color: colors.warn, opacity: 1 }
                     : upToDate ? { color: colors.success, opacity: 1 }
                     : st?.worst ? skillDotColor(st.worst) : null;
                   const countWords = t(`${count} questions`, `${count} kesyon`);
-                  const meta = dot ? (
+                  const meta = dot && stateWords ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
                       <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: dot.color, opacity: dot.opacity }} />
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{countWords}</Text>
+                      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${stateWords}${META_SEP}${countWords}`}</Text>
                     </View>
                   ) : countWords;
                   return (
@@ -545,19 +550,18 @@ export default function CoursesScreen() {
                     />
                   );
                 })}
-                {bacSubjects.length > BAC_ROWS ? (
-                  <Press
-                    onPress={() => setBacAll((v) => !v)}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: bacAll }}
-                    accessibilityLabel={bacAll ? t('Moins de matières', 'Mwens matyè') : t(`Toutes les matières, ${bacSubjects.length}`, `Tout matyè yo, ${bacSubjects.length}`)}
-                    style={({ pressed }: any) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 34, alignSelf: 'flex-start', opacity: pressed ? 0.55 : 1 })}
-                  >
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted }}>
-                      {bacAll ? t('Moins', 'Mwens') : t('Toutes les matières', 'Tout matyè yo')}
-                    </Text>
-                    <ChevronDown color={colors.muted} size={16} strokeWidth={2} style={bacAll ? { transform: [{ rotate: '180deg' }] } : undefined} />
-                  </Press>
+                {/* R24: "Toutes les matières" is a real row (icon, count,
+                    chevron); once open the full list stays and the row goes. */}
+                {bacSubjects.length > BAC_ROWS && !bacAll ? (
+                  <ValueRow
+                    icon={LayoutList}
+                    title={t('Toutes les matières', 'Tout matyè yo')}
+                    value={String(bacSubjects.length)}
+                    onPress={() => { tapLight(); setBacAll(true); }}
+                    chevron
+                    accessibilityLabel={t(`Toutes les matières, ${bacSubjects.length}`, `Tout matyè yo, ${bacSubjects.length}`)}
+                    last
+                  />
                 ) : null}
               </View>
             ) : null}

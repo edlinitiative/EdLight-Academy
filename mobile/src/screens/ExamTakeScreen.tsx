@@ -13,6 +13,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward, RotateCcw, Eye } from 'lucide-react-native';
 import { fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
+import { withoutUnanswerable, remapIndexed, remapPosition } from '../utils/gradable';
+import { noteAnswered } from '../hooks/useDailyPractice';
 import { examHeading } from '../../../shared/examNaming';
 import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
 import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
@@ -31,7 +33,7 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapMedium, success as hapticSuccess } from '../utils/haptics';
 import { normalizeOptions } from '../utils/examOptions';
 import { LoadingState, ErrorState } from '../components/StateViews';
-import MathText from '../components/MathText';
+import MathText, { OptionMath } from '../components/MathText';
 import ExamFigure from '../components/ExamFigure';
 import ExamAnswerInput, { looksMathy } from '../components/ExamAnswerInput';
 import ScaffoldAnswer, { usesScaffold, scaffoldNeedsMath, MATH_SUBJECTS, ScaffoldDemarche } from '../components/ScaffoldAnswer';
@@ -51,7 +53,7 @@ import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnost
 import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
-import { answerFormatExample } from '../utils/autoMath';
+import { answerFormatExample, needsTypesetOption } from '../utils/autoMath';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
 import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, plannedTrack, isPlannedQuestion, type LessonLink } from '../utils/teachLoop';
 import { hintForDisplay } from '../utils/hintText';
@@ -246,6 +248,7 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
             letter={key.toUpperCase()}
             // The prompt's math voice: "−4𝑖", not "-4i" (utils/optionMath).
             label={mathOptionLabel(String(label))}
+            labelNode={needsTypesetOption(label) ? <OptionMath label={String(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} /> : undefined}
             accessibilityLabel={`${key.toUpperCase()}. ${String(label)}`}
             selected={selected}
             tone={toneOf?.(value, selected)}
@@ -602,8 +605,17 @@ export default function ExamTakeScreen() {
   useEffect(() => {
     let active = true;
     fetchSingleExam(examId)
-      .then((e) => {
+      .then((fetched) => {
         if (!active) return;
+        // R24: a practice set never serves a question that cannot be answered
+        // right (voided, key not among the options), even one built before
+        // the filter: it is dropped here, the paper saved again without it,
+        // and an older draft's per-question records follow (`keep`).
+        const isPractice = !!(fetched?.custom || fetched?.daily || fetched?.diagnostic || fetched?.practice || practiceKindOf(examId) || isDailyExamId(examId));
+        const pruned = isPractice ? withoutUnanswerable(fetched) : { paper: fetched, keep: null };
+        const e = pruned.paper;
+        const keep = pruned.keep;
+        if (keep) void registerLocalExam(e).catch(() => {});
         setExam(e);
         hasPackedExam(examId).then((v) => { fromPackRef.current = v; }, () => {});
         const qs = flattenQuestions(e) as any[];
@@ -647,6 +659,17 @@ export default function ExamTakeScreen() {
             draft = pickResumeDraft(draft, local);
             // A draft saved before this exam was corrected indexes other questions.
             if (draft && !matchesContentVersion(draft, e)) draft = null;
+            // Saved before the unanswerable questions were dropped: re-index it.
+            if (draft && keep) {
+              const pos = draftPosition(draft);
+              draft = {
+                ...draft,
+                answers: remapIndexed(draft.answers, keep),
+                questionResults: remapIndexed(draft.questionResults, keep),
+                essayWorkshop: remapIndexed(draft.essayWorkshop, keep),
+                ...(pos != null ? { currentQ: remapPosition(pos, keep), currentIdx: remapPosition(pos, keep) } : {}),
+              };
+            }
             if (!active) return;
             // Restore only into a pristine session: the overview phase, or an
             // autostarted question phase where nothing has been touched yet.
@@ -813,10 +836,10 @@ export default function ExamTakeScreen() {
           `${unanswered} question${unanswered > 1 ? 's' : ''} sans réponse`,
           `${unanswered} kesyon san repons`,
         ),
-        t('Remettre quand même ?', 'Remèt kanmèm ?'),
+        t('Rendre ma copie quand même ?', 'Remèt kopi mwen kanmèm ?'),
         [
           { text: t('Continuer à répondre', 'Kontinye reponn'), style: 'cancel' },
-          { text: t('Remettre', 'Remèt'), onPress: doSubmit },
+          { text: t('Rendre ma copie', 'Remèt kopi mwen'), onPress: doSubmit },
         ],
       );
     } else {
@@ -1108,6 +1131,8 @@ export default function ExamTakeScreen() {
    * its re-ask.
    */
   function recordFirstTry(idx: number, q: any, graded: any) {
+    // Every practice answer goes into the one answer log, counted or not (R24).
+    if (practiceSet) void noteAnswered(user?.uid, [questionKey(q)]);
     if (reaskCounts(q, hintsShown[idx])) recordOutcomes({ [idx]: graded }, [idx]);
     else recordedRef.current.add(idx);
     scheduleReask(idx, q, graded);
@@ -1257,6 +1282,8 @@ export default function ExamTakeScreen() {
     if (!todo.length) return;
     const rows = recordExamOutcomes({ exam, examId, questions, results, subjectAt: subjectAtIndex, indices: todo });
     for (const r of rows) recordedRef.current.add(r.index);
+    // Handed in (end mode, or the rest of a set): the answered ones join the answer log (R24).
+    if (practiceSet) void noteAnswered(user?.uid, todo.filter((i) => answers[i] != null && answers[i] !== '').map((i) => questionKey(questions[i])));
   }
   /** Short practice runs (daily, diagnostic, "3 de plus", mistakes, review): no paper chrome. */
   const practiceSet = !!(exam?.daily || exam?.diagnostic || exam?.practice || practiceKindOf(examId) || isDailyExamId(examId));
@@ -1493,9 +1520,8 @@ export default function ExamTakeScreen() {
   const singleField = (ladder || usesEngine) && compiled
     ? Object.keys(compiled.widgets).length === 1
     : scaffolded ? (Array.isArray(q?.scaffold_blanks) && q.scaffold_blanks.length === 1) : false;
-  const fieldTone = locked && shownResult && !choiceQuestion
-    ? ((markOfStatus(shownResult.status) || undefined) as 'c' | 'w' | undefined)
-    : undefined;
+  const shownMark = locked && shownResult && !choiceQuestion ? markOfStatus(shownResult.status) : '';
+  const fieldTone: 'c' | 'w' | undefined = shownMark === 'c' ? 'c' : shownMark ? 'w' : undefined;
   // Maths / physics prompts typed without LaTeX get the light auto pass.
   const autoMathOn = ['Mathématiques', 'Physique'].includes(questionSubject);
   // "C'était au hasard": a right first try on a 3+ option choice question,
@@ -1594,7 +1620,7 @@ export default function ExamTakeScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {/* Top bar — flat: close, the paper (opens the question sheet, which
-          also holds "Remettre"), a quiet timer (red only in the last five
+          also holds "Rendre ma copie"), a quiet timer (red only in the last five
           minutes). */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, backgroundColor: colors.bg }}>
         {/* 6 + 98 on the left = 88 + 16 on the right, so the title is centred. */}
@@ -1983,8 +2009,8 @@ export default function ExamTakeScreen() {
           onPress: () => checkAnswer(safeIdx, questionSubject, scaffolded),
         } : isLast ? {
           icon: Send,
-          label: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Remettre', 'Remèt'),
-          accessibilityLabel: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Remettre', 'Remèt'),
+          label: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Rendre ma copie', 'Remèt kopi mwen'),
+          accessibilityLabel: practiceSet ? t('Voir mon score', 'Wè nòt mwen') : t('Rendre ma copie', 'Remèt kopi mwen'),
           loading: submitting,
           onPress: () => { tapMedium(); handleSubmit(); },
         } : {

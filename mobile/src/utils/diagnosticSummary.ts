@@ -390,6 +390,25 @@ export function workCountBySubject(
   return out;
 }
 
+/**
+ * The diagnostic's still-pending "à vérifier" per subject (R24): a scored
+ * Examens / Cours row with one pending says "1 à vérifier" (amber), never
+ * "À jour". Subject-level items count for their subject too.
+ */
+export function verifyCountBySubject(
+  summary: DiagnosticSummary | null | undefined,
+  skills: SkillLike,
+  normalize: (s: string) => string = (s) => s,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const w of diagnosticWeakNow(summary, skills).verify) {
+    if (!w.subject) continue;
+    const k = normalize(w.subject);
+    out.set(k, (out.get(k) ?? 0) + 1);
+  }
+  return out;
+}
+
 export async function saveDiagnosticSummary(uid: string | null | undefined, summary: DiagnosticSummary): Promise<void> {
   try { await AsyncStorage.setItem(diagnosticSummaryKey(uid), JSON.stringify(summary)); } catch { /* best-effort */ }
 }

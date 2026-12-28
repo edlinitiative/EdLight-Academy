@@ -33,7 +33,7 @@ import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
 import { CORNER } from '../theme/theme';
 import { useSkills } from '../services/skillStore';
-import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
+import { workCountBySubject, verifyCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
 import { compareSubjects, trackCoefficients } from '../components/courses/subjectOrder';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
@@ -471,6 +471,12 @@ export default function ExamLandingScreen() {
     for (const [k, n] of workCountBySubject(diagSummary.summary, skillMap, normalizeSubject)) m.set(k, n);
     return m;
   }, [showSubjectReadiness, skillMap, diagSummary.summary]);
+  // R24: the diagnostic's pending "à vérifier" per subject, so a scored row
+  // with one says "1 à vérifier" (amber), never "À jour".
+  const verifyBySubject = React.useMemo(() => {
+    if (!showSubjectReadiness) return new Map<string, number>();
+    return verifyCountBySubject(diagSummary.summary, skillMap, normalizeSubject);
+  }, [showSubjectReadiness, skillMap, diagSummary.summary]);
   // R18: scored or not, Matières keep the one subject order (coefficient,
   // then name) so the list never reshuffles; the % on each row says which
   // is weakest.
@@ -753,32 +759,35 @@ export default function ExamLandingScreen() {
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
               const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
               const weak = pct != null ? (weakBySubject.get(normalizeSubject(s.subject)) ?? 0) : 0;
-              const weakText = weak > 0 ? t(`${weak} à travailler`, `${weak} pou travay`) : '';
-              // R20: scored with nothing left to work on = a success status,
-              // green dot + "À jour" (not the paper count). Only once the
-              // diagnostic summary is read, so it never flashes on load.
-              const upToDate = pct != null && weak === 0 && diagSummary.loaded;
-              const upToDateText = t('À jour', 'Ajou');
+              const verify = pct != null ? (verifyBySubject.get(normalizeSubject(s.subject)) ?? 0) : 0;
+              // R24: a scored row's status is a dot + its word. Amber (needs
+              // action) for "2 à travailler" / "1 à vérifier" (work first, then
+              // the pending check); green "À jour" only with neither left. Only
+              // once the diagnostic summary is read, so it never flashes on load.
+              const statusText = weak > 0 ? t(`${weak} à travailler`, `${weak} pou travay`)
+                : verify > 0 ? t(`${verify} à vérifier`, `${verify} pou verifye`)
+                : t('À jour', 'Ajou');
+              const showStatus = pct != null && diagSummary.loaded;
+              const statusColor = weak > 0 || verify > 0 ? colors.warn : colors.success;
               return (
                 <ValueRow
                   key={s.subject}
                   icon={subjectIcon(s.subject)}
                   title={name}
-                  // Scored (R12): the % on the right, the chapters to work on as
-                  // the meta ("2 à travailler"), else the paper count. Unscored
-                  // subjects (and guests) show the count only, no years (R14).
-                  subtitle={upToDate ? (
+                  // Scored (R12): the % on the right, the status as the meta.
+                  // Unscored subjects (and guests) show the count only (R14).
+                  subtitle={showStatus ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{upToDateText}</Text>
+                      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: statusColor }} />
+                      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{statusText}</Text>
                     </View>
-                  ) : pct != null ? (weakText || count) : count}
+                  ) : count}
                   // Only true data: an unscored subject shows no number and no bar.
                   value={pct != null ? String(pct) : undefined}
                   valueSuffix={pct != null ? ' %' : undefined}
                   valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
-                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', upToDate ? upToDateText : (weakText || count)].filter(Boolean).join(', ')}
+                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} pour cent`, `prè a ${pct} pousan`) : '', showStatus ? statusText : count].filter(Boolean).join(', ')}
                   // R8: no rules between Matières rows; the icon rows separate.
                   last
                 />

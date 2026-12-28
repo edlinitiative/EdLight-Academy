@@ -3,7 +3,11 @@
  * diagnostic, "3 de plus", mistakes): green = right (R20: done = green
  * everywhere, successInk for 3:1), red = wrong (full `danger`, 3.57:1 on
  * the canvas; R22 dropped the 0.55 opacity that put it under 3:1),
- * grey = not checked yet, and the open question a slightly darker grey.
+ * amber = partly right (R24: the feedback's "Partiellement correct" colour,
+ * warnInk; partly right is not wrong), grey = not checked yet. The open
+ * question is drawn taller (6pt against 4) whatever its colour, so the place
+ * shows during a re-ask too (it sits on its original's coloured segment),
+ * and an open unchecked one is a slightly darker grey.
  * Practice sets pass the planned list (teachLoop plannedTrack): N segments.
  * Replaces the numbered tab rail on short practice sets; the timed exam keeps
  * its rail. Shared by the take screen and the session result.
@@ -30,17 +34,18 @@ export default function SessionTrack({ marks, current, style, label }: {
       accessible={!!label}
       accessibilityLabel={label}
       importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
-      style={[{ flexDirection: 'row', gap: 3 }, style]}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 6 }, style]}
     >
       {marks.map((m, i) => {
         const open = i === current;
         const bg = m === 'c' ? colors.successInk
           : m === 'w' ? colors.danger
+          : m === 'p' ? colors.warnInk
           : open ? colors.faint
           : colors.surfaceAlt;
         // The open grey only slightly darker than the rest.
         const opacity = !m && open ? 0.45 : 1;
-        return <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: bg, opacity }} />;
+        return <View key={i} style={{ flex: 1, height: open ? 6 : 4, borderRadius: open ? 3 : 2, backgroundColor: bg, opacity }} />;
       })}
     </View>
   );
