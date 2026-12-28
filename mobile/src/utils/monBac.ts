@@ -317,12 +317,13 @@ export function chapterFrequency(
     if (!examId) continue;
     const y = yearKey(e?.year);
     const year = y && y !== 'modele' ? Number(y) : null;
+    const modele = paperKindOf(e) === 'modele';
     for (const [chapterId, n] of Object.entries(countsOfExam(examId) ?? {})) {
       if (!chapterId || !(n > 0)) continue;
       const cur = acc.get(chapterId) ?? { chapterId, questions: 0, papers: 0, lastYear: null, official: 0, modele: 0 };
       cur.questions += n;
       cur.papers += 1;
-      if (y === 'modele') cur.modele = (cur.modele ?? 0) + n; else cur.official = (cur.official ?? 0) + n;
+      if (modele) cur.modele = (cur.modele ?? 0) + n; else cur.official = (cur.official ?? 0) + n;
       if (year != null && (cur.lastYear == null || year > cur.lastYear)) cur.lastYear = year;
       acc.set(chapterId, cur);
     }
@@ -338,9 +339,38 @@ export function entryYear(entry: any): number {
   return k && k !== 'modele' ? Number(k) : 0;
 }
 
-/** "officiel" for a dated session paper, "modele" for a "modèle" (practice) paper. */
+/** A model / practice paper's title: "Texte modèle", "Tèks modèl", "Sujet type", "Examen blanc", "Simulation". */
+const MODELE_TITLE_RE = /\bmod[eèé]les?\b|\bmod[eèé]l\b|\b(?:texte|sujet)[\s-]+type\b|\bexamen[\s-]+blanc\b|\bsimulation\b/i;
+
+/**
+ * "modele" for a model / practice paper, "officiel" for a real session's.
+ * MB4 (6), from the catalogue's own fields: the title says so ("Texte
+ * modèle", "Tèks modèl", "Examen blanc", "Simulation"), or a Bac paper is
+ * filed under the year "modèle" (the importer sets it from the source file,
+ * "maths-modele-ses.pdf"). Outside the Bac the year "modèle" only means
+ * undated (9e compilations "non daté", concours "année non indiquée"): those
+ * are official papers. Nicknames ("Turing", "Kurt", "Happy") are Exam
+ * Haiti's file names for official papers, never a model signal.
+ */
 export function paperKindOf(entry: any): 'officiel' | 'modele' {
-  return yearKey(entry?.year) === 'modele' || /mod[eèé]le/i.test(String(entry?.exam_title ?? '')) ? 'modele' : 'officiel';
+  if (MODELE_TITLE_RE.test(String(entry?.exam_title ?? ''))) return 'modele';
+  const level = String(entry?.level ?? entry?.niveau ?? '');
+  if (yearKey(entry?.year) === 'modele' && (!level || LEVEL_RE.bac.test(level))) return 'modele';
+  return 'officiel';
+}
+
+const SESSION_MONTHS: Array<[RegExp, string, string]> = [
+  [/\bjanvier\b/i, 'Janvier', 'Janvye'], [/\bf[ée]vrier\b/i, 'Février', 'Fevriye'], [/\bmars\b/i, 'Mars', 'Mas'],
+  [/\bavril\b/i, 'Avril', 'Avril'], [/\bmai\b/i, 'Mai', 'Me'], [/\bjuin\b/i, 'Juin', 'Jen'], [/\bjuillet\b/i, 'Juillet', 'Jiyè'],
+  [/\bao[uû]t\b/i, 'Août', 'Out'], [/\bseptembre\b/i, 'Septembre', 'Septanm'], [/\boctobre\b/i, 'Octobre', 'Oktòb'],
+  [/\bnovembre\b/i, 'Novembre', 'Novanm'], [/\bd[ée]cembre\b/i, 'Décembre', 'Desanm'],
+];
+
+/** A paper's session month ("Juillet", "Décembre") from its `session` field or title; null when unknown. */
+export function paperSessionOf(entry: any, t: T = FR): string | null {
+  const hay = `${String(entry?.session ?? '')} ${String(entry?.exam_title ?? '')}`;
+  for (const [re, fr, ht] of SESSION_MONTHS) if (re.test(hay)) return t(fr, ht);
+  return null;
 }
 
 // ── MB2 (2): per-subject marks ───────────────────────────────────────────────
@@ -414,7 +444,15 @@ export type RankedChapter = {
 
 /** "modèle" papers count half as much as official sessions. */
 export const MODELE_WEIGHT = 0.5;
-const NEED_WEIGHT: Record<ChapterNeed, number> = { new: 1, weak: 1, refresh: 1, learning: 0.5, mastered: 0 };
+/**
+ * MB4 (1): measured gaps lead, untested chapters follow: a never-tried
+ * chapter weighs below a weak one.
+ */
+export const NEED_WEIGHT: Record<ChapterNeed, number> = { new: 0.6, weak: 1, refresh: 1, learning: 0.5, mastered: 0 };
+/** A subject's chapter share counts fully once its papers ask this many questions; below, it shrinks (7 questions → 7/60). */
+export const SHARE_FULL_AT = 60;
+/** A subject contributes chapters only with at least this many papers that carry questions in scope. */
+export const SUBJECT_MIN_PAPERS = 3;
 
 /** The subject a chapter is shown under: its id's discipline first (PHYS → Physique, CHEM → Chimie). */
 export function chapterDisplaySubject(chapterId: string, fallback: string): string {
@@ -445,8 +483,11 @@ export function titleWithoutSubject(title: string, subject: string): string {
  *
  *   score = coefficient × the chapter's share of its subject's questions
  *           (all the subject's questions in scope, official papers 1,
- *           "modèle" ½) × need
- *   need  = 1 for new / weak / refresh, ½ for learning; mastered chapters drop
+ *           "modèle" ½; the share shrinks below SHARE_FULL_AT questions)
+ *           × need
+ *   need  = 1 for weak / refresh, 0.6 for new (never tried), ½ for
+ *           learning; mastered chapters drop
+ *   a subject needs SUBJECT_MIN_PAPERS papers with questions (MB4)
  *
  * Without coefficients (9e, concours) a subject weighs its paper count. At
  * most `perSubject` per subject and `max` in all; only titled chapters with
@@ -464,13 +505,21 @@ export function rankAskedChapters(input: {
   subjectTotals?: Record<string, number>;
   /** Listed papers per subject in scope (the weight without coefficients). */
   paperCounts?: Record<string, number>;
+  /**
+   * MB4 (1): papers WITH questions per subject in scope (subjectQuestionPapers):
+   * a subject with fewer than SUBJECT_MIN_PAPERS contributes nothing. Missing
+   * → no paper gate (tests, callers without the index).
+   */
+  subjectPapers?: Record<string, number>;
+  /** The paper gate (default SUBJECT_MIN_PAPERS). */
+  minPapers?: number;
   stateOf: (chapterId: string) => ChapterNeed;
   titleOf: (chapterId: string) => string | null | undefined;
   min?: number;
   max?: number;
   perSubject?: number;
 }): RankedChapter[] {
-  const { bySubject, coefficients, subjectTotals = {}, paperCounts = {}, stateOf, titleOf, min = 1, max = 10, perSubject = 3 } = input;
+  const { bySubject, coefficients, subjectTotals = {}, paperCounts = {}, subjectPapers, minPapers = SUBJECT_MIN_PAPERS, stateOf, titleOf, min = 1, max = 10, perSubject = 3 } = input;
   const hasCoef = Object.keys(coefficients ?? {}).length > 0;
   const weighted = (r: ChapterFrequency) => (r.official ?? (r.questions - (r.modele ?? 0))) + MODELE_WEIGHT * (r.modele ?? 0);
   const seen = new Set<string>();
@@ -478,8 +527,12 @@ export function rankAskedChapters(input: {
   for (const { subject, rows } of bySubject) {
     const weight = hasCoef ? coefficients[subject] ?? 0 : paperCounts[subject] ?? 0;
     if (!(weight > 0)) continue;
+    if (subjectPapers && !((subjectPapers[subject] ?? 0) >= minPapers)) continue;
     const total = Math.max(rows.reduce((n, r) => n + weighted(r), 0), subjectTotals[subject] ?? 0);
     if (!(total > 0)) continue;
+    // MB4 (1): a thin subject's share shrinks (share × min(1, total / 60)), so
+    // "the only chapter of 7 questions" never reads as "the whole subject".
+    const denom = Math.max(total, SHARE_FULL_AT);
     const mine: RankedChapter[] = [];
     for (const r of rows) {
       if (!r.chapterId || seen.has(r.chapterId) || !(r.questions >= min)) continue;
@@ -492,7 +545,7 @@ export function rankAskedChapters(input: {
       mine.push({
         chapterId: r.chapterId, subject, displaySubject, title: titleWithoutSubject(title, displaySubject),
         questions: r.questions, papers: r.papers, lastYear: r.lastYear ?? null,
-        state: state as RankedChapter['state'], score: weight * (weighted(r) / total) * need,
+        state: state as RankedChapter['state'], score: weight * (weighted(r) / denom) * need,
       });
     }
     mine.sort(byScore);
@@ -517,7 +570,59 @@ export function subjectQuestionTotals(index: any[] | null | undefined, inScope: 
     const s = normalize(String(e?.subject ?? ''));
     const n = Number(e?._questionCount);
     if (!s || !(n > 0)) continue;
-    out[s] = (out[s] ?? 0) + n * (yearKey(e?.year) === 'modele' ? MODELE_WEIGHT : 1);
+    out[s] = (out[s] ?? 0) + n * (paperKindOf(e) === 'modele' ? MODELE_WEIGHT : 1);
   }
   return out;
+}
+
+/** Papers per subject in scope that carry at least one question (the index's `_questionCount`): rankAskedChapters' paper gate. */
+export function subjectQuestionPapers(index: any[] | null | undefined, inScope: (entry: any) => boolean, normalize: (raw: string) => string = normalizeSubject): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of index ?? []) {
+    // An entry without the count (older index) is not taken as empty.
+    if (!inScope(e) || (e?._questionCount != null && !(Number(e._questionCount) > 0))) continue;
+    const s = normalize(String(e?.subject ?? ''));
+    if (!s) continue;
+    out[s] = (out[s] ?? 0) + 1;
+  }
+  return out;
+}
+
+// ── MB4 (3) / (5): one unit, one chapter number ──────────────────────────────
+
+/** The Matières sheet header's rule: a subject shows % until it has 20 answers (then /20 in estimate mode). */
+export const subjectUnitRule = (t: T = FR) => t(
+  `% tant que moins de ${SUBJECT_NOTE_MIN_QUESTIONS} réponses`,
+  `% toutotan mwens pase ${SUBJECT_NOTE_MIN_QUESTIONS} repons`,
+);
+
+/**
+ * A chapter's ONE number app-wide (MB4 (5)): the student's own answers on it,
+ * "0/3 justes" (right / really answered, skips left out), from the skill
+ * record. Null when never answered.
+ */
+export function chapterRight(rec: { n?: number; correct?: number; skipped?: number } | null | undefined): { correct: number; total: number } | null {
+  if (!rec) return null;
+  const total = Math.max(0, (Number(rec.n) || 0) - (Number(rec.skipped) || 0));
+  if (!(total > 0)) return null;
+  return { correct: Math.max(0, Math.min(total, Number(rec.correct) || 0)), total };
+}
+export function chapterRightLabel(rec: { n?: number; correct?: number; skipped?: number } | null | undefined, t: T = FR): string | null {
+  const r = chapterRight(rec);
+  return r ? t(`${r.correct}/${r.total} justes`, `${r.correct}/${r.total} bon`) : null;
+}
+
+/** "21 questions au Bac" / "au 9e AF" / "au concours" (the chapter's frequency, as meta). */
+export function askedLabel(n: number, kind: MyExamKind, t: T = FR): string {
+  const where = kind === 'bac' ? t('au Bac', 'nan Bak') : kind === '9e' ? t('au 9e AF', 'nan 9yèm AF') : t('au concours', 'nan konkou');
+  const q = n === 1 ? t('question', 'kesyon') : t('questions', 'kesyon');
+  return `${n} ${q} ${where}`;
+}
+
+/** The meter's target tick, in the mark's unit: "Objectif 16" (/20) or "Objectif 80 %"; null when unknown. */
+export function targetLabel(kind: '20' | 'pct' | null | undefined, target20: number | null | undefined, targetPct: number | null | undefined, t: T = FR): string | null {
+  const word = t('Objectif', 'Objektif');
+  if (kind === '20') return typeof target20 === 'number' && target20 > 0 ? `${word} ${target20}` : null;
+  if (kind === 'pct') return typeof targetPct === 'number' && targetPct > 0 ? `${word} ${Math.round(targetPct)} %` : null;
+  return null;
 }

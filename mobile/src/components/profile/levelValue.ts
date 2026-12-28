@@ -5,7 +5,7 @@
  *   Mon Bac estimate    "≈ 12/20" whenever Mon Bac's hero is in estimate
  *                       mode (useMonBacCore().standing, the same gate), so
  *                       Home, Profil and Mon Bac show one number
- *   readiness           the live readiness % ("51 %"), the same number as
+ *   readiness           the live readiness % ("≈ 51 %", MB4), the same number as
  *                       Examens' "Prêt pour le Bac", on the diagnostic's day
  *                       too (it is computed from the diagnostic's answers)
  *   no readiness        the diagnostic's estimate ("≈ 11/20"); after its day
@@ -55,7 +55,8 @@ export function profileLevel(input: {
     return { source: 'estimate', estimate20: s20, value: `≈ ${s20}/20`, spoken: tr(`environ ${s20} sur 20`, `anviwon ${s20} sou 20`) };
   }
   if (pct != null) {
-    return { source: 'readiness', value: formatPercent(pct), spoken: tr(`prêt à ${pct} pour cent`, `pare a ${pct} pousan`) };
+    // MB4 (3): every level % is an estimate too: "≈ 61 %".
+    return { source: 'readiness', value: `≈ ${formatPercent(pct)}`, spoken: tr(`environ ${pct} pour cent`, `anviwon ${pct} pousan`) };
   }
   if (resultDay && estimate) return { source: 'diagnostic', value: estimate, spoken: spokenEstimate };
   if (estimate && summary) {

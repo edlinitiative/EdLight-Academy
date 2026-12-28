@@ -20,7 +20,6 @@ import type { DayState } from '../../utils/studyCalendar';
 import type { MonBac } from '../../hooks/useMonBac';
 import { RailHeader } from './SubjectRail';
 import { dayLine, hoursLabel } from './monBacView';
-import { useDailyMix } from '../../hooks/useDailyMix';
 import { tapLight } from '../../utils/haptics';
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -41,7 +40,7 @@ function Dot({ state }: { state: DayState }) {
   );
 }
 
-export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst }: {
+export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayLabel, todayDone: todayDoneIn }: {
   plan: NonNullable<MonBac['plan']>;
   ht: boolean;
   t: (fr: string, ht: string) => string;
@@ -54,19 +53,21 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
    * bottom primary. Other days keep their plan lines.
    */
   todayFirst?: { label: string; meta?: string | null; Icon: any } | null;
+  /** MB4 (2): today's focus line ("Nombres complexes", "Économie + 2 matières"), useTodayFocus().label. */
+  todayLabel?: string | null;
+  /** MB4 (2): useTodayFocus().kind === 'done' (overrides the calendar's day state). */
+  todayDone?: boolean;
 }) {
   const { colors } = useTheme();
   const today = localDateKey();
   const [selected, setSelected] = React.useState(today);
   // A new day (app left open overnight) selects the new today.
   React.useEffect(() => { setSelected(today); }, [today]);
-  // MB2 (5): today's practice says its real mix ("Économie + 2 matières").
-  const todayLead = plan.week.find((d) => d.date === today)?.item?.subject ?? null;
-  const mix = useDailyMix(todayLead);
   const day = plan.week.find((d) => d.date === selected) ?? plan.week.find((d) => d.date === today) ?? plan.week[0];
   if (!day) return null;
   const line = dayLine(day, today, { firstStep: todayFirst ? 'diagnostic' : null });
-  const todayDone = line.today && (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone));
+  // MB4 (2): done = today's focus is done (the diagnostic taken today is not the day's set).
+  const todayDone = line.today && (todayDoneIn ?? (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone)));
 
   const blanc = is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan');
   let Icon = Target;
@@ -77,10 +78,12 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
       const n = line.today ? plan.dailyCount : line.questions ?? plan.dailyCount;
       const min = line.today ? plan.dailyMinutes : line.minutes ?? plan.dailyMinutes;
       title = line.today ? t('Entraînement du jour', 'Antrènman jodi a') : t('Entraînement', 'Antrènman');
-      // A mixed daily names its mix and its size; the minutes stay on Mon plan (one line, no ellipsis).
-      const mixed = line.today && line.subject ? mix.label(t, subjectDisplayName) : '';
+      // MB4 (4): today's row is its details only (the primary carries the
+      // name), so the mix, the size and the minutes fit on one line.
+      // MB4 (2): the day's ONE focus (hooks/useTodayFocus), as Home says it.
+      const mixed = line.today ? todayLabel ?? '' : '';
       const what = mixed || (line.subject ? subjectDisplayName(line.subject) : '');
-      sub = [what, t(`${n} questions`, `${n} kesyon`), mixed && mixed !== subjectDisplayName(line.subject ?? '') ? '' : `${min} min`].filter(Boolean).join(META_SEP);
+      sub = [what, t(`${n} questions`, `${n} kesyon`), `${min} min`].filter(Boolean).join(META_SEP);
       break;
     }
     case 'mock':
@@ -122,6 +125,11 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   }
   const startable = first || (line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc'));
   const quiet = !first && (line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest');
+  // MB4 (4): today selected = the details line alone. The bottom primary is
+  // named "Entraînement du jour" / "Mesurer mon niveau" and is the start, so
+  // the row neither repeats the name nor offers a second start (no chevron).
+  // Another day keeps its titled line.
+  const detailsOnly = line.today && !!sub;
 
   return (
     <View>
@@ -149,6 +157,13 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
           );
         })}
       </View>
+      {detailsOnly ? (
+        <View accessible accessibilityLabel={[title, sub].join(', ')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 52 }}>
+          <Icon color={colors.azure} size={20} strokeWidth={1.75} />
+          {todayDone && !first ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success, marginRight: -6 }} /> : null}
+          <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{sub}</Text>
+        </View>
+      ) : (
       <ValueRow
         iconNode={<Icon color={quiet ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />}
         title={title}
@@ -164,6 +179,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
         last
         style={{ paddingVertical: 8, minHeight: 52 }}
       />
+      )}
     </View>
   );
 }

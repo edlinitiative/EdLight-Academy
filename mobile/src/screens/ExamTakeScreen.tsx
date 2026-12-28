@@ -11,7 +11,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward, RotateCcw, Eye } from 'lucide-react-native';
+import { Check, X, ChevronLeft, ArrowRight, Send, Clock, Lightbulb, SkipForward, RotateCcw, Eye, Bookmark } from 'lucide-react-native';
+import { useSavedQuestions, savedKeyOf } from '../hooks/useSavedQuestions';
 import { fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { withoutUnanswerable, remapIndexed, remapPosition } from '../utils/gradable';
 import { noteAnswered } from '../hooks/useDailyPractice';
@@ -417,6 +418,8 @@ export default function ExamTakeScreen() {
   const insets = useSafeAreaInsets();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  // "À revoir": the bookmark in the top bar saves the current question.
+  const saved = useSavedQuestions();
   // "3 de plus comme celle-ci" sets are short side trips: they must not take
   // over (or clear) the Home "Reprendre" card of the paper they came from.
   const sideTrip = practiceKindOf(examId) === 'similar';
@@ -1628,6 +1631,24 @@ export default function ExamTakeScreen() {
     return name || normalizeExamTitle(exam);
   })();
 
+  // "À revoir": save the current question (its source paper and chapter, so
+  // the list and the revision set work wherever it was answered).
+  const savedQKey = savedKeyOf({ q, examId });
+  const isQSaved = saved.isSaved(savedQKey);
+  const toggleSavedQ = () => {
+    tapMedium();
+    const src = q?._source?.exam_id;
+    const chapter = chaptersOfQuestion(q, { examId: String(src ?? examId), index: src ? undefined : safeIdx })[0];
+    const subj = subjectAtIndex(safeIdx) || subject;
+    saved.toggle({
+      q,
+      examId,
+      index: safeIdx,
+      subject: String(subjectDisplayName(subj) || subj || sectionTitle || '').trim(),
+      chapter: chapter || null,
+    });
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {/* Top bar — flat: close, the paper (opens the question sheet, which
@@ -1635,9 +1656,20 @@ export default function ExamTakeScreen() {
           minutes). */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, backgroundColor: colors.bg }}>
         {/* 6 + 98 on the left = 88 + 16 on the right, so the title is centred. */}
-        <View style={{ width: 98, alignItems: 'flex-start' }}>
+        <View style={{ width: 98, flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
             <X color={colors.azure} size={22} />
+          </TouchableOpacity>
+          {/* Fits the 98pt column beside the X: the title stays centred. */}
+          <TouchableOpacity
+            onPress={toggleSavedQ}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isQSaved }}
+            accessibilityLabel={isQSaved ? t('Retirer', 'Retire') : t('Enregistrer la question', 'Anrejistre kesyon an')}
+          >
+            <Bookmark color={colors.azure} fill={isQSaved ? colors.azure : 'transparent'} size={20} strokeWidth={2} />
           </TouchableOpacity>
         </View>
         {/* Title centred over the full width: the X and the timer sit in equal

@@ -51,8 +51,11 @@ export default function SubjectRows({ subjects, mode, target20, targetPct, t, on
                 <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{status.word}</Text>
               </View>
             ) : [coef, v ? '' : papers].filter(Boolean).join(META_SEP)}
-            value={v ? v.value : undefined}
-            valueSuffix={v ? v.unit : undefined}
+            // MB4 (3): in estimate mode a % (under 20 answers) is muted; the header says the rule.
+            value={v ? (mode === 'estimate' && v.unit === ' %'
+              ? <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${v.value}${v.unit}`}</Text>
+              : v.value) : undefined}
+            valueSuffix={v && !(mode === 'estimate' && v.unit === ' %') ? v.unit : undefined}
             valueBelow={v ? <MiniBar value={v.bar} width={56} style={{ marginTop: 6 }} /> : undefined}
             onPress={() => onOpen(s.subject)}
             accessibilityLabel={[name, coef, v ? v.spoken : papers, status?.word].filter(Boolean).join(', ')}

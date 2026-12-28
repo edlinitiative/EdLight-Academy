@@ -2,7 +2,7 @@
  * Mon Bac (d), compact: the scope's subjects as a horizontal rail of small
  * tiles (≤ 100pt), about 2.5 visible, snapping tile by tile. Tile (MB2) =
  * icon + "coef 4", name, mark ("≈ 12 /20" with ≥ 20 answers, else "≈ 62 %",
- * else the paper count) with its bar, then one status word: amber dot +
+ * muted beside a /20 hero (MB4), else the paper count) with its bar, then one status word: amber dot +
  * "1 à travailler" / "À vérifier" when there is work, "À jour" only at the
  * objectif, else nothing. The R18 order never reshuffles.
  */
@@ -75,6 +75,7 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
           const name = subjectDisplayName(s.subject);
           const Icon = subjectIcon(s.subject);
           const v = tileValue(s, mode);
+          const mutedPct = (x: { unit: string }) => mode === 'estimate' && x.unit === ' %';
           // MB2 (7): a word only when it means something: amber "1 à travailler" /
           // "À vérifier", or a quiet "À jour" once the mark reaches the objectif.
           const status = subjectStatus(s, target20, targetPct, mode, t);
@@ -102,7 +103,9 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
                 {v ? (
                   <>
                     <Text numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
-                      <Text style={{ fontFamily: fonts.numeral, fontSize: 17, color: colors.ink }}>{v.value}</Text>
+                      {/* MB4 (3): beside a /20 hero a % below the 20-answer gate is muted,
+                          so the bar carries it and only /20 marks read as marks. */}
+                      <Text style={{ fontFamily: mutedPct(v) ? fonts.medium : fonts.numeral, fontSize: mutedPct(v) ? 15 : 17, color: mutedPct(v) ? colors.muted : colors.ink }}>{v.value}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{v.unit}</Text>
                     </Text>
                     <MiniBar value={v.bar} onSurface style={{ flex: 1 }} />

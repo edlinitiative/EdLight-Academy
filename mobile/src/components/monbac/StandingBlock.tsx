@@ -48,7 +48,7 @@ export default function StandingBlock({ standing, kind, t, onPress }: {
   const a11y = [
     label,
     mode === 'estimate' ? t(`environ ${standing.estimate20} sur 20`, `anviwon ${standing.estimate20} sou 20`)
-      : mode === 'readiness' ? `${standing.pct} %`
+      : mode === 'readiness' ? t(`environ ${standing.pct} %`, `anviwon ${standing.pct} %`)
         : t(`${daysLeft} jours`, `${daysLeft} jou`),
     objectif != null ? t(`objectif ${objectif}`, `objektif ${objectif}`) : '',
     without,
@@ -75,7 +75,11 @@ export default function StandingBlock({ standing, kind, t, onPress }: {
             <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted }}>{' /20'}</Text>
           </Text>
         ) : mode === 'readiness' ? (
-          <StatNumber value={standing.pct ?? ''} unit="%" size={34} style={{ flex: 1 }} />
+          // MB4 (3): "≈" on every level, % too.
+          <Text style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.muted }}>{'≈ '}</Text>
+            <StatNumber value={standing.pct ?? ''} unit="%" size={34} />
+          </Text>
         ) : (
           <StatNumber value={daysLeft ?? ''} unit=" j" size={34} style={{ flex: 1 }} />
         )}

@@ -51,7 +51,7 @@ export default function FrequentChaptersSheet({ visible, exam, onClose, onStart 
   };
 
   return (
-    <MonBacSheet visible={visible} title={t('Chapitres fréquents', 'Chapit ki tounen souvan')} onClose={onClose}>
+    <MonBacSheet visible={visible} title={t('Chapitres clés', 'Chapit kle')} onClose={onClose}>
       {loading ? (
         <View style={{ paddingVertical: 32, alignItems: 'center' }}><ActivityIndicator color={colors.azure} /></View>
       ) : rows.length === 0 ? (

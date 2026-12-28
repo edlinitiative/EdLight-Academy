@@ -58,14 +58,14 @@ describe('frequentChapters', () => {
   };
   const titles: Record<string, string> = { 'MATH:1': 'Fonctions', 'math.suites': 'Suites', 'PHYS:2': 'Ondes', rare: 'Rare' };
   const run = (o: Record<string, unknown> = {}) => frequentChapters(index, (e) => e.exam_id !== 'out', {
-    titleOf: (id) => titles[id] ?? '', countsOfExam: (id) => counts[id] ?? {}, normalize: (s) => s, ...o,
+    titleOf: (id) => titles[id] ?? '', countsOfExam: (id) => counts[id] ?? {}, normalize: (s) => s, minPapers: 1, ...o,
   });
 
   it('without coefficients: weighted by each subject\'s papers × the chapter\'s share, ≤ 3 a subject', () => {
     const r = run();
-    // Physique (1 paper): PHYS:2 8/11 → 0.73; Maths (2 papers, 46 questions with the untitled ones):
-    // MATH:1 2 × 9/46 → 0.39, suites 2 × 7/46 → 0.30.
-    expect(r.map((c) => c.chapterId)).toEqual(['PHYS:2', 'MATH:1', 'math.suites']);
+    // MB4 shares over max(total, 60): Physique (1 paper) PHYS:2 8/60 → 0.13; Maths (2 papers):
+    // MATH:1 2 × 9/60 → 0.30, suites 2 × 7/60 → 0.23 (all new: × 0.6 each).
+    expect(r.map((c) => c.chapterId)).toEqual(['MATH:1', 'math.suites', 'PHYS:2']);
   });
   it('a chapter belongs to each subject that asks it; counts, papers and newest year per subject', () => {
     const m = run().find((c) => c.chapterId === 'MATH:1')!;
@@ -78,7 +78,7 @@ describe('frequentChapters', () => {
   it('official papers weigh twice a "modèle" one', () => {
     const idx = [{ exam_id: 'o', subject: 'M', year: '2024' }, { exam_id: 'm', subject: 'M', year: 'modèle' }];
     const c: Record<string, Record<string, number>> = { o: { a: 6 }, m: { b: 10 } };
-    const r = frequentChapters(idx, () => true, { titleOf: (id) => id.toUpperCase(), countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x });
+    const r = frequentChapters(idx, () => true, { titleOf: (id) => id.toUpperCase(), countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x, minPapers: 1 });
     expect(r.map((x) => x.chapterId)).toEqual(['a', 'b']); // 6 vs 10 × ½
   });
   it('drops untitled chapters, chapters under min, papers out of scope; caps per subject and in all', () => {
@@ -87,14 +87,14 @@ describe('frequentChapters', () => {
     expect(ids).not.toContain('rare');
     expect(run().find((c) => c.chapterId === 'PHYS:2')!.questions).toBe(8);
     expect(run({ max: 1 }).length).toBe(1);
-    expect(run({ perSubject: 1 }).map((c) => c.chapterId)).toEqual(['PHYS:2', 'MATH:1']);
+    expect(run({ perSubject: 1 }).map((c) => c.chapterId)).toEqual(['MATH:1', 'PHYS:2']);
   });
   it('9e physics on an SVT paper shows as Physique; "(anglais)" leaves the title', () => {
     const idx = [{ exam_id: 'n', subject: 'SVT', year: '2024' }, { exam_id: 'e', subject: 'Anglais', year: '2024' }];
     const c: Record<string, Record<string, number>> = { n: { 'PHYS-NSI:3': 9 }, e: { 'ang.grammaire': 9 } };
     const r = frequentChapters(idx, () => true, {
       titleOf: (id) => (id === 'ang.grammaire' ? 'Grammaire et conjugaison (anglais)' : 'Physique (forces, pression)'),
-      countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x,
+      countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x, minPapers: 1,
     });
     expect(r.find((x) => x.chapterId === 'PHYS-NSI:3')).toMatchObject({ subject: 'SVT', displaySubject: 'Physique', title: 'Forces, pression' });
     expect(r.find((x) => x.chapterId === 'ang.grammaire')!.title).toBe('Grammaire et conjugaison');

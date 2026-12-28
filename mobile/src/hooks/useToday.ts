@@ -55,7 +55,7 @@ import useStore from '../contexts/store';
 import { readLocalExamDraft, examDraftKey } from '../../../shared/examDraft';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { EXAM_RESUME_WINDOW_MS } from '../utils/nextStep';
-import { useDiagnosticSummary } from '../utils/diagnosticSummary';
+import { isDiagnosticDay, useDiagnosticSummary } from '../utils/diagnosticSummary';
 import { todayDailySize } from '../utils/dailyPractice';
 import { subjectDisplayName } from '../utils/examUtils';
 import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
@@ -171,10 +171,14 @@ export function useToday(cal: Cal) {
     }
   }, [busy, cal.daily.busy, resolveTarget]);
 
-  const tomorrow = useMemo(
-    () => (today?.kind === 'done' ? tomorrowPreview(cal, { skills, ht, subjectName: subjectDisplayName }) : null),
-    [today?.kind, cal, skills, ht],
-  );
+  // MB4 (2): after the diagnostic day's weak set, "Demain" moves on to the
+  // subject's next weak chapter instead of repeating today's.
+  const tomorrow = useMemo(() => {
+    if (today?.kind !== 'done') return null;
+    const s = diag.summary;
+    const w = s && isDiagnosticDay(s) ? (s.weakest?.[0] ?? s.verify?.[0] ?? null) : null;
+    return tomorrowPreview(cal, { skills, ht, subjectName: subjectDisplayName, avoid: w?.chapterId ? [w.chapterId] : [] });
+  }, [today?.kind, cal, skills, ht, diag.summary]);
 
   return { today, busy: busy || cal.daily.busy, resolveTarget, start, tomorrow, summary: diag.summary };
 }

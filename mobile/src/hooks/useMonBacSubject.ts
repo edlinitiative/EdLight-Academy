@@ -6,7 +6,9 @@
  *   papers       this subject's listed papers in scope, newest first
  *   chapterFreq  "Au Bac" / "Au 9e AF" / "Au concours": chapters by how many
  *                practisable questions the scope's papers ask, titled only,
- *                ≥ BAC_MIN questions, top 6 (no invented frequency %)
+ *                ≥ BAC_MIN questions, top 6 (no invented frequency %); MB4:
+ *                weak / to-refresh chapters first (all of them), each with
+ *                its one number ("0/3 justes") and "21 questions au Bac"
  *   weakChapters chapters À travailler / À rafraîchir (skill model), max 5
  *   attempts     the scored papers behind the subject, newest first
  *   note20       ≈ n/20 in estimate mode with ≥ 20 questions, else null (MB2)
@@ -20,8 +22,8 @@ import { normalizeSubject } from '../utils/examUtils';
 import { subjectAttempts, skillInExam, type SubjectAttempt } from '../utils/examReadiness';
 import { buildReadinessHistory, trendOver, type HistoryPoint } from '../utils/examReadinessHistory';
 import {
-  chapterFrequency, entryYear, subjectNote20, subjectMark, paperKindOf, chapterTitleClean,
-  type MyExam, type StandingMode, type SubjectMark,
+  chapterFrequency, entryYear, subjectNote20, subjectMark, paperKindOf, paperSessionOf, chapterTitleClean,
+  chapterRight, chapterRightLabel, askedLabel, type MyExam, type StandingMode, type SubjectMark,
 } from '../utils/monBac';
 import { skillState, type SkillState } from '../utils/skills';
 import { chapterInfo } from '../data/questionChapters';
@@ -39,11 +41,18 @@ export type MonBacSubjectPaper = {
   examId: string; title: string; year: number | null; minutes: number | null; points: number | null;
   /** MB2 (8): "Officiel" vs "Modèle", and the paper's own name ("Turing") so two 2025 rows never look alike. */
   kind: 'officiel' | 'modele'; name: string | null;
+  /** MB4 (6): the session month ("Juillet", "Décembre") from the title / `session`, null when unknown. */
+  session: string | null;
 };
 export type MonBacChapterFreq = {
   chapterId: string; title: string; questions: number; papers: number; lastYear: number | null;
   /** MB2 (8): the student's state on the chapter (skill model); null never practised. */
   state: SkillState | null;
+  /** MB4 (5): the chapter's ONE number, the student's own answers ("0/3 justes"); null never answered. */
+  right: { correct: number; total: number } | null;
+  rightLabel: string | null;
+  /** MB4 (5): the frequency as meta, "21 questions au Bac". */
+  askedLabel: string;
 };
 export type MonBacAttempt = SubjectAttempt & { note20: number | null };
 
@@ -86,8 +95,9 @@ export function useMonBacSubject(subject: string): MonBacSubject {
         points: exam.kind === 'bac' && points === 100 ? 100 : null,
         kind: paperKindOf(e),
         name: String(e?.nickname ?? '').trim() || null,
+        session: paperSessionOf(e, (fr, ht) => (isCreole ? ht : fr)),
       };
-    }), [index, inScope, subject, exam.kind]);
+    }), [index, inScope, subject, exam.kind, isCreole]);
 
   const chapterFreq = useMemo<MonBacChapterFreq[]>(() => {
     const out: MonBacChapterFreq[] = [];
@@ -97,11 +107,20 @@ export function useMonBacSubject(subject: string): MonBacSubject {
       const title = (isCreole && info?.titleHt) || info?.title || chapterIndex[c.chapterId]?.title || '';
       if (!title) continue; // untitled taxonomy ids stay out until the taxonomy is bundled
       const rec = exam.own ? (skills as any)?.[c.chapterId] : null;
-      out.push({ ...c, title: chapterTitleClean(title), state: rec ? skillState(rec, Date.now(), c.chapterId) : null });
-      if (out.length >= CHAPTER_FREQ_MAX) break;
+      const tr = (fr: string, ht: string) => (isCreole ? ht : fr);
+      out.push({
+        ...c, title: chapterTitleClean(title), state: rec ? skillState(rec, Date.now(), c.chapterId) : null,
+        right: chapterRight(rec), rightLabel: chapterRightLabel(rec, tr), askedLabel: askedLabel(c.questions, exam.kind, tr),
+      });
     }
-    return out;
-  }, [index, inScope, subject, isCreole, chapterIndex, exam.own, skills]);
+    // MB4 (5): no separate "À travailler" section: the chapters to work lead
+    // the list (weak, then to refresh; every one of them, even past the top
+    // 6), then the most asked others up to CHAPTER_FREQ_MAX rows.
+    const rank = (st: SkillState | null) => (st === 'weak' ? 0 : st === 'refresh' ? 1 : 2);
+    const sorted = out.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c.state) - rank(b.c.state) || a.i - b.i).map((x) => x.c);
+    const toWork = sorted.filter((c) => rank(c.state) < 2).length;
+    return sorted.slice(0, Math.max(CHAPTER_FREQ_MAX, toWork));
+  }, [index, inScope, subject, isCreole, chapterIndex, exam.own, exam.kind, skills]);
 
   const weakChapters = useMemo(() => (exam.own
     ? chapterRows(skills, chapterIndex, { subject, isCreole })

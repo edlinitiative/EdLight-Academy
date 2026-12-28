@@ -75,7 +75,7 @@ import { useDayStart } from '../hooks/useDayStart';
 import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts, shownLevelChange, doneDayFacts, moreLabel } from '../utils/homeDay';
 import { levelLabel, excludedNote } from '../utils/monBac';
 import { useExamScope } from '../hooks/useAskedChapters';
-import { useDailyMix } from '../hooks/useDailyMix';
+import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -511,8 +511,11 @@ export default function DashboardScreen() {
   // R4: the hero is titled by what is worked (the subject when known); the
   // kind, size and minutes are one meta line.
   // MB2 (5): a mixed daily says so ("Économie + 2 matières").
-  const dailyMix = useDailyMix(planKind === 'practice' ? todayItem?.subject ?? null : null);
-  const planSubject = planKind === 'practice' && todayItem?.subject ? dailyMix.label(t, subjectDisplayName)
+  // MB4 (2): ONE today (hooks/useTodayFocus): the hero meta, Mon Bac's today
+  // line and the "Aujourd'hui" tags below all read this focus.
+  const focus = useTodayFocus(today.today, planKind === 'practice' ? todayItem?.subject ?? null : null);
+  const focusLabel = focus.kind === 'chapter' || focus.kind === 'mix' ? focus.label || null : null;
+  const planSubject = planKind === 'practice' && todayItem?.subject ? (focusLabel ?? subjectDisplayName(todayItem.subject))
     : planKind === 'mock' && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
   const planKindLabel = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
     : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
@@ -728,7 +731,11 @@ export default function DashboardScreen() {
       <DiagnosticResultHero
         score={diagLevel?.value ?? estimateLabel(diagResult, isCreole)}
         spoken={diagLevel?.spoken ?? null}
-        meta={diagMeta}
+        // MB4 (4): the À travailler list below names the chapters; the hero
+        // keeps a line only when there is nothing to list ("Tout juste").
+        meta={work.work.length || work.verify.length ? '' : diagMeta}
+        // MB4 (3): "Mon niveau / sans Français" beside the /20, as on Mon Bac.
+        without={diagLevel?.source === 'estimate' && homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
         weakestTitle={weakStart?.title ?? null}
         busy={today.busy}
         onPress={heroIsStatus ? undefined : startToday}
@@ -800,13 +807,19 @@ export default function DashboardScreen() {
     })),
     [dayStart, listedNow, skillMap],
   );
+  // MB4 (2): before today's daily, the chapters in today's set lead and are
+  // tagged "Aujourd'hui" (one chapter, several for a mix, none if no listed
+  // chapter is in the set); after it, no tag.
+  const inTodaysDaily = (r: WeakRow) => planKind === 'practice' && !planDone && isTodayChapter(focus, r);
   const workRowsShown: WeakRow[] = heroKind === 'diagResult' && weakStart
     ? [...weakRows.filter(isTodayRow).slice(0, 1).map((r) => ({ ...r, today: true })), ...weakRows.filter((r) => !isTodayRow(r))]
-    : weakRows.slice(0, 3);
+    : [...weakRows.filter(inTodaysDaily).map((r) => ({ ...r, today: true })), ...weakRows.filter((r) => !inTodaysDaily(r))].slice(0, 3);
   // When only "à vérifier" chapters exist, the first check IS today's set.
   const verifyShown = verifyRows.map((r, i) => (i === 0 && heroKind === 'diagResult' && weakStart?.check && isTodayRow(r) ? { ...r, today: true } : r));
   const weakList: WeakRow[] = [...workRowsShown, ...verifyShown, ...progressRows];
-  const openWeakRow = (row: WeakRow) => (row.today ? startToday() : openWeak(row));
+  // A tagged row of a one-chapter day IS today's set (the bar's start); a
+  // chapter of a mixed daily opens its own 5 questions.
+  const openWeakRow = (row: WeakRow) => (row.today && (heroKind === 'diagResult' || focus.kind === 'chapter') ? startToday() : openWeak(row));
   // À travailler: the weakest chapters, one tap = 5 targeted questions.
   const weakBlock = (
     <WeakSkills rows={weakList} busyKey={today.busy ? weakList.find((r) => r.today)?.key ?? skillBusy : skillBusy} todayMeta={weakStart ? t(`${weakStart.count} questions`, `${weakStart.count} kesyon`) : null} onOpen={openWeakRow} isCreole={isCreole} t={t} />
@@ -826,7 +839,7 @@ export default function DashboardScreen() {
     <ReadinessStrip
       // MB2 (3): one name for this number everywhere, "Mon niveau".
       label={levelLabel(t)}
-      without={homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t) || null : null}
+      without={homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
       overall={Number(readinessOverall) || 0}
       estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
       target20={homeStanding.target20}

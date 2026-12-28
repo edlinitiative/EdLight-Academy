@@ -168,35 +168,50 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
 
 /**
  * The diagnostic's payoff (R10/R12), for the rest of the day it was taken:
- * "Mon niveau" over the level (R20, levelValue: the readiness % when it
- * exists, else "≈ 11/20"), and one meta line ("3 chapitres à travailler", or
- * "à vérifier" for single-miss chapters). Under 100pt; the whole block is one
+ * "Mon niveau" (+ "sans Français" beside a /20) over the level (R20,
+ * levelValue: "≈ 12/20" or "≈ 51 %"). MB4 (4): the chapters are the À
+ * travailler list's job, so no count line here unless nothing is listed. Under 100pt; the whole block is one
  * tap target (it opens the weakest chapter's set, which the bar button names).
  */
-export function DiagnosticResultHero({ score, spoken, meta, weakestTitle, busy, onPress, t }: {
-  /** components/profile/levelValue: "51 %", else "≈ 11/20" / "11/20 justes". */
+export function DiagnosticResultHero({ score, spoken, meta, without, weakestTitle, busy, onPress, t }: {
+  /** components/profile/levelValue: "≈ 51 %", else "≈ 11/20" / "11/20 justes". */
   score: string | null;
   /** What a screen reader says for the score ("prêt à 51 pour cent"). */
   spoken?: string | null;
-  /** "3 chapitres à travailler" / "1 chapitre à vérifier" / "Tout juste". */
+  /**
+   * MB4 (4): only what the À travailler list below does not already say
+   * ("Tout juste"); '' when the list carries the chapters.
+   */
   meta: string;
+  /** MB4 (3): "sans Français" when the /20 leaves a subject out (utils/monBac excludedNote). */
+  without?: string | null;
   /** The chapter the tap opens (for the screen reader; the bar shows it). */
   weakestTitle: string | null;
   busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
-  const title = score ?? t('Niveau mesuré', 'Nivo mezire');
+  // MB4 (3): every level % is an estimate too ("≈ 51 %").
+  const shown = score && /%\s*$/.test(score) && !score.trim().startsWith('≈') ? `≈ ${score}` : score;
+  const title = shown ?? t('Niveau mesuré', 'Nivo mezire');
   const tappable = !busy && !!weakestTitle && !!onPress;
+  const line = busy ? t('Préparation…', 'N ap prepare…') : meta;
   return (
     <HeroBlock onPress={tappable ? onPress : undefined}
-      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), spoken || (score ? score.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), meta,
+      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), without || null, spoken || (shown ? shown.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), line || null,
         weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {/* R20: the number is named, the same label as Profil's row. */}
-          {score ? <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Mon niveau', 'Nivo mwen')}</Text> : null}
+          {/* R20: the number is named, the same label as Profil's row; the
+              honest limit of the /20 rides on it, as on Mon Bac. */}
+          {shown ? (
+            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>
+              {without ? `${t('Mon niveau', 'Nivo mwen')}${META_SEP}${without}` : t('Mon niveau', 'Nivo mwen')}
+            </Text>
+          ) : null}
           <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
-          <HeroMeta icon={Gauge} text={busy ? t('Préparation…', 'N ap prepare…') : meta} />
+          {/* No Gauge here (Gauge = the diagnostic itself, R10) and no count
+              the list below repeats: a plain line only when it adds something. */}
+          {line ? <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{line}</Text> : null}
         </View>
         {tappable ? <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} /> : null}
       </View>
@@ -360,7 +375,7 @@ export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress,
   const est = estimate20 != null;
   return (
     <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : `${label} : ${overall} %`, est ? without : null, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
+      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : t(`${label} : environ ${overall} %`, `${label} : anviwon ${overall} %`), est ? without : null, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
       style={({ pressed }) => ({ marginTop: 32, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
         <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>
@@ -374,7 +389,13 @@ export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress,
             <StatNumber value={estimate20} size={28} />
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{' /20'}</Text>
           </Text>
-        ) : <StatNumber value={overall} unit="%" size={28} />}
+        ) : (
+          // MB4 (3): "≈" on every level, % too.
+          <Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.muted }}>{'≈ '}</Text>
+            <StatNumber value={overall} unit="%" size={28} />
+          </Text>
+        )}
       </View>
       <Meter value={est ? estimate20 * 5 : overall} target={est && target20 != null ? target20 * 5 : target} onSurface={false} height={6} style={{ marginTop: 10 }} />
     </Press>

@@ -13,6 +13,7 @@ import { fetchSingleExam } from '../utils/examCatalog';
 import { normalizeSubject } from '../utils/examUtils';
 import { dailySkillPlan } from '../utils/dailyPractice';
 import { dailyMixLabel } from '../utils/today';
+import { chaptersOfQuestion } from '../data/questionChapters';
 import { useDailyPractice } from './useDailyPractice';
 
 type T = (fr: string, ht: string) => string;
@@ -25,21 +26,37 @@ export function builtDailySubjects(paper: any): string[] {
   return Array.from(new Set([lead, ...list].filter(Boolean)));
 }
 
+/** MB4 (2): the chapters a built daily's questions are tagged with (first tag of each), in order; [] when not a daily. */
+export function builtDailyChapters(paper: any): string[] {
+  if (!paper || !paper.daily) return [];
+  const out: string[] = [];
+  for (const sec of paper.sections ?? []) {
+    for (const q of sec?.questions ?? []) {
+      const src = q?._source?.exam_id;
+      for (const id of chaptersOfQuestion(q, src ? { examId: String(src) } : undefined).slice(0, 1)) if (id && !out.includes(id)) out.push(id);
+    }
+  }
+  return out;
+}
+
 /**
  * `leadIn`: today's plan subject (null when today is not a practice day).
  * `daily`: the screen's useDailyPractice() result when it has one (else read here).
  */
 export function useDailyMix(leadIn: string | null | undefined, daily?: { examId: string; core: string[]; todayCount?: number }):
-  { subjects: string[]; built: boolean; label: (t: T, nameOf?: (s: string) => string) => string } {
+  { subjects: string[]; chapterIds: string[]; built: boolean; label: (t: T, nameOf?: (s: string) => string) => string } {
   const own = useDailyPractice();
   const d = daily ?? own;
   const input = { lead: leadIn, examId: d.examId, available: d.core, count: d.todayCount };
   const uid = useStore((s) => s.user?.uid ?? null);
   const skills = useSkills(uid);
   const [built, setBuilt] = useState<string[]>([]);
+  const [builtChapters, setBuiltChapters] = useState<string[]>([]);
   const read = useCallback(() => {
     let live = true;
-    fetchSingleExam(input.examId).then((p) => { if (live) setBuilt(builtDailySubjects(p)); }).catch(() => { if (live) setBuilt([]); });
+    fetchSingleExam(input.examId)
+      .then((p) => { if (live) { setBuilt(builtDailySubjects(p)); setBuiltChapters(builtDailyChapters(p)); } })
+      .catch(() => { if (live) { setBuilt([]); setBuiltChapters([]); } });
     return () => { live = false; };
   }, [input.examId]);
   useEffect(read, [read]);
@@ -48,14 +65,19 @@ export function useDailyMix(leadIn: string | null | undefined, daily?: { examId:
   const lead = input.lead ? normalizeSubject(input.lead) : null;
   const availableKey = input.available.join('|');
   const planned = useMemo(() => {
-    if (!lead) return [];
+    if (!lead) return { subjects: [] as string[], chapterIds: [] as string[] };
     const plan = dailySkillPlan({ skills, lead, available: input.available, normalize: (s) => normalizeSubject(s), count: input.count });
-    return Array.from(new Set([lead, ...[...plan.check, ...plan.weak, ...plan.near, ...plan.maintenance].map((t) => t.subject)]));
+    const targets = [...plan.check, ...plan.weak, ...plan.near, ...plan.maintenance];
+    return {
+      subjects: Array.from(new Set([lead, ...targets.map((t) => t.subject)])),
+      chapterIds: Array.from(new Set(targets.map((t) => t.chapterId).filter((x): x is string => !!x))),
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead, skills, availableKey, input.count]);
   // A built paper for another lead (the plan changed) is not today's mix.
   const useBuilt = built.length > 0 && (!lead || built[0] === lead);
-  const subjects = useBuilt ? built : planned;
+  const subjects = useBuilt ? built : planned.subjects;
+  const chapterIds = useBuilt ? builtChapters : planned.chapterIds;
   const label = useCallback((t: T, nameOf?: (s: string) => string) => dailyMixLabel(lead ?? subjects[0], subjects, t, nameOf), [lead, subjects]);
-  return { subjects, built: useBuilt, label };
+  return { subjects, chapterIds, built: useBuilt, label };
 }

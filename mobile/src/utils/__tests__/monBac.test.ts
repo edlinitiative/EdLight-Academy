@@ -301,8 +301,9 @@ describe('MB2 helpers', () => {
       titleOf: (id) => id,
       min: 5, max: 10, perSubject: 3,
     });
-    // Économie: a, b 4 × 20/60 = 1.33, c 0.67; Anglais: grammaire mastered (dropped), voc 2 × 0.4 × ½ = 0.4.
-    expect(r.map((c) => [c.chapterId, c.subject])).toEqual([['eco.a', 'Économie'], ['eco.b', 'Économie'], ['eco.c', 'Économie'], ['ang.voc', 'Anglais']]);
+    // MB4: Économie (new = 0.6): a, b 4 × 20/60 × 0.6 = 0.8, c 0.4; Anglais: grammaire mastered (dropped),
+    // voc 2 × 40/100 × ½ = 0.4 (ties eco.c, more questions first).
+    expect(r.map((c) => [c.chapterId, c.subject])).toEqual([['eco.a', 'Économie'], ['eco.b', 'Économie'], ['ang.voc', 'Anglais'], ['eco.c', 'Économie']]);
   });
   it('rankAskedChapters: no coefficients → subjects weigh their paper count; titles cleaned', () => {
     const r = M.rankAskedChapters({
@@ -330,7 +331,93 @@ describe('MB2 share denominator', () => {
     const rows = (id: string, q: number) => [{ chapterId: id, questions: q, papers: 1, lastYear: 2024 }];
     const base = { coefficients: { 'Économie': 4, Anglais: 2 }, stateOf: () => 'new' as const, titleOf: (id: string) => id, min: 1 };
     const bySubject = [{ subject: 'Économie', rows: rows('eco', 2) }, { subject: 'Anglais', rows: rows('ang', 50) }];
-    expect(M.rankAskedChapters({ ...base, bySubject }).map((c) => c.chapterId)).toEqual(['eco', 'ang']);
+    // MB4: even without totals, the thin share shrinks (2/60 vs 50/60).
+    expect(M.rankAskedChapters({ ...base, bySubject }).map((c) => c.chapterId)).toEqual(['ang', 'eco']);
     expect(M.rankAskedChapters({ ...base, bySubject, subjectTotals: { 'Économie': 500, Anglais: 100 } }).map((c) => c.chapterId)).toEqual(['ang', 'eco']);
+  });
+});
+
+describe('MB4 ranking', () => {
+  const M = require('../monBac') as typeof import('../monBac');
+  const f = (chapterId: string, questions: number) => ({ chapterId, questions, papers: 3, lastYear: 2024, official: questions, modele: 0 });
+  const base = { titleOf: (id: string) => id, min: 1 };
+  it('a coef-1 subject whose papers ask 7 questions (one chapter) ranks below a coef-3 chapter with 50 of 140', () => {
+    const r = M.rankAskedChapters({
+      ...base,
+      bySubject: [{ subject: 'Informatique', rows: [f('info.reseaux', 7)] }, { subject: 'Mathématiques', rows: [f('math.suites', 50)] }],
+      coefficients: { Informatique: 1, 'Mathématiques': 3 }, subjectTotals: { Informatique: 7, 'Mathématiques': 140 },
+      stateOf: () => 'new',
+    });
+    // 1 × 7/60 × 0.6 = 0.07 vs 3 × 50/140 × 0.6 = 0.64.
+    expect(r.map((c) => c.chapterId)).toEqual(['math.suites', 'info.reseaux']);
+  });
+  it('a subject with fewer than 3 papers that carry questions contributes nothing', () => {
+    const args = {
+      ...base, bySubject: [{ subject: 'Informatique', rows: [f('info.reseaux', 70)] }, { subject: 'Anglais', rows: [f('ang.g', 30)] }],
+      coefficients: { Informatique: 1, Anglais: 2 }, stateOf: () => 'weak' as const,
+    };
+    expect(M.rankAskedChapters({ ...args, subjectPapers: { Informatique: 2, Anglais: 10 } }).map((c) => c.chapterId)).toEqual(['ang.g']);
+    expect(M.rankAskedChapters({ ...args, subjectPapers: { Informatique: 3, Anglais: 10 } }).map((c) => c.chapterId).sort()).toEqual(['ang.g', 'info.reseaux']);
+  });
+  it('never-tried chapters weigh below weak ones (new 0.6, weak / refresh 1, learning 0.5)', () => {
+    expect(M.NEED_WEIGHT).toMatchObject({ new: 0.6, weak: 1, refresh: 1, learning: 0.5, mastered: 0 });
+    const r = M.rankAskedChapters({
+      ...base, bySubject: [{ subject: 'M', rows: [f('untried', 40), f('weak', 30)] }],
+      coefficients: { M: 2 }, stateOf: (id) => (id === 'weak' ? 'weak' : 'new'),
+    });
+    expect(r.map((c) => c.chapterId)).toEqual(['weak', 'untried']);
+  });
+  it('subjectQuestionPapers counts papers with questions (unknown count counts)', () => {
+    const idx = [
+      { subject: 'A', _questionCount: 4 }, { subject: 'A', _questionCount: 0 }, { subject: 'A' }, { subject: 'B', _questionCount: 2, out: true },
+    ];
+    expect(M.subjectQuestionPapers(idx, (e) => !e.out, (s) => s)).toEqual({ A: 2 });
+  });
+});
+
+describe('MB4 paper kind and session', () => {
+  const M = require('../monBac') as typeof import('../monBac');
+  it('model signals in the title, the Bac "modèle" year; undated 9e / concours papers stay official', () => {
+    expect(M.paperKindOf({ level: 'baccalaureat', year: '2025', exam_title: 'Texte modèle 2025 — Série SES — Physique' })).toBe('modele');
+    expect(M.paperKindOf({ level: 'baccalaureat', year: 'modèle', exam_title: 'Egzamen fen etid segondè — Kreyòl — Tèks modèl' })).toBe('modele');
+    expect(M.paperKindOf({ level: 'baccalaureat', year: 'modèle', exam_title: "EXAMENS DE FIN D'ÉTUDES SECONDAIRES" })).toBe('modele');
+    expect(M.paperKindOf({ level: 'universite', year: '2017', exam_title: 'EXAMEN BLANC DES INFIRMIERES' })).toBe('modele');
+    expect(M.paperKindOf({ level: 'universite', year: 'modèle', exam_title: "Simulation de l'examen national des infirmières" })).toBe('modele');
+    expect(M.paperKindOf({ level: '9eme_af', year: 'modèle', exam_title: 'Sciences expérimentales – 9e AF (ex. 23, non daté)' })).toBe('officiel');
+    expect(M.paperKindOf({ level: 'universite', year: 'modèle', exam_title: "Concours d'admission UEH (entité non indiquée) — Série C — Physique" })).toBe('officiel');
+    expect(M.paperKindOf({ level: 'baccalaureat', year: '2025', exam_title: 'BACCALAURÉAT RÉGULIER - JUILLET 2025', nickname: 'Kurt' })).toBe('officiel');
+  });
+  it('paperSessionOf: the month from `session` or the title', () => {
+    expect(M.paperSessionOf({ exam_title: 'BACCALAURÉAT RÉGULIER - JUILLET 2025' })).toBe('Juillet');
+    expect(M.paperSessionOf({ exam_title: 'Baccalauréat Permanent - Décembre 2025 - Anglais' })).toBe('Décembre');
+    expect(M.paperSessionOf({ exam_title: 'BACCALAURÉAT RÉGULIER - AOÛT 2024' })).toBe('Août');
+    expect(M.paperSessionOf({ session: 'juin', exam_title: 'x' }, (_f, h) => h)).toBe('Jen');
+    expect(M.paperSessionOf({ exam_title: "EXAMENS DE FIN D'ÉTUDES SECONDAIRES" })).toBeNull();
+  });
+});
+
+describe('MB4 one unit, one chapter number', () => {
+  const M = require('../monBac') as typeof import('../monBac');
+  const ht = (_fr: string, h: string) => h;
+  it('subjectUnitRule names the 20-answer rule', () => {
+    expect(M.subjectUnitRule()).toBe('% tant que moins de 20 réponses');
+  });
+  it('chapterRightLabel: right / really answered, skips left out; null never answered', () => {
+    expect(M.chapterRightLabel({ n: 3, correct: 0 })).toBe('0/3 justes');
+    expect(M.chapterRightLabel({ n: 9, correct: 5, skipped: 2 })).toBe('5/7 justes');
+    expect(M.chapterRightLabel({ n: 3, correct: 1 }, ht)).toBe('1/3 bon');
+    expect(M.chapterRightLabel({ n: 2, skipped: 2, correct: 0 })).toBeNull();
+    expect(M.chapterRightLabel(null)).toBeNull();
+  });
+  it('askedLabel: "21 questions au Bac" / au 9e AF / au concours', () => {
+    expect(M.askedLabel(21, 'bac')).toBe('21 questions au Bac');
+    expect(M.askedLabel(1, '9e')).toBe('1 question au 9e AF');
+    expect(M.askedLabel(8, 'concours', ht)).toBe('8 kesyon nan konkou');
+  });
+  it('targetLabel follows the mark\'s unit', () => {
+    expect(M.targetLabel('20', 16, 80)).toBe('Objectif 16');
+    expect(M.targetLabel('pct', 16, 80)).toBe('Objectif 80 %');
+    expect(M.targetLabel('20', null, 80)).toBeNull();
+    expect(M.targetLabel(null, 16, 80)).toBeNull();
   });
 });

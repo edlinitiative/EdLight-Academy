@@ -3,9 +3,11 @@
  * exam, measured or not. Opened from Mon Bac's Matières, Ma progression and
  * Cours › Au Bac par matière.
  *   header        icon + name, coef / papers
- *   number        /20 (estimate mode), % (readiness), nothing unmeasured
- *   À travailler  weakest chapters, tap = 5 targeted questions
- *   Au Bac        chapters by how often they come up in this exam's papers
+ *   number        /20 (estimate mode), % (readiness), nothing unmeasured,
+ *                 its bar, the status word and the labelled objectif
+ *   Au Bac        MB4 (5): the chapters to work first (weak / à revoir, with
+ *                 the app-wide "0/3 justes"), then by how often they come up;
+ *                 "21 questions au Bac" in the meta. No separate À travailler.
  *   Sujets        this subject's papers, newest first
  *   Mes copies    scored attempts
  *   Évolution     the curve, once two points exist
@@ -19,7 +21,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Dumbbell, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
-import { BackLink, StatNumber, Label, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine, Meter, META_SEP } from '../components/bd';
+import { BackLink, StatNumber, Label, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine, Meter } from '../components/bd';
 import { Skeleton } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { usePq } from '../components/journey/practice/bdPractice';
@@ -35,8 +37,6 @@ import { isCustomExamId } from '../utils/customExam';
 import { courseSubjectCode, SUBJECT_META } from '../utils/subjectMeta';
 import { useCourses } from '../hooks/useData';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
-import { skillStateLabel } from '../utils/skills';
-import SkillStatus from '../components/ui/SkillStatus';
 import { prepareSkillPractice, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
 import { prepareChapterBac } from '../components/courses/auBac';
 import { useMonBacSubject } from '../hooks/useMonBacSubject';
@@ -44,8 +44,9 @@ import { durationLabel } from '../components/monbac/MockRow';
 import { useMonBac } from '../hooks/useMonBac';
 import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
-import { subjectMark, paperKindOf } from '../utils/monBac';
+import { subjectMark, paperKindOf, chapterRightLabel, askedLabel, targetLabel } from '../utils/monBac';
 import { subjectStatus, chapterStatusWord } from '../components/monbac/monBacView';
+import { RailHeader } from '../components/monbac/SubjectRail';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SubjectReadiness'>;
 type Route = RouteProp<ExamsParamList, 'SubjectReadiness'>;
@@ -89,16 +90,34 @@ export default function SubjectReadinessScreen() {
   const tile = bac.subjects.find((x) => x.subject === subject) ?? null;
   const status = tile ? subjectStatus(tile, bac.standing.target20, bac.standing.targetPct, markMode, t) : null;
   const meterTarget = estimate && bac.standing.target20 != null ? bac.standing.target20 * 5 : bac.standing.targetPct;
+  // The tick's label in the mark's own unit: "Objectif 16" beside a /20, "Objectif 80 %" beside a %.
+  const objectifLabel = targetLabel(mark?.kind ?? null, bac.standing.target20 ?? Math.round(bac.standing.targetPct / 5), bac.standing.targetPct, t);
   // Each "Au Bac" chapter's own state (skill model), for its dot + word.
   const uid = useStore((st) => st.user?.uid ?? null);
   const skills = useSkills(uid);
   const chapterIdx = React.useMemo(() => chapterIndexOf(courses as any[]), [courses]);
+  // MB4 (5): one chapter number app-wide, the skill's answers ("0/3 justes", as Home).
   const stateOf = React.useMemo(() => {
-    const m = new Map<string, ReturnType<typeof chapterRows>[number]['state']>();
+    const m = new Map<string, { state: ReturnType<typeof chapterRows>[number]['state']; right: string | null }>();
     if (!exam.own) return m;
-    for (const r of chapterRows(skills, chapterIdx, { subject, isCreole: ht })) if (r.chapterId && !m.has(r.chapterId)) m.set(r.chapterId, r.state);
+    for (const r of chapterRows(skills, chapterIdx, { subject, isCreole: ht })) {
+      if (!r.chapterId || m.has(r.chapterId)) continue;
+      m.set(r.chapterId, { state: r.state, right: chapterRightLabel((skills as any)?.[r.skillId], t) });
+    }
     return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exam.own, skills, chapterIdx, subject, ht]);
+  // Au Bac: chapters to work first (weak, then à revoir), each group in the
+  // frequency order; a weak chapter of this exam not (yet) seen in its papers
+  // still leads, without a question count.
+  const auBacRows = React.useMemo(() => {
+    const rank = (id: string) => { const st = stateOf.get(id)?.state; return st === 'weak' ? 0 : st === 'refresh' ? 1 : 2; };
+    const asked = s.chapterFreq.map((c, i) => ({ chapterId: c.chapterId, title: c.title, questions: c.questions as number | null, i }));
+    const seen = new Set(asked.map((c) => c.chapterId));
+    const extra = s.weakChapters.filter((w) => w.chapterId && !seen.has(w.chapterId))
+      .map((w, i) => ({ chapterId: w.chapterId, title: w.title, questions: null as number | null, i: -100 + i }));
+    return [...extra, ...asked].sort((a, b) => rank(a.chapterId) - rank(b.chapterId) || a.i - b.i);
+  }, [s.chapterFreq, s.weakChapters, stateOf]);
 
   // ── Practice runs (5 targeted questions, immediate feedback) ─────────────
   const run = usePracticeRunner();
@@ -196,6 +215,7 @@ export default function SubjectReadinessScreen() {
                   mark.spoken,
                   s.trend != null && s.trend !== 0 ? `${s.trend > 0 ? '+' : ''}${s.trend} ${t('en 30 jours', 'nan 30 jou')}` : '',
                   status?.word ?? '',
+                  objectifLabel,
                 ].filter(Boolean).join(', ')}
                 style={{ marginTop: 12 }}
               >
@@ -214,44 +234,25 @@ export default function SubjectReadinessScreen() {
                   ) : null}
                 </View>
                 <Meter value={mark.bar} target={meterTarget} onSurface={false} height={6} style={{ marginTop: 8 }} />
-                {status ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-                    {status.tone === 'warn' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} /> : null}
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{status.word}</Text>
-                  </View>
-                ) : null}
+                {/* Status on the left, the tick's label on the right (MB4: the target is named, as on Mon Bac). */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                  {status?.tone === 'warn' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} /> : null}
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{status?.word ?? ''}</Text>
+                  {objectifLabel ? <Label tone="accent">{objectifLabel}</Label> : null}
+                </View>
               </View>
             ) : null}
 
-            {s.weakChapters.length > 0 ? (
-              <>
-                <SectionTitle title={t('À travailler', 'Pou travay')} meta={String(s.weakChapters.length)} />
-                {s.weakChapters.map((c) => (
-                  <ValueRow
-                    key={c.skillId}
-                    title={c.title}
-                    subtitle={busy === c.skillId
-                      ? t('Préparation…', 'N ap prepare…')
-                      : <SkillStatus state={c.state} isCreole={ht} size={15} style={{ marginTop: 2 }} />}
-                    value={c.pct != null ? String(c.pct) : undefined}
-                    valueSuffix={c.pct != null ? ' %' : undefined}
-                    onPress={() => practiseChapter({ key: c.skillId, chapterId: c.chapterId, title: c.title, subject: c.subject })}
-                    accessibilityLabel={[c.title, skillStateLabel(c.state, ht), c.pct != null ? `${c.pct} %` : null, t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
-                    last
-                    style={rowStyle}
-                  />
-                ))}
-              </>
-            ) : null}
-
-            {s.chapterFreq.length > 0 ? (
+            {auBacRows.length > 0 ? (
               <>
                 <SectionTitle title={auLabel} />
-                {s.chapterFreq.map((c) => {
-                  const q = t(`${c.questions} questions`, `${c.questions} kesyon`);
-                  const st = stateOf.get(c.chapterId);
-                  const word = st ? chapterStatusWord(st, t) : null;
+                {auBacRows.map((c) => {
+                  const q = c.questions != null ? askedLabel(c.questions, exam.kind, t) : '';
+                  const ev = stateOf.get(c.chapterId);
+                  const word = ev ? chapterStatusWord(ev.state, t) : null;
                   const dot = word?.tone === 'warn' ? colors.warn : word?.tone === 'accent' ? colors.azure : word?.tone === 'ok' ? colors.success : null;
+                  // The one chapter number: right answers over answers, beside the state's dot.
+                  const justes = ev?.right ?? '';
                   const preparing = busy === `freq:${c.chapterId}`;
                   return (
                     <ValueRow
@@ -260,13 +261,15 @@ export default function SubjectReadinessScreen() {
                       title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{c.title}</Text>}
                       subtitle={preparing ? t('Préparation…', 'N ap prepare…') : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-                          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{word?.word ? `${q}${META_SEP}` : q}</Text>
-                          {word?.word && dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
-                          {word?.word ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{word.word}</Text> : null}
+                          {justes && dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
+                          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                            {metaLine(justes, q) || (word?.word ?? '')}
+                          </Text>
                         </View>
                       )}
-                      onPress={() => practiseFrequent(c)}
-                      accessibilityLabel={[c.title, q, word?.word].filter(Boolean).join(', ')}
+                      // A chapter not seen in the papers has no Au Bac set: its own 5 questions.
+                      onPress={() => (c.questions == null ? practiseChapter({ key: `freq:${c.chapterId}`, chapterId: c.chapterId, title: c.title }) : practiseFrequent(c))}
+                      accessibilityLabel={[c.title, word?.word, justes, q].filter(Boolean).join(', ')}
                       last
                       style={rowStyle}
                     />
@@ -277,7 +280,9 @@ export default function SubjectReadinessScreen() {
 
             {s.papers.length > 0 ? (
               <>
-                <SectionTitle title={t('Sujets', 'Sijè')} action={s.papers.length > PAPERS_SHOWN ? t('Tous', 'Tout') : undefined} onAction={openAllPapers} />
+                {/* MB4 (5): the quiet muted section link, as on Mon Bac. */}
+                <RailHeader title={t('Sujets', 'Sijè')} action={s.papers.length > PAPERS_SHOWN ? t('Tous', 'Tout') : undefined} onAction={openAllPapers}
+                  actionLabel={t(`Tous les sujets de ${name}`, `Tout sijè ${name} yo`)} />
                 {s.papers.slice(0, PAPERS_SHOWN).map((p) => {
                   // MB2 (8): every row named (never two bare "2025 / 3 h"), and
                   // marked Officiel / Modèle as the Annales list does.

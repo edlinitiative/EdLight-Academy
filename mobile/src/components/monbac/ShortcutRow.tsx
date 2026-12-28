@@ -2,7 +2,7 @@
  * Mon Bac shortcuts under the standing block, in Home's Explorer style: bare
  * 22pt line icons over 13pt labels, no tiles (Ted, 2026-12-29). Examen blanc
  * (the real timed paper), Mes erreurs (due mistakes, with their real count),
- * Chapitres fréquents (most-asked chapters of the exam) and Hors ligne.
+ * Chapitres clés (most-asked chapters of the exam) and Hors ligne. One-line labels.
  * Items without a target are left out by the caller.
  */
 import React from 'react';
@@ -30,7 +30,7 @@ export default function ShortcutRow({ items }: {
             accessibilityRole="button"
             accessibilityLabel={it.accessibilityLabel ?? it.label}
             accessibilityState={{ busy: !!it.busy }}
-            style={({ pressed }) => ({ width: 80, minHeight: 60, alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
+            style={({ pressed }) => ({ width: 84, minHeight: 52, alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
           >
             <View style={{ height: 24, justifyContent: 'center' }}>
               {it.busy ? <ActivityIndicator size="small" color={colors.azure} /> : <Icon color={colors.azure} size={22} strokeWidth={1.75} />}
@@ -40,7 +40,8 @@ export default function ShortcutRow({ items }: {
                 </View>
               ) : null}
             </View>
-            <Text numberOfLines={2} style={{ textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.ink }}>{it.label}</Text>
+            {/* MB4 (7): one line for every label, so the four baselines align. */}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ alignSelf: 'stretch', textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.ink }}>{it.label}</Text>
           </Press>
         );
       })}

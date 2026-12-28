@@ -5,7 +5,7 @@
  * 2026-12-29: "less of a long read", ~1.5 screens). Order:
  *   fixed title (the standing folds into a line beside it on scroll)
  *   resume row  ·  (a) where you stand  ·  4 shortcuts (Examen blanc, Mes
- *   erreurs, Chapitres fréquents, Hors ligne)  ·  (b) week strip + the tapped
+ *   erreurs, Chapitres clés, Hors ligne)  ·  (b) week strip + the tapped
  *   day's line  ·  (d) Matières rail (Tout voir = full list sheet)  ·
  *   (e) Annales year chips  ·  quiet "Autres examens" link.
  * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) the page is
@@ -16,6 +16,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Animated, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -29,6 +30,7 @@ import { Skeleton, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { useToday } from '../hooks/useToday';
+import { useTodayFocus } from '../hooks/useTodayFocus';
 import { useMonBac } from '../hooks/useMonBac';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -52,7 +54,8 @@ import AnnalesList from '../components/monbac/AnnalesList';
 import MonBacSheet from '../components/monbac/MonBacSheet';
 import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
-import { compactStanding } from '../components/monbac/monBacView';
+import { compactStanding, tileValue } from '../components/monbac/monBacView';
+import { subjectUnitRule } from '../utils/monBac';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -87,6 +90,8 @@ type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 /** Taller bottom fade than the ActionBar default, so the last Matières row
  *  dissolves under the bar instead of being cut (R14). */
 const EXAMS_FADE = 56;
+/** The ramp under the fixed header (MB4: no glyph sliced at the header's edge). */
+const HEADER_FADE = 20;
 const EXAM_DRAFT_PREFIX = 'edlight-exam-draft-';
 const CONTINUE_DISMISS_KEY = 'edlight-exam-continue-dismissed';
 
@@ -212,7 +217,7 @@ async function findResumableExam(
 
 export default function ExamLandingScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const centerColumn = useContentContainerStyle('readable');
   // Tapping the active tab scrolls this screen back to the top.
@@ -277,6 +282,9 @@ export default function ExamLandingScreen() {
   const today = useToday(cal);
   const tk = today.today?.kind ?? null;
   const diagnosticFirst = tk === 'diagnostic' || tk === 'diagnostic-resume';
+  // MB4 (2): one today, the same focus Home names ("Nombres complexes" / "Économie + 2 matières").
+  const focus = useTodayFocus(today.today, cal.todayItem?.kind === 'practice' ? cal.todayItem.subject ?? null : null);
+  const focusLabel = focus.kind === 'chapter' || focus.kind === 'mix' ? focus.label || null : null;
   const startTodayShared = () => { tapLight(); void today.start(navigation, { inExamsStack: true }); };
   const todayItem = cal.todayItem;
   const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!cal.daily.done;
@@ -314,9 +322,13 @@ export default function ExamLandingScreen() {
     : diagnosticFirst ? 'today' : !hasDaily ? 'quiz' : 'today';
 
   const valueMode: 'estimate' | 'readiness' | 'none' = !own ? 'none' : standing.mode === 'estimate' ? 'estimate' : 'readiness';
+  // MB4 (3): beside a /20 hero, subjects under 20 answers show a muted %;
+  // the Matières sheet names that rule once, in its header.
+  const pctRule = valueMode === 'estimate' && vm.subjects.some((x) => tileValue(x, 'estimate')?.unit === ' %')
+    ? subjectUnitRule(t) : null;
   const scopeEmpty = !vm.loading.catalog && !vm.catalogFailed && vm.subjects.length === 0 && vm.annales.total === 0;
 
-  // ── Shortcuts: Examen blanc, Mes erreurs, Chapitres fréquents, Hors ligne ──
+  // ── Shortcuts: Examen blanc, Mes erreurs, Chapitres clés, Hors ligne ──
   const review = useStore((s) => s.review);
   const dueIds = React.useMemo(() => dueQuestionIds(review), [review]);
   const dueExamIds = React.useMemo(() => dueExamQuestionIds(review), [review]);
@@ -348,7 +360,7 @@ export default function ExamLandingScreen() {
       key: 'mistakes' as const, label: t('Mes erreurs', 'Erè mwen yo'), onPress: openMistakes, count: dueCount, busy: examReview.busy,
       accessibilityLabel: dueCount > 0 ? t(`Mes erreurs, ${dueCount} à revoir`, `Erè mwen yo, ${dueCount} pou revize`) : t('Mes erreurs', 'Erè mwen yo'),
     },
-    { key: 'frequent' as const, label: t('Chapitres fréquents', 'Chapit ki tounen souvan'), onPress: () => { tapLight(); setFrequentOpen(true); } },
+    { key: 'frequent' as const, label: t('Chapitres clés', 'Chapit kle'), onPress: () => { tapLight(); setFrequentOpen(true); } },
     {
       key: 'offline' as const, label: t('Hors ligne', 'San entènèt'), onPress: openOffline,
       accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '),
@@ -369,7 +381,9 @@ export default function ExamLandingScreen() {
     const { y, height } = e.nativeEvent.layout;
     setStandingBox((b) => (b && b.y === y && b.h === height ? b : { y, h: height }));
   };
-  const compact = own && standing.mode !== 'none' && !vm.loading.readiness ? compactStanding(standing, META_SEP) : '';
+  const compactRaw = own && standing.mode !== 'none' && !vm.loading.readiness ? compactStanding(standing, META_SEP) : '';
+  // MB4 (3): the folded % carries its "≈" like the block it folds.
+  const compact = compactRaw && standing.mode === 'readiness' && !compactRaw.startsWith('≈') ? `≈ ${compactRaw}` : compactRaw;
   // Fully folded once the block's lower half has gone under the header.
   const foldAt = standingBox ? standingBox.y + standingBox.h * 0.75 : 9999;
   const compactOpacity = reduce
@@ -378,13 +392,15 @@ export default function ExamLandingScreen() {
   const compactShift = reduce ? 0 : scrollY.interpolate({ inputRange: [foldAt - 28, foldAt], outputRange: [6, 0], extrapolate: 'clamp' });
   const standingOpacity = reduce || !standingBox ? 1
     : scrollY.interpolate({ inputRange: [standingBox.y - 8, standingBox.y + standingBox.h * 0.75], outputRange: [1, 0], extrapolate: 'clamp' });
+  // At rest nothing is under the header, so the ramp only appears once scrolled.
+  const headerFadeOpacity = scrollY.interpolate({ inputRange: [0, HEADER_FADE], outputRange: [0, 1], extrapolate: 'clamp' });
   const [columnW, setColumnW] = React.useState<number | undefined>(undefined);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {/* Fixed header: the title is the exam (tap = change it); the standing
           folds into a compact line beside it on scroll. */}
-      <View style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, zIndex: 1 }, centerColumn]}>
+      <View style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, zIndex: 1 }, centerColumn]}>
         <Press
           onPress={openSheet}
           accessibilityRole="button"
@@ -410,6 +426,9 @@ export default function ExamLandingScreen() {
           onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
       </View>
 
+      {/* MB4 (4): the header is an opaque band; content scrolling under it
+          dissolves through a short ramp instead of being sliced at its edge. */}
+      <View style={{ flex: 1 }}>
       <Animated.ScrollView
         alwaysBounceVertical={false}
         ref={scrollRef}
@@ -467,7 +486,8 @@ export default function ExamLandingScreen() {
           {/* (b) This week: tap a day, read its one line. */}
           {own && vm.plan ? (
             <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'}
-              todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null} />
+              todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null}
+              todayLabel={focusLabel} todayDone={today.today ? focus.kind === 'done' : undefined} />
           ) : null}
         </View>
 
@@ -496,6 +516,10 @@ export default function ExamLandingScreen() {
           <AnnalesList annales={vm.annales} t={t} onYear={openYear} onAll={openAll} onOther={openOther} />
         ) : null}
       </Animated.ScrollView>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEADER_FADE, opacity: headerFadeOpacity }}>
+        <LinearGradient colors={[colors.bg, isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)']} style={{ flex: 1 }} />
+      </Animated.View>
+      </View>
 
       <ActionBar
         fade={EXAMS_FADE}
@@ -517,7 +541,7 @@ export default function ExamLandingScreen() {
         onDone={doneSheet}
         onClose={closeSheet}
       />
-      <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} onClose={() => setListOpen(false)}>
+      <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} meta={pctRule} onClose={() => setListOpen(false)}>
         <SubjectRows bare subjects={vm.subjects} mode={valueMode} target20={standing.target20} targetPct={standing.targetPct} t={t} onOpen={(subj) => { setListOpen(false); openSubject(subj); }} />
       </MonBacSheet>
       <FrequentChaptersSheet visible={frequentOpen} exam={exam} onClose={() => setFrequentOpen(false)} onStart={startFrequent} />

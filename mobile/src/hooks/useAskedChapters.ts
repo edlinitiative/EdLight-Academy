@@ -22,7 +22,7 @@ import { chapterIndexOf } from '../utils/skillProgress';
 import { normalizeSubject } from '../utils/examUtils';
 import { skillInExam } from '../utils/examReadiness';
 import { skillState } from '../utils/skills';
-import { chapterFrequency, rankAskedChapters, subjectQuestionTotals, type ChapterNeed, type RankedChapter } from '../utils/monBac';
+import { chapterFrequency, rankAskedChapters, subjectQuestionTotals, subjectQuestionPapers, type ChapterNeed, type RankedChapter } from '../utils/monBac';
 import { BAC_MIN } from '../components/courses/auBac';
 
 export type AskedRow = RankedChapter;
@@ -44,7 +44,7 @@ export function useAskedChapters(opts: { max?: number; perSubject?: number; enab
       return rec ? skillState(rec, now, id) : 'new';
     };
     return rankAskedChapters({
-      bySubject, coefficients, paperCounts, stateOf, subjectTotals: subjectQuestionTotals(index, inScope),
+      bySubject, coefficients, paperCounts, stateOf, subjectTotals: subjectQuestionTotals(index, inScope), subjectPapers: subjectQuestionPapers(index, inScope),
       titleOf: (id) => { const info = chapterInfo(id); return (isCreole && info?.titleHt) || info?.title || chapterIdx[id]?.title || null; },
       min: BAC_MIN, max, perSubject,
     });

@@ -13,6 +13,7 @@ import ExamBuilderScreen from '../screens/ExamBuilderScreen';
 import ExamPreparationScreen from '../screens/ExamPreparationScreen';
 import SubjectReadinessScreen from '../screens/SubjectReadinessScreen';
 import DiagnosticScreen from '../screens/DiagnosticScreen';
+import SavedQuestionsScreen from '../screens/SavedQuestionsScreen';
 import type { PracticeHandoff } from '../utils/learningJourney';
 
 /**
@@ -53,6 +54,8 @@ export type ExamsParamList = {
   ExamHistory: undefined;
   /** "Hors ligne": downloadable exam and practice packs, storage management. */
   OfflinePacks: { kind?: 'exam' | 'practice'; level?: string } | undefined;
+  /** "À revoir": questions saved from the question screen's bookmark. */
+  SavedQuestions: undefined;
 };
 
 const Stack = createNativeStackNavigator<ExamsParamList>();
@@ -73,6 +76,7 @@ export default function ExamsNavigator() {
       <Stack.Screen name="ExamHistory" component={ExamHistoryScreen} />
       <Stack.Screen name="OfflinePacks" component={OfflinePacksScreen} />
       <Stack.Screen name="Quizzes" component={QuizzesScreen as any} />
+      <Stack.Screen name="SavedQuestions" component={SavedQuestionsScreen} />
     </Stack.Navigator>
   );
 }

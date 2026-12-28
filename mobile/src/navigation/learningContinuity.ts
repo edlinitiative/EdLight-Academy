@@ -89,6 +89,7 @@ function cleanRoute(tab: TabName, name: string, params: any): SavedRoute | null 
       return level && examId ? { name, params: { level, examId } } : 'stop';
     }
     if (name === 'ExamHistory') return { name };
+    if (name === 'SavedQuestions') return { name };
     // ExamTake / ExamResults / anything unknown: stop here (see header).
     return 'stop';
   }

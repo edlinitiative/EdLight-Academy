@@ -209,7 +209,11 @@ export type TomorrowPreview = {
  */
 export function tomorrowPreview(
   cal: { items: CalendarItem[]; daily?: { count?: number; minutes?: number } | null },
-  opts: { skills?: SkillMap | null; ht?: boolean; now?: number; subjectName?: (s: string) => string } = {},
+  opts: {
+    skills?: SkillMap | null; ht?: boolean; now?: number; subjectName?: (s: string) => string;
+    /** MB4 (2): today's focus chapters: tomorrow names another weak chapter of its subject when there is one. */
+    avoid?: readonly string[];
+  } = {},
 ): TomorrowPreview | null {
   const now = opts.now ?? Date.now();
   const d = new Date(now);
@@ -220,7 +224,7 @@ export function tomorrowPreview(
   if (item.kind === 'bacBlanc') return { kind: 'bacBlanc', chapterTitle: null, isChapter: false, subject: null, count: null, minutes: item.minutes || null };
   const subject = item.subject ?? null;
   if (item.kind === 'mock') return { kind: 'mock', chapterTitle: subject ? name(subject) : null, isChapter: false, subject, count: null, minutes: item.minutes || null };
-  const chapter = subject ? weakestChapterTitle(opts.skills ?? {}, subject, { ht: opts.ht, now }) : null;
+  const chapter = subject ? weakestChapterTitle(opts.skills ?? {}, subject, { ht: opts.ht, now, avoid: opts.avoid }) : null;
   const count = item.questions ?? todayDailySize(cal.daily ?? null).count;
   return {
     kind: 'practice',

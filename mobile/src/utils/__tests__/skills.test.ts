@@ -375,6 +375,15 @@ describe('readiness: drills move both ways, floored at the assessment', () => {
     expect(up.ra).toBe(0.7);
     expect(up.rd).toBeGreaterThan(0.7);
   });
+  it('MB4: a record from before rn keeps its mixed answers as weight on its first drill (no reset to 0)', () => {
+    const old = {
+      n: 12, correct: 8, ewma: 0.7, firstAt: T0 - 1000, lastAt: T0 - 10,
+      recent: Array.from({ length: 12 }, (_, i) => ({ q: `m${i}`, c: i % 3 ? 1 : 0, t: T0 - 100 + i, m: 1 as const })),
+    } as SkillRecord;
+    const r = readinessAnswer(old, { qid: 'd', correct: true, at: T0, context: 'review' })!;
+    expect(r.rn).toBe(12);
+    expect(applySkillAnswer(old, { qid: 'mx', correct: true, at: T0, context: 'daily' } as any).rn).toBe(13);
+  });
   it('ra survives merge and wire', () => {
     const r = mixedOnce(true);
     expect(mergeSkillRecord(r, { ...r, lastAt: T0 - 1, ra: 0.1 })!.ra).toBe(r.ra);

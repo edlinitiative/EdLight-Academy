@@ -23,20 +23,21 @@ import { tapLight } from '../../utils/haptics';
 
 type Missing = Array<'grade' | 'track' | 'school'>;
 
-// Bac first: the exam most students open this tab for.
+// MB4 (7): school order, so the student finds their class where they expect it.
 const CLASSES = [
+  { code: '7e', fr: '7ᵉ', ht: '7yèm' },
+  { code: '8e', fr: '8ᵉ', ht: '8yèm' },
   { code: '9e', fr: '9ᵉ AF', ht: '9yèm AF' },
   { code: 'NS1', fr: 'NS I', ht: 'NS I' },
   { code: 'NS2', fr: 'NS II', ht: 'NS II' },
   { code: 'NS3', fr: 'NS III', ht: 'NS III' },
   { code: 'NS4', fr: 'NS IV', ht: 'NS IV' },
   { code: 'POSTBAC', fr: 'Après le Bac', ht: 'Apre Bak' },
-  { code: '7e', fr: '7ᵉ', ht: '7yèm' },
-  { code: '8e', fr: '8ᵉ', ht: '8yèm' },
 ];
 const BAC_TRACKS = TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
-/** A 40pt quiet-fill chip; the chosen one takes the ink fill (MB2: a visible selected state). */
+/** A 40pt quiet-fill chip; the chosen one takes the ink fill (MB2: a visible selected state).
+ *  MB4 (7): same face and size either way, only the fill and colour change. */
 function Option({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
@@ -52,7 +53,7 @@ function Option({ label, on, onPress }: { label: string; on: boolean; onPress: (
           height: 40, minWidth: 56, paddingHorizontal: 14, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
           backgroundColor: on ? colors.ink : colors.surface, opacity: pressed ? 0.7 : 1,
         }}>
-          <Text style={{ fontFamily: on ? fonts.heading : fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.bg : colors.ink }}>{label}</Text>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.bg : colors.ink }}>{label}</Text>
         </View>
       )}
     </Pressable>

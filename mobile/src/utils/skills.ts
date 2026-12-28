@@ -286,7 +286,10 @@ export function readinessAnswer(prev: SkillRecord | undefined, answer: SkillAnsw
   const w = weightOf(answer);
   if (w <= 0) return null;
   const rd0 = prev?.rd ?? prev?.ewma ?? EWMA_PRIOR;
-  const rn0 = prev?.rn ?? 0;
+  // MB4 (3): a record written before `rn` existed counts its mixed answers
+  // still in `recent` (as examReadiness does), so its first drill answer does
+  // not reset the weight behind the estimate to 0 (a ≈/20 → % flip).
+  const rn0 = prev?.rn ?? (prev?.recent ?? []).filter((a) => a.m === 1).length;
   const target = answer.correct ? 1 : 0;
   if (mixed) {
     const rd = round4(rd0 + READINESS_ALPHA.mixed * w * (target - rd0));

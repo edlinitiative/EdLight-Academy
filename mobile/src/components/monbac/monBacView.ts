@@ -16,7 +16,7 @@ import type { WeekDay } from '../../utils/studyCalendar';
 import type { Coefficients } from '../courses/subjectOrder';
 import type { SkillState } from '../../utils/skills';
 import {
-  chapterFrequency, paperCountsInScope, subjectQuestionTotals, rankAskedChapters, subjectMark, SUBJECT_NOTE_MIN_QUESTIONS, SUBJECT_PCT_MIN_QUESTIONS,
+  chapterFrequency, paperCountsInScope, subjectQuestionTotals, subjectQuestionPapers, rankAskedChapters, subjectMark, SUBJECT_NOTE_MIN_QUESTIONS, SUBJECT_PCT_MIN_QUESTIONS,
   type ChapterNeed, type RankedChapter,
 } from '../../utils/monBac';
 
@@ -91,19 +91,22 @@ export function frequentChapters(
     min?: number;
     max?: number;
     perSubject?: number;
+    /** MB4: papers with questions a subject needs (default SUBJECT_MIN_PAPERS). */
+    minPapers?: number;
     countsOfExam?: (examId: string) => Record<string, number>;
     normalize?: (raw: string) => string;
   },
 ): FrequentChapter[] {
   const {
-    titleOf, coefficients = {}, stateOf = () => 'new', min = 5, max = 12, perSubject = 3,
+    titleOf, coefficients = {}, stateOf = () => 'new', min = 5, max = 12, perSubject = 3, minPapers,
     countsOfExam = practisableCountsOfExam, normalize = normalizeSubject,
   } = opts;
   const paperCounts = paperCountsInScope(index, inScope, normalize);
   const subjects = Object.keys(coefficients).length ? Object.keys(coefficients) : Object.keys(paperCounts);
   const bySubject = subjects.map((subject) => ({ subject, rows: chapterFrequency(index, inScope, subject, countsOfExam, normalize) }));
   const subjectTotals = subjectQuestionTotals(index, inScope, normalize);
-  return rankAskedChapters({ bySubject, coefficients, subjectTotals, paperCounts, stateOf, titleOf, min, max, perSubject });
+  const subjectPapers = subjectQuestionPapers(index, inScope, normalize);
+  return rankAskedChapters({ bySubject, coefficients, subjectTotals, paperCounts, subjectPapers, minPapers, stateOf, titleOf, min, max, perSubject });
 }
 
 // ── Subject tiles ─────────────────────────────────────────────────────────
