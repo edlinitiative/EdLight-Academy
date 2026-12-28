@@ -54,6 +54,10 @@ export function mergeLesson(a?: LessonProgress, b?: LessonProgress): LessonProgr
   const levelUpAt = latest(a?.levelUpAt, b?.levelUpAt);
   if (levelUpAt != null) merged.levelUpAt = levelUpAt;
 
+  // When `proficient` was first reached: an achievement date, earliest wins.
+  const proficientAt = earliest(a?.proficientAt, b?.proficientAt);
+  if (proficientAt != null) merged.proficientAt = proficientAt;
+
   return merged;
 }
 
@@ -75,6 +79,7 @@ export function sameProgress(a: ProgressMap, b: ProgressMap): boolean {
     if (!!x?.completed !== !!y?.completed) return false;
     if ((x?.bestPct ?? -1) !== (y?.bestPct ?? -1)) return false;
     if ((x?.masteredAt ?? 0) !== (y?.masteredAt ?? 0)) return false;
+    if ((x?.proficientAt ?? 0) !== (y?.proficientAt ?? 0)) return false;
   }
   return true;
 }
@@ -93,6 +98,7 @@ export function toWireFormat(progress: ProgressMap): Record<string, LessonProgre
     if (typeof rec.bestPct === 'number') clean.bestPct = rec.bestPct;
     if (typeof rec.masteredAt === 'number') clean.masteredAt = rec.masteredAt;
     if (typeof rec.levelUpAt === 'number') clean.levelUpAt = rec.levelUpAt;
+    if (typeof rec.proficientAt === 'number') clean.proficientAt = rec.proficientAt;
     if (Object.keys(clean).length > 0) out[id] = clean;
   }
   return out;

@@ -62,6 +62,12 @@ export type LessonProgress = {
   masteredAt?: number;
   /** Epoch ms of the last promotion, so the UI can celebrate a fresh level-up. */
   levelUpAt?: number;
+  /**
+   * Epoch ms when the lesson FIRST reached `proficient` (additive, 2026-12).
+   * The chapter test only confirms `mastered` once this is old enough
+   * (CHAPTER_TEST_DELAY_MS), so "days later" is enforced, not just described.
+   */
+  proficientAt?: number;
 };
 
 export type ProgressMap = Record<string, LessonProgress | undefined>;
@@ -170,7 +176,52 @@ export function applyExerciseScore(
   const next: LessonProgress = { ...prev, bestPct };
   const after = lessonMastery(next);
   if (after !== before) next.levelUpAt = now;
+  if (after === 'proficient' && next.proficientAt == null) next.proficientAt = now;
   return next;
+}
+
+/**
+ * The gap between reaching `proficient` and a chapter test that may confirm
+ * `mastered`: 48 hours, so mastery means the lesson survived at least one gap.
+ */
+export const CHAPTER_TEST_DELAY_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * When the lesson reached `proficient`. Older records have no `proficientAt`:
+ * for a lesson that is proficient now, its last promotion (`levelUpAt`) was
+ * that one. Unknown → null (legacy data is never blocked).
+ */
+export function proficientSince(p?: LessonProgress | null): number | null {
+  if (!p) return null;
+  if (typeof p.proficientAt === 'number') return p.proficientAt;
+  if (lessonMastery(p) === 'proficient' && typeof p.levelUpAt === 'number') return p.levelUpAt;
+  return null;
+}
+
+/**
+ * May a chapter test taken at `now` promote this lesson to `mastered`?
+ * False only when the lesson is proficient and reached it less than
+ * `delayMs` ago. Other steps (seen → familiar → proficient) are never gated.
+ */
+export function chapterTestCountsForMastery(
+  p: LessonProgress | null | undefined,
+  now: number,
+  delayMs: number = CHAPTER_TEST_DELAY_MS,
+): boolean {
+  if (lessonMastery(p) !== 'proficient') return true;
+  const since = proficientSince(p);
+  return since == null || now - since >= delayMs;
+}
+
+/** Milliseconds until the chapter test can confirm `mastered` (0 = now). */
+export function chapterTestWaitMs(
+  p: LessonProgress | null | undefined,
+  now: number,
+  delayMs: number = CHAPTER_TEST_DELAY_MS,
+): number {
+  if (lessonMastery(p) !== 'proficient') return 0;
+  const since = proficientSince(p);
+  return since == null ? 0 : Math.max(0, since + delayMs - now);
 }
 
 /**
@@ -186,17 +237,24 @@ export function applyChapterTestResult(
   prev: LessonProgress | undefined,
   allCorrect: boolean,
   now: number,
+  opts?: { minDelayMs?: number },
 ): LessonProgress | null {
   if (!allCorrect) return null;
   const before = lessonMastery(prev);
   if (before === 'mastered') return null;
   const target = nextLevel(before);
+  // The "days later" rule (opt-in: the mobile app passes CHAPTER_TEST_DELAY_MS;
+  // callers that pass nothing keep the old behaviour).
+  if (target === 'mastered' && opts?.minDelayMs && !chapterTestCountsForMastery(prev, now, opts.minDelayMs)) return null;
   const next: LessonProgress = { ...prev, levelUpAt: now };
   // Lift the underlying record to the floor of the target level, so the level
   // sticks when it's recomputed from scratch.
   switch (target) {
     case 'mastered': next.masteredAt = now; break;
-    case 'proficient': next.bestPct = Math.max(next.bestPct ?? 0, 100); break;
+    case 'proficient':
+      next.bestPct = Math.max(next.bestPct ?? 0, 100);
+      if (next.proficientAt == null) next.proficientAt = now;
+      break;
     case 'familiar': next.bestPct = Math.max(next.bestPct ?? 0, FAMILIAR_THRESHOLD); break;
     case 'seen': next.completed = true; break;
     default: break;
