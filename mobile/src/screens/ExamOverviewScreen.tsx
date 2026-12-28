@@ -16,7 +16,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ChevronRight, ChevronDown, ClipboardCheck, Play, RotateCcw, FileCheck } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
-import { Sheet, BackLink, PageTitle, SectionTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace } from '../components/bd';
+import { Sheet, BackLink, PageTitle, SectionTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
 import { partTitle } from '../components/ExamSectionContext';
 import { ListSkeleton, ErrorState } from '../components/StateViews';
 import { fetchCatalogIndex, fetchSingleExam } from '../utils/examCatalog';
@@ -140,7 +140,7 @@ export default function ExamOverviewScreen() {
     if (!h.title) return { title: normalizeExamTitle(src), subtitle: '' };
     if (!subj || h.title === subj) return h;
     const own = examHeading(src, '', lang);
-    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' · ') };
+    return { title: own.title || h.title, subtitle: metaLine(subj, own.subtitle) };
   }, [full, slim, subject, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = heading.title;
 
@@ -217,11 +217,11 @@ export default function ExamOverviewScreen() {
     return t('Examens', 'Egzamen');
   })();
 
-  // One meta line (r6): "Bac · Juillet 2025 · Difficulté moyenne". The
+  // One meta line (r6): "Bac / Juillet 2025 / Difficulté moyenne". The
   // subject is dropped when the back label already names it.
   const subjLabel = subjectDisplayName(subject);
-  const ownSub = backLabel === subjLabel && heading.subtitle.startsWith(`${subjLabel} · `)
-    ? heading.subtitle.slice(subjLabel.length + 3)
+  const ownSub = backLabel === subjLabel && heading.subtitle.startsWith(`${subjLabel}${META_SEP}`)
+    ? heading.subtitle.slice(subjLabel.length + META_SEP.length)
     : heading.subtitle;
   const shortSession = (raw: string) => {
     const x = raw.replace(/^(session\s+(de\s+|d[’']\s*)?|sesyon\s+)/i, '').trim();
@@ -234,7 +234,7 @@ export default function ExamOverviewScreen() {
     essayExam ? t('Rédaction', 'Redaksyon') : '',
     langLabel && slim?.language !== 'fr' ? langLabel : '',
     diff ? t(diff.fr, diff.ht) : '',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(META_SEP);
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
@@ -291,7 +291,7 @@ export default function ExamOverviewScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
-      <ScrollView
+      <ScrollView alwaysBounceVertical={false}
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom) }}
       >
         {/* Identity */}
@@ -322,8 +322,8 @@ export default function ExamOverviewScreen() {
         {hasDraft && (
           <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
             {t(
-              `En cours · ${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}`,
-              `An kou · ${draftAnswered} repons anrejistre`,
+              `En cours${META_SEP}${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}`,
+              `An kou${META_SEP}${draftAnswered} repons anrejistre`,
             )}
           </Text>
         )}
@@ -339,11 +339,11 @@ export default function ExamOverviewScreen() {
                 <View
                   key={i}
                   accessible
-                  accessibilityLabel={`${partTitle([row.name, row.detail].filter(Boolean).join(' · '))}, ${t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}${row.points > 0 ? `, ${row.points} ${t('points', 'pwen')}` : ''}`}
+                  accessibilityLabel={`${partTitle([row.name, row.detail].filter(Boolean).join(', '))}, ${t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}${row.points > 0 ? `, ${row.points} ${t('points', 'pwen')}` : ''}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: 1, borderBottomColor: colors.border }}
                 >
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
-                    {partTitle([row.name, row.detail].filter(Boolean).join(' · '))}
+                    {partTitle(metaLine(row.name, row.detail))}
                   </Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                     {partCount(row)}{row.points > 0 ? `  /  ${row.points} ${t('pts', 'pwen')}` : ''}
@@ -368,7 +368,7 @@ export default function ExamOverviewScreen() {
                   </TouchableOpacity>
                   {topicsOpen ? (
                     <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                      {topics.join(' · ')}
+                      {topics.join(META_SEP)}
                     </Text>
                   ) : null}
                 </>

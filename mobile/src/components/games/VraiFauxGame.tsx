@@ -16,6 +16,7 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER } from '../../theme/theme';
 
 const ROUND_SECONDS = 60;
 // Volume guard: fewer than this many answers can't reach 100% XP accuracy.
@@ -169,7 +170,7 @@ export default function VraiFauxGame({
       <View
         className="px-4 py-5 mt-4 items-center"
         style={{
-          borderRadius: 0,
+          borderRadius: CORNER,
           backgroundColor: cardBg,
         }}
       >
@@ -202,7 +203,7 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           {/* Neutral answer fills: red/green only carry the verdict (round 5). */}
           <X color={C.ink} size={20} />
@@ -213,7 +214,7 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           <Check color={C.ink} size={20} />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>

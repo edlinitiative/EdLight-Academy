@@ -22,6 +22,7 @@ import { ChevronLeft, CheckCircle2 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, radius, typeScale } from '../theme/theme';
 import Button from '../components/ui/Button';
+import { CORNER } from '../theme/theme';
 
 const APPLY_URL = 'https://academy.edlight.org/api/instructor-apply';
 const GUTTER = 16;
@@ -123,7 +124,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         paddingHorizontal: 16,
         minHeight: 44,
         justifyContent: 'center',
-        borderRadius: 0,
+        borderRadius: CORNER,
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
       }}
     >

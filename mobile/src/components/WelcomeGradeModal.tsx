@@ -15,6 +15,7 @@ import NotificationPrePromptSheet from './ui/NotificationPrePromptSheet';
 import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
 import { markWelcomeShownThisSession } from './NavTour';
+import { CORNER } from '../theme/theme';
 
 /**
  * The first-run welcome (Stitch 12d), driven by the onboarding coordinator
@@ -338,11 +339,11 @@ const styles = StyleSheet.create({
   // r11: one 12pt gap everywhere between tiles and between rows.
   row: { flexDirection: 'row', gap: 12 },
   // Same height everywhere on the page; grows (never clips) with large text.
-  tile: { flex: 1, minHeight: 52, borderRadius: 0, paddingHorizontal: 4, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 52, borderRadius: CORNER, paddingHorizontal: 4, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   // Opaque scrim (a solid colour at fixed alpha, no blur): the app behind stays
   // legible as context while the sheet is the one thing in focus.
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 420, padding: 20, borderRadius: 0 },
+  card: { width: '100%', maxWidth: 420, padding: 20, borderRadius: CORNER },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
 });

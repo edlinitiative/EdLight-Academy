@@ -9,6 +9,7 @@ import { renderRuns } from './MathRunsText';
 import ExamTable from './ExamTable';
 import { hasTable, splitTables } from '../utils/tables';
 import { proseSegments, stripProseMarks } from '../utils/proseMarks';
+import { CORNER } from '../theme/theme';
 
 /**
  * Render mixed prose + LaTeX. The whole string is NOT LaTeX — only the
@@ -137,7 +138,7 @@ function CodeBlock({ text }: { text: string }) {
   const colors = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}
-      style={{ borderRadius: 0, backgroundColor: colors.surfaceAlt }}
+      style={{ borderRadius: CORNER, backgroundColor: colors.surfaceAlt }}
       contentContainerStyle={{ padding: 14 }}>
       <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13, lineHeight: 17, color: colors.ink }}>{text}</Text>
     </ScrollView>

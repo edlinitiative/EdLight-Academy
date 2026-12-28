@@ -136,3 +136,4 @@ describe('reviewPlaces', () => {
     expect(reviewPlaces(['a'], { a: { lessonId: 'l1' } }, undefined)).toEqual([]);
   });
 });
+

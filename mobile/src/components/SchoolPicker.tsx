@@ -18,6 +18,7 @@ import {
   type ShortNameReason,
 } from '../../../shared/schools';
 import { loadSchools, seedSchools, addSchool, type AddResult } from '../services/schoolService';
+import { CORNER } from '../theme/theme';
 
 /**
  * Choosing a school, rather than typing one.
@@ -151,7 +152,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
-              style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+              style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
               <X color={colors.muted} size={20} />
             </TouchableOpacity>
@@ -326,7 +327,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                         backgroundColor: colors.surfaceAlt,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
-                        borderRadius: 0,
+                        borderRadius: CORNER,
                         overflow: 'hidden',
                       }]}>
                         {item.shortName}

@@ -43,6 +43,7 @@ import { lessonVideoThumbs, courseVideoThumbs } from '../utils/videoThumb';
 import { courseCover } from '../utils/courseCovers';
 import { displayCourseName, displayLevel } from '../utils/courseName';
 import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
+import { CORNER } from '../theme/theme';
 
 const GUTTER = 16;
 
@@ -370,7 +371,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           clearLabel={t('Effacer', 'Efase')}
           autoCapitalize="none"
           onSubmitEditing={askSandra}
-          style={{ flex: 1, height: 48, borderRadius: 0, backgroundColor: colors.bg }}
+          style={{ flex: 1, height: 48, borderRadius: CORNER, backgroundColor: colors.bg }}
         />
         {onClose ? (
           <PressableScale

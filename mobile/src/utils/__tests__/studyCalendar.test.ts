@@ -1,4 +1,5 @@
-import { generateCalendar, MOCK_SPACING_DAYS, RAMP_DAYS } from '../studyCalendar';
+import { generateCalendar, MOCK_SPACING_DAYS, RAMP_DAYS, planAnchor, weekStrip, weekProgress, monthGrid, milestones, daysBetween } from '../studyCalendar';
+import { schoolExamDate } from '../../data/schoolExamDates';
 
 const SUBJ = ['Mathématiques', 'Physique', 'Chimie', 'SVT'];
 const days = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
@@ -56,5 +57,50 @@ describe('generateCalendar', () => {
     const u = generateCalendar({ today: '2026-12-28', examDate: null, subjects: SUBJ });
     expect(u).toHaveLength(56);
     expect(u.some((c) => c.kind === 'bacBlanc')).toBe(false);
+  });
+});
+
+describe('planAnchor (one plan, anchored to the exam)', () => {
+  const examDates = { bac: '2027-06-28', '9e': '2027-06-14' } as const;
+  const base = { today: '2026-12-28', examDates, schoolDate: schoolExamDate };
+  it('Bac 2027-06-28 for NS4, 9e 2027-06-14', () => {
+    expect(planAnchor({ ...base, exam: 'bac', level: 'terminale' })).toEqual({ kind: 'bac', date: '2027-06-28' });
+    expect(planAnchor({ ...base, exam: '9e', level: '9e' })).toEqual({ kind: '9e', date: '2027-06-14' });
+    expect(daysBetween('2026-12-28', '2027-06-28')).toBe(182);
+  });
+  it('pré-fac: the Université visée date when published, else rolling', () => {
+    const known = (k: string | null | undefined, today: string) => schoolExamDate(k, today, { FMP: '2027-08-02', ENS: null });
+    expect(planAnchor({ ...base, exam: null, level: 'university', targetSchool: 'FMP', schoolDate: known })).toEqual({ kind: 'school', date: '2027-08-02', school: 'FMP' });
+    expect(planAnchor({ ...base, exam: null, level: 'university', targetSchool: 'ENS', schoolDate: known })).toEqual({ kind: null, date: null, school: 'ENS' });
+    expect(planAnchor({ ...base, exam: null, level: 'university', targetSchool: null })).toMatchObject({ kind: null, date: null });
+  });
+  it('a past date falls back to rolling', () => {
+    expect(schoolExamDate('FMP', '2027-09-01', { FMP: '2027-08-02' })).toBeNull();
+    expect(planAnchor({ ...base, today: '2027-07-01', exam: 'bac', level: 'terminale' }).date).toBeNull();
+  });
+});
+
+describe('week strip, progress, month grid, milestones', () => {
+  const items = generateCalendar({ today: '2026-12-30', examDate: '2027-06-28', subjects: SUBJ }); // a Wednesday
+  it('Mon → Sun with done / missed / today / rest states', () => {
+    const done = new Set(['2026-12-28']);
+    const w = weekStrip(items, '2026-12-30', (d) => done.has(d));
+    expect(w.map((d) => d.date)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect(w.map((d) => d.state)).toEqual(['done', 'missed', 'today', 'planned', 'planned', 'planned', 'rest']);
+    expect(weekProgress(w)).toEqual({ done: 1, total: 6 });
+    expect(weekStrip(items, '2026-12-30', () => true)[2].state).toBe('todayDone');
+  });
+  it('month grid starts on Monday and pads with nulls', () => {
+    const g = monthGrid(2027, 0); // January 2027 starts on a Friday
+    expect(g[0]).toEqual([null, null, null, null, '2027-01-01', '2027-01-02', '2027-01-03']);
+    expect(g.every((w) => w.length === 7)).toBe(true);
+    expect(g.flat().filter(Boolean)).toHaveLength(31);
+  });
+  it('J-100 / J-30 / J-7, only the ones still ahead', () => {
+    expect(milestones('2027-06-28', '2026-12-28')).toEqual([
+      { days: 100, date: '2027-03-20' }, { days: 30, date: '2027-05-29' }, { days: 7, date: '2027-06-21' },
+    ]);
+    expect(milestones('2027-06-28', '2027-05-01').map((m) => m.days)).toEqual([30, 7]);
+    expect(milestones(null, '2026-12-28')).toEqual([]);
   });
 });

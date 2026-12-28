@@ -21,9 +21,9 @@ import { isStandaloneQuestion, CUSTOM_EXAM_PREFIX } from './customExam';
 import { hashSeed, mulberry32, seededShuffle } from './seededDraw';
 import { subjectDisplayName } from './examUtils';
 
-/** Entry points (Examens row, results nudge) stay hidden until the feature
- *  (incl. the Mon plan calendar) is finished and verified. */
-export const DAILY_PRACTICE_ENABLED = false;
+/** Entry points: the Examens row, the results nudge and Mon plan's calendar.
+ *  On since R2 (2026-12-28), with the calendar and its reminders. */
+export const DAILY_PRACTICE_ENABLED = true;
 
 export const DAILY_COUNT = 10;
 export const DAILY_MINUTES = 15;

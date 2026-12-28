@@ -8,6 +8,7 @@ import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
 import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
 import { railMeta, type RailCourse } from './homeLayout';
+import { CORNER } from '../../theme/theme';
 
 /** The one list thumbnail frame (BoardCover's shared 16:9, 96×54). */
 export const THUMB_W = LIST_THUMB_W;
@@ -46,7 +47,7 @@ export default function CourseRail({
             left={(
               // A fixed 16:9 96×54 frame on the surface tone; the still aspect-fills
               // it (centred), so every row's thumbnail has the same shape.
-              <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: 10, backgroundColor: colors.surface, overflow: 'hidden' }}>
+              <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: CORNER, backgroundColor: colors.surface, overflow: 'hidden' }}>
                 <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} style={{ width: THUMB_W, height: THUMB_H, aspectRatio: undefined }} />
               </View>
             )}
@@ -77,7 +78,7 @@ export function CourseRailSkeleton() {
     <View style={{ gap: 16 }}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: 10, backgroundColor: colors.surface }} />
+          <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: CORNER, backgroundColor: colors.surface }} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ height: 14, width: '60%', backgroundColor: colors.surface }} />
             <View style={{ height: 10, width: '35%', backgroundColor: colors.surface }} />

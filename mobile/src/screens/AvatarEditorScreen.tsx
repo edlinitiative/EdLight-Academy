@@ -40,6 +40,7 @@ import { useTrivia } from '../hooks/useTrivia';
 import { setMyAvatarCache, useMyAvatar } from '../hooks/useMyAvatar';
 import { saveAvatar } from '../services/avatarService';
 import { select as hapticSelect, success as hapticSuccess } from '../utils/haptics';
+import { CORNER } from '../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 export type AvatarSection = 'presentation' | 'skin' | 'hair' | 'face' | 'glasses' | 'uniform';
@@ -141,7 +142,7 @@ function Choice<V extends string | number | boolean>({
               <PressableScale
                 key={String(o.value)} onPress={press} haptic={false} pressedScale={0.97} {...a11y}
                 style={{
-                  minHeight: touch.min, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 0,
+                  minHeight: touch.min, paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
                   justifyContent: 'center', backgroundColor: colors.bg,
                   borderWidth: on ? 2 : 1, borderColor: on ? colors.azure : colors.border,
                   flexDirection: 'row', alignItems: 'center', gap: 6,
@@ -546,7 +547,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
     : status === 'failed'
       ? t('Échec de l’enregistrement. Réessaie.', 'Anrejistreman an echwe. Eseye ankò.')
       : dirty ? t('Modifications non enregistrées', 'Chanjman pa anrejistre') : t('Aucune modification', 'Pa gen chanjman');
-  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 0, justifyContent: 'center' };
+  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: CORNER, justifyContent: 'center' };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

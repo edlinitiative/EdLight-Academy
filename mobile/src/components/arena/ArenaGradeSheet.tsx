@@ -7,6 +7,7 @@ import { GRADES } from '../../../../shared/trackConfig';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
 import { modalAnimation, isReduceMotionOn } from '../../utils/motion';
+import { CORNER } from '../../theme/theme';
 
 /**
  * Pick a class, from the Arena lobby.
@@ -52,8 +53,8 @@ export default function ArenaGradeSheet({
         accessibilityViewIsModal
         style={{
           backgroundColor: C.surface,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
+          borderTopLeftRadius: CORNER,
+          borderTopRightRadius: CORNER,
           padding: 16,
           paddingBottom: Math.max(34, insets.bottom + 12),
           gap: 14,

@@ -9,6 +9,7 @@ import { fonts } from '../../theme/theme';
 import { tapMedium } from '../../utils/haptics';
 import { ArenaButton } from './ArenaKit';
 import { modalAnimation, isReduceMotionOn } from '../../utils/motion';
+import { CORNER } from '../../theme/theme';
 
 /**
  * Confirm the student's name before a tournament.
@@ -70,8 +71,8 @@ export default function ArenaNameSheet({
           accessibilityViewIsModal
           style={{
             backgroundColor: C.surface,
-            borderTopLeftRadius: 28,
-            borderTopRightRadius: 28,
+            borderTopLeftRadius: CORNER,
+            borderTopRightRadius: CORNER,
             padding: 16,
             paddingBottom: Math.max(34, insets.bottom + 12),
             gap: 14,

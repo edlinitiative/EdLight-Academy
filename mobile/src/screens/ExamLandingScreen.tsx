@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation, useScrollToTop, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useScrollToTop, useFocusEffect, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { X, History, Zap, Plus, ListOrdered, CloudDownload, ChevronRight, Target, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
@@ -11,7 +11,7 @@ import { useTheme, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import {
   Tabs, LargeTitle, StatNumber, Label, Meter, ProgressRing, SectionTitle, ValueRow,
-  ActionBar, actionBarSpace, TextLink, Press,
+  ActionBar, actionBarSpace, TextLink, Press, MiniBar, IconButton, metaLine, META_SEP,
 } from '../components/bd';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
@@ -29,8 +29,21 @@ import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, su
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
+import { CORNER } from '../theme/theme';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
+
+// The 20-question diagnostic (built by the coach-loop engine). Until its
+// screen is registered, "Mesurer mon niveau" falls back to Ma préparation.
+// TODO(coach-loop): drop the fallback once 'Diagnostic' is in a navigator.
+export const DIAGNOSTIC_ROUTE = 'Diagnostic';
+function routeRegistered(nav: any, name: string): boolean {
+  for (let n = nav; n; n = n.getParent?.()) {
+    const names: string[] | undefined = n.getState?.()?.routeNames;
+    if (names?.includes(name)) return true;
+  }
+  return false;
+}
 
 // The Bac séries, straight from the canonical cross-platform config. This
 // screen used to declare its own list with codes 'LETT' and 'TEC', which exist
@@ -181,7 +194,7 @@ async function findResumableExam(
       title = normalizeSubject(entry.subject ?? '') || normalizeExamTitle(entry) || '';
       const rawLevel = String(entry.level ?? entry.niveau ?? '');
       const { session, year } = normalizeYear(entry.year);
-      context = [normalizeLevel(rawLevel), session || (year ? String(year) : '')].filter(Boolean).join(' · ');
+      context = metaLine(normalizeLevel(rawLevel), session || (year ? String(year) : ''));
       const lvl = rawLevel.toLowerCase();
       const match = Object.entries(LEVEL_FILTER_MAP).find(([, needles]) => needles.some((n) => lvl.includes(n)));
       if (match) level = match[0];
@@ -370,7 +383,7 @@ export default function ExamLandingScreen() {
         ? t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''} sur ${resume.total}`, `${resume.answered} repons sou ${resume.total}`)
         : t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''}`, `${resume.answered} repons`))
       : '';
-    return [answered, relativeWhen(resume.updatedAt, isCreole)].filter(Boolean).join(' · ');
+    return metaLine(answered, relativeWhen(resume.updatedAt, isCreole));
   }, [resume, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function dismissResume(target: ResumableExam) {
@@ -411,6 +424,27 @@ export default function ExamLandingScreen() {
   // Days to the first exam day (MENFP 2026-2027 calendar); hidden once it starts.
   const examDays = daysUntilExam(readinessExam);
   const openPreparation = () => { tapLight(); navigation.navigate('ExamPreparation', undefined); };
+  const openDiagnostic = () => {
+    tapLight();
+    if (routeRegistered(navigation, DIAGNOSTIC_ROUTE)) (navigation as any).navigate(DIAGNOSTIC_ROUTE, { exam: readinessExam });
+    else navigation.navigate('ExamPreparation', undefined);
+  };
+  // Readiness per subject (A's examens.png): only on the level the student
+  // sits, once at least one subject is scored. Rows come weakest first.
+  const showSubjectReadiness = showStrip && prep.overall != null;
+  const pctBySubject = React.useMemo(() => {
+    const m = new Map<string, number | null>();
+    for (const r of prep.rows) m.set(r.subject, r.pct);
+    return m;
+  }, [prep.rows]);
+  const orderedSubjects = React.useMemo(() => {
+    if (!showSubjectReadiness) return subjects;
+    // Weakest first; unscored subjects keep their catalog order after them.
+    return subjects
+      .map((x, i) => ({ x, i, p: pctBySubject.get(x.subject) ?? null }))
+      .sort((a, b) => (a.p == null && b.p == null ? a.i - b.i : a.p == null ? 1 : b.p == null ? -1 : a.p - b.p || a.i - b.i))
+      .map((e) => e.x);
+  }, [subjects, showSubjectReadiness, pctBySubject]);
 
   // Entraînement du jour / today's calendar item (Mon plan), one row.
   const cal = useStudyCalendar();
@@ -428,13 +462,33 @@ export default function ExamLandingScreen() {
     }));
   };
   const todayTitle = todayItem?.kind === 'mock' && todayItem.subject
-    ? t(`Examen blanc · ${subjectDisplayName(todayItem.subject)}`, `Egzamen blan · ${subjectDisplayName(todayItem.subject)}`)
+    ? t(`Examen blanc${META_SEP}${subjectDisplayName(todayItem.subject)}`, `Egzamen blan${META_SEP}${subjectDisplayName(todayItem.subject)}`)
     : todayItem?.kind === 'bacBlanc' ? t('Bac blanc', 'Bak blan') : t('Entraînement du jour', 'Antrènman jodi a');
-  const todaySub = dailyDone && (!todayItem || todayItem.kind === 'practice' || todayItem.kind === 'rest')
-    ? t(`Fait ✓ ${dailyDone.correct}/${dailyDone.total}`, `Fèt ✓ ${dailyDone.correct}/${dailyDone.total}`)
+  // Done = a small dot + "Fait" (status as dot + label, never a glyph).
+  const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!dailyDone;
+  const todaySub = todayIsDone
+    ? (dailyDone && todayItem?.kind !== 'mock' && todayItem?.kind !== 'bacBlanc'
+      ? t(`Fait${META_SEP}${dailyDone.correct}/${dailyDone.total}`, `Fèt${META_SEP}${dailyDone.correct}/${dailyDone.total}`)
+      : t('Fait', 'Fèt'))
     : todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc'
-      ? t(`~${Math.round((todayItem.minutes || 120) / 60)} h`, `~${Math.round((todayItem.minutes || 120) / 60)} è`)
-      : t('10 questions  /  15 min', '10 kesyon  /  15 min');
+      ? t(`${Math.round((todayItem.minutes || 120) / 60)} h`, `${Math.round((todayItem.minutes || 120) / 60)} è`)
+      : t(`10 questions${META_SEP}15 min`, `10 kesyon${META_SEP}15 min`);
+  const todaySubNode = todayIsDone ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{todaySub}</Text>
+    </View>
+  ) : todaySub;
+
+  // A tapped plan reminder opens today's item (App.tsx: plan-* → { startToday }).
+  const startParam = (useRoute() as any).params?.startToday as number | undefined;
+  const handledStart = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => {
+    if (!startParam || handledStart.current === startParam || !todayItem || cal.daily.core.length === 0) return;
+    handledStart.current = startParam;
+    if (!todayIsDone) startToday();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startParam, todayItem, cal.daily.core.length]);
 
   const packs = usePackSummary('exam');
   const practiceRow = (
@@ -452,20 +506,11 @@ export default function ExamLandingScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
+      <ScrollView alwaysBounceVertical={false} ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 20, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <LargeTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</LargeTitle>
-          <PressableScale
-            onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }}
-            haptic={false}
-            pressedScale={0.96}
-            accessibilityRole="link"
-            accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <History color={colors.azure} size={22} strokeWidth={2} />
-          </PressableScale>
+          <IconButton icon={History} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
+            onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
         </View>
 
         <View style={{ paddingHorizontal: 20 }}>
@@ -533,7 +578,7 @@ export default function ExamLandingScreen() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>{resume.title}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
-                  {[resume.context, resumeMeta].filter(Boolean).join(' / ')}
+                  {metaLine(resume.context, resumeMeta)}
                 </Text>
               </View>
               <TextLink
@@ -545,7 +590,7 @@ export default function ExamLandingScreen() {
                 onPress={() => dismissResume(resume)}
                 accessibilityRole="button"
                 accessibilityLabel={t('Ignorer cet examen en cours', 'Inyore egzamen an kou a')}
-                style={{ width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 44, height: 44, marginRight: -13, alignItems: 'center', justifyContent: 'center' }}
               >
                 <X color={colors.muted} size={18} />
               </TouchableOpacity>
@@ -554,13 +599,13 @@ export default function ExamLandingScreen() {
 
           {offLevel ? <View style={{ marginTop: 8 }}>{practiceRow}</View> : null}
 
-          {/* Entraînement du jour — 10 real questions a day instead of a
+          {/* Entraînement du jour: 10 real questions a day instead of a
               3-hour paper (or today's mock from Mon plan). */}
           {DAILY_PRACTICE_ENABLED && !offLevel ? (
             <ValueRow
               icon={todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc' ? FileText : Target}
               title={todayTitle}
-              subtitle={cal.daily.busy ? t('Préparation…', 'N ap prepare…') : todaySub}
+              subtitle={cal.daily.busy ? t('Préparation…', 'N ap prepare…') : todaySubNode}
               onPress={startToday}
               accessibilityLabel={`${todayTitle}, ${todaySub}`}
               last
@@ -572,15 +617,14 @@ export default function ExamLandingScreen() {
               Ma préparation, the per-subject page. */}
           {showStrip && !offLevel ? (
             prep.isLoading ? (
-              <Skeleton width="100%" height={88} radius={16} style={{ marginTop: 16 }} />
+              <Skeleton width="100%" height={88} radius={CORNER} style={{ marginTop: 16 }} />
             ) : (
+              prep.overall != null ? (
               <Press
                 onPress={openPreparation}
                 accessibilityRole="button"
-                accessibilityLabel={prep.overall != null
-                  ? t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}. Voir ma préparation${examDays != null ? `. ${examDays} jours avant l’examen` : ''}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}. Wè preparasyon mwen`)
-                  : t(`Prêt pour ${examName} : pas encore de score. Voir ma préparation`, `Prè pou ${examName} : poko gen nòt. Wè preparasyon mwen`)}
-                style={({ pressed }) => ({ marginTop: 16, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.8 : 1 })}
+                accessibilityLabel={t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}. Voir ma préparation${examDays != null ? `. ${examDays} jours avant l’examen` : ''}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}. Wè preparasyon mwen`)}
+                style={({ pressed }) => ({ marginTop: 16, backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.8 : 1 })}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Label>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
@@ -589,12 +633,31 @@ export default function ExamLandingScreen() {
                   ) : null}
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
-                  <StatNumber value={prep.overall ?? '—'} unit={prep.overall != null ? '%' : undefined} size={28} color={prep.overall != null ? undefined : colors.faint} style={{ flex: 1 }} />
+                  <StatNumber value={prep.overall} unit="%" size={28} style={{ flex: 1 }} />
                   <Label tone="accent">{t(`Objectif ${READINESS_TARGET}`, `Objektif ${READINESS_TARGET}`)}</Label>
                   <ChevronRight color={colors.faint} size={18} strokeWidth={2} />
                 </View>
-                <Meter value={prep.overall ?? 0} target={READINESS_TARGET} height={4} style={{ marginTop: 10 }} />
+                <Meter value={prep.overall} target={READINESS_TARGET} height={4} style={{ marginTop: 10 }} />
               </Press>
+              ) : (
+              /* No score yet: the strip IS the action. The countdown on the
+                 left, "Mesurer mon niveau" on the right; no empty meter. */
+              <Press
+                onPress={openDiagnostic}
+                accessibilityRole="button"
+                accessibilityLabel={examDays != null
+                  ? t(`${readinessExam === '9e' ? '9e' : 'Bac'} dans ${examDays} jours. Mesurer mon niveau`, `${readinessExam === '9e' ? '9yèm' : 'Bak'} nan ${examDays} jou. Mezire nivo mwen`)
+                  : t('Mesurer mon niveau', 'Mezire nivo mwen')}
+                style={({ pressed }) => ({ marginTop: 16, minHeight: 56, backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.8 : 1 })}
+              >
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{readinessExam === '9e' ? t('9e AF', '9yèm AF') : t('Bac', 'Bak')}</Text>
+                  {examDays != null ? <StatNumber value={examDays} unit=" j" size={20} color={colors.muted} /> : null}
+                </View>
+                <Target color={colors.azure} size={18} strokeWidth={2} />
+                <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
+              </Press>
+              )
             )
           ) : null}
 
@@ -623,18 +686,25 @@ export default function ExamLandingScreen() {
           ) : subjects.length === 0 ? (
             <Label size={15}>{t('Aucun sujet pour ce niveau.', 'Pa gen sijè pou nivo sa a.')}</Label>
           ) : (
-            subjects.map((s, i) => {
+            orderedSubjects.map((s, i) => {
               const name = subjectDisplayName(s.subject);
               const years = yearsOf(s);
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
+              const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
               return (
                 <ValueRow
                   key={s.subject}
                   icon={subjectIcon(s.subject)}
                   title={name}
-                  subtitle={years ? `${count}  /  ${years}` : count}
+                  // With readiness the % carries the row; the paper count stays as the
+                  // one grey datum (years move to the browser).
+                  subtitle={pct !== undefined ? count : metaLine(count, years)}
+                  // Only true data: an unscored subject shows no number and no bar.
+                  value={pct != null ? String(pct) : undefined}
+                  valueSuffix={pct != null ? ' %' : undefined}
+                  valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
-                  accessibilityLabel={`${name}, ${count}${years ? `, ${years}` : ''}`}
+                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', count, pct === undefined ? years : ''].filter(Boolean).join(', ')}
                   last={i === subjects.length - 1}
                 />
               );
@@ -651,7 +721,7 @@ export default function ExamLandingScreen() {
                   p.session && p.session !== String(p.year) ? p.session : '',
                   p.minutes ? durationLabel(p.minutes, t) : '',
                   p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
-                ].filter(Boolean).join('  /  ');
+                ].filter(Boolean).join(META_SEP);
                 return (
                   <ValueRow
                     key={p.examId}

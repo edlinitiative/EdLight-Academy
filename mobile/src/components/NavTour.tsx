@@ -11,6 +11,7 @@ import { useReduceMotion, modalAnimation } from '../utils/motion';
 import { tapLight } from '../utils/haptics';
 import { useOnboardingSurface } from '../onboarding/onboardingState';
 import { chooseTourMode, pointerLayout } from '../onboarding/tourGeometry';
+import { CORNER } from '../theme/theme';
 
 type L = { fr: string; ht: string };
 type Step = { tab: number; icon: TabIconName; title: L; body: L };
@@ -260,22 +261,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { borderRadius: 0, padding: 20 },
+  card: { borderRadius: CORNER, padding: 20 },
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   centerCard: { width: '100%', maxWidth: 420 },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 12 },
   // Same anatomy as the Button primitive: square, 48 tall, right half.
   primaryBtn: {
-    flex: 1, borderRadius: 0, paddingHorizontal: 16, minHeight: 48,
+    flex: 1, borderRadius: CORNER, paddingHorizontal: 16, minHeight: 48,
     alignItems: 'center', justifyContent: 'center',
   },
   ghostBtn: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   miniBar: {
-    flexDirection: 'row', marginTop: 16, borderRadius: 0,
+    flexDirection: 'row', marginTop: 16, borderRadius: CORNER,
     padding: 4, justifyContent: 'space-between',
   },
-  miniSlot: { flex: 1, height: 40, borderRadius: 0, alignItems: 'center', justifyContent: 'center' },
+  miniSlot: { flex: 1, height: 40, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center' },
   arrow: {
     position: 'absolute', bottom: -9, width: 0, height: 0,
     borderLeftWidth: 9, borderRightWidth: 9, borderTopWidth: 10,

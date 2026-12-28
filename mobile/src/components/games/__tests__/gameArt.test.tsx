@@ -22,7 +22,7 @@ describe('GameArt', () => {
       const root = tree.root.findByProps({ testID: `game-art-${id}` });
       expect(root.props.accessibilityElementsHidden).toBe(true);
       const style = Object.assign({}, ...[root.props.style].flat(3).filter(Boolean));
-      expect(style).toMatchObject({ width: 64, height: 64, borderRadius: 16 });
+      expect(style).toMatchObject({ width: 64, height: 64, borderRadius: 10 });
       act(() => tree.unmount());
     }
   });

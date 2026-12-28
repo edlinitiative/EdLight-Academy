@@ -10,6 +10,7 @@ import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from '
 import { useTheme, fonts } from '../theme/theme';
 import { select } from '../utils/haptics';
 import MathText from './MathText';
+import { CORNER } from '../theme/theme';
 
 /** The secondary action: ink-blue text only (no fill). Never the primary. */
 export function QuietButton({
@@ -33,7 +34,7 @@ export function QuietButton({
       style={({ pressed }) => [
         {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-          minHeight: small ? 36 : 44, paddingHorizontal: 0, borderRadius: 0,
+          minHeight: small ? 36 : 44, paddingHorizontal: 0, borderRadius: CORNER,
           backgroundColor: 'transparent',
           opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
         },
@@ -82,7 +83,7 @@ export function OptionRow({
       accessibilityLabel={accessibilityLabel ?? (letter ? `${letter}. ${label}` : label)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14,
-        minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14,
+        minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, borderRadius: CORNER,
         backgroundColor: fill,
         borderWidth: 1.5, borderColor: !tone && (selected || pressed) ? colors.azure : 'transparent',
       })}

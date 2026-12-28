@@ -13,6 +13,7 @@
  * The backing is colors.surface so a white board keeps its shape on the white page.
  */
 import React from 'react';
+import { CORNER } from '../../theme/theme';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
@@ -79,7 +80,7 @@ export default function BoardCover({
   const hasRule = progress != null;
   const tri = Math.round(playSize * 0.29);
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: colors.surface }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: CORNER, backgroundColor: colors.surface }, style]}>
       {uri ? (
         <Image
           source={{ uri }}
@@ -127,7 +128,7 @@ export function Bar({ pct, style }: { pct: number; style?: StyleProp<ViewStyle> 
   const { colors } = useTheme();
   return (
     <View style={[{ height: 3, backgroundColor: colors.border }, style]}>
-      <View style={{ height: 3, width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: colors.azureFill }} />
+      <View style={{ height: '100%', width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: colors.azureFill }} />
     </View>
   );
 }

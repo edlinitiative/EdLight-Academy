@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
+import { CORNER } from '../../theme/theme';
 
 type Variant = 'primary' | 'secondary' | 'text' | 'outline' | 'ghost' | 'danger' | 'success';
 type Size = 'sm' | 'md' | 'lg';
@@ -97,7 +98,7 @@ export default function Button({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          borderRadius: 0,
+          borderRadius: CORNER,
           borderWidth: 1,
           borderColor: C.border,
           backgroundColor: C.bg,

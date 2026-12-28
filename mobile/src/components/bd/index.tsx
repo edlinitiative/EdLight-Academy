@@ -23,6 +23,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import useStore from '../../contexts/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace, FLOATING_BAR_GAP } from '../../navigation/tabBarSpace';
+import { CORNER } from '../../theme/theme';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
 export function Board({
@@ -34,7 +35,7 @@ export function Board({
   const { colors } = useTheme();
   const scale = 1 + 2 * crop; // physics frames carry ~5.5% pillarbox bars
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#fff' }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: CORNER, backgroundColor: '#fff' }, style]}>
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale }] }} />
       ) : null}
@@ -119,7 +120,7 @@ export function TextLink({ label, onPress, style, small, accessibilityLabel }: {
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={accessibilityLabel || label} hitSlop={10}>
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={accessibilityLabel || label} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}>
       {({ pressed }) => (
         <Text style={[{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.azure, opacity: pressed ? 0.6 : 1 }, style]}>{label}</Text>
       )}
@@ -149,7 +150,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: {
         const on = it.key === value;
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
+            style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
             <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
           </Pressable>
         );
@@ -296,7 +297,8 @@ export function BottomAction({ children, tabBar = true, style }: { children: Rea
   // takes the full width.
   const [primary, secondary] = React.Children.toArray(children);
   return (
-    <View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: under + 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, style]}>
+    <View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: under + 12, backgroundColor: colors.bg }, style]}>
+      <BottomFade style={{ top: -BOTTOM_FADE }} />
       {secondary ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, alignItems: 'flex-start' }}>{React.isValidElement(secondary) ? React.cloneElement(secondary as React.ReactElement<any>, { fullWidth: false, style: [{ paddingHorizontal: 0, alignSelf: 'flex-start' }, (secondary as any).props?.style] }) : secondary}</View>
@@ -316,6 +318,48 @@ export function BottomAction({ children, tabBar = true, style }: { children: Rea
  * the content under it. API notes: scratchpad pass/kitA.md. */
 
 type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
+
+/* ── Metadata lines (R2: one separator app-wide) ──────────────────────────
+ * Every meta line ("NS IV / SMP / Lycée X", "1.1 / 12 min", "58 sujets /
+ * 2010–2025") joins its parts with META_SEP. Never " · ", never " — ". */
+export const META_SEP = '  /  ';
+/** Join the non-empty parts of a meta line with META_SEP. */
+export function metaLine(...parts: Array<string | number | null | undefined | false>): string {
+  return parts.filter((p) => p !== null && p !== undefined && p !== false && String(p).trim() !== '').map(String).join(META_SEP);
+}
+
+/* ── Bottom fade (R2) ──────────────────────────────────────────────────────
+ * The white ramp above every bottom bar (ActionBar, BottomAction, session
+ * footers), so content scrolling under a bar fades out instead of showing
+ * through. Absolutely positioned: put it as the bar's first child with
+ * style={{ top: -BOTTOM_FADE }}. */
+export const BOTTOM_FADE = 28;
+export function BottomFade({ style, height = BOTTOM_FADE }: { style?: StyleProp<ViewStyle>; height?: number }) {
+  const { colors, isDark } = useTheme();
+  const clear = isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)';
+  return (
+    <LinearGradient pointerEvents="none" colors={[clear, colors.bg]}
+      style={[{ position: 'absolute', left: 0, right: 0, height }, style]} />
+  );
+}
+
+/* ── IconButton (R2: 44pt minimum touch target) ──────────────────────────
+ * Header / row icon actions: a 44×44 box around a 22pt ink-blue line icon.
+ * `edge` pulls the box out so the glyph lines up with the 20pt gutter. */
+export function IconButton({ icon: Icon, onPress, accessibilityLabel, color, size = 22, edge, style }: {
+  icon: LucideIcon; onPress?: () => void; accessibilityLabel: string; color?: string; size?: number;
+  edge?: 'left' | 'right'; style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const pull = (44 - size) / 2;
+  return (
+    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 },
+        edge === 'right' ? { marginRight: -pull } : edge === 'left' ? { marginLeft: -pull } : null, style]}>
+      <Icon color={color ?? colors.azure} size={size} strokeWidth={2} />
+    </Press>
+  );
+}
 
 /** Chevron / quiet-glyph grey of the A mockups. */
 function quietGrey(dark: boolean) { return dark ? '#4A5A75' : '#B3BDCC'; }
@@ -476,7 +520,7 @@ export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress 
     </View>
   );
   if (!onPress) return <View accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
-  return <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{body}</Press>;
+  return <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={{ left: 8, right: 8 }} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>{body}</Press>;
 }
 
 /** Section title of the A screens: 20pt heading, optional grey meta or ink action on the right. */
@@ -561,8 +605,12 @@ export function ActionBar({ primary, secondary, tabBar = true, style }: {
   const pDisabled = !!primary?.disabled || !!primary?.loading;
   return (
     <View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, style]}>
-      <LinearGradient pointerEvents="none" colors={[clear, bg, bg]} locations={[0, 0.3, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 44 }} />
+      {/* R2: solid white from 12pt above the button down to the screen edge,
+          and a BOTTOM_FADE ramp above that, so scrolled rows never ghost
+          through behind the button (f1s / auth-review). */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 12, backgroundColor: bg }} />
+      <LinearGradient pointerEvents="none" colors={[clear, bg]}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + ACTION_BAR_HEIGHT + 12 - 1, height: BOTTOM_FADE + 1 }} />
       <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 16, paddingHorizontal: 20, marginBottom: bottom }}>
         {secondary ? (
           <Press onPress={secondary.disabled ? undefined : secondary.onPress} accessibilityRole="button" accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}
@@ -625,7 +673,7 @@ export function Tile({ icon: Icon, title, meta, value, onPress, accessibilityLab
       </View>
     </>
   );
-  const base: ViewStyle = { width, minHeight: 116, backgroundColor: colors.surface, borderRadius: 16, padding: 14, justifyContent: 'space-between' };
+  const base: ViewStyle = { width, minHeight: 116, backgroundColor: colors.surface, borderRadius: CORNER, padding: 14, justifyContent: 'space-between' };
   if (!onPress) return <View style={[base, style]} accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}

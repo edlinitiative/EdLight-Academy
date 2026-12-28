@@ -30,6 +30,7 @@ import {
 import { POINTS } from '../../../../shared/competition/labels';
 import { teamRuleLabel } from '../../../../shared/tournois/config';
 import type { LiveState, Standings } from '../../../../shared/tournois/models';
+import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -128,7 +129,7 @@ function Podium({ lines, t, pts }: { lines: BoardLine[]; t: T; pts: string }) {
             style={{
               alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
               height: place === 1 ? 84 : place === 2 ? 60 : 44,
-              borderTopLeftRadius: 14, borderTopRightRadius: 14, borderBottomLeftRadius: 4, borderBottomRightRadius: 4,
+              borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, borderBottomLeftRadius: 4, borderBottomRightRadius: 4,
               backgroundColor: place === 1 ? C.gold : C.surfaceRaised,
             }}
           >

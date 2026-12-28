@@ -8,6 +8,7 @@ import { View, TextInput, TextInputProps, StyleProp, ViewStyle } from 'react-nat
 import { Search, X } from 'lucide-react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
+import { CORNER } from '../../theme/theme';
 
 export interface SearchFieldProps extends Omit<TextInputProps, 'style'> {
   value: string;
@@ -27,7 +28,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
     <View
       style={[
         {
-          height: 48, borderRadius: 0, backgroundColor: colors.surface,
+          height: 48, borderRadius: CORNER, backgroundColor: colors.surface,
           borderWidth: 1, borderColor: colors.border,
           flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, gap: 10,
         },

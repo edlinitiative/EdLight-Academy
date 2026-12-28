@@ -6,7 +6,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { TextLink, ValueRow, Tile, useTileWidth } from './bd';
+import { TextLink, ValueRow } from './bd';
 import BoardHero from './home/BoardHero';
 import { boardCropFor } from './courses/BoardCover';
 import { videoPositionsKey } from '../utils/videoPositions';
@@ -149,7 +149,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
     parts.push(evidenceLabel(s.evidence, isCreole));
     const ask = masteryNextStep(s.level, isCreole);
     if (ask) parts.push(ask);
-    return parts.join(' · ');
+    return parts.join(' / ');
   };
   const lessonCta = (s: LessonStep) => {
     if (s.action === 'practice' || s.action === 'perfect') return t('S’entraîner sur cette leçon', 'Antrene w sou leson sa a');
@@ -226,7 +226,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       // "Mathématiques · 2025" — the paper in one line; where the student is
       // ("Question 3/15") is the value line. The caption only stands in when
       // the draft can't be read.
-      title = [subjectDisplayName(step.resume.title), step.resume.subtitle].filter(Boolean).join(' · ');
+      title = [subjectDisplayName(step.resume.title), step.resume.subtitle].filter(Boolean).join(' / ');
       meta = examProgress
         ? (examProgress.total > 0
             ? `${t('Question', 'Kesyon')} ${Math.min(examProgress.done + 1, examProgress.total)}/${examProgress.total}`
@@ -260,7 +260,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       place = placeOf(step) || null;
       meta = statusOf(step) || null;
       if (step.otherLevel && step.courseLevel) {
-        tag = `${t('Autre niveau', 'Lòt nivo')} · ${LEVEL_LABEL[step.courseLevel] ?? step.courseLevel}`;
+        tag = `${t('Autre niveau', 'Lòt nivo')} / ${LEVEL_LABEL[step.courseLevel] ?? step.courseLevel}`;
       }
       if (step.staleLink) {
         note = t(
@@ -354,9 +354,9 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
   const remainingMin = watch && watch.d > 0 ? Math.max(1, Math.ceil((watch.d - watch.t) / 60)) : null;
   const watchPct = watch && watch.d > 0 ? Math.round((watch.t / watch.d) * 100) : null;
   if (remainingMin != null) {
-    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(' · ');
+    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(' / ');
   } else if (lessonDuration) {
-    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' · ');
+    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' / ');
   }
   // Missed questions live in "Pour aujourd'hui" on Home; elsewhere (no list)
   // they fold into this block as a quiet link, unless the block IS the review.
@@ -377,7 +377,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
   }
   const press = () => { tapLight(); onPress(); };
 
-  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ');
+  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' / ');
   return {
     none: !stepIn, eyebrow, title, course, place, meta, note, tag, cta, short, heroAction, press,
     secondary, showThumb, lessonTarget, remainingMin, watchPct, lessonDuration, where, isCreole, t, examProgress,
@@ -404,7 +404,6 @@ export default function NextStepCard({
 }) {
   const { colors, fonts } = useTheme();
   const m = useNextStepModel(step, { onOpenReview, reviewDue });
-  const tileW = useTileWidth();
   const { eyebrow, title, course, place, meta, note, tag, cta, press, secondary, lessonTarget, remainingMin, watchPct, lessonDuration, where, t } = m;
   const showThumb = m.showThumb && (thumbs?.length ?? 0) > 0;
 
@@ -450,17 +449,17 @@ export default function NextStepCard({
         {linkRow(secondary)}
       </View>
     ) : null;
-    // Home's "Pour aujourd’hui" strip (A): a quiet tile, not a hairline row.
+    // Home's "Pour aujourd’hui" (A): a plain row, no hairline (Home uses spacing).
     if (inline) {
       return (
-        <Tile
-          width={tileW}
+        <ValueRow
           icon={LeadIcon}
           title={title}
-          meta={eyebrow || where || meta || null}
-          value={value ?? null}
+          subtitle={eyebrow || where || meta || undefined}
+          value={value}
           onPress={press}
           accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+          style={{ borderBottomWidth: 0, paddingVertical: 10 }}
         />
       );
     }

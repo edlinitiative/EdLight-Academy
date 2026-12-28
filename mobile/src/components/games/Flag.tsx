@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { flagSvgFor, isoFromFlagEmoji } from '../../data/flags';
+import { CORNER } from '../../theme/theme';
 
 /**
  * A real flag (bundled SVG, 3:2, radius 8, a hairline edge so white flags stay
@@ -19,7 +20,7 @@ export const Flag = memo(function Flag({ emoji, code, width = 180, accessibility
       accessible={!!accessibilityLabel}
       accessibilityRole={accessibilityLabel ? 'image' : undefined}
       accessibilityLabel={accessibilityLabel}
-      style={[{ width, height, borderRadius: 8, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(14,26,51,0.08)' }, style]}
+      style={[{ width, height, borderRadius: CORNER, borderCurve: 'continuous', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(14,26,51,0.08)' }, style]}
     >
       <SvgXml xml={xml} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
     </View>

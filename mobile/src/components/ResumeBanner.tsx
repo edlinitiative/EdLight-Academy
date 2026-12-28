@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { TextLink, ValueRow, Tile, useTileWidth } from './bd';
+import { TextLink, ValueRow } from './bd';
 import { TabParamList } from '../navigation/TabNavigator';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
@@ -31,7 +31,6 @@ export default function ResumeBanner({ inline = false }: { inline?: boolean } = 
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const tileW = useTileWidth();
 
   if (!lastActivity) return null;
 
@@ -76,19 +75,8 @@ export default function ResumeBanner({ inline = false }: { inline?: boolean } = 
       accessibilityLabel={`${resumeLabel}: ${eyebrow}, ${lastActivity.title}`}
     />
   );
-  if (inline) {
-    return (
-      <Tile
-        width={tileW}
-        icon={lastActivity.type === 'exam' ? ClipboardList : CirclePlay}
-        title={lastActivity.title}
-        meta={metaLine || null}
-        onPress={handleResume}
-        accessibilityLabel={`${resumeLabel}: ${eyebrow}, ${lastActivity.title}`}
-        extra={<View style={{ alignSelf: 'flex-start', marginTop: 6 }}><TextLink label={t('Ignorer', 'Inyore')} small onPress={clearActivity} style={{ color: colors.muted, fontSize: 13 }} /></View>}
-      />
-    );
-  }
+  // Home's "Pour aujourd’hui": the same row, without its hairline.
+  if (inline) return React.cloneElement(row, { style: { borderBottomWidth: 0, paddingVertical: 10 } });
   return (
     <View style={{ marginHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
       {row}

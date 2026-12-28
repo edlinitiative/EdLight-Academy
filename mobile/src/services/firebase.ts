@@ -238,6 +238,10 @@ export type NotificationPrefs = {
   competitionUpdates?: boolean;
   /** Gates the championship announced / doors-open pushes (api/arena/_announce.ts). */
   arenaAnnouncements?: boolean;
+  /** This phone schedules Mon plan's daily study reminder itself at this hour
+   *  (null = the student switched it off). Lets api/daily-nudge.ts skip its
+   *  push so the student is not reminded twice. */
+  localStudyReminderHour?: number | null;
 };
 
 export async function saveNotificationPrefs(uid: string, prefs: NotificationPrefs) {

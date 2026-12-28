@@ -10,6 +10,7 @@ import PressableScale from './ui/PressableScale';
 import { arenaColors as N } from '../theme/arenaTheme';
 import { useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
+import { CORNER } from '../theme/theme';
 
 /**
  * Post-content handoff into the XP loop. The 2026-08 activation analysis found
@@ -48,7 +49,7 @@ export default function DefiHandoffCard({
   // It follows a result that already has its primary, so its "Jouer" is tonal.
   // Boards (card variant): a row between hairlines, no box, a text action.
   const ground = glassLook
-    ? { backgroundColor: N.surface, borderRadius: 0 }
+    ? { backgroundColor: N.surface, borderRadius: CORNER }
     : { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 0 };
   const ink = glassLook ? N.ink : colors.ink;
   const sub = glassLook ? N.muted : colors.muted;

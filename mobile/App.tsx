@@ -259,8 +259,15 @@ function App() {
         // Weekly ranking nudge → the dedicated Classement page (a root screen),
         // not the Jeux tab.
         if (navigationRef.isReady()) (navigationRef.navigate as any)('Leaderboard');
-      } else if (type === 'study-reminder') {
-        navigateToTab('Courses');
+      } else if (type === 'plan-today' || type === 'plan-mock' || type === 'study-reminder') {
+        // Mon plan reminder (or the retired generic one) → today's item,
+        // started straight from the Examens landing.
+        if (navigationRef.isReady()) (navigationRef.navigate as any)('Main', { screen: 'Exams', params: { screen: 'ExamLanding', params: { startToday: Date.now() } } });
+      } else if (type === 'plan-review') {
+        // Missed questions come due → Home, where "Erreurs à revoir" opens them.
+        navigateToTab('Dashboard');
+      } else if (type === 'plan-milestone') {
+        if (navigationRef.isReady()) (navigationRef.navigate as any)('StudyPlan');
       } else if (type === 'duel-result') {
         // Your opponent played the duel you sent: open THAT duel (result +
         // rematch), not the generic Jeux tab (P0 validation). Fallback: Jeux.

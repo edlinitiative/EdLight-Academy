@@ -53,6 +53,14 @@ export type ReviewEntry = {
   unitNo?: number;
   /** The lesson it counts toward, for "revise [lesson]" copy. */
   lessonId?: string;
+  /**
+   * Exam questions (id `ex:<stem hash>`, 2026-12): the paper the question
+   * comes from (rebuilt by stem hash from that paper), its subject and,
+   * once tagged, its chapter.
+   */
+  examId?: string;
+  subject?: string;
+  chapterId?: string;
 };
 
 export type ReviewMap = Record<string, ReviewEntry | undefined>;
@@ -99,12 +107,35 @@ export function isDue(e?: ReviewEntry | null, now: number = Date.now()): boolean
   return at != null && now >= at;
 }
 
-/** Ids of due questions, most recently missed first. */
+/** Prefix of past-exam questions in the review map (`ex:` + stem hash). */
+export const EXAM_REVIEW_PREFIX = 'ex:';
+export const isExamReviewId = (id: unknown) => String(id ?? '').startsWith(EXAM_REVIEW_PREFIX);
+/** Review id of a past-exam question, from its stem hash (questionIdFromStem). */
+export const examReviewId = (stemHash: string) => (stemHash ? `${EXAM_REVIEW_PREFIX}${stemHash}` : '');
+
+/**
+ * Ids of due QUIZ-BANK questions, most recently missed first. Exam questions
+ * (`ex:`) are left out: they are practised in the exam take flow (see
+ * dueExamQuestionIds), and the quiz-bank Révision sheet can't rebuild them.
+ */
 export function dueQuestionIds(map: ReviewMap, now: number = Date.now()): string[] {
   return Object.entries(map ?? {})
-    .filter(([, e]) => isDue(e, now))
+    .filter(([id, e]) => !isExamReviewId(id) && isDue(e, now))
     .sort((a, b) => (b[1]?.missedAt ?? 0) - (a[1]?.missedAt ?? 0))
     .map(([id]) => id);
+}
+
+/** Ids of due past-exam questions (`ex:`), most recently missed first. */
+export function dueExamQuestionIds(map: ReviewMap, now: number = Date.now()): string[] {
+  return Object.entries(map ?? {})
+    .filter(([id, e]) => isExamReviewId(id) && isDue(e, now))
+    .sort((a, b) => (b[1]?.missedAt ?? 0) - (a[1]?.missedAt ?? 0))
+    .map(([id]) => id);
+}
+
+/** Every due mistake, quiz bank and exams together ("Erreurs à revoir · N"). */
+export function dueReviewCount(map: ReviewMap, now: number = Date.now()): number {
+  return Object.values(map ?? {}).filter((e) => isDue(e, now)).length;
 }
 
 /** Ids waiting for their spaced return (pending but not due yet). */
@@ -121,7 +152,7 @@ export function soonestReviewAt(map: ReviewMap, now: number = Date.now()): numbe
   return ids.length ? nextReviewAt(map[ids[0]]) : null;
 }
 
-export type ReviewMeta = Pick<ReviewEntry, 'subjectCode' | 'unitNo' | 'lessonId'>;
+export type ReviewMeta = Pick<ReviewEntry, 'subjectCode' | 'unitNo' | 'lessonId' | 'examId' | 'subject' | 'chapterId'>;
 
 /**
  * Record one answered question. A wrong answer stamps `missedAt` and starts
@@ -160,6 +191,9 @@ export function applyReviewOutcome(
   if (meta?.subjectCode && !next.subjectCode) next.subjectCode = meta.subjectCode;
   if (meta?.unitNo != null && next.unitNo == null) next.unitNo = meta.unitNo;
   if (meta?.lessonId && !next.lessonId) next.lessonId = meta.lessonId;
+  if (meta?.examId && !next.examId) next.examId = meta.examId;
+  if (meta?.subject && !next.subject) next.subject = meta.subject;
+  if (meta?.chapterId && !next.chapterId) next.chapterId = meta.chapterId;
   return next;
 }
 
@@ -211,6 +245,12 @@ export function mergeReviewEntry(a?: ReviewEntry, b?: ReviewEntry): ReviewEntry 
   if (unitNo != null) merged.unitNo = unitNo;
   const lessonId = a?.lessonId ?? b?.lessonId;
   if (lessonId) merged.lessonId = lessonId;
+  const examId = a?.examId ?? b?.examId;
+  if (examId) merged.examId = examId;
+  const subject = a?.subject ?? b?.subject;
+  if (subject) merged.subject = subject;
+  const chapterId = a?.chapterId ?? b?.chapterId;
+  if (chapterId) merged.chapterId = chapterId;
   return merged;
 }
 
@@ -248,6 +288,9 @@ export function toReviewWire(map: ReviewMap): Record<string, ReviewEntry> {
     if (e.subjectCode) clean.subjectCode = e.subjectCode;
     if (typeof e.unitNo === 'number') clean.unitNo = e.unitNo;
     if (e.lessonId) clean.lessonId = e.lessonId;
+    if (e.examId) clean.examId = e.examId;
+    if (e.subject) clean.subject = e.subject;
+    if (e.chapterId) clean.chapterId = e.chapterId;
     if (Object.keys(clean).length > 0) out[id] = clean;
   }
   return out;

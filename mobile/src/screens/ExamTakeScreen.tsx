@@ -6,6 +6,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { subjectBreakdownOf } from '../utils/examReadiness';
 import { dailyDoneKey, localDateKey } from '../utils/dailyPractice';
+import { markPlanDayDone } from '../services/notificationService';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -46,6 +47,9 @@ import ProofAnswer from '../components/ProofAnswer';
 import { OptionRow, QuietButton } from '../components/ExamBits';
 import { Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
+import { recordExamOutcomes } from '../services/examOutcomes';
+import { prepareSimilar, usePracticeRunner, levelIdOf, diagnosticDoneKey } from '../hooks/usePracticeSessions';
+import { practiceKindOf } from '../utils/similarQuestions';
 import { buildEssayGradeBody } from '../../../shared/essayRegrade';
 import { postEssayForGrading } from '../services/essayGrading';
 import EssayWorkshop, { emptyWorkshop, type WorkshopState } from '../components/essay/EssayWorkshop';
@@ -53,6 +57,7 @@ import { isProofQuestion } from '../../../shared/proofQuestion';
 import { isAnswerFilled } from '../utils/answerFilled';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { compileQuestion, isSerializable, responseToStored, storedToResponse } from '../utils/question';
+import { CORNER } from '../theme/theme';
 
 type Route = RouteProp<ExamsParamList, 'ExamTake'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamTake'>;
@@ -250,7 +255,7 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
       style={{
         // Filled field, no border (focus shows as the caret).
         backgroundColor: colors.surface,
-        borderRadius: 0,
+        borderRadius: CORNER,
         padding: 16,
         fontSize: 17,
         lineHeight: 23,
@@ -356,6 +361,13 @@ export default function ExamTakeScreen() {
   const insets = useSafeAreaInsets();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  // "3 de plus comme celle-ci" sets are short side trips: they must not take
+  // over (or clear) the Home "Reprendre" card of the paper they came from.
+  const sideTrip = practiceKindOf(examId) === 'similar';
+  // Flat indices whose outcome already reached the skill model / review pile
+  // (immediate mode records on "Vérifier"; submit records the rest once).
+  const recordedRef = useRef<Set<number>>(new Set());
+  const similar = usePracticeRunner();
 
   const [exam, setExam] = useState<any | null>(null);
   // Version stamp saved on drafts/results (see shared/examDraft matchesContentVersion).
@@ -514,7 +526,7 @@ export default function ExamTakeScreen() {
         const lvl: string | undefined = level ?? undefined;
         const { session, year } = normalizeYear(e?.year);
         const when = session || (year ? String(year) : '');
-        recordActivity({
+        if (!sideTrip) recordActivity({
           type: 'exam',
           path: examId,
           level: lvl,
@@ -733,6 +745,19 @@ export default function ExamTakeScreen() {
         maxPoints: r.result?.maxPoints ?? 0,
       }));
 
+      // Every graded answer teaches the skill model, feeds the review pile
+      // and the crowd difficulty (services/examOutcomes). Once per question.
+      recordOutcomes(gradedResults);
+      if (exam?.diagnostic) {
+        AsyncStorage.setItem(diagnosticDoneKey(user?.uid), JSON.stringify({
+          examId,
+          correct: Math.round(graded.summary?.correctCount ?? 0),
+          total: questions.length,
+          pct: graded.summary?.percentage ?? 0,
+          at: Date.now(),
+        })).catch(() => {});
+      }
+
       // Entraînement du jour: mark the day done on this phone (guests and
       // offline too), with the score Home / Examens / Mon plan show.
       if (exam?.daily) {
@@ -743,6 +768,8 @@ export default function ExamTakeScreen() {
           pct: graded.summary?.percentage ?? 0,
           at: Date.now(),
         })).catch(() => {});
+        // Done = silence: today's plan reminder is cancelled right away.
+        markPlanDayDone().catch(() => {});
       }
 
       if (user?.uid) {
@@ -801,7 +828,7 @@ export default function ExamTakeScreen() {
           // Graded here, kept on this phone, sent by the outbox when the
           // network returns. The mirror can go: the queue holds the answers.
           AsyncStorage.removeItem(localDraftKey).catch(() => {});
-          clearActivity();
+          if (!sideTrip) clearActivity();
           if (subject && (graded.summary?.totalPoints ?? 0) > 0) {
             recordReview(user.uid, subject, { subject, percentage: graded.summary?.percentage ?? 0 }).catch(() => {});
           }
@@ -832,7 +859,7 @@ export default function ExamTakeScreen() {
         }
         // Acknowledged: now the mirror and the Home "Reprendre" card can go.
         AsyncStorage.removeItem(localDraftKey).catch(() => {});
-        clearActivity();
+        if (!sideTrip) clearActivity();
         // AI-grade the written answers now that the paper is on the account.
         // Not awaited: the results screen follows the run and offers
         // "Corriger maintenant" if it fails (offline, timeout, rate limit).
@@ -857,7 +884,7 @@ export default function ExamTakeScreen() {
         // Never throws; queued for replay when it can't reach the server.
         void recordPlanEvent(user.uid, { kind: 'exam', examId }, graded.summary?.percentage ?? 0);
       } else {
-        clearActivity();
+        if (!sideTrip) clearActivity();
       }
 
       navigation.replace('ExamResults', { level, examId });
@@ -887,11 +914,15 @@ export default function ExamTakeScreen() {
       } catch {
         essayResp = { isCorrect: false, graded: false, score: 'N/A', feedback: t('Erreur de connexion : la correction pourra être relancée après la remise.', 'Erè koneksyon : w ap ka relanse koreksyon an apre ou fin remèt.') };
       }
-      setQuestionResults((prev) => ({ ...prev, [idx]: lean(gradeSingleQuestion(q, ans, essayResp, { subject: qSubject })) }));
+      const graded = lean(gradeSingleQuestion(q, ans, essayResp, { subject: qSubject }));
+      setQuestionResults((prev) => ({ ...prev, [idx]: graded }));
+      recordOutcomes({ [idx]: graded }, [idx]);
       setChecking(null);
       return;
     }
-    setQuestionResults((prev) => ({ ...prev, [idx]: lean(gradeSingleQuestion(q, ans, null, { subject: qSubject })) }));
+    const graded = lean(gradeSingleQuestion(q, ans, null, { subject: qSubject }));
+    setQuestionResults((prev) => ({ ...prev, [idx]: graded }));
+    recordOutcomes({ [idx]: graded }, [idx]);
   }
 
   // Normalized subject drives the scaffold / math-input routing (PWA parity).
@@ -926,6 +957,30 @@ export default function ExamTakeScreen() {
     });
     return metas;
   }, [exam]);
+
+  /** Display subject of flat question i (its section's subject on mixed papers). */
+  const subjectAtIndex = (i: number): string => {
+    const raw = String(exam?.subject ?? '');
+    const multi = subject === 'Mixed' || subject === 'Autre' || raw.includes(',');
+    if (!multi) return subject && subject !== 'Autre' ? subject : '';
+    const title = sectionMeta.find((m) => i >= m.start && i <= m.end)?.title ?? String(questions[i]?.sectionTitle ?? '');
+    const sb = normalizeSubject(subjectFromText(title) || title || '');
+    return sb && sb !== 'Autre' ? sb : '';
+  };
+  function recordOutcomes(results: any, indices?: number[]) {
+    const todo = (indices ?? questions.map((_, i) => i)).filter((i) => !recordedRef.current.has(i));
+    if (!todo.length) return;
+    const rows = recordExamOutcomes({ exam, examId, questions, results, subjectAt: subjectAtIndex, indices: todo });
+    for (const r of rows) recordedRef.current.add(r.index);
+  }
+  /** "3 de plus comme celle-ci": a 3-question side trip of siblings. */
+  const openSimilar = (i: number) => {
+    const lv = levelIdOf(exam, level);
+    void similar.run(
+      () => prepareSimilar({ q: questions[i], examId: String(questions[i]?._source?.exam_id ?? examId), subject: subjectAtIndex(i), level: lv, index: i }),
+      (id) => navigation.push('ExamTake', { level: lv, examId: id, autostart: true, feedbackMode: 'immediate' }),
+    );
+  };
 
   // Loading and error keep the screen's own chrome. Returning a bare state view
   // meant the header popped in only after the exam loaded, and — worse — an
@@ -1363,7 +1418,12 @@ export default function ExamTakeScreen() {
           {feedbackMode === 'immediate' && qType !== 'essay' ? (
             immediateResult ? (
               <View style={{ marginTop: 16 }}>
-                <ImmediateFeedback result={immediateResult} question={q} />
+                <ImmediateFeedback
+                  result={immediateResult}
+                  question={q}
+                  onMoreLikeThis={subjectAtIndex(safeIdx) ? () => openSimilar(safeIdx) : undefined}
+                  moreBusy={similar.busy}
+                />
               </View>
             ) : (
               <View style={{ marginTop: 16 }}>

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { Image } from 'lucide-react-native';
 import { useColors } from '../theme/theme';
+import { CORNER } from '../theme/theme';
 
 interface FigureRendererProps {
   description: string;
@@ -23,7 +24,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       <View
         style={{
           backgroundColor: colors.azureSoft,
-          borderRadius: 0,
+          borderRadius: CORNER,
           padding: 12,
           borderWidth: 1,
           borderColor: colors.azureBorder,

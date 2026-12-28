@@ -224,3 +224,4 @@ export function reviewPlacesLine(places: string[], t: T): string {
   if (places.length === 1) return places[0];
   return t(`${places.length} chapitres`, `${places.length} chapit`);
 }
+

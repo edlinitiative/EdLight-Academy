@@ -16,6 +16,7 @@ import {
 import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
+import { CORNER } from '../theme/theme';
 
 /**
  * Simplified native port of the PWA's ScaffoldedAnswer (src/pages/ExamTake.tsx):
@@ -237,7 +238,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                       backgroundColor: colors.surface,
                       borderWidth: 1.5,
                       borderColor: active === i ? colors.azure : 'transparent',
-                      borderRadius: 12,
+                      borderRadius: CORNER,
                       paddingHorizontal: 14,
                       minHeight: 52,
                       fontFamily: fonts.medium,

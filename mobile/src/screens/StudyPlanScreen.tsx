@@ -1,947 +1,331 @@
 /**
- * StudyPlanScreen — mobile mirror of the web /study-plan page (Stitch 12c).
+ * Mon plan: ONE plan, anchored to the student's exam (hooks/useStudyCalendar,
+ * utils/studyCalendar). Bac 2027-06-28 for NS4, 9e AF 2027-06-14, pré-fac on
+ * the Université visée's concours date when published, else a rolling 8
+ * weeks. Works signed out (the plan and its reminders live on the phone).
  *
- * • Loads the active plan from Firestore (users/{uid}/studyPlans, status
- *   'active') and shows a week strip, the selected day's tasks, the plan's
- *   progress, the study reminder, subject mastery and Sandra's tips. Tasks
- *   complete automatically via SRS when exams are practised — same as the web.
- * • With no plan: a small setup form (filière + weeks + minutes/day) then
- *   generation through the same /api/generate-plan endpoint as the web.
- * • Handles 401 (sign-in prompt), 429 (rate-limit message) and network
- *   failures (retry button). Every string is FR/HT.
- * • Accepts an optional `onClose` prop (back button) for modal presentation.
+ *   tonal block   "182 j avant le Bac" + this week 3/6, the week strip
+ *                 (dot = done, ring = today, faint dot = planned)
+ *   day row       the selected day's item (today by default), "Fait" mark
+ *   14 jours      the agenda, or Mois: a month grid with the same markers
+ *   rappel        the daily study reminder's hour
+ *   bottom        Commencer = today's item (10 questions, a subject mock,
+ *                 the série Bac blanc)
  *
- * Every number on the page is read from the plan; nothing is estimated.
+ * The old server 4/6/8/12-week form (/api/generate-plan) is retired here;
+ * services/studyPlanService stays for the web and older data, unread.
  */
-
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, Alert, AppState, Pressable, ActivityIndicator } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { CORNER } from '../theme/theme';
+import { View, Text, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import {
-  ChevronLeft, ChevronRight, Lock, Check, Bell, WifiOff, Clock, Play,
+  ChevronLeft, ChevronRight, Play, Target, FileText, GraduationCap, Coffee, type LucideIcon,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { auth } from '../services/firebase';
-import { TRACKS, currentPlanSeason } from '../config/trackConfig';
-import { planTaskNavAction } from '../navigation/planTaskNav';
-import { findCourse } from '../components/journey/practice/practiceScope';
-import { useCourses } from '../hooks/useData';
-import { dedupePlanTasks, planTaskKey, planTaskLabels, isTaskOverdue } from '../../../shared/studyPlanTasks';
-import { displayStoredExamTitle } from '../utils/examUtils';
 import { useTheme, touch } from '../theme/theme';
 import {
-  getStudyReminderHour,
-  setStudyReminder,
-  getNotificationPermissionAction,
-  openNotificationSettings,
-  type NotificationAskResult,
-} from '../services/notificationService';
-import { STUDY_REMINDER_HOURS, formatHour } from '../settings/notificationPermission';
-import { TextLink, Press, HeroBlock, StatNumber, Label, Meter, ValueRow, MiniBar, ActionBar, actionBarSpace } from '../components/bd';
-import { subjectIcon } from '../utils/subjectIcon';
-import { Bar, usePq } from '../components/journey/practice/bdPractice';
-import Button from '../components/ui/Button';
+  HeroBlock, StatNumber, Label, ValueRow, SectionTitle, Segmented, ActionBar, actionBarSpace, IconButton, TextLink, META_SEP,
+} from '../components/bd';
+import { Skeleton } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import { ErrorState, Skeleton } from '../components/StateViews';
-import {
-  loadActiveStudyPlan,
-  generateStudyPlan,
-  getTodayTasks,
-  computeSubjectMastery,
-  StudyPlan,
-  PlanTask,
-} from '../services/studyPlanService';
+import StudyReminderRow from '../components/plan/StudyReminderRow';
+import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { monthGrid, addDays, type CalendarItem, type DayState } from '../utils/studyCalendar';
+import { subjectDisplayName } from '../utils/examUtils';
+import { tapLight } from '../utils/haptics';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const WEEK_OPTIONS = [4, 6, 8, 12];
-const MINUTE_OPTIONS = [30, 60, 90, 120];
-const DAY_MS = 24 * 60 * 60 * 1000;
 const GUTTER = 20;
-
+const AGENDA_DAYS = 14;
+const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const DAYS_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const DAYS_HT = ['Len', 'Mad', 'Mèk', 'Jed', 'Van', 'Sam', 'Dim'];
 const DAYS_LONG_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const DAYS_LONG_HT = ['Lendi', 'Madi', 'Mèkredi', 'Jedi', 'Vandredi', 'Samdi', 'Dimanch'];
+const MONTHS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const MONTHS_HT = ['Janvye', 'Fevriye', 'Mas', 'Avril', 'Me', 'Jen', 'Jiyè', 'Out', 'Septanm', 'Oktòb', 'Novanm', 'Desanm'];
 
-type GenError =
-  | { kind: 'limit'; message?: string }
-  | { kind: 'network' }
-  | { kind: 'auth' };
+const parse = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const dow = (iso: string) => (parse(iso).getDay() + 6) % 7; // Mon = 0
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function startOfDay(ms: number): number {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-/** Monday 00:00 of the week containing `ms`. */
-function startOfWeek(ms: number): number {
-  const d = new Date(startOfDay(ms));
-  const dow = (d.getDay() + 6) % 7; // Mon = 0
-  d.setDate(d.getDate() - dow);
-  return d.getTime();
-}
-
-/** A task's own name, before same-named tasks are told apart (planTaskLabels). */
-function taskBaseTitle(task: PlanTask, isCreole: boolean): string {
-  if (task.type === 'practice') {
-    return task.unitTitle || task.subjectCode || task.subject;
-  }
-  if (task.type === 'video') {
-    return task.videoTitle || task.courseTitle || (isCreole ? 'Videyo' : 'Vidéo');
-  }
-  const fallback = [task.subject, task.year].filter(Boolean).join(' · ') || (isCreole ? 'Egzamen' : 'Examen');
-  // Older plans stored the ministry letterhead as the title; re-derive those.
-  return displayStoredExamTitle(task.examTitle, undefined, fallback);
-}
-
-/** Verb + object, like the design: "Regarder · …", "Pratiquer · …". */
-function taskLine(task: PlanTask, title: string, isCreole: boolean): string {
-  const verb = task.type === 'video'
-    ? (isCreole ? 'Gade' : 'Regarder')
-    : task.type === 'practice'
-      ? (isCreole ? 'Pratike' : 'Pratiquer')
-      : (isCreole ? 'Fè egzamen an' : 'Passer l’examen');
-  return `${verb} · ${title}`;
-}
-
-function taskKey(task: PlanTask, i: number): string {
-  return planTaskKey(task) || `#${i}`;
-}
-
-// ─── Small building blocks ────────────────────────────────────────────────────
-
-/** A section of the page: no box, just its place in the rhythm (Boards). */
-function Card({ children, style }: { children: React.ReactNode; style?: any }) {
-  return <View style={[{ marginTop: 32 }, style]}>{children}</View>;
-}
-
-function CardTitle({ title, right }: { title: string; right?: string | null }) {
-  const { colors, fonts } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{title}</Text>
-      {right ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
-    </View>
-  );
-}
-
-/** Choices for the setup form + reminder: quiet fills, the chosen one tinted with a blue ring. */
-function ChoicePills<T extends string | number | null>({
-  options,
-  value,
-  onChange,
-  labelOf,
-  a11yOf,
-  disabled,
-}: {
-  options: T[];
-  value: T | undefined;
-  onChange: (v: T) => void;
-  labelOf: (v: T) => string;
-  a11yOf?: (v: T) => string;
-  disabled?: boolean;
-}) {
-  const { colors, fonts } = useTheme();
-  return (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {options.map((opt) => {
-        const active = opt === value;
-        return (
-          <Press
-            key={String(opt)}
-            onPress={() => onChange(opt)}
-            disabled={disabled}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: active, checked: active, disabled }}
-            accessibilityLabel={a11yOf ? a11yOf(opt) : labelOf(opt)}
-            style={({ pressed }) => ({
-              minHeight: touch.min, minWidth: touch.min + 12, paddingHorizontal: 16,
-              alignItems: 'center', justifyContent: 'center', borderRadius: 0,
-              backgroundColor: active ? colors.azureSoft : pressed ? colors.border : colors.surface,
-              borderWidth: 1.5, borderColor: active ? colors.azure : 'transparent',
-              opacity: disabled ? 0.6 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{labelOf(opt)}</Text>
-          </Press>
-        );
-      })}
-    </View>
-  );
-}
-
-function TaskRow({
-  task,
-  title,
-  isCreole,
-  done,
-  onPress,
-}: {
-  task: PlanTask;
-  title: string;
-  isCreole: boolean;
-  done: boolean;
-  onPress?: () => void;
-}) {
-  const { colors, fonts } = useTheme();
-  const pq = usePq();
-  // Late = due on a day that has passed, never "earlier today".
-  const overdue = !done && isTaskOverdue(task);
-  const lastScore = task.history && task.history.length > 0 ? task.history[task.history.length - 1].scorePct : null;
-
-  let secondary = '';
-  if (task.type === 'practice' && task.questionCount) {
-    secondary = `${task.questionCount} ${isCreole ? 'kesyon' : 'questions'}`;
-  } else if (task.type === 'video' && task.duration) {
-    secondary = `${task.duration} min`;
-  }
-  if (task.aiFocusArea) secondary = task.aiFocusArea;
-  const line = taskLine(task, title, isCreole);
-  const metaParts = [task.subject, !done ? secondary : ''].filter(Boolean).join(' · ');
-
-  return (
-    <Press
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${task.subject}, ${line}, ${done ? (isCreole ? 'fini' : 'terminée') : isCreole ? 'pou fè' : 'à faire'}`}
-      accessibilityState={{ selected: done, disabled: !onPress }}
-      style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, minHeight: 56,
-        borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent',
-      })}
-    >
-      {done ? (
-        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: pq.ok, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-          <Check size={13} color={pq.onKey} strokeWidth={3} />
-        </View>
-      ) : (
-        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, marginTop: 1 }} />
-      )}
-
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text
-          numberOfLines={3}
-          style={{
-            fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2,
-            color: done ? colors.muted : colors.ink,
-            textDecorationLine: done ? 'line-through' : 'none',
-          }}
-        >
-          {line}
-        </Text>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
-          {metaParts}
-          {overdue ? <Text style={{ fontFamily: fonts.medium, color: pq.warn }}>{`${metaParts ? ' · ' : ''}${isCreole ? 'Pou ratrape' : 'À rattraper'}`}</Text> : null}
-        </Text>
-      </View>
-
-      {lastScore !== null && lastScore !== undefined ? (
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, marginTop: 1, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
-      ) : null}
-      {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 1 }} /> : null}
-    </Press>
-  );
-}
-
-/**
- * Plan-shaped loading skeleton — mirrors the real plan layout (week strip,
- * today card, progress card) so the page doesn't jump when content arrives.
- */
-function PlanSkeleton({ label }: { label?: string }) {
-  const { colors, fonts } = useTheme();
-  const centerColumn = useContentContainerStyle('readable');
-  return (
-    <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 40 }, centerColumn]}>
-      {label ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <ActivityIndicator size="small" color={colors.azure} />
-          <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 15, flex: 1, color: colors.ink }}>{label}</Text>
-        </View>
-      ) : null}
-      <Skeleton height={120} radius={0} />
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 28 }}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <Skeleton key={i} height={52} radius={0} style={{ flex: 1 }} />
-        ))}
-      </View>
-      <View style={{ marginTop: 28 }}>
-        <Skeleton width={180} height={20} style={{ marginBottom: 14 }} />
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <Skeleton width={22} height={22} radius={11} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <Skeleton width="85%" height={16} />
-              <Skeleton width="35%" height={12} />
-            </View>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
-  );
-}
-
-// ─── Study reminder ───────────────────────────────────────────────────────────
-
-/**
- * "Rappel" — the student picks a time (or none). Picking a time is the moment
- * notification permission is requested (audit #9): askForNotifications
- * explains the benefit first, asks the OS at most once, and after a denial we
- * show "Ouvrir les réglages" instead of asking again.
- *
- * Collapsed it is one row (bell, current choice, chevron); tapping it opens
- * the hour choices in place.
- */
-function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
-  const { colors, fonts } = useTheme();
-  const pq = usePq();
-  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  // undefined = never chosen, null = off
-  const [hour, setHour] = useState<number | null | undefined>(undefined);
-  const [result, setResult] = useState<NotificationAskResult | 'off' | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  // Load the saved choice + whether it can actually fire.
-  const refresh = useCallback(async () => {
-    const [h, action] = await Promise.all([getStudyReminderHour(), getNotificationPermissionAction()]);
-    setHour(h);
-    if (h === null) setResult('off');
-    else if (typeof h === 'number') setResult(action === 'granted' ? 'granted' : action === 'settings' ? 'blocked' : 'declined');
-    else setResult(null);
-    return { h, action };
-  }, []);
-
-  useEffect(() => { refresh().catch(() => {}); }, [refresh]);
-
-  // Back from the system settings with permission now on → schedule the saved time.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      refresh()
-        .then(({ h, action }) => {
-          if (typeof h === 'number' && action === 'granted') setStudyReminder(h).catch(() => {});
-        })
-        .catch(() => {});
-    });
-    return () => sub.remove();
-  }, [refresh]);
-
-  const choose = async (next: number | null) => {
-    if (busy) return;
-    setBusy(true);
-    setHour(next);
-    try {
-      setResult(await setStudyReminder(next));
-    } catch {
-      setResult(null);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const options: (number | null)[] = [...STUDY_REMINDER_HOURS, null];
-
-  const value =
-    typeof hour === 'number'
-      ? t(`Tous les jours à ${formatHour(hour, false)}`, `Chak jou a ${formatHour(hour, true)}`)
-      : hour === null
-        ? t('Aucun rappel', 'Okenn rapèl')
-        : t('Choisir une heure', 'Chwazi yon lè');
-
-  let problem: string | null = null;
-  if (result === 'declined' || result === 'denied') {
-    problem = t(
-      'Rappel enregistré, mais les notifications ne sont pas activées.',
-      'Rapèl la anrejistre, men notifikasyon yo pa aktive.',
-    );
-  } else if (result === 'blocked') {
-    problem = t(
-      'Les notifications sont coupées dans les réglages du téléphone.',
-      'Notifikasyon yo fèmen nan paramèt telefòn nan.',
-    );
-  }
-
-  return (
-    <View style={{ marginTop: 32, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
-      <Press
-        onPress={() => setOpen((v) => !v)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${t('Rappel', 'Rapèl')}, ${value}`}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, backgroundColor: pressed ? colors.surface : 'transparent' })}
-      >
-        <Bell size={18} color={colors.muted} strokeWidth={2} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Rappel', 'Rapèl')}</Text>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{value}</Text>
-        </View>
-        <ChevronRight size={18} color={colors.faint} style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }} />
-      </Press>
-
-      {problem ? (
-        <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: pq.bad, marginBottom: 8 }}>{problem}</Text>
-      ) : null}
-      {result === 'blocked' ? (
-        <View style={{ marginBottom: 12 }}><TextLink small label={t('Ouvrir les réglages', 'Louvri paramèt yo')} onPress={openNotificationSettings} /></View>
-      ) : null}
-      {result === 'declined' && typeof hour === 'number' ? (
-        <View style={{ marginBottom: 12 }}><TextLink small label={t('Activer les notifications', 'Aktive notifikasyon yo')} onPress={() => choose(hour)} /></View>
-      ) : null}
-
-      {open ? (
-        <View style={{ paddingBottom: 14, paddingTop: 2 }}>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginBottom: 10 }}>
-            {t('À quelle heure veux-tu réviser ?', 'Ki lè ou vle revize ?')}
-          </Text>
-          <ChoicePills
-            options={options}
-            value={hour ?? (hour === null ? null : undefined)}
-            onChange={choose}
-            disabled={busy}
-            labelOf={(h) => (h == null ? t('Aucun', 'Okenn') : formatHour(h, isCreole))}
-            a11yOf={(h) => (h == null ? t('Aucun rappel', 'Okenn rapèl') : t(`Rappel à ${formatHour(h, false)}`, `Rapèl a ${formatHour(h, true)}`))}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-// ─── Main screen ──────────────────────────────────────────────────────────────
+const KIND_ICON: Record<CalendarItem['kind'], LucideIcon> = { practice: Target, mock: FileText, bacBlanc: GraduationCap, rest: Coffee };
 
 export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
-  const { user, isAuthenticated, language, track, setTrack, toggleAuthModal } = useStore();
+  const language = useStore((s) => s.language);
   const { colors, fonts } = useTheme();
-  const pq = usePq();
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable');
   const insets = useSafeAreaInsets();
-  const isCreole = language === 'ht';
-  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const ht = language === 'ht';
+  const t = (fr: string, h: string) => (ht ? h : fr);
 
-  const uid: string | undefined = user?.uid;
+  const cal = useStudyCalendar();
+  const today = cal.items[0]?.date ?? cal.daily.date;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<'agenda' | 'month'>('agenda');
+  const [month, setMonth] = useState(() => { const d = parse(cal.daily.date); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const [opening, setOpening] = useState(false);
 
-  // From a modal sheet, dismiss it BEFORE asking for sign-in: the auth Modal
-  // cannot present over a native modal screen, and when it tries, every later
-  // touch is swallowed (reproduced in the sim 2026-10-17).
-  const openSignIn = () => {
-    if (onClose) {
-      onClose();
-      setTimeout(toggleAuthModal, 450);
-    } else {
-      toggleAuthModal();
+  const byDate = useMemo(() => new Map(cal.items.map((c) => [c.date, c])), [cal.items]);
+  const day = selected ?? today;
+  const dayItem = byDate.get(day) ?? null;
+  const is9e = cal.anchor.kind === '9e';
+
+  // ── Copy ─────────────────────────────────────────────────────────────
+  const titleOf = (it: CalendarItem) => (it.kind === 'practice' ? t('Entraînement', 'Antrènman')
+    : it.kind === 'mock' ? t('Examen blanc', 'Egzamen blan')
+      : it.kind === 'bacBlanc' ? (is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan'))
+        : t('Repos', 'Repo'));
+  const metaOf = (it: CalendarItem) => {
+    const s = it.subject ? subjectDisplayName(it.subject) : '';
+    if (it.kind === 'practice') return [s, t('10 questions', '10 kesyon'), '15 min'].filter(Boolean).join(META_SEP);
+    if (it.kind === 'mock') return [s, '2 h'].filter(Boolean).join(META_SEP);
+    if (it.kind === 'bacBlanc') return [t('Toutes les matières', 'Tout matyè yo'), t('3 h', '3 è')].join(META_SEP);
+    return '';
+  };
+  const dayName = (iso: string) => (iso === today ? t('Aujourd’hui', 'Jodi a')
+    : iso === addDays(today, 1) ? t('Demain', 'Demen')
+      : `${(ht ? DAYS_LONG_HT : DAYS_LONG_FR)[dow(iso)]} ${parse(iso).getDate()}`);
+  const examWord = cal.anchor.kind === 'bac' ? t('avant le Bac', 'anvan Bak la')
+    : cal.anchor.kind === '9e' ? t('avant le 9e', 'anvan 9yèm nan')
+      : cal.anchor.kind === 'school' ? t(`avant le concours ${cal.anchor.school ?? ''}`.trim(), `anvan konkou ${cal.anchor.school ?? ''}`.trim())
+        : null;
+
+  // ── Open today's item ────────────────────────────────────────────────
+  const todayItem = cal.todayItem;
+  const todayDone = todayItem ? cal.isDone(todayItem.date) : false;
+  const canStart = !!todayItem && todayItem.kind !== 'rest' && !todayDone;
+  const start = async () => {
+    if (!todayItem || opening) return;
+    tapLight();
+    setOpening(true);
+    try {
+      const target = await cal.targetFor(todayItem, t('Entraînement du jour', 'Antrènman jodi a'));
+      if (!target) return;
+      onClose?.();
+      // This screen sits on the ROOT stack; the tabs live under "Main".
+      // `initial: false` keeps ExamLanding under the pushed screen.
+      navigation.navigate('Main', { screen: 'Exams', params: { screen: target.screen, params: target.params, initial: false } });
+    } finally {
+      setOpening(false);
     }
   };
 
-  const [plan, setPlan] = useState<StudyPlan | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [generating, setGenerating] = useState(false);
-  const [genError, setGenError] = useState<GenError | null>(null);
-
-  // Setup-form state (mirrors the web's generation preferences). Default to the
-  // in-season mode: the user's Bac track if set, else Préfac once the Bac is over.
-  const [selTrack, setSelTrack] = useState<string | null>(
-    track || (currentPlanSeason() === 'prefac' ? 'PREFAC' : null),
-  );
-  const [weeks, setWeeks] = useState(8);
-  const [dailyMinutes, setDailyMinutes] = useState(90);
-
-  // The day shown in the tasks card (week strip selection). Today by default.
-  const todayStart = startOfDay(Date.now());
-  const [dayStart, setDayStart] = useState(todayStart);
-
-  useEffect(() => {
-    if (track && !selTrack) setSelTrack(track);
-  }, [track, selTrack]);
-
-  // ── Load the active plan ────────────────────────────────────────────
-  const loadPlan = useCallback(async () => {
-    if (!uid || !auth.currentUser) {
-      setPlan(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setLoadError(false);
-    try {
-      setPlan(await loadActiveStudyPlan(uid));
-    } catch (err) {
-      console.warn('[StudyPlan] loadPlan error:', err);
-      setPlan(null);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [uid]);
-
-  useEffect(() => {
-    loadPlan();
-  }, [loadPlan]);
-
-  // ── Generate / regenerate ───────────────────────────────────────────
-  const runGenerate = useCallback(
-    async (opts: { track: string; weeks: number; dailyMinutes: number; replacePlanId?: string }) => {
-      if (!uid) {
-        toggleAuthModal();
-        return;
-      }
-      setGenerating(true);
-      setGenError(null);
-      const result = await generateStudyPlan({ uid, ...opts });
-      setGenerating(false);
-
-      if (result.kind === 'ok') {
-        if (opts.track !== track) setTrack(opts.track);
-        setPlan(result.plan);
-      } else if (result.kind === 'auth') {
-        setGenError({ kind: 'auth' });
-      } else if (result.kind === 'limit') {
-        setGenError({ kind: 'limit', message: result.message });
-      } else {
-        setGenError({ kind: 'network' });
-      }
-    },
-    [uid, track, setTrack, toggleAuthModal],
-  );
-
-  const handleGenerateFromForm = useCallback(() => {
-    if (!selTrack) return;
-    runGenerate({ track: selTrack, weeks, dailyMinutes });
-  }, [selTrack, weeks, dailyMinutes, runGenerate]);
-
-  const handleRegenerate = useCallback(() => {
-    if (!plan) return;
-    Alert.alert(
-      t('Refaire ton plan ?', 'Refè plan ou ?'),
-      t(
-        'Un nouveau plan remplacera le plan actuel.',
-        'Yon nouvo plan pral ranplase plan aktyèl la.',
-      ),
-      [
-        { text: t('Annuler', 'Anile'), style: 'cancel' },
-        {
-          text: t('Refaire', 'Refè'),
-          onPress: () =>
-            runGenerate({
-              track: plan.track || track || 'SVT',
-              weeks: plan.weeklyGoals || 8,
-              dailyMinutes: plan.dailyTargetMinutes || 90,
-              replacePlanId: plan.id,
-            }),
-        },
-      ],
+  // ── Pieces ───────────────────────────────────────────────────────────
+  const Dot = ({ state, size = 6 }: { state: DayState | 'mock'; size?: number }) => {
+    const filled = state === 'done' || state === 'todayDone';
+    const ring = state === 'today' || state === 'mock';
+    const faint = state === 'planned';
+    const missed = state === 'missed';
+    if (state === 'rest') return <View style={{ width: size, height: size }} />;
+    return (
+      <View style={{
+        width: size, height: size, borderRadius: size / 2,
+        backgroundColor: filled ? colors.azure : faint ? colors.border : 'transparent',
+        borderWidth: ring || missed ? 1.5 : 0, borderColor: ring ? colors.azure : colors.border,
+      }} />
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan, track, runGenerate, isCreole]);
+  };
 
-  // ── Open a task ─────────────────────────────────────────────────────
-  // Tapping a task dismisses this modal and opens THAT task: the exam's
-  // overview, the practice chapter, the lesson. Never a tab root or a subject
-  // picker (TestFlight build 61: an SVT exam task landed on "Chimie, Choisis
-  // un niveau"). A task missing its id is shown but not tappable.
-  const { data: courses } = useCourses();
-  const resolveCourseId = useCallback(
-    (codeOrId: string) => findCourse(courses || [], codeOrId)?.id as string | undefined,
-    [courses],
-  );
-  const actionFor = useCallback(
-    (task: PlanTask) => planTaskNavAction(task, resolveCourseId),
-    [resolveCourseId],
-  );
-  const openTask = useCallback(
-    (task: PlanTask) => {
-      const action = actionFor(task);
-      if (!action) return;
-      onClose?.();
-      // This screen sits on the ROOT stack; the tabs live one level down under
-      // "Main". `initial: false` (inside action.params) keeps the tab's root
-      // under the pushed screen so back steps into the tab, not out of it.
-      navigation.navigate('Main', { screen: action.tab, params: action.params });
-    },
-    [navigation, onClose, actionFor],
-  );
-
-  // ── Derived plan data ───────────────────────────────────────────────
-  // Older plans can hold the same exam twice; one row each.
-  const tasks = useMemo(() => dedupePlanTasks(plan?.tasks || []), [plan]);
-  // Same-titled papers ("SVT · 2021" ×3) get a topic or "Sujet n" tail.
-  const labels = useMemo(
-    () => planTaskLabels(tasks, (tk) => taskBaseTitle(tk, isCreole), { subjectWord: isCreole ? 'Sijè' : 'Sujet' }),
-    [tasks, isCreole],
-  );
-  const totalTasks = tasks.length;
-  const masteredCount = tasks.filter((tk) => tk.status === 'mastered').length;
-  const progressPct = totalTasks > 0 ? Math.round((masteredCount / totalTasks) * 100) : 0;
-  const mastery = useMemo(() => computeSubjectMastery(plan), [plan]);
-  const weakestSubjects = useMemo(
-    () =>
-      Object.entries(mastery)
-        .sort((a, b) => (a[1].masteredPct || 0) - (b[1].masteredPct || 0))
-        .slice(0, 3),
-    [mastery],
-  );
-
-  const isToday = dayStart === todayStart;
-  // Practised on a given day (done) vs due that day (to do). Today also carries
-  // everything overdue, exactly as getTodayTasks defines it.
-  const practisedOn = useCallback(
-    (start: number) => tasks.filter((tk) => !!tk.lastPracticedMs && tk.lastPracticedMs >= start && tk.lastPracticedMs < start + DAY_MS),
-    [tasks],
-  );
-  const dueOn = useCallback(
-    (start: number) =>
-      start === todayStart
-        ? getTodayTasks({ ...(plan as StudyPlan), tasks })
-        : tasks
-            .filter((tk) => tk.status !== 'mastered' && (tk.nextReviewMs || 0) >= start && (tk.nextReviewMs || 0) < start + DAY_MS)
-            .sort((a, b) => (a.nextReviewMs || 0) - (b.nextReviewMs || 0)),
-    [tasks, plan, todayStart],
-  );
-
-  const dayDue = dueOn(dayStart);
-  // Same object refs (both filter plan.tasks), so identity de-duplicates.
-  const dueSet = new Set(dayDue);
-  const dayDone = (dayStart <= todayStart ? practisedOn(dayStart) : []).filter((tk) => !dueSet.has(tk));
-  const dayRows: { task: PlanTask; done: boolean }[] = [
-    ...dayDone.map((task) => ({ task, done: true })),
-    ...dayDue.map((task) => ({ task, done: false })),
-  ];
-  const nextTask = isToday ? dayDue.find((tk) => !!actionFor(tk)) : undefined;
-
-  const weekStart = startOfWeek(Date.now());
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const start = weekStart + i * DAY_MS;
-    // DST-safe: re-anchor each day to its own midnight.
-    const s = startOfDay(start + 2 * 60 * 60 * 1000);
-    const hasTasks = s >= todayStart ? dueOn(s).length > 0 : practisedOn(s).length > 0;
-    return { start: s, i, date: new Date(s).getDate(), hasTasks };
-  });
-
-  // ── Shared header ───────────────────────────────────────────────────
-  const trackShort = plan?.track ? (TRACKS as any[]).find((x) => x.code === plan.track)?.shortLabel : null;
   const header = (
     <View style={{ paddingHorizontal: GUTTER, paddingTop: onClose ? 4 : 20 }}>
       {onClose ? (
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-          style={{ width: touch.min, height: touch.min, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}
-        >
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}
+          style={{ width: touch.min, height: touch.min, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
           <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
         </Pressable>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink, flexShrink: 1 }}>
-          {t('Mon plan', 'Plan mwen')}
-        </Text>
-        {trackShort ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.faint }}>{trackShort}</Text> : null}
-        <View style={{ flex: 1 }} />
-        {plan && !generating ? (
-          <TextLink small label={t('Refaire mon plan', 'Refè plan mwen')} accessibilityLabel={t('Modifier mon plan', 'Modifye plan mwen')} onPress={handleRegenerate} />
-        ) : null}
-      </View>
+      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: colors.ink }}>
+        {t('Mon plan', 'Plan mwen')}
+      </Text>
     </View>
   );
 
-  // ── Not signed in ───────────────────────────────────────────────────
-  if (!isAuthenticated || !uid) {
+  const loading = cal.items.length === 0;
+  const agenda = cal.items.filter((c) => c.date > day).slice(0, AGENDA_DAYS);
+  const grid = monthGrid(month.y, month.m);
+  const shiftMonth = (n: number) => setMonth(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const lastPlanned = cal.items[cal.items.length - 1]?.date;
+
+  const dayRow = (iso: string, item: CalendarItem | null) => {
+    const done = cal.isDone(iso);
+    const markable = !!item && item.kind !== 'rest' && iso <= today;
+    const title = item ? titleOf(item) : t('Rien de prévu', 'Anyen pa prevwa');
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: colors.ink }}>
-            {t('Connecte-toi pour voir ton plan', 'Konekte pou wè plan ou')}
-          </Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 6, marginBottom: 20 }}>
-            {t(
-              "Un compte garde ton plan d'étude personnalisé et ta progression.",
-              'Yon kont kenbe plan etid pèsonalize ou ak pwogrè ou.',
-            )}
-          </Text>
-          <Button label={t('Se connecter', 'Konekte')} onPress={openSignIn} size="lg" fullWidth />
-        </View>
-      </SafeAreaView>
+      <ValueRow
+        icon={item ? KIND_ICON[item.kind] : Coffee}
+        title={title}
+        subtitle={item ? metaOf(item) || undefined : undefined}
+        value={done ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Dot state="done" size={8} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Fait', 'Fèt')}</Text>
+          </View>
+        ) : markable ? (
+          <TextLink small label={t('Fait', 'Fèt')} accessibilityLabel={t(`Marquer ${title} comme fait`, `Make ${title} kòm fèt`)} onPress={() => { tapLight(); cal.toggleDone(item!); }} />
+        ) : undefined}
+        accessibilityLabel={[dayName(iso), title, item ? metaOf(item) : '', done ? t('fait', 'fèt') : ''].filter(Boolean).join(', ')}
+        last
+      />
     );
-  }
-
-  // ── Generating (Sandra at work) ─────────────────────────────────────
-  if (generating) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <PlanSkeleton label={t('Sandra prépare ton plan…', 'Sandra ap prepare plan ou…')} />
-      </SafeAreaView>
-    );
-  }
-
-  // ── Loading the saved plan ──────────────────────────────────────────
-  if (loading) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <PlanSkeleton />
-      </SafeAreaView>
-    );
-  }
-
-  // ── Plan failed to load (offline) ───────────────────────────────────
-  if (loadError && !plan) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <ErrorState
-          message={t(
-            'Impossible de charger ton plan. Vérifie ta connexion internet.',
-            'Nou pa t kapab chaje plan ou. Tcheke koneksyon entènèt ou.',
-          )}
-          onRetry={loadPlan}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  // ── Error banner (generation): one tinted fill, no outline ─────────
-  const errorBanner = genError && (
-    <View style={{ backgroundColor: pq.badTint, paddingVertical: 16, paddingHorizontal: 16, marginTop: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-      {genError.kind === 'limit' ? (
-        <Clock size={18} color={pq.bad} style={{ marginTop: 2 }} />
-      ) : genError.kind === 'auth' ? (
-        <Lock size={18} color={pq.bad} style={{ marginTop: 2 }} />
-      ) : (
-        <WifiOff size={18} color={pq.bad} style={{ marginTop: 2 }} />
-      )}
-      <View style={{ flex: 1, gap: 8 }}>
-        <Text accessibilityRole="alert" style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.ink }}>
-          {genError.kind === 'limit'
-            ? genError.message ||
-              t('Trop de demandes. Réessaie dans une heure.', 'Twòp demann. Eseye ankò nan yon èdtan.')
-            : genError.kind === 'auth'
-              ? t('Session expirée. Reconnecte-toi pour continuer.', 'Sesyon an ekspire. Rekonekte pou kontinye.')
-              : t('Erreur de connexion. Vérifie ton internet et réessaie.', 'Pwoblèm koneksyon. Tcheke entènèt ou epi eseye ankò.')}
-        </Text>
-        {genError.kind === 'network' ? (
-          <TextLink small label={t('Réessayer', 'Eseye ankò')} onPress={plan ? handleRegenerate : handleGenerateFromForm} />
-        ) : null}
-        {genError.kind === 'auth' ? (
-          <TextLink small label={t('Se connecter', 'Konekte')} onPress={openSignIn} />
-        ) : null}
-      </View>
-    </View>
-  );
-
-  // ── No plan yet → setup form ────────────────────────────────────────
-  if (!plan) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: actionBarSpace(insets.bottom, false) }, centerColumn]}>
-          {errorBanner}
-
-          <Card style={{ marginTop: 20 }}>
-            <CardTitle title={t('Ta filière', 'Filyè ou')} />
-            <View accessibilityRole="radiogroup" style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
-              {TRACKS.map((trk: any) => {
-                const active = selTrack === trk.code;
-                return (
-                  <Press
-                    key={trk.code}
-                    onPress={() => setSelTrack(trk.code)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: active, checked: active }}
-                    accessibilityLabel={`${trk.shortLabel}, ${trk.label}`}
-                    style={({ pressed }) => ({
-                      flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 12,
-                      borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent',
-                    })}
-                  >
-                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: active ? colors.azure : colors.border, alignItems: 'center', justifyContent: 'center' }}>
-                      {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.azure }} /> : null}
-                    </View>
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, minWidth: 54 }}>{trk.shortLabel}</Text>
-                    <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, flex: 1 }}>{trk.label}</Text>
-                  </Press>
-                );
-              })}
-            </View>
-          </Card>
-
-          <Card>
-            <CardTitle title={t('Durée du plan', 'Dire plan an')} />
-            <ChoicePills options={WEEK_OPTIONS} value={weeks} onChange={setWeeks} labelOf={(w) => `${w} ${t('semaines', 'semèn')}`} />
-          </Card>
-
-          <Card>
-            <CardTitle title={t("Temps d'étude par jour", 'Tan etid pa jou')} />
-            <ChoicePills options={MINUTE_OPTIONS} value={dailyMinutes} onChange={setDailyMinutes} labelOf={(m) => `${m} min`} />
-          </Card>
-
-        </ScrollView>
-        <ActionBar
-          tabBar={false}
-          primary={{ label: t('Créer mon plan', 'Kreye plan mwen'), icon: Play, onPress: handleGenerateFromForm, disabled: !selTrack }}
-        />
-      </SafeAreaView>
-    );
-  }
-
-  // ── Plan view ───────────────────────────────────────────────────────
-  const dayIndex = (new Date(dayStart).getDay() + 6) % 7;
-  const dayName = isToday
-    ? t("Aujourd'hui", 'Jodi a')
-    : `${(isCreole ? DAYS_LONG_HT : DAYS_LONG_FR)[dayIndex]} ${new Date(dayStart).getDate()}`;
-  const nRows = dayRows.length;
-  const doneCount = dayDone.length;
-  const cardHead = nRows > 0
-    ? `${dayName} · ${nRows} ${nRows > 1 ? t('tâches', 'travay') : t('tâche', 'travay')}`
-    : dayName;
-  const nextLabel = nextTask ? taskLine(nextTask, labels.get(planTaskKey(nextTask)) || taskBaseTitle(nextTask, isCreole), isCreole) : '';
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: nextTask ? actionBarSpace(insets.bottom, false) : 48 }, centerColumn]}>
-        {errorBanner}
-        {/* The plan in numbers — the screen's one tonal block (direction A). */}
-        <HeroBlock style={{ marginTop: 16 }}>
-          <View accessible accessibilityLabel={t(`Maîtrisé ${progressPct} %, ${masteredCount} tâches sur ${totalTasks}`, `Metrize ${progressPct} %, ${masteredCount} travay sou ${totalTasks}`)}
-            style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <View>
-              <Label size={15}>{t('Maîtrisé', 'Metrize')}</Label>
-              <StatNumber value={progressPct} unit="%" size={44} style={{ marginTop: 4 }} />
-            </View>
-            <View style={{ flexDirection: 'row', gap: 24 }}>
-              <View style={{ alignItems: 'flex-end' }}>
-                <StatNumber value={masteredCount} unit={`/${totalTasks}`} size={20} />
-                <Label>{t('Tâches', 'Travay')}</Label>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <StatNumber value={plan.dailyTargetMinutes || 90} unit=" min" size={20} />
-                <Label>{t('Par jour', 'Pa jou')}</Label>
-              </View>
-            </View>
-          </View>
-          <Meter value={progressPct} style={{ marginTop: 16 }} />
-        </HeroBlock>
-
-        {/* The next task: one row; its start is the bottom bar's primary. */}
-        {nextTask ? (
-          <Card style={{ marginTop: 28 }}>
-            <CardTitle title={t('Prochaine tâche', 'Pwochen travay')} />
-            <ValueRow
-              icon={subjectIcon(nextTask.subject)}
-              title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{nextLabel}</Text>}
-              subtitle={[nextTask.subject, nextTask.type === 'practice' && nextTask.questionCount ? `${nextTask.questionCount} ${t('questions', 'kesyon')}` : nextTask.type === 'video' && nextTask.duration ? `${nextTask.duration} min` : ''].filter(Boolean).join('  /  ') || undefined}
-              onPress={() => openTask(nextTask)}
-              accessibilityLabel={t(`Prochaine tâche : ${nextLabel}`, `Pwochen travay : ${nextLabel}`)}
-              style={{ borderTopWidth: 1, borderTopColor: colors.border }}
-            />
-          </Card>
-        ) : null}
-
-        {/* Week strip: Monday to Sunday, underlined like tabs. A dot = something that day. */}
-        <View style={{ flexDirection: 'row', marginTop: 28, borderBottomWidth: 1, borderBottomColor: colors.border }} accessibilityRole="tablist">
-          {weekDays.map((d) => {
-            const selected = d.start === dayStart;
-            const today = d.start === todayStart;
-            return (
-              <Pressable
-                key={d.i}
-                onPress={() => setDayStart(d.start)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${(isCreole ? DAYS_LONG_HT : DAYS_LONG_FR)[d.i]} ${d.date}${today ? `, ${t("aujourd'hui", 'jodi a')}` : ''}${d.hasTasks ? `, ${t('tâches prévues', 'gen travay')}` : ''}`}
-                style={{ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: selected ? colors.azure : 'transparent', marginBottom: -1 }}
-              >
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: today ? colors.azure : colors.faint }}>
-                  {(isCreole ? DAYS_HT : DAYS_FR)[d.i]}
-                </Text>
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: selected ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{d.date}</Text>
-                <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: d.hasTasks ? colors.faint : 'transparent' }} />
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* The selected day's tasks. */}
-        <Card style={{ marginTop: 20 }}>
-          <CardTitle
-            title={cardHead}
-            right={nRows > 0 && dayStart <= todayStart ? t(`${doneCount}/${nRows} ${doneCount > 1 ? 'terminées' : 'terminée'}`, `${doneCount}/${nRows} fini`) : null}
-          />
-          {nRows > 0 ? (
-            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
-              {dayRows.map(({ task, done }, i) => (
-                <TaskRow
-                  key={`${done ? 'd' : 'a'}-${taskKey(task, i)}`}
-                  task={task}
-                  title={labels.get(planTaskKey(task)) || taskBaseTitle(task, isCreole)}
-                  isCreole={isCreole}
-                  done={done}
-                  onPress={done || !actionFor(task) ? undefined : () => openTask(task)}
-                />
-              ))}
-            </View>
-          ) : (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>
-              {isToday
-                ? t("Tu es à jour, rien de prévu aujourd'hui.", 'Ou ajou, pa gen anyen pou jodi a.')
-                : t('Rien de prévu ce jour-là.', 'Pa gen anyen pou jou sa a.')}
-            </Text>
-          )}
-        </Card>
-
-        {/* Study reminder: the ONLY place a study reminder (and therefore the
-            notification permission) is offered from a choice the student makes. */}
-        <StudyReminderCard isCreole={isCreole} />
-
-        {/* Subject mastery (3 weakest). */}
-        {weakestSubjects.length > 0 && (
-          <Card>
-            <CardTitle title={t('Maîtrise par matière', 'Metriz pa matyè')} />
-            {weakestSubjects.map(([subject, data], i) => {
-              const pct = Math.min(100, Math.max(0, data.masteredPct || 0));
-              return (
-                <ValueRow
-                  key={subject}
-                  icon={subjectIcon(subject)}
-                  title={subject}
-                  value={`${pct} %`}
-                  valueBelow={<MiniBar value={pct} width={56} style={{ marginTop: 5 }} />}
-                  accessibilityLabel={`${subject}, ${pct} %`}
-                  last={i === weakestSubjects.length - 1}
-                />
-              );
-            })}
-          </Card>
-        )}
-
-        {/* Sandra's tips. */}
-        {!!plan.tips?.length && (
-          <Card>
-            <CardTitle title={t('Conseils de Sandra', 'Konsèy Sandra')} />
-            <View style={{ gap: 8 }}>
-              {plan.tips.slice(0, 3).map((tip, i) => (
-                <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.faint }}>•</Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, flex: 1, color: colors.muted }}>{tip}</Text>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: canStart ? actionBarSpace(insets.bottom, false) : 48 }, centerColumn]} showsVerticalScrollIndicator={false}>
+        {loading ? (
+          <>
+            <Skeleton width="100%" height={150} radius={CORNER} style={{ marginTop: 16 }} />
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} width="100%" height={48} style={{ marginTop: 14 }} />)}
+          </>
+        ) : (
+          <>
+            {/* Countdown + this week: the screen's one tonal block. */}
+            <HeroBlock style={{ marginTop: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}
+                accessible
+                accessibilityLabel={[
+                  cal.daysLeft != null && examWord ? `${cal.daysLeft} ${t('jours', 'jou')} ${examWord}` : '',
+                  t(`Cette semaine ${cal.progress.done} sur ${cal.progress.total}`, `Semèn sa a ${cal.progress.done} sou ${cal.progress.total}`),
+                ].filter(Boolean).join('. ')}>
+                {cal.daysLeft != null && examWord ? (
+                  <View>
+                    <StatNumber value={cal.daysLeft} unit=" j" size={34} />
+                    <Label>{examWord}</Label>
+                  </View>
+                ) : (
+                  <View>
+                    <StatNumber value={8} unit={t(' sem.', ' sem.')} size={34} />
+                    <Label>{t('plan glissant', 'plan k ap glise')}</Label>
+                  </View>
+                )}
+                <View style={{ alignItems: 'flex-end' }}>
+                  <StatNumber value={cal.progress.done} unit={`/${cal.progress.total}`} size={20} />
+                  <Label>{t('cette semaine', 'semèn sa a')}</Label>
                 </View>
-              ))}
-            </View>
-          </Card>
+              </View>
+
+              {/* Week strip, Monday → Sunday. */}
+              <View style={{ flexDirection: 'row', marginTop: 16 }} accessibilityRole="tablist">
+                {cal.week.map((d, i) => {
+                  const on = d.date === day;
+                  const isToday = d.date === today;
+                  return (
+                    <Pressable
+                      key={d.date}
+                      onPress={() => { setSelected(d.date); setView('agenda'); }}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${dayName(d.date)}${d.item ? `, ${titleOf(d.item)}` : ''}${d.state === 'done' || d.state === 'todayDone' ? `, ${t('fait', 'fèt')}` : d.state === 'missed' ? `, ${t('manqué', 'rate')}` : ''}`}
+                      style={{ flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                    >
+                      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, color: isToday ? colors.azure : colors.muted }}>{LETTERS[i]}</Text>
+                      <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: on ? fonts.heading : fonts.medium, fontSize: 15, color: on ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{parse(d.date).getDate()}</Text>
+                      <Dot state={d.state} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </HeroBlock>
+
+            {/* The selected day (today by default). */}
+            <SectionTitle title={dayName(day)} />
+            {dayRow(day, dayItem)}
+
+            <Segmented
+              items={[{ key: 'agenda', label: t('14 jours', '14 jou') }, { key: 'month', label: t('Mois', 'Mwa') }]}
+              value={view}
+              onChange={(k) => setView(k as 'agenda' | 'month')}
+              style={{ marginTop: 24 }}
+            />
+
+            {view === 'agenda' ? (
+              <View style={{ marginTop: 8 }}>
+                {agenda.map((it) => {
+                  const dIdx = dow(it.date);
+                  const rest = it.kind === 'rest';
+                  // Practice rows lead with the subject (14 "Entraînement" in a row read as a wall).
+                  const rowTitle = it.kind === 'practice' && it.subject ? subjectDisplayName(it.subject) : titleOf(it);
+                  const rowMeta = it.kind === 'practice' && it.subject ? [t('10 questions', '10 kesyon'), '15 min'].join(META_SEP) : metaOf(it);
+                  return (
+                    <Pressable key={it.date} onPress={() => setSelected(it.date)} accessibilityRole="button"
+                      accessibilityLabel={[dayName(it.date), titleOf(it), metaOf(it)].filter(Boolean).join(', ')}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 }}>
+                      <View style={{ width: 36, alignItems: 'center' }}>
+                        <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{(ht ? DAYS_HT : DAYS_FR)[dIdx]}</Text>
+                        <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{parse(it.date).getDate()}</Text>
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ fontFamily: rest ? fonts.regular : fonts.heading, fontSize: rest ? 15 : 17, color: rest ? colors.muted : colors.ink }}>{rowTitle}</Text>
+                        {!rest ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{rowMeta}</Text> : null}
+                      </View>
+                      {it.kind === 'mock' || it.kind === 'bacBlanc' ? <Dot state="mock" size={8} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={{ marginTop: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <IconButton icon={ChevronLeft} edge="left" onPress={() => shiftMonth(-1)} accessibilityLabel={t('Mois précédent', 'Mwa anvan')} />
+                  <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>
+                    {`${(ht ? MONTHS_HT : MONTHS_FR)[month.m]} ${month.y}`}
+                  </Text>
+                  <IconButton icon={ChevronRight} edge="right" onPress={() => shiftMonth(1)} accessibilityLabel={t('Mois suivant', 'Mwa apre')} />
+                </View>
+                <View style={{ flexDirection: 'row', marginTop: 4 }}>
+                  {LETTERS.map((l, i) => (
+                    <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>{l}</Text>
+                  ))}
+                </View>
+                {grid.map((wk, wi) => (
+                  <View key={wi} style={{ flexDirection: 'row' }}>
+                    {wk.map((iso, ci) => {
+                      if (!iso) return <View key={ci} style={{ flex: 1, height: 48 }} />;
+                      const it = byDate.get(iso) ?? null;
+                      const done = cal.isDone(iso);
+                      const examDay = iso === cal.anchor.date;
+                      const state: DayState | 'mock' = done ? 'done'
+                        // Past days: only the done ones carry a mark (the week strip shows missed days).
+                        : iso < today ? 'rest'
+                          : !it || it.kind === 'rest' ? 'rest'
+                            : it.kind === 'practice' ? 'planned' : 'mock';
+                      const on = iso === day;
+                      const outside = iso > (lastPlanned ?? iso) && !examDay;
+                      return (
+                        <Pressable key={ci} onPress={() => setSelected(iso)} disabled={outside && !examDay}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={[dayName(iso), examDay ? (cal.anchor.kind === 'bac' ? 'Bac' : examWord ?? '') : it ? titleOf(it) : '', done ? t('fait', 'fèt') : ''].filter(Boolean).join(', ')}
+                          style={{ flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: on ? colors.surface : 'transparent' }}>
+                          <Text maxFontSizeMultiplier={1.4} style={{
+                            fontFamily: examDay || iso === today ? fonts.heading : fonts.regular, fontSize: 15,
+                            color: examDay ? colors.azure : iso < today || outside ? colors.faint : colors.ink, fontVariant: ['tabular-nums'],
+                          }}>{parse(iso).getDate()}</Text>
+                          {examDay ? <View style={{ width: 14, height: 2, backgroundColor: colors.azure }} /> : <Dot state={state} />}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* The daily study reminder. */}
+            <SectionTitle title={t('Rappel', 'Rapèl')} />
+            <StudyReminderRow />
+          </>
         )}
       </ScrollView>
-      {nextTask ? (
+      {canStart ? (
         <ActionBar
           tabBar={false}
-          primary={{ label: t('Commencer', 'Kòmanse'), icon: Play, onPress: () => openTask(nextTask), accessibilityLabel: t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la') }}
+          primary={{
+            label: t('Commencer', 'Kòmanse'), icon: Play, onPress: start, loading: opening || cal.daily.busy,
+            accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${titleOf(todayItem!)}`,
+          }}
         />
       ) : null}
     </SafeAreaView>

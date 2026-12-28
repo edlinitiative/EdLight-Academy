@@ -5,6 +5,7 @@
  * then every scored paper behind it, newest first.
  */
 import React from 'react';
+import { CORNER } from '../theme/theme';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -25,6 +26,8 @@ import { trendOver } from '../utils/examReadinessHistory';
 import { isCustomExamId } from '../utils/customExam';
 import { courseSubjectCode, SUBJECT_META } from '../utils/subjectMeta';
 import { useExamPreparation } from '../hooks/useExamPreparation';
+import { useMockReadiness } from '../hooks/useDailyPractice';
+import { MOCK_READY } from '../utils/dailyPractice';
 import { useCourses } from '../hooks/useData';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 
@@ -58,6 +61,8 @@ export default function SubjectReadinessScreen() {
   const prep = useExamPreparation(exam);
   const { data: courses } = useCourses();
   const row = prep.rows.find((r) => r.subject === subject);
+  // Practice toward the next examen blanc: "18/30 questions" over 14 days.
+  const practice = useMockReadiness()[subject];
   const series = prep.history.bySubject[subject] ?? [];
   const attempts = prep.attemptsFor(subject);
   const trend = trendOver(series, 30);
@@ -91,7 +96,7 @@ export default function SubjectReadinessScreen() {
         </View>
 
         {prep.isLoading ? (
-          <Skeleton width="100%" height={220} radius={14} style={{ marginTop: 16 }} />
+          <Skeleton width="100%" height={220} radius={CORNER} style={{ marginTop: 16 }} />
         ) : (
           <>
             {/* Current % and its change over 30 days. */}
@@ -111,6 +116,20 @@ export default function SubjectReadinessScreen() {
               <Label style={{ marginTop: 2 }}>
                 {[t(`${row.exams} examen${row.exams > 1 ? 's' : ''}`, `${row.exams} egzamen`), row.questions ? t(`${row.questions} questions`, `${row.questions} kesyon`) : ''].filter(Boolean).join('  /  ')}
               </Label>
+            ) : null}
+
+            {practice && practice.questions > 0 ? (
+              <View accessible accessibilityLabel={practice.ready
+                ? t(`Prêt pour un examen blanc, ${practice.questions} questions en ${MOCK_READY.windowDays} jours`, `Pare pou yon egzamen blan, ${practice.questions} kesyon nan ${MOCK_READY.windowDays} jou`)
+                : t(`Entraînement : ${Math.min(practice.questions, MOCK_READY.minQuestions)} questions sur ${MOCK_READY.minQuestions}`, `Antrènman : ${Math.min(practice.questions, MOCK_READY.minQuestions)} kesyon sou ${MOCK_READY.minQuestions}`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: practice.ready ? colors.azure : colors.border }} />
+                <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: practice.ready ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>
+                  {practice.ready
+                    ? t('Prêt pour un examen blanc', 'Pare pou yon egzamen blan')
+                    : t(`${Math.min(practice.questions, MOCK_READY.minQuestions)}/${MOCK_READY.minQuestions} questions`, `${Math.min(practice.questions, MOCK_READY.minQuestions)}/${MOCK_READY.minQuestions} kesyon`)}
+                </Text>
+              </View>
             ) : null}
 
             <SectionTitle title={t('Évolution', 'Evolisyon')} />

@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import useStore from '../contexts/store';
 import { reportRenderError } from '../services/telemetry';
+import { CORNER } from '../theme/theme';
 
 /**
  * Containment for render errors — at the root (around the whole navigator)
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     minWidth: 180,
     paddingHorizontal: 24,
-    borderRadius: 0,
+    borderRadius: CORNER,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,0 +1,476 @@
+/**
+ * Skills: what the student knows, per CHAPTER (or per subject when a question
+ * has no chapter tag), learned from every graded answer in the app — course
+ * exercises, chapter tests, Révision, Quiz, past papers, the Entraînement du
+ * jour, the diagnostic and "3 de plus comme celle-ci".
+ *
+ * Lesson mastery (shared/mastery) says how far a LESSON has come in the
+ * course flow. This says whether the student can still answer that chapter's
+ * questions when they turn up mixed in with everything else, which is what
+ * the Bac asks. It drives the daily selection (weakestSkills), the similar
+ * questions and the plan.
+ *
+ * A skill is "Maîtrisé" only when ALL of these hold over its recent answers:
+ *
+ *   ≥ 8 answers                     (MASTERY_MIN_ANSWERS)
+ *   ≥ 80 % right                    (over the last 10, MASTERY_MIN_ACCURACY)
+ *   the last 3 right, on 3 DIFFERENT questions (no re-answering one item)
+ *   right answers on ≥ 2 different days (it survived a night)
+ *   at least one right answer in a MIXED set (exam, daily, diagnostic,
+ *   chapter test) — not only in a drill of that one chapter
+ *
+ * A chapter test taken within 48 h of the skill's first answer is recorded
+ * (it moves the estimate) but does not count toward mastery: mastery has to
+ * be shown again later, not right after the lesson.
+ *
+ * Decay: a mastered skill not practised for 21 days becomes "À rafraîchir".
+ * One right answer brings it back (the last 3 are then still right); a wrong
+ * one drops it to "En progrès". The UI never paints that red.
+ *
+ * Everything here is pure: state in → state out. Persistence and sync live in
+ * services/skillStore.
+ */
+
+export type SkillContext =
+  | 'lesson' // a lesson's exercises
+  | 'quiz' // Quiz tab session
+  | 'review' // Révision / mistakes session
+  | 'similar' // "3 de plus comme celle-ci"
+  | 'chapterTest'
+  | 'exam' // a real past paper
+  | 'mock' // a custom (Créer un examen) paper
+  | 'daily' // Entraînement du jour
+  | 'diagnostic';
+
+/** Contexts where the question sat among other chapters' questions. */
+export const MIXED_CONTEXTS: ReadonlySet<SkillContext> = new Set<SkillContext>(['chapterTest', 'exam', 'mock', 'daily', 'diagnostic']);
+
+/** One graded answer. `qid` identifies the QUESTION (not the attempt). */
+export type SkillAnswer = { qid: string; correct: boolean; at: number; context: SkillContext };
+
+/** A stored attempt: q = question id, c = right, t = time, m = mixed, x = excluded from mastery. */
+export type SkillAttempt = { q: string; c: 0 | 1; t: number; m?: 1; x?: 1 };
+
+export type SkillRecord = {
+  /** Answers ever recorded. */
+  n: number;
+  /** Right answers ever recorded. */
+  correct: number;
+  /** Recency-weighted rate of right answers, 0–1 (starts at 0.5). */
+  ewma: number;
+  firstAt: number;
+  lastAt: number;
+  /** The newest attempts, oldest first, at most RECENT_CAP. */
+  recent: SkillAttempt[];
+  /** First time the mastery rules were met (kept through decay). */
+  masteredAt?: number;
+  /** Display subject ("Physique"), for grouping and copy. */
+  subject?: string;
+  /** The chapter id, when the skill is a chapter (absent for subject skills). */
+  chapterId?: string;
+};
+
+export type SkillMap = Record<string, SkillRecord | undefined>;
+
+export type SkillState = 'new' | 'weak' | 'learning' | 'mastered' | 'refresh';
+
+// ── Rules (one block, so tuning touches one place) ───────────────────────────
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const RECENT_CAP = 12;
+export const EWMA_ALPHA = 0.25;
+export const EWMA_PRIOR = 0.5;
+export const MASTERY_MIN_ANSWERS = 8;
+export const MASTERY_WINDOW = 10;
+export const MASTERY_MIN_ACCURACY = 0.8;
+export const MASTERY_STREAK = 3;
+export const MASTERY_MIN_DAYS = 2;
+/** A chapter test counts toward mastery only this long after the skill's first answer. */
+export const CHAPTER_TEST_SKILL_DELAY_MS = 48 * 60 * 60 * 1000;
+/** A mastered skill untouched this long is "À rafraîchir". */
+export const DECAY_MS = 21 * DAY_MS;
+/** Fewer answers than this: still "À découvrir", whatever the rate. */
+export const MIN_ANSWERS_FOR_STATE = 3;
+/** Below this estimate (with enough answers): "À travailler". */
+export const WEAK_BELOW = 0.5;
+
+// ── Ids ──────────────────────────────────────────────────────────────────────
+export const SUBJECT_SKILL_PREFIX = 'subj:';
+
+/** Skill id for a whole subject (fallback when a question has no chapter tag). */
+export function subjectSkillId(subject: string): string {
+  const s = String(subject ?? '').trim();
+  return s ? `${SUBJECT_SKILL_PREFIX}${s}` : '';
+}
+export const isSubjectSkillId = (id: string) => String(id ?? '').startsWith(SUBJECT_SKILL_PREFIX);
+
+/** The chapter id of a quiz-bank question: "<subject_code>:<unit_no>". */
+export function quizBankChapterId(subjectCode?: string | null, unitNo?: number | string | null): string {
+  const code = String(subjectCode ?? '').trim();
+  const m = String(unitNo ?? '').match(/\d+/);
+  return code && m ? `${code}:${parseInt(m[0], 10)}` : '';
+}
+
+const CODE_SUBJECTS: Array<[RegExp, string]> = [
+  [/^MATH/i, 'Mathématiques'],
+  [/^PHYS/i, 'Physique'],
+  [/^CHEM|^CHIM/i, 'Chimie'],
+  [/^SVT|^BIO/i, 'SVT'],
+  [/^ECON/i, 'Économie'],
+  [/^HIST/i, 'Histoire'],
+  [/^FR/i, 'Français'],
+  [/^EN|^ANG/i, 'Anglais'],
+];
+
+/** Display subject of a quiz-bank subject code ("PHYS-NSIV" → "Physique"), or ''. */
+export function subjectOfCode(subjectCode?: string | null): string {
+  const code = String(subjectCode ?? '').trim();
+  for (const [re, name] of CODE_SUBJECTS) if (re.test(code)) return name;
+  return '';
+}
+
+/**
+ * The skill ids an answer counts toward: its chapters, or its subject when it
+ * has none. Empty when neither is known (the answer is then not recorded).
+ */
+export function skillIdsFor({ chapters, subject }: { chapters?: string[] | null; subject?: string | null }): string[] {
+  const list = (chapters ?? []).map((c) => String(c ?? '').trim()).filter(Boolean);
+  if (list.length) return Array.from(new Set(list));
+  const s = subjectSkillId(subject ?? '');
+  return s ? [s] : [];
+}
+
+/** Local calendar day of an epoch ms ("2026-12-28"). */
+export function dayKeyOf(t: number): string {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// ── Transition ───────────────────────────────────────────────────────────────
+
+/**
+ * Fold one answer into a skill. Idempotent: the same (question, time) twice is
+ * recorded once, so a replayed write can't inflate a skill.
+ */
+export function applySkillAnswer(
+  prev: SkillRecord | undefined,
+  answer: SkillAnswer,
+  meta?: { subject?: string; chapterId?: string },
+): SkillRecord {
+  const at = Number(answer.at) || 0;
+  if (prev?.recent?.some((a) => a.t === at && a.q === answer.qid)) return prev;
+  const firstAt = prev ? Math.min(prev.firstAt, at) : at;
+  const attempt: SkillAttempt = { q: String(answer.qid ?? ''), c: answer.correct ? 1 : 0, t: at };
+  if (MIXED_CONTEXTS.has(answer.context)) attempt.m = 1;
+  // The 48 h rule: a chapter test right after first meeting the chapter is
+  // practice, not proof.
+  if (answer.context === 'chapterTest' && at - firstAt < CHAPTER_TEST_SKILL_DELAY_MS) attempt.x = 1;
+  const recent = [...(prev?.recent ?? []), attempt].sort((a, b) => a.t - b.t).slice(-RECENT_CAP);
+  const ewma0 = prev ? prev.ewma : EWMA_PRIOR;
+  const next: SkillRecord = {
+    ...prev,
+    n: (prev?.n ?? 0) + 1,
+    correct: (prev?.correct ?? 0) + (answer.correct ? 1 : 0),
+    ewma: round4(EWMA_ALPHA * (answer.correct ? 1 : 0) + (1 - EWMA_ALPHA) * ewma0),
+    firstAt,
+    lastAt: Math.max(prev?.lastAt ?? 0, at),
+    recent,
+  };
+  if (meta?.subject && !next.subject) next.subject = meta.subject;
+  if (meta?.chapterId && !next.chapterId) next.chapterId = meta.chapterId;
+  if (next.masteredAt == null && masteryMet(next)) next.masteredAt = at;
+  return next;
+}
+
+export type SkillEvent = { skillIds: string[]; answer: SkillAnswer; subject?: string };
+
+/** Fold several answers into a map. Returns the same map when nothing applies. */
+export function recordSkillEvents(map: SkillMap, events: SkillEvent[]): SkillMap {
+  let out: SkillMap | null = null;
+  for (const ev of events ?? []) {
+    if (!ev?.answer?.qid) continue;
+    for (const id of ev.skillIds ?? []) {
+      if (!id) continue;
+      const base = (out ?? map)[id];
+      const next = applySkillAnswer(base, ev.answer, {
+        subject: ev.subject,
+        chapterId: isSubjectSkillId(id) ? undefined : id,
+      });
+      if (next === base) continue;
+      out = out ?? { ...map };
+      out[id] = next;
+    }
+  }
+  return out ?? map;
+}
+
+// ── Reading a skill ──────────────────────────────────────────────────────────
+
+/** The attempts that count toward mastery (chapter tests inside 48 h excluded). */
+function eligible(rec: SkillRecord): SkillAttempt[] {
+  return (rec.recent ?? []).filter((a) => !a.x);
+}
+
+/** Rate of right answers over the last MASTERY_WINDOW eligible attempts (0–1), null when none. */
+export function recentAccuracy(rec?: SkillRecord | null): number | null {
+  if (!rec) return null;
+  const w = eligible(rec).slice(-MASTERY_WINDOW);
+  if (!w.length) return null;
+  return w.reduce((n, a) => n + a.c, 0) / w.length;
+}
+
+/** Which mastery rules hold, one by one (for tests and "what's missing" copy). */
+export function masteryChecks(rec?: SkillRecord | null) {
+  const el = rec ? eligible(rec) : [];
+  const window = el.slice(-MASTERY_WINDOW);
+  const last = el.slice(-MASTERY_STREAK);
+  const rightOnes = window.filter((a) => a.c === 1);
+  return {
+    answers: el.length >= MASTERY_MIN_ANSWERS,
+    accuracy: window.length > 0 && rightOnes.length / window.length >= MASTERY_MIN_ACCURACY,
+    streak: last.length === MASTERY_STREAK && last.every((a) => a.c === 1) && new Set(last.map((a) => a.q)).size === MASTERY_STREAK,
+    days: new Set(rightOnes.map((a) => dayKeyOf(a.t))).size >= MASTERY_MIN_DAYS,
+    mixed: rightOnes.some((a) => a.m === 1),
+  };
+}
+
+/** True when every mastery rule holds (time-independent; decay is applied in skillState). */
+export function masteryMet(rec?: SkillRecord | null): boolean {
+  const c = masteryChecks(rec);
+  return c.answers && c.accuracy && c.streak && c.days && c.mixed;
+}
+
+/** The state shown to the student. */
+export function skillState(rec: SkillRecord | null | undefined, now: number = Date.now()): SkillState {
+  if (!rec || !rec.n) return 'new';
+  const met = masteryMet(rec);
+  const stale = now - rec.lastAt > DECAY_MS;
+  if ((met || rec.masteredAt != null) && stale) return 'refresh';
+  if (met) return 'mastered';
+  if (rec.n < MIN_ANSWERS_FOR_STATE) return 'new';
+  return rec.ewma < WEAK_BELOW ? 'weak' : 'learning';
+}
+
+/** 0–100, the number a bar shows. */
+export function skillPct(rec?: SkillRecord | null): number {
+  return rec ? Math.round(rec.ewma * 100) : 0;
+}
+
+const STATE_LABELS: Record<SkillState, { fr: string; ht: string }> = {
+  new: { fr: 'À découvrir', ht: 'Pou dekouvri' },
+  weak: { fr: 'À travailler', ht: 'Pou travay' },
+  learning: { fr: 'En progrès', ht: 'Ap pwogrese' },
+  mastered: { fr: 'Maîtrisé', ht: 'Metrize' },
+  refresh: { fr: 'À rafraîchir', ht: 'Pou rafrechi' },
+};
+
+export function skillStateLabel(state: SkillState, isCreole?: boolean): string {
+  return isCreole ? STATE_LABELS[state].ht : STATE_LABELS[state].fr;
+}
+
+/** Palette role, like shared/mastery masteryRole. Never red: a weak skill is work, not a failure. */
+export function skillStateRole(state: SkillState): 'faint' | 'muted' | 'warning' | 'accent' | 'success' {
+  switch (state) {
+    case 'new': return 'faint';
+    case 'weak': return 'warning';
+    case 'learning': return 'accent';
+    case 'mastered': return 'success';
+    case 'refresh': return 'muted';
+  }
+}
+
+// ── Selection helpers (for the daily practice and the plan) ──────────────────
+
+export type WeakSkill = {
+  skillId: string;
+  chapterId?: string;
+  subject?: string;
+  state: SkillState;
+  /** 0–100 */
+  pct: number;
+  n: number;
+  lastAt: number;
+};
+
+const PRIORITY: Record<SkillState, number> = { weak: 0, refresh: 1, learning: 2, new: 3, mastered: 4 };
+
+function toWeak(id: string, rec: SkillRecord, now: number): WeakSkill {
+  return {
+    skillId: id,
+    chapterId: rec.chapterId ?? (isSubjectSkillId(id) ? undefined : id),
+    subject: rec.subject ?? (isSubjectSkillId(id) ? id.slice(SUBJECT_SKILL_PREFIX.length) : undefined),
+    state: skillState(rec, now),
+    pct: skillPct(rec),
+    n: rec.n,
+    lastAt: rec.lastAt,
+  };
+}
+
+/**
+ * The skills most worth practising now, best first: "À travailler" (lowest
+ * estimate first), then "À rafraîchir", then "En progrès". New skills with a
+ * miss come last when `includeNew`; mastered skills never.
+ *
+ * `subjects` limits the result to those display subjects (e.g. the série's).
+ * Chapter skills rank before subject-level skills of equal standing, because
+ * they say exactly what to practise.
+ */
+export function weakestSkillsOf(
+  map: SkillMap,
+  n: number,
+  opts: { now?: number; subjects?: string[]; includeNew?: boolean } = {},
+): WeakSkill[] {
+  const now = opts.now ?? Date.now();
+  const allow = opts.subjects?.length ? new Set(opts.subjects) : null;
+  const out: WeakSkill[] = [];
+  for (const [id, rec] of Object.entries(map ?? {})) {
+    if (!rec || !rec.n) continue;
+    const w = toWeak(id, rec, now);
+    if (allow && (!w.subject || !allow.has(w.subject))) continue;
+    if (w.state === 'mastered') continue;
+    if (w.state === 'new' && !(opts.includeNew && rec.correct < rec.n)) continue;
+    out.push(w);
+  }
+  out.sort((a, b) => PRIORITY[a.state] - PRIORITY[b.state]
+    || a.pct - b.pct
+    || Number(isSubjectSkillId(a.skillId)) - Number(isSubjectSkillId(b.skillId))
+    || a.lastAt - b.lastAt
+    || a.skillId.localeCompare(b.skillId));
+  return out.slice(0, Math.max(0, n));
+}
+
+/** "En progrès" skills closest to mastery (quick wins), highest estimate first. */
+export function nearMasterySkillsOf(map: SkillMap, n: number, now: number = Date.now()): WeakSkill[] {
+  return Object.entries(map ?? {})
+    .filter(([, r]) => r && r.n)
+    .map(([id, r]) => toWeak(id, r as SkillRecord, now))
+    .filter((w) => w.state === 'learning')
+    .sort((a, b) => b.pct - a.pct || b.n - a.n || a.skillId.localeCompare(b.skillId))
+    .slice(0, Math.max(0, n));
+}
+
+/** Mastered skills (incl. "À rafraîchir") least recently practised: maintenance checks. */
+export function maintenanceSkillsOf(map: SkillMap, n: number, now: number = Date.now()): WeakSkill[] {
+  return Object.entries(map ?? {})
+    .filter(([, r]) => r && r.n)
+    .map(([id, r]) => toWeak(id, r as SkillRecord, now))
+    .filter((w) => w.state === 'mastered' || w.state === 'refresh')
+    .sort((a, b) => a.lastAt - b.lastAt || a.skillId.localeCompare(b.skillId))
+    .slice(0, Math.max(0, n));
+}
+
+export type SubjectSkillSummary = {
+  subject: string;
+  skills: number;
+  mastered: number;
+  weak: number;
+  /** Mean estimate of the subject's skills, 0–100. */
+  pct: number;
+};
+
+/** Per subject: how many skills, how many mastered / weak, mean estimate. */
+export function subjectSummaries(map: SkillMap, now: number = Date.now()): SubjectSkillSummary[] {
+  const acc = new Map<string, { skills: number; mastered: number; weak: number; sum: number }>();
+  for (const [id, rec] of Object.entries(map ?? {})) {
+    if (!rec || !rec.n) continue;
+    const w = toWeak(id, rec, now);
+    if (!w.subject) continue;
+    const a = acc.get(w.subject) ?? { skills: 0, mastered: 0, weak: 0, sum: 0 };
+    a.skills += 1;
+    a.sum += w.pct;
+    if (w.state === 'mastered') a.mastered += 1;
+    if (w.state === 'weak') a.weak += 1;
+    acc.set(w.subject, a);
+  }
+  return Array.from(acc.entries())
+    .map(([subject, a]) => ({ subject, skills: a.skills, mastered: a.mastered, weak: a.weak, pct: Math.round(a.sum / a.skills) }))
+    .sort((a, b) => a.pct - b.pct || a.subject.localeCompare(b.subject, 'fr'));
+}
+
+// ── Merge (two devices, same account) ────────────────────────────────────────
+
+/**
+ * Join two records of the same skill. Attempts are unioned by (question,
+ * time), so the same answer synced twice counts once; counters take the max
+ * (each device's count already includes what it synced before); the estimate
+ * follows the side that answered last; mastery keeps its first date.
+ */
+export function mergeSkillRecord(a?: SkillRecord, b?: SkillRecord): SkillRecord | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const byKey = new Map<string, SkillAttempt>();
+  for (const x of [...(a.recent ?? []), ...(b.recent ?? [])]) {
+    const k = `${x.t}|${x.q}`;
+    const prev = byKey.get(k);
+    // The stricter reading wins if two devices disagree on exclusion.
+    byKey.set(k, prev ? { ...prev, ...(prev.x || x.x ? { x: 1 as const } : {}) } : x);
+  }
+  const recent = Array.from(byKey.values()).sort((p, q) => p.t - q.t || p.q.localeCompare(q.q)).slice(-RECENT_CAP);
+  const lead = b.lastAt > a.lastAt ? b : a;
+  const merged: SkillRecord = {
+    n: Math.max(a.n, b.n, recent.length),
+    correct: Math.max(a.correct, b.correct),
+    ewma: lead.ewma,
+    firstAt: Math.min(a.firstAt, b.firstAt),
+    lastAt: Math.max(a.lastAt, b.lastAt),
+    recent,
+  };
+  const masteredAt = a.masteredAt != null && b.masteredAt != null ? Math.min(a.masteredAt, b.masteredAt) : (a.masteredAt ?? b.masteredAt);
+  if (masteredAt != null) merged.masteredAt = masteredAt;
+  const subject = a.subject ?? b.subject;
+  if (subject) merged.subject = subject;
+  const chapterId = a.chapterId ?? b.chapterId;
+  if (chapterId) merged.chapterId = chapterId;
+  return merged;
+}
+
+export function mergeSkills(local: SkillMap, remote: SkillMap): SkillMap {
+  const out: SkillMap = {};
+  for (const id of new Set([...Object.keys(local ?? {}), ...Object.keys(remote ?? {})])) {
+    const m = mergeSkillRecord(local?.[id], remote?.[id]);
+    if (m) out[id] = m;
+  }
+  return out;
+}
+
+/** True when both maps carry the same skills — used to skip pointless writes. */
+export function sameSkills(a: SkillMap, b: SkillMap): boolean {
+  const keys = new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})]);
+  for (const id of keys) {
+    const x = a?.[id];
+    const y = b?.[id];
+    if (!x || !y) { if (x || y) return false; continue; }
+    if (x.n !== y.n || x.correct !== y.correct || x.lastAt !== y.lastAt || (x.masteredAt ?? 0) !== (y.masteredAt ?? 0)) return false;
+    if ((x.recent?.length ?? 0) !== (y.recent?.length ?? 0)) return false;
+  }
+  return true;
+}
+
+/** Firestore-safe copy (no undefined fields, no empty records). */
+export function toSkillsWire(map: SkillMap): Record<string, SkillRecord> {
+  const out: Record<string, SkillRecord> = {};
+  for (const [id, r] of Object.entries(map ?? {})) {
+    if (!r || !r.n) continue;
+    const clean: SkillRecord = {
+      n: r.n,
+      correct: r.correct,
+      ewma: r.ewma,
+      firstAt: r.firstAt,
+      lastAt: r.lastAt,
+      recent: (r.recent ?? []).map((a) => {
+        const x: SkillAttempt = { q: a.q, c: a.c, t: a.t };
+        if (a.m) x.m = 1;
+        if (a.x) x.x = 1;
+        return x;
+      }),
+    };
+    if (typeof r.masteredAt === 'number') clean.masteredAt = r.masteredAt;
+    if (r.subject) clean.subject = r.subject;
+    if (r.chapterId) clean.chapterId = r.chapterId;
+    out[id] = clean;
+  }
+  return out;
+}
+
+function round4(x: number): number {
+  return Math.round(x * 10000) / 10000;
+}

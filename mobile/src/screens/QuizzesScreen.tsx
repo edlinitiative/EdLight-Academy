@@ -36,6 +36,7 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import BeatMyScoreCard from '../components/share/BeatMyScoreCard';
 import DefiHandoffCard from '../components/DefiHandoffCard';
 import ReviewSession from '../components/ReviewSession';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { resolveCorrectIndex, normKey } from '../utils/practiceCards';
 import { dueQuestionIds } from '../utils/review';
 import { readPracticeHandoff, trackJourney, type PracticeHandoff } from '../utils/learningJourney';
@@ -392,6 +393,7 @@ export default function QuizzesScreen() {
     if (outcome == null) return; // ungraded: nothing learned, nothing stored
     logAnswerEvent(item.question, outcome);
     recordReviewOutcome(item.id, outcome, { subjectCode: item.subjectCode, unitNo: item.unitNo });
+    recordQuizBankAnswer(item.id, outcome, { subjectCode: item.subjectCode, unitNo: item.unitNo }, 'quiz');
   }, [recordReviewOutcome]);
 
   const onFinish = useCallback((log: Array<LogEntry | null>, reason: FinishReason) => {

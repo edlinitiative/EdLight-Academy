@@ -52,6 +52,7 @@ import Avatar from '../components/arena/art/avatars/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, type TriviaIntent } from '../utils/triviaIntent';
+import { CORNER } from '../theme/theme';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -387,7 +388,7 @@ function AnswerOption({
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={({ pressed }) => ({
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56,
-          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderCurve: 'continuous', backgroundColor: bg,
+          paddingHorizontal: 14, paddingVertical: 12, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: bg,
           borderWidth: 1.5, borderColor: pressed && !confirmed ? C.signal : 'transparent',
           opacity: quiet ? 0.6 : 1,
         })}
@@ -645,7 +646,7 @@ export function QuizPlayer({
             onPress={handleNext}
             accessibilityRole="button"
             accessibilityLabel={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
-            style={({ pressed }) => ({ height: 52, borderRadius: 14, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+            style={({ pressed }) => ({ height: 52, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>
               {idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
@@ -815,7 +816,7 @@ function TriviaResults({
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
             <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
           </View>
-          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 0, overflow: 'hidden' }}>
+          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: CORNER, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
           </View>
         </View>
@@ -1171,7 +1172,7 @@ export default function TriviaScreen() {
           {/* Transient ack for the home deep-link when the daily is done. */}
           {dailyDoneNote && (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 20, right: 20, zIndex: 10, alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 0, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <Check color={C.success} size={16} />
                 <Text style={[arenaType.status, { color: C.ink }]} numberOfLines={1}>
                   {t(

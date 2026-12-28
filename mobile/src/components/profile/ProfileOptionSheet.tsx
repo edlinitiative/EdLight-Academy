@@ -6,6 +6,7 @@ import PressableScale from '../ui/PressableScale';
 import Button from '../ui/Button';
 import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
+import { CORNER } from '../../theme/theme';
 
 export type SheetOption = { key: string; label: string; sub?: string };
 
@@ -79,7 +80,7 @@ export default function ProfileOptionSheet({
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
       <View
         accessibilityViewIsModal
-        style={{ maxHeight: '75%', backgroundColor: colors.bg, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(24, insets.bottom + 8) }}
+        style={{ maxHeight: '75%', backgroundColor: colors.bg, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(24, insets.bottom + 8) }}
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -129,7 +130,7 @@ export default function ProfileOptionSheet({
             fullWidth
             label={t('Enregistrer', 'Anrejistre')}
             onPress={() => { onSave(picked); onClose(); }}
-            style={{ borderRadius: 14, marginTop: 12 }}
+            style={{ borderRadius: CORNER, marginTop: 12 }}
           />
         ) : null}
       </View>

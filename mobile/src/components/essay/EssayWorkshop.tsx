@@ -12,6 +12,7 @@ import { postEssayForGrading } from '../../services/essayGrading';
 import { select, tapMedium } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import ExamFigure from '../ExamFigure';
+import { CORNER } from '../../theme/theme';
 
 /**
  * The essay workshop ("Atelier de rédaction") on the phone. Three steps, one
@@ -83,10 +84,10 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   // the quiet fill. (Was a bordered card per section.)
   const card = { paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border } as const;
   const field = {
-    backgroundColor: colors.surface, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 12,
+    backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 12,
     fontSize: 17, lineHeight: 22, color: colors.ink, minHeight: 48,
   } as const;
-  const quietBtn = { minHeight: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface } as const;
+  const quietBtn = { minHeight: 48, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface } as const;
 
   async function askFeedback() {
     if (busy || state.rounds >= MAX_ROUNDS) return;
@@ -319,7 +320,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
             placeholderTextColor={colors.faint}
             keyboardAppearance={isDark ? 'dark' : 'light'}
             accessibilityLabel={t('Ta rédaction', 'Redaksyon ou')}
-            style={{ minHeight: 260, fontSize: 17, lineHeight: 24, color: colors.ink, textAlignVertical: 'top', backgroundColor: colors.surface, borderRadius: 0, padding: 14 }}
+            style={{ minHeight: 260, fontSize: 17, lineHeight: 24, color: colors.ink, textAlignVertical: 'top', backgroundColor: colors.surface, borderRadius: CORNER, padding: 14 }}
           />
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row' }}>

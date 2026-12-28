@@ -5,6 +5,7 @@ import {
 import { useColors, fonts, type Palette } from '../theme/theme';
 import { modalAnimation, isReduceMotionOn } from '../utils/motion';
 import Button from './ui/Button';
+import { CORNER } from '../theme/theme';
 
 const DIM = 'rgba(15,23,42,0.72)';
 const { height: SCREEN_H } = Dimensions.get('window');
@@ -71,7 +72,7 @@ export default function PracticeSpotlight({
           style={{
             position: 'absolute', left: holeLeft, top: holeTop,
             width: rect.width + PAD * 2, height: rect.height + PAD * 2,
-            borderRadius: 0, borderWidth: 2, borderColor: '#ffffff',
+            borderRadius: CORNER, borderWidth: 2, borderColor: '#ffffff',
           }}
         />
 
@@ -91,7 +92,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dim: { position: 'absolute', backgroundColor: DIM },
   tip: {
     position: 'absolute', left: 20, right: 20,
-    backgroundColor: colors.bg, borderRadius: 0, padding: 18,
+    backgroundColor: colors.bg, borderRadius: CORNER, padding: 18,
     shadowColor: '#0E1A33', shadowOpacity: 0.28, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 12,
   },
   title: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: 6 },

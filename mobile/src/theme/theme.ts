@@ -128,26 +128,30 @@ export const darkColors: Palette = {
  */
 export const colors = lightColors;
 
+/**
+ * ONE corner (Ted, 2026-12-28): 10pt everywhere, the same as the Academy
+ * website's --r (PR #147): buttons, inputs, tiles, tonal blocks, sheet tops,
+ * thumbnails, video stills, game icons, bottom bars. Only true circles
+ * (avatars, dots, radios, toggles, rings) stay round, via `radius.pill` or
+ * size / 2. The older names are kept as aliases of the one value.
+ */
+export const CORNER = 10;
+
 export const radius = {
-  // EdLight family (2026-12): one corner. Text chips are never pills; only
-  // true circles (avatars, dots, rings, round icon buttons) use `pill`.
-  chip: 0,
+  corner: CORNER,
+  chip: CORNER,
   pill: 999, // true circles only
-  control: 0, // buttons, inputs — square, like every fill (premium pass 2026-12-27)
-  tile: 0, // inner tiles, chapter-row stills
-  card: 0, // Boards: fill blocks are square, like the website's bd-fill
-  hero: 0, // the feature block: square too (lesson boards are sharp)
+  control: CORNER, // buttons, inputs
+  tile: CORNER, // inner tiles, chapter-row stills
+  card: CORNER, // fill blocks
+  hero: CORNER, // the feature block
 } as const;
 
-/**
- * Direction A geometry (Ted, 2026-12-28): the one tonal hero block per screen
- * and the bottom-bar primary are rounded; rows stay hairline and flat.
- * Separate from `radius` so the older square surfaces keep compiling.
- */
+/** Direction A names, now aliases of the one corner (kept so nothing breaks). */
 export const radiusA = {
-  hero: 20, // HeroBlock, continue-lesson card, readiness block
-  button: 14, // ActionBar primary
-  tile: 12, // game covers, icon wells
+  hero: CORNER, // HeroBlock, continue-lesson card, readiness block
+  button: CORNER, // ActionBar primary
+  tile: CORNER, // game covers, icon wells
 } as const;
 
 /** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the

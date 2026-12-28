@@ -14,6 +14,7 @@ import { BackLink } from '../components/bd';
 import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import InviteSheet from '../components/InviteSheet';
+import StudyReminderRow from '../components/plan/StudyReminderRow';
 import { openInstagram } from '../components/FollowInstagram';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { useTrivia } from '../hooks/useTrivia';
@@ -47,7 +48,8 @@ const ABOUT_URL = 'https://edlight.org';
  *              "Autres notifications", langue, thème, vibrations), Compte
  *              (classement visibility, classes, sharing), EdLight, then sign
  *              out / delete as quiet text and the version.
- *   guest      Préférences (langue, thème, vibrations) and À propos.
+ *   guest      Préférences (notifications + rappel d'étude, langue, thème,
+ *              vibrations) and À propos.
  */
 export default function SettingsScreen() {
   const { colors, fonts, isDark } = useTheme();
@@ -90,7 +92,6 @@ export default function SettingsScreen() {
   // Read on mount and every time the app comes back to the foreground — the
   // student may have just changed the permission in the system settings.
   useEffect(() => {
-    if (!signedIn) return;
     const refresh = () => {
       areNotificationsEnabled().then(setNotificationsEnabled).catch(() => {});
       getNotificationPermissionAction()
@@ -100,7 +101,7 @@ export default function SettingsScreen() {
     refresh();
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(); });
     return () => sub.remove();
-  }, [signedIn]);
+  }, []);
 
   // Server-side prefs: the backend crons read only Firestore.
   useEffect(() => {
@@ -252,7 +253,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}>
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}>
           <BackLink label={t('Profil', 'Pwofil')} onPress={() => navigation.goBack()} />
           <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink, marginTop: 8 }}>
@@ -262,8 +263,9 @@ export default function SettingsScreen() {
 
         <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
           <SettingsCard title={t('Préférences', 'Preferans')}>
-            {signedIn ? (
-              notificationsBlocked ? (
+            {/* Notifications + the daily study reminder's hour: for guests
+                too (Mon plan's reminders are scheduled on the phone). */}
+            {notificationsBlocked ? (
                 // Refused at the OS level: offer the system settings, never re-prompt.
                 <SettingsRow
                   icon={Bell}
@@ -279,8 +281,8 @@ export default function SettingsScreen() {
                   label={t('Notifications', 'Notifikasyon')}
                   accessory={<SettingsSwitch value={notificationsEnabled} onValueChange={handleNotificationToggle} accessibilityLabel={t('Notifications', 'Notifikasyon')} />}
                 />
-              )
-            ) : null}
+              )}
+            {notificationsEnabled && !notificationsBlocked ? <StudyReminderRow /> : null}
             {signedIn ? (
               <SettingsRow
                 icon={SlidersHorizontal}

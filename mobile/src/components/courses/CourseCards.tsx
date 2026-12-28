@@ -51,12 +51,20 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : 1 })}
     >
       <BoardCover uris={uris} level={showLevel ? levelLabel : null} crop={boardCropFor(course)} />
-      {done > 0 ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
+      {/* R2: mastery on the still itself: a 2pt line flush under the board
+          (6pt under the rounded still) and "12/33" as the meta, so the grid shows where the student is
+          without adding a single element (Ted: Cours root stays #160). */}
+      {done > 0 ? <Bar pct={pct} style={{ height: 2, marginTop: 6 }} /> : null}
       <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
         {title ?? name}
       </Text>
       <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-        {meta}
+        {done > 0 ? (
+          <>
+            <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{`${done}/${lessons}`}</Text>
+            {` ${unit}`}
+          </>
+        ) : meta}
       </Text>
     </Press>
   );

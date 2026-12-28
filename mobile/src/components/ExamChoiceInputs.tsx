@@ -8,6 +8,7 @@ import { select } from '../utils/haptics';
 import MathText from './MathText';
 import PressableScale from './ui/PressableScale';
 import { OptionRow } from './ExamBits';
+import { CORNER } from '../theme/theme';
 
 /**
  * The two exam inputs the web had and the phone did not (src/pages/ExamTake.tsx
@@ -122,7 +123,7 @@ export function MatchingAnswer({ question, value, onChange }: {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${t("Correspondance pour l'élément", 'Korespondans pou eleman')} ${it.key} : ${o.key.toUpperCase()}`}
                   style={{
-                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 0, alignItems: 'center', justifyContent: 'center',
+                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                   }}
                 >

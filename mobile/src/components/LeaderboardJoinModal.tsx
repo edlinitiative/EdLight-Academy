@@ -16,6 +16,7 @@ import { isValidAlias } from '../services/leaderboardService';
 import { HAITI_DEPARTMENTS, OTHER_CITY, citiesOf, findCity } from '../data/haitiGeo';
 import { useColors, typeScale, radius } from '../theme/theme';
 import { modalAnimation, isReduceMotionOn } from '../utils/motion';
+import { CORNER } from '../theme/theme';
 
 function defaultAlias(name?: string | null) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
@@ -69,7 +70,7 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
       <TouchableOpacity accessibilityRole="button"
         onPress={onPress}
         activeOpacity={0.7}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
       >
         <Text style={{ fontSize: 15, color: value ? colors.ink : colors.faint }}>{value || placeholder}</Text>
         <ChevronDown size={16} color={colors.faint} />
@@ -178,7 +179,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={24}
               placeholder={t('Votre pseudo', 'Ti non ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
             {!aliasOk && (
               <Text style={[typeScale.micro, { color: colors.warnInk }]}>
@@ -223,7 +224,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               maxLength={60}
               placeholder={t('Nom de votre ville', 'Non vil ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
           )}
 
@@ -234,7 +235,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
             accessibilityRole="button"
             accessibilityLabel={t('Confirmer', 'Konfime')}
             accessibilityState={{ disabled: saving || !aliasOk }}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azureFill, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: 0, paddingVertical: 14, marginTop: 4 }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azureFill, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: CORNER, paddingVertical: 14, marginTop: 4 }}
           >
             <Check size={17} color="#fff" />
             <Text style={[typeScale.titleSm, { color: '#fff' }]}>

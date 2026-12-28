@@ -5,6 +5,7 @@ import MathText from './MathText';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
 import { mathToText } from '../utils/mathText';
+import { CORNER } from '../theme/theme';
 
 /**
  * Answer inputs for open exam questions, mirroring the PWA (src/pages/ExamTake.tsx):
@@ -73,7 +74,7 @@ function MathKey({ c, onInsert, compact }: { c: string; onInsert: (char: string)
       // A real 44pt-tall target: a mis-tap inserts the wrong operator into a
       // timed exam answer, so no overlapping hitSlop.
       style={[
-        { height: 44, borderRadius: 10, backgroundColor: compact ? colors.bg : colors.surface, alignItems: 'center', justifyContent: 'center' },
+        { height: 44, borderRadius: CORNER, backgroundColor: compact ? colors.bg : colors.surface, alignItems: 'center', justifyContent: 'center' },
         compact ? { width: 44 } : { flexGrow: 1, flexBasis: '12%', minWidth: 40 },
       ]}
     >
@@ -175,7 +176,7 @@ export function WordCountAnswer({ value, onChangeText, type }: {
   // One exam input: filled surface, no border (the caret shows focus).
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderRadius: 0,
+    borderRadius: CORNER,
     padding: 14,
     fontFamily: fonts.regular,
     fontSize: 17,
@@ -224,7 +225,7 @@ export default function ExamAnswerInput({
   // One exam input: filled surface, no border (the caret shows focus).
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderRadius: 0,
+    borderRadius: CORNER,
     padding: 14,
     fontFamily: fonts.regular,
     fontSize: 17,
@@ -239,7 +240,7 @@ export default function ExamAnswerInput({
         inputAccessoryViewID={mathy && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[inputStyle, { minHeight, borderRadius: 12, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
+        style={[inputStyle, { minHeight, borderRadius: CORNER, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
         value={value}
         onChangeText={onChangeText}
         multiline

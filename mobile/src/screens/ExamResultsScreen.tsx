@@ -3,7 +3,8 @@ import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-nativ
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle, RotateCcw, Files } from 'lucide-react-native';
+import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle, RotateCcw, Files, ListChecks } from 'lucide-react-native';
+import { prepareMistakes, prepareSimilar, usePracticeRunner, levelIdOf } from '../hooks/usePracticeSessions';
 import { loadExamResult } from '../services/examResults';
 import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutbox';
 import { shareScore } from '../services/scoreShare';
@@ -11,7 +12,7 @@ import { fetchSingleExam, fetchCatalogIndex } from '../utils/examCatalog';
 import { entryMatchesLevel } from '../utils/customExam';
 import { useDailyPractice } from '../hooks/useDailyPractice';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
-import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName } from '../utils/examUtils';
+import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName, subjectFromText } from '../utils/examUtils';
 import { matchesContentVersion } from '../../../shared/examDraft';
 import { essayJobsFromDoc, type EssayGradingOutcome } from '../../../shared/essayRegrade';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
@@ -149,7 +150,7 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
   );
 }
 
-function QuestionReviewItem({ question, index, answer, result, subject, level, examId }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean }) {
+function QuestionReviewItem({ question, index, answer, result, subject, level, examId, onMoreLikeThis, moreBusy = false }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean; onMoreLikeThis?: () => void; moreBusy?: boolean }) {
   const language = useStore((s) => s.language);
   const colors = useColors();
   const isCreole = language === 'ht';
@@ -241,6 +242,16 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
             </Text>
           ) : null}
           <ExplainButton context={explainCtx} />
+          {onMoreLikeThis && !isCorrect && !isPending && !isUnanswered ? (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <TextLink
+                small
+                label={moreBusy ? '•••' : t('3 de plus comme celle-ci', '3 lòt tankou sa a')}
+                accessibilityLabel={t('3 questions de plus comme celle-ci', '3 lòt kesyon tankou sa a')}
+                onPress={moreBusy ? undefined : onMoreLikeThis}
+              />
+            </View>
+          ) : null}
         </View>
       )}
     </PressableScale>
@@ -374,6 +385,8 @@ export default function ExamResultsScreen() {
   const centerColumn = useContentContainerStyle('readable');
   const insets = useSafeAreaInsets();
   const daily = useDailyPractice();
+  // Mistakes set / "3 de plus" builders (one at a time).
+  const practice = usePracticeRunner();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -535,6 +548,33 @@ export default function ExamResultsScreen() {
     else navigation.navigate('ExamBrowser', { level: lvl, subject: sb, explicit: true });
   };
   const examLevel = exam ? normalizeLevel(String(exam.level ?? '')) : undefined;
+  /** Display subject of flat question i (its section's subject on mixed papers). */
+  const subjectAtIndex = (i: number): string => {
+    const raw = String(exam?.subject ?? '');
+    if (!raw.includes(',') && examSubject && examSubject !== 'Autre' && examSubject !== 'Mixed') return examSubject;
+    const title = String(questions[i]?.sectionTitle ?? '');
+    const sb = normalizeSubject(subjectFromText(title) || title || '');
+    return sb && sb !== 'Autre' ? sb : '';
+  };
+  const missedCount = questions.length
+    ? gradedResults.filter((r: any) => r?.status === 'incorrect' || r?.status === 'partial').length
+    : 0;
+  const practiceLevel = levelIdOf(exam, level);
+  const openPractice = (id: string) => navigation.push('ExamTake', { level: practiceLevel, examId: id, autostart: true, feedbackMode: 'immediate' });
+  const openMistakes = () => {
+    tapMedium();
+    void practice.run(
+      () => prepareMistakes({ exam, examId, questions, results: gradedResults, subjectAt: subjectAtIndex, level: practiceLevel }),
+      openPractice,
+    );
+  };
+  const openSimilar = (i: number) => {
+    tapLight();
+    void practice.run(
+      () => prepareSimilar({ q: questions[i], examId: String(questions[i]?._source?.exam_id ?? examId), subject: subjectAtIndex(i), level: practiceLevel, index: i }),
+      openPractice,
+    );
+  };
   const gradeNow = () => {
     if (!user?.uid || questions.length === 0 || grading) return;
     tapMedium();
@@ -716,6 +756,8 @@ export default function ExamResultsScreen() {
                     subject={examSubject}
                     level={examLevel}
                     examId={examId}
+                    onMoreLikeThis={subjectAtIndex(originalIdx) ? () => openSimilar(originalIdx) : undefined}
+                    moreBusy={practice.busy}
                   />
                 );
               })}
@@ -734,10 +776,24 @@ export default function ExamResultsScreen() {
       </ScrollView>
 
       {/* Direction A bottom bar: other papers on the left, retake as the primary. */}
-      <ActionBar
-        secondary={{ label: t('Autres examens', 'Lòt egzamen'), icon: Files, onPress: () => { tapLight(); navigation.navigate('ExamBrowser', { level }); }, accessibilityLabel: t("Voir d'autres examens", 'Wè lòt egzamen') }}
-        primary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
-      />
+      {missedCount > 0 ? (
+        // After a paper, practise what was missed (and siblings of it) before
+        // re-sitting the same paper.
+        <ActionBar
+          secondary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapLight(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
+          primary={{
+            label: t("S'entraîner sur mes erreurs", 'Antrene sou erè mwen yo'),
+            icon: ListChecks,
+            loading: practice.busy,
+            onPress: openMistakes,
+          }}
+        />
+      ) : (
+        <ActionBar
+          secondary={{ label: t('Autres examens', 'Lòt egzamen'), icon: Files, onPress: () => { tapLight(); navigation.navigate('ExamBrowser', { level }); }, accessibilityLabel: t("Voir d'autres examens", 'Wè lòt egzamen') }}
+          primary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
+        />
+      )}
     </SafeAreaView>
     </ExplainProvider>
   );

@@ -23,8 +23,10 @@ import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName } from '../utils/examUtils';
 import { readinessExamForGrade, READINESS_TARGET, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
+import { useMockReadiness } from '../hooks/useDailyPractice';
 import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import { CORNER } from '../theme/theme';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamPreparation'>;
 
@@ -39,6 +41,8 @@ export default function ExamPreparationScreen() {
 
   const exam = readinessExamForGrade(grade);
   const prep = useExamPreparation(exam);
+  // Entraînement du jour → "Prêt pour un examen blanc" (MOCK_READY).
+  const mockReady = useMockReadiness();
   const level = exam === '9e' ? '9e' : 'terminale';
   const examName = exam === '9e' ? t('le 9e', '9yèm nan') : t('le Bac', 'Bak la');
   // MENFP 2026-2027 calendar; hidden once the session starts.
@@ -65,7 +69,7 @@ export default function ExamPreparationScreen() {
           <Label size={15} style={{ marginTop: 16 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>
         ) : prep.isLoading ? (
           <>
-            <Skeleton width="100%" height={80} radius={14} style={{ marginTop: 16 }} />
+            <Skeleton width="100%" height={80} radius={CORNER} style={{ marginTop: 16 }} />
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} width="100%" height={56} style={{ marginTop: 12 }} />)}
           </>
         ) : (
@@ -80,7 +84,7 @@ export default function ExamPreparationScreen() {
                   : t(`Prêt pour ${examName} : pas encore de score`, `Prè pou ${examName} : poko gen nòt`),
                 examDays != null ? t(`${examDays} jours avant l’examen`, `${examDays} jou anvan egzamen an`) : '',
               ].filter(Boolean).join('. ')}
-              style={{ marginTop: 16, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 6 }}
+              style={{ marginTop: 16, backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 12, gap: 6 }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Label style={{ flex: 1 }}>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
@@ -123,13 +127,25 @@ export default function ExamPreparationScreen() {
             <SectionTitle title={t('Matières', 'Matyè')} />
             {prep.rows.map((r) => {
               const name = subjectDisplayName(r.subject);
+              const ready = !!mockReady[r.subject]?.ready;
+              const readyLine = ready ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: r.pct != null ? 6 : 0 }}>
+                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.azure }}>{t('Prêt pour un examen blanc', 'Pare pou yon egzamen blan')}</Text>
+                </View>
+              ) : null;
               return (
                 <ValueRow
                   key={r.subject}
                   icon={subjectIcon(r.subject)}
                   title={name}
                   subtitle={basis(r)}
-                  below={r.pct != null ? <Meter value={r.pct} target={READINESS_TARGET} height={4} onSurface={false} /> : undefined}
+                  below={r.pct != null || ready ? (
+                    <>
+                      {r.pct != null ? <Meter value={r.pct} target={READINESS_TARGET} height={4} onSurface={false} /> : null}
+                      {readyLine}
+                    </>
+                  ) : undefined}
                   // No score yet: a quiet grey dash (the row itself starts the subject).
                   value={r.pct != null ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -143,8 +159,8 @@ export default function ExamPreparationScreen() {
                     ? () => { tapLight(); navigation.navigate('SubjectReadiness', { subject: r.subject }); }
                     : (prep.paperCounts[r.subject] ?? 0) > 0 ? () => openSubject(r.subject) : undefined}
                   accessibilityLabel={r.pct != null
-                    ? `${name}, ${r.pct} %, ${basis(r) ?? ''}`
-                    : `${name}, ${t('pas encore de score. Commencer', 'poko gen nòt. Kòmanse')}`}
+                    ? `${name}, ${r.pct} %, ${basis(r) ?? ''}${ready ? `, ${t('prêt pour un examen blanc', 'pare pou yon egzamen blan')}` : ''}`
+                    : `${name}, ${t('pas encore de score. Commencer', 'poko gen nòt. Kòmanse')}${ready ? `, ${t('prêt pour un examen blanc', 'pare pou yon egzamen blan')}` : ''}`}
                   // No hairlines (Ted's no-lines rule): spacing alone separates rows.
                   last
                   style={{ paddingVertical: 10, minHeight: 52 }}

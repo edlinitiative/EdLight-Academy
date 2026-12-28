@@ -66,8 +66,11 @@ export function useDailyPractice() {
   useEffect(readDone, [readDone]);
   useFocusEffect(React.useCallback(() => { readDone(); }, [readDone]));
 
-  const [school, setSchool] = useState<string>(ALL_SCHOOLS);
-  useEffect(() => { AsyncStorage.getItem(schoolStorageKey(uid)).then((v) => v && setSchool(v)).catch(() => {}); }, [uid]);
+  // Pré-fac: the Profil "Université visée" (users.target_school) first, else
+  // the Examens › Université school filter.
+  const [storedSchool, setStoredSchool] = useState<string>(ALL_SCHOOLS);
+  useEffect(() => { AsyncStorage.getItem(schoolStorageKey(uid)).then((v) => v && setStoredSchool(v)).catch(() => {}); }, [uid]);
+  const school = details.targetSchool || storedSchool;
 
   // The papers this student can draw from: their level, série / école.
   const pool = useMemo(() => {
@@ -142,5 +145,21 @@ export function useDailyPractice() {
     }
   }, [busy, prepare, level]);
 
-  return { date, examId, level, done, busy, focus, core, mockReady, start };
+  return { date, examId, level, done, busy, focus, core, mockReady, school: school === ALL_SCHOOLS ? null : school, start };
+}
+
+/**
+ * Practice questions per subject over the last 14 days and whether each is
+ * "prêt pour un examen blanc" (MOCK_READY), without building today's paper:
+ * for Ma préparation and a subject's page.
+ */
+export function useMockReadiness(): Record<string, MockReadiness> {
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const { data: results } = useQuery({
+    queryKey: queryKeys.examResults(uid),
+    queryFn: () => listRecentExamResults(uid as string, 300),
+    enabled: !!uid,
+    staleTime: 5 * 60 * 1000,
+  });
+  return useMemo(() => mockReadinessBySubject((results ?? []) as any[], (x) => normalizeSubject(x)), [results]);
 }

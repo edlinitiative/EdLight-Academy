@@ -6,6 +6,7 @@ import { useColors, typeScale, radius, touch } from '../../theme/theme';
 import { useReduceMotion, modalAnimation } from '../../utils/motion';
 import { usePromptState, registerPromptHost } from '../../settings/notificationPrompt';
 import { prePromptCopy } from '../../settings/notificationPermission';
+import { CORNER } from '../../theme/theme';
 
 /**
  * The short explanation shown BEFORE the system notification dialog, or the
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' },
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: { width: '100%', maxWidth: 420, borderRadius: radius.hero, padding: 20, alignItems: 'center' },
-  icon: { width: 56, height: 56, borderRadius: 0, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  icon: { width: 56, height: 56, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   center: { textAlign: 'center' },
   primary: {
     alignSelf: 'stretch', borderRadius: radius.pill, minHeight: touch.min + 4,

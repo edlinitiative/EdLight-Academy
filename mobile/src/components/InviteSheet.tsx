@@ -21,6 +21,7 @@ import Button from './ui/Button';
 import { useReduceMotion } from '../utils/motion';
 import { getReferralCode, inviteMessage, type ReferralCode } from '../services/referralService';
 import * as haptics from '../utils/haptics';
+import { CORNER } from '../theme/theme';
 
 interface InviteSheetProps {
   visible: boolean;
@@ -112,7 +113,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
-              style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+              style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
               <X color={colors.muted} size={20} />
             </TouchableOpacity>

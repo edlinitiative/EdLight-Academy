@@ -7,6 +7,7 @@ import { usePq } from './journey/practice/bdPractice';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
 import MathText from './MathText';
 import MathRunsText from './MathRunsText';
+import { TextLink } from './bd';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -15,7 +16,13 @@ import MathRunsText from './MathRunsText';
  * miss, per-blank results for a scaffold, and the explanation (no box). The
  * answer above it is locked once checked.
  */
-export default function ImmediateFeedback({ result, question }: { result: any; question: any }) {
+export default function ImmediateFeedback({ result, question, onMoreLikeThis, moreBusy = false }: {
+  result: any;
+  question: any;
+  /** "3 de plus comme celle-ci" after a miss (siblings, utils/similarQuestions). */
+  onMoreLikeThis?: () => void;
+  moreBusy?: boolean;
+}) {
   const colors = useColors();
   const pq = usePq();
   const isCreole = useStore((s) => s.language) === 'ht';
@@ -96,6 +103,17 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
       {explanation ? (
         // Shown straight away, in grey, math typeset (MathText routes KaTeX).
         <MathText text={explanation} style={{ fontSize: 15, lineHeight: 21, color: colors.muted }} />
+      ) : null}
+
+      {onMoreLikeThis && (status === 'incorrect' || status === 'partial') ? (
+        <View style={{ alignSelf: 'flex-start' }}>
+          <TextLink
+            small
+            label={moreBusy ? '•••' : t('3 de plus comme celle-ci', '3 lòt tankou sa a')}
+            accessibilityLabel={t('3 questions de plus comme celle-ci', '3 lòt kesyon tankou sa a')}
+            onPress={moreBusy ? undefined : onMoreLikeThis}
+          />
+        </View>
       ) : null}
 
     </View>

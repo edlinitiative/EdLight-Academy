@@ -5,6 +5,7 @@ import useStore from '../contexts/store';
 import { flowPieces } from '../utils/flowPieces';
 import { renderRuns } from './MathRunsText';
 import { balanceMathAcrossBlanks } from '../../../shared/mathBlanks';
+import { CORNER } from '../theme/theme';
 
 /**
  * One input per blank, for questions whose text carries more than one blank.
@@ -100,7 +101,7 @@ export default function FillBlankAnswer({
             }
             style={{
               backgroundColor: colors.surface,
-              borderRadius: 0,
+              borderRadius: CORNER,
               paddingHorizontal: 14,
               minHeight: 48,
               fontFamily: fonts.regular,
@@ -186,7 +187,7 @@ export function InlineFillBlank({ text, value, onChange, header }: {
                     // the hint below sits a fixed 24pt under the field.
                     marginBottom: clean.trim() ? 8 : 0,
                     paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 17, color: colors.ink,
-                    backgroundColor: colors.surface, borderRadius: 0,
+                    backgroundColor: colors.surface, borderRadius: CORNER,
                   }}
                 />
               ) : null}

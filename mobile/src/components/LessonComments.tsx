@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, ChevronRight, Send, Flag, Ban, Trash2, MessageC
 import { addComment, subscribeToComments, reportComment, blockUser, deleteComment, getUserProfile } from '../services/firebase';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
+import { CORNER } from '../theme/theme';
 
 function toMillis(ts: any): number {
   if (!ts) return 0;
@@ -153,7 +154,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
                 autoFocus={empty}
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
               />
               <TouchableOpacity
                 onPress={post}

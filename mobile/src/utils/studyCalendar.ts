@@ -99,3 +99,98 @@ export function generateCalendar({ today, examDate, subjects, readySubjects = []
   }
   return items;
 }
+
+// ── The plan's anchor: which exam, which date ────────────────────────────────
+
+export type PlanExamKind = 'bac' | '9e' | 'school' | null;
+export type PlanAnchor = { kind: PlanExamKind; date: string | null; school?: string | null };
+
+/**
+ * One plan, anchored to the student's exam: Bac 2027-06-28 for NS4, 9e AF
+ * 2027-06-14 for 9e (examReadiness EXAM_START_DATES), the Université visée's
+ * concours date for pré-fac (data/schoolExamDates) when it is known, else a
+ * rolling 8 weeks (date null). A date already past also falls back to rolling.
+ */
+export function planAnchor({ exam, level, targetSchool, today, examDates, schoolDate }: {
+  exam: 'bac' | '9e' | null;
+  level: string;
+  targetSchool?: string | null;
+  today: string;
+  examDates: Record<'bac' | '9e', string>;
+  schoolDate: (key: string | null | undefined, today: string) => string | null;
+}): PlanAnchor {
+  if (exam) {
+    const d = examDates[exam];
+    return { kind: exam, date: d && d > today ? d : null };
+  }
+  if (level === 'university') {
+    const d = schoolDate(targetSchool, today);
+    return d ? { kind: 'school', date: d, school: targetSchool ?? null } : { kind: null, date: null, school: targetSchool ?? null };
+  }
+  return { kind: null, date: null };
+}
+
+/** Whole days from `a` to `b` (ISO local dates). */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((parse(b).getTime() - parse(a).getTime()) / DAY);
+}
+
+/** "2026-12-28" + n days. */
+export function addDays(iso: string, n: number): string {
+  const d = parse(iso);
+  d.setDate(d.getDate() + n);
+  return localDateKey(d);
+}
+
+/** J-100 / J-30 / J-7 milestone dates still ahead of `today` (strictly after). */
+export const MILESTONE_DAYS = [100, 30, 7] as const;
+export function milestones(examDate: string | null, today: string): { days: number; date: string }[] {
+  if (!examDate) return [];
+  return MILESTONE_DAYS.map((days) => ({ days, date: addDays(examDate, -days) })).filter((m) => m.date > today);
+}
+
+// ── Week strip and month grid (Mon plan) ─────────────────────────────────────
+
+export type DayState = 'done' | 'missed' | 'rest' | 'today' | 'todayDone' | 'planned';
+export type WeekDay = { date: string; state: DayState; item: CalendarItem | null };
+
+/**
+ * Monday → Sunday of the week holding `today`. Past days come from the done
+ * marks (the calendar itself starts today): done, rest (Sunday) or missed.
+ */
+export function weekStrip(items: CalendarItem[], today: string, isDone: (date: string) => boolean): WeekDay[] {
+  const byDate = new Map(items.map((c) => [c.date, c]));
+  const dow = (parse(today).getDay() + 6) % 7; // Mon = 0
+  const monday = addDays(today, -dow);
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const item = byDate.get(date) ?? null;
+    const done = isDone(date);
+    let state: DayState;
+    if (date < today) state = done ? 'done' : parse(date).getDay() === 0 ? 'rest' : 'missed';
+    else if (date === today) state = done ? 'todayDone' : item?.kind === 'rest' ? 'rest' : 'today';
+    else state = item?.kind === 'rest' ? 'rest' : 'planned';
+    return { date, state, item };
+  });
+}
+
+/** Done / planned study days of the week (rest days left out): "3/6". */
+export function weekProgress(week: WeekDay[]): { done: number; total: number } {
+  const study = week.filter((d) => d.state !== 'rest');
+  return { done: study.filter((d) => d.state === 'done' || d.state === 'todayDone').length, total: study.length };
+}
+
+/** A month as weeks of 7 cells, Monday first; cells outside the month are null. */
+export function monthGrid(year: number, month0: number): (string | null)[][] {
+  const first = new Date(year, month0, 1);
+  const lead = (first.getDay() + 6) % 7;
+  const daysIn = new Date(year, month0 + 1, 0).getDate();
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: daysIn }, (_, i) => localDateKey(new Date(year, month0, i + 1))),
+  ];
+  while (cells.length % 7) cells.push(null);
+  const weeks: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}

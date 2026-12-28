@@ -29,6 +29,7 @@ import LeaderboardJoinModal from './LeaderboardJoinModal';
 import { Skeleton, InlineError } from './StateViews';
 import { useAmbassadorUids } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
+import { CORNER } from '../theme/theme';
 
 /**
  * Two worlds share this board: the Jeux tab / full Classement page draw it on
@@ -54,7 +55,7 @@ function useBoard() {
   // Boards (2026-12-27): both tones are the website's light board — hairline
   // rows, plain tabular ranks, no card around the list. `night` stays as a
   // flag (it picks the generated arena faces) but the palette is the theme's.
-  const cardSurface = { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0 };
+  const cardSurface = { backgroundColor: 'transparent', borderRadius: CORNER, borderWidth: 0 };
   if (tone === 'night') {
     return { ...theme, cardSurface, night: true as const };
   }
@@ -348,11 +349,11 @@ function PodiumStep({ item, place, playKey, t }: { item: PodiumItem | null; plac
       <View style={{ width: '100%', height: g.ped, marginTop: 8, overflow: 'hidden' }}>
         <Animated.View style={[{ flex: 1 }, pedStyle]}>
           {ghost ? (
-            <View style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1.5, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: '#C3CDDB', alignItems: 'center', paddingTop: 6 }}>
+            <View style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, borderWidth: 1.5, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: '#C3CDDB', alignItems: 'center', paddingTop: 6 }}>
               <Text style={{ fontFamily: fonts.numeral, fontSize: 22, color: '#C3CDDB' }}>{place}</Text>
             </View>
           ) : (
-            <LinearGradient colors={g.grad} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: 12, borderTopRightRadius: 12, alignItems: 'center', paddingTop: 6 }}>
+            <LinearGradient colors={g.grad} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, alignItems: 'center', paddingTop: 6 }}>
               <Text style={{ fontFamily: fonts.numeral, fontSize: 22, color: place === 1 ? colors.azure : '#5B6B85' }}>{place}</Text>
             </LinearGradient>
           )}
@@ -430,9 +431,9 @@ function GameBoard() {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={language === 'ht' ? x.nameHt : x.name}
-              style={{ padding: 3, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.azure : 'transparent', opacity: on ? 1 : 0.7 }}
+              style={{ padding: 3, borderRadius: CORNER, borderWidth: 2, borderColor: on ? colors.azure : 'transparent', opacity: on ? 1 : 0.7 }}
             >
-              <GameArt gameId={x.id} size={44} radius={11} />
+              <GameArt gameId={x.id} size={44} />
             </TouchableOpacity>
           );
         })}
@@ -554,7 +555,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 0, backgroundColor: colors.warnSoft }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: CORNER, backgroundColor: colors.warnSoft }}
         >
           <Pencil size={16} color={colors.warnInk} />
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: colors.warnInk }}>
@@ -579,7 +580,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 0, backgroundColor: colors.azureFill }}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: CORNER, backgroundColor: colors.azureFill }}
         >
           <ShieldCheck size={16} color="#fff" />
           <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
@@ -898,7 +899,7 @@ export function MyRankRow({ bottom, pageSize = 25, period = 'week' }: { bottom: 
     <View
       accessible
       accessibilityLabel={`${t('Ton rang', 'Ran ou')} ${myRank}, ${name}, ${(myEntry as any).xp ?? 0} XP`}
-      style={{ position: 'absolute', left: 20, right: 20, bottom, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingRight: 12, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.surface }}
+      style={{ position: 'absolute', left: 20, right: 20, bottom, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingRight: 12, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: colors.surface }}
     >
       <View style={{ width: G_RANK, marginRight: G_GAP, alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{myRank}</Text>

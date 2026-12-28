@@ -5,6 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { X, Check, ArrowRight } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { useTheme } from '../theme/theme';
 import { selectCards, buildChapterTest, chapterTestVerdicts, toInt, type PracticeCard } from '../utils/practiceCards';
 import { lessonMastery, masteryLabel, type MasteryLevel } from '../utils/mastery';
@@ -14,6 +15,7 @@ import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
 import SessionFooter from './question/SessionFooter';
 import { chapterDraftKey, restoreChapterDraft, serializeChapterDraft } from '../utils/chapterTestDraft';
+import { CORNER } from '../theme/theme';
 
 const QUESTION_COUNT = 12;
 
@@ -153,6 +155,9 @@ export default function ChapterTest({
         unitNo: toInt(unitNo) ?? undefined,
         lessonId: card.lessonNo != null ? lessonIdByNo[card.lessonNo] : undefined,
       });
+      // Skill model: a chapter test is a mixed set (it counts toward mastery
+      // only 48 h after the chapter was first practised, utils/skills).
+      recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'chapterTest');
     }
     const verdicts = chapterTestVerdicts(cards, correctByCardId, lessonIdByNo);
     // Snapshot levels BEFORE the store mutates, so the result screen can show
@@ -375,7 +380,7 @@ export default function ChapterTest({
                 accessibilityState={{ selected: isSel }}
                 accessibilityLabel={`${String.fromCharCode(65 + i)}. ${opt}`}
                 style={{
-                  borderRadius: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
+                  borderRadius: CORNER, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
                   backgroundColor: isSel ? colors.azureSoft : colors.surface,
                 }}
               >

@@ -274,7 +274,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
+        <ScrollView alwaysBounceVertical={false}
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 }}
           keyboardShouldPersistTaps="handled"
@@ -288,6 +288,48 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
           </Text>
 
           <View style={{ marginTop: 24, gap: 16 }}>
+            {/* R2 (both reviews): the one-tap providers first — most students
+                sign in with Google or Apple — then the email form. */}
+            <Press
+              onPress={() => promptAsync()}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
+              accessibilityState={{ disabled: loading }}
+              style={({ pressed }) => ({
+                ...socialStyle,
+                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                opacity: loading ? 0.6 : 1,
+              })}
+            >
+              <GoogleG />
+              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
+            </Press>
+
+            {/* Sign in with Apple (App Store 4.8). Apple's native button only
+                titles itself in the app's bundle locale (English here), so this
+                is the HIG-compliant custom button: the Apple logo, a localized
+                "Continue with Apple" title, black on light, white on dark, and
+                the same size as the other provider. */}
+            {appleAvailable && (
+              <Press
+                onPress={handleAppleSignIn}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={t('Continuer avec Apple', 'Kontinye ak Apple')}
+                accessibilityState={{ disabled: loading }}
+                style={({ pressed }) => ({ ...socialStyle, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.85 : 1 })}
+              >
+                <AppleLogo color={appleInk} />
+                <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
+              </Press>
+            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
+              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+              <Text style={{ color: colors.faint, fontFamily: fonts.regular, fontSize: 13 }}>{t('ou', 'oswa')}</Text>
+              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
+            </View>
+
             {!isSignIn && (
               <View>
                 <FieldLabel>{t('Nom complet', 'Non konplè')}</FieldLabel>
@@ -373,11 +415,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                     </Pressable>
                   )}
                 </View>
-              ) : (
-                <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 13, marginTop: 6 }}>
-                  {t('Au moins 6 caractères.', 'Omwen 6 karaktè.')}
-                </Text>
-              )}
+              ) : null /* the placeholder already says "6 caractères minimum" */}
             </View>
 
             {/* Optional referral code — secondary, collapsible, signup only. */}
@@ -434,46 +472,6 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
               style={{ borderRadius: RADIUS, minHeight: FIELD_H, marginTop: 4 }}
             />
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-              <Text style={{ color: colors.faint, fontFamily: fonts.regular, fontSize: 13 }}>{t('ou', 'oswa')}</Text>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-            </View>
-
-            <Press
-              onPress={() => promptAsync()}
-              disabled={loading}
-              accessibilityRole="button"
-              accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
-              accessibilityState={{ disabled: loading }}
-              style={({ pressed }) => ({
-                ...socialStyle,
-                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                opacity: loading ? 0.6 : 1,
-              })}
-            >
-              <GoogleG />
-              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
-            </Press>
-
-            {/* Sign in with Apple (App Store 4.8). Apple's native button only
-                titles itself in the app's bundle locale (English here), so this
-                is the HIG-compliant custom button: the Apple logo, a localized
-                "Continue with Apple" title, black on light, white on dark, and
-                the same size as the other provider. */}
-            {appleAvailable && (
-              <Press
-                onPress={handleAppleSignIn}
-                disabled={loading}
-                accessibilityRole="button"
-                accessibilityLabel={t('Continuer avec Apple', 'Kontinye ak Apple')}
-                accessibilityState={{ disabled: loading }}
-                style={({ pressed }) => ({ ...socialStyle, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.85 : 1 })}
-              >
-                <AppleLogo color={appleInk} />
-                <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
-              </Press>
-            )}
           </View>
 
           <View style={{ flexGrow: 1 }} />

@@ -7,6 +7,7 @@ import { useTheme, courseTint, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
 import { courseVideoThumbs } from '../utils/videoThumb';
 import { courseSubjectIcon } from '../utils/subjectMeta';
+import { CORNER } from '../theme/theme';
 
 const CARD_W = 200;
 const THUMB_H = 112;
@@ -53,7 +54,7 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
           style={{
             position: 'absolute', left: 8, bottom: 8,
             flexDirection: 'row', alignItems: 'center', gap: 4,
-            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: 0,
+            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: CORNER,
             paddingHorizontal: 8, paddingVertical: 4,
           }}
         >

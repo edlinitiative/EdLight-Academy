@@ -5,6 +5,7 @@ import { SettingsRow } from './SettingsCard';
 import PressableScale from '../ui/PressableScale';
 import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
+import { CORNER } from '../../theme/theme';
 
 export type ProfileField = 'name' | 'grade' | 'school' | 'place' | 'track' | 'subjects' | 'target' | 'avatar';
 
@@ -75,8 +76,8 @@ export default function EditProfileSheet({
         style={{
           // A floating sheet: the page ground, a small top corner.
           backgroundColor: colors.bg,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
+          borderTopLeftRadius: CORNER,
+          borderTopRightRadius: CORNER,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: 34,

@@ -15,6 +15,7 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER } from '../../theme/theme';
 
 const PAIRS = 6;
 // The night has one accent (coral); the cards speak in tonal steps.
@@ -186,7 +187,7 @@ export default function MemoireGame({
               style={{
                 width: CARD_W,
                 height: CARD_H,
-                borderRadius: 0,
+                borderRadius: CORNER,
                 alignItems: 'center',
                 justifyContent: 'center',
                 paddingHorizontal: 6,

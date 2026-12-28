@@ -6,8 +6,9 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { X, RotateCcw, Check } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { useColors, fonts, radiusA, type Palette } from '../theme/theme';
-import { Tabs, StatNumber } from './bd';
+import { Tabs, StatNumber, TextLink } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
 import PracticeRunner from './journey/practice/PracticeRunner';
 import { AnswerStatus, Rich } from './journey/practice/Answer';
@@ -228,7 +229,7 @@ export function Exercices({
     if (renderDone) return <>{renderDone({ tally: done, restart })}</>;
     const nextStep = resultLevel ? masteryNextStep(resultLevel, isCreole) : null;
     return (
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ padding: 20, gap: 14 }}>
         {done.scored > 0 ? (
           <View style={{ alignItems: 'center', gap: 2 }}>
             <Text style={{ fontFamily: fonts.numeral, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
@@ -238,8 +239,8 @@ export function Exercices({
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
           </View>
         ) : (
-          <Text style={{ fontSize: 15, color: colors.ink, textAlign: 'center' }}>
-            {t('Aucune de ces questions ne se corrige automatiquement : pas de score ici.', 'Okenn nan kesyon sa yo pa korije otomatikman : pa gen nòt isit la.')}
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+            {t('Pas de correction automatique', 'Pa gen koreksyon otomatik')}
           </Text>
         )}
         <View style={{ gap: 6 }}>
@@ -247,23 +248,18 @@ export function Exercices({
           <TallyRow kind="incorrect" n={done.incorrect} label={t('Ratées', 'Rate')} t={t} />
           {done.ungraded > 0 ? <TallyRow kind="ungraded" n={done.ungraded} label={t('Non corrigées automatiquement', 'Pa korije otomatikman')} t={t} /> : null}
         </View>
-        {done.incorrect > 0 ? (
-          <Text style={{ fontSize: 13, color: colors.muted, lineHeight: 18 }}>
-            {t('Les questions ratées sont dans ta Révision.', 'Kesyon ou rate yo nan Revizyon ou.')}
-          </Text>
-        ) : null}
         {/* The score alone says nothing lasting — the level is what was earned. */}
         {resultLevel ? (
           <View style={{ alignItems: 'center', marginTop: 4, gap: 8 }}>
             <MasteryMeter level={resultLevel} />
-            <Text style={{ fontSize: 13, color: masteryColor(resultLevel, colors), fontWeight: '600' }}>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: masteryColor(resultLevel, colors) }}>
               {masteryLabel(resultLevel, isCreole)}
             </Text>
           </View>
         ) : null}
         {nextStep ? (
-          <Text style={{ fontSize: 13, color: colors.ink, textAlign: 'center' }}>
-            {t('Prochaine étape', 'Pwochen etap')} : {nextStep}
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center' }}>
+            {t('Prochaine étape', 'Pwochen etap')} : <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{nextStep}</Text>
           </Text>
         ) : null}
         <Button label={t('Recommencer ces questions', 'Rekòmanse kesyon sa yo')} onPress={restart} variant="secondary" size="lg" fullWidth />
@@ -361,18 +357,19 @@ export default function LessonPractice({
 
         {cards.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-            <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
               {isLoading
                 ? t('Chargement des questions…', 'N ap chaje kesyon yo…')
-                : t('Aucun exercice disponible pour ce chapitre pour le moment.', 'Pa gen egzèsis pou chapit sa a pou kounye a.')}
+                : t('Aucun exercice pour ce chapitre.', 'Pa gen egzèsis pou chapit sa a.')}
             </Text>
           </View>
         ) : mode === 'flashcards' ? (
           flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} /> : (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-              <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
-                {t('Pas de flashcards : ces questions n’ont pas de corrigé enregistré. Essaie les Exercices.', 'Pa gen kat etid : kesyon sa yo pa gen koreksyon anrejistre. Eseye Egzèsis yo.')}
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+                {t('Pas de flashcards pour cette leçon.', 'Pa gen kat etid pou leson sa a.')}
               </Text>
+              <TextLink label={t('Faire les exercices', 'Fè egzèsis yo')} onPress={() => setMode('exercices')} />
             </View>
           )
         ) : (
@@ -381,13 +378,14 @@ export default function LessonPractice({
             isCreole={isCreole}
             resultLevel={lessonId ? level : undefined}
             onStart={() => trackJourney('practice_started', { source: 'lesson_sheet', mode: 'exercices', count: cards.length, scope })}
-            onAnswer={(card, ok) =>
+            onAnswer={(card, ok) => {
               recordReviewOutcome(card.id, ok, {
                 subjectCode,
                 unitNo: toInt(unitNo) ?? undefined,
                 lessonId,
-              })
-            }
+              });
+              recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'lesson');
+            }}
             onFinish={(pct) => {
               if (!lessonId) return;
               const before = lessonMastery(lessonProgress);
@@ -416,9 +414,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   face: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.bg, borderRadius: radiusA.hero, padding: 22, paddingTop: 20,
+    // R2: flat (no shadows in the kit): the card is the screen's one tonal block.
+    backgroundColor: colors.surface, borderRadius: radiusA.hero, padding: 22, paddingTop: 20,
     backfaceVisibility: 'hidden',
-    shadowColor: '#0E1A33', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
   faceBack: {},
   faceLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },

@@ -44,6 +44,7 @@ import { EXPLAIN_DISCLOSURE, type QuestionContext } from '../../../shared/explai
 import { tapLight, tapMedium } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { useTheme, fonts, typeScale, touch, type Palette } from '../theme/theme';
+import { CORNER } from '../theme/theme';
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -86,10 +87,10 @@ const markdownStylesFor = (colors: Palette, plate: string) => ({
     fontSize: 15,
   },
   // Formula plate: an opaque tonal wash, monospace, no border.
-  code_block: { backgroundColor: plate, borderRadius: 0, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
-  fence: { backgroundColor: plate, borderRadius: 0, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
+  code_block: { backgroundColor: plate, borderRadius: CORNER, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
+  fence: { backgroundColor: plate, borderRadius: CORNER, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
   // A wash, never a coloured left stripe.
-  blockquote: { backgroundColor: plate, borderLeftWidth: 0, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
+  blockquote: { backgroundColor: plate, borderLeftWidth: 0, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
   link: { color: colors.azureInk, fontFamily: fonts.bold, textDecorationLine: 'none' as const },
 });
 
@@ -214,7 +215,7 @@ function UserBubble({ text, accessibilityLabel }: { text: string; accessibilityL
     <View
       style={{
         alignSelf: 'flex-end', maxWidth: '80%', marginBottom: 14,
-        backgroundColor: colors.surface, borderRadius: 0,
+        backgroundColor: colors.surface, borderRadius: CORNER,
         paddingHorizontal: 14, paddingVertical: 12,
       }}
       accessible
@@ -237,7 +238,7 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
       accessibilityLabel={label}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min,
-        paddingHorizontal: 14, borderRadius: 0, borderWidth: 1, borderColor: colors.border,
+        paddingHorizontal: 14, borderRadius: CORNER, borderWidth: 1, borderColor: colors.border,
         backgroundColor: colors.bg, opacity: disabled ? 0.5 : 1,
       }}
     >
@@ -684,7 +685,7 @@ export default function SandraScreen({
           <View style={[{ paddingHorizontal: 16, paddingTop: chips.length ? 0 : 10 }, centerColumn]}>
             <View
               style={{
-                borderRadius: 0, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
+                borderRadius: CORNER, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
                 minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 14, paddingRight: 3, paddingVertical: 3, gap: 8,
               }}
             >
@@ -715,7 +716,7 @@ export default function SandraScreen({
                 accessibilityLabel={t('Envoyer', 'Voye')}
                 accessibilityState={{ disabled: !canSend }}
                 style={{
-                  width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center',
+                  width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: canSend ? colors.azureFill : colors.surface,
                 }}
               >

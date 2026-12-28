@@ -7,6 +7,7 @@ import { select } from '../../utils/haptics';
 import { useMyChallenges, type Challenge } from '../../hooks/useMyChallenges';
 import { duelOutcome } from '../../utils/duels';
 import { NightSection, NightPill, nightType } from './night';
+import { CORNER } from '../../theme/theme';
 
 /**
  * "Tes défis" — what came back from the duels you sent.
@@ -46,7 +47,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
       accessibilityLabel={`${headline}. ${t('Rejouer cette catégorie', 'Rejwe kategori sa a')}`}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 0,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: CORNER,
         // A fresh result gets one tonal step up — a wash, never an edge.
         backgroundColor: isNew ? C.surfaceRaised : C.surface,
       }}

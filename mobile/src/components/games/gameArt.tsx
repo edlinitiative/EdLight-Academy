@@ -21,6 +21,7 @@
  */
 
 import { memo, type ReactNode } from 'react';
+import { CORNER } from '../../theme/theme';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
@@ -598,7 +599,7 @@ export interface GameArtProps {
   gameId: string;
   /** Side in points. Omit to fill the parent's width (square). */
   size?: number;
-  /** Corner radius; defaults to ~22% of the side (an app-icon squircle feel). */
+  /** Corner radius; defaults to the app's one corner (CORNER, 10pt). */
   radius?: number;
   style?: StyleProp<ViewStyle>;
 }
@@ -608,7 +609,8 @@ export const GameArt = memo(function GameArt({ gameId, size, radius, style }: Ga
   const [from, to] = gameArtGradient(gameId);
   const Cover = COVERS[gameId] ?? Fallback;
   const gid = `ga-${gameId}`;
-  const r = radius ?? (size ? Math.round(size * 0.25) : 18);
+  // One corner app-wide (Ted, 2026-12-28): 10pt, not a 25% app-icon squircle.
+  const r = radius ?? CORNER;
   return (
     <View
       accessibilityElementsHidden

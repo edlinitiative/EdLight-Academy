@@ -17,7 +17,7 @@ jest.mock('expo-notifications', () => ({
   cancelScheduledNotificationAsync: jest.fn(async () => {}),
   scheduleNotificationAsync: jest.fn(async () => 'id-1'),
   AndroidImportance: { HIGH: 4, DEFAULT: 3 },
-  SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly' },
+  SchedulableTriggerInputTypes: { DAILY: 'daily', WEEKLY: 'weekly', DATE: 'date' },
 }));
 jest.mock('../pushService', () => ({ registerForPushNotifications: jest.fn(async () => null) }));
 
@@ -93,14 +93,15 @@ describe('askForNotifications', () => {
 });
 
 describe('setStudyReminder', () => {
-  it('choosing a time asks (with explanation) and schedules one daily reminder', async () => {
+  it('choosing a time asks (with explanation) and schedules one daily reminder (no plan saved yet)', async () => {
     mockNext = 'granted';
     answerSheet(true);
     expect(await setStudyReminder(19)).toBe('granted');
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
     const arg = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls[0][0];
     expect(arg.trigger).toMatchObject({ type: 'daily', hour: 19, minute: 0 });
-    expect(arg.content.data).toEqual({ type: 'study-reminder' });
+    expect(arg.content.data).toEqual({ type: 'plan-today' });
+    expect(['Entraînement du jour', 'Antrènman jodi a']).toContain(arg.content.title);
     expect(await AsyncStorage.getItem('@edlight:study_reminder_hour')).toBe('19');
   });
 

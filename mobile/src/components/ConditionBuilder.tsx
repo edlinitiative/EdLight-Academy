@@ -9,6 +9,7 @@ import { mathToRuns } from '../utils/mathText';
 const NEEDS_KATEX = /\\(frac|dfrac|sqrt|int|sum|lim|binom|over|begin)/;
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
+import { CORNER } from '../theme/theme';
 
 /**
  * Guided condition builder for domain / sign / inequality answers (PWA parity).
@@ -98,7 +99,7 @@ export default function ConditionBuilder({
                 accessibilityLabel={op ? `${t('Opérateur', 'Operatè')} ${op}` : t('Choisir l’opérateur', 'Chwazi operatè a')}
                 style={{
                   width: 112, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: 14,
-                  borderRadius: 0, backgroundColor: open ? colors.azureSoft : colors.surface,
+                  borderRadius: CORNER, backgroundColor: open ? colors.azureSoft : colors.surface,
                 }}
               >
                 {/* Placeholder reads like the value field's: left-aligned, 16 regular, faint. */}
@@ -119,7 +120,7 @@ export default function ConditionBuilder({
                   flex: 1,
                   minWidth: 0,
                   height: 48,
-                  borderRadius: 0,
+                  borderRadius: CORNER,
                   paddingHorizontal: 14,
                   fontFamily: fonts.regular,
                   fontSize: 17,
@@ -140,7 +141,7 @@ export default function ConditionBuilder({
                       accessibilityState={{ selected }}
                       accessibilityLabel={`${t('Opérateur', 'Operatè')} ${o}`}
                       style={{
-                        flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 0,
+                        flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER,
                         backgroundColor: selected ? colors.azureFill : colors.surface,
                       }}
                     >

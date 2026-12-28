@@ -7,7 +7,7 @@ import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -17,8 +17,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, Meter, ValueRow, SectionTitle } from '../components/bd';
-import AuthBrandBand from '../components/auth/AuthBrandBand';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, metaLine } from '../components/bd';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
@@ -27,20 +26,18 @@ import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useProfileDetails } from '../hooks/useProfileDetails';
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { getFirstName } from '../utils/shared';
-import ReadinessCard from '../components/ReadinessCard';
-import GradeProgress from '../components/GradeProgress';
 import SchoolPicker from '../components/SchoolPicker';
 import EditProfileSheet, { type ProfileField, type ProfileFieldRow } from '../components/profile/EditProfileSheet';
 import ProfileOptionSheet from '../components/profile/ProfileOptionSheet';
 import ArenaNameSheet from '../components/arena/ArenaNameSheet';
 import { useChangeSchool } from '../hooks/useChangeSchool';
 import { useSaveFullName } from '../hooks/useSaveFullName';
-import { gradeProfile, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
+import { TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { HAITI_DEPARTMENTS, citiesOf } from '../data/haitiGeo';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import { knownSchools, schoolShortName } from '../utils/examSchools';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
-import { useTheme, touch } from '../theme/theme';
+import { useTheme } from '../theme/theme';
 import { countLessonEvidence } from '../settings/profileEvidence';
 import { evidenceLabel } from '../utils/learningJourney';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -51,18 +48,21 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
  * Réglages (SettingsScreen), behind the gear at the top right.
  *
  *   signed in  a centred identity (104pt face with an edit badge, name in 28,
- *              class and school as one grey line), one row of numbers with a
- *              thin level line, "À propos de moi" (nom, classe, école, ville,
- *              filière du Bac, matières, université visée; "Ajouter" when
- *              empty, each row opens its own editor), then ton école, leçons,
- *              readiness and succès.
- *   guest      a compact brand invite (the sign-in chalkboard, 100pt), the
- *              class, and the GuestBar's one "Se connecter".
+ *              class and school as one grey line), one row of numbers,
+ *              "À propos de moi" (nom, classe, école, ville, filière du Bac,
+ *              matières, université visée; "Ajouter" when empty, each row
+ *              opens its own editor), then ton école, leçons and succès.
+ *              (R2: readiness / grade progress live in Examens, the XP level
+ *              line in Arène; Profil stays identity.)
+ *   guest      R2: the same page, empty: an empty face, dashed numbers, the
+ *              À propos rows with "Ajouter" (the account holds them), and the
+ *              GuestBar's one "Se connecter". No brand banner.
  */
 
 const GUTTER = 16;
 const GAP = 32;
 const AVATAR = 104;
+const GUEST_AVATAR = 72;
 
 // Bac séries only (PREFAC is a university track).
 const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
@@ -137,17 +137,12 @@ export default function ProfileScreen() {
       <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink }}>
         {t('Profil', 'Pwofil')}
       </Text>
-      <PressableScale
-        onPress={() => navigation.navigate('Settings')}
-        accessibilityRole="button"
-        accessibilityLabel={t('Réglages', 'Paramèt')}
-        pressedScale={0.92}
-        haptic={false}
-        testID="profile-settings"
-        style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
-      >
-        <SettingsIcon size={24} color={colors.ink} strokeWidth={1.75} />
-      </PressableScale>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {isAuthenticated && user ? (
+          <IconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
+        ) : null}
+        <IconButton icon={SettingsIcon} edge="right" size={24} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
+      </View>
       </View>
     </View>
   );
@@ -167,7 +162,7 @@ export default function ProfileScreen() {
   if (!isAuthenticated || !user) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        <ScrollView
+        <ScrollView alwaysBounceVertical={false}
           ref={scrollRef}
           contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
           showsVerticalScrollIndicator={false}
@@ -177,20 +172,53 @@ export default function ProfileScreen() {
         >
           {header}
 
-          <PressableScale
-            onPress={() => openAuth('signin')}
-            pressedScale={0.98}
-            accessibilityRole="button"
-            accessibilityLabel={t('Invité. Se connecter', 'Envite. Konekte')}
-            testID="profile-guest-row"
-            style={{ marginHorizontal: GUTTER, marginTop: 8 }}
-          >
-            <AuthBrandBand height={100} isDark={isDark} style={{ borderRadius: 20 }} />
-          </PressableScale>
+          {/* R2: the signed-in page, empty: what an account holds, shown
+              instead of explained. The empty face (a fill, not an outline)
+              opens sign-in. */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 4, alignItems: 'center' }}>
+            <PressableScale
+              onPress={() => openAuth('signin')}
+              pressedScale={0.96}
+              accessibilityRole="button"
+              accessibilityLabel={t('Invité. Se connecter', 'Envite. Konekte')}
+              testID="profile-guest-row"
+              style={{ width: GUEST_AVATAR, height: GUEST_AVATAR, borderRadius: GUEST_AVATAR / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <UserIcon size={32} color={colors.faint} strokeWidth={1.5} />
+            </PressableScale>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+              {t('Invité', 'Envite')}
+            </Text>
+            {gradeLabel ? (
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{gradeLabel}</Text>
+            ) : null}
+          </View>
 
-          {/* r8: the class the onboarding asked for, changeable here (as it promises). */}
+          {/* Dashed numbers: the stats an account will fill. */}
+          <View
+            accessible
+            accessibilityLabel={t('Série, leçons et rang : pas encore de données', 'Seri, leson ak ran : poko gen done')}
+            style={{ flexDirection: 'row', paddingHorizontal: GUTTER, marginTop: 24 }}
+          >
+            {[t('Série', 'Seri'), t('Leçons', 'Leson'), t('Rang', 'Ran')].map((label) => (
+              <View key={label} style={{ flex: 1, alignItems: 'center' }}>
+                <View style={{ width: 28, height: 28, justifyContent: 'center' }}>
+                  <View style={{ height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.border }} />
+                </View>
+                <Label style={{ marginTop: 2 }}>{label}</Label>
+              </View>
+            ))}
+          </View>
+
+          {/* The class stays editable (the onboarding asked for it); the rest
+              of À propos needs an account, so those rows open sign-in. */}
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>{classRow}</SettingsCard>
+            <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>
+              <SettingsRow icon={UserIcon} label={t('Nom', 'Non')} value={t('Ajouter', 'Ajoute')} onPress={() => openAuth('signin')} />
+              {classRow}
+              <SettingsRow icon={School} label={t('École', 'Lekòl')} value={t('Ajouter', 'Ajoute')} onPress={() => openAuth('signin')} />
+              <SettingsRow icon={MapPin} label={t('Ville', 'Vil')} value={t('Ajouter', 'Ajoute')} onPress={() => openAuth('signin')} />
+            </SettingsCard>
           </View>
         </ScrollView>
 
@@ -203,7 +231,7 @@ export default function ProfileScreen() {
   // ── Authenticated state ──────────────────────────────────────────────────────
   const displayName = user.name || user.displayName || firstName || t('Élève', 'Elèv');
   const photo: string | null = (user as any).picture || (user as any).photoURL || null;
-  const identityMeta = [gradeLabel, school].filter(Boolean).join(' · ');
+  const identityMeta = metaLine(gradeLabel, school);
   const fullName: string | null = user.name || user.displayName || null;
 
   // Lessons by EVIDENCE (learningJourney): a finished video is "Terminée",
@@ -267,7 +295,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView
+      <ScrollView alwaysBounceVertical={false}
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
@@ -328,8 +356,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Stats: one row of numbers, no card. Niveau and XP open practice,
-            Rang opens the leaderboard (only when there is one). The thin
-            level line says how far to the next level. */}
+            Rang opens the leaderboard (only when there is one). */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
           <View style={{ flexDirection: 'row' }}>
             {stats.map((s) => {
@@ -348,18 +375,6 @@ export default function ProfileScreen() {
               );
             })}
           </View>
-          {profile && level ? (
-            <View
-              accessible
-              accessibilityLabel={`${t('Niveau', 'Nivo')} ${level.level + 1} : ${level.xpIntoLevel} / ${level.xpForNext} XP`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 }}
-            >
-              <Meter value={level.progressPct ?? 0} height={4} onSurface={false} style={{ flex: 1 }} />
-              <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                {level.xpIntoLevel.toLocaleString('fr-FR')} / {level.xpForNext.toLocaleString('fr-FR')} XP
-              </Text>
-            </View>
-          ) : null}
         </View>
 
         {/* À propos de moi: the facts, each one its own editor. */}
@@ -427,24 +442,6 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Readiness (Bac track) or grade progress for everyone else. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          {gradeProfile(grade).examLevel === 'baccalaureat' ? (
-            <ReadinessCard
-              onFocusPress={(subject) =>
-                navigation.navigate('Exams', {
-                  screen: 'ExamBrowser',
-                  params: { level: 'terminale', subject },
-                  // initial:false keeps ExamLanding mounted beneath ExamBrowser.
-                  initial: false,
-                })
-              }
-            />
-          ) : (
-            <GradeProgress />
-          )}
-        </View>
-
         {/* Succès: earned only; hidden until the first one. */}
         {earned.length > 0 ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
@@ -509,7 +506,9 @@ export default function ProfileScreen() {
         visible={sheet === 'track'}
         isCreole={isCreole}
         title={t('Filière du Bac', 'Filyè Bak la')}
-        options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label !== tr.shortLabel ? tr.label : undefined }))}
+        // The long name only where it explains an acronym (SVT, SMP, SES):
+        // never "Arts / Arts" or "Lettres / Lettres / Langues".
+        options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label.toLowerCase().startsWith(tr.shortLabel.toLowerCase()) ? undefined : tr.label }))}
         value={track ? [track] : []}
         onSave={([code]) => { if (code) details.saveTrack(code); }}
         onClose={() => setSheet(null)}

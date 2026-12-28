@@ -23,6 +23,7 @@ import { ChevronRight, X } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
+import { CORNER } from '../../theme/theme';
 
 export { C as night };
 
@@ -138,7 +139,7 @@ export function NightIconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
+      style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
     >
       {icon ?? <X color={C.ink} size={20} />}
     </PressableScale>

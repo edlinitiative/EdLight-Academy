@@ -4,6 +4,7 @@ import { useColors, typeScale } from '../theme/theme';
 import {
   MASTERY_ORDER, masteryColor, masteryLabel, type MasteryLevel,
 } from '../utils/mastery';
+import { CORNER } from '../theme/theme';
 
 /**
  * The mastery ladder: four segments, one per earned level.
@@ -100,7 +101,7 @@ export function MasteryBadge({
       <View
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 5,
-          backgroundColor: colors.successSoft, borderRadius: 0,
+          backgroundColor: colors.successSoft, borderRadius: CORNER,
           paddingHorizontal: 9, paddingVertical: 4,
         }}
       >

@@ -57,6 +57,7 @@ import { getGameRecords } from '../../services/leaderboardService';
 import { weekEndCountdown } from '../leaderboardCountdown';
 import { GAMES } from '../../data/games';
 import { GameArt } from '../games/gameArt';
+import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -357,7 +358,7 @@ function ChampRow({ title, meta, live, a11y, onPress }: { title: string; meta: s
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, borderCurve: 'continuous', backgroundColor: C.surface, marginTop: 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: C.surface, marginTop: 4 }}
     >
       <GameArt gameId={live ? 'arena-live' : 'arena-champ'} size={40} radius={10} />
       <View style={{ flex: 1, minWidth: 0 }}>

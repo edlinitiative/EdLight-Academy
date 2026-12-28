@@ -9,7 +9,6 @@ import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionB
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
 import { withBoardCover } from '../components/courses/BoardCover';
-import { FollowInstagramPrompt } from '../components/FollowInstagram';
 import useStore from '../contexts/store';
 import { useCourses } from '../hooks/useData';
 import { useStreak } from '../hooks/useStreak';
@@ -44,7 +43,10 @@ import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerC
 import { railCourses, reviewPlaces } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
-import { ExamHero, DailyHero, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, HOME_SECTION, READINESS_ROUTE, type SchoolStats } from '../components/home/HomeSections';
+import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchool, SchoolPrompt, HOME_SECTION, READINESS_ROUTE, type SchoolStats, type PlanHeroKind } from '../components/home/HomeSections';
+import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { DAILY_MINUTES } from '../utils/dailyPractice';
+import { subjectDisplayName } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
 import { useCollectives } from '../hooks/useLeaderboard';
 import { rankTeams, teamStandingFor, normalizeName, TEAM_SIZE } from '../../../shared/leaderboardAgg';
@@ -121,7 +123,7 @@ export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { colors, fonts } = useTheme();
-  const { user, language, enrolledCourses, quizAttempts, lastActivity, grade, gradeChosen, setPendingDailyChallenge, progress: lessonProgress, review, isAuthenticated, toggleAuthModal, setActiveTab } = useStore();
+  const { user, language, enrolledCourses, lastActivity, grade, gradeChosen, progress: lessonProgress, review, isAuthenticated } = useStore();
   const firstRunDialog = useFirstRunDialogVisible();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
   const scrollRef = React.useRef<any>(null);
@@ -138,15 +140,9 @@ export default function DashboardScreen() {
   // tournament they are in) — when present it is the FIRST content card.
   const spotlight = useHomeSpotlight();
 
-  const allAttemptsList = Object.values(quizAttempts as Record<string, any[]>).flat();
-
-  // "Has used the app for a while" gate for the one-time Instagram prompt:
-  // a 2-day streak, a few quizzes, or a few finished lessons all qualify.
+  // The Instagram follow prompt no longer sits in the study feed (R1 reviews):
+  // it belongs to Réglages / À propos.
   const completedMap = React.useMemo(() => toCompletedByCourse(allProgress), [allProgress]);
-  const lessonsDone = (allProgress ?? []).reduce(
-    (sum: number, p: any) => sum + (p?.completedLessons?.length ?? 0), 0);
-  const igPromptEligible =
-    (streak?.currentStreak ?? 0) >= 2 || allAttemptsList.length >= 3 || lessonsDone >= 3;
 
   // The one dominant "what now?" answer — resume, review, or the next rung of
   // the mastery ladder (utils/nextStep). Recomputed as the inputs change; the
@@ -237,7 +233,6 @@ export default function DashboardScreen() {
   // level/subject drill-down too.
   const goCourseList = () =>
     resetTabToRoot(navigation, 'Courses', 'CourseList', { resetAt: Date.now() });
-  const startDaily = () => { setPendingDailyChallenge(true); navigation.navigate('Trivia'); };
   // PressableScale already gives the tap its haptic.
   const openSpotlight = (target: SpotlightTarget) =>
     (navigation as any).navigate(target.screen, target.params);
@@ -346,7 +341,7 @@ export default function DashboardScreen() {
   // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
   const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
   const goLeaderboard = () => { tapLight(); (navigation as any).navigate('Leaderboard'); };
-  const { daily, profile: triviaProfile } = useTrivia();
+  const { profile: triviaProfile } = useTrivia();
   const { groups: schoolWeek } = useCollectives('school', 'week', !!user?.uid);
 
   // ---------------------------------------------------------------------------
@@ -357,30 +352,74 @@ export default function DashboardScreen() {
     <TouchableOpacity
       onPress={() => { tapLight(); onPress(); }}
       activeOpacity={0.7}
-      hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}
       accessibilityRole="button"
       accessibilityLabel={label}
-      // 28pt glyphs, 20pt apart (the row's gap); the 44pt height keeps the target.
-      style={{ width: 28, height: 36, alignItems: 'center', justifyContent: 'center' }}
+      // 22pt glyphs on full 44×44 targets (WCAG 2.5.5).
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
     >
       {child}
     </TouchableOpacity>
   );
 
-  // ── Dynamic Home (Ted, 2026-12-28) ────────────────────────────────────
-  // The hero is the most relevant "continue": exam in progress → lesson in
-  // progress → défi not done today → first lesson of the class.
-  const dailyDone = !!daily?.completedToday;
+  // ── Home's headline is curriculum work (Ted, 2026-12-28) ─────────────
+  // exam in progress → today's plan item (Entraînement du jour / Examen
+  // blanc; a guest gets "Mesurer mon niveau") → lesson in progress → course.
+  // The trivia Défi du jour lives in Arène / Jeux only.
+  const cal = useStudyCalendar();
+  const todayItem = cal.todayItem;
+  const dailyRun = cal.daily.done;
+  const planKind: PlanHeroKind | null = !isAuthenticated
+    ? 'diagnostic'
+    : !todayItem ? null
+      : todayItem.kind === 'mock' && todayItem.subject ? 'mock'
+        : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
+  const planShort = planKind === 'practice' || planKind === 'diagnostic';
+  const planDone = planKind == null ? false : planShort ? !!dailyRun : cal.isDone(todayItem!.date);
+  const planTitle = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
+    : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
+      : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
+        : t('Entraînement du jour', 'Antrènman jodi a');
+  const tenQ = t('10 questions', '10 kesyon');
+  const planMeta = planKind === 'mock' && todayItem?.subject ? subjectDisplayName(todayItem.subject)
+    : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo')
+      : planKind === 'practice' && todayItem?.subject ? `${subjectDisplayName(todayItem.subject)} / ${tenQ}`
+        : tenQ;
+  const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
+  const startPlan = () => {
+    tapLight();
+    if (cal.daily.busy) return;
+    // TODO(coach-loop): a guest's "Mesurer mon niveau" opens today's 10-question
+    // run until the plan worker ships a dedicated diagnostic paper.
+    void cal.targetFor(isAuthenticated ? todayItem : null, planTitle).then((target) => {
+      if (target) (navigation as any).navigate('Exams', { screen: target.screen, initial: false, params: target.params });
+      else resetTabToRoot(navigation, 'Exams', 'ExamLanding');
+    });
+  };
   const examStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
   const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
-  const heroKind: 'exam' | 'lesson' | 'course' | 'daily' | 'pending' | 'failed' | null =
+  const heroKind: 'exam' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
     examStep ? 'exam'
-      : lessonHero ? 'lesson'
-        : heroCourse && heroCourse.summary.completed > 0 ? 'course'
-          : !dailyDone ? 'daily'
-            : heroCourse ? 'course'
-              : coursesPending ? 'pending'
-                : coursesFailed ? 'failed' : null;
+      : planKind && !planDone ? 'plan'
+        : lessonHero ? 'lesson'
+          : heroCourse && heroCourse.summary.completed > 0 ? 'course'
+            : planKind ? 'plan'
+              : heroCourse ? 'course'
+                : coursesPending ? 'pending'
+                  : coursesFailed ? 'failed' : null;
+  const planHero = planKind ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <PlanHero
+        kind={planKind}
+        title={planTitle}
+        meta={planMeta}
+        minutes={planShort ? DAILY_MINUTES : (todayItem?.minutes || 120)}
+        result={planDone && planShort && dailyRun ? { correct: dailyRun.correct, total: dailyRun.total } : null}
+        busy={cal.daily.busy}
+        onPress={planDone ? openPlan : startPlan}
+        t={t}
+      />
+    </View>
+  ) : null;
   const hero = heroKind === 'exam' && examStep ? (
     <View style={{ paddingHorizontal: GUTTER }}>
       <ExamHero
@@ -392,12 +431,20 @@ export default function DashboardScreen() {
         t={t}
       />
     </View>
-  ) : heroKind === 'lesson' ? nextStepBlock
-    : heroKind === 'course' && heroCourse ? <CourseHero row={heroCourse} isCreole={isCreole} onOpen={() => { tapLight(); goCourse(heroCourse.course); }} />
-      : heroKind === 'daily' ? <View style={{ paddingHorizontal: GUTTER }}><DailyHero onPress={() => { tapLight(); startDaily(); }} t={t} /></View>
+  ) : heroKind === 'plan' ? planHero
+    : heroKind === 'lesson' ? nextStepBlock
+      : heroKind === 'course' && heroCourse ? <CourseHero row={heroCourse} isCreole={isCreole} onOpen={() => { tapLight(); goCourse(heroCourse.course); }} />
         : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
-  // The resume row joins the Today tiles unless the hero already is it.
-  const lead = heroKind === 'exam' ? null : todayLead;
+  // The resume / next-lesson row leads "Pour aujourd’hui" unless the hero is
+  // it. Under the plan hero, a lesson with a still becomes a plain row too.
+  const lead = heroKind === 'exam' || heroKind === 'lesson' ? null
+    : heroKind === 'plan' && nextStep && nextStep.kind !== 'resume-exam' ? (
+      <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={() => setReviewOpen(true)} />
+    ) : todayLead;
+  // The plan's week in one quiet line (signed in, with a plan).
+  // TODO(coach-loop): "Semaine N" needs the plan's start date, which the plan
+  // hook does not record yet; until then the line starts at "4/6 faits".
+  const planWeekNo: number | null = null;
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -462,7 +509,7 @@ export default function DashboardScreen() {
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{dateLine}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -11 }}>
               {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.azure} strokeWidth={1.75} />)}
               {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.azure} strokeWidth={1.75} />)}
             </View>
@@ -506,45 +553,37 @@ export default function DashboardScreen() {
             {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
             {/* 2. The one big element. */}
             {hero ? <View style={{ marginTop: 16 }}>{hero}</View> : null}
+            {isAuthenticated && cal.items.length > 0 ? (
+              <View style={{ paddingHorizontal: GUTTER }}>
+                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={cal.daysLeft} onPress={openPlan} t={t} />
+              </View>
+            ) : null}
             {/* Under 60 days to the exam, readiness moves right under the hero. */}
             {readinessSoon ? <View style={{ paddingHorizontal: GUTTER }}>{readinessStrip}</View> : null}
 
             <View style={{ paddingHorizontal: GUTTER }}>
-              {/* 3. Pour aujourd'hui: quiet tiles. */}
-              <SectionTitle title={t('Pour aujourd’hui', 'Pou jodi a')} style={HOME_SECTION} />
+              {/* 3. Pour aujourd'hui: two or three plain rows. */}
               <TodayPair
+                title={t('Pour aujourd’hui', 'Pou jodi a')}
                 lead={lead}
-                onStartDaily={startDaily}
                 school={(myEntry as any)?.school ?? null}
                 hideArena={spotlight?.kind === 'arena'}
-                hideDaily={heroKind === 'daily'}
                 reviewDue={nextStep?.kind === 'review' ? 0 : dueReviewCount}
                 reviewPlaces={duePlaces}
                 onOpenReview={() => setReviewOpen(true)}
-                onStartMock={mockStart ? () => { tapLight(); openMockExam(); } : null}
+                onStartMock={mockStart && planKind !== 'mock' && planKind !== 'bacBlanc' ? () => { tapLight(); openMockExam(); } : null}
               />
 
-              {/* 4. Explorer: everything is here. */}
-              <ExploreRow items={explore} t={t} />
-
-              {/* 5. Mes cours (max 3). */}
+              {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}
 
-              {/* 6. Readiness, for the grades that sit a national exam. */}
+              {/* 5. Readiness, for the grades that sit a national exam. */}
               {readinessSoon ? null : readinessStrip}
 
-              {/* 7. Jeux. */}
-              <GamesRail
-                isCreole={isCreole}
-                highScores={((triviaProfile as any)?.games?.highScores || {}) as Record<string, number>}
-                dailyDone={dailyDone}
-                onDaily={() => { tapLight(); startDaily(); }}
-                onGame={(id) => { tapLight(); openTrivia(id === 'trivia' ? { intent: 'practice', nonce: Date.now() } : { game: id, nonce: Date.now() }); }}
-                onAll={() => { tapLight(); openJeux(); }}
-                t={t}
-              />
+              {/* 6. Explorer: every part of the app, quiet shortcuts. */}
+              <ExploreRow items={explore} t={t} />
 
-              {/* 8. Mon école (signed in). */}
+              {/* 7. Mon école (signed in). */}
               {user?.uid ? (
                 schoolStats ? (
                   <MySchool s={schoolStats} onPress={goLeaderboard} t={t} />
@@ -552,14 +591,17 @@ export default function DashboardScreen() {
                   <SchoolPrompt onPress={goLeaderboard} t={t} />
                 )
               ) : null}
+
+              {/* 8. Jeux, last (the défi lives in Arène / Jeux). */}
+              <GamesRail
+                isCreole={isCreole}
+                highScores={((triviaProfile as any)?.games?.highScores || {}) as Record<string, number>}
+                onGame={(id) => { tapLight(); openTrivia(id === 'trivia' ? { intent: 'practice', nonce: Date.now() } : { game: id, nonce: Date.now() }); }}
+                onAll={() => { tapLight(); openJeux(); }}
+                t={t}
+              />
             </View>
           </>
-        )}
-
-        {igPromptEligible && (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 32 }}>
-            <FollowInstagramPrompt />
-          </View>
         )}
       </ScrollView>
 
@@ -571,7 +613,9 @@ export default function DashboardScreen() {
       ) : (
         <ActionBar
           secondary={{ label: t('Classement', 'Klasman'), icon: Trophy, onPress: goLeaderboard }}
-          primary={!nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined}
+          primary={heroKind === 'plan' && !planDone
+            ? { label: t('Commencer', 'Kòmanse'), icon: Play, onPress: startPlan, loading: cal.daily.busy, accessibilityLabel: `${t('Commencer', 'Kòmanse')} : ${planTitle}` }
+            : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined}
         />
       )}
     </SafeAreaView>

@@ -35,6 +35,7 @@ import PressableScale from '../ui/PressableScale';
 import Confetti from '../ui/Confetti';
 import RayBurst, { type CelebrationTier } from '../celebration/RayBurst';
 import PopIn from '../ui/PopIn';
+import { CORNER } from '../../theme/theme';
 
 const CIRC = 327; // 2 * π * 52
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -187,7 +188,7 @@ export function HeroButton({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 15,
-    borderRadius: 0,
+    borderRadius: CORNER,
   };
   const variantStyle: ViewStyle =
     variant === 'solid'

@@ -226,7 +226,7 @@ export default function CoursesScreen() {
                   onPress={() => setLevelChoice(l.code)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
-                  style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
+                  style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
                 >
                   <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
                 </Press>

@@ -10,6 +10,7 @@ import { mathToText } from '../../utils/mathText';
 import { flowPieces } from '../../utils/flowPieces';
 import MathRunsText, { renderRuns } from '../MathRunsText';
 import { balanceMathAcrossBlanks } from '../../../../shared/mathBlanks';
+import { CORNER } from '../../theme/theme';
 
 /**
  * Renders a compiled question: the prompt is a document, and each answer is a
@@ -78,7 +79,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
   const field = {
     // Fields are a #F2F5FA fill with no border (premium pass round 3).
     backgroundColor: colors.surface,
-    borderRadius: 0,
+    borderRadius: CORNER,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontFamily: fonts.regular,
@@ -128,7 +129,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
           multiline={!numeric}
           placeholder={numeric ? t('Votre résultat…', 'Rezilta ou…') : t('Votre réponse…', 'Repons ou…')}
           placeholderTextColor={colors.faint}
-          style={[field, { flex: 1, minHeight: numeric ? 48 : 96, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
+          style={[field, { flex: 1, minHeight: numeric ? 48 : 96, paddingVertical: 12, borderRadius: CORNER, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
           textAlignVertical={numeric ? 'center' : 'top'}
         />
         {unit ? (
