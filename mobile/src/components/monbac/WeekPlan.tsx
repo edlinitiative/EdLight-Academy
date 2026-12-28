@@ -40,7 +40,7 @@ function Dot({ state }: { state: DayState }) {
   );
 }
 
-export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayLabel, todayDone: todayDoneIn }: {
+export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayLabel, todayDone: todayDoneIn, bacBlanc, onBacBlanc }: {
   plan: NonNullable<MonBac['plan']>;
   ht: boolean;
   t: (fr: string, ht: string) => string;
@@ -57,6 +57,13 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   todayLabel?: string | null;
   /** MB4 (2): useTodayFocus().kind === 'done' (overrides the calendar's day state). */
   todayDone?: boolean;
+  /**
+   * Phase 2: the Bac blanc day's line from the session ("11 épreuves / 7
+   * jours" before one, "4 / 11" + "En cours" during one), and where it goes
+   * (the hub, from any day). Without it the line keeps the plan's minutes.
+   */
+  bacBlanc?: { meta: string; live?: boolean } | null;
+  onBacBlanc?: () => void;
 }) {
   const { colors } = useTheme();
   const today = localDateKey();
@@ -94,7 +101,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
     case 'bacBlanc':
       Icon = GraduationCap;
       title = blanc;
-      sub = hoursLabel(line.minutes, t);
+      sub = bacBlanc ? bacBlanc.meta : hoursLabel(line.minutes, t);
       break;
     case 'diagnostic':
       Icon = todayFirst?.Icon ?? Gauge;
@@ -118,7 +125,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
       title = t('Rien de prévu', 'Anyen pa prevwa');
   }
   const first = line.kind === 'diagnostic';
-  if (todayDone && !first) {
+  if (todayDone && !first && !(line.kind === 'bacBlanc' && bacBlanc)) {
     sub = plan.dailyDone && line.kind === 'practice'
       ? t(`Fait, ${plan.dailyDone.correct}/${plan.dailyDone.total}`, `Fèt, ${plan.dailyDone.correct}/${plan.dailyDone.total}`)
       : t('Fait', 'Fèt');
@@ -129,7 +136,8 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   // named "Entraînement du jour" / "Mesurer mon niveau" and is the start, so
   // the row neither repeats the name nor offers a second start (no chevron).
   // Another day keeps its titled line.
-  const detailsOnly = line.today && !!sub;
+  const hubLine = line.kind === 'bacBlanc' && !!bacBlanc && !!onBacBlanc;
+  const detailsOnly = line.today && !!sub && !hubLine;
 
   return (
     <View>
@@ -167,14 +175,20 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
       <ValueRow
         iconNode={<Icon color={quiet ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />}
         title={title}
-        subtitle={todayDone && !first ? (
+        subtitle={hubLine && bacBlanc?.live ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
+            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure, marginLeft: 4 }} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('En cours', 'Ap fèt')}</Text>
+          </View>
+        ) : todayDone && !first ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
           </View>
         ) : sub || undefined}
-        onPress={startable ? onToday : undefined}
-        chevron={startable}
+        onPress={hubLine ? onBacBlanc : startable ? onToday : undefined}
+        chevron={hubLine || startable}
         accessibilityLabel={[title, sub].filter(Boolean).join(', ')}
         last
         style={{ paddingVertical: 8, minHeight: 52 }}

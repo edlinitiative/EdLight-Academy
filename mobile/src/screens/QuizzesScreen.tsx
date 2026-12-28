@@ -19,13 +19,15 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { View, Text, ScrollView, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronRight, RotateCcw } from 'lucide-react-native';
+import { ChevronRight, RotateCcw, ListChecks } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePracticeQuizzes, useCourses } from '../hooks/useData';
 import { logAnswerEvent } from '../services/answerEventsService';
 import { useCrowdOrderedQuestions } from '../hooks/useCrowdOrderedQuestions';
 import useStore from '../contexts/store';
-import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonRows } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { useSubjectAccent } from '../theme/subjectAccent';
 import { useColors, typeScale, fonts } from '../theme/theme';
 import { LargeTitle, PageTitle, Tabs, Sheet, BackLink, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
 import { Bar } from '../components/journey/practice/bdPractice';
@@ -210,6 +212,8 @@ export default function QuizzesScreen() {
     () => subjectGroups.find((b) => b.baseName.toLowerCase() === selectedSubject?.toLowerCase()) ?? null,
     [subjectGroups, selectedSubject],
   );
+  // The subject's quiet accent: chapter progress bars only (Ted 12-28).
+  const subjectAccentColor = useSubjectAccent(activeBase?.baseName);
   const activeLevel = useMemo(
     () => activeBase?.levels.find((l) => l.code === selectedLevel) ?? null,
     [activeBase, selectedLevel],
@@ -568,16 +572,25 @@ export default function QuizzesScreen() {
   if (quizzesQ.isLoading || (pendingHandoff && !dataReady)) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-        <ListSkeleton rows={6} label={t('Chargement des questions…', 'N ap chaje kesyon yo…')} />
+        {/* Design pass 12-28: title, the two switches, then chapter rows. */}
+        <SkeletonGroup label={t('Chargement des questions…', 'N ap chaje kesyon yo…')} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+          <Skeleton width={180} height={28} radius={4} />
+          <View style={{ flexDirection: 'row', gap: 24, marginTop: 20 }}>
+            <Skeleton width={44} height={17} radius={4} />
+            <Skeleton width={40} height={17} radius={4} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 16, marginTop: 20, marginBottom: 8 }}>
+            {[96, 72, 64, 80].map((w, i) => <Skeleton key={i} width={w} height={15} radius={4} />)}
+          </View>
+          <SkeletonRows rows={6} icon={false} value />
+        </SkeletonGroup>
       </SafeAreaView>
     );
   }
   if (quizzesQ.isError && quizzes.length === 0) {
     return (
       <ErrorState
-        title={t('Questions indisponibles', 'Kesyon yo pa disponib')}
-        message={t('Les questions n’ont pas pu être chargées. Vérifie ta connexion : une fois chargées, elles restent sur ton téléphone.',
-          'Kesyon yo pa t ka chaje. Verifye koneksyon ou : depi yo chaje, yo rete sou telefòn ou.')}
+        title={t('Les questions n’ont pas pu être chargées', 'Kesyon yo pa t ka chaje')}
         onRetry={() => quizzesQ.refetch()}
       />
     );
@@ -749,7 +762,9 @@ export default function QuizzesScreen() {
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {noticeView}
             <EmptyState
-              message={t('Aucune question disponible pour le moment.', 'Pa gen kesyon disponib pou kounye a.')}
+              inline
+              Icon={ListChecks}
+              title={t('Aucune question pour le moment', 'Pa gen kesyon pou kounye a')}
               ctaLabel={t('Actualiser', 'Aktyalize')}
               onCta={() => quizzesQ.refetch()}
             />
@@ -789,9 +804,11 @@ export default function QuizzesScreen() {
               {offlineLine ? <View style={{ marginTop: 14 }}>{offlineLine}</View> : null}
 
               {activeLevel && levelChapters.length === 0 ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
-                  {t('Pas encore de questions.', 'Poko gen kesyon.')}
-                </Text>
+                <EmptyState
+                  inline
+                  icon={<SubjectIcon subject={activeBase?.baseName} size={28} />}
+                  title={t('Pas encore de questions ici', 'Poko gen kesyon la a')}
+                />
               ) : null}
 
               {/* Errors to review — the screen's one tonal block (direction A):
@@ -861,7 +878,7 @@ export default function QuizzesScreen() {
                             {started && n > 0 ? (
                               <View style={{ alignItems: 'flex-end' }}>
                                 <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
-                                <MiniBar value={mastery!.points} width={56} style={{ marginTop: 5 }} />
+                                <MiniBar value={mastery!.points} width={56} color={subjectAccentColor} style={{ marginTop: 5 }} />
                               </View>
                             ) : null}
                             {n > 0 ? (

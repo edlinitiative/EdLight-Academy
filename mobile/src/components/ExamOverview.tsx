@@ -8,6 +8,7 @@ import { useColors, fonts } from '../theme/theme';
 import { Play } from 'lucide-react-native';
 import { BackLink, PageTitle, SectionTitle, HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
 import { subjectIcon } from '../utils/subjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { partTitle } from './ExamSectionContext';
 
 export type ExamSectionSummary = { title: string; count: number };
@@ -40,6 +41,7 @@ export default function ExamOverview({
 }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const accentOf = useSubjectAccentFn();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -112,7 +114,7 @@ export default function ExamOverview({
                   accessibilityLabel={`${partTitle(sec.title)}, ${sec.count} ${t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: i === sections.length - 1 ? 0 : 1, borderBottomColor: colors.border }}
                 >
-                  {Glyph ? <Glyph color={colors.azure} size={18} strokeWidth={1.75} /> : null}
+                  {Glyph ? <Glyph color={accentOf(sec.title)} size={18} strokeWidth={1.75} /> : null}
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{partTitle(sec.title)}</Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                     {sec.count}

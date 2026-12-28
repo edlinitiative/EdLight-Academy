@@ -36,6 +36,8 @@ import { useSaveFullName } from '../hooks/useSaveFullName';
 import { TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { HAITI_DEPARTMENTS, citiesOf } from '../data/haitiGeo';
 import { SUBJECT_META } from '../utils/subjectMeta';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { Skeleton } from '../components/StateViews';
 import { knownSchools, schoolShortName } from '../utils/examSchools';
 import { resetTabToRoot } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
@@ -449,6 +451,19 @@ export default function ProfileScreen() {
     { field: 'place', icon: MapPin, label: t('Ville', 'Vil'), value: placeLabel },
     { field: 'subjects', icon: Library, label: t('Matières', 'Matyè'), value: subjectsLabel },
   ];
+  // Design pass 12-28: Matières reads as the subjects' own icons in their
+  // quiet accents (up to 6, then "+n"), the names stay in the spoken label.
+  const SUBJECT_ICONS_MAX = 6;
+  const subjectsNode = details.subjects.length ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {details.subjects.slice(0, SUBJECT_ICONS_MAX).map((c) => (
+        <SubjectIcon key={c} subject={{ code: c, name: SUBJECT_META[c]?.name ?? c }} size={18} />
+      ))}
+      {details.subjects.length > SUBJECT_ICONS_MAX ? (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`+${details.subjects.length - SUBJECT_ICONS_MAX}`}</Text>
+      ) : null}
+    </View>
+  ) : null;
   // Mon objectif (R4): the plan's inputs in one place. Filière and Université
   // visée moved here from À propos (still editable from "Modifier mon profil").
   const goalRows: ProfileFieldRow[] = [
@@ -478,7 +493,10 @@ export default function ProfileScreen() {
   // the estimated /20), then the streak and the rank. Niveau / XP live in Arène.
   const bodyRow = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink } as const;
   const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
-  const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
+  // While readiness loads, the level stat holds its slot with a pulsing
+  // block instead of popping in later (never a premature number).
+  const levelPending = !level && score20 == null && prep.isLoading;
+  const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void; loading?: boolean }[] = [
     ...(chapters.total > 0 ? [{
       // R24: the meaningful value first, as the row: "9 en cours" while none is mastered.
       key: 'chapters', value: valueIsProgress ? inProgress : chapters.mastered,
@@ -496,6 +514,8 @@ export default function ProfileScreen() {
     }] : score20 != null ? [{
       key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Mon niveau', 'Nivo mwen') : t('Justes', 'Bon'),
       a11y: weighted ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
+    }] : levelPending ? [{
+      key: 'score', value: '', label: t('Mon niveau', 'Nivo mwen'), a11y: t('Mon niveau : chargement', 'Nivo mwen : ap chaje'), loading: true,
     }] : []),
     { key: 'streak', value: currentStreak, label: t('Série', 'Seri'), a11y: t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`) },
     ...(myRank ? [{
@@ -575,7 +595,9 @@ export default function ProfileScreen() {
             {stats.map((s) => {
               const body = (
                 <View style={{ alignItems: 'center' }}>
-                  <StatNumber value={s.value} unit={s.unit} size={22} />
+                  {s.loading
+                    ? <Skeleton width={44} height={22} radius={4} style={{ marginVertical: 3 }} />
+                    : <StatNumber value={s.value} unit={s.unit} size={22} />}
                   <Label style={{ marginTop: 2 }}>{s.label}</Label>
                 </View>
               );
@@ -599,6 +621,7 @@ export default function ProfileScreen() {
                 icon={r.icon}
                 label={r.label}
                 value={r.value || t('Ajouter', 'Ajoute')}
+                valueNode={r.field === 'subjects' ? subjectsNode : undefined}
                 valueTone={r.value ? 'ink' : undefined}
                 onPress={() => editField(r.field)}
                 accessibilityLabel={`${r.label}, ${r.value || t('Ajouter', 'Ajoute')}`}

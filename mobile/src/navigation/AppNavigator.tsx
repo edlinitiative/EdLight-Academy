@@ -15,6 +15,7 @@ import NetworkStatus from '../components/NetworkStatus';
 import SandraScreen from '../screens/SandraScreen';
 import StudyPlanScreen from '../screens/StudyPlanScreen';
 import LeaderboardScreen from '../screens/LeaderboardScreen';
+import MySchoolScreen from '../screens/MySchoolScreen';
 import ChallengeScreen from '../screens/ChallengeScreen';
 import TeachScreen from '../screens/TeachScreen';
 import ClassesScreen from '../screens/ClassesScreen';
@@ -33,6 +34,8 @@ import ArenaWatchScreen from '../screens/arena/ArenaWatchScreen';
 import ArenaStoryScreen from '../screens/arena/ArenaStoryScreen';
 import ArenaQuickScreen from '../screens/arena/ArenaQuickScreen';
 import AvatarEditorScreen, { type AvatarSection } from '../screens/AvatarEditorScreen';
+// Dev-only design review screen (illustration set); never registered in release builds.
+const IllustrationCatalogScreen = __DEV__ ? require('../screens/dev/IllustrationCatalogScreen').default : null;
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { savedCompetitionTarget, restoreCompetitionTarget } from './competitionContinuity';
 import * as ExpoLinking from 'expo-linking';
@@ -82,6 +85,10 @@ export type RootParamList = {
   Sandra: { ask?: string } | undefined;
   StudyPlan: undefined;
   Leaderboard: undefined;
+  /** Mon école. `preview` and `school` are dev-only (screenshots; see hooks/useSchoolPage). */
+  MySchool: { preview?: string | boolean; school?: string } | undefined;
+  /** DEV ONLY: illustration catalogue (edlight://dev/illustrations?size=96&scheme=dark). */
+  DevIllustrations: { size?: string; scheme?: string; group?: string } | undefined;
   Teach: undefined;
   Classes: undefined;
   ProgressShare: undefined;
@@ -247,6 +254,34 @@ const linking = {
       if (__DEV__ && q.preview) params.preview = q.preview;
       if (__DEV__ && q.preview && q.theme) params.theme = q.theme;
       return { routes: [{ name: 'Main' }, { name: 'AvatarEditor', params }] } as any;
+    }
+    // Dev only: edlight://dev/illustrations opens the illustration catalogue.
+    if (__DEV__) {
+      const illus = /^\/?dev\/illustrations\/?(\?(.*))?$/i.exec(path);
+      if (illus) {
+        const params: Record<string, string> = {};
+        for (const pair of (illus[2] || '').split('&')) {
+          const [k, v = ''] = pair.split('=');
+          if (k === 'size' || k === 'scheme' || k === 'group') params[k] = decodeURIComponent(v);
+        }
+        return { routes: [{ name: 'Main' }, { name: 'DevIllustrations', params }] } as any;
+      }
+    }
+    // Dev only: edlight://ecole?preview=1 opens Mon école with the sample data;
+    // ?school=<name> shows that school's live week.
+    if (__DEV__) {
+      const ecole = /^\/?ecole\/?(\?(.*))?$/i.exec(path);
+      if (ecole) {
+        const q: Record<string, string> = {};
+        for (const pair of (ecole[2] || '').split('&')) {
+          const [k, v = ''] = pair.split('=');
+          if (k) q[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, ' '));
+        }
+        const params: Record<string, string> = {};
+        if (q.preview === '1') params.preview = '1';
+        if (q.school) params.school = q.school;
+        return { routes: [{ name: 'Main' }, { name: 'MySchool', params }] } as any;
+      }
     }
     const target = resolveAppPath(path);
     if (target) return stateForTarget(target) as any;
@@ -433,6 +468,14 @@ export default function AppNavigator() {
                 component={LeaderboardModal}
                 options={tx('slide_from_right')}
               />
+              <Stack.Screen
+                name="MySchool"
+                component={MySchoolScreen}
+                options={tx('slide_from_right')}
+              />
+              {__DEV__ && IllustrationCatalogScreen ? (
+                <Stack.Screen name="DevIllustrations" component={IllustrationCatalogScreen} options={tx('slide_from_right')} />
+              ) : null}
               <Stack.Screen
                 name="ArenaLobby"
                 component={ArenaLobbyScreen}

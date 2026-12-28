@@ -77,7 +77,10 @@ describe('isStandaloneQuestion', () => {
     expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?', { number: 'B.2' }))).toBe(false);
     expect(isStandaloneQuestion(mc(1, 'D’après le texte, que pense l’auteur ?'))).toBe(false);
     expect(isStandaloneQuestion({ number: 1, type: 'calculation', question: 'Soit f.\na) Calculer f(0).\nb) Étudier f.', correct: 'x' })).toBe(false);
-    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…' })).toBe(false);
+    // A section's reading text now travels with the question (utils/questionContext),
+    // unless the paper flags it as rebuilt or partial.
+    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…' })).toBe(true);
+    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…', passage_partial: true })).toBe(false);
     expect(isStandaloneQuestion({ number: 1, type: 'essay', question: 'Disserter longuement.' })).toBe(false);
   });
 });

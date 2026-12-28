@@ -33,7 +33,7 @@ jest.mock('../tabScreens', () => ({
   TriviaTab: 'TriviaTab', ProfileTab: 'ProfileTab',
 }));
 // Every screen module the Exams stack imports, as a named sentinel.
-for (const m of ['ExamLandingScreen', 'OtherExamsScreen', 'ExamBrowserScreen', 'ExamOverviewScreen', 'ExamTakeScreen', 'ExamResultsScreen', 'ExamHistoryScreen', 'OfflinePacksScreen', 'QuizzesScreen', 'ExamBuilderScreen', 'ExamPreparationScreen', 'SubjectReadinessScreen', 'DiagnosticScreen', 'SavedQuestionsScreen']) {
+for (const m of ['ExamLandingScreen', 'OtherExamsScreen', 'ExamBrowserScreen', 'ExamOverviewScreen', 'ExamTakeScreen', 'ExamResultsScreen', 'ExamHistoryScreen', 'OfflinePacksScreen', 'QuizzesScreen', 'ExamBuilderScreen', 'ExamPreparationScreen', 'SubjectReadinessScreen', 'DiagnosticScreen', 'SavedQuestionsScreen', 'BacBlancScreen', 'RevisionScreen']) {
   jest.doMock(`../../screens/${m}`, () => ({ __esModule: true, default: m }), { virtual: false });
 }
 
@@ -72,7 +72,7 @@ describe('ExamsNavigator', () => {
     act(() => { r = renderer.create(<ExamsNavigator />); });
     act(() => r.unmount());
     expect(captured.map((s) => s.name)).toEqual([
-      'ExamLanding', 'OtherExams', 'ExamBrowser', 'ExamOverview', 'ExamTake', 'ExamResults', 'ExamBuilder', 'ExamPreparation', 'SubjectReadiness', 'Diagnostic', 'ExamHistory', 'OfflinePacks', 'Quizzes', 'SavedQuestions',
+      'ExamLanding', 'OtherExams', 'ExamBrowser', 'ExamOverview', 'ExamTake', 'ExamResults', 'ExamBuilder', 'ExamPreparation', 'SubjectReadiness', 'Diagnostic', 'ExamHistory', 'OfflinePacks', 'Quizzes', 'SavedQuestions', 'BacBlanc', 'Revision',
     ]);
   });
 });

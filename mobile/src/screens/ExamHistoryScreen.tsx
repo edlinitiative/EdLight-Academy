@@ -10,7 +10,7 @@ import { View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BarChart3, FilePlus2 } from 'lucide-react-native';
+import { BarChart3, FilePlus2, GraduationCap } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
 import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
@@ -23,6 +23,7 @@ import { tapLight } from '../utils/haptics';
 import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, MiniBar } from '../components/bd';
 import { subjectIcon } from '../utils/subjectIcon';
 import { isCustomExamId } from '../utils/customExam';
+import { useBacBlanc } from '../hooks/useBacBlanc';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
@@ -104,6 +105,29 @@ export default function ExamHistoryScreen() {
     </View>
   );
 
+  // Closed Bac blancs, newest first: "Bac blanc / SMP / 14 juin   ≈ 12 /20".
+  // Only the newest is reopened (the hub shows the open or newest session).
+  const bb = useBacBlanc();
+  const sessionRows = bb.history.map((sx, i) => {
+    const when = new Date(sx.closedAtMs ?? sx.windowEndsMs).toLocaleDateString(isCreole ? 'fr-HT' : 'fr-FR', { day: 'numeric', month: 'long' });
+    const value = sx.moyenne != null ? `≈ ${sx.moyenne}` : '';
+    const reopen = sx.id === bb.session?.id;
+    return (
+      <ValueRow
+        key={sx.id}
+        icon={GraduationCap}
+        title={t('Bac blanc', 'Bak blan')}
+        subtitle={[sx.track, when].filter(Boolean).join('  /  ')}
+        value={value || undefined}
+        valueSuffix={value ? ' /20' : undefined}
+        onPress={reopen ? () => { tapLight(); navigation.navigate('BacBlanc', { sessionId: sx.id }); } : undefined}
+        chevron={reopen}
+        accessibilityLabel={[t('Bac blanc', 'Bak blan'), sx.track, when, sx.moyenne != null ? t(`environ ${sx.moyenne} sur 20`, `anviwon ${sx.moyenne} sou 20`) : ''].filter(Boolean).join(', ')}
+        last={i === bb.history.length - 1}
+      />
+    );
+  });
+
   // The hero: the average and the count, straight from the saved results.
   const scored = (rows ?? []).filter((r) => r.percentage != null);
   const average = scored.length ? Math.round(scored.reduce((n, r) => n + (r.percentage as number), 0) / scored.length) : null;
@@ -148,7 +172,9 @@ export default function ExamHistoryScreen() {
         data={rows}
         keyExtractor={(r) => r.examId}
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
-        ListHeaderComponent={average != null ? (
+        ListHeaderComponent={average != null || sessionRows.length ? (
+          <View>
+          {average != null ? (
           <HeroBlock style={{ marginTop: 8, marginBottom: 8 }}>
             <View accessible accessibilityLabel={t(`Moyenne ${average} %, ${rows.length} examens`, `Mwayèn ${average} %, ${rows.length} egzamen`)}
               style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -170,6 +196,9 @@ export default function ExamHistoryScreen() {
               </View>
             </View>
           </HeroBlock>
+          ) : null}
+          {sessionRows}
+          </View>
         ) : null}
         renderItem={({ item, index }) => {
           const pct = item.percentage == null ? null : Math.round(item.percentage);

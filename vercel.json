@@ -34,6 +34,10 @@
       "schedule": "20 3 * * *"
     },
     {
+      "path": "/api/cron-percentiles",
+      "schedule": "15 5 * * *"
+    },
+    {
       "path": "/api/cron-sandra-health",
       "schedule": "*/10 * * * *"
     },

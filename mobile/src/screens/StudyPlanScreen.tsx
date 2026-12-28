@@ -34,6 +34,8 @@ import { Skeleton } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import StudyReminderRow from '../components/plan/StudyReminderRow';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { useBacBlanc } from '../hooks/useBacBlanc';
+import { compositionMeta } from '../utils/bacBlanc';
 import { monthGrid, addDays, type CalendarItem, type DayState } from '../utils/studyCalendar';
 import { subjectDisplayName } from '../utils/examUtils';
 import { tapLight } from '../utils/haptics';
@@ -73,6 +75,14 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const day = selected ?? today;
   const dayItem = byDate.get(day) ?? null;
   const is9e = cal.anchor.kind === '9e';
+  // Bac with a filière: the Bac blanc is a 7-day série with its own hub.
+  const bb = useBacBlanc();
+  const hubOn = cal.anchor.kind === 'bac' && !!bb.composition;
+  const openHub = () => {
+    tapLight();
+    onClose?.();
+    navigation.navigate('Main', { screen: 'Exams', params: { screen: 'BacBlanc', initial: false } });
+  };
 
   // ── Copy ─────────────────────────────────────────────────────────────
   const titleOf = (it: CalendarItem) => (it.kind === 'practice' ? t('Entraînement', 'Antrènman')
@@ -83,7 +93,12 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
     const s = it.subject ? subjectDisplayName(it.subject) : '';
     if (it.kind === 'practice') return [s, t(`${it.questions ?? 10} questions`, `${it.questions ?? 10} kesyon`), `${it.minutes} min`].filter(Boolean).join(META_SEP);
     if (it.kind === 'mock') return [s, '2 h'].filter(Boolean).join(META_SEP);
-    if (it.kind === 'bacBlanc') return [t('Toutes les matières', 'Tout matyè yo'), t('3 h', '3 è')].join(META_SEP);
+    if (it.kind === 'bacBlanc') {
+      // Phase 2: the série's real count, from the session or the composition.
+      if (hubOn && bb.view.mode === 'open' && bb.view.hero.kind === 'count') return `${bb.view.hero.done} / ${bb.view.hero.total}`;
+      if (hubOn && bb.composition) return compositionMeta(bb.composition.papers.length, t);
+      return t('Toutes les matières', 'Tout matyè yo');
+    }
     return '';
   };
   const dayName = (iso: string) => (iso === today ? t('Aujourd’hui', 'Jodi a')
@@ -158,7 +173,9 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   const dayRow = (iso: string, item: CalendarItem | null) => {
     const done = cal.isDone(iso);
     // Only a paper sat away from the app is self-marked; practice is marked by doing it.
-    const markable = !!item && (item.kind === 'mock' || item.kind === 'bacBlanc') && iso <= today;
+    // The Bac blanc série marks its day itself (a session started), so no "Marquer fait".
+    const hub = !!item && item.kind === 'bacBlanc' && hubOn;
+    const markable = !!item && !hub && (item.kind === 'mock' || item.kind === 'bacBlanc') && iso <= today;
     const title = item ? rowTitleOf(item) : t('Rien de prévu', 'Anyen pa prevwa');
     return (
       <ValueRow
@@ -175,6 +192,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
             accessibilityLabel={t(`Marquer ${title} comme fait`, `Make ${title} kòm fèt`)} onPress={() => { tapLight(); cal.toggleDone(item!); }} />
         ) : undefined}
         accessibilityLabel={[dayName(iso), title, item ? rowMetaOf(item) : '', done ? t('fait', 'fèt') : ''].filter(Boolean).join(', ')}
+        onPress={hub ? openHub : undefined}
         last
       />
     );

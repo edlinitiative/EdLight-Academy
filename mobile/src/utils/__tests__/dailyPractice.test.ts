@@ -3,6 +3,7 @@ import {
   quizRowAsExamQuestion, interleave, DAILY_MIX,
   DAILY_RULES_VERSION, dailyNeedsRebuild, missedPlanDays, isComebackDay, reviewStandIn, COMEBACK_COUNT, dailyCountsAsDone,
   parseSeenLog, recordSeen, seenSet, dailySeenKey, SEEN_DAYS, SEEN_CAP,
+  parseBacBlancFocus, bacBlancFocusKey, BACBLANC_FOCUS_DAYS,
   recordAnswered, recentlyAnswered, answeredAt, staleDailyIndices, swapDailyQuestions, RECENT_ANSWER_DAYS,
   type DailyCandidate,
 } from '../dailyPractice';
@@ -473,8 +474,8 @@ describe('one answer log for every practice set (R24)', () => {
   const ids = (exam: any) => all(exam).map((x) => questionKey(x));
   const HOUR = 3_600_000;
 
-  it('rules version 12 (R26): papers built before rebuild when untouched', () => {
-    expect(DAILY_RULES_VERSION).toBe(12);
+  it('rules version 14 (section context carried): papers built before rebuild when untouched', () => {
+    expect(DAILY_RULES_VERSION).toBe(14);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 })).toBe(true);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 }, { started: true })).toBe(false);
   });
@@ -681,5 +682,46 @@ describe('R26: the result day\'s set is a composed daily (weakSetPlan)', () => {
     expect(qs[1].chapter).toBe('MATH-NSIV:3');
     expect(qs.filter((x: any) => x.chapter === 'MATH-NSIV:1').length).toBeLessThanOrEqual(5);
     expect(qs.filter((x: any) => x.chapter === 'MATH-NSIV:1').length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('Bac blanc focus (Mon Bac phase 2)', () => {
+  const skills: SkillMap = {
+    'PHYS:1': weakRec('Physique', 'PHYS:1', 5),
+    'PHYS:2': weakRec('Physique', 'PHYS:2', 4),
+    'MATH:1': masteredRec('Mathématiques', 'MATH:1', T0 + DAY / 2),
+  };
+  const pools = {
+    'Physique': pool('Physique', 18, (i) => `PHYS:${(i % 2) + 1}`),
+    'Chimie': pool('Chimie', 12, () => 'CHEM:9'),
+    'Mathématiques': pool('Mathématiques', 8, () => 'MATH:1'),
+  };
+  const chaptersOf = (c: DailyCandidate) => (c.q?.chapter ? [c.q.chapter] : []);
+  const rec = (at: number) => JSON.stringify({ savedAtMs: at, chapters: [{ subject: 'Chimie', chapterId: 'CHEM:9' }, { subject: 'Mathématiques', chapterId: 'MATH:1' }] });
+
+  it('the stored record reads for 14 days, then expires', () => {
+    expect(bacBlancFocusKey('u1')).toBe('edlight:bacblanc-focus:u1');
+    expect(parseBacBlancFocus(rec(NOW - DAY), NOW)).toEqual([{ subject: 'Chimie', chapterId: 'CHEM:9' }, { subject: 'Mathématiques', chapterId: 'MATH:1' }]);
+    expect(parseBacBlancFocus(rec(NOW - BACBLANC_FOCUS_DAYS * DAY - 1), NOW)).toEqual([]);
+    expect(parseBacBlancFocus('not json', NOW)).toEqual([]);
+    expect(parseBacBlancFocus(null, NOW)).toEqual([]);
+  });
+
+  it('focus chapters lead the weak slots, any subject; a mastered one is skipped', () => {
+    const focus = parseBacBlancFocus(rec(NOW - DAY), NOW);
+    const plan = dailySkillPlan({ skills, lead: 'Physique', available: Object.keys(pools), now: NOW, focus });
+    expect(plan.weak.map((t) => t.chapterId)).toEqual(['CHEM:9', 'PHYS:1', 'PHYS:2']);
+    const without = dailySkillPlan({ skills, lead: 'Physique', available: Object.keys(pools), now: NOW });
+    expect(without.weak.map((t) => t.chapterId)).toEqual(['PHYS:1', 'PHYS:2']);
+  });
+
+  it('the focus chapter is served, and still holds at most half the set (R26)', () => {
+    const focus = parseBacBlancFocus(rec(NOW - DAY), NOW);
+    const plan = dailySkillPlan({ skills, lead: 'Physique', available: Object.keys(pools), now: NOW, focus });
+    const e = buildDailyExam({ pools, plan, lead: 'Physique', fallback: ['Chimie'], seed: 'bb', examId: 'custom-daily-bb', level: 'terminale', chaptersOf });
+    const qs = all(e);
+    const chem = qs.filter((x: any) => x.chapter === 'CHEM:9').length;
+    expect(chem).toBeGreaterThanOrEqual(1);
+    expect(chem).toBeLessThanOrEqual(5);
   });
 });

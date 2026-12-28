@@ -17,6 +17,7 @@ import MathText from '../components/MathText';
 import { MATH_SUBJECTS } from '../components/ScaffoldAnswer';
 import { chapterInfo } from '../data/questionChapters';
 import { subjectIcon } from '../utils/subjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { tapLight, tapMedium } from '../utils/haptics';
 import { useSavedQuestions, prepareSavedSet, type SavedQuestion } from '../hooks/useSavedQuestions';
 import { usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
@@ -31,6 +32,7 @@ export default function SavedQuestionsScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const insets = useSafeAreaInsets();
   const { count, items, remove } = useSavedQuestions();
   const runner = usePracticeRunner();
@@ -104,7 +106,7 @@ export default function SavedQuestionsScreen() {
           const Icon = subjectIcon(section.title);
           return (
             <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 4 }}>
-              {Icon ? <Icon color={colors.azure} size={18} strokeWidth={1.75} /> : null}
+              {Icon ? <Icon color={accentOf(section.title)} size={18} strokeWidth={1.75} /> : null}
               <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{section.title}</Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{section.data.length}</Text>
             </View>

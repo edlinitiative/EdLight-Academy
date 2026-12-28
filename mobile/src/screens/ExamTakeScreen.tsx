@@ -6,7 +6,10 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { subjectBreakdownOf } from '../utils/examReadiness';
 import { dailyDoneKey, localDateKey, dailyCountsAsDone, dailyDoneRecord } from '../utils/dailyPractice';
-import { markPlanDayDone } from '../services/notificationService';
+import { markPlanDayDone, scheduleSittingAlerts, cancelSittingAlerts } from '../services/notificationService';
+import { clockOf, snapshotOf, DEADLINE_GRACE_MS, type BacBlancTakeParam } from '../utils/bacBlanc';
+import { readSession, startSitting, recordHandIn, abandonSitting } from '../services/bacBlancStore';
+import { handInExpiredPapers, chaptersAt, claimHandIn } from '../services/bacBlancHandIn';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,7 +20,9 @@ import { fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { withoutUnanswerable, remapIndexed, remapPosition } from '../utils/gradable';
 import { noteAnswered } from '../hooks/useDailyPractice';
 import { examHeading } from '../../../shared/examNaming';
-import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
+import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, gradeSingleQuestion } from '../utils/examUtils';
+// A section's task minus the exam-hall rules; a copied question's baked consigne / text.
+import { sectionTask, practiceTask, contextOf } from '../utils/questionContext';
 import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
 import { startEssayGrading } from '../services/essayGrading';
 import { loadExamAttemptDraft, saveExamAttemptDraft, commitExamSubmission } from '../services/examAttempts';
@@ -190,17 +195,6 @@ function QuestionNav({ current, total, answers, sections, onGoto }: {
 }
 
 
-/**
- * A section's instructions minus the exam-hall rules, the web's way
- * (parseConsignes line by line). Whole-field stripping threw away the task in
- * "1. calculatrice interdite… 2. téléphone… Recopier et compléter judicieusement
- * les phrases suivantes :", so the student never saw what to do.
- */
-function sectionTask(raw: string): string {
-  if (!raw) return '';
-  const { rules, cleanedText } = parseConsignes(raw) as { rules: string[]; cleanedText: string };
-  return rules.length ? String(cleanedText ?? '').trim() : stripExamHallBoilerplate(raw);
-}
 
 /** h:mm:ss / m:ss, as the web's exam timer prints it. */
 export function formatTime(total: number): string {
@@ -408,11 +402,24 @@ function keepBlankTogether(text: string): string {
   return String(text ?? '').replace(/(\S+) = ?(?=(?:\.{3,}|…|_{3,}))/g, '$1\u00A0=\u00A0');
 }
 
+/** Whole seconds left before a wall-clock deadline (Bac blanc sitting), never negative. */
+const remainingSeconds = (deadlineMs: number, now: number = Date.now()) => Math.max(0, Math.ceil((deadlineMs - now) / 1000));
+
 export default function ExamTakeScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { level, examId } = route.params;
   const { user, recordActivity, clearActivity, setFocusMode, language, track } = useStore();
+  // Bac blanc sitting (Mon Bac phase 2): wall-clock deadline, no pause, no
+  // help during the paper, handed in by the clock (also on the next open).
+  // Signed-in only; without the param nothing changes.
+  const bacBlanc: BacBlancTakeParam | null = (user?.uid ? (route.params as { bacBlanc?: BacBlancTakeParam } | undefined)?.bacBlanc : null) ?? null;
+  // The sitting's deadline (ms), once read from the session; null = untimed or not a Bac blanc.
+  const deadlineRef = useRef<number | null>(null);
+  // Held while this screen sits the paper, so the hub's auto hand-in never
+  // submits it a second time underneath (services/bacBlancHandIn claimHandIn).
+  const sittingClaimRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => { sittingClaimRef.current?.(); sittingClaimRef.current = null; }, []);
   const colors = useColors();
   const centerColumn = useContentContainerStyle('readable');
   const insets = useSafeAreaInsets();
@@ -444,6 +451,9 @@ export default function ExamTakeScreen() {
   const [firstTry, setFirstTry] = useState<Record<number, Answer>>({});
   const [secondResults, setSecondResults] = useState<Record<number, any>>({});
   const [revealed, setRevealed] = useState<Record<number, true>>({});
+  // The reading text the student opened (ExamSectionContext passageKey): it
+  // stays open on the next questions that share it.
+  const [openPassageKey, setOpenPassageKey] = useState<string | null>(null);
   // "C'était au hasard" tapped (services/examOutcomes recordGuess), per question.
   const [guessed, setGuessed] = useState<Record<number, true>>({});
   const retryOpenRef = useRef<Record<number, boolean>>({});
@@ -492,7 +502,7 @@ export default function ExamTakeScreen() {
   // "Résultat immédiat" (web parity): each answer is checked and LOCKED as the
   // student goes; the results are kept and reused at submission. 'end' is the
   // classic paper. Chosen on the overview, restored from a draft.
-  const [feedbackMode, setFeedbackMode] = useState<'immediate' | 'end'>(route.params?.feedbackMode ?? 'end');
+  const [feedbackMode, setFeedbackMode] = useState<'immediate' | 'end'>(bacBlanc ? 'end' : route.params?.feedbackMode ?? 'end');
   const feedbackModeRef = useRef(feedbackMode);
   feedbackModeRef.current = feedbackMode;
   const [questionResults, setQuestionResults] = useState<Record<number, any>>({});
@@ -561,6 +571,9 @@ export default function ExamTakeScreen() {
   // persists and is preferred on next load when newer.
   const flushDraft = useCallback(() => {
     if (!draftOwner || submittedRef.current || phaseRef.current !== 'questions') return;
+    // Bac blanc: answers saved after the deadline are ignored (the clock handed the paper in).
+    if (deadlineRef.current != null && Date.now() > deadlineRef.current + DEADLINE_GRACE_MS) return;
+    const sitting = bacBlanc ? { bacBlanc, ...(deadlineRef.current != null ? { deadlineMs: deadlineRef.current } : {}) } : {};
     const payload = {
       // Owner of this mirror: on a shared phone it is only ever restored into
       // this account, never into the next student's (P0 validation).
@@ -576,6 +589,7 @@ export default function ExamTakeScreen() {
       questionResults: feedbackModeRef.current === 'immediate' ? questionResultsRef.current : {},
       status: 'in_progress',
       updated_at_ms: Date.now(),
+      ...sitting,
       ...examStampRef.current,
     };
     AsyncStorage.setItem(localDraftKey, JSON.stringify(payload)).catch(() => {});
@@ -594,11 +608,12 @@ export default function ExamTakeScreen() {
       // (same field + compact shape as the web). Otherwise none are kept.
       feedbackMode: feedbackModeRef.current,
       questionResults: feedbackModeRef.current === 'immediate' ? questionResultsRef.current : {},
+      ...sitting,
       ...examStampRef.current,
     })
       .then(() => setSaveState({ kind: 'saved', at: Date.now() }))
       .catch(() => setSaveState({ kind: 'failed' }));
-  }, [user?.uid, draftOwner, examId, localDraftKey]);
+  }, [user?.uid, draftOwner, examId, localDraftKey, bacBlanc?.sessionId, bacBlanc?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Flush when the app is backgrounded/inactivated (iOS/Android): unmount only
   // fires on in-app navigation, NOT when the user swipes the app away or the OS
@@ -606,6 +621,8 @@ export default function ExamTakeScreen() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background' || state === 'inactive') flushDraft();
+      // Bac blanc: back in the app, the wall clock says how much time is left.
+      else if (state === 'active' && deadlineRef.current != null) setSecondsLeft(remainingSeconds(deadlineRef.current));
     });
     return () => sub.remove();
   }, [flushDraft]);
@@ -629,7 +646,42 @@ export default function ExamTakeScreen() {
         const qs = flattenQuestions(e) as any[];
         setQuestions(qs);
         const durationMin = Number(e?.duration_minutes) || 0;
-        setSecondsLeft(durationMin > 0 ? durationMin * 60 : null);
+        // Bac blanc: the clock comes from the session's deadline (below), never from the duration or a draft.
+        setSecondsLeft(durationMin > 0 && !bacBlanc ? durationMin * 60 : null);
+        if (bacBlanc && user?.uid) {
+          const uid = user.uid;
+          (async () => {
+            let session = await readSession(uid, bacBlanc.sessionId);
+            let paper = session?.papers.find((x) => x.subject === bacBlanc.subject) ?? null;
+            if (!active) return;
+            if (!paper || paper.abandonedAtMs != null) { navigation.goBack(); return; }
+            if (paper.handedInAtMs != null) { navigation.replace('ExamResults', { level, examId }); return; }
+            if (paper.startedAtMs == null) {
+              session = await startSitting(uid, bacBlanc.sessionId, bacBlanc.subject);
+              paper = session?.papers.find((x) => x.subject === bacBlanc.subject) ?? paper;
+              if (paper?.deadlineMs != null) void scheduleSittingAlerts(paper.deadlineMs, { paper: String(route.params?.paperName ?? '') || undefined });
+            }
+            if (!active || !paper) return;
+            const clock = clockOf(paper, Date.now());
+            if (clock.expired) {
+              // The time ran out while away: the saved copy is handed in now, no alert.
+              submittedRef.current = true;
+              setSubmitting(true);
+              const n = await handInExpiredPapers(uid, { track: track ?? null, only: bacBlanc }).catch(() => 0);
+              // Already being handed in by the hub: wait for it (bounded).
+              for (let i = 0; n === 0 && i < 30; i++) {
+                const p2 = (await readSession(uid, bacBlanc.sessionId))?.papers.find((x) => x.subject === bacBlanc.subject);
+                if (!p2 || p2.handedInAtMs != null) break;
+                await new Promise((r) => setTimeout(r, 500));
+              }
+              if (active) navigation.replace('ExamResults', { level, examId });
+              return;
+            }
+            if (!sittingClaimRef.current) sittingClaimRef.current = claimHandIn(bacBlanc.sessionId, bacBlanc.subject);
+            deadlineRef.current = paper.deadlineMs ?? null;
+            setSecondsLeft(paper.deadlineMs != null ? remainingSeconds(paper.deadlineMs) : null);
+          })().catch(() => {});
+        }
         // Show the overview NOW — the draft (a Firestore read, slow on cold
         // start) loads in the background and must not hold the spinner.
         setLoading(false);
@@ -691,14 +743,14 @@ export default function ExamTakeScreen() {
               // Restore the saved position even with no answers yet (e.g. read
               // ahead on essay questions), so Reprendre lands on the right one.
               // draftPosition also reads the web's `currentQ`.
-              if (draft.feedbackMode === 'immediate' || draft.feedbackMode === 'end') setFeedbackMode(draft.feedbackMode);
-              if (draft.feedbackMode === 'immediate' && draft.questionResults && typeof draft.questionResults === 'object') {
+              if (!bacBlanc && (draft.feedbackMode === 'immediate' || draft.feedbackMode === 'end')) setFeedbackMode(draft.feedbackMode);
+              if (!bacBlanc && draft.feedbackMode === 'immediate' && draft.questionResults && typeof draft.questionResults === 'object') {
                 setQuestionResults(draft.questionResults as Record<number, any>);
               }
               if (draft.essayWorkshop && typeof draft.essayWorkshop === 'object') {
                 setEssayWork(draft.essayWorkshop as Record<number, WorkshopState>);
               }
-              if (typeof draft.secondsLeft === 'number' && draft.secondsLeft >= 0 && Number(e?.duration_minutes) > 0) {
+              if (!bacBlanc && typeof draft.secondsLeft === 'number' && draft.secondsLeft >= 0 && Number(e?.duration_minutes) > 0) {
                 setSecondsLeft(draft.secondsLeft);
               }
               const pos = draftPosition(draft);
@@ -733,12 +785,15 @@ export default function ExamTakeScreen() {
     return () => { if (draftTimer.current) clearTimeout(draftTimer.current); };
   }, [answers, currentIdx, essayWork, questionResults, draftOwner, examId, questions.length, phase, flushDraft]);
 
-  // The clock runs only while the questions are on screen.
+  // The clock runs only while the questions are on screen; a Bac blanc
+  // sitting reads the wall clock (leaving the app never stops it).
   const timed = secondsLeft != null;
   useEffect(() => {
     if (phase !== 'questions' || !timed) return;
     const id = setInterval(() => {
-      setSecondsLeft((s) => (s == null ? s : Math.max(0, s - 1)));
+      const deadline = deadlineRef.current;
+      if (deadline != null) setSecondsLeft(remainingSeconds(deadline));
+      else setSecondsLeft((s) => (s == null ? s : Math.max(0, s - 1)));
     }, 1000);
     return () => clearInterval(id);
   }, [phase, timed]);
@@ -771,6 +826,29 @@ export default function ExamTakeScreen() {
   }, [answers]);
 
   function handleBack() {
+    if (bacBlanc) {
+      // Bac blanc: leaving keeps the clock running; "Abandonner" ends the paper (no note).
+      Alert.alert(
+        t('Quitter l\'épreuve ?', 'Kite eprèv la ?'),
+        t('Le chrono continue.', 'Kwonomèt la kontinye.'),
+        [
+          { text: t('Continuer', 'Kontinye'), style: 'cancel' },
+          { text: t('Quitter', 'Kite'), onPress: () => { flushDraft(); navigation.goBack(); } },
+          {
+            text: t('Abandonner l\'épreuve', 'Abandone eprèv la'), style: 'destructive',
+            onPress: () => {
+              submittedRef.current = true;
+              void abandonSitting(user?.uid, bacBlanc.sessionId, bacBlanc.subject);
+              void cancelSittingAlerts();
+              AsyncStorage.removeItem(localDraftKey).catch(() => {});
+              if (!sideTrip) clearActivity();
+              navigation.goBack();
+            },
+          },
+        ],
+      );
+      return;
+    }
     Alert.alert(
       t('Quitter l\'examen ?', 'Kite egzamen an?'),
       t('Votre progression est sauvegardée automatiquement.', 'Pwogrè ou konsève otomatikman.'),
@@ -853,6 +931,17 @@ export default function ExamTakeScreen() {
     } else {
       doSubmit();
     }
+  }
+
+  /** Bac blanc: keep this hand-in's marks on the session (the result doc can be overwritten by a retake). */
+  async function keepSittingMarks(gradedResults: any[], submittedAtMs: number) {
+    if (!bacBlanc || !user?.uid) return;
+    const snapshot = snapshotOf({ questions, results: gradedResults, submittedAtMs, chaptersOf: chaptersAt(examId) });
+    const auto = deadlineRef.current != null && Date.now() >= deadlineRef.current;
+    // Awaited (the phone copy is written first, the account follows): the hub
+    // must see the hand-in before this screen lets go of the paper.
+    await recordHandIn(user.uid, { sessionId: bacBlanc.sessionId, subject: bacBlanc.subject, snapshot, auto }).catch(() => {});
+    void cancelSittingAlerts();
   }
 
   async function doSubmit() {
@@ -1021,6 +1110,7 @@ export default function ExamTakeScreen() {
           // network returns. The mirror can go: the queue holds the answers.
           AsyncStorage.removeItem(localDraftKey).catch(() => {});
           if (!sideTrip) clearActivity();
+          await keepSittingMarks(gradedResults, submittedAtMs);
           if (subject && (graded.summary?.totalPoints ?? 0) > 0) {
             recordReview(user.uid, subject, { subject, percentage: graded.summary?.percentage ?? 0 }).catch(() => {});
           }
@@ -1052,6 +1142,7 @@ export default function ExamTakeScreen() {
         // Acknowledged: now the mirror and the Home "Reprendre" card can go.
         AsyncStorage.removeItem(localDraftKey).catch(() => {});
         if (!sideTrip) clearActivity();
+        await keepSittingMarks(gradedResults, submittedAtMs);
         // AI-grade the written answers now that the paper is on the account.
         // Not awaited: the results screen follows the run and offers
         // "Corriger maintenant" if it fails (offline, timeout, rate limit).
@@ -1406,12 +1497,18 @@ export default function ExamTakeScreen() {
   const rawAnswer = answers[safeIdx];
   const answerText = Array.isArray(rawAnswer) ? rawAnswer.join(', ') : String(rawAnswer ?? '');
 
-  // Section context for the current question. Prefer the exam-level metadata
-  // (which knows about `passage`); fall back to what flattenQuestions attached.
+  // Section context for the current question. A question copied out of its
+  // paper (practice sets, Créer un examen) carries its source section's
+  // consigne and text (`context`, utils/questionContext): the practice
+  // section around it only names the subject. Otherwise the exam-level
+  // metadata (which knows about `passage`), then what flattenQuestions attached.
   const section = sectionMeta.find((s) => safeIdx >= s.start && safeIdx <= s.end) ?? null;
+  const baked = contextOf(q);
   const sectionTitle = section?.title ?? String(q?.sectionTitle ?? '').trim();
-  const sectionInstructions = section?.instructions ?? sectionTask(String(q?.sectionInstructions ?? '').trim());
-  const sectionPassage = section?.passage ?? '';
+  const sectionInstructions = baked
+    ? practiceTask(baked.instruction ?? '')
+    : section?.instructions ?? sectionTask(String(q?.sectionInstructions ?? '').trim());
+  const sectionPassage = baked ? stripExamHallBoilerplate(baked.passage ?? '') : section?.passage ?? '';
   const isSectionStart = section ? safeIdx === section.start : safeIdx === 0;
 
   // A multi-subject paper ("Mixed", or a comma-joined subject list) has no single
@@ -1762,9 +1859,9 @@ export default function ExamTakeScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView ref={questionScrollRef} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32 }, centerColumn]}>
-          {/* Section context — full intro on the section's first question,
-              compact chip + "Consignes" toggle on the following ones. Keyed by
-              question index so the toggle resets when navigating. */}
+          {/* Section context: part line, the consigne in full, the reading
+              text folded to 4 lines. The text's open state lives here
+              (openPassageKey), so it survives the per-question remount. */}
           <ExamSectionContext
             key={safeIdx}
             title={partLineTitle}
@@ -1774,6 +1871,8 @@ export default function ExamTakeScreen() {
             flat={practiceSet}
             trailing={pointsOnPartLine ? pointsLabel : undefined}
             trailingA11y={pointsOnPartLine ? pointsA11y : undefined}
+            openPassageKey={openPassageKey}
+            onPassageToggle={setOpenPassageKey}
           />
 
           {/* Question card: header row + stem in one card (the web's
@@ -1861,7 +1960,7 @@ export default function ExamTakeScreen() {
               value={typeof answers[safeIdx] === 'string' ? (answers[safeIdx] as string) : ''}
               onChange={(v) => setAnswer(safeIdx, v)}
               mathMode={scaffoldNeedsMath(q, questionSubject)}
-              showDemarche={feedbackMode !== 'immediate'}
+              showDemarche={feedbackMode !== 'immediate' && !bacBlanc}
               flat={practiceSet}
               tone={fieldTone}
             />
@@ -1876,6 +1975,7 @@ export default function ExamTakeScreen() {
               onChange={(v) => setAnswer(safeIdx, v)}
               state={essayWork[safeIdx] ?? emptyWorkshop()}
               onState={(st) => setEssayWork((prev) => ({ ...prev, [safeIdx]: st }))}
+              practiceFeedback={!bacBlanc}
             />
           ) : usesEngine && compiled ? (
             // The prompt and its inputs come from the compiled question: a
@@ -1980,7 +2080,8 @@ export default function ExamTakeScreen() {
             // The classic paper: progressive hints on demand, as before.
             // Keyed distinctly from ExamSectionContext (same parent) + per
             // question so the reveal state resets when navigating.
-            <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} onReveal={revealHint} />
+            // Bac blanc: no hint during the paper.
+            bacBlanc ? null : <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} onReveal={revealHint} />
           )}
         </ScrollView>
         {/* The correction scrolls under the footer: fade it out, as on the tabs. */}

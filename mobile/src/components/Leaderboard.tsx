@@ -26,7 +26,7 @@ import Avatar from './ui/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import Stagger from './ui/Stagger';
 import LeaderboardJoinModal from './LeaderboardJoinModal';
-import { Skeleton, InlineError } from './StateViews';
+import { Skeleton, SkeletonGroup, InlineError } from './StateViews';
 import { useAmbassadorUids } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import { CORNER } from '../theme/theme';
@@ -714,13 +714,8 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
     // Rank rows shaped like the real ones (badge · avatar · name · XP) so the
     // card keeps its height when the board arrives.
     return (
-      <View
-        style={cardStyle}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={t('Chargement du classement…', 'Klasman an ap chaje…')}
-        accessibilityState={{ busy: true }}
-      >
+      // Design pass 12-28: one group so the rows pulse together (opacity, no sweep).
+      <SkeletonGroup style={cardStyle} label={t('Chargement du classement…', 'Klasman an ap chaje…')}>
         {Array.from({ length: Math.min(maxRows, 5) }).map((_, i) => (
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
             <Skeleton width={36} height={36} radius={10} />
@@ -732,7 +727,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
             <Skeleton width={48} height={14} />
           </View>
         ))}
-      </View>
+      </SkeletonGroup>
     );
   }
 
@@ -759,7 +754,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
         <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 13, marginTop: 4, textAlign: 'center' }}>
           {period === 'all'
             ? t('Aucune entrée pour le moment.', 'Poko gen antre.')
-            : t('Aucune entrée cette semaine.\nJoue pour apparaître !', 'Poko gen antre semèn sa a.\nJwe pou ou parèt !')}
+            : t('Aucune entrée cette semaine', 'Poko gen antre semèn sa a')}
         </Text>
         {joinFooter}
         </View>

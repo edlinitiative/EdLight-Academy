@@ -725,3 +725,54 @@ export async function notifyLeaderboardRank(rank: number): Promise<void> {
     trigger: null,
   });
 }
+
+// ─── Bac blanc sitting (Mon Bac phase 2) ─────────────────────────────────────
+
+/** Notification `data.type` of the Bac blanc sitting alerts (T−15 min, T−0). */
+export const SITTING_ALERT_TYPE = 'bac-blanc-sitting';
+export const SITTING_ALERT_IDS = ['bacblanc:t-15', 'bacblanc:t-0'] as const;
+
+/**
+ * The two alerts of a timed Bac blanc paper: 15 minutes left, then time up.
+ * Scheduled at the start of the sitting, only if notifications are allowed
+ * (never asks from here); a time already past is skipped. Tapping opens the
+ * Examens tab. One sitting at a time: scheduling replaces the previous pair.
+ */
+export async function scheduleSittingAlerts(deadlineMs: number, opts: { paper?: string; now?: number } = {}): Promise<void> {
+  await cancelSittingAlerts();
+  if (!Number.isFinite(deadlineMs) || !(await canNotify())) return;
+  const now = opts.now ?? Date.now();
+  const paper = opts.paper ? `${opts.paper} : ` : '';
+  const plan: Array<{ id: string; at: number; title: string; body: string }> = [
+    { id: SITTING_ALERT_IDS[0], at: deadlineMs - 15 * 60_000, title: t('Bac blanc', 'Bak blan'), body: `${paper}${t('il reste 15 min', 'rete 15 min')}` },
+    { id: SITTING_ALERT_IDS[1], at: deadlineMs, title: t('Bac blanc', 'Bak blan'), body: `${paper}${t('temps écoulé, copie remise', 'tan an fini, kopi a remèt')}` },
+  ];
+  try {
+    await ensureChannels();
+    for (const p of plan) {
+      if (p.at <= now + 1000) continue;
+      await Notifications.scheduleNotificationAsync({
+        identifier: p.id,
+        content: {
+          title: p.title,
+          body: p.body,
+          sound: true,
+          data: { type: SITTING_ALERT_TYPE, tab: 'exams' },
+          ...(Platform.OS === 'android' ? { channelId: 'default' } : {}),
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.at) } as any,
+      } as any);
+    }
+  } catch {
+    // best-effort
+  }
+}
+
+/** The paper was handed in or abandoned: drop its alerts. */
+export async function cancelSittingAlerts(): Promise<void> {
+  try {
+    await Promise.all(SITTING_ALERT_IDS.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
+  } catch {
+    // best-effort
+  }
+}

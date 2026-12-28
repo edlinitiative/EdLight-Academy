@@ -22,6 +22,7 @@ import { logoutUser, deleteAccount } from '../services/authService';
 import { saveNotificationPrefs, getNotificationPrefs } from '../services/firebase';
 import { setLeaderboardOptIn } from '../services/triviaService';
 import { setBoardVisibility } from '../services/leaderboardService';
+import { onBoardVisibilityChanged } from '../services/standingPublisher';
 import { queryKeys } from '../lifecycle/queryKeys';
 import { usePreference } from '../settings/preferences';
 import { select as hapticSelect } from '../utils/haptics';
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
     await Promise.all([
       setLeaderboardOptIn(user.uid, { optedIn: next }),
       setBoardVisibility(user.uid, next),
+      onBoardVisibilityChanged(user.uid, next), // off: no longer counted in Top X % either
     ]);
     queryClient.invalidateQueries({ queryKey: ['leaderboard-weekly'] });
     queryClient.invalidateQueries({ queryKey: queryKeys.triviaProfile(user.uid) });
@@ -324,7 +326,8 @@ export default function SettingsScreen() {
               <SettingsRow
                 icon={Eye}
                 label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
-                accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement', 'Parèt nan klasman an')} />}
+                sublabel={t('Classement et Top %', 'Klasman ak Top %')}
+                accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement et le Top %', 'Parèt nan klasman an ak Top %')} />}
               />
               <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
               <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />

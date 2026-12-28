@@ -49,6 +49,8 @@ import { railCourses, reviewPlaces, tomorrowLine } from '../components/home/home
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMonBac } from '../hooks/useMonBac';
+import { useBacBlanc } from '../hooks/useBacBlanc';
+import { compositionMeta } from '../utils/bacBlanc';
 import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchoolRow, AddSchoolRow, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import FinalWeek from '../components/home/FinalWeek';
 import SchoolPicker from '../components/SchoolPicker';
@@ -543,7 +545,14 @@ export default function DashboardScreen() {
   // Bac blanc day: the timed paper Mon Bac picked (its examen blanc entry),
   // when it is today's subject (any subject on a Bac blanc). Hero and bar
   // open its overview, which starts the timed paper.
-  const dayMock = moment === 'bac-blanc-day' && monBac.mock && monBac.mock.examId
+  // Phase 2: a Bac with a filière sits the Bac blanc as a série (the hub);
+  // the meta is the session's ("11 épreuves / 7 jours", then "4 / 11").
+  const dayHub = planKind === 'bacBlanc' && monBac.exam.kind === 'bac' && !!monBac.exam.track;
+  const bacBlanc = useBacBlanc();
+  const dayHubMeta = !dayHub ? null
+    : bacBlanc.view.mode === 'open' && bacBlanc.view.hero.kind === 'count' ? `${bacBlanc.view.hero.done} / ${bacBlanc.view.hero.total}`
+      : bacBlanc.composition ? compositionMeta(bacBlanc.composition.papers.length, t) : null;
+  const dayMock = !dayHub && moment === 'bac-blanc-day' && monBac.mock && monBac.mock.examId
     && (planKind === 'bacBlanc' || (planKind === 'mock' && !!todayItem?.subject && normalizeSubject(todayItem.subject) === monBac.mock.subject))
     ? monBac.mock : null;
   const dayMockMeta = dayMock ? [
@@ -552,6 +561,7 @@ export default function DashboardScreen() {
     dayMock.points ? t(`${dayMock.points} pts`, `${dayMock.points} pwen`) : '',
   ].filter(Boolean).join(' / ') : null;
   const openDayMock = () => {
+    if (dayHub) { tapLight(); (navigation as any).navigate('Exams', { screen: 'BacBlanc', initial: false }); return; }
     if (!dayMock) return;
     tapLight();
     (navigation as any).navigate('Exams', { screen: 'ExamOverview', params: { level: monBac.exam.level, examId: dayMock.examId }, initial: false });
@@ -703,12 +713,12 @@ export default function DashboardScreen() {
         // Done: titled by the step ("Entraînement du jour", the ring says
         // 6/10); the meta names tomorrow, which may be another subject.
         title={planDone && planShort && planRun && planRun.total > 0 ? planKindLabel : planTitle}
-        meta={dayMockMeta ?? planMeta}
+        meta={dayMockMeta ?? dayHubMeta ?? planMeta}
         result={planDone && planShort && planRun && planRun.total > 0 ? { correct: planRun.correct, total: planRun.total } : null}
         tomorrow={planDone ? tomorrowLine(today.tomorrow, isCreole) : null}
         level={planDone && planShort && planRun && planRun.total > 0 ? doneLevel : null}
         busy={today.busy}
-        onPress={planDone ? openPlan : heroIsStatus ? undefined : dayMock ? openDayMock : startToday}
+        onPress={planDone ? openPlan : heroIsStatus ? undefined : dayMock || dayHub ? openDayMock : startToday}
         t={t}
       />
     </View>
@@ -927,7 +937,7 @@ export default function DashboardScreen() {
     ? {
         // R16: one label per step on every tab, the full useToday label.
         label: todayAction.label,
-        icon: todayAction.Icon, onPress: dayMock && heroKind === 'plan' ? openDayMock : startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
+        icon: todayAction.Icon, onPress: (dayMock || dayHub) && heroKind === 'plan' ? openDayMock : startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
       }
     : doneBar ?? (!nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined);
 
@@ -1037,7 +1047,7 @@ export default function DashboardScreen() {
 
               {/* 7. Mon école: one row (signed in, school set, ≥ 3 active this week). */}
               {schoolRow ? (
-                <MySchoolRow name={schoolRow.name} rank={schoolRow.rank} members={schoolRow.members} onPress={goLeaderboard} t={t} />
+                <MySchoolRow name={schoolRow.name} rank={schoolRow.rank} members={schoolRow.members} onPress={() => { tapLight(); (navigation as any).navigate('MySchool'); }} t={t} />
               ) : askSchool ? (
                 <AddSchoolRow onPress={() => { tapLight(); if (!user?.uid) openSignIn(); else if (!savingSchool) setSchoolPickerOpen(true); }} t={t} />
               ) : null}

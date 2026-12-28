@@ -18,6 +18,7 @@ import { Row, Press, metaLine } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
+import { useSubjectLikeAccent } from '../ui/SubjectIcon';
 import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from './BoardCover';
 
 export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width, title }: {
@@ -43,6 +44,8 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
     ? (isCreole ? `${done} leson sou ${lessons}` : `${done} ${done > 1 ? 'leçons' : 'leçon'} sur ${lessons}`)
     : mine ? (isCreole ? 'Klas mwen' : 'Ma classe') : `${lessons} ${unit}`;
   const pct = lessons > 0 ? Math.round((done / lessons) * 100) : 0;
+  // The progress line takes the subject's quiet accent (Ted 12-28; bar only).
+  const accent = useSubjectLikeAccent(course);
   return (
     <Press
       onPress={onPress}
@@ -54,7 +57,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       {/* R2: mastery on the still itself: a 2pt line flush under the board
           (6pt under the rounded still) and "12/33" as the meta, so the grid shows where the student is
           without adding a single element (Ted: Cours root stays #160). */}
-      {done > 0 ? <Bar pct={pct} style={{ height: 2, marginTop: 6 }} /> : null}
+      {done > 0 ? <Bar pct={pct} color={accent} style={{ height: 2, marginTop: 6 }} /> : null}
       <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
         {title ?? name}
       </Text>
@@ -91,6 +94,7 @@ export function CourseListRow({ course, title, lessons, done, isCreole, onPress 
     ? (isCreole ? `${done} leson sou ${lessons}` : `${done} ${done > 1 ? 'leçons' : 'leçon'} sur ${lessons}`)
     : `${lessons} ${unit}`;
   const pct = lessons > 0 ? Math.round((done / lessons) * 100) : 0;
+  const accent = useSubjectLikeAccent(course);
   return (
     <Row
       onPress={onPress}
@@ -99,7 +103,7 @@ export function CourseListRow({ course, title, lessons, done, isCreole, onPress 
       title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }}>{title ?? name}</Text>}
       subtitle={(
         <View>
-          {done > 0 ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
+          {done > 0 ? <Bar pct={pct} color={accent} style={{ marginTop: 8 }} /> : null}
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: done > 0 ? 6 : 2, fontVariant: ['tabular-nums'] }}>
             {meta}
           </Text>

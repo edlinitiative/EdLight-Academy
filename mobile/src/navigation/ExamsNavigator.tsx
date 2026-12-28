@@ -14,6 +14,8 @@ import ExamPreparationScreen from '../screens/ExamPreparationScreen';
 import SubjectReadinessScreen from '../screens/SubjectReadinessScreen';
 import DiagnosticScreen from '../screens/DiagnosticScreen';
 import SavedQuestionsScreen from '../screens/SavedQuestionsScreen';
+import BacBlancScreen from '../screens/BacBlancScreen';
+import RevisionScreen from '../screens/RevisionScreen';
 import type { PracticeHandoff } from '../utils/learningJourney';
 
 /**
@@ -38,7 +40,11 @@ export type ExamsParamList = {
   ExamOverview: { level: string; examId: string };
   /** `autostart` skips the in-screen intro (set when coming from ExamOverview
    *  or a resume card); a plain deep link still gets the intro. */
-  ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string; /** 13pt grey line under the header title (Au Bac: the chapter). */ paperSub?: string };
+  ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string; /** 13pt grey line under the header title (Au Bac: the chapter). */ paperSub?: string;
+    /** A Bac blanc sitting: wall-clock deadline, end-only feedback, no hints (utils/bacBlanc). */
+    bacBlanc?: import('../utils/bacBlanc').BacBlancTakeParam };
+  /** Bac blanc: the session hub (one paper per subject, 7 days), then its report. */
+  BacBlanc: { sessionId?: string } | undefined;
   /** `session`: a practice run's result computed on the phone (utils/sessionSummary), shown compact. */
   ExamResults: { level: string; examId: string; session?: import('../utils/sessionSummary').SessionSummary; sessionTitle?: string; /** Guest: the answers, for a correction built on the phone. */ answers?: Record<string, unknown> };
   /** "Créer un examen": a one-off paper drawn from the real papers (utils/customExam). */
@@ -56,6 +62,8 @@ export type ExamsParamList = {
   OfflinePacks: { kind?: 'exam' | 'practice'; level?: string } | undefined;
   /** "À revoir": questions saved from the question screen's bookmark. */
   SavedQuestions: undefined;
+  /** "Révision": the revision hub (mistakes, flashcards, saved, today). */
+  Revision: { backLabel?: string } | undefined;
 };
 
 const Stack = createNativeStackNavigator<ExamsParamList>();
@@ -77,6 +85,8 @@ export default function ExamsNavigator() {
       <Stack.Screen name="OfflinePacks" component={OfflinePacksScreen} />
       <Stack.Screen name="Quizzes" component={QuizzesScreen as any} />
       <Stack.Screen name="SavedQuestions" component={SavedQuestionsScreen} />
+      <Stack.Screen name="BacBlanc" component={BacBlancScreen} />
+      <Stack.Screen name="Revision" component={RevisionScreen} />
     </Stack.Navigator>
   );
 }

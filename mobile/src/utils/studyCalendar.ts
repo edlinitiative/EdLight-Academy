@@ -13,7 +13,9 @@
  *   mock       "Examen blanc · Mathématiques" on a Saturday, at most once per
  *              subject every 14 days, ready subjects first (MOCK_READY), else
  *              by schedule once a subject has gone 4 weeks without one
- *   bacBlanc   the full série paper on the last two Saturdays before the exam
+ *   bacBlanc   the suggested opening day of a Bac blanc (one paper per
+ *              subject in 7 days, utils/bacBlanc) on the last two Saturdays
+ *              before the exam; done once a session starts on or after it
  *   rest       one day a week (Sunday): Révision libre
  *
  * The last 3 weeks ramp up: a mock every 3rd day. The plan is always built
@@ -102,6 +104,30 @@ export function generateCalendar({ today, examDate, subjects, readySubjects = []
     items.push({ date, kind: 'practice', subject: practiceSubjectOn(date, subjects), minutes: dailyMinutes, questions: dailyQuestions });
   }
   return items;
+}
+
+// ── Bac blanc days (Mon Bac phase 2) ─────────────────────────────────────────
+
+/** A Bac blanc is sat inside this many days from its start (utils/bacBlanc). */
+export const BAC_BLANC_WINDOW_DAYS = 7;
+
+/**
+ * A `bacBlanc` item's meta: "11 épreuves / 7 jours", the count from the
+ * caller's composition (utils/bacBlanc composeBacBlanc; no catalogue here).
+ * Null without a count (no filière / catalogue not read yet).
+ */
+export function bacBlancMeta(count: number | null | undefined, t: (fr: string, ht: string) => string = (fr) => fr, sep = ' / '): string | null {
+  if (!(typeof count === 'number' && count > 0)) return null;
+  const ep = count === 1 ? t('épreuve', 'eprèv') : t('épreuves', 'eprèv');
+  return `${count} ${ep}${sep}${BAC_BLANC_WINDOW_DAYS} ${t('jours', 'jou')}`;
+}
+
+/**
+ * A Bac blanc day is done (no "Marquer fait") once a Bac blanc session was
+ * started on or after it. `sessionStarts`: the sessions' start times (ms).
+ */
+export function bacBlancDayDone(date: string, sessionStarts: number[]): boolean {
+  return sessionStarts.some((ms) => Number.isFinite(ms) && localDateKey(new Date(ms)) >= date);
 }
 
 /** A fixed Monday the week numbers count from. */

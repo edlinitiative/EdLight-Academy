@@ -49,7 +49,7 @@ const STEPS: { key: WorkshopState['step']; fr: string; ht: string }[] = [
   { key: 'feedback', fr: 'Retour', ht: 'Retou' },
 ];
 
-export default function EssayWorkshop({ question, subject, level, value, onChange, state, onState, header }: {
+export default function EssayWorkshop({ question, subject, level, value, onChange, state, onState, header, practiceFeedback = true }: {
   question: any;
   subject: string;
   level?: string;
@@ -58,6 +58,8 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   state: WorkshopState;
   onState: (s: WorkshopState) => void;
   header?: React.ReactNode;
+  /** false in a Bac blanc sitting: the plan stays, the AI practice feedback is off. */
+  practiceFeedback?: boolean;
 }) {
   const colors = useColors();
   const { radius, isDark } = useTheme();
@@ -275,12 +277,12 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
   // ── 2. Rédiger ────────────────────────────────────────────────────────────
   if (state.step === 'write') {
     const planned = slots.filter((s) => String(state.plan.ideas[s.key] ?? '').trim());
-    const left = MAX_ROUNDS - state.rounds;
+    const left = practiceFeedback ? MAX_ROUNDS - state.rounds : 0;
     return (
       <View style={{ gap: 16 }}>
         {stepBar}
         {sujet}
-        {state.feedback && state.rounds < MAX_ROUNDS ? <FixNow feedback={state.feedback} t={t} /> : null}
+        {practiceFeedback && state.feedback && state.rounds < MAX_ROUNDS ? <FixNow feedback={state.feedback} t={t} /> : null}
         {planned.length || state.plan.problematique.trim() ? (
           <View style={card}>
             <PressableScale onPress={() => setPlanOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: planOpen }} accessibilityLabel={t('Ton plan', 'Plan ou')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
@@ -377,7 +379,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
             </PressableScale>
           ) : null}
         </View>
-        {!signedIn ? (
+        {!signedIn && practiceFeedback ? (
           <Text style={[typeScale.caption, { color: colors.muted }]}>{t('Connecte-toi pour obtenir un retour sur ta copie avant de la remettre.', 'Konekte pou w jwenn yon retou sou kopi ou anvan ou remèt li.')}</Text>
         ) : null}
         {words < 30 && signedIn && left > 0 ? (

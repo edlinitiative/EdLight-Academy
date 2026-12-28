@@ -27,7 +27,7 @@ import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import Button from '../components/ui/Button';
-import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonRows } from '../components/StateViews';
 import Confetti from '../components/ui/Confetti';
 import { useReduceMotion } from '../utils/motion';
 import { success as hapticSuccess, tapMedium, tapLight } from '../utils/haptics';
@@ -35,7 +35,7 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
 import SessionResult from '../components/SessionResult';
-import { TextLink, Sheet, SectionHead, SectionTitle, BackLink, PageTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
+import { TextLink, Sheet, SectionHead, SectionTitle, BackLink, PageTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ValueRow, ActionBar, actionBarSpace, metaLine } from '../components/bd';
 import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -555,8 +555,20 @@ export default function ExamResultsScreen() {
     );
   }
 
-  if (loading) return withChrome(<LoadingState message={t('Chargement des résultats…', 'Ap chaje rezilta yo…')} />);
-  if (loadError) return withChrome(<ErrorState onRetry={() => setReloadKey((k) => k + 1)} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
+  // Design pass 12-28: the result's own shape (meta, score, stats, rows) pulsing.
+  if (loading) {
+    return withChrome(
+      <SkeletonGroup label={t('Chargement des résultats…', 'Ap chaje rezilta yo…')} style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+        <Skeleton width="55%" height={13} radius={4} />
+        <Skeleton width={120} height={44} radius={4} style={{ marginTop: 14 }} />
+        <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={52} height={22} radius={4} />)}
+        </View>
+        <SkeletonRows rows={4} style={{ marginTop: 28 }} />
+      </SkeletonGroup>,
+    );
+  }
+  if (loadError) return withChrome(<ErrorState title={t('Les résultats n’ont pas pu être chargés', 'Rezilta yo pa t ka chaje')} onRetry={() => setReloadKey((k) => k + 1)} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
 
   // Guests never get a persisted result (ExamTakeScreen only saves for signed-in
   // users), so `result` is null and every derived number below would be 0. Don't
@@ -675,7 +687,7 @@ export default function ExamResultsScreen() {
         {/* The paper */}
         {result ? (
           <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]} numberOfLines={2}>
-            {[result.title, result.subject && !String(result.title ?? '').includes(result.subject) ? result.subject : '', result.level].filter(Boolean).join(' · ')}
+            {metaLine(result.title, result.subject && !String(result.title ?? '').includes(result.subject) ? result.subject : '', result.level)}
           </Text>
         ) : null}
 

@@ -23,6 +23,7 @@ import SearchField from '../components/ui/SearchField';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { subjectIcon } from '../utils/subjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { paperInTrack } from '../utils/examTracks';
 import { paperInSchool, schoolOptions, schoolShortName } from '../utils/examSchools';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -118,6 +119,8 @@ function ExamRow({
   const subject = parts.subject || normalizeSubject(exam.subject ?? '') || t('Examen', 'Egzamen');
   const subjectLabel = subjectDisplayName(subject);
   const SubjectGlyph = subjectIcon(subject);
+  // Design pass 12-28: the subject's quiet accent, icon only.
+  const accentOf = useSubjectAccentFn();
   const named = sessionRowName({ ...exam, _topic: parts.topic, _session: parts.session, _examType: parts.examType }, isCreole ? 'ht' : 'fr');
   const yearNum = parts.year ? Number(parts.year) : 0;
 
@@ -172,7 +175,7 @@ function ExamRow({
       ) : showSubject ? (
         // Across subjects the row is named by its subject: lead with its glyph.
         // (A year column already leads ungrouped rows; one-subject pages skip it.)
-        <SubjectGlyph color={colors.azure} size={20} strokeWidth={1.75} />
+        <SubjectGlyph color={accentOf(subject)} size={20} strokeWidth={1.75} />
       ) : null}
       <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{title}</Text>
       {value ? (

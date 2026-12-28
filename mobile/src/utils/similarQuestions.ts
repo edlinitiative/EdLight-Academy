@@ -28,6 +28,7 @@ import { subjectDisplayName } from './examUtils';
 import { questionIdFromStem, crowdDifficulty } from '../services/adaptiveEngine';
 import { chaptersOfQuestion } from '../data/questionChapters';
 import { gradableFirst, isAutoGradable, WRITTEN_TOP_UP } from './gradable';
+import { withSectionContext } from './questionContext';
 
 /** A question with where it came from. `index` = flat index in its paper. */
 export type QuestionCandidate = {
@@ -311,14 +312,15 @@ export function buildDiagnosticSet({ pools, subjects, count = 20, stats, seed, c
   return out;
 }
 
-/** Standalone questions of a fetched paper as candidates (with flat index). */
+/** Standalone questions of a fetched paper as candidates (with flat index), section context baked in. */
 export function candidatesOfPaper(paper: any, subject: string, level?: string): QuestionCandidate[] {
   const examId = String(paper?.exam_id ?? paper?.id ?? '');
   const out: QuestionCandidate[] = [];
   let index = 0;
   for (const sec of paper?.sections || []) {
     for (const q of sec?.questions || []) {
-      if (isStandaloneQuestion(q, sec)) out.push({ q, examId, subject, level, index });
+      // The section's consigne / reading text travel with the copy.
+      if (isStandaloneQuestion(q, sec)) out.push({ q: withSectionContext(q, sec), examId, subject, level, index });
       index += 1;
     }
   }

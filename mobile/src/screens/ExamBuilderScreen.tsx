@@ -22,6 +22,7 @@ import { Skeleton, InlineError } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
 import { subjectIcon } from '../utils/subjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { subjectDisplayName } from '../utils/examUtils';
 import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { paperInTrack } from '../utils/examTracks';
@@ -67,6 +68,7 @@ export default function ExamBuilderScreen() {
   const track = route.params?.track;
   const school = route.params?.school;
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const insets = useSafeAreaInsets();
   const centerColumn = useContentContainerStyle('readable');
   const language = useStore((s) => s.language);
@@ -165,7 +167,7 @@ export default function ExamBuilderScreen() {
             return (
               <ValueRow
                 key={b.subject}
-                iconNode={<Glyph color={on ? colors.azure : colors.muted} size={20} strokeWidth={1.75} />}
+                iconNode={<Glyph color={on ? accentOf(b.subject) : colors.muted} size={20} strokeWidth={1.75} />}
                 title={name}
                 subtitle={t(`${b.papers} sujets`, `${b.papers} sijè`)}
                 value={<Check color={on ? colors.azure : 'transparent'} size={22} strokeWidth={2.5} />}

@@ -74,7 +74,7 @@ export function snippetOf(text: unknown, max = 140): string {
 /** The fields of a question worth keeping when no paper holds it. */
 export function compactQuestion(q: any): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k of ['type', 'question', 'options', 'correct', 'answer', 'explanation', 'chapter', 'chapters', 'points', '_qid']) {
+  for (const k of ['type', 'question', 'options', 'correct', 'answer', 'explanation', 'chapter', 'chapters', 'points', '_qid', 'context']) {
     if (q?.[k] != null) out[k] = q[k];
   }
   return out;

@@ -56,6 +56,10 @@ import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
 import { compactStanding, tileValue } from '../components/monbac/monBacView';
 import { subjectUnitRule } from '../utils/monBac';
+import { useSavedQuestions } from '../hooks/useSavedQuestions';
+import { useBacBlanc } from '../hooks/useBacBlanc';
+import { compositionMeta } from '../utils/bacBlanc';
+import { msLabel } from '../components/bacblanc/format';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -257,8 +261,15 @@ export default function ExamLandingScreen() {
       return () => { active = false; };
     }, [exam.level, lastActivity, uid]),
   );
+  // A Bac blanc paper in progress resumes as a timed sitting (its own params),
+  // and its row says the time left, not the answers.
+  const bb = useBacBlanc();
+  const bbRunning = resume && bb.view.mode === 'open'
+    ? bb.view.papers.find((p) => p.state === 'running' && p.examId === resume.examId) ?? null : null;
   function continueExam(target: ResumableExam) {
     tapLight();
+    const timed = bbRunning ? bb.resumeParams(bbRunning.subject) : null;
+    if (timed) { navigation.navigate('ExamTake', timed); return; }
     navigation.navigate('ExamTake', { level: target.level, examId: target.examId, autostart: true });
   }
   const resumeMeta = React.useMemo(() => {
@@ -268,8 +279,12 @@ export default function ExamLandingScreen() {
         ? t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''} sur ${resume.total}`, `${resume.answered} repons sou ${resume.total}`)
         : t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''}`, `${resume.answered} repons`))
       : '';
+    if (bbRunning) {
+      const left = bbRunning.deadlineMs != null ? bbRunning.deadlineMs - Date.now() : bbRunning.remainingMs;
+      return metaLine(t('Bac blanc', 'Bak blan'), left != null ? t(`reste ${msLabel(left, t, true)}`, `rete ${msLabel(left, t, true)}`) : '');
+    }
     return metaLine(answered, relativeWhen(resume.updatedAt, isCreole));
-  }, [resume, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resume, isCreole, bbRunning]); // eslint-disable-line react-hooks/exhaustive-deps
   function dismissResume(target: ResumableExam) {
     tapLight();
     AsyncStorage.setItem(CONTINUE_DISMISS_KEY, JSON.stringify({ examId: target.examId, ts: target.updatedAt })).catch(() => {});
@@ -351,8 +366,16 @@ export default function ExamLandingScreen() {
     navigation.navigate('ExamTake', { level, examId, autostart: true, feedbackMode: 'immediate', paperName: title });
   };
   const [listOpen, setListOpen] = React.useState(false);
+  // Phase 2: a Bac with a filière gets the timed série (Bac blanc hub);
+  // 9e AF / concours keep the one-paper Examen blanc.
+  const bacBlancOn = own && exam.kind === 'bac' && !!exam.track;
+  const openBacBlanc = () => { tapLight(); navigation.navigate('BacBlanc', undefined); };
+  const { count: savedCount } = useSavedQuestions();
+  const openSaved = () => { tapLight(); navigation.navigate('SavedQuestions'); };
   const shortcuts = [
-    ...(own && vm.mock ? [{
+    ...(bacBlancOn ? [{
+      key: 'bacBlanc' as const, label: t('Bac blanc', 'Bak blan'), onPress: openBacBlanc,
+    }] : own && vm.mock ? [{
       key: 'mock' as const, label: t('Examen blanc', 'Egzamen blan'), onPress: openMock,
       accessibilityLabel: [t('Examen blanc', 'Egzamen blan'), subjectDisplayName(vm.mock.subject), vm.mock.year ? String(vm.mock.year) : '', durationLabel(vm.mock.minutes)].filter(Boolean).join(', '),
     }] : []),
@@ -360,12 +383,32 @@ export default function ExamLandingScreen() {
       key: 'mistakes' as const, label: t('Mes erreurs', 'Erè mwen yo'), onPress: openMistakes, count: dueCount, busy: examReview.busy,
       accessibilityLabel: dueCount > 0 ? t(`Mes erreurs, ${dueCount} à revoir`, `Erè mwen yo, ${dueCount} pou revize`) : t('Mes erreurs', 'Erè mwen yo'),
     },
-    { key: 'frequent' as const, label: t('Chapitres clés', 'Chapit kle'), onPress: () => { tapLight(); setFrequentOpen(true); } },
+    {
+      key: 'saved' as const, label: t('À revoir', 'Pou revize'), onPress: openSaved, count: savedCount,
+      accessibilityLabel: savedCount > 0 ? t(`À revoir, ${savedCount} questions`, `Pou revize, ${savedCount} kesyon`) : t('À revoir', 'Pou revize'),
+    },
+    { key: 'frequent' as const, label: t('Chapitres clés', 'Chapit kle'), accessibilityLabel: t('Chapitres clés', 'Chapit kle'), onPress: () => { tapLight(); setFrequentOpen(true); } },
     {
       key: 'offline' as const, label: t('Hors ligne', 'San entènèt'), onPress: openOffline,
       accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '),
     },
   ];
+
+  // The plan's Bac blanc day: "11 épreuves / 7 jours" before a session,
+  // "4 / 11" + En cours during one.
+  const bacBlancLine = !bacBlancOn ? null
+    : bb.view.mode === 'open' && bb.view.hero.kind === 'count'
+      ? { meta: `${bb.view.hero.done} / ${bb.view.hero.total}`, live: true }
+      : bb.view.mode === 'open'
+        ? { meta: `${bb.view.papers.filter((p) => p.state !== 'todo' && p.state !== 'running' && p.state !== 'noPaper').length} / ${bb.view.papers.filter((p) => p.state !== 'noPaper').length}`, live: true }
+        : bb.composition ? { meta: compositionMeta(bb.composition.papers.length, t) } : null;
+
+  // Five on one line: "Chapitres clés" would push the row past 350pt, so it
+  // reads "Chapitres" there (VoiceOver and the sheet keep the full name).
+  if (shortcuts.length >= 5) {
+    const f = shortcuts.find((x) => x.key === 'frequent');
+    if (f) f.label = t('Chapitres', 'Chapit');
+  }
 
   // ── Collapsing header: the standing folds into one line beside the title ──
   // Scroll-linked opacity / translate only (native driver). Reduce Motion:
@@ -487,7 +530,8 @@ export default function ExamLandingScreen() {
           {own && vm.plan ? (
             <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'}
               todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null}
-              todayLabel={focusLabel} todayDone={today.today ? focus.kind === 'done' : undefined} />
+              todayLabel={focusLabel} todayDone={today.today ? focus.kind === 'done' : undefined}
+              bacBlanc={bacBlancLine} onBacBlanc={bacBlancOn ? openBacBlanc : undefined} />
           ) : null}
         </View>
 

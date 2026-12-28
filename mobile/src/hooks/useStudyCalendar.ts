@@ -17,8 +17,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { EXAM_START_DATES, readinessExamForGrade } from '../utils/examReadiness';
 import {
-  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, mondayOf, type CalendarItem,
+  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, mondayOf, bacBlancDayDone, type CalendarItem,
 } from '../utils/studyCalendar';
+import { readLocalSessions, subscribeBacBlanc } from '../services/bacBlancStore';
 import { localDateKey } from '../utils/dailyPractice';
 import { planNextKey } from '../utils/sessionSummary';
 import { subjectDisplayName } from '../utils/examUtils';
@@ -40,7 +41,9 @@ const keyOf = (uid: string | null) => `edlight:calendar:${uid || 'guest'}`;
 /** Where an item opens, inside the Exams stack (screen + params). */
 export type ExamsTarget =
   | { screen: 'ExamTake'; params: { level: string; examId: string; autostart: true; feedbackMode: 'immediate'; paperName: string } }
-  | { screen: 'ExamBrowser'; params: { level: string; subject?: string; explicit: true } };
+  | { screen: 'ExamBrowser'; params: { level: string; subject?: string; explicit: true } }
+  /** Mon Bac phase 2: a Bac blanc day opens the Bac blanc hub. */
+  | { screen: 'BacBlanc'; params: undefined };
 
 export function useStudyCalendar() {
   const uid = useStore((s) => s.user?.uid ?? null);
@@ -116,7 +119,19 @@ export function useStudyCalendar() {
     AsyncStorage.setItem(planNextKey(uid), JSON.stringify(nextDay)).catch(() => {});
   }, [loaded, uid, nextDay?.date, nextDay?.kind, nextDay?.subject]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const isDone = useCallback((date: string) => !!saved.done[date] || (date === today && !!daily.done), [saved.done, today, daily.done]);
+  // Bac blanc days are done once a session starts on or after them (no "Marquer fait").
+  const [bbStarts, setBbStarts] = useState<number[]>([]);
+  useEffect(() => {
+    let live = true;
+    readLocalSessions(uid).then((list) => { if (live) setBbStarts(list.map((x) => x.createdAtMs)); }).catch(() => {});
+    const off = subscribeBacBlanc((owner, list) => { if ((owner ?? null) === (uid ?? null)) setBbStarts(list.map((x) => x.createdAtMs)); });
+    return () => { live = false; off(); };
+  }, [uid]);
+  const bbDates = useMemo(() => new Set(items.filter((c) => c.kind === 'bacBlanc').map((c) => c.date)), [items]);
+  const isDone = useCallback(
+    (date: string) => !!saved.done[date] || (date === today && !!daily.done) || (bbDates.has(date) && date <= today && bacBlancDayDone(date, bbStarts)),
+    [saved.done, today, daily.done, bbDates, bbStarts],
+  );
 
   // Today's practice finished in the take flow → keep the mark (it outlives
   // the daily flag, so the week strip still shows it later).
@@ -194,7 +209,7 @@ export function useStudyCalendar() {
   /** Where an item opens: today's 10 questions, a subject's papers, or the série papers. */
   const targetFor = useCallback(async (item: CalendarItem | null, paperName: string): Promise<ExamsTarget | null> => {
     if (item?.kind === 'mock' && item.subject) return { screen: 'ExamBrowser', params: { level: daily.level, subject: item.subject, explicit: true } };
-    if (item?.kind === 'bacBlanc') return { screen: 'ExamBrowser', params: { level: daily.level, explicit: true } };
+    if (item?.kind === 'bacBlanc') return { screen: 'BacBlanc', params: undefined };
     let target: ExamsTarget | null = null;
     await start((examId, lvl) => {
       target = { screen: 'ExamTake', params: { level: lvl, examId, autostart: true, feedbackMode: 'immediate', paperName } };

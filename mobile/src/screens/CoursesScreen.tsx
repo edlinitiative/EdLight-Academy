@@ -7,7 +7,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Search, X, BookOpen, ListChecks, LayoutList, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses, usePracticeQuizzes } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
-import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
 import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSubjects';
 import { useExamPreparation } from '../hooks/useExamPreparation';
@@ -20,7 +19,8 @@ import { TRACK_LEVEL } from '../config/trackConfig';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { trackJourney } from '../utils/learningJourney';
 import useStore from '../contexts/store';
-import { ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGrid, SkeletonRows } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
 import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '../utils/mastery';
 import { CoursesParamList } from '../navigation/CoursesNavigator';
 import { useTheme } from '../theme/theme';
@@ -359,15 +359,13 @@ export default function CoursesScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         {isLoading ? (
-          <View style={{ paddingHorizontal: 16, marginTop: 24, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 }}>
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={{ width: '48%' }}>
-                <View style={{ aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
-                <View style={{ height: 14, width: '70%', marginTop: 10, backgroundColor: colors.surface }} />
-              </View>
-            ))}
+          // Design pass 12-28: the real shapes (stills two a row, then the
+          // S’entraîner rows), pulsing, instead of flat grey boxes.
+          <View style={[{ paddingHorizontal: 16, marginTop: 20 }, centerColumn]}>
+            <SkeletonGrid tiles={4} label={t('Chargement des cours…', 'N ap chaje kou yo…')} />
+            <SkeletonRows rows={2} style={{ marginTop: SECTION_GAP }} />
           </View>
-        ) : <ErrorState onRetry={() => refetch()} />}
+        ) : <ErrorState title={t('Les cours n’ont pas pu être chargés', 'Kou yo pa t ka chaje')} onRetry={() => refetch()} />}
       </SafeAreaView>
     );
   }
@@ -402,8 +400,9 @@ export default function CoursesScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              icon={<Search color={colors.azure} size={34} strokeWidth={1.75} />}
-              message={t('Aucun cours trouvé.', 'Nou pa jwenn okenn kou.')}
+              inline
+              Icon={Search}
+              title={t('Aucun cours trouvé', 'Nou pa jwenn okenn kou')}
               ctaLabel={t('Effacer la recherche', 'Efase rechèch la')}
               onCta={() => setSearch('')}
             />
@@ -435,8 +434,13 @@ export default function CoursesScreen() {
             {classCourses.length === 0 ? (
               <View style={{ marginTop: 16 }}>
                 <EmptyState
-                  icon={<BookOpen color={colors.azure} size={34} strokeWidth={1.75} />}
-                  message={t('Pas encore de cours ici', 'Poko gen kou la a')}
+                  inline
+                  Icon={BookOpen}
+                  title={t('Pas encore de cours ici', 'Poko gen kou la a')}
+                  // Another class may have courses: offer the student's own.
+                  {...(levelChoice && levelChoice !== myLevel && myLevelAvailable
+                    ? { ctaLabel: t('Voir ma classe', 'Wè klas mwen'), onCta: () => setLevelChoice(null) }
+                    : {})}
                 />
               </View>
             ) : (
@@ -509,7 +513,6 @@ export default function CoursesScreen() {
               <View style={{ marginTop: SECTION_GAP }}>
                 <SectionTitle title={t('Au Bac par matière', 'Nan Bak pa matyè')} style={{ marginTop: 0 }} />
                 {(bacAll ? bacSubjects : bacSubjects.slice(0, BAC_ROWS)).map(({ subject, count }) => {
-                  const Icon = subjectIcon(subject);
                   const name = subjectDisplayName(subject);
                   const busy = bacBusy === subject;
                   const st = bacState.get(subject);
@@ -537,7 +540,8 @@ export default function CoursesScreen() {
                   return (
                     <ValueRow
                       key={subject}
-                      icon={Icon}
+                      // Design pass 12-28: the subject's quiet accent, icon only.
+                      iconNode={<SubjectIcon subject={subject} />}
                       title={name}
                       subtitle={meta}
                       value={busy ? <ActivityIndicator size="small" color={colors.muted} /> : undefined}

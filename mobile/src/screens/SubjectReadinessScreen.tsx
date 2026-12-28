@@ -47,6 +47,7 @@ import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
 import { subjectMark, paperKindOf, chapterRightLabel, askedLabel, targetLabel } from '../utils/monBac';
 import { subjectStatus, chapterStatusWord } from '../components/monbac/monBacView';
 import { RailHeader } from '../components/monbac/SubjectRail';
+import PercentileRow from '../components/monbac/PercentileRow';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SubjectReadiness'>;
 type Route = RouteProp<ExamsParamList, 'SubjectReadiness'>;
@@ -242,6 +243,7 @@ export default function SubjectReadinessScreen() {
                 </View>
               </View>
             ) : null}
+            <PercentileRow subject={subject} hideProgress={!!mark} />
 
             {auBacRows.length > 0 ? (
               <>

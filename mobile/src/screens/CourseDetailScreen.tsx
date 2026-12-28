@@ -4,10 +4,11 @@ import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronUp, ChevronRight, Share2, Layers, ListChecks, Clock, Play, ArrowRight, PencilLine, Flag } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronRight, Share2, BookX, Layers, ListChecks, Clock, Play, ArrowRight, PencilLine, Flag } from 'lucide-react-native';
 import { useCourses, useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
-import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonHeader, SkeletonRows } from '../components/StateViews';
+import SubjectIcon, { useSubjectLikeAccent } from '../components/ui/SubjectIcon';
 import LessonPractice from '../components/LessonPractice';
 import CourseInstructorCard from '../components/CourseInstructorCard';
 import ChapterTest from '../components/ChapterTest';
@@ -152,8 +153,10 @@ export function parseCourseDescription(raw?: string | null): ParsedDescription {
  * chapter test.
  */
 function ChapterCard({
-  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill, bac, testAlwaysOpen,
+  unit, index, progress, currentId, defaultOpen, onLessonPress, onChapterTest, isCreole, onLayoutY, skill, bac, testAlwaysOpen, accent,
 }: {
+  /** The course subject's quiet accent, for the chapter's progress bar only. */
+  accent?: string;
   /** Bac-review class (NS IV): the chapter test is open from the start (test first). */
   testAlwaysOpen?: boolean;
   unit: any;
@@ -237,7 +240,7 @@ function ChapterCard({
         {started ? (
           <View style={{ alignItems: 'flex-end', width: 56 }}>
             <StatNumber value={evidence.completed} unit={`/${evidence.total}`} unitSize={13} size={15} />
-            <MiniBar value={pct} width={56} style={{ marginTop: 5 }} />
+            <MiniBar value={pct} width={56} color={accent} style={{ marginTop: 5 }} />
           </View>
         ) : null}
         {open
@@ -331,6 +334,8 @@ export default function CourseDetailScreen() {
   }, [activeLesson?.id, practiceTipSeen]);
 
   const course = useMemo(() => courses?.find((c) => c.id === courseId), [courses, courseId]);
+  // The subject's quiet accent: icon + progress bars only (Ted 12-28).
+  const subjectAccentColor = useSubjectLikeAccent(course ?? null);
   // R12: NS IV is Bac review, where testing first beats watching first, so
   // its chapter tests open from the start. NS I–III keep the "Après 1.7" gate.
   const bacReview = course?.level === 'NSIV';
@@ -525,12 +530,24 @@ export default function CourseDetailScreen() {
     </SafeAreaView>
   );
 
-  if (!course && isLoading) return withChrome(<ListSkeleton rows={6} />);
-  if (!course && isError) return withChrome(<ErrorState onRetry={() => refetch()} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
+  // Design pass 12-28: the overview's own shape (title, meta, still, chapter
+  // rows) pulsing, so the page doesn't jump when the course arrives.
+  if (!course && isLoading) {
+    return withChrome(
+      <SkeletonGroup label={t('Chargement du cours…', 'N ap chaje kou a…')} style={[{ paddingHorizontal: 16, paddingTop: 4 }, centerColumn]}>
+        <SkeletonHeader />
+        <Skeleton aspectRatio={16 / 9} radius={CORNER} style={{ marginTop: 16 }} />
+        <Skeleton width={110} height={20} radius={4} style={{ marginTop: 28, marginBottom: 6 }} />
+        <SkeletonRows rows={4} icon={false} />
+      </SkeletonGroup>,
+    );
+  }
+  if (!course && isError) return withChrome(<ErrorState title={t('Le cours n’a pas pu être chargé', 'Kou a pa t ka chaje')} onRetry={() => refetch()} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
   if (!course) {
     // The catalogue loaded but this course is not in it (stale link / hidden).
     return withChrome(
       <EmptyState
+        Icon={BookX}
         title={t('Ce cours n’est plus disponible', 'Kou sa a pa disponib ankò')}
         ctaLabel={t('Voir les cours', 'Wè kou yo')}
         onCta={() => navigation.reset({ index: 0, routes: [{ name: 'CourseList' }] })}
@@ -543,6 +560,7 @@ export default function CourseDetailScreen() {
   if (allLessons.length === 0) {
     return withChrome(
       <EmptyState
+        Icon={Clock}
         title={t('Ce cours arrive bientôt', 'Kou sa a ap vini talè')}
         ctaLabel={t('Voir les autres cours', 'Wè lòt kou yo')}
         onCta={() => navigation.reset({ index: 0, routes: [{ name: 'CourseList' }] })}
@@ -928,10 +946,14 @@ export default function CourseDetailScreen() {
             with the numbers in semibold ink, and a 3pt ink line under the still. */}
         <View style={{ paddingHorizontal: 16 }}>
           <PageTitle style={{ marginTop: 4 }}>{name}</PageTitle>
+          {/* Design pass 12-28: the subject's icon in its quiet accent leads
+              the meta line (the header's only colour besides the still). */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <SubjectIcon subject={course} size={16} strokeWidth={2} />
           <Text
             numberOfLines={1}
             accessibilityLabel={started ? evidenceLine(evidence, isCreole) : courseMeta}
-            style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 4, fontVariant: ['tabular-nums'] }}
+            style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}
           >
             {started ? (
               <>
@@ -945,6 +967,7 @@ export default function CourseDetailScreen() {
               formatMinutes(courseMinutes),
             ].filter(Boolean).join(META_SEP)}
           </Text>
+          </View>
           <View style={{ marginTop: 16, borderRadius: CORNER, overflow: 'hidden' }}>
             <BoardCover
               uris={withBoardCover(course, coverThumbs)}
@@ -955,8 +978,8 @@ export default function CourseDetailScreen() {
               accessibilityLabel={playsFirst ? `${t('Lire', 'Jwe')} : ${startTarget!.ref.lesson.title}` : undefined}
             />
             {started ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(0,74,173,0.15)' }}>
-                <View style={{ height: 3, width: `${pct}%`, backgroundColor: colors.azure }} />
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.55)' }}>
+                <View style={{ height: 3, width: `${pct}%`, backgroundColor: subjectAccentColor }} />
               </View>
             ) : null}
           </View>
@@ -978,6 +1001,7 @@ export default function CourseDetailScreen() {
                 onLessonPress={onLessonPress}
                 onChapterTest={setTestUnit}
                 testAlwaysOpen={bacReview}
+                accent={subjectAccentColor}
                 isCreole={isCreole}
                 skill={chapterSkill(skillMap, chapterIdOfUnit(course, unit, unitIndex))}
                 bac={bacRowFor(chapterIdOfUnit(course, unit, unitIndex), unit?.title)}

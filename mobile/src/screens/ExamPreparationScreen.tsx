@@ -14,7 +14,7 @@ import { FileText, Calendar } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import {
-  BackLink, PageTitle, StatNumber, Label, Meter, SectionTitle, ValueRow, ActionBar, actionBarSpace,
+  BackLink, PageTitle, StatNumber, Label, Meter, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine,
 } from '../components/bd';
 import { Skeleton } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -27,6 +27,7 @@ import { resolveMyExam } from '../utils/monBac';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMockReadiness } from '../hooks/useDailyPractice';
 import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
+import { usePercentileSuffix } from '../components/monbac/PercentileRow';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { CORNER } from '../theme/theme';
 
@@ -52,6 +53,7 @@ export default function ExamPreparationScreen() {
   const prep = useExamPreparation(exam);
   // Entraînement du jour → "Prêt pour un examen blanc" (MOCK_READY).
   const mockReady = useMockReadiness();
+  const percentileSuffix = usePercentileSuffix(); // Top X % / +n pts en 30 j, appended to a subject's meta
   const level = exam === '9e' ? '9e' : 'terminale';
   const examName = exam === '9e' ? t('le 9e', '9yèm nan') : t('le Bac', 'Bak la');
   // MENFP 2026-2027 calendar; hidden once the session starts.
@@ -148,7 +150,7 @@ export default function ExamPreparationScreen() {
                   key={r.subject}
                   icon={subjectIcon(r.subject)}
                   title={name}
-                  subtitle={basis(r)}
+                  subtitle={metaLine(basis(r), percentileSuffix(r.subject)) || undefined}
                   below={r.pct != null || ready ? (
                     <>
                       {r.pct != null ? <Meter value={r.pct} target={readinessTarget} height={4} onSurface={false} /> : null}

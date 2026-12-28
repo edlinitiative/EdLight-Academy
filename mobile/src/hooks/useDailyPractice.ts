@@ -25,6 +25,7 @@ import React from 'react';
 import useStore from '../contexts/store';
 import { TRACK_COEFFICIENTS, examLandingLevel } from '../config/trackConfig';
 import { normalizeSubject, flattenQuestions, isListedExam } from '../utils/examUtils';
+import { withContexts } from '../utils/questionContext';
 import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { listRecentExamResults } from '../services/userActivity';
 import { queryKeys } from '../lifecycle/queryKeys';
@@ -37,6 +38,7 @@ import { paperInSchool, schoolOptions, schoolStorageKey, ALL_SCHOOLS } from '../
 import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
+  parseBacBlancFocus, bacBlancFocusKey,
   mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
   COMEBACK_COUNT, todayDailySize, dailySizeKey, dailySeenKey, parseSeenLog, recordSeen, seenSet, recordAnswered, recentlyAnswered, staleDailyIndices, swapDailyQuestions, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
@@ -204,10 +206,13 @@ export function useDailyPractice() {
     const summary = await readDiagnosticSummary(uid);
     const skillMap = skillsOf(uid);
     const exclude = pendingVerifyChapters(summary, skillMap);
+    // Mon Bac phase 2: the last Bac blanc's costliest chapters (14 days).
+    const focus = parseBacBlancFocus(await AsyncStorage.getItem(bacBlancFocusKey(uid)).catch(() => null), Date.now(), norm);
     const plan = dailySkillPlan({
       skills: skillMap, lead, available: core, normalize: norm, count: todayCount, exclude,
       checks: pendingVerifyTargets(summary, skillMap, norm),
       promoted: promotedVerifyTargets(summary, skillMap, norm),
+      focus,
     });
     const reviewSlots = dailyMix(todayCount).review;
     const fallback = ranked.filter((s) => s !== lead);
@@ -264,7 +269,7 @@ export function useDailyPractice() {
       if (!papers.has(e.examId)) papers.set(e.examId, await fetchSingleExam(e.examId).catch(() => null));
       const paper = papers.get(e.examId);
       if (!paper) continue;
-      const q = (flattenQuestions(paper) as any[]).find((x) => questionKey(x) === id.slice(3));
+      const q = withContexts(flattenQuestions(paper) as any[], paper).find((x) => questionKey(x) === id.slice(3));
       if (!q) continue;
       const original: DailyCandidate = { subject: e.subject || norm(paper.subject ?? ''), q, examId: e.examId };
       // From the 3-day return on, a question like it (same chapter) stands in.

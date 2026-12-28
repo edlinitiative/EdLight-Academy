@@ -426,15 +426,17 @@ export function MiniBar({ value, width, style, onSurface, color }: { value: numb
 
 /** 8pt meter with an optional target marker and optional 0 / target / 100
  *  scale ("Objectif 80"). value/target = 0–100. Defaults to the hero-block track. */
-export function Meter({ value, target, targetLabel, scale = false, height = 8, onSurface = true, style }: {
+export function Meter({ value, target, targetLabel, scale = false, height = 8, onSurface = true, style, color }: {
   value: number; target?: number; targetLabel?: string; scale?: boolean; height?: number; onSurface?: boolean; style?: StyleProp<ViewStyle>;
+  /** Fill colour: a subject's quiet accent on per-subject meters (theme/subjectAccent). */
+  color?: string;
 }) {
   const { colors, isDark } = useTheme();
   const t = target != null ? clampPct(target) : null;
   return (
     <View style={style}>
       <View style={{ height, borderRadius: height / 2, backgroundColor: trackOn(isDark, onSurface) }}>
-        <View style={{ height, width: `${clampPct(value)}%`, borderRadius: height / 2, backgroundColor: colors.azure }} />
+        <View style={{ height, width: `${clampPct(value)}%`, borderRadius: height / 2, backgroundColor: color ?? colors.azure }} />
         {t != null ? <View style={{ position: 'absolute', left: `${t}%`, top: -4, width: 2, height: height + 8, marginLeft: -1, borderRadius: 1, backgroundColor: colors.ink }} /> : null}
       </View>
       {scale || (t != null && targetLabel) ? (

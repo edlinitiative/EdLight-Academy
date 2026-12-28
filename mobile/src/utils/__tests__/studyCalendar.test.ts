@@ -1,4 +1,4 @@
-import { generateCalendar, MOCK_SPACING_DAYS, RAMP_DAYS, planAnchor, weekStrip, weekProgress, monthGrid, milestones, daysBetween } from '../studyCalendar';
+import { bacBlancMeta, bacBlancDayDone, BAC_BLANC_WINDOW_DAYS, generateCalendar, MOCK_SPACING_DAYS, RAMP_DAYS, planAnchor, weekStrip, weekProgress, monthGrid, milestones, daysBetween } from '../studyCalendar';
 import { schoolExamDate } from '../../data/schoolExamDates';
 
 const SUBJ = ['Mathématiques', 'Physique', 'Chimie', 'SVT'];
@@ -161,5 +161,28 @@ describe('rankStudySubjects (weakness × coefficient, never bank order)', () => 
     const r = rankStudySubjects({ available: BANK, coefficients: SMP, track: 'SMP', pct: { 'Physique': 20, 'Mathématiques': 75, 'Chimie': 30 } });
     // Physique 0.8×4 = 3.2, Chimie 0.7×3 = 2.1, Maths 0.25×5 = 1.25, SVT unknown 0.5×2 = 1.
     expect(r.slice(0, 4)).toEqual(['Physique', 'Chimie', 'Mathématiques', 'SVT']);
+  });
+});
+
+describe('Bac blanc days (Mon Bac phase 2)', () => {
+  it('meta from the composition count: "11 épreuves / 7 jours"', () => {
+    expect(BAC_BLANC_WINDOW_DAYS).toBe(7);
+    expect(bacBlancMeta(11)).toBe('11 épreuves / 7 jours');
+    expect(bacBlancMeta(1)).toBe('1 épreuve / 7 jours');
+    expect(bacBlancMeta(11, (_fr, ht) => ht)).toBe('11 eprèv / 7 jou');
+    expect(bacBlancMeta(0)).toBeNull();
+    expect(bacBlancMeta(null)).toBeNull();
+  });
+  it('done once a session started on or after the day', () => {
+    const at = (y: number, m: number, d: number) => new Date(y, m - 1, d, 10).getTime();
+    expect(bacBlancDayDone('2027-06-12', [])).toBe(false);
+    expect(bacBlancDayDone('2027-06-12', [at(2027, 6, 11)])).toBe(false);
+    expect(bacBlancDayDone('2027-06-12', [at(2027, 6, 12)])).toBe(true);
+    expect(bacBlancDayDone('2027-06-12', [at(2027, 6, 14)])).toBe(true);
+  });
+  it('the plan still places the two Saturdays', () => {
+    const items = generateCalendar({ today: '2027-05-01', examDate: '2027-06-28', subjects: ['Mathématiques', 'Physique'] });
+    const bb = items.filter((c) => c.kind === 'bacBlanc');
+    expect(bb.map((c) => c.date)).toEqual(['2027-06-19', '2027-06-26']);
   });
 });

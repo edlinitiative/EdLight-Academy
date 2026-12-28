@@ -18,6 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { isListedExam, normalizeLevel, normalizeSubject, flattenQuestions } from '../utils/examUtils';
+import { withContexts } from '../utils/questionContext';
 import { entryMatchesLevel, subjectBanks } from '../utils/customExam';
 import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import { paperInTrack } from '../utils/examTracks';
@@ -144,7 +145,10 @@ export async function prepareMistakes({ exam, examId, questions, results, subjec
 }): Promise<string | null> {
   const lv = levelIdOf(exam, level);
   const missed: QuestionCandidate[] = [];
-  questions.forEach((q, i) => {
+  // The flat questions of `exam`: each takes its section's consigne / text along.
+  const flatCount = (Array.isArray(exam?.sections) ? exam.sections : []).reduce((n: number, s: any) => n + (Array.isArray(s?.questions) ? s.questions.length : 0), 0);
+  const baked = flatCount === questions.length ? withContexts(questions, exam) : questions;
+  baked.forEach((q, i) => {
     const s = results?.[i]?.status;
     if (s !== 'incorrect' && s !== 'partial') return;
     missed.push({ q, examId: String(q?._source?.exam_id ?? examId), subject: subjectAt(i), level: lv, index: i });
@@ -188,7 +192,7 @@ export async function prepareExamReview(max = 10): Promise<string | null> {
     if (!paper) continue;
     const subject = e?.subject || normalizeSubject(paper.subject ?? '');
     const stemHash = id.slice(3);
-    const flat = flattenQuestions(paper) as any[];
+    const flat = withContexts(flattenQuestions(paper) as any[], paper);
     const i = flat.findIndex((q) => questionKey(q) === stemHash);
     if (i < 0) continue;
     const original: QuestionCandidate = { q: flat[i], examId, subject, level, index: i };

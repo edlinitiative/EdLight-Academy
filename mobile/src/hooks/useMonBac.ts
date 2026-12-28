@@ -42,6 +42,7 @@ import { useStudyCalendar } from './useStudyCalendar';
 import { useMockReadiness } from './useDailyPractice';
 import { useProfileDetails, useReadinessTarget } from './useProfileDetails';
 import { useOnboardingSurface } from '../onboarding/onboardingState';
+import { usePublishStanding } from '../services/standingPublisher';
 
 export type MonBac = {
   exam: MyExam;
@@ -154,9 +155,14 @@ export function useMonBacCore() {
     };
   }, [exam.own, prep, coefficients, paperCounts, daysLeft, details.targetScore, targetPct]);
 
+  // Top X % (SPEC-PERCENTILE): the student's own standing, once a day, once the rows are real.
+  usePublishStanding(uid, exam, prep.rows, index.length > 0 && resultsQ.isSuccess);
+
   return {
     uid, exam, inScope, scope, coefficients, hasCoef, index, catalogQ, retryCatalog, resultsQ, results,
     skills, paperCounts, prepInputs, prep, daysLeft, standing, refreshSchool,
+    /** Note visée (/20) whatever the hero's mode (Bac blanc report's "Objectif"). */
+    targetScore: details.targetScore ?? null,
   };
 }
 

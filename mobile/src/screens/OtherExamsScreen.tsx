@@ -23,7 +23,7 @@ import { paperInTrack, trackPaperCounts } from '../utils/examTracks';
 import { schoolOptions, paperInSchool, schoolStorageKey, ALL_SCHOOLS } from '../utils/examSchools';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
-import { subjectIcon } from '../utils/subjectIcon';
+import SubjectIcon from '../components/ui/SubjectIcon';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { normalizeSubject, normalizeYear, subjectDisplayName, isListedExam } from '../utils/examUtils';
 import { compareSubjects, trackCoefficients } from '../components/courses/subjectOrder';
@@ -229,7 +229,7 @@ export default function OtherExamsScreen() {
             const name = subjectDisplayName(s.subject);
             const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
             return (
-              <ValueRow key={s.subject} icon={subjectIcon(s.subject)} title={name} subtitle={count}
+              <ValueRow key={s.subject} iconNode={<SubjectIcon subject={s.subject} />} title={name} subtitle={count}
                 onPress={() => openSubject(s.subject)} accessibilityLabel={`${name}, ${count}`} last
                 style={{ paddingVertical: 10, minHeight: 52 }} />
             );
@@ -247,7 +247,7 @@ export default function OtherExamsScreen() {
                 p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
               ].filter(Boolean).join(META_SEP);
               return (
-                <ValueRow key={p.examId} icon={subjectIcon(p.subject)} title={name} subtitle={meta || undefined}
+                <ValueRow key={p.examId} iconNode={<SubjectIcon subject={p.subject} />} title={name} subtitle={meta || undefined}
                   onPress={() => { tapLight(); navigation.navigate('ExamOverview', { level, examId: p.examId }); }}
                   accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`} last
                   style={{ paddingVertical: 10, minHeight: 52 }} />

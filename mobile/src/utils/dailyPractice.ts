@@ -43,6 +43,7 @@ import {
 } from './skills';
 import { toPracticeCard } from './practiceCards';
 import { selectSimilar, questionKey, bakedChapters, type QuestionCandidate } from './similarQuestions';
+import { withSectionContext } from './questionContext';
 import { reviewStep, type ReviewEntry } from './review';
 import { isAutoGradable } from './gradable';
 
@@ -72,7 +73,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 12; // 12: one chapter ≤ half the set, checks fall back to a course question of the unit, spread fill (R26); 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
+export const DAILY_RULES_VERSION = 14; // 14: each question carries its section's consigne / reading text (utils/questionContext); 13: the last Bac blanc's 3 costliest chapters lead the weak slots for 14 days (Mon Bac phase 2); 12: one chapter ≤ half the set, checks fall back to a course question of the unit, spread fill (R26); 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -440,8 +441,14 @@ const targetOf = (w: WeakSkill, normalize: (s: string) => string): DailyTarget |
  * rafraîchir", "En progrès", and chapters with a miss); near-mastery prefers
  * it too. Only subjects that have questions (`available`).
  */
-export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT, exclude, checks = [], promoted = [] }: {
+export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT, exclude, checks = [], promoted = [], focus = [] }: {
   skills: SkillMap;
+  /**
+   * The last Bac blanc's costliest chapters (parseBacBlancFocus, 14 days):
+   * right after the promoted checks in the weak slots, whatever the day's
+   * subject. buildDailyExam still keeps one chapter to half the set (R26).
+   */
+  focus?: DailyTarget[];
   /**
    * Chapters the weak / near / maintenance slots must not target: the
    * diagnostic's "à vérifier" chapters before their check
@@ -472,7 +479,9 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
   const check = checks.filter((t) => !!t?.chapterId && avail.has(t.subject))
     .filter((t, i, a) => a.findIndex((x) => same(x, t)) === i).slice(0, DAILY_CHECK_MAX);
   const lifted = promoted.filter((t) => !!t?.chapterId && ok(t));
-  const weak = [...lifted, ...weakestSkillsOf(skills, 50, { includeNew: true, now })
+  // Bac blanc focus (any subject, after the missed checks): skipped once mastered.
+  const focused = focus.filter((t) => !!t?.chapterId && ok(t) && !isMasteredChapter(skills, t.chapterId as string, now));
+  const weak = [...lifted, ...focused, ...weakestSkillsOf(skills, 50, { includeNew: true, now })
     .map((w) => targetOf(w, normalize)).filter(ok).filter((t) => t.subject === lead)]
     .filter((t, i, a) => a.findIndex((x) => same(x, t)) === i)
     .slice(0, mix.weak);
@@ -488,6 +497,34 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
     else mastered.chapters.add(rec.chapterId ?? id);
   }
   return { check, weak, near, maintenance, mastered };
+}
+
+function isMasteredChapter(skills: SkillMap, chapterId: string, now: number): boolean {
+  for (const [id, rec] of Object.entries(skills ?? {})) {
+    if (!rec || isSubjectSkillId(id) || (rec.chapterId ?? id) !== chapterId) continue;
+    if (skillState(rec, now, id) === 'mastered') return true;
+  }
+  return false;
+}
+
+// ── Bac blanc focus (Mon Bac phase 2) ────────────────────────────────────────
+
+/** How long a Bac blanc's "À retravailler" chapters lead the daily. */
+export const BACBLANC_FOCUS_DAYS = 14;
+export const bacBlancFocusKey = (uid: string | null | undefined) => `edlight:bacblanc-focus:${uid || 'guest'}`;
+export type BacBlancFocusRecord = { savedAtMs: number; chapters: Array<{ subject: string; chapterId: string }> };
+
+/** The stored record → the daily's focus targets; [] when absent, unreadable or older than 14 days. */
+export function parseBacBlancFocus(raw: string | null | undefined, now: number = Date.now(), normalize: (s: string) => string = (s) => s): DailyTarget[] {
+  if (!raw) return [];
+  let rec: BacBlancFocusRecord | null = null;
+  try { rec = JSON.parse(raw); } catch { return []; }
+  const at = Number(rec?.savedAtMs);
+  if (!Number.isFinite(at) || now - at > BACBLANC_FOCUS_DAYS * 86_400_000 || now < at - 86_400_000) return [];
+  return (Array.isArray(rec?.chapters) ? rec!.chapters : [])
+    .filter((c) => c && typeof c.chapterId === 'string' && c.chapterId && typeof c.subject === 'string' && c.subject)
+    .slice(0, 3)
+    .map((c) => ({ subject: normalize(c.subject), chapterId: c.chapterId }));
 }
 
 /** `index`: the question's flat index in its paper, when known (position-tagged chapters need it). */
@@ -787,7 +824,8 @@ export function candidatesFromPaper(paper: any, subject: string): DailyCandidate
   let index = 0;
   for (const sec of paper?.sections || []) {
     for (const q of sec?.questions || []) {
-      if (isStandaloneQuestion(q, sec)) out.push({ subject, q, examId, index });
+      // The section's consigne / reading text travel with the copy (utils/questionContext).
+      if (isStandaloneQuestion(q, sec)) out.push({ subject, q: withSectionContext(q, sec), examId, index });
       index += 1;
     }
   }

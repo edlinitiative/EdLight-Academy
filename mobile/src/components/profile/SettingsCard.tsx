@@ -46,6 +46,7 @@ export function SettingsRow({
   label,
   sublabel,
   value,
+  valueNode,
   accessory,
   onPress,
   tone,
@@ -62,6 +63,9 @@ export function SettingsRow({
   sublabel?: string | null;
   /** Right-aligned muted value ("Activées", "Français"). */
   value?: string | null;
+  /** A visual value (e.g. Matières as subject icons) shown instead of `value`;
+   *  keep `value` / `accessibilityLabel` for the words. */
+  valueNode?: React.ReactNode;
   /** Right-aligned control (Switch, choice). Replaces value/chevron. */
   accessory?: React.ReactNode;
   onPress?: () => void;
@@ -108,7 +112,8 @@ export function SettingsRow({
         ) : null}
       </View>
       {accessory}
-      {!accessory && value ? (
+      {!accessory && valueNode ? valueNode : null}
+      {!accessory && !valueNode && value ? (
         // R26: one weight for every value; only the colour says default (muted) or set (ink).
         <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : valueTone === 'accent' ? colors.azure : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
           {value}

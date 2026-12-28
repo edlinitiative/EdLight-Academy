@@ -22,11 +22,21 @@
  * correction says it was voided ("neutralisée", "question annulée", "pas de
  * bonne réponse"). Served, they mark a right student wrong.
  *
+ * A fill-in that depended on its section's consigne is not auto-gradable
+ * when the consigne could not be carried with it (no baked `context`, see
+ * utils/questionContext) and the prompt alone does not say what to write
+ * (needsLostInstruction): a complete statement with no blank and no hint (an
+ * "identify and correct the error" item), or a numbered English / Spanish
+ * exercise item with a bare blank and no word to work from ("3. She ___
+ * every day.": which verb, which form?). The app would
+ * mark a right answer wrong.
+ *
  * gradableFirst: the order a set is filled in: auto-gradable questions first,
  * then at most WRITTEN_TOP_UP written ones, only to top up a short set. The
  * diagnostic takes none (writtenCap 0).
  */
 import { freeTextKeyGradable } from './examUtils';
+import { contextOf } from './questionContext';
 
 const CHOICE_TYPES = new Set(['multiple_choice', 'qcm', 'true_false']);
 
@@ -89,6 +99,46 @@ export function cannotBeAnsweredRight(q: any): boolean {
   return CHOICE_TYPES.has(type) && key !== '' && !choiceKeyInOptions(q);
 }
 
+// A blank in a prompt: "___", "……", ". . .", "-----".
+const BLANK_MARK = /_{2,}|\.{3,}|…|(?:\.\s){2,}\.|\(\s*(?:\.\s*){2,}\)|-{3,}/;
+// The same inside a formula: "$\ldots$".
+const MATH_BLANK = /\\(?:l|c)?dots\b/;
+// Something to work from: "(go)", « venir », "quote", or a word list after ":".
+const HINT = /\([^)]*[A-Za-zÀ-ÿ][^)]*\)|«[^»]*[A-Za-zÀ-ÿ][^»]*»|"[^"]*[A-Za-zÀ-ÿ][^"]*"|“[^”]*[A-Za-zÀ-ÿ][^”]*”|:\s*[A-Za-zÀ-ÿ]/;
+// The prompt carries its own consigne ("Conjugue …", "Donnez …", "Fill in …", "Completa …").
+const OWN_TASK = /\b(?:compl[eéè]t|rempli|conjugu|mett|[eé]cri|r[eé][eé]cri|souligne|corrige|accorde|transforme|choisi|donne|nomme|indique|cite|trouve|fill|complete|choose|correct|rewrite|put|supply|give|name|find|conjuga|escrib|elige|rellena|llena|konplete|ekri|ranpli|jwenn|bay)/i;
+// Function words that tell an English / Spanish sentence from a French one.
+// Word edges that know accented letters (\b does not: "appelées" ends in a word "es").
+const words = (list: string) => new RegExp(`(?<![a-zà-ÿ])(?:${list})(?![a-zà-ÿ])`, 'gi');
+const EN_WORDS = words('the|is|are|was|were|she|he|they|you|have|has|will|would|to|of|and|my|his|her|it|this|that|in|on|at');
+const ES_WORDS = words('el|los|las|está|están|es|son|por|para|con|y|muy|del|yo|tú|usted|uds|ella|nosotros|quiere|tienen|hace');
+const FR_WORDS = words("le|les|des|est|sont|une|du|et|au|aux|dans|sur|il|elle|nous|vous|ils|elles|être|avoir|ce|cette|qui|à|où|d['’]|l['’]|qu['’]|j['’]");
+const count = (re: RegExp, text: string) => text.match(re)?.length ?? 0;
+/** A sentence of a foreign-language exercise (English, Spanish), where a bare blank tests grammar. */
+function foreignSentence(text: string): boolean {
+  return Math.max(count(EN_WORDS, text), count(ES_WORDS, text)) > count(FR_WORDS, text);
+}
+// "3. …", "c) …", "B- …": an item of a numbered exercise.
+const ITEM_MARK = /^\s*(?:\d{1,2}|[a-z])\s*[.)\-–]\s/i;
+
+/**
+ * True when a fill-in cannot be answered without the consigne it lost (see
+ * header). Choice questions, a baked consigne, a hint or a task in the prompt
+ * itself all make it answerable.
+ */
+export function needsLostInstruction(q: any): boolean {
+  if (!q || typeof q !== 'object' || String(q.type ?? '') !== 'fill_blank') return false;
+  if (contextOf(q)?.instruction) return false;
+  const opts = q.options;
+  if ((Array.isArray(opts) && opts.length) || (opts && typeof opts === 'object' && Object.keys(opts).length)) return false;
+  const text = proseOf(String(q.question ?? '')).trim();
+  if (!text || HINT.test(text) || OWN_TASK.test(text)) return false;
+  // No blank: a statement (not a question) has nothing to fill without its consigne.
+  if (!BLANK_MARK.test(text) && !MATH_BLANK.test(String(q.question ?? ''))) return /[.!]["”»]?$/.test(text);
+  // A numbered English / Spanish item with a bare blank: which form, which word?
+  return ITEM_MARK.test(text) && foreignSentence(text);
+}
+
 export function isAutoGradable(q: any): boolean {
   if (!q || typeof q !== 'object') return false;
   const type = String(q.type ?? '');
@@ -96,6 +146,7 @@ export function isAutoGradable(q: any): boolean {
   if (questionVoided(q)) return false;
   if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '' && choiceKeyInOptions(q);
   if ((type === 'calculation' || type === 'fill_blank') && promptUnanswerable(String(q.question ?? ''))) return false;
+  if (needsLostInstruction(q)) return false;
   if (type === 'calculation') {
     const k = String(q.final_answer ?? q.correct ?? '').trim();
     return k.length > 0 && k.length <= 40 && freeTextKeyGradable(k);

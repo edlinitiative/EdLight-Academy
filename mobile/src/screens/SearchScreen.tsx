@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, AlertCircle, CalendarCheck, MessageCircle,
+  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, SearchX, CalendarCheck, MessageCircle,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, touch } from '../theme/theme';
@@ -34,9 +34,9 @@ import {
 import { getCachedCourses } from '../services/dataService';
 import SearchField from '../components/ui/SearchField';
 import PressableScale from '../components/ui/PressableScale';
-import Button from '../components/ui/Button';
 import { Tabs, SectionTitle, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
-import { ListSkeleton } from '../components/StateViews';
+import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
 import VideoCover from '../components/ui/VideoCover';
 import { useThumbCandidates } from '../hooks/useCourseThumb';
 import { lessonVideoThumbs, courseVideoThumbs } from '../utils/videoThumb';
@@ -314,6 +314,9 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
       >
         {visual ? (
           <Thumb uris={m!.thumbs} />
+        ) : subjectCode ? (
+          // Design pass 12-28: a subject result wears its quiet accent.
+          <SubjectIcon subject={{ code: subjectCode, name: item.title }} />
         ) : (
           <Icon size={20} color={colors.azure} strokeWidth={1.75} />
         )}
@@ -409,20 +412,13 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
       ) : status === 'loading' && index.length === 0 ? (
         // Result-row skeleton (tile + two lines), not a lone spinner, so the
         // list doesn't jump when the index is ready.
-        <ListSkeleton rows={4} showHeader={false} label={t('Préparation de la recherche…', 'N ap prepare rechèch la…')} />
+        <ListSkeleton rows={4} showHeader={false} thumb label={t('Préparation de la recherche…', 'N ap prepare rechèch la…')} />
       ) : status === 'failed' ? (
-        <View accessibilityRole="alert" style={{ paddingHorizontal: GUTTER, paddingTop: 16 }}>
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <AlertCircle size={20} color={colors.warnInk} style={{ marginTop: 1 }} />
-              <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>
-                {t('Les cours n’ont pas pu être chargés, la recherche est incomplète. Vérifie ta connexion.',
-                  'Kou yo pa t ka chaje, rechèch la pa konplè. Verifye koneksyon ou.')}
-              </Text>
-            </View>
-            <Button size="sm" variant="ghost" label={t('Réessayer', 'Eseye ankò')} onPress={retry} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
-          </View>
-        </View>
+        <ErrorState
+          inline
+          title={t('La recherche n’a pas pu se préparer', 'Rechèch la pa t ka prepare')}
+          onRetry={retry}
+        />
       ) : (
         <FlatList
           data={rows}
@@ -439,10 +435,12 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             </PressableScale>
           ) : null}
           ListEmptyComponent={
-            <View style={{ marginTop: 16, gap: 8 }} accessibilityLiveRegion="polite">
-              <Text style={[typeScale.body, { color: colors.ink }]}>
-                {t('Aucun résultat pour', 'Pa gen rezilta pou')} « {query.trim()} »
-              </Text>
+            <View style={{ marginTop: 8 }} accessibilityLiveRegion="polite">
+              <EmptyState
+                inline
+                Icon={SearchX}
+                title={`${t('Aucun résultat pour', 'Pa gen rezilta pou')} « ${query.trim()} »`}
+              />
               {noResultSuggestions.length > 0 ? (
                 <>
                   <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>

@@ -21,6 +21,7 @@ import {
 import { buildPracticePaper, questionKey, type QuestionCandidate } from '../utils/similarQuestions';
 import { fetchSingleExam, registerLocalExam } from '../utils/examCatalog';
 import { flattenQuestions } from '../utils/examUtils';
+import { withContexts } from '../utils/questionContext';
 import { gradableFirst } from '../utils/gradable';
 import type { LevelId } from './usePracticeSessions';
 
@@ -92,7 +93,7 @@ export async function savedCandidates(items: SavedQuestion[], fetchPaper: (id: s
     if (e.q) { out.push({ q: { ...e.q, ...(e.chapter && !e.q.chapter && !e.q.chapters ? { chapter: e.chapter } : {}) }, examId: e.examId, subject: e.subject }); continue; }
     if (!papers.has(e.examId)) {
       const paper = await fetchPaper(e.examId).catch(() => null);
-      papers.set(e.examId, paper ? (flattenQuestions(paper) as any[]) : null);
+      papers.set(e.examId, paper ? withContexts(flattenQuestions(paper) as any[], paper) : null);
     }
     const flat = papers.get(e.examId);
     if (!flat) continue;

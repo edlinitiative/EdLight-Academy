@@ -124,11 +124,11 @@ export default function BoardCover({
 }
 
 /** A thin progress bar (web .bd-bar): 3px, square, blue on the rule colour. */
-export function Bar({ pct, style }: { pct: number; style?: StyleProp<ViewStyle> }) {
+export function Bar({ pct, style, color }: { pct: number; style?: StyleProp<ViewStyle>; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={[{ height: 3, backgroundColor: colors.border }, style]}>
-      <View style={{ height: '100%', width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: colors.azureFill }} />
+      <View style={{ height: '100%', width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: color ?? colors.azureFill }} />
     </View>
   );
 }
