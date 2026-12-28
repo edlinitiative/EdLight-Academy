@@ -1,8 +1,10 @@
 /**
  * A practice run as thin segments, one per question (Entraînement du jour,
  * diagnostic, "3 de plus", mistakes): green = right (R20: done = green
- * everywhere, successInk for 3:1), muted red = wrong,
+ * everywhere, successInk for 3:1), red = wrong (full `danger`, 3.57:1 on
+ * the canvas; R22 dropped the 0.55 opacity that put it under 3:1),
  * grey = not checked yet, and the open question a slightly darker grey.
+ * Practice sets pass the planned list (teachLoop plannedTrack): N segments.
  * Replaces the numbered tab rail on short practice sets; the timed exam keeps
  * its rail. Shared by the take screen and the session result.
  */
@@ -36,8 +38,8 @@ export default function SessionTrack({ marks, current, style, label }: {
           : m === 'w' ? colors.danger
           : open ? colors.faint
           : colors.surfaceAlt;
-        // Muted red; the open grey only slightly darker than the rest.
-        const opacity = m === 'w' ? 0.55 : !m && open ? 0.45 : 1;
+        // The open grey only slightly darker than the rest.
+        const opacity = !m && open ? 0.45 : 1;
         return <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: bg, opacity }} />;
       })}
     </View>

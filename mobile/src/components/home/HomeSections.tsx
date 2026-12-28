@@ -111,10 +111,12 @@ export type PlanHeroKind = 'practice' | 'mock' | 'bacBlanc' | 'diagnostic';
  * kind, size and minutes as one meta line, no number on the right and no
  * empty track before there is a result.
  */
-export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t }: {
+export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onPress, t }: {
   kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
+  /** Done (R22): what today changed, "51 → 54 %" (`change`), else "6/10 justes". */
+  level?: { text: string; spoken: string; change: boolean } | null;
   /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
   tomorrow?: string | null;
   /** Absent: a status block (R16, the bar starts the same thing): no chevron, not pressable. */
@@ -129,11 +131,20 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
   const line = busy ? t('Préparation…', 'N ap prepare…') : (doneLine ?? meta);
   return (
     <HeroBlock onPress={busy ? undefined : onPress}
-      accessibilityLabel={[title, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, line].filter(Boolean).join('. ')}>
+      accessibilityLabel={[title, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null,
+        result && level?.change ? level.spoken : null, line].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* Done: one line each, so the block stays under 100pt (18 + 34 + 24 + 18). */}
           <Text numberOfLines={result ? 1 : 2} adjustsFontSizeToFit={!!result} minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          {result && level ? (
+            // R22: the level's change in ink (Gauge, the level's icon); the
+            // score in grey when the % did not move.
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+              {level.change ? <Gauge color={colors.azure} size={16} strokeWidth={2} /> : <CircleCheck color={colors.azure} size={16} strokeWidth={2} />}
+              <Text numberOfLines={1} style={{ fontFamily: level.change ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 20, color: level.change ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{level.text}</Text>
+            </View>
+          ) : null}
           {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
         </View>
         {result ? (
@@ -240,7 +251,12 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
  * daily's Target and "Aujourd'hui", never hidden, so the list matches the
  * hero's count. Titles wrap to two lines.
  */
-export type WeakRow = { key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number; today?: boolean };
+export type WeakRow = {
+  key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number; today?: boolean;
+  /** R22: 'verify' = a diagnostic "à vérifier" (amber dot + "À vérifier", its 5-question check);
+   *  'progress' = practised today and out of "à travailler" (green dot + "En progrès", for the day). */
+  mark?: 'verify' | 'progress';
+};
 export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
   rows: WeakRow[]; busyKey?: string | null;
   /** The today row's set size for the screen reader ("10 questions"); others are 5. */
@@ -255,7 +271,9 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
       {rows.map((r) => {
         // R8: the section already says "À travailler", so the row gives the
         // evidence next to the state's dot, not the state's word again.
-        const evidence = r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : skillStateLabel(r.state, isCreole);
+        const evidence = r.mark === 'verify' ? t('À vérifier', 'Pou verifye')
+          : r.mark === 'progress' ? skillStateLabel('learning', isCreole)
+            : r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : skillStateLabel(r.state, isCreole);
         return (
           <ValueRow
             key={r.key}
@@ -266,7 +284,8 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
               ? t('Préparation…', 'N ap prepare…')
               : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                  <SkillDot state={r.state} size={8} />
+                  {/* "En progrès" keeps the app-wide learning dot, so one label never has two colours. */}
+                  <SkillDot state={r.mark === 'progress' ? 'learning' : r.state} size={8} />
                   <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{evidence}</Text>
                   {r.today ? (
                     // The daily's app-wide icon: this row IS today's set.
@@ -278,7 +297,7 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
                 </View>
               )}
             onPress={() => onOpen(r)}
-            accessibilityLabel={[r.title, r.today ? t('Entraînement du jour', 'Antrènman jodi a') : null, skillStateLabel(r.state, isCreole), r.n ? evidence : null,
+            accessibilityLabel={[r.title, r.today ? t('Entraînement du jour', 'Antrènman jodi a') : null, r.mark ? evidence : skillStateLabel(r.state, isCreole), !r.mark && r.n ? evidence : null,
               r.today ? (todayMeta ?? null) : t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
           />
         );

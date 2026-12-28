@@ -57,3 +57,32 @@ describe('stepsOnLines', () => {
     expect(stepsOnLines('Voir 1) seulement.')).toBe('Voir 1) seulement.');
   });
 });
+
+describe('groupParens (R22): never break inside a bracket', () => {
+  const { groupParens, groupInlineMath: gim } = require('../mathBreaks');
+  it('keeps a bracket with its factor together', () => {
+    expect(groupParens('(-2-3i)z')).toBe('{(-2-3i)z}');
+    expect(groupParens('(a-bi)(a+bi)')).toBe('{(a-bi)}{(a+bi)}');
+    expect(groupParens('(x+1)^{2}+3')).toBe('{(x+1)^{2}}+3');
+  });
+  it('leaves brackets without an operator, \\left…\\right and long brackets', () => {
+    expect(groupParens('f(x)')).toBe('f(x)');
+    expect(groupParens('\\left(x+1\\right)')).toBe('\\left(x+1\\right)');
+    const long = `(${'a+'.repeat(30)}b)`;
+    expect(groupParens(long)).toBe(long);
+  });
+  it('runs inside explanations without relations and in long stretches', () => {
+    expect(gim('Le produit $(-2-3i)z$ est')).toBe('Le produit ${(-2-3i)z}$ est');
+    const longRhs = `x = ${'1+'.repeat(30)}(2-3i)z`;
+    expect(gim(`$${longRhs}$`)).toContain('{(2-3i)z}');
+  });
+});
+
+describe('scriptFracs (R22): a fraction in an exponent stays script size', () => {
+  const { scriptFracs, groupInlineMath: gim } = require('../mathBreaks');
+  it('uses \\tfrac inside ^{…} and _{…} only', () => {
+    expect(scriptFracs('e^{i\\frac{\\pi}{3}}')).toBe('e^{i\\tfrac{\\pi}{3}}');
+    expect(scriptFracs('\\frac{1}{2}x^{2}')).toBe('\\frac{1}{2}x^{2}');
+    expect(gim('$z=\\frac{-\\sqrt{2}e^{i\\frac{\\pi}{3}}}{1+i}$')).toContain('e^{i\\tfrac{\\pi}{3}}');
+  });
+});

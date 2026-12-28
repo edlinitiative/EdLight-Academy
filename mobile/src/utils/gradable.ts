@@ -16,6 +16,12 @@
  * answered as a percent is accepted by the grader (shared/examUtils), so such
  * prompts stay.
  *
+ * A question that cannot be answered correctly is never auto-gradable (R22):
+ * a choice question whose key is not one of its options ("b,d" on a single
+ * choice, a key "e" with options a–d), and any question whose statement or
+ * correction says it was voided ("neutralisée", "question annulée", "pas de
+ * bonne réponse"). Served, they mark a right student wrong.
+ *
  * gradableFirst: the order a set is filled in: auto-gradable questions first,
  * then at most WRITTEN_TOP_UP written ones, only to top up a short set. The
  * diagnostic takes none (writtenCap 0).
@@ -45,11 +51,50 @@ export function promptUnanswerable(question: string): boolean {
   return (prose.match(/\(/g)?.length ?? 0) > (prose.match(/\)/g)?.length ?? 0);
 }
 
+// "neutralisée" only about the question ("la question est neutralisée"), never
+// chemistry's "une solution neutralisée par une base".
+const VOIDED = /(?:question|item|exercice)\s+(?:est\s+|a\s+été\s+)?neutralis[ée]e|question\s+annul[ée]e|pas\s+de\s+bonne\s+r[ée]ponse|aucune\s+bonne\s+r[ée]ponse/i;
+
+/** The paper itself says this question has no right answer. */
+export function questionVoided(q: any): boolean {
+  if (!q || typeof q !== 'object') return false;
+  return VOIDED.test([q.question, q.explanation, q.model_answer].map((x) => String(x ?? '')).join(' '));
+}
+
+/**
+ * A choice question's key is one of its options (the grader compares the
+ * picked option's key with it). True/false keys are checked by the grader's
+ * own vrai/faux sets; a question without an options map cannot be checked
+ * here and is left to the key test.
+ */
+export function choiceKeyInOptions(q: any): boolean {
+  const key = String(q?.correct ?? '').trim().toLowerCase();
+  if (!key) return false;
+  if (String(q?.type ?? '') === 'true_false') return true;
+  const opts = q?.options;
+  if (Array.isArray(opts)) {
+    const idx = key.length === 1 ? key.charCodeAt(0) - 97 : -1;
+    return (idx >= 0 && idx < opts.length) || opts.some((o: any) => String(o ?? '').trim().toLowerCase() === key);
+  }
+  if (opts && typeof opts === 'object') return Object.keys(opts).some((k) => k.trim().toLowerCase() === key);
+  return true;
+}
+
+/** Voided, or a choice question whose key is not among its options: never served. */
+export function cannotBeAnsweredRight(q: any): boolean {
+  if (!q || typeof q !== 'object') return false;
+  if (questionVoided(q)) return true;
+  const type = String(q.type ?? '');
+  const key = String(q.correct ?? '').trim();
+  return CHOICE_TYPES.has(type) && key !== '' && !choiceKeyInOptions(q);
+}
+
 export function isAutoGradable(q: any): boolean {
   if (!q || typeof q !== 'object') return false;
   const type = String(q.type ?? '');
   const key = q.correct ?? q.final_answer;
-  if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '';
+  if (questionVoided(q)) return false;
+  if (CHOICE_TYPES.has(type)) return key != null && String(key).trim() !== '' && choiceKeyInOptions(q);
   if ((type === 'calculation' || type === 'fill_blank') && promptUnanswerable(String(q.question ?? ''))) return false;
   if (type === 'calculation') {
     const k = String(q.final_answer ?? q.correct ?? '').trim();
@@ -73,7 +118,11 @@ export function gradableFirst<T>(items: T[], n: number, questionOf: (x: T) => an
   const max = Math.max(0, n | 0);
   const auto: T[] = [];
   const written: T[] = [];
-  for (const x of items ?? []) (isAutoGradable(questionOf(x)) ? auto : written).push(x);
+  for (const x of items ?? []) {
+    const q = questionOf(x);
+    if (cannotBeAnsweredRight(q)) continue; // never served, not even as a top-up
+    (isAutoGradable(q) ? auto : written).push(x);
+  }
   const out = auto.slice(0, max);
   const room = Math.min(Math.max(0, writtenCap), max - out.length);
   return room > 0 ? [...out, ...written.slice(0, room)] : out;

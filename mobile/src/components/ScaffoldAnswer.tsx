@@ -17,6 +17,8 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
 import { CORNER } from '../theme/theme';
+import { answerFormatExample, unicodeMath } from '../utils/autoMath';
+import { usePq } from './journey/practice/bdPractice';
 
 /**
  * Simplified native port of the PWA's ScaffoldedAnswer (src/pages/ExamTake.tsx):
@@ -150,7 +152,7 @@ export function ScaffoldDemarche({ question }: { question: any }) {
   );
 }
 
-export default function ScaffoldAnswer({ question, value, onChange, mathMode = false, showDemarche = true, flat = false }: {
+export default function ScaffoldAnswer({ question, value, onChange, mathMode = false, showDemarche = true, flat = false, tone }: {
   question: any;
   value: string;
   onChange: (v: string) => void;
@@ -159,8 +161,11 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   showDemarche?: boolean;
   /** No rule above the first step (practice sets separate by spacing). */
   flat?: boolean;
+  /** R22: a checked one-blank answer, its field tinted right (c) / wrong (w). */
+  tone?: 'c' | 'w';
 }) {
   const colors = useColors();
+  const pq = usePq();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -226,6 +231,11 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           typeof blank?.answer === 'string' ? blank.answer : undefined,
         );
         const current = values[i] ?? '';
+        // R22: a lone blank drops its sentence label (it restates the
+        // question); a symbol label ("J =") stays, it is part of the field.
+        const single = blanks.length === 1;
+        const key = typeof part?.answer === 'string' ? part.answer : typeof blank?.answer === 'string' ? blank.answer : '';
+        const fieldTone = single ? tone : undefined;
 
         return (
           // One sheet of steps, hairline between them — never a stack of
@@ -235,11 +245,15 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             {/* A short symbol label ("J") sits INLINE before its field as
                 "J =", so it reads as the equation being completed; a long
                 label stays above. The step number shows only with 2+ blanks. */}
-            {!rawOptions && inlineLabel(label) ? null : (
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                {blanks.length > 1 ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text> : null}
+            {(!rawOptions && inlineLabel(label)) || single ? null : (
+              // flex-start, not baseline: a typeset label (a WebView) has no
+              // baseline, which dropped the step number below it (R22).
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                {blanks.length > 1 ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 21, color: colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text> : null}
                 <View style={{ flex: 1 }}>
-                  <MathText text={label} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
+                  {/* Native runs, not KaTeX: a label with "$b$" stays in the bold
+                      label voice like the others (R22). */}
+                  <MathRunsText text={unicodeMath(label)} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
                 </View>
               </View>
             )}
@@ -257,7 +271,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                       label={optValue}
                       selected={selected}
                       onPress={() => setBlank(i, selected ? '' : optValue)}
-                      labelNode={<MathRunsText text={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
+                      labelNode={<MathRunsText text={unicodeMath(optValue)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
                     />
                   );
                 })}
@@ -277,7 +291,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     accessibilityLabel={inlineLabel(label) ? `${mathToText(label)} =` : mathToText(label)}
                     style={{
                       flex: 1,
-                      backgroundColor: colors.surface,
+                      backgroundColor: fieldTone === 'c' ? pq.okTint : fieldTone === 'w' ? pq.badTint : colors.surface,
                       borderWidth: 1.5,
                       borderColor: active === i ? colors.azure : 'transparent',
                       borderRadius: CORNER,
@@ -289,7 +303,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     }}
                     value={current}
                     onChangeText={(v) => setBlank(i, v)}
-                    placeholder={t('Ta réponse', 'Repons ou')}
+                    placeholder={answerFormatExample(key) ?? t('Ta réponse', 'Repons ou')}
                     placeholderTextColor={colors.faint}
                     autoCapitalize="none"
                     autoCorrect={false}

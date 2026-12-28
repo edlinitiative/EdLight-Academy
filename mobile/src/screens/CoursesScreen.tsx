@@ -15,7 +15,7 @@ import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
 import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
 import { skillStateLabel, type SkillState } from '../utils/skills';
-import SkillStatus from '../components/ui/SkillStatus';
+import { useSkillDotColor } from '../components/ui/SkillStatus';
 import { TRACK_LEVEL } from '../config/trackConfig';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { trackJourney } from '../utils/learningJourney';
@@ -68,8 +68,12 @@ const GRADE_TO_LEVEL: Record<string, string> = {
 const BAC_ROWS = 4;
 /** Fade above the floating tab bar, matching Examens (R14). */
 const COURS_FADE = 56;
-/** Fade under the fixed title + level tabs (R20), the scroll's top edge. */
-const COURS_TOP_FADE = 16;
+/**
+ * Fade under the fixed title + level tabs, the scroll's top edge. R22: 28pt
+ * (R20's 16 still read as a cut), shown only once the page has scrolled, and
+ * the tabs' hairline steps aside meanwhile so the two never stack.
+ */
+const COURS_TOP_FADE = 28;
 
 const levelLabelOf = (code: string) => LEVELS.find((l) => l.code === code)?.label ?? code;
 
@@ -103,6 +107,8 @@ export default function CoursesScreen() {
   const { colors, fonts, isDark } = useTheme();
   // Bottom edge of the fixed header, for the top fade (R20).
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
+  // True once the grid has moved under the header (R22: fade on, hairline off).
+  const [scrolled, setScrolled] = useState(false);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const centerColumn = useContentContainerStyle('readable');
@@ -230,6 +236,7 @@ export default function CoursesScreen() {
   const prep = useExamPreparation(bacOn ? 'bac' : null);
   const skillMap = useSkills(uid);
   const diag = useDiagnosticSummary();
+  const skillDotColor = useSkillDotColor();
   /** subject → { pct, weak chapters, worst chapter state } (only what is true). */
   const bacState = useMemo(() => {
     const out = new Map<string, { pct: number | null; weak: number; worst: SkillState | null }>();
@@ -319,7 +326,7 @@ export default function CoursesScreen() {
           hairline), so the filter stays reachable while the page scrolls under. */}
       {!searching && availableLevels.length > 0 ? (
         // The hairline sits under the tabs, inset 16 like the sections below.
-        <View accessibilityRole="tablist" style={{ marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View accessibilityRole="tablist" style={{ marginTop: 4, borderBottomWidth: 1, borderBottomColor: scrolled && !searching ? 'transparent' : colors.border }}>
           {/* Level tabs: 17 semibold, the chosen one ink with a 2pt ink-blue rule. */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
             {availableLevels.map((l) => {
@@ -415,6 +422,11 @@ export default function CoursesScreen() {
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
           contentContainerStyle={{ paddingBottom: tabBarSpace(insets.bottom) + COURS_FADE }}
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(e) => {
+            const past = e.nativeEvent.contentOffset.y > 4;
+            if (past !== scrolled) setScrolled(past);
+          }}
         >
           <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
             {classCourses.length === 0 ? (
@@ -499,36 +511,35 @@ export default function CoursesScreen() {
                   const busy = bacBusy === subject;
                   const st = bacState.get(subject);
                   const known = !!st && (st.pct != null || !!st.worst);
-                  const stateWords = st?.pct != null
-                    ? [t(`prêt à ${st.pct} %`, `prè a ${st.pct} %`), st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : diag.loaded ? t('À jour', 'Ajou') : ''].filter(Boolean).join(', ')
-                    : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
-                  // Same row as Examens Matières: the unit in the meta ("N
-                  // questions" here, never "sujets"), readiness % on the right.
-                  // R20: scored with nothing left to work on = green dot + "À
-                  // jour", as on Examens Matières.
+                  // R22: Cours counts practice QUESTIONS; readiness % lives on
+                  // Examens. A row here is "N questions" plus one state dot:
+                  // amber = chapters to work on, green = up to date, else the
+                  // worst chapter's skill dot. Nothing known = no dot.
                   const upToDate = st?.pct != null && st.weak === 0 && diag.loaded;
-                  const meta = st?.pct != null
-                    ? (st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`)
-                      : upToDate ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-                          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
-                          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('À jour', 'Ajou')}</Text>
-                        </View>
-                      ) : t(`${count} questions`, `${count} kesyon`))
-                    : st?.worst ? <SkillStatus state={st.worst} isCreole={isCreole} size={15} />
-                    : t(`${count} questions`, `${count} kesyon`);
+                  const stateWords = st?.weak ? t(`${st.weak} à travailler`, `${st.weak} pou travay`)
+                    : upToDate ? t('À jour', 'Ajou')
+                    : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
+                  const dot = st?.weak ? { color: colors.warn, opacity: 1 }
+                    : upToDate ? { color: colors.success, opacity: 1 }
+                    : st?.worst ? skillDotColor(st.worst) : null;
+                  const countWords = t(`${count} questions`, `${count} kesyon`);
+                  const meta = dot ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                      <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: dot.color, opacity: dot.opacity }} />
+                      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{countWords}</Text>
+                    </View>
+                  ) : countWords;
                   return (
                     <ValueRow
                       key={subject}
                       icon={Icon}
                       title={name}
                       subtitle={meta}
-                      value={busy ? <ActivityIndicator size="small" color={colors.muted} /> : st?.pct != null ? String(st.pct) : undefined}
-                      valueSuffix={!busy && st?.pct != null ? ' %' : undefined}
+                      value={busy ? <ActivityIndicator size="small" color={colors.muted} /> : undefined}
                       onPress={busy ? undefined : () => openBacSubject(subject, count)}
                       chevron
                       accessibilityLabel={known
-                        ? `${name} ${t('au Bac', 'nan Bak')}, ${stateWords}`
+                        ? [`${name} ${t('au Bac', 'nan Bak')}`, countWords, stateWords].filter(Boolean).join(', ')
                         : t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
                       last
                     />
@@ -554,10 +565,10 @@ export default function CoursesScreen() {
           </View>
         </ScrollView>
       )}
-      {/* R20: the page dissolves under the fixed title + level tabs (as it
-          does above the tab bar) instead of being sliced by the hairline.
-          The content starts 20pt down, so nothing sits under it at rest. */}
-      {headerBottom != null ? (
+      {/* R20/R22: the page dissolves under the fixed title + level tabs (as
+          it does above the tab bar) instead of being sliced by the hairline.
+          Only while scrolled: at rest the hairline marks the tabs' edge. */}
+      {headerBottom != null && scrolled && !searching ? (
         <LinearGradient
           pointerEvents="none"
           colors={[colors.bg, isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)']}

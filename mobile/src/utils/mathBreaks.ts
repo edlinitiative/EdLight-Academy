@@ -50,6 +50,59 @@ function hasTopLevelBinop(piece: string): boolean {
 }
 
 /**
+ * Every top-level bracket "(…)" holding an operator, with what is stuck to it
+ * (a script, a letter factor: "(-2-3i)z", "(x+1)^2"), wrapped in braces so
+ * KaTeX never breaks inside it (R22: "(−2 −" / "3i)z" split a factor across
+ * lines). Brackets longer than GROUP_MAX are left free to wrap.
+ */
+export function groupParens(tex: string): string {
+  const s = String(tex ?? '');
+  if (!s.includes('(')) return s;
+  let out = '';
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '\\') {
+      const name = /^[A-Za-z]+/.exec(s.slice(i + 1))?.[0] ?? '';
+      if (name === 'left') depth++;
+      else if (name === 'right') depth = Math.max(0, depth - 1);
+      const len = 1 + Math.max(1, name.length);
+      out += s.slice(i, i + len);
+      i += len - 1;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') depth = Math.max(0, depth - 1);
+    if (ch !== '(' || depth > 0) { out += ch; continue; }
+    // The matching ")" (nested brackets and braces inside are skipped).
+    let level = 0;
+    let j = i;
+    for (; j < s.length; j++) {
+      if (s[j] === '(' || s[j] === '{') level++;
+      else if (s[j] === ')' || s[j] === '}') { level--; if (level === 0) break; }
+    }
+    if (j >= s.length || s[j] !== ')') { out += ch; continue; }
+    let end = j + 1;
+    // A script ("^2", "^{2}", "_n") and a letter factor ("z", "x") stay with it.
+    for (;;) {
+      const rest = s.slice(end);
+      const m = /^[\^_](?:\{[^{}]*\}|[A-Za-z0-9])/.exec(rest) ?? /^[A-Za-z](?![A-Za-z])/.exec(rest);
+      if (!m) break;
+      end += m[0].length;
+    }
+    const group = s.slice(i, end);
+    const inner = s.slice(i + 1, j);
+    if (group.length <= GROUP_MAX && /[+\-]|\\(?:times|cdot|pm|mp|div)(?![A-Za-z])/.test(inner.replace(/^\s*-/, ''))) {
+      out += `{${group}}`;
+      i = end - 1;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/**
  * One inline formula (no delimiters) with every top-level stretch between
  * relations that could break inside wrapped in braces.
  */
@@ -81,23 +134,53 @@ export function groupBetweenRelations(tex: string): string {
       if (rel) { parts.push(s.slice(start, i), s.slice(i, i + rel)); start = i + rel; found = true; }
     }
   }
-  if (!found) return s;
+  if (!found) return groupParens(s);
   parts.push(s.slice(start));
   return parts.map((p, k) => {
     if (k % 2 === 1) return p; // a relation
     const body = p.trim();
-    if (!body || body.length > GROUP_MAX || !hasTopLevelBinop(body)) return p;
+    if (!body || !hasTopLevelBinop(body)) return p;
+    // Too long to keep on one line: it may wrap, but never inside a bracket.
+    if (body.length > GROUP_MAX) return groupParens(p);
     const lead = p.slice(0, p.length - p.trimStart().length);
     const trail = p.slice(p.trimEnd().length);
     return `${lead}{${body}}${trail}`;
   }).join('');
 }
 
-/** Every inline `$…$` formula of a text grouped (groupBetweenRelations); `$$…$$` untouched. */
+/**
+ * A fraction inside an exponent or index ("e^{i\frac{\pi}{3}}") set at
+ * script size: the take screen maps \frac to \dfrac (legible inline
+ * fractions), which inside a script drew a full-size fraction above the line
+ * (R22). \tfrac is not remapped.
+ */
+export function scriptFracs(tex: string): string {
+  const s = String(tex ?? '');
+  if (!/[\^_]\{/.test(s) || !s.includes('\\frac')) return s;
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if ((s[i] === '^' || s[i] === '_') && s[i + 1] === '{' && s[i - 1] !== '\\') {
+      let level = 0;
+      let j = i + 1;
+      for (; j < s.length; j++) {
+        if (s[j] === '{') level++;
+        else if (s[j] === '}') { level--; if (level === 0) break; }
+      }
+      out += s.slice(i, j + 1).replace(/\\d?frac(?![A-Za-z])/g, '\\tfrac');
+      i = j;
+      continue;
+    }
+    out += s[i];
+  }
+  return out;
+}
+
+/** Every inline `$…$` formula of a text grouped (groupBetweenRelations); `$$…$$` only gets scriptFracs. */
 export function groupInlineMath(text: string): string {
   return String(text ?? '').replace(/(\$\$[\s\S]*?\$\$)|(\\\$)|\$([^$]+?)\$/g, (m, display, escaped, inner) => {
-    if (display || escaped) return m;
-    return `$${groupBetweenRelations(inner)}$`;
+    if (escaped) return m;
+    if (display) return scriptFracs(m);
+    return `$${groupBetweenRelations(scriptFracs(inner))}$`;
   });
 }
 

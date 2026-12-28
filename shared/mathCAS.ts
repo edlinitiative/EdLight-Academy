@@ -176,6 +176,9 @@ export function unicodeMathToLatex(raw: string): string {
   s = s.replace(/[−–]/g, '-').replace(/[×·∙]/g, '*').replace(/÷/g, '/');
   s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `^{${[...m].map((c) => SUPERSCRIPTS[c]).join('')}}`);
   s = s.replace(/π/g, '\\pi ');
+  // "pi" typed out ("-2pi/3", "Pi/4", "2PI"), only as a whole token: never
+  // inside a word ("pin", "épice") or an existing \pi.
+  s = s.replace(/(^|[^A-Za-zÀ-ÿ\\])pi(?![A-Za-zÀ-ÿ])/gi, '$1\\pi ');
   // √(…) and √12 / √x
   for (let i = 0; i < 5; i++) {
     const before = s;

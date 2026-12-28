@@ -9,6 +9,7 @@ import MathText from './MathText';
 import MathRunsText from './MathRunsText';
 import { TextLink } from './bd';
 import { stepsOnLines } from '../utils/mathBreaks';
+import { unicodeMath } from '../utils/autoMath';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -25,7 +26,8 @@ import { stepsOnLines } from '../utils/mathBreaks';
  * right first try on a choice question, utils/teachLoop canMarkGuess; the
  * hint bulb, `trailing`, only after a miss) → on a miss, "Revoir la leçon / N
  * min" right under it → the key, only for a written answer (a choice
- * question's key is its green row, `keyMarked`) → the explanation, folded
+ * question's key is its green row, `keyMarked`; R22: said once: one field
+ * = "Bonne réponse", several = the per-field "a → b" lines) → the explanation, folded
  * behind "Voir l'explication" after a right answer (the worked solution
  * matters after an error; after a success it is only more to read).
  */
@@ -70,9 +72,15 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   const essay = result?.essayFeedback;
   const essayOk = essay && classifyEssayResponse(essay) !== 'failed';
   const blanks: any[] = Array.isArray(result?.result?.blankResults) ? result.result.blankResults : [];
+  // R22: a written answer says its key ONCE. One field: the field itself is
+  // tinted red / green (the take screen), no per-field line, and "Bonne
+  // réponse" after the reveal. Several fields: the per-field "a → b" lines
+  // carry the key, no separate block.
+  const multiField = blanks.length > 1;
   const correctText = (() => {
-    if (pending || keyMarked || status !== 'incorrect' || !question?.correct || question?.type === 'essay') return '';
-    const k = String(question.correct);
+    if (pending || keyMarked || multiField || (status !== 'incorrect' && status !== 'partial') || question?.type === 'essay') return '';
+    const k = String(question?.correct ?? blanks[0]?.expectedAnswer ?? '').trim();
+    if (!k) return '';
     const opts = question?.options;
     if (opts && typeof opts === 'object' && !Array.isArray(opts) && opts[k]) return `${k.toUpperCase()}. ${opts[k]}`;
     return k;
@@ -137,13 +145,13 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         </View>
       ) : null}
 
-      {blanks.length ? (
+      {multiField ? (
         <View style={{ gap: 6 }}>
           {blanks.map((b, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
               {b.correct ? <Check color={pq.ok} size={15} style={{ marginTop: 3 }} /> : <X color={pq.bad} size={15} style={{ marginTop: 3 }} />}
               <MathRunsText
-                text={`${b.label ? `${b.label} : ` : ''}${b.correct || pending ? String(b.userValue || '—') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`}
+                text={unicodeMath(`${b.label ? `${b.label} : ` : ''}${b.correct || pending ? String(b.userValue || '—') : `${b.userValue || '—'} → ${b.expectedAnswer ?? ''}`}`)}
                 style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, flex: 1, color: colors.ink }}
               />
             </View>

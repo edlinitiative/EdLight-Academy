@@ -386,6 +386,36 @@ export function plannedProgress(questions: any[], current: number): { n: number;
 }
 
 /**
+ * The segment track of a practice set (R22): one segment per PLANNED question,
+ * so it always has the counter's N. An inserted question (re-ask / re-test) adds
+ * no segment; solving it turns its original's segment green ("fixed it").
+ * `current` maps an inserted question to its original's segment (else the
+ * planned question before it).
+ */
+export function plannedTrack<M extends string>(questions: any[], marks: M[], current: number, keyOf: (q: any) => string): { marks: M[]; current: number } {
+  const list = questions ?? [];
+  const slot: number[] = [];
+  const keyToSlot = new Map<string, number>();
+  const out: M[] = [];
+  list.forEach((q, i) => {
+    if (!isPlannedQuestion(q)) return;
+    const k = keyOf(q);
+    if (k && !keyToSlot.has(k)) keyToSlot.set(k, out.length);
+    slot[i] = out.length;
+    out.push(marks[i] ?? ('' as M));
+  });
+  if (!out.length) return { marks: list.map((_, i) => marks[i] ?? ('' as M)), current };
+  let cur = 0;
+  list.forEach((q, i) => {
+    if (isPlannedQuestion(q)) { if (i <= current) cur = slot[i]; return; }
+    const orig = keyToSlot.get(String(q?._reaskFor ?? q?._retestFor ?? ''));
+    if (i === current) cur = orig ?? cur;
+    if (orig != null && marks[i] === 'c' && out[orig] === 'w') out[orig] = 'c' as M;
+  });
+  return { marks: out, current: cur };
+}
+
+/**
  * Submitting a practice set: with no question answered there is nothing to
  * grade, so the take screen offers "Reprendre" / "Quitter" instead (nothing
  * recorded, the plan day stays open). Real papers keep their own flow.

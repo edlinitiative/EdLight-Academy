@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import MathText from './MathText';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
+import { usePq } from './journey/practice/bdPractice';
 import { mathToText } from '../utils/mathText';
 import { CORNER } from '../theme/theme';
 
@@ -211,20 +212,24 @@ export default function ExamAnswerInput({
   placeholder,
   minHeight = 100,
   mathy = false,
+  tone,
 }: {
   value: string;
   onChangeText: (v: string) => void;
   placeholder?: string;
   minHeight?: number;
   mathy?: boolean;
+  /** R22: the checked answer, tinted right (c) / wrong (w). */
+  tone?: 'c' | 'w';
 }) {
   const colors = useColors();
+  const pq = usePq();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   // One exam input: filled surface, no border (the caret shows focus).
   const inputStyle = {
-    backgroundColor: colors.surface,
+    backgroundColor: tone === 'c' ? pq.okTint : tone === 'w' ? pq.badTint : colors.surface,
     borderRadius: CORNER,
     padding: 14,
     fontFamily: fonts.regular,
@@ -240,7 +245,7 @@ export default function ExamAnswerInput({
         inputAccessoryViewID={mathy && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[inputStyle, { minHeight, borderRadius: CORNER, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
+        style={[inputStyle, { minHeight: tone ? 52 : minHeight, borderRadius: CORNER, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
         value={value}
         onChangeText={onChangeText}
         multiline

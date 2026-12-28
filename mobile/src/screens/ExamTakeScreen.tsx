@@ -51,8 +51,9 @@ import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnost
 import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
+import { answerFormatExample } from '../utils/autoMath';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
-import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, isPlannedQuestion, type LessonLink } from '../utils/teachLoop';
+import { canRetry, canMarkGuess, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, type SubmitPrompt, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, plannedProgress, plannedTrack, isPlannedQuestion, type LessonLink } from '../utils/teachLoop';
 import { hintForDisplay } from '../utils/hintText';
 import { mathOptionLabel } from '../utils/optionMath';
 import LessonRevisitSheet from '../components/LessonRevisitSheet';
@@ -331,12 +332,14 @@ export function hintList(hints: any): string[] {
   return (Array.isArray(hints) ? hints : []).map(cleanHint).filter(Boolean);
 }
 
-function ExamHint({ hints, isCreole, shown: shownProp, onShown }: {
+function ExamHint({ hints, isCreole, shown: shownProp, onShown, onReveal }: {
   hints?: any;
   isCreole: boolean;
   /** Controlled (practice sets): the trigger is the hint icon on the verdict line. */
   shown?: number;
   onShown?: (n: number) => void;
+  /** R22: called as a newly opened hint lays out, so the screen scrolls it into view. */
+  onReveal?: () => void;
 }) {
   const colors = useColors();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -345,6 +348,12 @@ function ExamHint({ hints, isCreole, shown: shownProp, onShown }: {
   const controlled = shownProp != null;
   const shown = controlled ? shownProp : own;
   const setShown = (f: (n: number) => number) => (controlled ? onShown?.(f(shown)) : setOwn(f));
+  // A hint just opened: follow its layout for a moment (a typeset hint grows
+  // once KaTeX has measured it), then stop, so later reflows never yank.
+  const revealUntil = useRef(0);
+  useEffect(() => {
+    if (shown > 0) revealUntil.current = Date.now() + 1500;
+  }, [shown]);
   if (clean.length === 0) return null;
   if (controlled && shown === 0) return null;
 
@@ -364,16 +373,18 @@ function ExamHint({ hints, isCreole, shown: shownProp, onShown }: {
     );
   }
 
+  // R22: only the newest hint ("Indice 2/3"), not a growing numbered list;
+  // the box takes the app's one corner.
+  const newest = clean[Math.min(shown, clean.length) - 1];
   return (
-    <Fill style={{ marginTop: 24, gap: 8, padding: 16 }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>
-        {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown}/${clean.length}` : t('Indice', 'Endis')}
-      </Text>
-      {/* "tu", without the author's own "1." (utils/hintText); numbered only
-          once two or more are open. */}
-      {clean.slice(0, shown).map((h, i) => (
-        <MathText key={i} text={shown > 1 ? `${i + 1}. ${hintForDisplay(h, isCreole)}` : hintForDisplay(h, isCreole)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
-      ))}
+    <Fill style={{ marginTop: 24, gap: 8, padding: 16, borderRadius: CORNER }}>
+      <View onLayout={() => { if (onReveal && Date.now() < revealUntil.current) onReveal(); }} style={{ gap: 8 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>
+          {clean.length > 1 ? `${t('Indice', 'Endis')} ${Math.min(shown, clean.length)}/${clean.length}` : t('Indice', 'Endis')}
+        </Text>
+        {/* "tu", without the author's own "1." (utils/hintText). */}
+        <MathText key={shown} text={hintForDisplay(newest, isCreole)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+      </View>
       {shown < clean.length ? (
         <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
           <TextLink label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
@@ -409,6 +420,12 @@ export default function ExamTakeScreen() {
   const [skillsBefore] = useState(() => skillsOf(user?.uid));
   // Practice sets: hints revealed per question (the trigger is an icon on the verdict line).
   const [hintsShown, setHintsShown] = useState<Record<number, number>>({});
+  // R22: the question's scroll, so a newly opened hint is brought into view
+  // above the footer (it used to open half under the bottom bar).
+  const questionScrollRef = useRef<ScrollView>(null);
+  const revealHint = useCallback(() => {
+    requestAnimationFrame(() => questionScrollRef.current?.scrollToEnd({ animated: true }));
+  }, []);
   // Teach on a mistake (utils/teachLoop): "Réessayer" tapped, the first try's
   // answer it replaced (the one graded at submission), the second try's
   // result (shown, never recorded), "Voir la réponse".
@@ -1471,6 +1488,16 @@ export default function ExamTakeScreen() {
       } catch { return undefined; }
     }
     : undefined;
+  // R22: a checked written answer with ONE field shows its verdict on the
+  // field itself (green / red fill); the feedback then says the key once.
+  const singleField = (ladder || usesEngine) && compiled
+    ? Object.keys(compiled.widgets).length === 1
+    : scaffolded ? (Array.isArray(q?.scaffold_blanks) && q.scaffold_blanks.length === 1) : false;
+  const fieldTone = locked && shownResult && !choiceQuestion
+    ? ((markOfStatus(shownResult.status) || undefined) as 'c' | 'w' | undefined)
+    : undefined;
+  // Maths / physics prompts typed without LaTeX get the light auto pass.
+  const autoMathOn = ['Mathématiques', 'Physique'].includes(questionSubject);
   // "C'était au hasard": a right first try on a 3+ option choice question,
   // once its outcome is recorded (the guess re-weights that record).
   const guessOffer = (guessed[safeIdx] || (recordedRef.current.has(safeIdx) && canMarkGuess({
@@ -1630,8 +1657,7 @@ export default function ExamTakeScreen() {
           content scrolls behind a clear edge. */}
       {practiceSet ? (
         <SessionTrack
-          marks={questions.map((_, i) => markOfStatus(questionResults[i]?.status))}
-          current={safeIdx}
+          {...plannedTrack(questions, questions.map((_, i) => markOfStatus(questionResults[i]?.status)), safeIdx, questionKey)}
           label={t(`Question ${progress.n} sur ${progress.total}`, `Kesyon ${progress.n} sou ${progress.total}`)}
           style={{ marginHorizontal: 16, marginTop: 6, marginBottom: 4 }}
         />
@@ -1658,6 +1684,7 @@ export default function ExamTakeScreen() {
         onSubmit={() => { setGridOpen(false); tapMedium(); handleSubmit(); }}
         submitting={submitting}
         isExtra={(i) => !isPlannedQuestion(questions[i])}
+        practice={practiceSet}
       />
 
       {/* Question */}
@@ -1665,7 +1692,7 @@ export default function ExamTakeScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32 }, centerColumn]}>
+        <ScrollView ref={questionScrollRef} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32 }, centerColumn]}>
           {/* Section context — full intro on the section's first question,
               compact chip + "Consignes" toggle on the following ones. Keyed by
               question index so the toggle resets when navigating. */}
@@ -1686,7 +1713,7 @@ export default function ExamTakeScreen() {
           {usesEngine || regexBlanks || qType === 'essay' ? null : (
             <View style={{ gap: 14, marginBottom: 20 }}>
               {questionHeader}
-              <MathText text={questionText} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
+              <MathText text={questionText} autoMath={autoMathOn} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
               {q?.has_figure && q?.figure_description ? (
                 <ExamFigure description={String(q.figure_description)} />
               ) : null}
@@ -1694,7 +1721,7 @@ export default function ExamTakeScreen() {
           )}
 
           {/* Answer area — locked once checked in "Résultat immédiat". */}
-          <View pointerEvents={locked ? 'none' : 'auto'} style={locked && !choiceToneOf ? { opacity: 0.75 } : undefined}>
+          <View pointerEvents={locked ? 'none' : 'auto'} style={locked && !choiceToneOf && !(fieldTone && singleField) ? { opacity: 0.75 } : undefined}>
           {Array.isArray(q?.conditions) && q.conditions.length > 0 ? (
             // Guided condition builder (domain / sign / inequality) — pre-filled
             // left expr + operator picker + value; graded by gradeConditionsAnswer.
@@ -1716,6 +1743,8 @@ export default function ExamTakeScreen() {
               response={response}
               onChange={setWidgetValue}
               mathy={MATH_SUBJECTS.has(questionSubject)}
+              autoMath={autoMathOn}
+              tone={fieldTone}
             />
           ) : ['mcq', 'multiple_choice', 'qcm'].includes(qType) ? (
             <MCQQuestion
@@ -1765,6 +1794,7 @@ export default function ExamTakeScreen() {
               mathMode={scaffoldNeedsMath(q, questionSubject)}
               showDemarche={feedbackMode !== 'immediate'}
               flat={practiceSet}
+              tone={fieldTone}
             />
           ) : qType === 'essay' ? (
             // The essay workshop: plan → write → practice feedback + rewrite.
@@ -1791,6 +1821,8 @@ export default function ExamTakeScreen() {
                 MATH_SUBJECTS.has(questionSubject) &&
                 looksMathy(typeof q?.correct === 'string' ? q.correct : undefined, questionText)
               }
+              autoMath={autoMathOn}
+              tone={fieldTone}
             />
           ) : blankCount > 1 ? (
             // 21 multi-blank questions the engine hands back — an unsplittable
@@ -1806,7 +1838,8 @@ export default function ExamTakeScreen() {
             <ExamAnswerInput
               value={answerText}
               onChangeText={(v) => setAnswer(safeIdx, v)}
-              placeholder={t('Ta réponse', 'Repons ou')}
+              placeholder={answerFormatExample(q?.correct) ?? t('Ta réponse', 'Repons ou')}
+              tone={fieldTone}
               mathy={
                 MATH_SUBJECTS.has(questionSubject) &&
                 looksMathy(typeof q?.correct === 'string' ? q.correct : undefined, questionText)
@@ -1829,6 +1862,7 @@ export default function ExamTakeScreen() {
                   isCreole={isCreole}
                   shown={hintsShown[safeIdx] ?? 0}
                   onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
+                  onReveal={revealHint}
                 />
               </View>
             ) : shownResult ? (
@@ -1868,6 +1902,7 @@ export default function ExamTakeScreen() {
                     isCreole={isCreole}
                     shown={hintsShown[safeIdx] ?? 0}
                     onShown={(n) => setHintsShown((m) => ({ ...m, [safeIdx]: n }))}
+                    onReveal={revealHint}
                   />
                 ) : null}
               </View>
@@ -1876,7 +1911,7 @@ export default function ExamTakeScreen() {
             // The classic paper: progressive hints on demand, as before.
             // Keyed distinctly from ExamSectionContext (same parent) + per
             // question so the reveal state resets when navigating.
-            <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} />
+            <ExamHint key={`hint-${safeIdx}`} hints={q?.hints} isCreole={isCreole} onReveal={revealHint} />
           )}
         </ScrollView>
         {/* The correction scrolls under the footer: fade it out, as on the tabs. */}

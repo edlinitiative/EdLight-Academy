@@ -5,6 +5,7 @@ import { fonts, useColors } from '../theme/theme';
 import { KATEX_CSS, KATEX_JS } from './katexAssets';
 import { APP_FONT_WOFF } from './appFontAsset';
 import { groupInlineMath } from '../utils/mathBreaks';
+import { autoMath as autoMathPass } from '../utils/autoMath';
 import { katexSource } from '../utils/mathRouting';
 import { mathToRuns } from '../utils/mathText';
 import { renderRuns } from './MathRunsText';
@@ -120,6 +121,8 @@ interface MathTextProps {
   text: string;
   display?: boolean;
   style?: any;
+  /** Typeset unmarked math ("z = x + iy", "|z - 1|"): utils/autoMath. Maths / physics prompts only. */
+  autoMath?: boolean;
 }
 
 /**
@@ -155,9 +158,9 @@ function CodeBlock({ text }: { text: string }) {
   );
 }
 
-function MathTextBody({ text, display = false, style }: MathTextProps) {
+function MathTextBody({ text, display = false, style, autoMath = false }: MathTextProps) {
   const colors = useColors();
-  const rawText = String(text ?? '');
+  const rawText = autoMath ? autoMathPass(String(text ?? '')) : String(text ?? '');
   // KaTeX only typesets DELIMITED segments. Undelimited LaTeX — which exam
   // content ships constantly ("36\sqrt{\frac{2}{7}}") — used to reach the
   // WebView, match no delimiters, and leave raw source on screen. Route it

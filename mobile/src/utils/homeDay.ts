@@ -1,0 +1,127 @@
+/**
+ * Home's memory of the day (R22 decision 2), pure. Home stores, per owner and
+ * per day, where the student stood before today's work:
+ *
+ *   readiness  the first readiness % Home computed today while the daily was
+ *              not yet done (null until one exists). After the daily the done
+ *              hero compares it with the live % ("51 → 54 %").
+ *   work       every chapter Home listed "à travailler" today (a union, so a
+ *              chapter the daily lifted out of the list is still known).
+ *
+ * After the daily, a chapter that was "à travailler" earlier today, has left
+ * the list and was answered today stays listed for the rest of the day as
+ * "En progrès" (progressedToday). Tomorrow is a new key, so it drops off.
+ *
+ * Also here: doneBarChoice, what the bar's primary offers once today is done
+ * ("Reprendre la leçon" when a lesson is in progress, else "3 de plus").
+ */
+/** A skill map (utils/skills SkillMap) or the guest's copy; only `lastAt` is read here. */
+type SkillLike = Record<string, { lastAt?: number } | undefined> | null | undefined;
+
+export type DayStartItem = { key: string; title: string; subject?: string; chapterId?: string };
+export type DayStart = { v: 1; date: string; readiness: number | null; work: DayStartItem[] };
+
+export const dayStartKey = (owner: string | null | undefined, date: string) => `edlight:dayStart:${owner || 'guest'}:${date}`;
+
+export function parseDayStart(raw: string | null | undefined, date: string): DayStart | null {
+  if (!raw) return null;
+  try {
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1 || d.date !== date) return null;
+    return {
+      v: 1,
+      date,
+      readiness: typeof d.readiness === 'number' && Number.isFinite(d.readiness) ? d.readiness : null,
+      work: Array.isArray(d.work) ? d.work.filter((w: any) => w && typeof w.key === 'string') : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The day's record after Home's latest look. Readiness is taken once, the
+ * first time it exists before the daily is done (a % first seen after the
+ * daily is not a "before"). Work items are added, never removed. Returns null
+ * when nothing changed (no write needed).
+ */
+export function nextDayStart(
+  prev: DayStart | null,
+  input: { date: string; readiness: number | null; dailyDone: boolean; work: DayStartItem[] },
+): DayStart | null {
+  const base: DayStart = prev && prev.date === input.date ? prev : { v: 1, date: input.date, readiness: null, work: [] };
+  let changed = !prev || prev.date !== input.date;
+  let readiness = base.readiness;
+  if (readiness == null && input.readiness != null && Number.isFinite(input.readiness) && !input.dailyDone) {
+    readiness = input.readiness;
+    changed = true;
+  }
+  const keys = new Set(base.work.map((w) => w.key));
+  const work = [...base.work];
+  for (const w of input.work) {
+    if (!w.key || keys.has(w.key)) continue;
+    keys.add(w.key);
+    work.push({ key: w.key, title: w.title, subject: w.subject, chapterId: w.chapterId });
+    changed = true;
+  }
+  return changed ? { v: 1, date: input.date, readiness, work } : null;
+}
+
+/** "51 → 54 %": the rounded readiness moved since the day's start; else null. */
+export function levelChange(start: number | null | undefined, now: number | null | undefined): { from: number; to: number } | null {
+  if (start == null || now == null || !Number.isFinite(start) || !Number.isFinite(now)) return null;
+  const from = Math.round(start);
+  const to = Math.round(now);
+  return from === to ? null : { from, to };
+}
+
+export function startOfDay(now: number): number {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/**
+ * Chapters "à travailler" earlier today that are no longer (`current` = the
+ * keys and chapter ids listed now) and were answered today: Home keeps them
+ * for the day as "En progrès".
+ */
+export function progressedToday(
+  start: DayStart | null,
+  current: Set<string>,
+  skills: SkillLike,
+  now: number = Date.now(),
+): DayStartItem[] {
+  if (!start) return [];
+  const since = startOfDay(now);
+  const map = (skills ?? {}) as Record<string, any>;
+  return start.work.filter((w) => {
+    if (current.has(w.key) || (w.chapterId && current.has(w.chapterId))) return false;
+    const rec = map[w.key] ?? (w.chapterId ? map[w.chapterId] : null);
+    return !!rec && Number(rec.lastAt) >= since;
+  });
+}
+
+/** The done day's bar: what the primary resumes, or "3 de plus". */
+export type DoneBarChoice =
+  | { kind: 'lesson'; title: string | null }
+  | { kind: 'exam'; title: string | null }
+  | { kind: 'more' }
+  | { kind: 'none' };
+
+/**
+ * `step` is utils/nextStep's answer. A lesson the student is in the middle
+ * of (reason 'resume', also behind "welcome back") is "Reprendre la leçon";
+ * an activity saved without a lesson target resumes by its type. Otherwise
+ * nothing is in progress: "3 de plus" when there is a chapter to practise.
+ */
+export function doneBarChoice(step: any, hasChapter: boolean): DoneBarChoice {
+  if (step?.kind === 'lesson' && step.reason === 'resume') return { kind: 'lesson', title: step.lessonTitle || null };
+  if (step?.kind === 'welcome-back') {
+    const target = step.target;
+    if (target?.reason === 'resume') return { kind: 'lesson', title: target.lessonTitle || null };
+    if (!target && step.resume) return step.resume.type === 'exam'
+      ? { kind: 'exam', title: step.resume.title || null }
+      : { kind: 'lesson', title: step.resume.title || null };
+  }
+  return hasChapter ? { kind: 'more' } : { kind: 'none' };
+}

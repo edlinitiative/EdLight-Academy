@@ -2,7 +2,7 @@
  * One gradability rule (utils/gradable) and the free-text maths it relies on
  * (shared/examUtils freeTextKeyGradable + the grader's equivalence).
  */
-import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP, promptUnanswerable } from '../gradable';
+import { isAutoGradable, gradableFirst, WRITTEN_TOP_UP, promptUnanswerable, questionVoided, choiceKeyInOptions, cannotBeAnsweredRight } from '../gradable';
 import { freeTextKeyGradable, strictNumberOf, answerKeyCore, gradeSingleQuestion } from '../examUtils';
 import { selectSimilar, buildMistakesSet, buildDiagnosticSet, retestPick, chapterSet, type QuestionCandidate } from '../similarQuestions';
 
@@ -190,3 +190,34 @@ describe('retestPick', () => {
   });
 });
 
+
+describe('questions that cannot be answered right (R22)', () => {
+  const mc = (correct: string, options: any = { a: '1', b: '2', c: '3', d: '4' }) => ({ type: 'multiple_choice', question: 'Q ?', options, correct });
+  it('a choice key must be one of the options', () => {
+    expect(choiceKeyInOptions(mc('b'))).toBe(true);
+    expect(choiceKeyInOptions(mc('B'))).toBe(true);
+    expect(choiceKeyInOptions(mc('e'))).toBe(false);
+    expect(choiceKeyInOptions(mc('b,d'))).toBe(false);
+    expect(choiceKeyInOptions(mc('c', ['x', 'y', 'z']))).toBe(true);
+    expect(choiceKeyInOptions(mc('d', ['x', 'y', 'z']))).toBe(false);
+    expect(isAutoGradable(mc('e'))).toBe(false);
+    expect(isAutoGradable(mc('a'))).toBe(true);
+  });
+  it('a voided question is never auto-gradable', () => {
+    const neutral = { ...mc('a'), explanation: "Aucune des propositions ne convient : l'énoncé est erroné et la question est neutralisée." };
+    expect(questionVoided(neutral)).toBe(true);
+    expect(questionVoided({ ...mc('a'), question: 'Question annulée' })).toBe(true);
+    expect(questionVoided({ type: 'calculation', question: 'x ?', correct: '2', explanation: 'Pas de bonne réponse parmi les choix.' })).toBe(true);
+    expect(isAutoGradable(neutral)).toBe(false);
+    expect(questionVoided(mc('a'))).toBe(false);
+    expect(questionVoided({ type: 'fill_blank', question: 'Elle peut être neutralisée par l’ajout de toute solution ____.', correct: 'basique' })).toBe(false);
+  });
+  it('never served, not even as a written top-up', () => {
+    const voidedWritten = { type: 'short_answer', question: 'Explique.', explanation: 'question neutralisée' };
+    const okWritten = { type: 'short_answer', question: 'Explique.' };
+    expect(cannotBeAnsweredRight(voidedWritten)).toBe(true);
+    expect(cannotBeAnsweredRight(mc('e'))).toBe(true);
+    const set = gradableFirst([mc('e'), voidedWritten, okWritten, mc('a')], 5, (q) => q);
+    expect(set).toEqual([mc('a'), okWritten]);
+  });
+});

@@ -1,4 +1,4 @@
-import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, REASK_GAP, plannedProgress, isPlannedQuestion, chapterMatchesUnit, titleStems } from '../teachLoop';
+import { canRetry, teachPhase, answersForGrading, lessonForChapter, lessonLinkLabel, practiceSubmitBlocked, practiceSubmitPrompt, bestLessonFor, contentWords, retestAllowed, insertAfterInPaper, shiftIndexed, shiftIndices, reaskAllowed, reaskInsertAfter, reaskCounts, REASK_GAP, plannedProgress, plannedTrack, isPlannedQuestion, chapterMatchesUnit, titleStems } from '../teachLoop';
 import { loadQuestionChapters, resetQuestionChapters, chapterInfo } from '../../data/questionChapters';
 import { flattenQuestions } from '../examUtils';
 
@@ -264,5 +264,27 @@ describe('Revoir la leçon only opens a unit on the tag\'s topic (chapterMatches
     // An off-topic unit at the tag's number stays hidden.
     const math2b = [{ ...math2[0], modules: math2[0].modules.map((m: any, i: number) => (i === 2 ? { ...m, title: 'Statistiques' } : m)) }];
     expect(lessonForChapter('MATH-NSII:3', math2b)).toBeNull();
+  });
+});
+
+describe('plannedTrack (R22: the track has the counter\'s N)', () => {
+  const key = (q: any) => String(q?._qid ?? '');
+  const qs = [{ _qid: 'a' }, { _qid: 'b' }, { _qid: 'c' }, { _qid: 'r', _reaskFor: 'a' }, { _qid: 'd' }];
+  it('one segment per planned question, re-asks add none', () => {
+    const t = plannedTrack(qs, ['w', 'c', '', '', ''], 2, key);
+    expect(t.marks).toEqual(['w', 'c', '', '']);
+    expect(t.current).toBe(2);
+  });
+  it('a solved re-ask turns its original green', () => {
+    expect(plannedTrack(qs, ['w', 'c', 'c', 'c', ''], 4, key).marks).toEqual(['c', 'c', 'c', '']);
+    expect(plannedTrack(qs, ['w', 'c', 'c', 'w', ''], 4, key).marks).toEqual(['w', 'c', 'c', '']);
+  });
+  it('on a re-ask, the open segment is its original; after it, the next planned one', () => {
+    expect(plannedTrack(qs, ['w', 'c', 'c', '', ''], 3, key).current).toBe(0);
+    expect(plannedTrack(qs, ['w', 'c', 'c', 'c', ''], 4, key).current).toBe(3);
+  });
+  it('a re-test after the lesson counts the same way', () => {
+    const r = [{ _qid: 'a' }, { _qid: 'x', _retestFor: 'a' }, { _qid: 'b' }];
+    expect(plannedTrack(r, ['w', 'c', ''], 1, key)).toEqual({ marks: ['c', ''], current: 0 });
   });
 });

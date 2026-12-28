@@ -19,7 +19,7 @@ import { calmTitle } from './ExamSectionContext';
  * which questions were still empty.
  */
 export default function ExamQuestionGrid({
-  visible, onClose, sections, total, current, filled, onGoto, onSubmit, submitting, isExtra,
+  visible, onClose, sections, total, current, filled, onGoto, onSubmit, submitting, isExtra, practice,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -38,6 +38,13 @@ export default function ExamQuestionGrid({
    * the session reaches them in order.
    */
   isExtra?: (i: number) => boolean;
+  /**
+   * A practice set (daily, diagnostic, chapter set: R22). While questions are
+   * still open the one primary action is the next unanswered question, and
+   * "Remettre" steps down to a quiet link; once all are answered it is the
+   * primary again. A Bac paper keeps "Remettre" as its primary throughout.
+   */
+  practice?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -53,7 +60,21 @@ export default function ExamQuestionGrid({
     plannedTotal++;
     if (!filled(i)) unanswered.push(i);
   }
-  const nextEmpty = unanswered.find((i) => i > current) ?? unanswered[0];
+  // In a practice set the primary returns to the first open question, the
+  // current one included (on an empty Q1 it says "question 1", not "2").
+  const nextEmpty = practice && unanswered.includes(current)
+    ? current
+    : unanswered.find((i) => i > current) ?? unanswered[0];
+  /** The number the student sees for a question (planned cells only, 1-based). */
+  const shownNumber = (idx: number) => {
+    let n = 0;
+    for (let i = 0; i <= idx; i++) if (counted(i)) n++;
+    return n;
+  };
+  const goNextFirst = !!practice && unanswered.length > 0 && nextEmpty != null;
+  const nextLabel = goNextFirst
+    ? t(`Aller à la question ${shownNumber(nextEmpty)}`, `Ale nan kesyon ${shownNumber(nextEmpty)}`)
+    : '';
 
   const go = (i: number) => { onGoto(i); onClose(); };
 
@@ -80,7 +101,7 @@ export default function ExamQuestionGrid({
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.muted }]}>
                 {t(`question${unanswered.length > 1 ? 's' : ''} sans réponse`, 'kesyon san repons')}
               </Text>
-              <TextLink small label={t('Aller à la suivante', 'Ale nan pwochen an')} onPress={() => go(nextEmpty)} />
+              {goNextFirst ? null : <TextLink small label={t('Aller à la suivante', 'Ale nan pwochen an')} onPress={() => go(nextEmpty)} />}
             </View>
           ) : null}
 
@@ -123,7 +144,18 @@ export default function ExamQuestionGrid({
             );
           })}
 
-          {onSubmit ? (
+          {goNextFirst ? (
+            <View style={{ marginTop: 6, gap: 4, alignItems: 'center' }}>
+              <Button
+                label={nextLabel}
+                accessibilityLabel={nextLabel}
+                onPress={() => go(nextEmpty)}
+                size="lg"
+                fullWidth
+              />
+              {onSubmit ? <TextLink small label={t('Remettre', 'Remèt')} onPress={onSubmit} /> : null}
+            </View>
+          ) : onSubmit ? (
             <Button
               label={t('Remettre', 'Remèt')}
               accessibilityLabel={t('Remettre', 'Remèt')}
