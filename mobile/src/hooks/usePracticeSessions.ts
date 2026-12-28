@@ -43,6 +43,11 @@ export function levelIdOf(exam: any, fallback?: string | null): LevelId {
   return 'terminale';
 }
 
+/** The student's own landing level (from their grade), e.g. for the review paper. */
+export function currentLevelId(): LevelId {
+  return LEVEL_OF_EXAM[examLandingLevel((useStore.getState() as any).grade) ?? 'baccalaureat'] ?? 'terminale';
+}
+
 const t = (fr: string, ht: string) => ((useStore.getState() as any).language === 'ht' ? ht : fr);
 
 /** Candidate questions from up to `maxPapers` papers of `subject` at `level`. */

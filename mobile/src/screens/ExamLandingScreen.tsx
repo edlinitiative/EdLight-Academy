@@ -33,18 +33,6 @@ import { CORNER } from '../theme/theme';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
-// The 20-question diagnostic (built by the coach-loop engine). Until its
-// screen is registered, "Mesurer mon niveau" falls back to Ma préparation.
-// TODO(coach-loop): drop the fallback once 'Diagnostic' is in a navigator.
-export const DIAGNOSTIC_ROUTE = 'Diagnostic';
-function routeRegistered(nav: any, name: string): boolean {
-  for (let n = nav; n; n = n.getParent?.()) {
-    const names: string[] | undefined = n.getState?.()?.routeNames;
-    if (names?.includes(name)) return true;
-  }
-  return false;
-}
-
 // The Bac séries, straight from the canonical cross-platform config. This
 // screen used to declare its own list with codes 'LETT' and 'TEC', which exist
 // nowhere else: setTrack('LETT') then silently broke every consumer
@@ -426,8 +414,7 @@ export default function ExamLandingScreen() {
   const openPreparation = () => { tapLight(); navigation.navigate('ExamPreparation', undefined); };
   const openDiagnostic = () => {
     tapLight();
-    if (routeRegistered(navigation, DIAGNOSTIC_ROUTE)) (navigation as any).navigate(DIAGNOSTIC_ROUTE, { exam: readinessExam });
-    else navigation.navigate('ExamPreparation', undefined);
+    navigation.navigate('Diagnostic', { exam: readinessExam });
   };
   // Readiness per subject (A's examens.png): only on the level the student
   // sits, once at least one subject is scored. Rows come weakest first.

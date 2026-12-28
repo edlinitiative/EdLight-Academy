@@ -8,7 +8,7 @@ import useStore from '../contexts/store';
 import { recordQuizBankAnswer } from '../services/skillStore';
 import { useTheme } from '../theme/theme';
 import { selectCards, buildChapterTest, chapterTestVerdicts, toInt, type PracticeCard } from '../utils/practiceCards';
-import { lessonMastery, masteryLabel, type MasteryLevel } from '../utils/mastery';
+import { lessonMastery, masteryLabel, chapterTestWaitMs, type MasteryLevel } from '../utils/mastery';
 import { success as hapticSuccess } from '../utils/haptics';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
 import PressableScale from './ui/PressableScale';
@@ -34,6 +34,8 @@ type Outcome = {
   verdicts: Record<string, boolean>;
   before: Record<string, MasteryLevel>;
   score: number;
+  /** A perfect lesson that could not reach "maîtrisé" yet (48 h rule): the longest wait, ms. */
+  waitMs: number;
 };
 
 /**
@@ -164,9 +166,12 @@ export default function ChapterTest({
     // the actual promotion rather than just the new state.
     const before: Record<string, MasteryLevel> = {};
     for (const lessonId of Object.keys(verdicts)) before[lessonId] = lessonMastery(progress[lessonId]);
+    // The "days later" rule: a perfect lesson still inside its 48 h does not count yet.
+    const now = Date.now();
+    const waitMs = Math.max(0, ...Object.keys(verdicts).filter((id) => verdicts[id]).map((id) => chapterTestWaitMs(progress[id], now)));
     applyChapterTest(verdicts);
     AsyncStorage.removeItem(draftKey).catch(() => {});
-    setOutcome({ cards, answers: finalAnswers, verdicts, before, score });
+    setOutcome({ cards, answers: finalAnswers, verdicts, before, score, waitMs });
     setPhase('done');
   }
 
@@ -242,6 +247,14 @@ export default function ChapterTest({
           <View style={{ height: 4, backgroundColor: colors.border, marginTop: 12 }}>
             <View style={{ width: `${pct}%`, height: 4, backgroundColor: colors.azureFill }} />
           </View>
+          {outcome.waitMs > 0 ? (() => {
+            const h = Math.max(1, Math.ceil(outcome.waitMs / 3_600_000));
+            return (
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 10, fontVariant: ['tabular-nums'] }}>
+                {t(`Compte dans ${h} h`, `Ap konte nan ${h} è`)}
+              </Text>
+            );
+          })() : null}
         </View>
 
         {promoted.length > 0 ? (

@@ -135,6 +135,13 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((parse(b).getTime() - parse(a).getTime()) / DAY);
 }
 
+/** "Semaine N" of a plan started on `start` (week 1 = its first 7 days); null without a start. */
+export function planWeekNumber(start: string | null | undefined, today: string): number | null {
+  if (!start) return null;
+  const d = daysBetween(start, today);
+  return d < 0 ? 1 : Math.floor(d / 7) + 1;
+}
+
 /** "2026-12-28" + n days. */
 export function addDays(iso: string, n: number): string {
   const d = parse(iso);

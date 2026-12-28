@@ -170,3 +170,19 @@ describe('pickQuizSibling', () => {
     expect(pickQuizSibling({ id: 'z' }, raw)).toBeNull();
   });
 });
+
+describe('pickQuizSiblings', () => {
+  const raw = [
+    { id: 'a', subject_code: 'CHEM-NSI', unit_no: 2 },
+    { id: 'b', subject_code: 'CHEM-NSI', unit_no: 2 },
+    { id: 'c', subject_code: 'CHEM-NSI', unit_no: 2 },
+    { id: 'd', subject_code: 'CHEM-NSI', unit_no: 3 },
+  ];
+  it('returns distinct same-chapter siblings, at most n', () => {
+    const { pickQuizSiblings } = require('../similarQuestions');
+    const got = pickQuizSiblings(raw[0], raw, 3, { seed: 'x' }).map((r: any) => r.id).sort();
+    expect(got).toEqual(['b', 'c']);
+    expect(pickQuizSiblings(raw[0], raw, 1, { seed: 'x' })).toHaveLength(1);
+    expect(pickQuizSiblings(raw[0], raw, 3, { exclude: new Set(['b']) }).map((r: any) => r.id)).toEqual(['c']);
+  });
+});

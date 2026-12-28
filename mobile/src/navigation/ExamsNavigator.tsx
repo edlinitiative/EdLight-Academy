@@ -11,6 +11,7 @@ import QuizzesScreen from '../screens/QuizzesScreen';
 import ExamBuilderScreen from '../screens/ExamBuilderScreen';
 import ExamPreparationScreen from '../screens/ExamPreparationScreen';
 import SubjectReadinessScreen from '../screens/SubjectReadinessScreen';
+import DiagnosticScreen from '../screens/DiagnosticScreen';
 import type { PracticeHandoff } from '../utils/learningJourney';
 
 /**
@@ -41,6 +42,8 @@ export type ExamsParamList = {
   ExamPreparation: undefined;
   /** One subject's readiness over time and the papers behind it. */
   SubjectReadiness: { subject: string };
+  /** "Mesurer mon niveau": builds the 20-question diagnostic, then replaces itself with ExamTake. */
+  Diagnostic: { exam?: string | null } | undefined;
   /** "Mes résultats" — every submitted exam, newest first. */
   ExamHistory: undefined;
   /** "Hors ligne": downloadable exam and practice packs, storage management. */
@@ -60,6 +63,7 @@ export default function ExamsNavigator() {
       <Stack.Screen name="ExamBuilder" component={ExamBuilderScreen} />
       <Stack.Screen name="ExamPreparation" component={ExamPreparationScreen} />
       <Stack.Screen name="SubjectReadiness" component={SubjectReadinessScreen} />
+      <Stack.Screen name="Diagnostic" component={DiagnosticScreen} />
       <Stack.Screen name="ExamHistory" component={ExamHistoryScreen} />
       <Stack.Screen name="OfflinePacks" component={OfflinePacksScreen} />
       <Stack.Screen name="Quizzes" component={QuizzesScreen as any} />

@@ -27,7 +27,8 @@ import { practicePackLabel } from '../services/dataService';
 import TournamentCard from '../components/TournamentCard';
 import ReviewSession from '../components/ReviewSession';
 import { computeNextStep } from '../utils/nextStep';
-import { dueQuestionIds } from '../utils/review';
+import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
+import { prepareExamReview, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
 import { TabParamList } from '../navigation/TabNavigator';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
@@ -147,14 +148,32 @@ export default function DashboardScreen() {
   // The one dominant "what now?" answer — resume, review, or the next rung of
   // the mastery ladder (utils/nextStep). Recomputed as the inputs change; the
   // card below the hero renders it.
+  // "Erreurs à revoir · N" counts every due mistake, quiz bank AND past exams.
   const dueIds = React.useMemo(() => dueQuestionIds(review), [review]);
-  const dueReviewCount = dueIds.length;
-  // Where the due mistakes are (chapters), for the review row's value line.
-  const duePlaces = React.useMemo(
+  const dueExamIds = React.useMemo(() => dueExamQuestionIds(review), [review]);
+  const dueReviewCount = React.useMemo(() => countDueReviews(review), [review]);
+  // Where the due mistakes are (chapters; an exam mistake gives its subject),
+  // for the review row's value line.
+  const duePlaces = React.useMemo(() => {
     // All of them: the row says "3 chapitres" when there are several.
-    () => reviewPlaces(dueIds, review as any, courses, (c) => displayCourseName(c?.name ?? ''), (code) => practicePackLabel(code).title),
-    [dueIds, review, courses],
-  );
+    const out = reviewPlaces(dueIds, review as any, courses, (c) => displayCourseName(c?.name ?? ''), (code) => practicePackLabel(code).title);
+    for (const id of dueExamIds) {
+      const subj = (review as any)?.[id]?.subject;
+      const name = subj ? subjectDisplayName(subj) : '';
+      if (name && !out.includes(name)) out.push(name);
+    }
+    return out;
+  }, [dueIds, dueExamIds, review, courses]);
+  // The quiz-bank mistakes open the Révision sheet; when only past-exam
+  // mistakes are due they open in the take flow (immediate feedback).
+  const examReview = usePracticeRunner();
+  const openReview = () => {
+    if (dueIds.length > 0 || dueExamIds.length === 0) { setReviewOpen(true); return; }
+    void examReview.run(prepareExamReview, (examId) => (navigation as any).navigate('Exams', {
+      screen: 'ExamTake', initial: false,
+      params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Erreurs à revoir', 'Erè pou revize') },
+    }));
+  };
   // `courses` is undefined while loading / after a failure: the engine then
   // still resolves exam, review and the saved lesson activity (audit #5).
   const nextStep = React.useMemo(
@@ -283,12 +302,12 @@ export default function DashboardScreen() {
   // first header. With the lesson board it stays the hero above.
   const nextStepInline = !isNew && (nextStep ? !nextStepHasImagery(nextStep, nextStepThumb) : (!coursesPending && !coursesFailed && !!lastActivity));
   const todayLead = !nextStepInline ? null : nextStep ? (
-    <NextStepCard inline step={nextStep} thumbs={nextStepThumb} reviewDue={0} onOpenReview={() => setReviewOpen(true)} />
+    <NextStepCard inline step={nextStep} thumbs={nextStepThumb} reviewDue={0} onOpenReview={openReview} />
   ) : (
     <ResumeBanner inline />
   );
   const nextStepBlock = nextStep ? (
-    <NextStepCard step={nextStep} thumbs={nextStepThumb} reviewDue={isNew ? dueReviewCount : 0} onOpenReview={() => setReviewOpen(true)} />
+    <NextStepCard step={nextStep} thumbs={nextStepThumb} reviewDue={isNew ? dueReviewCount : 0} onOpenReview={openReview} />
   ) : coursesPending ? (
     <View>
       <View style={{ aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
@@ -388,9 +407,9 @@ export default function DashboardScreen() {
   const startPlan = () => {
     tapLight();
     if (cal.daily.busy) return;
-    // TODO(coach-loop): a guest's "Mesurer mon niveau" opens today's 10-question
-    // run until the plan worker ships a dedicated diagnostic paper.
-    void cal.targetFor(isAuthenticated ? todayItem : null, planTitle).then((target) => {
+    // A guest's "Mesurer mon niveau" is the 20-question diagnostic.
+    if (!isAuthenticated) { (navigation as any).navigate('Exams', { screen: 'Diagnostic', initial: false }); return; }
+    void cal.targetFor(todayItem, planTitle).then((target) => {
       if (target) (navigation as any).navigate('Exams', { screen: target.screen, initial: false, params: target.params });
       else resetTabToRoot(navigation, 'Exams', 'ExamLanding');
     });
@@ -439,12 +458,11 @@ export default function DashboardScreen() {
   // it. Under the plan hero, a lesson with a still becomes a plain row too.
   const lead = heroKind === 'exam' || heroKind === 'lesson' ? null
     : heroKind === 'plan' && nextStep && nextStep.kind !== 'resume-exam' ? (
-      <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={() => setReviewOpen(true)} />
+      <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={openReview} />
     ) : todayLead;
   // The plan's week in one quiet line (signed in, with a plan).
-  // TODO(coach-loop): "Semaine N" needs the plan's start date, which the plan
-  // hook does not record yet; until then the line starts at "4/6 faits".
-  const planWeekNo: number | null = null;
+  // "Semaine N" counts from the day the plan started (useStudyCalendar).
+  const planWeekNo: number | null = cal.weekNo;
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -570,7 +588,7 @@ export default function DashboardScreen() {
                 hideArena={spotlight?.kind === 'arena'}
                 reviewDue={nextStep?.kind === 'review' ? 0 : dueReviewCount}
                 reviewPlaces={duePlaces}
-                onOpenReview={() => setReviewOpen(true)}
+                onOpenReview={openReview}
                 onStartMock={mockStart && planKind !== 'mock' && planKind !== 'bacBlanc' ? () => { tapLight(); openMockExam(); } : null}
               />
 

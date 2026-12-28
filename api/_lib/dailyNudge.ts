@@ -128,3 +128,25 @@ export function nudgeCopy(kind: NudgeKind, lang: NudgeLang, firstName?: string):
         message: `${hi} — 2 minutes de quiz pour bien commencer la journée.`,
       };
 }
+
+/**
+ * Which channels the morning nudge may use, from users/{uid}/settings/notifications.
+ * The app writes `localStudyReminderHour`: a number when the phone schedules the
+ * daily study reminder itself (so the server push would be a double-up and is
+ * skipped; email stays as it was), null when the student turned reminders off
+ * in the app (no nudge at all). Absent: an older app, nothing changes.
+ */
+export function nudgeChannels(prefs: Record<string, unknown> | null | undefined): {
+  skip: 'opted-out' | 'app-reminders-off' | null;
+  email: boolean;
+  push: boolean;
+} {
+  const p = prefs || {};
+  if (p.studyReminders === false) return { skip: 'opted-out', email: false, push: false };
+  if (p.localStudyReminderHour === null) return { skip: 'app-reminders-off', email: false, push: false };
+  return {
+    skip: null,
+    email: p.emailNotifications !== false,
+    push: typeof p.localStudyReminderHour !== 'number',
+  };
+}

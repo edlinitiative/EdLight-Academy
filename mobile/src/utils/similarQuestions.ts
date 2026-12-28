@@ -292,3 +292,16 @@ export function pickQuizSibling(row: any, raw: any[], opts: { exclude?: Set<stri
   const rng = mulberry32(hashSeed(`sibling:${opts.seed ?? ''}:${id}`));
   return list[Math.floor(rng() * list.length)];
 }
+
+/** Up to `n` distinct quiz-bank siblings of `row` (same chapter), seeded like pickQuizSibling. */
+export function pickQuizSiblings(row: any, raw: any[], n: number, opts: { exclude?: Set<string>; seed?: string; usable?: (r: any) => boolean } = {}): any[] {
+  const exclude = new Set(opts.exclude ?? []);
+  const out: any[] = [];
+  while (out.length < n) {
+    const sib = pickQuizSibling(row, raw, { ...opts, exclude });
+    if (!sib) break;
+    exclude.add(String(sib.id));
+    out.push(sib);
+  }
+  return out;
+}

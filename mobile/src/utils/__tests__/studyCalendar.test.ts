@@ -104,3 +104,15 @@ describe('week strip, progress, month grid, milestones', () => {
     expect(milestones(null, '2026-12-28')).toEqual([]);
   });
 });
+
+describe('planWeekNumber', () => {
+  it('counts weeks from the plan start, week 1 first', () => {
+    const { planWeekNumber } = require('../studyCalendar');
+    expect(planWeekNumber(null, '2026-12-28')).toBeNull();
+    expect(planWeekNumber('2026-12-28', '2026-12-28')).toBe(1);
+    expect(planWeekNumber('2026-12-28', '2027-01-03')).toBe(1);
+    expect(planWeekNumber('2026-12-28', '2027-01-04')).toBe(2);
+    expect(planWeekNumber('2026-12-28', '2027-02-01')).toBe(6);
+    expect(planWeekNumber('2026-12-30', '2026-12-28')).toBe(1);
+  });
+});

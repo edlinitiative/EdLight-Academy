@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { EXAM_START_DATES, readinessExamForGrade } from '../utils/examReadiness';
 import {
-  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, type CalendarItem,
+  generateCalendar, planAnchor, daysBetween, weekStrip, weekProgress, planWeekNumber, type CalendarItem,
 } from '../utils/studyCalendar';
 import { localDateKey } from '../utils/dailyPractice';
 import { subjectDisplayName } from '../utils/examUtils';
@@ -26,7 +26,8 @@ import { syncPlanReminders, maybeAskAfterFirstSession, markPlanDayDone } from '.
 import { useDailyPractice } from './useDailyPractice';
 import { useExamPreparation } from './useExamPreparation';
 
-type Saved = { done: Record<string, true>; lastMock: Record<string, string> };
+/** `start`: when the current plan began (date key) and for which target, for "Semaine N". */
+type Saved = { done: Record<string, true>; lastMock: Record<string, string>; start?: { date: string; for: string } };
 const keyOf = (uid: string | null) => `edlight:calendar:${uid || 'guest'}`;
 
 /** Where an item opens, inside the Exams stack (screen + params). */
@@ -96,8 +97,19 @@ export function useStudyCalendar() {
       if (item.kind === 'mock' && item.subject) lastMock[item.subject] = item.date;
       markPlanDayDone(item.date).catch(() => {});
     }
-    persist({ done, lastMock });
+    persist({ ...saved, done, lastMock });
   }, [saved, persist, today]);
+
+  // The plan's start: recorded the first day it has items, restarted when the
+  // target changes (another exam or Université visée). A rolling pré-fac plan
+  // keeps its start although its end date moves every day.
+  const planFor = `${anchor.kind}:${anchor.school ?? ''}`;
+  useEffect(() => {
+    if (!loaded || !items.length) return;
+    if (saved.start?.for === planFor && saved.start.date <= today) return;
+    persist({ ...saved, start: { date: today, for: planFor } });
+  }, [loaded, items.length, saved, planFor, today, persist]);
+  const weekNo = saved.start?.for === planFor ? planWeekNumber(saved.start.date, today) : null;
 
   const week = useMemo(() => weekStrip(items, today, isDone), [items, today, isDone]);
   const progress = useMemo(() => weekProgress(week), [week]);
@@ -138,7 +150,7 @@ export function useStudyCalendar() {
   }, [daily]);
 
   return {
-    exam, anchor, daysLeft, items, todayItem: items[0] ?? null, isDone, toggleDone, week, progress, daily,
+    exam, anchor, daysLeft, items, todayItem: items[0] ?? null, isDone, toggleDone, week, weekNo, progress, daily,
     readiness: prep.overall ?? null, targetFor,
   };
 }

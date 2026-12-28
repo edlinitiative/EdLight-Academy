@@ -339,9 +339,10 @@ export default function SettingsScreen() {
                 <SettingsRow icon={UserPlus} label={t('Inviter des amis', 'Envite zanmi')} onPress={() => setInviteOpen(true)} />
                 <SettingsRow icon={HandHeart} label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
                 <SettingsRow icon={Megaphone} label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
-                <SettingsRow icon={AtSign} label="Instagram" value="@edlightacademy" onPress={openInstagram} />
               </>
             ) : null}
+            {/* Following EdLight: a quiet row for everyone (no Home prompt). */}
+            <SettingsRow icon={AtSign} label="Instagram" value="@edlightacademy" onPress={openInstagram} />
             {aboutRow}
           </SettingsCard>
         </View>

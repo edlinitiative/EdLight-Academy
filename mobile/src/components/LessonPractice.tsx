@@ -12,7 +12,9 @@ import { Tabs, StatNumber, TextLink } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
 import PracticeRunner from './journey/practice/PracticeRunner';
 import { AnswerStatus, Rich } from './journey/practice/Answer';
-import { itemFromCard, tally, type Tally } from './journey/practice/session';
+import { itemFromCard, tally, statusOf, type Tally } from './journey/practice/session';
+import { pickQuizSiblings } from '../utils/similarQuestions';
+import { toPracticeCard } from '../utils/practiceCards';
 import { trackJourney } from '../utils/learningJourney';
 import Button from './ui/Button';
 import {
@@ -196,7 +198,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
 // never marked wrong, never sent to Révision, never counted in the score.
 
 export function Exercices({
-  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface,
+  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface, moreLikeThis,
 }: {
   cards: Card[];
   isCreole: boolean;
@@ -214,6 +216,11 @@ export function Exercices({
    * (needs an ExplainProvider above). A lesson's scored exercises omit it.
    */
   explainSurface?: ExplainSurface;
+  /**
+   * "3 de plus comme celle-ci" under a wrong answer: returns false (no link)
+   * when the chapter has no sibling, else opens the side run when tapped.
+   */
+  moreLikeThis?: { has: (card: Card) => boolean; open: (card: Card) => void };
 }) {
   const colors = useColors();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -278,6 +285,15 @@ export function Exercices({
       t={t}
       explainSurface={explainSurface}
       liveExplain={!!explainSurface}
+      afterCorrection={moreLikeThis ? (item, entry) => {
+        const card = byId.get(item.id);
+        if (!card || statusOf(item, entry) !== 'incorrect' || !moreLikeThis.has(card)) return null;
+        return (
+          <View style={{ marginTop: 12, alignItems: 'flex-start' }}>
+            <TextLink small label={t('3 de plus comme celle-ci', '3 lòt tankou sa a')} onPress={() => moreLikeThis.open(card)} />
+          </View>
+        );
+      } : undefined}
       onAnswer={(item, _entry, outcome) => {
         const card = byId.get(item.id);
         if (card && outcome != null) onAnswer?.(card, outcome);
@@ -334,6 +350,36 @@ export default function LessonPractice({
   // Keep the tab in sync with whichever button opened the sheet.
   React.useEffect(() => { if (visible) setMode(initialMode); }, [visible, initialMode]);
 
+  // "3 de plus comme celle-ci": up to 3 gradable questions of the same chapter
+  // as a missed one, run on top of the exercises (which stay mounted so the
+  // student comes back to where they were). Answers feed Révision and the
+  // skill model; the side run does not change the lesson's score.
+  const { data: appData } = useAppData();
+  const raw: any[] = appData?.quizBank?.raw ?? [];
+  const [side, setSide] = useState<Card[] | null>(null);
+  React.useEffect(() => { if (!visible) setSide(null); }, [visible]);
+  const deckIds = useMemo(() => new Set(cards.map((c) => String(c.id))), [cards]);
+  const siblingsOf = React.useCallback((card: Card, n: number) => {
+    const row = raw.find((r) => String(r?.id) === String(card.id));
+    if (!row) return [];
+    const usable = (r: any) => { const c = toPracticeCard(r, 0); return !!c && c.gradable !== false; };
+    return pickQuizSiblings(row, raw, n, { exclude: deckIds, seed: new Date().toDateString(), usable })
+      .map((r, i) => toPracticeCard(r, i))
+      .filter((c): c is Card => !!c);
+  }, [raw, deckIds]);
+  const moreLikeThis = useMemo(() => ({
+    has: (card: Card) => siblingsOf(card, 1).length > 0,
+    open: (card: Card) => { const got = siblingsOf(card, 3); if (got.length) setSide(got); },
+  }), [siblingsOf]);
+  const recordAnswer = (card: Card, ok: boolean) => {
+    recordReviewOutcome(card.id, ok, {
+      subjectCode,
+      unitNo: toInt(unitNo) ?? undefined,
+      lessonId,
+    });
+    recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'lesson');
+  };
+
   return (
     <Modal visible={visible} animationType={modalAnimation(isReduceMotionOn(), 'slide')} onRequestClose={onClose}>
       {/* Own provider so safe-area insets resolve inside the RN Modal window. */}
@@ -373,19 +419,34 @@ export default function LessonPractice({
             </View>
           )
         ) : (
+          <View style={{ flex: 1 }}>
+          {side ? (
+            <Exercices
+              key={side.map((c) => c.id).join(',')}
+              cards={side}
+              isCreole={isCreole}
+              onAnswer={recordAnswer}
+              renderDone={({ tally: tl }) => (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 }}>
+                  {tl.scored > 0 ? (
+                    <Text style={{ fontFamily: fonts.numeral, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                      {tl.correct}
+                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${tl.scored}`}</Text>
+                    </Text>
+                  ) : null}
+                  <Button label={t('Reprendre les exercices', 'Retounen nan egzèsis yo')} onPress={() => setSide(null)} variant="secondary" size="lg" fullWidth />
+                </View>
+              )}
+            />
+          ) : null}
+          <View style={{ flex: 1, display: side ? 'none' : 'flex' }}>
           <Exercices
             cards={cards}
             isCreole={isCreole}
             resultLevel={lessonId ? level : undefined}
+            moreLikeThis={moreLikeThis}
             onStart={() => trackJourney('practice_started', { source: 'lesson_sheet', mode: 'exercices', count: cards.length, scope })}
-            onAnswer={(card, ok) => {
-              recordReviewOutcome(card.id, ok, {
-                subjectCode,
-                unitNo: toInt(unitNo) ?? undefined,
-                lessonId,
-              });
-              recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'lesson');
-            }}
+            onAnswer={recordAnswer}
             onFinish={(pct) => {
               if (!lessonId) return;
               const before = lessonMastery(lessonProgress);
@@ -399,6 +460,8 @@ export default function LessonPractice({
               trackJourney('practice_completed', { source: 'lesson_sheet', mode: 'exercices', pct: Math.round(pct) });
             }}
           />
+          </View>
+          </View>
         )}
       </SafeAreaView>
       </SafeAreaProvider>

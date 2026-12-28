@@ -35,6 +35,7 @@ export default function PracticeRunner({
   chrome = 'full',
   explainSurface,
   liveExplain = false,
+  afterCorrection,
 }: {
   items: SessionItem[];
   mode: SessionMode;
@@ -62,6 +63,8 @@ export default function PracticeRunner({
    * result list.
    */
   liveExplain?: boolean;
+  /** A quiet extra under the live correction (e.g. "3 de plus comme celle-ci"). */
+  afterCorrection?: (item: SessionItem, entry: LogEntry) => React.ReactNode;
 }) {
   const { colors } = useTheme();
   const [idx, setIdx] = useState(0);
@@ -204,6 +207,7 @@ export default function PracticeRunner({
               t={t}
               explainSurface={explainSurface && (mode === 'practice' || liveExplain) ? explainSurface : undefined}
             />
+            {afterCorrection && entry ? afterCorrection(item, entry) : null}
           </View>
         ) : null}
       </ScrollView>
