@@ -119,3 +119,29 @@ describe('the done hero in Mon Bac estimate mode ("≈ 11 → 12/20")', () => {
     expect(doneDayChange(late, 12, '20')).toBeNull();
   });
 });
+
+describe('MB2 done day', () => {
+  const H = require('../homeDay') as typeof import('../homeDay');
+  it('shownLevelChange: a rise of ≥ 1 /20 or ≥ 3 %, never flat or a drop', () => {
+    expect(H.shownLevelChange({ from: 11, to: 12 }, '20')).toEqual({ from: 11, to: 12 });
+    expect(H.shownLevelChange({ from: 12, to: 12 }, '20')).toBeNull();
+    expect(H.shownLevelChange({ from: 12, to: 11 }, '20')).toBeNull();
+    expect(H.shownLevelChange({ from: 59, to: 61 }, 'pct')).toBeNull();
+    expect(H.shownLevelChange({ from: 59, to: 62 }, 'pct')).toEqual({ from: 59, to: 62 });
+    expect(H.shownLevelChange({ from: 62, to: 55 }, 'pct')).toBeNull();
+    expect(H.shownLevelChange(null, 'pct')).toBeNull();
+  });
+  it('doneDayFacts leads with what was done, then the rise', () => {
+    expect(H.doneDayFacts({ done: { correct: 8, total: 10 }, change: { from: 11, to: 12 }, unit: '20' })).toEqual({
+      did: '8/10 justes', didSpoken: '8 justes sur 10',
+      change: { from: 11, to: 12, text: '≈ 11 → 12/20', spoken: 'Mon niveau : d’environ 11 à 12 sur 20' },
+    });
+    expect(H.doneDayFacts({ done: { correct: 8, total: 10 }, change: { from: 59, to: 61 }, unit: 'pct' }).change).toBeNull();
+    expect(H.doneDayFacts({ done: null, change: { from: 50, to: 60 }, unit: 'pct' })).toMatchObject({ did: null, change: { text: '50 → 60 %' } });
+    expect(H.doneDayFacts({ done: { correct: 7, total: 10 }, change: null, unit: 'pct', t: (_f, h) => h }).did).toBe('7/10 bon');
+  });
+  it('moreLabel names its object', () => {
+    expect(H.moreLabel()).toBe('3 questions de plus');
+    expect(H.moreLabel((_f, h) => h)).toBe('3 kesyon anplis');
+  });
+});

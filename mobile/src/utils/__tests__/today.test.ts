@@ -142,3 +142,16 @@ describe('tomorrowPreview', () => {
     expect(tomorrowPreview({ items: [] }, { now: NOW })).toBeNull();
   });
 });
+
+describe('MB2 dailyMixLabel', () => {
+  const { dailyMixLabel } = require('../today') as typeof import('../today');
+  it('names the lead and counts the other subjects', () => {
+    expect(dailyMixLabel('Économie', ['Économie', 'Anglais', 'Mathématiques'])).toBe('Économie + 2 matières');
+    expect(dailyMixLabel('Économie', ['Économie', 'Anglais'])).toBe('Économie + 1 matière');
+    expect(dailyMixLabel('Économie', ['Économie'])).toBe('Économie');
+    expect(dailyMixLabel('Économie', [])).toBe('Économie');
+    expect(dailyMixLabel(null, ['Physique', 'Chimie'], (_f, h) => h)).toBe('Physique + 1 matyè');
+    expect(dailyMixLabel(null, [])).toBe('');
+    expect(dailyMixLabel('Mathématiques', ['Mathématiques', 'Physique'], undefined, (s) => s.slice(0, 4))).toBe('Math + 1 matière');
+  });
+});

@@ -36,12 +36,12 @@ export default function AnnalesList({ annales, t, onYear, onAll, onOther }: {
                 accessibilityRole="button"
                 accessibilityLabel={`${y.year}, ${count(y.count)}`}
                 style={({ pressed }) => ({
-                  height: 44, paddingHorizontal: 16, borderRadius: CORNER, backgroundColor: colors.surface,
-                  flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1,
+                  height: 44, paddingHorizontal: 14, borderRadius: CORNER, backgroundColor: colors.surface,
+                  flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1,
                 })}
               >
                 <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{y.year}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{y.count}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`/ ${count(y.count)}`}</Text>
               </Press>
             ))}
           </ScrollView>

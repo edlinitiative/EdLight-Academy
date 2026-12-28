@@ -1,19 +1,13 @@
 /**
  * Home's final-week block (homeMoment 'final-week', Ted 2026-12-29): the
- * countdown + the chapters the student's exam asks most, from Mon Bac's own
- * data (useMonBacCore's scope + monBac.chapterFrequency). Mounted only in
+ * countdown + the chapters most worth the student's time, from Mon Bac's own
+ * data (hooks/useAskedChapters, the ranking Mon Bac's sheet uses too). Mounted only in
  * the final week, so the rest of the year pays nothing for it.
  */
 import React from 'react';
 import { useMonBacCore } from '../../hooks/useMonBac';
-import { useCourses } from '../../hooks/useData';
-import useStore from '../../contexts/store';
-import { chapterFrequency } from '../../utils/monBac';
-import { chapterInfo } from '../../data/questionChapters';
-import { chapterIndexOf } from '../../utils/skillProgress';
+import { useAskedChapters } from '../../hooks/useAskedChapters';
 import { subjectDisplayName } from '../../utils/examUtils';
-import { BAC_MIN } from '../courses/auBac';
-import { mostAskedChapters } from '../../utils/homeDay';
 import { FinalWeekBlock } from './HomeSections';
 
 type T = (fr: string, ht: string) => string;
@@ -25,20 +19,12 @@ export default function FinalWeek({ daysLeft, busyKey, onOpen, t }: {
   onOpen: (row: { chapterId: string; subject: string; title: string }) => void;
   t: T;
 }) {
-  const isCreole = useStore((s) => s.language) === 'ht';
-  const { exam, index, inScope, coefficients, hasCoef, paperCounts } = useMonBacCore();
-  const { data: courses } = useCourses();
-  const chapterIdx = React.useMemo(() => chapterIndexOf(courses as any[]), [courses]);
-  const rows = React.useMemo(() => {
-    if (!exam.own || !index.length) return [];
-    const subjects = hasCoef ? Object.keys(coefficients) : Object.keys(paperCounts);
-    const bySubject = subjects.map((subject) => ({ subject, rows: chapterFrequency(index, inScope, subject) }));
-    return mostAskedChapters(
-      bySubject,
-      (id) => { const info = chapterInfo(id); return (isCreole && info?.titleHt) || info?.title || chapterIdx[id]?.title || null; },
-      { min: BAC_MIN, max: 3 },
-    ).map((c) => ({ ...c, subject: subjectDisplayName(c.subject), rawSubject: c.subject }));
-  }, [exam.own, index, inScope, coefficients, hasCoef, paperCounts, isCreole, chapterIdx]);
+  // MB2 (1): the same ranking as Mon Bac's "Chapitres fréquents" (coefficient
+  // × share × the student's need, mastered dropped), top 3.
+  const { exam } = useMonBacCore();
+  const { rows: asked } = useAskedChapters({ max: 3 });
+  const rows = React.useMemo(() => (exam.own ? asked : [])
+    .map((c) => ({ ...c, subject: subjectDisplayName(c.displaySubject), rawSubject: c.subject })), [exam.own, asked]);
   const examName = exam.kind === 'bac' ? 'Bac' : exam.kind === '9e' ? t('9e AF', '9yèm AF') : t('concours', 'konkou');
   return (
     <FinalWeekBlock

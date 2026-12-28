@@ -488,14 +488,14 @@ export default function ProfileScreen() {
     // R18: the same level as the guest row (levelValue): readiness once it
     // exists after the diagnostic's day, else the estimate.
     ...(level?.source === 'estimate' ? [{
-      key: 'score', value: `≈ ${level.estimate20}`, unit: '/20', label: t('Niveau', 'Nivo'),
-      a11y: `${t('Niveau', 'Nivo')} : ${level.spoken}`, onPress: goPrep,
+      key: 'score', value: `≈ ${level.estimate20}`, unit: '/20', label: t('Mon niveau', 'Nivo mwen'),
+      a11y: `${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}`, onPress: goPrep,
     }] : level?.source === 'readiness' ? [{
-      key: 'score', value: level.value.replace(/\s*%$/, ''), unit: '%', label: t('Niveau', 'Nivo'),
-      a11y: `${t('Niveau', 'Nivo')} : ${level.spoken}`, onPress: goPrep,
+      key: 'score', value: level.value.replace(/\s*%$/, ''), unit: '%', label: t('Mon niveau', 'Nivo mwen'),
+      a11y: `${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}`, onPress: goPrep,
     }] : score20 != null ? [{
-      key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Niveau', 'Nivo') : t('Justes', 'Bon'),
-      a11y: weighted ? t(`Niveau estimé : environ ${score20} sur 20`, `Nivo estime : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
+      key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Mon niveau', 'Nivo mwen') : t('Justes', 'Bon'),
+      a11y: weighted ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
     }] : []),
     { key: 'streak', value: currentStreak, label: t('Série', 'Seri'), a11y: t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`) },
     ...(myRank ? [{

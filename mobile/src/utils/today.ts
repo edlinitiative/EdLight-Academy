@@ -231,3 +231,26 @@ export function tomorrowPreview(
     minutes: item.minutes || dailyMinutesFor(count),
   };
 }
+
+// ── MB2 (5): the daily says its real mix ─────────────────────────────────────
+
+/**
+ * "Économie + 2 matières" when today's set also draws on other subjects
+ * (interleaved), "Économie" when it is all one subject; the first of
+ * `subjects` when no lead is given; '' with nothing known.
+ */
+export function dailyMixLabel(
+  lead: string | null | undefined,
+  subjects: readonly string[] | null | undefined,
+  t: (fr: string, ht: string) => string = (fr) => fr,
+  nameOf: (s: string) => string = (s) => s,
+): string {
+  const list = Array.from(new Set((subjects ?? []).filter(Boolean)));
+  const head = lead || list[0] || '';
+  if (!head) return '';
+  const others = list.filter((s) => s !== head).length;
+  if (!others) return nameOf(head);
+  return others === 1
+    ? t(`${nameOf(head)} + 1 matière`, `${nameOf(head)} + 1 matyè`)
+    : t(`${nameOf(head)} + ${others} matières`, `${nameOf(head)} + ${others} matyè`);
+}

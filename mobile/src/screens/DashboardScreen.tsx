@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw, Plus } from 'lucide-react-native';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw, Dumbbell } from 'lucide-react-native';
 import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
@@ -72,8 +72,10 @@ import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
 import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
 import { useDayStart } from '../hooks/useDayStart';
-import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts } from '../utils/homeDay';
-import { formatPercentChange } from '../utils/percent';
+import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts, shownLevelChange, doneDayFacts, moreLabel } from '../utils/homeDay';
+import { levelLabel, excludedNote } from '../utils/monBac';
+import { useExamScope } from '../hooks/useAskedChapters';
+import { useDailyMix } from '../hooks/useDailyMix';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -443,7 +445,7 @@ export default function DashboardScreen() {
       case 'daily': return t('Entraînement du jour', 'Antrènman jodi a');
       case 'mistakes': return t('Mes erreurs', 'Erè mwen yo');
       case 'review': return t('Révision', 'Revizyon');
-      case 'similar': return single || t('3 de plus', '3 lòt');
+      case 'similar': return single || moreLabel(t);
       default: return raw.includes(',') ? t('Mon examen', 'Egzamen mwen') : nextModel.title;
     }
   })();
@@ -508,14 +510,17 @@ export default function DashboardScreen() {
   const planDone = tk === 'done';
   // R4: the hero is titled by what is worked (the subject when known); the
   // kind, size and minutes are one meta line.
-  const planSubject = (planKind === 'practice' || planKind === 'mock') && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
+  // MB2 (5): a mixed daily says so ("Économie + 2 matières").
+  const dailyMix = useDailyMix(planKind === 'practice' ? todayItem?.subject ?? null : null);
+  const planSubject = planKind === 'practice' && todayItem?.subject ? dailyMix.label(t, subjectDisplayName)
+    : planKind === 'mock' && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
   const planKindLabel = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
     : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
       : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
         : t('Entraînement du jour', 'Antrènman jodi a');
   // R20: the diagnostic's hero is status, not the bar's words: "Mon niveau"
   // over its data; "Mesurer mon niveau" is the bar's alone.
-  const planTitle = planKind === 'diagnostic' ? t('Mon niveau', 'Nivo mwen') : (planSubject ?? planKindLabel);
+  const planTitle = planKind === 'diagnostic' ? levelLabel(t) : (planSubject ?? planKindLabel);
   const planMinutes = planKind === 'practice' ? todayDailySize(cal.daily).minutes : (todayItem?.minutes || null);
   const duration = planMinutes == null ? null : planMinutes >= 60 ? t(`${Math.round(planMinutes / 60)} h`, `${Math.round(planMinutes / 60)} è`) : `${planMinutes} min`;
   // The diagnostic's meta is data (useToday): "20 questions / 25 min", or
@@ -586,9 +591,12 @@ export default function DashboardScreen() {
   // rows match the hero's count. Without any, the 1–2 skills most worth
   // practising (a skill needs 3 answers before it has a state).
   const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
+  // MB2 (6): only chapters of the student's own exam (no SMP physics for SES).
+  const inExamScope = useExamScope();
   const weakRows: WeakRow[] = React.useMemo(() => {
-    if (work.work.length) {
-      return work.work.map((w) => {
+    const scoped = work.work.filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject }));
+    if (scoped.length) {
+      return scoped.map((w) => {
         // skillTitle falls back to the subject; the diagnostic's label is better.
         const named = skillTitle({ skillId: w.skillId, chapterId: w.chapterId, subject: w.subject }, chapterIdx, isCreole);
         return {
@@ -603,7 +611,7 @@ export default function DashboardScreen() {
         };
       });
     }
-    return weakestSkillsOf(skillMap, 2).map((w) => ({
+    return weakestSkillsOf(skillMap, 6).filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject })).slice(0, 2).map((w) => ({
       key: w.skillId,
       title: skillTitle(w, chapterIdx, isCreole),
       subject: w.subject,
@@ -613,7 +621,7 @@ export default function DashboardScreen() {
       correct: (skillMap as any)?.[w.skillId]?.correct ?? 0,
       n: w.answered,
     }));
-  }, [work, skillMap, chapterIdx, isCreole]);
+  }, [work, skillMap, chapterIdx, isCreole, inExamScope]);
   // R22: where the student stood before today's work (the first % and the
   // day's "à travailler" chapters), for the done hero's "51 → 54 %" and the
   // "En progrès" rows below.
@@ -666,32 +674,23 @@ export default function DashboardScreen() {
   const barStartsToday = !(firstRunDialog && !isAuthenticated)
     && (tk === 'diagnostic' || tk === 'diagnostic-resume' || tk === 'weak-set' || tk === 'daily');
   const heroIsStatus = barStartsToday && ((heroKind === 'plan' && !planDone) || heroKind === 'diagResult');
-  // R22: after the daily the hero shows what it changed: "51 → 54 %" when
-  // the readiness moved since the day's start (useDayStart), else the score.
+  // MB2 (4): the done hero leads with what the student did ("8/10 justes");
+  // the level change shows beside it only when it rose past the noise
+  // (≥ 1 point /20, ≥ 3 points %), never a drop (homeDay shownLevelChange).
   const doneLevel = (() => {
     if (!planDone || !planRun || !(planRun.total > 0)) return null;
     // R26: the day's gain stays through extra sets (doneDayChange).
-    // In estimate mode the level is Mon Bac's /20: "≈ 11 → 12/20".
-    const moved20 = home20 != null ? doneDayChange(dayStart, readinessLoading ? null : home20, '20') : null;
-    if (moved20) {
-      return {
-        text: `≈ ${moved20.from} → ${moved20.to}/20`,
-        spoken: t(`Mon niveau : d’environ ${moved20.from} à ${moved20.to} sur 20`, `Nivo mwen : soti anviwon ${moved20.from} rive ${moved20.to} sou 20`),
-        change: true,
-      };
-    }
-    const moved = home20 != null ? null : doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
-    if (moved) {
-      return {
-        text: formatPercentChange(moved.from, moved.to),
-        spoken: t(`Mon niveau : de ${moved.from} à ${moved.to} pour cent`, `Nivo mwen : soti ${moved.from} rive ${moved.to} pousan`),
-        change: true,
-      };
-    }
+    const unit: 'pct' | '20' = home20 != null ? '20' : 'pct';
+    const raw = unit === '20'
+      ? doneDayChange(dayStart, readinessLoading ? null : home20, '20')
+      : doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
+    const facts = doneDayFacts({ done: { correct: planRun.correct, total: planRun.total }, change: shownLevelChange(raw, unit), unit, t });
     return {
-      text: t(`${planRun.correct}/${planRun.total} justes`, `${planRun.correct}/${planRun.total} bon`),
-      spoken: t(`${planRun.correct} sur ${planRun.total} justes`, `${planRun.correct} sou ${planRun.total} bon`),
-      change: false,
+      text: facts.did ?? t(`${planRun.correct}/${planRun.total} justes`, `${planRun.correct}/${planRun.total} bon`),
+      // The hero already says "Fait, 8 sur 10": only the change is added.
+      spoken: facts.change?.spoken ?? '',
+      gain: facts.change?.text ?? null,
+      change: !!facts.change,
     };
   })();
   const planHero = planKind ? (
@@ -825,7 +824,9 @@ export default function DashboardScreen() {
   const planLineShown = (isAuthenticated || guestPlan) && cal.items.length > 0;
   const readinessStrip = readinessExam && readinessScored && !readinessLoading && !heroShowsReadiness ? (
     <ReadinessStrip
-      label={homeStanding.mode === 'estimate' ? t('Moyenne estimée', 'Mwayèn estime') : readinessExam === 'bac' ? t('Prêt pour le Bac', 'Prè pou Bak') : t('Prêt pour le 9e', 'Prè pou 9yèm')}
+      // MB2 (3): one name for this number everywhere, "Mon niveau".
+      label={levelLabel(t)}
+      without={homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t) || null : null}
       overall={Number(readinessOverall) || 0}
       estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
       target20={homeStanding.target20}
@@ -887,7 +888,7 @@ export default function DashboardScreen() {
       () => prepareSkillPractice({ chapterId: moreRow.chapterId, subject: moreRow.subject, title: moreRow.title }, 3),
       (examId) => (navigation as any).navigate('Exams', {
         screen: 'ExamTake', initial: false,
-        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('3 de plus', '3 lòt') },
+        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: moreLabel(t) },
       }),
     );
   };
@@ -903,7 +904,7 @@ export default function DashboardScreen() {
         accessibilityLabel: c.title ? t(`Reprendre l’examen : ${subjectDisplayName(c.title)}`, `Kontinye egzamen an : ${subjectDisplayName(c.title)}`) : undefined,
       };
       case 'more': return {
-        label: t('3 de plus', '3 lòt'), icon: Plus, onPress: openMore, loading: skillRun.busy,
+        label: moreLabel(t), icon: Dumbbell, onPress: openMore, loading: skillRun.busy,
         accessibilityLabel: moreRow ? t(`3 questions de plus : ${moreRow.title}`, `3 lòt kesyon : ${moreRow.title}`) : undefined,
       };
       default: return undefined;

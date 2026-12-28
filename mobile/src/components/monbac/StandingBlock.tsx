@@ -1,8 +1,8 @@
 /**
  * Mon Bac (a): where the student stands. One tonal block, three modes chosen
  * by useMonBac (utils/monBac standingOf):
- *   estimate   ≈ 12 /20, Moyenne estimée, objectif = Note visée
- *   readiness  62 %, Prêt pour le Bac, objectif = Note visée × 5
+ *   estimate   ≈ 12 /20, Mon niveau / sans Français, objectif = Note visée
+ *   readiness  62 %, Mon niveau, objectif = Note visée × 5
  *   countdown  182 j, Avant le Bac (no data yet)
  * Mode none renders nothing. ≤ 96pt tall. Tap → Ma progression.
  */
@@ -13,6 +13,7 @@ import { useTheme, fonts } from '../../theme/theme';
 import { HeroBlock, StatNumber, Label, Meter, quietGrey, META_SEP } from '../bd';
 import { subjectDisplayName } from '../../utils/examUtils';
 import type { MonBac } from '../../hooks/useMonBac';
+import { levelLabel } from '../../utils/monBac';
 
 type Standing = MonBac['standing'];
 
@@ -26,12 +27,10 @@ export default function StandingBlock({ standing, kind, t, onPress }: {
   const { mode, daysLeft } = standing;
   if (mode === 'none') return null;
 
-  const examName = kind === '9e' ? t('le 9e', '9yèm nan') : kind === 'concours' ? t('le concours', 'konkou a') : t('le Bac', 'Bak la');
-  const label = mode === 'estimate'
-    ? t('Moyenne estimée', 'Mwayèn estime')
-    : mode === 'readiness'
-      ? t(`Prêt pour ${examName}`, `Prè pou ${examName}`)
-      : kind === '9e' ? t('Avant le 9e', 'Anvan 9yèm nan') : kind === 'concours' ? t('Avant le concours', 'Anvan konkou a') : t('Avant le Bac', 'Anvan Bak la');
+  // MB2 (3): one name for this number everywhere (Home, Mon Bac, Profil).
+  const label = mode === 'estimate' || mode === 'readiness'
+    ? levelLabel(t)
+    : kind === '9e' ? t('Avant le 9ᵉ AF', 'Anvan 9yèm AF') : kind === 'concours' ? t('Avant le concours', 'Anvan konkou a') : t('Avant le Bac', 'Anvan Bak la');
 
   // Meter: the number and its objectif on one 0–100 line.
   const meterValue = mode === 'estimate' && standing.estimate20 != null ? standing.estimate20 * 5

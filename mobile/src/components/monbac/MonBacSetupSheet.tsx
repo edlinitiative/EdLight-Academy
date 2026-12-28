@@ -36,6 +36,7 @@ const CLASSES = [
 ];
 const BAC_TRACKS = TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
+/** A 40pt quiet-fill chip; the chosen one takes the ink fill (MB2: a visible selected state). */
 function Option({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
@@ -44,11 +45,14 @@ function Option({ label, on, onPress }: { label: string; on: boolean; onPress: (
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
-      hitSlop={{ left: 6, right: 6 }}
+      hitSlop={{ top: 2, bottom: 2 }}
     >
       {({ pressed }) => (
-        <View style={{ height: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 }}>
-          <Text style={{ fontFamily: on ? fonts.heading : fonts.regular, fontSize: 15, lineHeight: 20, color: on ? colors.azure : colors.ink }}>{label}</Text>
+        <View style={{
+          height: 40, minWidth: 56, paddingHorizontal: 14, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: on ? colors.ink : colors.surface, opacity: pressed ? 0.7 : 1,
+        }}>
+          <Text style={{ fontFamily: on ? fonts.heading : fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.bg : colors.ink }}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -58,9 +62,9 @@ function Option({ label, on, onPress }: { label: string; on: boolean; onPress: (
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={{ marginTop: 16 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={{ marginTop: 20 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{label}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>{children}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{children}</View>
     </View>
   );
 }

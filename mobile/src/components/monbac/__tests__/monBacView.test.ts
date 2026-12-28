@@ -1,4 +1,4 @@
-import { dayLine, hoursLabel, frequentChapters, tileValue, tileStatus, compactStanding } from '../monBacView';
+import { dayLine, hoursLabel, frequentChapters, tileValue, tileStatus, compactStanding, subjectStatus, chapterStatusWord } from '../monBacView';
 import type { WeekDay } from '../../../utils/studyCalendar';
 
 const fr = (f: string) => f;
@@ -23,6 +23,13 @@ describe('dayLine', () => {
   });
   it('a day without a plan item says none', () => {
     expect(dayLine(day('2027-01-01', 'planned'), TODAY)).toEqual({ kind: 'none', today: false });
+  });
+  it('before the diagnostic, today is "Mesurer mon niveau" whatever the plan (MB2)', () => {
+    const it0 = day(TODAY, 'today', { date: TODAY, kind: 'practice', subject: 'Physique', minutes: 15, questions: 10 });
+    expect(dayLine(it0, TODAY, { firstStep: 'diagnostic' })).toEqual({ kind: 'diagnostic', today: true });
+    // Other days keep the plan.
+    expect(dayLine(day('2027-01-02', 'planned', { date: '2027-01-02', kind: 'practice', subject: 'Chimie', minutes: 15 }), TODAY, { firstStep: 'diagnostic' }).kind).toBe('practice');
+    expect(dayLine(it0, TODAY, { firstStep: null }).kind).toBe('practice');
   });
 });
 
@@ -50,40 +57,85 @@ describe('frequentChapters', () => {
     out: { 'PHYS:2': 100 },
   };
   const titles: Record<string, string> = { 'MATH:1': 'Fonctions', 'math.suites': 'Suites', 'PHYS:2': 'Ondes', rare: 'Rare' };
-  const run = (o: { min?: number; max?: number } = {}) => frequentChapters(index, (e) => e.exam_id !== 'out', {
+  const run = (o: Record<string, unknown> = {}) => frequentChapters(index, (e) => e.exam_id !== 'out', {
     titleOf: (id) => titles[id] ?? '', countsOfExam: (id) => counts[id] ?? {}, normalize: (s) => s, ...o,
   });
 
-  it('sums practisable questions across subjects in scope, most first', () => {
+  it('without coefficients: weighted by each subject\'s papers × the chapter\'s share, ≤ 3 a subject', () => {
     const r = run();
-    expect(r.map((c) => [c.chapterId, c.questions])).toEqual([['MATH:1', 10], ['PHYS:2', 8], ['math.suites', 7]]);
+    // Physique (1 paper): PHYS:2 8/11 → 0.73; Maths (2 papers, 46 questions with the untitled ones):
+    // MATH:1 2 × 9/46 → 0.39, suites 2 × 7/46 → 0.30.
+    expect(r.map((c) => c.chapterId)).toEqual(['PHYS:2', 'MATH:1', 'math.suites']);
   });
-  it('keeps the subject that asks the chapter most, papers and newest year', () => {
+  it('a chapter belongs to each subject that asks it; counts, papers and newest year per subject', () => {
     const m = run().find((c) => c.chapterId === 'MATH:1')!;
-    expect(m).toMatchObject({ subject: 'Mathématiques', title: 'Fonctions', papers: 3, lastYear: 2025 });
+    expect(m).toMatchObject({ subject: 'Mathématiques', displaySubject: 'Mathématiques', title: 'Fonctions', questions: 9, papers: 2, lastYear: 2024, state: 'new' });
   });
-  it('drops untitled chapters, chapters under min, and papers out of scope', () => {
+  it('coefficients and the student\'s need re-rank; mastered chapters drop', () => {
+    const r = run({ coefficients: { Physique: 4, 'Mathématiques': 1 }, stateOf: (id: string) => (id === 'math.suites' ? 'mastered' : id === 'MATH:1' ? 'learning' : 'weak') } as any);
+    expect(r.map((c) => [c.chapterId, c.state])).toEqual([['PHYS:2', 'weak'], ['MATH:1', 'learning']]);
+  });
+  it('official papers weigh twice a "modèle" one', () => {
+    const idx = [{ exam_id: 'o', subject: 'M', year: '2024' }, { exam_id: 'm', subject: 'M', year: 'modèle' }];
+    const c: Record<string, Record<string, number>> = { o: { a: 6 }, m: { b: 10 } };
+    const r = frequentChapters(idx, () => true, { titleOf: (id) => id.toUpperCase(), countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x });
+    expect(r.map((x) => x.chapterId)).toEqual(['a', 'b']); // 6 vs 10 × ½
+  });
+  it('drops untitled chapters, chapters under min, papers out of scope; caps per subject and in all', () => {
     const ids = run().map((c) => c.chapterId);
     expect(ids).not.toContain('untitled');
     expect(ids).not.toContain('rare');
     expect(run().find((c) => c.chapterId === 'PHYS:2')!.questions).toBe(8);
+    expect(run({ max: 1 }).length).toBe(1);
+    expect(run({ perSubject: 1 }).map((c) => c.chapterId)).toEqual(['PHYS:2', 'MATH:1']);
   });
-  it('caps at max', () => {
-    expect(run({ max: 2 })).toHaveLength(2);
+  it('9e physics on an SVT paper shows as Physique; "(anglais)" leaves the title', () => {
+    const idx = [{ exam_id: 'n', subject: 'SVT', year: '2024' }, { exam_id: 'e', subject: 'Anglais', year: '2024' }];
+    const c: Record<string, Record<string, number>> = { n: { 'PHYS-NSI:3': 9 }, e: { 'ang.grammaire': 9 } };
+    const r = frequentChapters(idx, () => true, {
+      titleOf: (id) => (id === 'ang.grammaire' ? 'Grammaire et conjugaison (anglais)' : 'Physique (forces, pression)'),
+      countsOfExam: (id) => c[id] ?? {}, normalize: (x) => x,
+    });
+    expect(r.find((x) => x.chapterId === 'PHYS-NSI:3')).toMatchObject({ subject: 'SVT', displaySubject: 'Physique', title: 'Forces, pression' });
+    expect(r.find((x) => x.chapterId === 'ang.grammaire')!.title).toBe('Grammaire et conjugaison');
   });
   it('empty index → empty list', () => {
-    expect(frequentChapters(null, () => true, { titleOf: () => 'x' })).toEqual([]);
+    expect(frequentChapters([], () => true, { titleOf: () => 'x' })).toEqual([]);
+  });
+});
+
+describe('MB2 status words', () => {
+  const s = { pct: 62, note20: 12, questions: 25, weak: 0, verify: 0, statusLoaded: true };
+  it('amber with work, "À jour" only at the target, otherwise nothing', () => {
+    expect(subjectStatus({ ...s, weak: 1 }, 14, 70, 'estimate')).toEqual({ tone: 'warn', word: '1 à travailler' });
+    expect(subjectStatus({ ...s, verify: 2 }, 14, 70, 'estimate')).toEqual({ tone: 'warn', word: 'À vérifier' });
+    expect(subjectStatus(s, 14, 70, 'estimate')).toBeNull(); // 12 < 14
+    expect(subjectStatus(s, 12, 70, 'estimate')).toEqual({ tone: 'ok', word: 'À jour' });
+    expect(subjectStatus({ ...s, note20: null, questions: 15 }, 12, 60, 'estimate')).toEqual({ tone: 'ok', word: 'À jour' }); // % vs targetPct
+    expect(subjectStatus({ ...s, note20: null, questions: 15 }, 12, 70, 'estimate')).toBeNull();
+    expect(subjectStatus({ ...s, statusLoaded: false }, 10, 50, 'estimate')).toBeNull();
+    expect(subjectStatus(s, 10, 50, 'none')).toBeNull();
+  });
+  it('chapter rows: weak / refresh amber, learning accent, mastered green, new nothing', () => {
+    expect(chapterStatusWord('weak')).toEqual({ tone: 'warn', word: 'À travailler' });
+    expect(chapterStatusWord('refresh')?.tone).toBe('warn');
+    expect(chapterStatusWord('learning')).toEqual({ tone: 'accent', word: 'En progrès' });
+    expect(chapterStatusWord('mastered')?.word).toBe('Maîtrisé');
+    expect(chapterStatusWord('new')).toBeNull();
+    expect(chapterStatusWord(null)).toBeNull();
   });
 });
 
 describe('tile value and status', () => {
   const s = { pct: 62, note20: 12, weak: 0, verify: 0, statusLoaded: true };
-  it('estimate mode speaks /20 only', () => {
-    expect(tileValue(s, 'estimate')).toEqual({ value: '12', unit: ' /20', bar: 60 });
-    expect(tileValue({ ...s, note20: null }, 'estimate')).toBeNull();
+  it('estimate mode: "≈ n /20" from 20 answered questions, "≈ n %" from 10, nothing below (MB2)', () => {
+    expect(tileValue(s, 'estimate')).toEqual({ value: '≈ 12', unit: ' /20', bar: 60, approx: true, spoken: 'environ 12 sur 20' });
+    expect(tileValue({ ...s, questions: 20 }, 'estimate')?.unit).toBe(' /20');
+    expect(tileValue({ ...s, note20: null, questions: 19 }, 'estimate')).toMatchObject({ value: '≈ 62', unit: ' %' });
+    expect(tileValue({ ...s, note20: null, questions: 9 }, 'estimate')).toBeNull();
   });
-  it('readiness mode speaks %', () => {
-    expect(tileValue(s, 'readiness')).toEqual({ value: '62', unit: ' %', bar: 62 });
+  it('readiness mode speaks "≈ n %"', () => {
+    expect(tileValue({ ...s, questions: 30 }, 'readiness')).toEqual({ value: '≈ 62', unit: ' %', bar: 62, approx: true, spoken: 'environ 62 pour cent' });
   });
   it('never a 0 for no data, nothing in light mode', () => {
     expect(tileValue({ ...s, pct: null, note20: null }, 'readiness')).toBeNull();

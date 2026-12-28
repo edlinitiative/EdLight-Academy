@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow, quietGrey } from '../bd';
+import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow, quietGrey, META_SEP } from '../bd';
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts } from '../../theme/theme';
@@ -116,8 +116,11 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
   kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
-  /** Done (R22/R24): the hero's value, what today changed "51 → 54 %" (`change`), else "6/10 justes". */
-  level?: { text: string; spoken: string; change: boolean } | null;
+  /**
+   * Done (MB2): the hero's value is what the student did ("8/10 justes");
+   * `gain` is the level change, only when it rose past the noise ("≈ 11 → 12/20").
+   */
+  level?: { text: string; spoken: string; change: boolean; gain?: string | null } | null;
   /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
   tomorrow?: string | null;
   /** Absent: a status block (R16, the bar starts the same thing): no chevron, not pressable. */
@@ -144,6 +147,7 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
               <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{title}</Text>
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
                 {level?.text ?? `${result.correct}/${result.total}`}
+                {level?.gain ? <Text style={{ fontFamily: fonts.medium, fontSize: 15, letterSpacing: 0, color: colors.muted }}>{`${META_SEP}${level.gain}`}</Text> : null}
               </Text>
             </>
           ) : (
@@ -340,8 +344,10 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
 }
 
 /* ── Readiness strip: slim, one line + a thin meter (~80pt) ────────────── */
-export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t, estimate20 = null, target20 = null }: {
+export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t, estimate20 = null, target20 = null, without = null }: {
   label: string; overall: number;
+  /** MB2 (2): the honest limit of the /20, as on Mon Bac ("sans Français"), muted beside the label. */
+  without?: string | null;
   /** The Objectif marker: the student's Note visée ×5 when set, else 80. */
   target?: number;
   daysLeft?: number | null; onPress: () => void; t: T;
@@ -354,10 +360,13 @@ export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress,
   const est = estimate20 != null;
   return (
     <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : `${label} : ${overall} %`, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
+      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : `${label} : ${overall} %`, est ? without : null, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
       style={({ pressed }) => ({ marginTop: 32, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{label}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>
+          {label}
+          {est && without ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, letterSpacing: 0 }}>{`${META_SEP}${without}`}</Text> : null}
+        </Text>
         {daysLeft != null ? <Label size={15}>{t(`${daysLeft} j`, `${daysLeft} j`)}</Label> : null}
         {est ? (
           <Text>

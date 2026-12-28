@@ -10,6 +10,10 @@
  *   subjectsInScope    the scope's subjects with papers, in the R18 order
  *   annalesByYear      listed papers per year, newest first, "modèle" apart
  *   chapterFrequency   how often each chapter comes up in the scope's papers
+ *   rankAskedChapters  MB2: the chapters most worth the student's time
+ *                      (coefficient × share × need), Home and Mon Bac
+ *   subjectMark        MB2: a subject's "≈ 12 /20" / "≈ 62 %" / nothing
+ *   levelLabel(Line)   MB2: "Mon niveau" (/ "sans Français") everywhere
  *
  * True data only: a subject without enough answers has no /20, a scope
  * without papers has no subjects, and the /20 never includes a subject the
@@ -230,7 +234,8 @@ export function paperCountsInScope(index: any[] | null | undefined, inScope: (en
 
 /**
  * The scope's subjects that have at least one listed paper, in the ONE
- * subject order (coefficient desc, then name: compareSubjects, R18).
+ * subject order (coefficient desc, then name: compareSubjects, R18); without
+ * coefficients, most papers first (MB2).
  */
 export function subjectsInScope(
   index: any[] | null | undefined,
@@ -240,8 +245,11 @@ export function subjectsInScope(
   nameOf?: (s: string) => string,
 ): Array<{ subject: string; papers: number }> {
   const counts = paperCountsInScope(index, inScope, normalize);
+  const hasCoef = Object.keys(coefficients ?? {}).length > 0;
+  // MB2: no coefficients (9e, concours) → most papers first, like the Bac's
+  // heaviest first; then the one order.
   return Object.keys(counts)
-    .sort((a, b) => compareSubjects(a, b, coefficients, nameOf))
+    .sort((a, b) => (hasCoef ? 0 : counts[b] - counts[a]) || compareSubjects(a, b, coefficients, nameOf))
     .map((subject) => ({ subject, papers: counts[subject] }));
 }
 
@@ -282,7 +290,11 @@ export function annalesByYear(index: any[] | null | undefined, inScope: (entry: 
 
 // ── §5 "Au Bac": chapter frequency ───────────────────────────────────────────
 
-export type ChapterFrequency = { chapterId: string; questions: number; papers: number; lastYear: number | null };
+export type ChapterFrequency = {
+  chapterId: string; questions: number; papers: number; lastYear: number | null;
+  /** MB2: the questions split by paper kind (official sessions vs "modèle" papers). */
+  official?: number; modele?: number;
+};
 
 /**
  * How often each chapter comes up in the scope's papers of one subject:
@@ -307,9 +319,10 @@ export function chapterFrequency(
     const year = y && y !== 'modele' ? Number(y) : null;
     for (const [chapterId, n] of Object.entries(countsOfExam(examId) ?? {})) {
       if (!chapterId || !(n > 0)) continue;
-      const cur = acc.get(chapterId) ?? { chapterId, questions: 0, papers: 0, lastYear: null };
+      const cur = acc.get(chapterId) ?? { chapterId, questions: 0, papers: 0, lastYear: null, official: 0, modele: 0 };
       cur.questions += n;
       cur.papers += 1;
+      if (y === 'modele') cur.modele = (cur.modele ?? 0) + n; else cur.official = (cur.official ?? 0) + n;
       if (year != null && (cur.lastYear == null || year > cur.lastYear)) cur.lastYear = year;
       acc.set(chapterId, cur);
     }
@@ -323,4 +336,188 @@ export function chapterFrequency(
 export function entryYear(entry: any): number {
   const k = yearKey(entry?.year);
   return k && k !== 'modele' ? Number(k) : 0;
+}
+
+/** "officiel" for a dated session paper, "modele" for a "modèle" (practice) paper. */
+export function paperKindOf(entry: any): 'officiel' | 'modele' {
+  return yearKey(entry?.year) === 'modele' || /mod[eèé]le/i.test(String(entry?.exam_title ?? '')) ? 'modele' : 'officiel';
+}
+
+// ── MB2 (2): per-subject marks ───────────────────────────────────────────────
+
+type T = (fr: string, ht: string) => string;
+const FR: T = (fr) => fr;
+
+/** A subject shows a /20 only from this many answered questions (estimate mode). */
+export const SUBJECT_NOTE_MIN_QUESTIONS = 20;
+/** Below this many, a subject shows no number at all. */
+export const SUBJECT_PCT_MIN_QUESTIONS = 10;
+
+/** A subject's displayed /20: the 20-question gate (the hero's own gate stays note20Of). */
+export function subjectNote20(pct: number | null | undefined, questions: number): number | null {
+  if (!(questions >= SUBJECT_NOTE_MIN_QUESTIONS)) return null;
+  return note20Of(pct, questions);
+}
+
+export type SubjectMark = { value: string; unit: ' /20' | ' %'; bar: number; kind: '20' | 'pct'; spoken: string };
+
+/**
+ * What a subject shows (tile, list, subject page, spoken label), always "≈":
+ * "≈ 12 /20" in estimate mode with ≥ 20 answered questions, else "≈ 62 %"
+ * with ≥ 10, else nothing. Light mode ('none') shows nothing.
+ */
+export function subjectMark(s: { pct: number | null | undefined; questions: number }, mode: StandingMode | 'none', t: T = FR): SubjectMark | null {
+  if (mode === 'none' || mode === 'countdown') return null;
+  if (s.pct == null || !Number.isFinite(s.pct) || !(s.questions >= SUBJECT_PCT_MIN_QUESTIONS)) return null;
+  const n20 = mode === 'estimate' ? subjectNote20(s.pct, s.questions) : null;
+  if (n20 != null) {
+    return { value: `≈ ${n20}`, unit: ' /20', bar: n20 * 5, kind: '20', spoken: t(`environ ${n20} sur 20`, `anviwon ${n20} sou 20`) };
+  }
+  const pct = Math.round(Math.max(0, Math.min(100, s.pct)));
+  return { value: `≈ ${pct}`, unit: ' %', bar: pct, kind: 'pct', spoken: t(`environ ${pct} pour cent`, `anviwon ${pct} pousan`) };
+}
+
+// ── MB2 (3): one name ────────────────────────────────────────────────────────
+
+/** The standing's one name on every screen (Home hero and strip, Mon Bac, Profil). */
+export const levelLabel = (t: T = FR) => t('Mon niveau', 'Nivo mwen');
+
+/** "sans Français" (several: "sans Français, Philosophie"), '' when nothing is left out. */
+export function excludedNote(excluded: string[] | null | undefined, t: T = FR, nameOf: (s: string) => string = (x) => x): string {
+  const list = (excluded ?? []).filter(Boolean);
+  if (!list.length) return '';
+  return `${t('sans', 'san')} ${list.map(nameOf).join(', ')}`;
+}
+
+/** "Mon niveau / sans Français", or "Mon niveau". */
+export function levelLabelLine(excluded: string[] | null | undefined, t: T = FR, sep = ' / ', nameOf?: (s: string) => string): string {
+  const note = excludedNote(excluded, t, nameOf);
+  return note ? `${levelLabel(t)}${sep}${note}` : levelLabel(t);
+}
+
+// ── MB2 (1): most-asked chapters, ranked for the student ─────────────────────
+
+export type ChapterNeed = 'new' | 'weak' | 'refresh' | 'learning' | 'mastered';
+export type RankedChapter = {
+  chapterId: string;
+  /** The paper subject (practice is built from it). */
+  subject: string;
+  /** The subject to show (icon + name): a PHYS-/CHEM- chapter is Physique / Chimie even on a 9e SVT paper. */
+  displaySubject: string;
+  title: string;
+  questions: number;
+  papers: number;
+  lastYear: number | null;
+  state: Exclude<ChapterNeed, 'mastered'>;
+  score: number;
+};
+
+/** "modèle" papers count half as much as official sessions. */
+export const MODELE_WEIGHT = 0.5;
+const NEED_WEIGHT: Record<ChapterNeed, number> = { new: 1, weak: 1, refresh: 1, learning: 0.5, mastered: 0 };
+
+/** The subject a chapter is shown under: its id's discipline first (PHYS → Physique, CHEM → Chimie). */
+export function chapterDisplaySubject(chapterId: string, fallback: string): string {
+  const id = String(chapterId ?? '').toUpperCase();
+  if (id.startsWith('PHYS-')) return 'Physique';
+  if (id.startsWith('CHEM-')) return 'Chimie';
+  return fallback;
+}
+
+/** "Grammaire et conjugaison (anglais)" → "Grammaire et conjugaison": the subject is in the meta line. */
+export function chapterTitleClean(title: string): string {
+  const t = String(title ?? '').trim();
+  const out = t.replace(/\s*\((anglais|espagnol|français|francais|kreyòl|kreyol|créole|philosophie|économie|economie)\)\s*$/i, '').trim();
+  return out || t;
+}
+
+/** "Physique (forces, pression)" under Physique → "Forces, pression" (the subject is in the meta line). */
+export function titleWithoutSubject(title: string, subject: string): string {
+  const m = String(title ?? '').match(/^(.+?)\s*\((.+)\)\s*$/);
+  if (!m || m[1].trim().toLowerCase() !== String(subject ?? '').trim().toLowerCase()) return title;
+  const inner = m[2].trim();
+  return inner ? inner.charAt(0).toUpperCase() + inner.slice(1) : title;
+}
+
+/**
+ * The chapters most worth the student's time before the exam (Home's final
+ * week and Mon Bac's "Chapitres fréquents" use this one ranking):
+ *
+ *   score = coefficient × the chapter's share of its subject's questions
+ *           (all the subject's questions in scope, official papers 1,
+ *           "modèle" ½) × need
+ *   need  = 1 for new / weak / refresh, ½ for learning; mastered chapters drop
+ *
+ * Without coefficients (9e, concours) a subject weighs its paper count. At
+ * most `perSubject` per subject and `max` in all; only titled chapters with
+ * at least `min` practisable questions (a set must exist).
+ */
+export function rankAskedChapters(input: {
+  bySubject: Array<{ subject: string; rows: ChapterFrequency[] }>;
+  coefficients: Coefficients;
+  /**
+   * Every question the scope's papers of each subject ask (subjectQuestionTotals,
+   * "modèle" ½): the share's denominator, so a subject whose papers are mostly
+   * untagged (essays) is not read as "one chapter = the whole subject". Missing
+   * → the subject's tagged questions.
+   */
+  subjectTotals?: Record<string, number>;
+  /** Listed papers per subject in scope (the weight without coefficients). */
+  paperCounts?: Record<string, number>;
+  stateOf: (chapterId: string) => ChapterNeed;
+  titleOf: (chapterId: string) => string | null | undefined;
+  min?: number;
+  max?: number;
+  perSubject?: number;
+}): RankedChapter[] {
+  const { bySubject, coefficients, subjectTotals = {}, paperCounts = {}, stateOf, titleOf, min = 1, max = 10, perSubject = 3 } = input;
+  const hasCoef = Object.keys(coefficients ?? {}).length > 0;
+  const weighted = (r: ChapterFrequency) => (r.official ?? (r.questions - (r.modele ?? 0))) + MODELE_WEIGHT * (r.modele ?? 0);
+  const seen = new Set<string>();
+  const all: RankedChapter[] = [];
+  for (const { subject, rows } of bySubject) {
+    const weight = hasCoef ? coefficients[subject] ?? 0 : paperCounts[subject] ?? 0;
+    if (!(weight > 0)) continue;
+    const total = Math.max(rows.reduce((n, r) => n + weighted(r), 0), subjectTotals[subject] ?? 0);
+    if (!(total > 0)) continue;
+    const mine: RankedChapter[] = [];
+    for (const r of rows) {
+      if (!r.chapterId || seen.has(r.chapterId) || !(r.questions >= min)) continue;
+      const title = chapterTitleClean(String(titleOf(r.chapterId) ?? '').trim());
+      if (!title) continue;
+      const state = stateOf(r.chapterId);
+      const need = NEED_WEIGHT[state] ?? 0;
+      if (!(need > 0)) continue;
+      const displaySubject = chapterDisplaySubject(r.chapterId, subject);
+      mine.push({
+        chapterId: r.chapterId, subject, displaySubject, title: titleWithoutSubject(title, displaySubject),
+        questions: r.questions, papers: r.papers, lastYear: r.lastYear ?? null,
+        state: state as RankedChapter['state'], score: weight * (weighted(r) / total) * need,
+      });
+    }
+    mine.sort(byScore);
+    for (const c of mine.slice(0, perSubject)) { seen.add(c.chapterId); all.push(c); }
+  }
+  return all.sort(byScore).slice(0, max);
+}
+
+function byScore(a: RankedChapter, b: RankedChapter): number {
+  return b.score - a.score || b.questions - a.questions || (b.lastYear ?? 0) - (a.lastYear ?? 0) || a.chapterId.localeCompare(b.chapterId);
+}
+
+/**
+ * Questions per subject over the scope's listed papers (the index's
+ * `_questionCount`), "modèle" papers at MODELE_WEIGHT: rankAskedChapters'
+ * share denominator.
+ */
+export function subjectQuestionTotals(index: any[] | null | undefined, inScope: (entry: any) => boolean, normalize: (raw: string) => string = normalizeSubject): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of index ?? []) {
+    if (!inScope(e)) continue;
+    const s = normalize(String(e?.subject ?? ''));
+    const n = Number(e?._questionCount);
+    if (!s || !(n > 0)) continue;
+    out[s] = (out[s] ?? 0) + n * (yearKey(e?.year) === 'modele' ? MODELE_WEIGHT : 1);
+  }
+  return out;
 }

@@ -1,9 +1,10 @@
 /**
  * Mon Bac (d), compact: the scope's subjects as a horizontal rail of small
- * tiles (≤ 100pt), about 2.5 visible, snapping tile by tile. Tile = subject
- * icon + status dot, name, value ("12 /20" in estimate mode, "62 %" in
- * readiness mode, the paper count when unmeasured) and "coef 4". The R18
- * coefficient order never reshuffles. "Tout voir" (muted) opens the full list.
+ * tiles (≤ 100pt), about 2.5 visible, snapping tile by tile. Tile (MB2) =
+ * icon + "coef 4", name, mark ("≈ 12 /20" with ≥ 20 answers, else "≈ 62 %",
+ * else the paper count) with its bar, then one status word: amber dot +
+ * "1 à travailler" / "À vérifier" when there is work, "À jour" only at the
+ * objectif, else nothing. The R18 order never reshuffles.
  */
 import React from 'react';
 import { View, Text, ScrollView, useWindowDimensions } from 'react-native';
@@ -11,7 +12,7 @@ import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { Press, MiniBar } from '../bd';
 import { subjectIcon } from '../../utils/subjectIcon';
 import { subjectDisplayName } from '../../utils/examUtils';
-import { tileValue, tileStatus } from './monBacView';
+import { tileValue, subjectStatus } from './monBacView';
 import type { MonBac } from '../../hooks/useMonBac';
 
 type SubjectRow = MonBac['subjects'][number];
@@ -37,9 +38,12 @@ export function RailHeader({ title, action, onAction, actionLabel }: { title: st
   );
 }
 
-export default function SubjectRail({ subjects, mode, t, onOpen, onAll, width }: {
+export default function SubjectRail({ subjects, mode, target20, targetPct, t, onOpen, onAll, width }: {
   subjects: SubjectRow[];
   mode: 'estimate' | 'readiness' | 'none';
+  /** The student's objectif, for "À jour" (only when the mark reaches it). */
+  target20: number | null;
+  targetPct: number;
   t: (fr: string, ht: string) => string;
   onOpen: (subject: string) => void;
   onAll: () => void;
@@ -71,46 +75,49 @@ export default function SubjectRail({ subjects, mode, t, onOpen, onAll, width }:
           const name = subjectDisplayName(s.subject);
           const Icon = subjectIcon(s.subject);
           const v = tileValue(s, mode);
-          const status = tileStatus(s, mode);
+          // MB2 (7): a word only when it means something: amber "1 à travailler" /
+          // "À vérifier", or a quiet "À jour" once the mark reaches the objectif.
+          const status = subjectStatus(s, target20, targetPct, mode, t);
           const coef = s.coef ? t(`coef ${s.coef}`, `koef ${s.coef}`) : '';
           const papers = t(`${s.papers} sujet${s.papers === 1 ? '' : 's'}`, `${s.papers} sijè`);
-          const statusWord = status === 'warn'
-            ? (s.weak > 0 ? t(`${s.weak} à travailler`, `${s.weak} pou travay`) : t(`${s.verify} à vérifier`, `${s.verify} pou verifye`))
-            : status === 'ok' ? t('À jour', 'Ajou') : '';
           return (
             <Press
               key={s.subject}
               onPress={() => onOpen(s.subject)}
               accessibilityRole="button"
-              accessibilityLabel={[
-                name, coef,
-                v ? (v.unit === ' /20' ? t(`${v.value} sur 20`, `${v.value} sou 20`) : `${v.value} %`) : papers,
-                statusWord,
-              ].filter(Boolean).join(', ')}
+              accessibilityLabel={[name, coef, v ? v.spoken : papers, status?.word].filter(Boolean).join(', ')}
               style={({ pressed }) => ({
-                width: tileW, height: 96, borderRadius: CORNER, backgroundColor: colors.surface,
-                paddingHorizontal: 12, paddingTop: 12, paddingBottom: 10, justifyContent: 'space-between',
+                width: tileW, height: 100, borderRadius: CORNER, backgroundColor: colors.surface,
+                paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
                 opacity: pressed ? 0.7 : 1,
               })}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              {/* Fixed rows, so every name sits on the same line whatever the tile holds. */}
+              <View style={{ height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Icon color={colors.azure} size={20} strokeWidth={1.75} />
-                {status ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: status === 'warn' ? colors.warn : colors.success }} /> : null}
+                {coef ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{coef}</Text> : null}
               </View>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{name}</Text>
-              <View>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
-                  {v ? (
+              <Text numberOfLines={1} style={{ marginTop: 2, height: 20, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{name}</Text>
+              <View style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {v ? (
+                  <>
                     <Text numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
                       <Text style={{ fontFamily: fonts.numeral, fontSize: 17, color: colors.ink }}>{v.value}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{v.unit}</Text>
                     </Text>
-                  ) : (
-                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{papers}</Text>
-                  )}
-                  {coef ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{coef}</Text> : null}
-                </View>
-                {v ? <MiniBar value={v.bar} onSurface style={{ marginTop: 4 }} /> : null}
+                    <MiniBar value={v.bar} onSurface style={{ flex: 1 }} />
+                  </>
+                ) : (
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{papers}</Text>
+                )}
+              </View>
+              <View style={{ height: 18, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {status ? (
+                  <>
+                    {status.tone === 'warn' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} /> : null}
+                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{status.word}</Text>
+                  </>
+                ) : null}
               </View>
             </Press>
           );

@@ -9,7 +9,8 @@
  *                ≥ BAC_MIN questions, top 6 (no invented frequency %)
  *   weakChapters chapters À travailler / À rafraîchir (skill model), max 5
  *   attempts     the scored papers behind the subject, newest first
- *   note20       ≈ n/20 in estimate mode with ≥ 10 questions, else null
+ *   note20       ≈ n/20 in estimate mode with ≥ 20 questions, else null (MB2)
+ *   mark         MB2: what the page leads with ("≈ 12 /20", "≈ 62 %", null), utils/monBac subjectMark
  *   pct          the readiness %, null when unmeasured
  *   series/trend the subject's readiness history and its 30-day change
  */
@@ -18,7 +19,11 @@ import useStore from '../contexts/store';
 import { normalizeSubject } from '../utils/examUtils';
 import { subjectAttempts, skillInExam, type SubjectAttempt } from '../utils/examReadiness';
 import { buildReadinessHistory, trendOver, type HistoryPoint } from '../utils/examReadinessHistory';
-import { chapterFrequency, entryYear, note20Of, type MyExam, type StandingMode } from '../utils/monBac';
+import {
+  chapterFrequency, entryYear, subjectNote20, subjectMark, paperKindOf, chapterTitleClean,
+  type MyExam, type StandingMode, type SubjectMark,
+} from '../utils/monBac';
+import { skillState, type SkillState } from '../utils/skills';
 import { chapterInfo } from '../data/questionChapters';
 import { chapterIndexOf, chapterRows, type ChapterRow } from '../utils/skillProgress';
 import { BAC_MIN } from '../components/courses/auBac';
@@ -30,8 +35,16 @@ export const CHAPTER_FREQ_MAX = 6;
 /** Rows under "À travailler". */
 export const WEAK_CHAPTERS_MAX = 5;
 
-export type MonBacSubjectPaper = { examId: string; title: string; year: number | null; minutes: number | null; points: number | null };
-export type MonBacChapterFreq = { chapterId: string; title: string; questions: number; papers: number; lastYear: number | null };
+export type MonBacSubjectPaper = {
+  examId: string; title: string; year: number | null; minutes: number | null; points: number | null;
+  /** MB2 (8): "Officiel" vs "Modèle", and the paper's own name ("Turing") so two 2025 rows never look alike. */
+  kind: 'officiel' | 'modele'; name: string | null;
+};
+export type MonBacChapterFreq = {
+  chapterId: string; title: string; questions: number; papers: number; lastYear: number | null;
+  /** MB2 (8): the student's state on the chapter (skill model); null never practised. */
+  state: SkillState | null;
+};
 export type MonBacAttempt = SubjectAttempt & { note20: number | null };
 
 export type MonBacSubject = {
@@ -46,6 +59,8 @@ export type MonBacSubject = {
   pct: number | null;
   questions: number;
   note20: number | null;
+  /** MB2 (8): the subject's mark for the header (always "≈"), null without enough answers. */
+  mark: SubjectMark | null;
   series: HistoryPoint[];
   /** Change over 30 days (points of %), null without two ends. */
   trend: number | null;
@@ -69,6 +84,8 @@ export function useMonBacSubject(subject: string): MonBacSubject {
         year: entryYear(e) || null,
         minutes: Number.isFinite(minutes) && minutes > 0 ? minutes : null,
         points: exam.kind === 'bac' && points === 100 ? 100 : null,
+        kind: paperKindOf(e),
+        name: String(e?.nickname ?? '').trim() || null,
       };
     }), [index, inScope, subject, exam.kind]);
 
@@ -79,11 +96,12 @@ export function useMonBacSubject(subject: string): MonBacSubject {
       const info = chapterInfo(c.chapterId);
       const title = (isCreole && info?.titleHt) || info?.title || chapterIndex[c.chapterId]?.title || '';
       if (!title) continue; // untitled taxonomy ids stay out until the taxonomy is bundled
-      out.push({ ...c, title });
+      const rec = exam.own ? (skills as any)?.[c.chapterId] : null;
+      out.push({ ...c, title: chapterTitleClean(title), state: rec ? skillState(rec, Date.now(), c.chapterId) : null });
       if (out.length >= CHAPTER_FREQ_MAX) break;
     }
     return out;
-  }, [index, inScope, subject, isCreole, chapterIndex]);
+  }, [index, inScope, subject, isCreole, chapterIndex, exam.own, skills]);
 
   const weakChapters = useMemo(() => (exam.own
     ? chapterRows(skills, chapterIndex, { subject, isCreole })
@@ -116,7 +134,8 @@ export function useMonBacSubject(subject: string): MonBacSubject {
     attempts,
     pct,
     questions,
-    note20: standing.mode === 'estimate' ? note20Of(pct, questions) : null,
+    note20: standing.mode === 'estimate' ? subjectNote20(pct, questions) : null,
+    mark: exam.own ? subjectMark({ pct, questions }, standing.mode, (fr, ht) => (isCreole ? ht : fr)) : null,
     series,
     trend: trendOver(series, 30),
   };

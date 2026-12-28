@@ -19,7 +19,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History, Zap, Calendar, ChevronDown, GraduationCap } from 'lucide-react-native';
+import { X, History, Zap, ChevronDown, GraduationCap } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import {
@@ -466,7 +466,8 @@ export default function ExamLandingScreen() {
 
           {/* (b) This week: tap a day, read its one line. */}
           {own && vm.plan ? (
-            <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'} />
+            <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'}
+              todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null} />
           ) : null}
         </View>
 
@@ -483,7 +484,7 @@ export default function ExamLandingScreen() {
             />
           </View>
         ) : (
-          <SubjectRail subjects={vm.subjects} mode={valueMode} t={t} onOpen={openSubject} onAll={() => { tapLight(); setListOpen(true); }} width={columnW != null ? columnW : undefined} />
+          <SubjectRail subjects={vm.subjects} mode={valueMode} target20={standing.target20} targetPct={standing.targetPct} t={t} onOpen={openSubject} onAll={() => { tapLight(); setListOpen(true); }} width={columnW != null ? columnW : undefined} />
         )}
 
         {/* (e) Annales chips, then Autres examens. */}
@@ -498,8 +499,7 @@ export default function ExamLandingScreen() {
 
       <ActionBar
         fade={EXAMS_FADE}
-        secondary={(primaryKind === 'today' && (tk === 'daily' || tk === 'weak-set'))
-          ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan } : undefined}
+        // MB2 (5): no "Mon plan" here, the week strip's header link is the page's one.
         primary={primaryKind === 'today' && today.today
           ? {
             label: today.today.label,
@@ -518,7 +518,7 @@ export default function ExamLandingScreen() {
         onClose={closeSheet}
       />
       <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} onClose={() => setListOpen(false)}>
-        <SubjectRows bare subjects={vm.subjects} mode={valueMode} t={t} onOpen={(subj) => { setListOpen(false); openSubject(subj); }} />
+        <SubjectRows bare subjects={vm.subjects} mode={valueMode} target20={standing.target20} targetPct={standing.targetPct} t={t} onOpen={(subj) => { setListOpen(false); openSubject(subj); }} />
       </MonBacSheet>
       <FrequentChaptersSheet visible={frequentOpen} exam={exam} onClose={() => setFrequentOpen(false)} onStart={startFrequent} />
       <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />

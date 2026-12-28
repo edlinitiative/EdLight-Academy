@@ -13,7 +13,7 @@
  * "En progrès" (progressedToday). Tomorrow is a new key, so it drops off.
  *
  * Also here: doneBarChoice, what the bar's primary offers once today is done
- * ("Reprendre la leçon" when a lesson is in progress, else "3 de plus").
+ * ("Reprendre la leçon" when a lesson is in progress, else "3 questions de plus").
  */
 /** A skill map (utils/skills SkillMap) or the guest's copy; only `lastAt` is read here. */
 type SkillLike = Record<string, { lastAt?: number } | undefined> | null | undefined;
@@ -162,7 +162,7 @@ export function progressedToday(
   });
 }
 
-/** The done day's bar: what the primary resumes, or "3 de plus". */
+/** The done day's bar: what the primary resumes, or "3 questions de plus" (moreLabel). */
 export type DoneBarChoice =
   | { kind: 'lesson'; title: string | null }
   | { kind: 'exam'; title: string | null }
@@ -173,7 +173,7 @@ export type DoneBarChoice =
  * `step` is utils/nextStep's answer. A lesson the student is in the middle
  * of (reason 'resume', also behind "welcome back") is "Reprendre la leçon";
  * an activity saved without a lesson target resumes by its type. Otherwise
- * nothing is in progress: "3 de plus" when there is a chapter to practise.
+ * nothing is in progress: "3 questions de plus" when there is a chapter to practise.
  */
 export function doneBarChoice(step: any, hasChapter: boolean): DoneBarChoice {
   if (step?.kind === 'lesson' && step.reason === 'resume') return { kind: 'lesson', title: step.lessonTitle || null };
@@ -268,3 +268,47 @@ export function schoolRowFacts(input: {
   const rank = input.rank != null && Number(input.rank) > 0 ? Number(input.rank) : null;
   return { members, rank };
 }
+
+// ── MB2 (4): the done day leads with what the student did ───────────────────
+
+type T = (fr: string, ht: string) => string;
+const FR: T = (fr) => fr;
+
+/** The smallest rise the done hero shows: 1 point on 20, 3 points of %. */
+export const SHOWN_RISE = { '20': 1, pct: 3 } as const;
+
+/**
+ * The level change the done hero may show (MB2 (4)): only a rise of at least
+ * 1 point (/20) or 3 points (%); a flat day or a drop shows nothing (one set
+ * moving a rounded estimate is noise, and a drop after work punishes it).
+ */
+export function shownLevelChange(change: { from: number; to: number } | null | undefined, unit: 'pct' | '20'): { from: number; to: number } | null {
+  if (!change || !Number.isFinite(change.from) || !Number.isFinite(change.to)) return null;
+  return change.to - change.from >= SHOWN_RISE[unit] ? { from: change.from, to: change.to } : null;
+}
+
+/**
+ * The done hero's facts: what the student did first ("8/10 justes",
+ * answered questions only), then the level change when shownLevelChange
+ * allows it ("≈ 11 → 12/20", "59 → 62 %").
+ */
+export function doneDayFacts(input: {
+  done: { correct: number; total: number } | null | undefined;
+  change: { from: number; to: number } | null | undefined;
+  unit: 'pct' | '20';
+  t?: T;
+}): { did: string | null; didSpoken: string | null; change: { from: number; to: number; text: string; spoken: string } | null } {
+  const t = input.t ?? FR;
+  const d = input.done;
+  const ok = !!d && Number(d.total) > 0;
+  const did = ok ? t(`${d!.correct}/${d!.total} justes`, `${d!.correct}/${d!.total} bon`) : null;
+  const didSpoken = ok ? t(`${d!.correct} justes sur ${d!.total}`, `${d!.correct} bon sou ${d!.total}`) : null;
+  const c = shownLevelChange(input.change, input.unit);
+  if (!c) return { did, didSpoken, change: null };
+  return input.unit === '20'
+    ? { did, didSpoken, change: { ...c, text: `≈ ${c.from} → ${c.to}/20`, spoken: t(`Mon niveau : d’environ ${c.from} à ${c.to} sur 20`, `Nivo mwen : soti anviwon ${c.from} rive ${c.to} sou 20`) } }
+    : { did, didSpoken, change: { ...c, text: `${c.from} → ${c.to} %`, spoken: t(`Mon niveau : de ${c.from} à ${c.to} pour cent`, `Nivo mwen : soti ${c.from} rive ${c.to} pousan`) } };
+}
+
+/** MB2 (5): the done bar's "more" says what it adds: "3 questions de plus". */
+export const moreLabel = (t: T = FR, n = 3) => t(`${n} questions de plus`, `${n} kesyon anplis`);

@@ -31,7 +31,7 @@ import { ALL_SCHOOLS, schoolStorageKey } from '../utils/examSchools';
 import { trackCoefficients, type Coefficients } from '../components/courses/subjectOrder';
 import {
   resolveMyExam, scopeFilter, readinessScopeOf, standingOf, subjectsInScope, paperCountsInScope,
-  annalesByYear, note20Of, entryYear, type MyExam, type Annales, type StandingMode,
+  annalesByYear, subjectNote20, entryYear, type MyExam, type Annales, type StandingMode,
 } from '../utils/monBac';
 import { setupKey, shouldAutoOpenSetup, markSetupSeen } from '../utils/monBacSetup';
 import { workCountBySubject, verifyCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
@@ -232,7 +232,8 @@ export function useMonBac(): MonBac {
         coef: hasCoef ? coefficients[subject] ?? null : null,
         papers,
         pct,
-        note20: standing.mode === 'estimate' ? note20Of(pct, questions) : null,
+        // MB2 (2): a subject's own /20 needs 20 answered questions (the hero's gate is unchanged).
+        note20: standing.mode === 'estimate' ? subjectNote20(pct, questions) : null,
         questions,
         weak: weak.get(subject) ?? 0,
         verify: verify.get(subject) ?? 0,

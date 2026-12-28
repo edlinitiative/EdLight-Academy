@@ -199,8 +199,8 @@ describe('subjects and annales', () => {
       { subject: 'Physique', papers: 2 },
       { subject: 'Histoire-Géo', papers: 1 },
     ]);
-    // No coefficients: alphabetical.
-    expect(subjectsInScope(INDEX, smp, {}).map((s) => s.subject)).toEqual(['Histoire-Géo', 'Mathématiques', 'Physique']);
+    // No coefficients (MB2): most papers first, then alphabetical.
+    expect(subjectsInScope(INDEX, smp, {}).map((s) => s.subject)).toEqual(['Physique', 'Histoire-Géo', 'Mathématiques']);
   });
   it('paperCountsInScope counts listed papers in scope only', () => {
     expect(paperCountsInScope(INDEX, smp)).toEqual({ 'Mathématiques': 1, 'Histoire-Géo': 1, Physique: 2 });
@@ -223,9 +223,9 @@ describe('chapterFrequency', () => {
   };
   it('sums practisable questions per chapter over the subject’s papers in scope', () => {
     expect(chapterFrequency(INDEX, smp, 'Physique', (id) => counts[id] ?? {})).toEqual([
-      { chapterId: 'PHYS-NSIV:1', questions: 9, papers: 2, lastYear: 2025 },
-      { chapterId: 'PHYS-NSIV:2', questions: 4, papers: 1, lastYear: null },
-      { chapterId: 'phys.ondes', questions: 2, papers: 1, lastYear: 2025 },
+      { chapterId: 'PHYS-NSIV:1', questions: 9, papers: 2, lastYear: 2025, official: 6, modele: 3 },
+      { chapterId: 'PHYS-NSIV:2', questions: 4, papers: 1, lastYear: null, official: 0, modele: 4 },
+      { chapterId: 'phys.ondes', questions: 2, papers: 1, lastYear: 2025, official: 2, modele: 0 },
     ]);
   });
   it('another subject sees none of them', () => {
@@ -252,5 +252,85 @@ describe('shouldAutoOpenSetup', () => {
   it('keys the flag per account', () => {
     expect(setupKey('u1')).toBe('edlight:monbac:setup:u1');
     expect(setupKey(null)).toBe('edlight:monbac:setup:guest');
+  });
+});
+
+describe('MB2 helpers', () => {
+  const M = require('../monBac') as typeof import('../monBac');
+  const ht = (_fr: string, h: string) => h;
+
+  it('subjectMark: "≈ n /20" only in estimate mode from 20 questions, "≈ n %" from 10, nothing below', () => {
+    expect(M.subjectMark({ pct: 62, questions: 20 }, 'estimate')).toEqual({ value: '≈ 12', unit: ' /20', bar: 60, kind: '20', spoken: 'environ 12 sur 20' });
+    expect(M.subjectMark({ pct: 62, questions: 19 }, 'estimate')).toMatchObject({ value: '≈ 62', unit: ' %', kind: 'pct', spoken: 'environ 62 pour cent' });
+    expect(M.subjectMark({ pct: 62, questions: 40 }, 'readiness')).toMatchObject({ value: '≈ 62', unit: ' %' });
+    expect(M.subjectMark({ pct: 62, questions: 9 }, 'estimate')).toBeNull();
+    expect(M.subjectMark({ pct: null, questions: 40 }, 'estimate')).toBeNull();
+    expect(M.subjectMark({ pct: 62, questions: 40 }, 'none')).toBeNull();
+    expect(M.subjectMark({ pct: 62, questions: 40 }, 'countdown')).toBeNull();
+    expect(M.subjectMark({ pct: 62, questions: 20 }, 'estimate', ht)!.spoken).toBe('anviwon 12 sou 20');
+  });
+  it('subjectNote20 gates at 20; the hero\'s note20Of stays at 10', () => {
+    expect(M.subjectNote20(62, 19)).toBeNull();
+    expect(M.subjectNote20(62, 20)).toBe(12);
+    expect(M.note20Of(62, 10)).toBe(12);
+  });
+  it('one name: "Mon niveau" (/ "sans Français")', () => {
+    expect(M.levelLabel()).toBe('Mon niveau');
+    expect(M.levelLabel(ht)).toBe('Nivo mwen');
+    expect(M.levelLabelLine(['Français'])).toBe('Mon niveau / sans Français');
+    expect(M.levelLabelLine([])).toBe('Mon niveau');
+    expect(M.excludedNote(['Français', 'Philosophie'])).toBe('sans Français, Philosophie');
+    expect(M.excludedNote(null)).toBe('');
+    expect(M.levelLabelLine(['Français'], ht)).toBe('Nivo mwen / san Français');
+  });
+  it('paperKindOf: "modèle" year or title → modele, else officiel', () => {
+    expect(M.paperKindOf({ year: 'modèle' })).toBe('modele');
+    expect(M.paperKindOf({ year: '2025', exam_title: 'Anglais — TEXTE MODÈLE' })).toBe('modele');
+    expect(M.paperKindOf({ year: '2025', exam_title: 'Bac juillet 2025' })).toBe('officiel');
+  });
+  it('rankAskedChapters: coefficient × share × need, ≤ perSubject, a chapter once', () => {
+    const f = (chapterId: string, questions: number, modele = 0) => ({ chapterId, questions, papers: 1, lastYear: 2024, official: questions - modele, modele });
+    const r = M.rankAskedChapters({
+      bySubject: [
+        { subject: 'Économie', rows: [f('eco.a', 20), f('eco.b', 20), f('eco.c', 10), f('eco.d', 10)] },
+        { subject: 'Anglais', rows: [f('ang.grammaire', 60), f('ang.voc', 40)] },
+        { subject: 'Chimie', rows: [f('eco.a', 50)] },
+      ],
+      coefficients: { 'Économie': 4, Anglais: 2, Chimie: 2 },
+      stateOf: (id) => (id === 'ang.grammaire' ? 'mastered' : id === 'ang.voc' ? 'learning' : 'new'),
+      titleOf: (id) => id,
+      min: 5, max: 10, perSubject: 3,
+    });
+    // Économie: a, b 4 × 20/60 = 1.33, c 0.67; Anglais: grammaire mastered (dropped), voc 2 × 0.4 × ½ = 0.4.
+    expect(r.map((c) => [c.chapterId, c.subject])).toEqual([['eco.a', 'Économie'], ['eco.b', 'Économie'], ['eco.c', 'Économie'], ['ang.voc', 'Anglais']]);
+  });
+  it('rankAskedChapters: no coefficients → subjects weigh their paper count; titles cleaned', () => {
+    const r = M.rankAskedChapters({
+      bySubject: [{ subject: 'Anglais', rows: [{ chapterId: 'g', questions: 8, papers: 2, lastYear: null }] }, { subject: 'SVT', rows: [{ chapterId: 's', questions: 8, papers: 2, lastYear: null }] }],
+      coefficients: {}, paperCounts: { Anglais: 2, SVT: 25 },
+      stateOf: () => 'new', titleOf: (id) => (id === 'g' ? 'Grammaire (anglais)' : 'Cellule'),
+    });
+    expect(r.map((c) => c.chapterId)).toEqual(['s', 'g']);
+    expect(r[1].title).toBe('Grammaire');
+  });
+});
+
+describe('MB2 share denominator', () => {
+  const M = require('../monBac') as typeof import('../monBac');
+  it('subjectQuestionTotals: every question of the scope\'s papers, "modèle" at ½', () => {
+    const idx = [
+      { exam_id: 'a', subject: 'Économie', year: '2024', _questionCount: 20 },
+      { exam_id: 'b', subject: 'Économie', year: 'modèle', _questionCount: 10 },
+      { exam_id: 'c', subject: 'Informatique', year: '2024', _questionCount: 4 },
+      { exam_id: 'x', subject: 'Économie', year: '2024', _questionCount: 99 },
+    ];
+    expect(M.subjectQuestionTotals(idx, (e) => e.exam_id !== 'x', (s) => s)).toEqual({ 'Économie': 25, Informatique: 4 });
+  });
+  it('a subject whose papers are mostly untagged does not make one tagged chapter "the whole subject"', () => {
+    const rows = (id: string, q: number) => [{ chapterId: id, questions: q, papers: 1, lastYear: 2024 }];
+    const base = { coefficients: { 'Économie': 4, Anglais: 2 }, stateOf: () => 'new' as const, titleOf: (id: string) => id, min: 1 };
+    const bySubject = [{ subject: 'Économie', rows: rows('eco', 2) }, { subject: 'Anglais', rows: rows('ang', 50) }];
+    expect(M.rankAskedChapters({ ...base, bySubject }).map((c) => c.chapterId)).toEqual(['eco', 'ang']);
+    expect(M.rankAskedChapters({ ...base, bySubject, subjectTotals: { 'Économie': 500, Anglais: 100 } }).map((c) => c.chapterId)).toEqual(['ang', 'eco']);
   });
 });

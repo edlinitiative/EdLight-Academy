@@ -6,10 +6,12 @@
  * the study calendar: Entraînement / Examen blanc / Bac blanc / Repos, or
  * what happened on a past day. Today's line is the start (it does what the
  * bottom primary does, R10); other days' lines are information only.
+ * Before the diagnostic today's line is "Mesurer mon niveau" (MB2), and the
+ * header's "Mon plan" is the page's only plan link.
  */
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Target, FileText, GraduationCap, Coffee, Check, CircleDashed } from 'lucide-react-native';
+import { Target, FileText, GraduationCap, Coffee, Check, CircleDashed, Gauge } from 'lucide-react-native';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { ValueRow, Press, META_SEP } from '../bd';
 import { subjectDisplayName } from '../../utils/examUtils';
@@ -18,6 +20,7 @@ import type { DayState } from '../../utils/studyCalendar';
 import type { MonBac } from '../../hooks/useMonBac';
 import { RailHeader } from './SubjectRail';
 import { dayLine, hoursLabel } from './monBacView';
+import { useDailyMix } from '../../hooks/useDailyMix';
 import { tapLight } from '../../utils/haptics';
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -38,22 +41,31 @@ function Dot({ state }: { state: DayState }) {
   );
 }
 
-export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
+export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst }: {
   plan: NonNullable<MonBac['plan']>;
   ht: boolean;
   t: (fr: string, ht: string) => string;
   onToday: () => void;
   onPlan: () => void;
   is9e?: boolean;
+  /**
+   * MB2 (5), one today: before the diagnostic, today's line is the shared
+   * first step ("Mesurer mon niveau", Gauge, its meta), the same as the
+   * bottom primary. Other days keep their plan lines.
+   */
+  todayFirst?: { label: string; meta?: string | null; Icon: any } | null;
 }) {
   const { colors } = useTheme();
   const today = localDateKey();
   const [selected, setSelected] = React.useState(today);
   // A new day (app left open overnight) selects the new today.
   React.useEffect(() => { setSelected(today); }, [today]);
+  // MB2 (5): today's practice says its real mix ("Économie + 2 matières").
+  const todayLead = plan.week.find((d) => d.date === today)?.item?.subject ?? null;
+  const mix = useDailyMix(todayLead);
   const day = plan.week.find((d) => d.date === selected) ?? plan.week.find((d) => d.date === today) ?? plan.week[0];
   if (!day) return null;
-  const line = dayLine(day, today);
+  const line = dayLine(day, today, { firstStep: todayFirst ? 'diagnostic' : null });
   const todayDone = line.today && (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone));
 
   const blanc = is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan');
@@ -65,7 +77,10 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
       const n = line.today ? plan.dailyCount : line.questions ?? plan.dailyCount;
       const min = line.today ? plan.dailyMinutes : line.minutes ?? plan.dailyMinutes;
       title = line.today ? t('Entraînement du jour', 'Antrènman jodi a') : t('Entraînement', 'Antrènman');
-      sub = [line.subject ? subjectDisplayName(line.subject) : '', t(`${n} questions`, `${n} kesyon`), `${min} min`].filter(Boolean).join(META_SEP);
+      // A mixed daily names its mix and its size; the minutes stay on Mon plan (one line, no ellipsis).
+      const mixed = line.today && line.subject ? mix.label(t, subjectDisplayName) : '';
+      const what = mixed || (line.subject ? subjectDisplayName(line.subject) : '');
+      sub = [what, t(`${n} questions`, `${n} kesyon`), mixed && mixed !== subjectDisplayName(line.subject ?? '') ? '' : `${min} min`].filter(Boolean).join(META_SEP);
       break;
     }
     case 'mock':
@@ -77,6 +92,11 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
       Icon = GraduationCap;
       title = blanc;
       sub = hoursLabel(line.minutes, t);
+      break;
+    case 'diagnostic':
+      Icon = todayFirst?.Icon ?? Gauge;
+      title = todayFirst?.label ?? t('Mesurer mon niveau', 'Mezire nivo mwen');
+      sub = todayFirst?.meta ?? '';
       break;
     case 'rest':
       Icon = Coffee;
@@ -94,13 +114,14 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
       Icon = CircleDashed;
       title = t('Rien de prévu', 'Anyen pa prevwa');
   }
-  if (todayDone) {
+  const first = line.kind === 'diagnostic';
+  if (todayDone && !first) {
     sub = plan.dailyDone && line.kind === 'practice'
       ? t(`Fait, ${plan.dailyDone.correct}/${plan.dailyDone.total}`, `Fèt, ${plan.dailyDone.correct}/${plan.dailyDone.total}`)
       : t('Fait', 'Fèt');
   }
-  const startable = line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc');
-  const quiet = line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest';
+  const startable = first || (line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc'));
+  const quiet = !first && (line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest');
 
   return (
     <View>
@@ -131,7 +152,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e }: {
       <ValueRow
         iconNode={<Icon color={quiet ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />}
         title={title}
-        subtitle={todayDone ? (
+        subtitle={todayDone && !first ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
