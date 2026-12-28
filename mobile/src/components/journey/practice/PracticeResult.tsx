@@ -131,7 +131,7 @@ export default function PracticeResult({
     ...(tl.unanswered > 0 ? [{ label: t('Sans réponse', 'San repons'), value: String(tl.unanswered) }] : []),
     ...(tl.ungraded > 0 ? [{ label: t('Non corrigées', 'Pa korije'), value: String(tl.ungraded) }] : []),
   ];
-  const meta = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted } as const;
+  const meta = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted } as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -142,7 +142,7 @@ export default function PracticeResult({
 
         {/* Score (quiz) or what happened (practice) */}
         <View style={{ marginTop: 10 }}>
-          {context ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 4 }}>{context}</Text> : null}
+          {context ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, marginBottom: 4 }}>{context}</Text> : null}
           <PageTitle>{headerTitle}</PageTitle>
           {mode === 'quiz' ? (
             <>
@@ -158,11 +158,11 @@ export default function PracticeResult({
               </Text>
             </>
           ) : (
-            <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 16 }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 16 }}>
               {t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}`, `${seen} kesyon ou wè`)}
             </Text>
           )}
-          {verdict ? <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink, marginTop: 12 }}>{verdict}</Text> : null}
+          {verdict ? <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, marginTop: 12 }}>{verdict}</Text> : null}
 
           <Stats items={stats} style={{ marginTop: 22, flexWrap: 'wrap', rowGap: 12 }} />
 
@@ -188,7 +188,7 @@ export default function PracticeResult({
         {next.primary === 'nextLesson' && nextLessonTitle ? (
           <Fill style={{ marginTop: 24 }}>
             <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{t('Leçon conseillée', 'Leson konseye')}</Text>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: colors.ink, marginTop: 2 }}>{nextLessonTitle}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: colors.ink, marginTop: 2 }}>{nextLessonTitle}</Text>
           </Fill>
         ) : null}
 
@@ -214,7 +214,7 @@ export default function PracticeResult({
                         <AnswerStatus kind={m.kind} t={t} />
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingTop: 1 }}>
-                        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.azure }}>
+                        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }}>
                           {isOpen ? t('Masquer', 'Kache') : t('Correction', 'Koreksyon')}
                         </Text>
                         {isOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}

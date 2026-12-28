@@ -123,7 +123,7 @@ function CardTitle({ title, right }: { title: string; right?: string | null }) {
   const { colors, fonts } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{title}</Text>
       {right ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{right}</Text> : null}
     </View>
   );
@@ -241,7 +241,7 @@ function TaskRow({
       </View>
 
       {lastScore !== null && lastScore !== undefined ? (
-        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{lastScore} %</Text>
       ) : null}
       {onPress && !done ? <ChevronRight size={18} color={colors.faint} style={{ marginTop: 1 }} /> : null}
     </Press>
@@ -384,7 +384,7 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
       </Press>
 
       {problem ? (
-        <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: pq.bad, marginBottom: 8 }}>{problem}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: pq.bad, marginBottom: 8 }}>{problem}</Text>
       ) : null}
       {result === 'blocked' ? (
         <View style={{ marginBottom: 12 }}><TextLink small label={t('Ouvrir les réglages', 'Louvri paramèt yo')} onPress={openNotificationSettings} /></View>
@@ -395,7 +395,7 @@ function StudyReminderCard({ isCreole }: { isCreole: boolean }) {
 
       {open ? (
         <View style={{ paddingBottom: 14, paddingTop: 2 }}>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginBottom: 10 }}>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginBottom: 10 }}>
             {t('À quelle heure veux-tu réviser ?', 'Ki lè ou vle revize ?')}
           </Text>
           <ChoicePills
@@ -637,7 +637,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         </Pressable>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.7, color: colors.ink, flexShrink: 1 }}>
+        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink, flexShrink: 1 }}>
           {t('Mon plan', 'Plan mwen')}
         </Text>
         {trackShort ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.faint }}>{trackShort}</Text> : null}
@@ -655,7 +655,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, color: colors.ink }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: colors.ink }}>
             {t('Connecte-toi pour voir ton plan', 'Konekte pou wè plan ou')}
           </Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 6, marginBottom: 20 }}>
@@ -771,7 +771,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                       {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.azure }} /> : null}
                     </View>
                     <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, minWidth: 54 }}>{trk.shortLabel}</Text>
-                    <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, flex: 1 }}>{trk.label}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, flex: 1 }}>{trk.label}</Text>
                   </Press>
                 );
               })}
@@ -797,7 +797,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
             style={{ marginTop: 32 }}
           />
           {!selTrack ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, textAlign: 'center', marginTop: 10 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, textAlign: 'center', marginTop: 10 }}>
               {t("Choisis ta filière d'abord.", 'Chwazi filyè ou anvan.')}
             </Text>
           ) : null}
@@ -831,17 +831,17 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         <Fill style={{ marginTop: 20 }}>
           {nextTask ? (
             <>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint }}>{t('Prochaine tâche', 'Pwochen travay')}</Text>
-              <Text numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 4 }}>{nextLabel}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 6 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>{t('Prochaine tâche', 'Pwochen travay')}</Text>
+              <Text numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 4 }}>{nextLabel}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>
                 {[nextTask.subject, nextTask.type === 'practice' && nextTask.questionCount ? `${nextTask.questionCount} ${t('questions', 'kesyon')}` : nextTask.type === 'video' && nextTask.duration ? `${nextTask.duration} min` : ''].filter(Boolean).join(' · ')}
               </Text>
               <Button size="lg" fullWidth label={t('Commencer', 'Kòmanse')} accessibilityLabel={t('Commencer la prochaine tâche', 'Kòmanse pwochen travay la')} onPress={() => openTask(nextTask)} style={{ marginTop: 16 }} />
             </>
           ) : (
             <>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, color: colors.ink }}>{t('Tu es à jour', 'Ou ajou')}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted, marginTop: 6 }}>{t("Rien de prévu aujourd'hui.", 'Pa gen anyen pou jodi a.')}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, color: colors.ink }}>{t('Tu es à jour', 'Ou ajou')}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>{t("Rien de prévu aujourd'hui.", 'Pa gen anyen pou jodi a.')}</Text>
             </>
           )}
         </Fill>
@@ -872,7 +872,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: today ? colors.azure : colors.faint }}>
                   {(isCreole ? DAYS_HT : DAYS_FR)[d.i]}
                 </Text>
-                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: selected ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{d.date}</Text>
+                <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: selected ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{d.date}</Text>
                 <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: d.hasTasks ? colors.faint : 'transparent' }} />
               </Pressable>
             );
@@ -922,7 +922,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                   <View key={subject} style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.ink }}>{subject}</Text>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
                     </View>
                     <Bar pct={pct} />
                   </View>
@@ -939,8 +939,8 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
             <View style={{ gap: 8 }}>
               {plan.tips.slice(0, 3).map((tip, i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.faint }}>•</Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, flex: 1, color: colors.muted }}>{tip}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.faint }}>•</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, flex: 1, color: colors.muted }}>{tip}</Text>
                 </View>
               ))}
             </View>

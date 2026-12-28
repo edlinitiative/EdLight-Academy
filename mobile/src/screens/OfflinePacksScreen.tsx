@@ -175,7 +175,7 @@ export default function OfflinePacksScreen() {
       // One row of the sheet: what it is, its size, its state; actions are text links.
       <View key={entry.id} style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
         <View style={{ gap: 2 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{title}</Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{title}</Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{count} · {size}</Text>
           {status !== 'absent' ? (
             <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: status === 'current' ? colors.successInk : colors.warnInk }}>
@@ -289,7 +289,7 @@ export default function OfflinePacksScreen() {
                   accessibilityState={{ checked: on }}
                   style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 0, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
                 >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{ht ? l.ht : l.fr}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{ht ? l.ht : l.fr}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -314,11 +314,11 @@ export default function OfflinePacksScreen() {
 
         {retired.length > 0 ? (
           <View>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>{t('Plus publiés', 'Pa pibliye ankò')}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>{t('Plus publiés', 'Pa pibliye ankò')}</Text>
             <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
             {retired.map((p) => (
               <View key={p.id} style={{ paddingVertical: 14, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{packTitle(p, ht)}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{packTitle(p, ht)}</Text>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
                   {t('Gardé jusqu’à ce que tu le supprimes', 'N ap kenbe l jiskaske ou efase l')} · {formatPackSize(p.sizeBytes)}
                 </Text>

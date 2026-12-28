@@ -27,8 +27,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import { View, Text, ScrollView } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { Share2, ChevronRight } from 'lucide-react-native';
+import { Share2, ChevronRight, Lightbulb, CircleCheck, Layers, Grid3x3, Calculator, TrendingUp, Gamepad2 } from 'lucide-react-native';
 import { GAMES } from '../../data/games';
 import { getGameRecords } from '../../services/leaderboardService';
 import { weeklyGameId, WEEKLY_GAME_XP_MULTIPLIER } from '../../utils/weeklyGame';
@@ -47,7 +46,7 @@ import { shareScore } from '../../services/scoreShare';
 import ArenaArcade from '../arena/ArenaArcade';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts, useColorScheme } from '../../theme/theme';
-import { NightLink, NightRow, groupDigits, nightType } from './night';
+import { NightRow, groupDigits, nightType } from './night';
 import { LargeTitle, SectionHead, SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../bd';
 import Button from '../ui/Button';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,6 +63,30 @@ const GAME_VALUE: Record<string, [string, string]> = {
 
 /** Games whose value line already says their length (Mo Kaché: 6 tries, not minutes). */
 const NO_MINUTES = new Set(['mo-kache']);
+
+/**
+ * Round 12 (Ted: small clean icons, like the Code app): every game has its own
+ * 22pt line icon in the action ink blue — on the Jeux list and on Records.
+ */
+type GameIconCmp = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
+export const GAME_ICON: Record<string, GameIconCmp> = {
+  trivia: Lightbulb,
+  'vrai-faux': CircleCheck,
+  memoire: Layers,
+  'mo-kache': Grid3x3,
+  calcul: Calculator,
+  suites: TrendingUp,
+};
+const GAME_ICON_SIZE = 22;
+
+function GameIcon({ id }: { id: string }) {
+  const Icon = GAME_ICON[id] ?? Gamepad2;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Icon color={C.signal} size={GAME_ICON_SIZE} strokeWidth={2} />
+    </View>
+  );
+}
 
 const SIDE = 16;
 type HubTab = 'jouer' | 'arene' | 'records' | 'classement';
@@ -114,6 +137,7 @@ function GameRecords({
               ].filter(Boolean).join(', ')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
             >
+              <GameIcon id={g.id} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1} style={[nightType.cardTitle, { color: C.ink }]}>{name}</Text>
                 <Text numberOfLines={1} style={[nightType.meta, { color: C.faint }]}>
@@ -148,7 +172,7 @@ function GameRecords({
   );
 }
 
-/* ─── One game: title + one value line, ~60pt, no icon ─── */
+/* ─── One game: its line icon, title + one value line, ~60pt ─── */
 function GameRow({
   id, isCreole, weekly, record, onPress,
 }: { id: string; isCreole: boolean; weekly: boolean; record: number | undefined; onPress: () => void }) {
@@ -169,19 +193,20 @@ function GameRow({
       pressedScale={1}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }}
     >
+      <GameIcon id={g.id} />
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{name}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
       </View>
       <ChevronRight color={C.faint} size={20} />
     </PressableScale>
   );
 }
 
-/** The hub's segments: underlined tabs, as on the website (bd Tabs). */
+/** The hub's segments: underlined tabs, as on the website (bd Tabs). r10: first-level switch = 17 bold on / 17 medium muted. */
 function HubSegments({ options, value, onChange }: { options: { key: HubTab; label: string }[]; value: HubTab; onChange: (k: HubTab) => void }) {
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 22, marginHorizontal: SIDE, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 20, marginHorizontal: SIDE }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -192,9 +217,9 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={o.label}
-            style={{ minHeight: 44, justifyContent: 'center', marginBottom: -1, borderBottomWidth: 2, borderBottomColor: on ? C.signal : 'transparent' }}
+            style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? C.signal : 'transparent' }}
           >
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: on ? C.ink : C.muted }}>{o.label}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, lineHeight: 22, color: on ? C.ink : C.muted }}>{o.label}</Text>
           </PressableScale>
         );
       })}
@@ -206,7 +231,6 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
 export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onRematch }: JeuxHubProps) {
   const { profile, level, isAuthed, daily } = useTrivia();
   const { streak } = useStreak();
-  const navigation = useNavigation<any>();
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
   const setActiveTab = useStore((s) => s.setActiveTab);
   const openAuth = (tab: 'signin' | 'signup') => { setActiveTab(tab); toggleAuthModal(); };
@@ -215,6 +239,13 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const [tab, setTab] = useState<HubTab>('arene');
+  // Whether the open segment's content has scrolled under the sticky tabs (r11).
+  const [scrolled, setScrolled] = useState(false);
+  const changeTab = (k: HubTab) => { setScrolled(false); setTab(k); };
+  const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+    const past = e.nativeEvent.contentOffset.y > 0;
+    if (past !== scrolled) setScrolled(past);
+  };
   useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
   // Invite/referral sheet — the SAME component ProfileScreen opens.
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -263,7 +294,9 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   // 16pt under the sticky tabs; the bottom clears the floating tab bar (+ the BottomAction when shown).
   const insets = useSafeAreaInsets();
   const barSpace = tabBarSpace(insets.bottom) + 16;
-  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: barSpace };
+  // r8: guests get the sign-in BottomAction on every Arène sub-tab (Jouer has its own bar).
+  const guestBar = !isAuthed && tab !== 'arene';
+  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 0, paddingBottom: barSpace + (guestBar ? BOTTOM_ACTION_HEIGHT_WITH_LINK : 0) };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -287,31 +320,36 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
         ) : null}
       </View>
 
-      {/* Solid header band: content scrolls under a white bar; ONE hairline (the segments' own, round 6). */}
+      {/* r11 sticky tabs: an opaque white band; the full-width hairline shows only
+          while content sits under it (scrolled), and a fixed 12pt white inset under
+          the rule keeps scrolled content from ever touching it (the scroll views
+          start below the band, so nothing half-cut shows above). */}
       <View style={{ backgroundColor: C.bg, zIndex: 2 }}>
-        <HubSegments options={segs} value={tab} onChange={setTab} />
+        <HubSegments options={segs} value={tab} onChange={changeTab} />
+        <View testID="jeux-tabs-rule" style={{ height: 1, backgroundColor: scrolled ? C.hairline : 'transparent' }} />
+        <View style={{ height: 12 }} />
       </View>
 
       {/* ── Arène — the hub ── */}
       {tab === 'arene' && (
-        // The arcade owns its scroll view and pins "Jouer une partie" at the bottom (round 6).
+        // The arcade owns its scroll view and pins its primary at the bottom (round 6, r11).
         <ArenaArcade
           onPractice={() => onStartTrivia('practice')}
           onDuel={() => onStartTrivia('challenge')}
-          onMiniGames={() => setTab('jouer')}
-          paddingTop={8}
+          onMiniGames={() => changeTab('jouer')}
+          onScroll={onScroll}
         />
       )}
 
       {/* ── Jeux ── */}
       {tab === 'jouer' && (
-        <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
           {/* What came back from the duels you sent — nothing until an
               opponent has actually played one. */}
           <DuelResults isCreole={isCreole} onRematch={onRematch} />
 
-          <SectionHead title={t('Tous les jeux', 'Tout jwèt yo')} />
-          <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+          {/* r8: no "Tous les jeux" header — the tab names the list. */}
+          <View>
             {/* The Défi du jour leads the list (round 6: no separate "Aujourd’hui" section). */}
             <DailyChallengeBanner daily={daily} isCreole={isCreole} onStart={onStartDaily} variant="row" style={{ borderTopWidth: 0 }} />
             {GAMES.map((g) => (
@@ -353,18 +391,12 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
               </View>
             </>
           ) : null}
-
-          {!isAuthed ? (
-            <View style={{ marginTop: 24, alignItems: 'flex-start' }}>
-              <NightLink label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
-            </View>
-          ) : null}
         </ScrollView>
       )}
 
       {/* ── Records ── */}
       {tab === 'records' && (
-        <ScrollView contentContainerStyle={{ ...scrollPad, paddingTop: 0 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
           <GameRecords isCreole={isCreole} records={records} loading={recordsLoading} highScores={highScores} />
         </ScrollView>
       )}
@@ -372,22 +404,25 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
       {/* ── Classement — the race, then the shared board, embedded ── */}
       {tab === 'classement' && (
         <>
-          <ScrollView contentContainerStyle={{ ...scrollPad, paddingBottom: barSpace + (isAuthed ? 0 : BOTTOM_ACTION_HEIGHT_WITH_LINK) }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+            {/* r8: the board's scope row carries its own 8pt top gap (second-level switch). */}
             <View style={{ gap: 24 }}>
               <SchoolRace isCreole={isCreole} />
+              {/* r11: no "Tout le classement" link here — this tab IS the leaderboard. */}
               <Leaderboard compact={false} maxRows={25} tone="night" />
-              <NightLink label={t('Tout le classement', 'Tout klasman an')} onPress={() => navigation.navigate('Leaderboard')} />
             </View>
           </ScrollView>
-          {/* Guests may play a quick game; ranking needs an account — the ask lives at the bottom (round 6). */}
-          {!isAuthed ? (
-            <BottomAction>
-              <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
-              <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
-            </BottomAction>
-          ) : null}
         </>
       )}
+
+      {/* Guests may play a quick game; ranking needs an account — one bottom ask on Jeux,
+          Classement and Records (round 8: never an inline "Se connecter"). */}
+      {guestBar ? (
+        <BottomAction>
+          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
+          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
+        </BottomAction>
+      ) : null}
 
       {/* Referral sheet (Modal) — mounted once at the root. */}
       <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} lang={isCreole ? 'ht' : 'fr'} />

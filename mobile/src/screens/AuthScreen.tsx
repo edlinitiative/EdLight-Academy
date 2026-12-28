@@ -248,14 +248,14 @@ export default function AuthScreen() {
     backgroundColor: colors.bg,
     borderColor: focused === key ? AZURE : colors.border,
   });
-  const inputStyle = { flex: 1, minHeight: 48, color: INK, fontFamily: fonts.regular, fontSize: 16 } as const;
+  const inputStyle = { flex: 1, minHeight: 48, color: INK, fontFamily: fonts.regular, fontSize: 17 } as const;
   const FieldLabel = ({ children }: { children: string }) => (
-    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: INK, marginBottom: 6 }}>{children}</Text>
+    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: INK, marginBottom: 6 }}>{children}</Text>
   );
   const Divider = ({ label }: { label: string }) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-      <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 15 }}>{label}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
     </View>
   );
@@ -274,7 +274,7 @@ export default function AuthScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Header: a plain title, the web's "Bienvenue sur EdLight". */}
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: INK }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: INK }}>
             {t('Bienvenue sur EdLight', 'Byenveni sou EdLight')}
           </Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: MUTED, marginTop: 4 }}>
@@ -312,7 +312,7 @@ export default function AuthScreen() {
               })}
             >
               <Text style={{ color: '#4285F4', fontFamily: fonts.heading, fontSize: 17 }}>G</Text>
-              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 16 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
+              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
             </Press>
 
             {/* Sign in with Apple — required by App Store guideline 4.8 alongside
@@ -380,7 +380,7 @@ export default function AuthScreen() {
                   resetSent ? (
                     <View accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       <Check color={colors.success} size={15} />
-                      <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 14 }}>{t('Email envoyé', 'Imèl voye')}</Text>
+                      <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 15 }}>{t('Email envoyé', 'Imèl voye')}</Text>
                     </View>
                   ) : (
                     <TextLink small label={t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')} onPress={handleReset} />
@@ -431,7 +431,7 @@ export default function AuthScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showReferral }}
                 >
-                  <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 14 }}>
+                  <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 15 }}>
                     {t('Un ami t’a invité ? Entre son code', 'Yon zanmi envite w ? Antre kòd li')}
                   </Text>
                   {showReferral ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
@@ -460,7 +460,7 @@ export default function AuthScreen() {
             {error && (
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
                 <AlertCircle color={dangerInk} size={17} style={{ marginTop: 1 }} />
-                <Text accessibilityRole="alert" style={{ flex: 1, color: dangerInk, fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 }}>{error}</Text>
+                <Text accessibilityRole="alert" style={{ flex: 1, color: dangerInk, fontFamily: fonts.medium, fontSize: 15, lineHeight: 19 }}>{error}</Text>
               </View>
             )}
 
@@ -473,7 +473,7 @@ export default function AuthScreen() {
               label={isSignIn ? t('Se connecter', 'Konekte') : t('Créer mon compte', 'Kreye kont mwen')}
             />
 
-            <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 14, textAlign: 'center' }}>
+            <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 15, textAlign: 'center' }}>
               {isSignIn ? t('Pas encore de compte ? ', 'Ou pa gen kont ? ') : t('Déjà un compte ? ', 'Ou deja gen yon kont ? ')}
               <Text
                 accessibilityRole="link"
@@ -502,10 +502,10 @@ export default function AuthScreen() {
                 : <ThumbsUp color="#ffffff" size={44} strokeWidth={1.75} />}
               {celebration.result.kind === 'ok' ? (
                 <>
-                  <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800', textAlign: 'center' }}>
+                  <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
                     {t('Bonus débloqué !', 'Bonus debloke !')}
                   </Text>
-                  <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600', textAlign: 'center', opacity: 0.95 }}>
+                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center', opacity: 0.95 }}>
                     {t(
                       `+${celebration.result.reward.streakFreeze} gel de série, +${celebration.result.reward.xp} XP`,
                       `+${celebration.result.reward.streakFreeze} jèl seri, +${celebration.result.reward.xp} XP`,

@@ -60,7 +60,7 @@ export default function ExamFigure({ description }: ExamFigureProps) {
     <View style={{ marginTop: 14 }}>
       <Text
         style={{
-          fontSize: 14,
+          fontSize: 15,
           fontFamily: fonts.heading,
           color: colors.muted,
           marginBottom: 8,

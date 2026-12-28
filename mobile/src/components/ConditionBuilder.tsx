@@ -67,6 +67,7 @@ export default function ConditionBuilder({
         // A raised run ("e^x") lifts the label's visual centre above the 48pt
         // field's: nudge such labels down so the base letter sits centred.
         const raised = !NEEDS_KATEX.test(cond.left) && mathToRuns(String(cond.left ?? '')).some((r) => r.script === 'sup');
+        const shortLabel = !NEEDS_KATEX.test(cond.left) && String(cond.left ?? '').replace(/[\^{}\s]/g, '').length <= 3;
         const label = conditions.length > 1 ? t(`Condition ${i + 1}`, `Kondisyon ${i + 1}`) : t('Condition', 'Kondisyon');
         return (
           // One line per condition that reads like the inequality itself:
@@ -77,7 +78,12 @@ export default function ConditionBuilder({
               <View
                 accessible
                 accessibilityLabel={`${label} : ${cond.left}`}
-                style={{ minWidth: 40, maxWidth: '40%', flexShrink: 1, justifyContent: 'center', height: 48, paddingTop: raised ? 6 : 0 }}
+                // r8: a short label ("x", "eˣ") gets a fixed 32pt column; longer
+                // expressions size to their content (up to 40 %).
+                style={[
+                  shortLabel ? { width: 32 } : { minWidth: 40, maxWidth: '40%', flexShrink: 1 },
+                  { justifyContent: 'center', height: 48, paddingTop: raised ? 6 : 0 },
+                ]}
               >
                 {/* Short labels ("x", "e^x") render natively: a WebView per label made the
                     screen's maths race on a cold start (premium pass, 2026-12-27). */}
@@ -97,8 +103,8 @@ export default function ConditionBuilder({
               >
                 {/* Placeholder reads like the value field's: left-aligned, 16 regular, faint. */}
                 {op
-                  ? <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.ink }}>{op}</Text>
-                  : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 16, color: colors.faint }}>{t('Choisir', 'Chwazi')}</Text>}
+                  ? <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{op}</Text>
+                  : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.faint }}>{t('Choisir', 'Chwazi')}</Text>}
                 <ChevronDown color={colors.faint} size={14} />
               </TouchableOpacity>
               <TextInput
@@ -116,7 +122,7 @@ export default function ConditionBuilder({
                   borderRadius: 0,
                   paddingHorizontal: 14,
                   fontFamily: fonts.regular,
-                  fontSize: 16,
+                  fontSize: 17,
                   color: colors.ink,
                   backgroundColor: colors.surface,
                 }}

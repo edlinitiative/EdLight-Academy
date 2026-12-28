@@ -1,7 +1,8 @@
 /**
  * Profil settings on the Boards system: a section title, then ONE sheet of
- * hairline rows (the website's /profile settings list). No card, no fill, no
- * row icons; a row's action is its chevron or its control.
+ * hairline rows (the website's /profile settings list). No card, no fill; a
+ * row may lead with a small line icon (r12: 20pt, muted, stroke 2, no tile);
+ * a row's action is its chevron or its control.
  *
  * Shared by the guest and signed-in Profil (and the edit sheet) so every list
  * reads the same.
@@ -40,6 +41,7 @@ export function SettingsCard({
 }
 
 export function SettingsRow({
+  icon: Icon,
   label,
   sublabel,
   value,
@@ -50,7 +52,7 @@ export function SettingsRow({
   chevron,
   accessibilityLabel,
 }: {
-  /** Accepted for older call sites; Boards rows carry no icon. */
+  /** r12: the small leading line icon (20pt, muted; danger rows in their ink). */
   icon?: React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
   label: string;
   sublabel?: string | null;
@@ -78,6 +80,7 @@ export function SettingsRow({
         borderBottomWidth: 1, borderBottomColor: colors.border,
       }}
     >
+      {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.muted} strokeWidth={2} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: ink }}>{label}</Text>
         {sublabel ? (

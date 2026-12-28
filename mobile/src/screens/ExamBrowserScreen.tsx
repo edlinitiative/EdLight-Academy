@@ -1,4 +1,4 @@
-import { Press, Tabs, BackLink, PageTitle, SectionHead, SECTION_GAP } from '../components/bd';
+import { Press, Tabs, BackLink, PageTitle, SECTION_GAP } from '../components/bd';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, FlatList,
@@ -22,15 +22,18 @@ import { ErrorState, EmptyState, Skeleton } from '../components/StateViews';
 import SearchField from '../components/ui/SearchField';
 import Button from '../components/ui/Button';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import { subjectIcon } from '../utils/subjectIcon';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
+import { JS_TAB_BAR } from '../onboarding/tourGeometry';
 
 type Route = RouteProp<ExamsParamList, 'ExamBrowser'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamBrowser'>;
 
 // Screen title per level — [fr, ht], resolved through the screen's `t` helper.
 const LEVEL_LABEL: Record<string, [string, string]> = {
-  terminale: ['Terminale', 'Tèminal'],
+  // r8: the level is named the same everywhere in the exams area ("Bac · 97 sujets").
+  terminale: ['Bac', 'Bak'],
   '9e': ['9ème Année', '9yèm Ane'],
   university: ['Université', 'Inivèsite'],
 };
@@ -51,7 +54,7 @@ const EXAM_LEVEL_TO_ROUTE: Record<string, string> = {
 
 // Short, human labels for the dismissible "level context" chip (FR / HT).
 const CURATED_LEVEL_LABEL: Record<string, [string, string]> = {
-  terminale: ['Terminale · Bac', 'Tèminal · Bak'],
+  terminale: ['Bac', 'Bak'],
   '9e': ['9ème année', '9yèm ane'],
   university: ['Préfac · Concours', 'Prefak · Konkou'],
 };
@@ -111,6 +114,7 @@ function ExamRow({
   const parts = examTitleParts(exam);
   const subject = parts.subject || normalizeSubject(exam.subject ?? '') || t('Examen', 'Egzamen');
   const subjectLabel = subjectDisplayName(subject);
+  const SubjectGlyph = subjectIcon(subject);
   const named = sessionRowName({ ...exam, _topic: parts.topic, _session: parts.session, _examType: parts.examType }, isCreole ? 'ht' : 'fr');
   const yearNum = parts.year ? Number(parts.year) : 0;
 
@@ -127,9 +131,15 @@ function ExamRow({
   const kind = groupYear && rawKind.endsWith(` ${groupYear}`)
     ? (/^(Session|Sesyon)\b/i.test(rawKind) ? '' : rawKind.slice(0, -(groupYear.length + 1)))
     : rawKind;
-  // Every row keeps a subtitle (r7: constant heights) — when the trimmed kind
-  // leaves nothing, fall back to the full provenance ("Session de juillet 2025").
-  const meta = [showSubject ? named.title : '', kind, showDuration ? duration : ''].filter(Boolean).join(' · ') || rawKind;
+  // r11: every row is single-line 52pt. The provenance is a short muted
+  // trailing value left of the chevron: "Officielle" for an official paper,
+  // "Session régulière" for a session row. The year is dropped whenever a
+  // heading or the year column already says it.
+  const yearShown = !!groupYear || showYear;
+  const kindNoYear = yearShown && yearNum && kind.endsWith(` ${yearNum}`) ? kind.slice(0, -(String(yearNum).length + 1)) : kind;
+  const kindShort = /^(Épreuve officielle|Egzamen ofisyèl)$/i.test(kindNoYear) ? t('Officielle', 'Ofisyèl') : kindNoYear;
+  // Across subjects the row names the subject; its topic moves into the value.
+  const value = [showSubject ? named.title : '', kindShort, showDuration ? duration : ''].filter(Boolean).join(' · ');
 
   const done = !!attemptInfo?.attempted;
   const pct = typeof attemptInfo?.percentage === 'number' ? Math.round(attemptInfo.percentage) : null;
@@ -143,8 +153,8 @@ function ExamRow({
       accessibilityLabel={a11y}
       style={({ pressed }) => ({
         // Boards: one sheet of hairline rows on the white page (no fill card).
-        // Single-line rows 52pt, two-line 64pt (r6), content centred.
-        flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: meta ? 64 : 52,
+        // r11: every row single-line 52pt, content centred.
+        flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 52,
         backgroundColor: pressed ? colors.surface : 'transparent',
         borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
       })}
@@ -156,15 +166,19 @@ function ExamRow({
         >
           {yearNum ? String(yearNum) : t('Type', 'Tip')}
         </Text>
+      ) : showSubject ? (
+        // Across subjects the row is named by its subject: lead with its glyph.
+        // (A year column already leads ungrouped rows; one-subject pages skip it.)
+        <SubjectGlyph color={colors.muted} size={20} strokeWidth={2} />
       ) : null}
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
-        {meta ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={2}>{meta}</Text> : null}
-      </View>
+      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>{title}</Text>
+      {value ? (
+        <Text style={{ flexShrink: 1, maxWidth: '50%', fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, textAlign: 'right' }} numberOfLines={1}>{value}</Text>
+      ) : null}
       {/* A finished paper shows its score: the number is the reason to come back. */}
       {done ? (
         pct !== null ? (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, lineHeight: 18, color: good ? colors.successInk : colors.warnInk, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 18, color: good ? colors.successInk : colors.warnInk, fontVariant: ['tabular-nums'] }}>
             {pct} %
           </Text>
         ) : (
@@ -510,7 +524,7 @@ export default function ExamBrowserScreen() {
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
                 {curatedChipLabel}
               </Text>
             </View>
@@ -524,7 +538,7 @@ export default function ExamBrowserScreen() {
               }
               style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.azure }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.azure }}>
                 {activeLevel === curatedLevel ? t('Tous les niveaux', 'Tout nivo') : t('Mon niveau', 'Nivo mwen')}
               </Text>
             </TouchableOpacity>
@@ -565,7 +579,7 @@ export default function ExamBrowserScreen() {
               accessibilityLabel={t(`Retirer le filtre ${yearFilter}`, `Retire filt ${yearFilter}`)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 0, backgroundColor: colors.surface }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{yearFilter}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{yearFilter}</Text>
               <X color={colors.muted} size={14} />
             </TouchableOpacity>
           )}
@@ -575,12 +589,12 @@ export default function ExamBrowserScreen() {
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 0, backgroundColor: colors.surface }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
               <X color={colors.muted} size={14} />
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={() => { setYearFilter('Tout'); setStatusFilter('all'); }} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 6 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{t('Effacer tout', 'Efase tout')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Effacer tout', 'Efase tout')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -589,7 +603,7 @@ export default function ExamBrowserScreen() {
         className="flex-1"
         data={listItems}
         keyExtractor={(item) => item.key}
-        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 110 }, centerColumn]}
+        contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: Math.max(insets.bottom, JS_TAB_BAR.minBottomOffset) + JS_TAB_BAR.height + 24 }, centerColumn]}
         refreshControl={
           <RefreshControl
             refreshing={false}
@@ -620,11 +634,13 @@ export default function ExamBrowserScreen() {
         renderItem={({ item, index }) => {
           if (item.kind === 'year') {
             return (
-              // The first heading sits 32pt under the search field (its 4pt
-              // bottom padding + the list's 4pt top padding + 24).
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: index === 0 ? SECTION_GAP - 8 : SECTION_GAP, marginBottom: 8 }}>
-                <SectionHead title={item.label} style={{ flex: 1, marginBottom: 0 }} />
-                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
+              // r8: the first heading sits 24pt under the search field (its 4pt
+              // bottom padding + the list's 4pt top padding + 16).
+              // r11: heading and count are sibling Texts so they share one
+              // baseline (a nested View breaks baseline alignment on native).
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: index === 0 ? 16 : SECTION_GAP, marginBottom: 8 }}>
+                <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>{item.label}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
               </View>
             );
           }

@@ -55,9 +55,9 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
     <View style={hasBody ? { backgroundColor: colors.surface, paddingVertical: 18, paddingHorizontal: 18, gap: 12 } : { gap: 12 }}>
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {/* The verdict in words and colour only: no icon in the panel. */}
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>{c.label}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, color: c.ink }}>{c.label}</Text>
         {status !== 'ungraded' ? (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
       </View>
 
@@ -96,7 +96,7 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
       {explanation ? (
         <View style={{ gap: 4 }}>
           <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
           </Pressable>
           {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : null}
         </View>

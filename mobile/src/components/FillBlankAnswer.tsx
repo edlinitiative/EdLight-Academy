@@ -104,7 +104,7 @@ export default function FillBlankAnswer({
               paddingHorizontal: 14,
               minHeight: 48,
               fontFamily: fonts.regular,
-              fontSize: 16,
+              fontSize: 17,
               color: colors.ink,
             }}
           />
@@ -181,8 +181,11 @@ export function InlineFillBlank({ text, value, onChange, header }: {
                   keyboardAppearance={isDark ? 'dark' : 'light'}
                   accessibilityLabel={blankCount > 1 ? t(`Blanc ${i}`, `Espas vid ${i}`) : t('Blanc à compléter', 'Espas pou ranpli')}
                   style={{
-                    width: '100%', minHeight: 48, marginVertical: 8,
-                    paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 16, color: colors.ink,
+                    width: '100%', minHeight: 48, marginTop: 8,
+                    // r11: no trailing margin when the blank ends the sentence, so
+                    // the hint below sits a fixed 24pt under the field.
+                    marginBottom: clean.trim() ? 8 : 0,
+                    paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 17, color: colors.ink,
                     backgroundColor: colors.surface, borderRadius: 0,
                   }}
                 />

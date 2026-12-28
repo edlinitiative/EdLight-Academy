@@ -4,6 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackLink, PageTitle, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
 import Button from '../components/ui/Button';
 import Leaderboard, { type BoardPeriod, type BoardScope } from '../components/Leaderboard';
+import { RANK_COL } from '../components/leaderboardCountdown';
 import Avatar from '../components/arena/art/avatars/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import SchoolRace from '../components/trivia/SchoolRace';
@@ -87,7 +88,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
             backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.hairline,
           }}
         >
-          <Text style={[arenaType.num, { width: 28, fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}</Text>
+          <Text style={[arenaType.num, { width: RANK_COL, fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}</Text>
           <Avatar seed={(myEntry as any)?.id || ''} config={myAvatar.loading ? (myEntry as any)?.avatar : myAvatar.avatar} size={32} />
           <View style={{ flex: 1 }}>
             <Text style={[arenaType.name, { color: C.ink }]} numberOfLines={1}>

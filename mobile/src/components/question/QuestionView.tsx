@@ -80,7 +80,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.ink,
     minHeight: 44,
   } as const;
@@ -160,7 +160,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
           // Raw: MathText typesets delimited LaTeX and falls back to
           // mathToText itself. Transforming first strips the `$…$` and makes
           // the KaTeX path unreachable.
-          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 16, color: colors.ink, lineHeight: 25 }} />
+          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 17, color: colors.ink, lineHeight: 25 }} />
           : block.type === 'figure' ? <ExamFigure key={`f${i}`} description={block.description} /> : null))}
       </View>
     );
@@ -172,7 +172,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const balanced = balanceMathAcrossBlanks(textIdx.map((i) => (blocks[i] as Extract<Block, { type: 'text' }>).content));
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
-  const word = { fontFamily: fonts.regular, fontSize: 16, lineHeight: 31, color: colors.ink } as const;
+  const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 31, color: colors.ink } as const;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       {blocks.map((block, i) => {
@@ -222,7 +222,8 @@ export default function QuestionView({ question, response, onChange, mathy, head
   const below = Object.keys(question.widgets).filter((id) => !inPrompt.has(id));
 
   return (
-    <View style={{ gap: 16 }}>
+    // r8: 20pt from the question to its field.
+    <View style={{ gap: 20 }}>
       {/* Boards (2026-12-27): the stem sits straight on the page, as on the
           web's exam screen — no card around it. */}
       <View style={{ gap: 14 }}>

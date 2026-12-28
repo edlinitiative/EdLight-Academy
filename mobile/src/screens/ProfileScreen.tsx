@@ -3,7 +3,7 @@ import { useScrollToTop, useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Alert, Image, AppState, Linking } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
-import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight, User } from 'lucide-react-native';
+import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight, User, GraduationCap, Sun, Languages, Vibrate, Info, Bell, Users, School, Eye, Mail, Presentation, Share2, HandHeart, Megaphone, AtSign, Trash2 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import * as Notifications from 'expo-notifications';
@@ -371,23 +371,38 @@ export default function ProfileScreen() {
         >
           {header}
 
-          {/* Round 7: a guest identity row above Réglages — neutral face + "Invité", no description. */}
-          <View
-            accessible
+          {/* Round 7: a guest identity row above Réglages — neutral face + "Invité", no description.
+              r11: the row is the way in — it opens sign-in, with a chevron like every row; avatar 44. */}
+          <PressableScale
+            onPress={() => openAuth('signin')}
+            pressedScale={1}
+            accessibilityRole="button"
             accessibilityLabel={t('Invité', 'Envite')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, marginTop: 12 }}
+            accessibilityHint={t('Se connecter', 'Konekte')}
+            testID="profile-guest-row"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, marginTop: 12, minHeight: 52 }}
           >
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-              <User size={20} color={colors.muted} />
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <User size={22} color={colors.muted} />
             </View>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Invité', 'Envite')}</Text>
-          </View>
+            {/* r8: 17 bold, like every row title. */}
+            <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Invité', 'Envite')}</Text>
+            <ChevronRight size={18} strokeWidth={2.2} color={colors.faint} />
+          </PressableScale>
 
           <View style={{ paddingHorizontal: GUTTER, marginTop: 32 }}>
             <SettingsCard title={t('Réglages', 'Paramèt')}>
-              <SettingsRow label={t('Thème', 'Tèm')} accessory={themeControl} />
-              <SettingsRow label={t('Langue', 'Lang')} accessory={languageControl} />
+              {/* r8: the class the onboarding asked for, changeable here (as it promises). */}
               <SettingsRow
+                icon={GraduationCap}
+                label={t('Classe', 'Klas')}
+                value={gradeShortLabel(grade, isCreole) || t('Non définie', 'Pa defini')}
+                onPress={() => setGradeChosen(false)}
+              />
+              <SettingsRow icon={Sun} label={t('Thème', 'Tèm')} accessory={themeControl} />
+              <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
+              <SettingsRow
+                icon={Vibrate}
                 label={t('Vibrations', 'Vibrasyon')}
                 accessory={
                   <SettingsSwitch
@@ -398,6 +413,7 @@ export default function ProfileScreen() {
                 }
               />
               <SettingsRow
+                icon={Info}
                 label={t('À propos d’EdLight', 'Konsènan EdLight')}
                 onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
               />
@@ -486,7 +502,7 @@ export default function ProfileScreen() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 numberOfLines={2}
-                style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, letterSpacing: -0.7, color: colors.ink }}
+                style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.7, color: colors.ink }}
               >
                 {displayName}
               </Text>
@@ -562,10 +578,10 @@ export default function ProfileScreen() {
             accessibilityLabel={school
               ? `${schoolRank?.label || school}${schoolRank ? `, ${t(`${ordinal(schoolRank.rank, false)} sur ${schoolRank.of}`, `${ordinal(schoolRank.rank, true)} sou ${schoolRank.of}`)}` : ''}`
               : changeSchoolLabel}
+            // r12: no tile behind the icon — the crest once a school is set, else
+            // the small action icon (Choisir mon école = School, azure).
             left={school ? <SchoolCrest name={schoolRank?.label || school} size={36} /> : (
-              <View style={{ width: 36, height: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <Trophy color={colors.muted} size={18} strokeWidth={1.9} />
-              </View>
+              <School color={colors.azure} size={20} strokeWidth={2} />
             )}
             title={school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}
             right={
@@ -654,6 +670,7 @@ export default function ProfileScreen() {
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Réglages', 'Paramèt')}>
             <SettingsRow
+              icon={Vibrate}
               label={t('Vibrations', 'Vibrasyon')}
               accessory={
                 <SettingsSwitch
@@ -667,6 +684,7 @@ export default function ProfileScreen() {
               // Refused at the OS level: a switch would only flip back. Offer the
               // one thing that works — the system settings — and never re-prompt.
               <SettingsRow
+                icon={Bell}
                 label={t('Notifications', 'Notifikasyon')}
                 sublabel={t('Désactivées dans les réglages du téléphone', 'Dezaktive nan paramèt telefòn nan')}
                 sublabelTone="status"
@@ -675,6 +693,7 @@ export default function ProfileScreen() {
               />
             ) : (
               <SettingsRow
+                icon={Bell}
                 label={t('Notifications', 'Notifikasyon')}
                 accessory={
                   <SettingsSwitch
@@ -688,6 +707,7 @@ export default function ProfileScreen() {
             {/* Server-side: api/_lib/competitionNotify.ts skips the push when this
                 is false. The "Mon activité" inbox records the item either way. */}
             <SettingsRow
+              icon={Users}
               label={t('Compétitions et équipes', 'Konpetisyon ak ekip')}
               accessory={
                 <SettingsSwitch
@@ -699,6 +719,7 @@ export default function ProfileScreen() {
             />
             {/* Server-side: api/arena/_announce.ts skips this student when false. */}
             <SettingsRow
+              icon={Trophy}
               label={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
               accessory={
                 <SettingsSwitch
@@ -708,14 +729,16 @@ export default function ProfileScreen() {
                 />
               }
             />
-            <SettingsRow label={t('Langue', 'Lang')} accessory={languageControl} />
-            <SettingsRow label={t('Thème', 'Tèm')} accessory={themeControl} />
+            <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
+            <SettingsRow icon={Sun} label={t('Thème', 'Tèm')} accessory={themeControl} />
             <SettingsRow
+              icon={GraduationCap}
               label={t('Classe', 'Klas')}
               value={gradeLabel || t('Non définie', 'Pa defini')}
               onPress={() => setGradeChosen(false)}
             />
             <SettingsRow
+              icon={School}
               label={t('École', 'Lekòl')}
               value={school || t('Non définie', 'Pa defini')}
               onPress={openSchoolPicker}
@@ -728,6 +751,7 @@ export default function ProfileScreen() {
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Compte', 'Kont')}>
             <SettingsRow
+              icon={Eye}
               label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
               accessory={
                 <SettingsSwitch
@@ -738,6 +762,7 @@ export default function ProfileScreen() {
               }
             />
             <SettingsRow
+              icon={Mail}
               label={t('Emails de rappel', 'Imèl rapèl')}
               accessory={
                 <SettingsSwitch
@@ -747,20 +772,23 @@ export default function ProfileScreen() {
                 />
               }
             />
-            <SettingsRow label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
-            <SettingsRow label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
-            <SettingsRow label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
-            <SettingsRow label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
+            <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
+            <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
+            <SettingsRow icon={HandHeart} label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
+            <SettingsRow icon={Megaphone} label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
             <SettingsRow
+              icon={AtSign}
               label={t('Suivre EdLight sur Instagram', 'Swiv EdLight sou Instagram')}
               value="@edlightacademy"
               onPress={openInstagram}
             />
             <SettingsRow
+              icon={Info}
               label={t('À propos d’EdLight', 'Konsènan EdLight')}
               onPress={() => Linking.openURL(ABOUT_URL).catch(() => {})}
             />
             <SettingsRow
+              icon={Trash2}
               tone="danger"
               chevron={false}
               label={t('Supprimer mon compte', 'Efase kont mwen')}

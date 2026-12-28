@@ -134,14 +134,14 @@ export function Exercices({
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         {done.scored > 0 ? (
           <View style={{ alignItems: 'center', gap: 2 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 44, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
               {done.correct}
               <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${done.scored}`}</Text>
             </Text>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
           </View>
         ) : (
-          <Text style={{ fontSize: 14, color: colors.ink, textAlign: 'center' }}>
+          <Text style={{ fontSize: 15, color: colors.ink, textAlign: 'center' }}>
             {t('Aucune de ces questions ne se corrige automatiquement : pas de score ici.', 'Okenn nan kesyon sa yo pa korije otomatikman : pa gen nòt isit la.')}
           </Text>
         )}
@@ -204,7 +204,7 @@ function TallyRow({ kind, n, label, t }: { kind: 'correct' | 'incorrect' | 'ungr
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <AnswerStatus kind={kind} t={t} label={label} />
-      <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
     </View>
   );
 }
@@ -265,7 +265,7 @@ export default function LessonPractice({
         {cards.length > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 }}>
             <Info color={colors.muted} size={16} style={{ marginTop: 3 }} />
-            <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted }}>
+            <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted }}>
               {scope === 'lesson'
                 ? t(`${cards.length} question${cards.length > 1 ? 's' : ''} liée${cards.length > 1 ? 's' : ''} à cette leçon.`, `${cards.length} kesyon ki mache ak leson sa a.`)
                 : t(`${cards.length} question${cards.length > 1 ? 's' : ''} sur tout le chapitre : elles ne sont pas encore classées leçon par leçon.`,
@@ -276,7 +276,7 @@ export default function LessonPractice({
 
         {cards.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-            <Text style={{ fontSize: 14, color: colors.muted, textAlign: 'center' }}>
+            <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
               {isLoading
                 ? t('Chargement des questions…', 'N ap chaje kesyon yo…')
                 : t('Aucun exercice disponible pour ce chapitre pour le moment.', 'Pa gen egzèsis pou chapit sa a pou kounye a.')}
@@ -285,7 +285,7 @@ export default function LessonPractice({
         ) : mode === 'flashcards' ? (
           flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} /> : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-              <Text style={{ fontSize: 14, color: colors.muted, textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
                 {t('Pas de flashcards : ces questions n’ont pas de corrigé enregistré. Essaie les Exercices.', 'Pa gen kat etid : kesyon sa yo pa gen koreksyon anrejistre. Eseye Egzèsis yo.')}
               </Text>
             </View>
@@ -329,14 +329,14 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingLeft: 16, paddingRight: 10, paddingTop: 4, backgroundColor: colors.bg,
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-  counter: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.muted, marginBottom: 12, fontVariant: ['tabular-nums'] },
+  counter: { fontFamily: fonts.headingBold, fontSize: 15, color: colors.muted, marginBottom: 12, fontVariant: ['tabular-nums'] },
   card: {
     flex: 1, backgroundColor: colors.surface, borderRadius: 0,
     padding: 20, alignItems: 'center', justifyContent: 'center',
   },
-  cardLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.azureInk, marginBottom: 16 },
-  cardText: { fontFamily: fonts.headingBold, fontSize: 19, color: colors.ink, textAlign: 'center', lineHeight: 27 },
-  cardExpl: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 20 },
+  cardLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.azureInk, marginBottom: 16 },
+  cardText: { fontFamily: fonts.headingBold, fontSize: 20, color: colors.ink, textAlign: 'center', lineHeight: 27 },
+  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 20 },
   flipHint: { position: 'absolute', bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
   flipHintText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },

@@ -124,7 +124,7 @@ function Choice<V extends string | number | boolean>({
   return (
     <View style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: colors.ink }}>{legend}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.2, color: colors.ink }}>{legend}</Text>
         {hint ? <Text style={[typeScale.instruction, { color: colors.muted }]}>{hint}</Text> : null}
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel={legend} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: kind === 'swatch' ? 8 : 10 }}>
@@ -148,7 +148,7 @@ function Choice<V extends string | number | boolean>({
                 }}
               >
                 {on ? <Check size={15} color={colors.azure} strokeWidth={2.6} /> : null}
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
               </PressableScale>
             );
           }
@@ -191,7 +191,7 @@ function Choice<V extends string | number | boolean>({
             >
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{o.visual}</View>
               <Text
-                style={{ fontFamily: on ? fonts.bold : fonts.regular, fontSize: 14, lineHeight: 17, textAlign: 'center', color: on ? colors.ink : colors.muted }}
+                style={{ fontFamily: on ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', color: on ? colors.ink : colors.muted }}
               >
                 {o.label}
               </Text>
@@ -592,7 +592,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
                     accessibilityLabel={t(fr, ht)}
                     style={chip}
                   >
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, paddingVertical: 4, color: on ? colors.ink : colors.muted, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>{t(fr, ht)}</Text>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, paddingVertical: 4, color: on ? colors.ink : colors.muted, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>{t(fr, ht)}</Text>
                   </Pressable>
                 );
               })}

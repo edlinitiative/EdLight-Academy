@@ -127,10 +127,10 @@ export default function PlayerCard({
           ) : null}
         </View>
         <View style={s.main}>
-          <Text style={[s.name, { fontSize: 18 }]} numberOfLines={1}>{pseudo}</Text>
+          <Text style={[s.name, { fontSize: 17 }]} numberOfLines={1}>{pseudo}</Text>
           {earned ? <Text style={s.title} numberOfLines={1}>{earned}</Text> : null}
           {schoolName ? (
-            <Text style={[s.schoolName, { fontSize: 14 }]} numberOfLines={1}>{schoolName}</Text>
+            <Text style={[s.schoolName, { fontSize: 15 }]} numberOfLines={1}>{schoolName}</Text>
           ) : null}
           <View style={s.tier}>
             <RankEmblem level={lvl} size={24} />
@@ -192,7 +192,7 @@ export default function PlayerCard({
         {schoolName ? (
           <View style={[s.school, { justifyContent: 'center', maxWidth: '100%' }]}>
             <SchoolCrest name={schoolName} size={20} />
-            <Text style={[s.schoolName, { fontSize: 14, flexShrink: 1 }]} numberOfLines={2}>{schoolName}</Text>
+            <Text style={[s.schoolName, { fontSize: 15, flexShrink: 1 }]} numberOfLines={2}>{schoolName}</Text>
           </View>
         ) : null}
         <View style={s.foot}>
@@ -219,18 +219,18 @@ const s = StyleSheet.create({
   title: {
     alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 2,
     borderRadius: 0, backgroundColor: 'rgba(242, 193, 78, 0.14)', color: '#FFD978',
-    fontFamily: fonts.bold, fontSize: 12, fontWeight: '700', overflow: 'hidden',
+    fontFamily: fonts.bold, fontSize: 13, fontWeight: '700', overflow: 'hidden',
   },
   tier: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
-  tierText: { fontFamily: fonts.medium, color: PC.text3, fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  tierText: { fontFamily: fonts.medium, color: PC.text3, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   place: { alignItems: 'flex-end' },
   placeN: { fontFamily: fonts.bold, fontWeight: '800', fontSize: 22, color: PC.text, fontVariant: ['tabular-nums'] },
-  placeL: { fontFamily: fonts.regular, color: PC.text3, fontSize: 12, marginTop: 3, maxWidth: 80, textAlign: 'right' },
+  placeL: { fontFamily: fonts.regular, color: PC.text3, fontSize: 13, marginTop: 3, maxWidth: 80, textAlign: 'right' },
 
   sm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 0, width: '100%' },
   rankchip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rankchipText: { fontFamily: fonts.bold, color: PC.text2, fontWeight: '800', fontSize: 14, fontVariant: ['tabular-nums'] },
-  placeSm: { fontFamily: fonts.bold, fontWeight: '800', color: PC.text, fontSize: 14, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  rankchipText: { fontFamily: fonts.bold, color: PC.text2, fontWeight: '800', fontSize: 15, fontVariant: ['tabular-nums'] },
+  placeSm: { fontFamily: fonts.bold, fontWeight: '800', color: PC.text, fontSize: 15, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
 
   md: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 0, width: '100%', maxWidth: 440, overflow: 'hidden' },
   portrait: { width: 72, height: 72 },
@@ -247,8 +247,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, borderRadius: 0,
     backgroundColor: 'rgba(10, 18, 32, 0.62)',
   },
-  bandPlaceN: { fontFamily: fonts.bold, color: '#F5F8FF', fontWeight: '800', fontSize: 16, fontVariant: ['tabular-nums'] },
-  bandPlaceL: { fontFamily: fonts.medium, color: '#C1CFE4', fontSize: 12, fontWeight: '600' },
+  bandPlaceN: { fontFamily: fonts.bold, color: '#F5F8FF', fontWeight: '800', fontSize: 17, fontVariant: ['tabular-nums'] },
+  bandPlaceL: { fontFamily: fonts.medium, color: '#C1CFE4', fontSize: 13, fontWeight: '600' },
   avatarRing: {
     position: 'absolute', alignSelf: 'center', bottom: 4,
     borderRadius: 0, borderWidth: 2, padding: 4, backgroundColor: PC.surface,
@@ -259,6 +259,6 @@ const s = StyleSheet.create({
     width: '100%', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(54, 81, 113, 0.7)',
   },
   tierName: { fontFamily: fonts.bold, color: PC.text, fontWeight: '800', fontSize: 15 },
-  tierLevel: { fontFamily: fonts.medium, color: PC.text3, fontSize: 12, fontWeight: '600' },
+  tierLevel: { fontFamily: fonts.medium, color: PC.text3, fontSize: 13, fontWeight: '600' },
   xp: { fontFamily: fonts.bold, color: PC.text2, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

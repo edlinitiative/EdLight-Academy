@@ -225,10 +225,10 @@ export default function ArenaWatchScreen() {
           <View style={{ flex: 1, gap: 2 }}>
             <View accessible accessibilityLabel={statusLabelText(livePill, t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: liveTone }} />
-              <Text style={[arenaType.name, { fontSize: 14, color: liveTone }]}>{statusLabelText(livePill, t)}</Text>
+              <Text style={[arenaType.name, { fontSize: 15, color: liveTone }]}>{statusLabelText(livePill, t)}</Text>
               {roundMeta ? <Text style={[arenaType.status, { color: C.muted }]}>· {roundMeta}</Text> : null}
             </View>
-            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.3, color: C.ink }}>
+            <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.3, color: C.ink }}>
               {tournament?.title || t('Championnat EdLight', 'Chanpyona EdLight')}
             </Text>
           </View>
@@ -242,7 +242,7 @@ export default function ArenaWatchScreen() {
             <X color={C.ink} size={20} />
           </PressableScale>
         </View>
-        <Text style={[arenaType.status, { fontSize: 14, color: C.inkSoft }]}>
+        <Text style={[arenaType.status, { fontSize: 15, color: C.inkSoft }]}>
           {phaseLine({
             phase, state, questionNumber: qNum, questionCount: qCount,
             secondsLeft, revealed: revealIdx != null, t,
@@ -260,7 +260,7 @@ export default function ArenaWatchScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 0, backgroundColor: C.surfaceRaised }}
           >
             <SchoolCrest name={followed.label || followed.shortName} size={28} />
-            <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{followed.shortName || followed.label}</Text>
+            <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{followed.shortName || followed.label}</Text>
             <View style={{}}>
               <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.ink }]}>
                 {followed.rank > 0 && followed.qualified ? ordinal(followed.rank) : t('non classée', 'pa klase')}
@@ -336,7 +336,7 @@ export default function ArenaWatchScreen() {
                 <MathText text={prompt} style={{ fontSize: 15, lineHeight: 21 }} />
               </View>
             ) : (
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 23, color: C.ink }}>{prompt}</Text>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 23, color: C.ink }}>{prompt}</Text>
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {options.map((opt, i) => {
@@ -400,7 +400,7 @@ export default function ArenaWatchScreen() {
         {/* ── The board, collapsed: top three + the followed school ── */}
         <View style={{ padding: 8, gap: 4, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4 }}>
-            <Text style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
+            <Text style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{t('Classement des écoles', 'Klasman lekòl yo')}</Text>
             {state === 'live' ? <Text style={[arenaType.status, { color: C.muted }]}>{t('après chaque question', 'apre chak kesyon')}</Text> : null}
           </View>
           {rows.length === 0 ? (
@@ -429,7 +429,7 @@ export default function ArenaWatchScreen() {
             >
               <Text style={[arenaType.num, { color: isFollowed ? C.coral : C.muted, width: 22 }]}>{school.rank > 0 ? school.rank : '–'}</Text>
               <SchoolCrest name={school.label || school.shortName} size={24} />
-              <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink, flex: 1 }]}>{school.shortName || school.label}</Text>
+              <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink, flex: 1 }]}>{school.shortName || school.label}</Text>
               <MoveBadge move={moves[school.key]} t={t} />
               <Text style={[arenaType.num, { color: C.ink }]}>{Math.round(school.teamAvg)}</Text>
             </PressableScale>
@@ -448,7 +448,7 @@ export default function ArenaWatchScreen() {
               accessibilityState={{ expanded: boardOpen }}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, marginTop: 4, borderRadius: 0, backgroundColor: C.surfaceRaised }}
             >
-              <Text style={[arenaType.action, { fontSize: 14, color: C.ink }]}>
+              <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
                 {boardOpen ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir le classement (${rankedCount} écoles)`, `Wè klasman an (${rankedCount} lekòl)`)}
               </Text>
               {boardOpen ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}
@@ -461,7 +461,7 @@ export default function ArenaWatchScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}>
             <Users color={C.muted} size={18} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 14, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
+              <Text style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
               <Text style={[arenaType.status, { color: C.success }]}>
                 {t(`${followed.counted} sur ${followed.members} joueurs`, `${followed.counted} sou ${followed.members} jwè`)}
               </Text>

@@ -200,7 +200,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                 </View>
               ) : null}
 
-              <Text style={[typeScale.label, { color: colors.muted, fontSize: 14 }]}>{t("Commune de l'école", 'Komin lekòl la')}</Text>
+              <Text style={[typeScale.label, { color: colors.muted, fontSize: 15 }]}>{t("Commune de l'école", 'Komin lekòl la')}</Text>
               <TextInput
                 value={newCommune}
                 onChangeText={setNewCommune}

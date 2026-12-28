@@ -129,7 +129,7 @@ export default function DefiHandoffCard({
           backgroundColor: glassLook ? N.secondary : 'transparent',
         }}
       >
-        <Text style={[typeScale.label, { fontFamily: typeScale.action.fontFamily, fontSize: 14, color: glassLook ? N.ink : colors.azure }]}>
+        <Text style={[typeScale.label, { fontFamily: typeScale.action.fontFamily, fontSize: 15, color: glassLook ? N.ink : colors.azure }]}>
           {t('Jouer', 'Jwe')}
         </Text>
         <ChevronRight color={glassLook ? N.ink : colors.azure} size={16} />

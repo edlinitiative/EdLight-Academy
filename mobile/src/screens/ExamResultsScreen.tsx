@@ -120,7 +120,7 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
 
   return (
     <View style={{ gap: 16 }}>
-      <Text accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: colors.ink }}>{phrase}</Text>
+      <Text accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.6, color: colors.ink }}>{phrase}</Text>
       <View style={{ flexDirection: 'row' }}>
         {items.map((it, i) => (
           <View
@@ -130,7 +130,7 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
             style={{ flex: i === 0 ? 1.25 : 1, paddingLeft: i ? 12 : 0, marginLeft: i ? 12 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.border }}
           >
             <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
-            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 21, letterSpacing: -0.4, marginTop: 2, color: it.color ?? colors.ink, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+            <Text maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 22, letterSpacing: -0.4, marginTop: 2, color: it.color ?? colors.ink, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
           </View>
         ))}
       </View>
@@ -220,7 +220,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           )}
           {question.explanation && (
             <View style={{ padding: 16, gap: 6, backgroundColor: colors.surface }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{t('Explication', 'Eksplikasyon')}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{t('Explication', 'Eksplikasyon')}</Text>
               <MathText text={String(question.explanation)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
             </View>
           )}
@@ -252,7 +252,7 @@ function ExpectedIdeas({ question, t }: { question: any; t: (fr: string, ht: str
   if (!ideas.length) return null;
   return (
     <View style={{ gap: 8, padding: 16, backgroundColor: colors.surface }}>
-      <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{t('Les idées attendues', 'Lide yo te atann yo')}</Text>
       {ideas.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
           <Text style={{ fontFamily: fonts.heading, color: colors.azure }}>{i + 1}.</Text>
@@ -347,7 +347,7 @@ function MasteryBar({ section, pct, correct, total }: { section: string; pct: nu
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink }} numberOfLines={1}>{section === 'Général' ? t('Général', 'Jeneral') : calmTitle(section)}</Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{correct}/{total} {t('justes', 'bon')}</Text>
-        <Text style={{ minWidth: 40, textAlign: 'right', color: colors.ink, fontFamily: fonts.heading, fontSize: 14, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
+        <Text style={{ minWidth: 40, textAlign: 'right', color: colors.ink, fontFamily: fonts.heading, fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct} %</Text>
       </View>
       <View style={{ height: 3, backgroundColor: colors.border }}>
         <View style={{ width: `${pct}%` as any, height: 3, backgroundColor: colors.azure }} />
@@ -583,7 +583,7 @@ export default function ExamResultsScreen() {
         {result?._queued ? (
           <Fill style={{ marginTop: 20, gap: 6 }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
               <Text style={[typeScale.body, { color: colors.muted }]}>
                 {t(
                   'Corrigé sur ce téléphone. Ton résultat sera envoyé à ton compte dès que tu seras connecté. C’est un entraînement : il ne compte ni pour l’Arène ni pour les classements.',
@@ -598,7 +598,7 @@ export default function ExamResultsScreen() {
         {regradableCount > 0 || grading ? (
           <Fill style={{ marginTop: 20 }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
               <Text style={[typeScale.body, { color: colors.muted }]}>
                 {grading
                   ? t('Correction de ta rédaction en cours… Ton score se mettra à jour tout seul.', 'N ap korije redaksyon ou… Nòt ou ap mete l ajou poukont li.')

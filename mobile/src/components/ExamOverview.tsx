@@ -84,7 +84,7 @@ export default function ExamOverview({
           {stats.map((it) => (
             <View key={it.label} style={{ width: '33.333%' }}>
               <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
             </View>
           ))}
         </View>
@@ -106,7 +106,7 @@ export default function ExamOverview({
                   accessibilityLabel={`${partTitle(sec.title)}, ${sec.count} ${t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
                 >
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: colors.ink }}>{partTitle(sec.title)}</Text>
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 21, color: colors.ink }}>{partTitle(sec.title)}</Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                     {/exercice/i.test(sec.title)
                       ? t(`${sec.count} exercice${sec.count > 1 ? 's' : ''}`, `${sec.count} egzèsis`)

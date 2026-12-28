@@ -53,7 +53,7 @@ export default function LessonCompletionPanel({
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const confirmed = alreadyDone || entry.status === 'confirmed';
   const pending = entry.status === 'saving' || entry.status === 'slow' || entry.status === 'queued';
-  const small = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted } as const;
+  const small = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted } as const;
 
   if (compact) {
     const local = confirmed && (entry.outcome === 'local' || (alreadyDone && isGuest));

@@ -43,10 +43,10 @@ export default function ClassPickerCard() {
 
   return (
     <View>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
         {t('Quelle classe ?', 'Ki klas ou ?')}
       </Text>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 2 }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 2 }}>
         {t('Choisis ton niveau pour adapter ton programme', 'Chwazi nivo ou pou nou adapte pwogram ou')}
       </Text>
       {/* Four classes in one row of quiet segments; the chosen one is ink blue. */}
@@ -68,7 +68,7 @@ export default function ClassPickerCard() {
                 backgroundColor: on ? colors.azureFill : colors.surface,
               }}
             >
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: on ? '#ffffff' : colors.ink }}>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: on ? '#ffffff' : colors.ink }}>
                 {g.label}
               </Text>
             </PressableScale>
@@ -81,7 +81,7 @@ export default function ClassPickerCard() {
         accessibilityLabel={t('Autre classe : 7e, 8e, 9e ou après le Bac', 'Lòt klas : 7yèm, 8yèm, 9yèm oswa apre Bak')}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 4 }}
       >
-        <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azure }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azure }}>
           {t('Autre classe (7e à 9e, après le Bac)', 'Lòt klas (7yèm rive 9yèm, apre Bak)')}
         </Text>
       </TouchableOpacity>

@@ -183,29 +183,29 @@ export const typeScale = {
   // ── Density pass (2026-12-14): matched to the Code app's ramp — Ted found
   //    the old scale too big. Essential text (status/action) stays at 14+. ──
   /** Page title: one per screen, top-left. PJS 800 32. */
-  pageTitle: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
+  pageTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
   /** Section heading ("Tes matières"). PJS 800 22. */
-  section:   { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
+  section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   /** Card title. PJS 800 19. */
-  cardTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   /** The hero number ("67" sujets, "2/19"). PJS 800 34, tabular. */
-  numeral:   { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+  numeral:   { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
   /** Durations, counts, subtitles. */
-  meta:      { fontFamily: fonts.regular, fontSize: 14, lineHeight: 19 },
+  meta:      { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
 
   // Legacy keys — aliases so 200+ call sites keep compiling; values moved up.
   // was display SS 24 · h1 SS 22 · h2 SS 18 · title SS 16 · num SS 30
-  display:  { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
-  num:      { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 },
-  h1:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
-  h2:       { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
-  title:    { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  display:  { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  num:      { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
+  h1:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
+  h2:       { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+  title:    { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   titleSm:  { fontFamily: fonts.bold,    fontSize: 15, lineHeight: 20, letterSpacing: -0.15 }, // was 15
-  bodyMd:   { fontFamily: fonts.medium,  fontSize: 15, lineHeight: 22 }, // was 14/20
-  body:     { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 }, // was 14/20
+  bodyMd:   { fontFamily: fonts.medium,  fontSize: 15, lineHeight: 21 }, // was 14/20
+  body:     { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 }, // was 14/20
   label:    { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18 }, // was 13
   caption:  { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 }, // was 12
-  micro:    { fontFamily: fonts.medium,  fontSize: 12, lineHeight: 16 }, // was 11 — the floor
+  micro:    { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18 }, // was 11 — the floor
   // RETIRED as an uppercase eyebrow (lead decision 2026-10-17: sentence case
   // everywhere, 14pt floor). The name stays for its callers; it now renders
   // as a sentence-case meta label. was SS Bold 11, tracking 0.6, UPPERCASE.

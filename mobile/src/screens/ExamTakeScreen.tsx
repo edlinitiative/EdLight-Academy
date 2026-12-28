@@ -250,7 +250,7 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
         backgroundColor: colors.surface,
         borderRadius: 0,
         padding: 16,
-        fontSize: 16,
+        fontSize: 17,
         lineHeight: 23,
         color: colors.ink,
         minHeight,
@@ -309,9 +309,11 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   // Folded: one quiet text button.
   if (shown === 0) {
     return (
-      <View style={{ marginTop: 8, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      // r11: a fixed 24pt from the last input to the link on every question
+      // (TextLink's own 10pt hitSlop keeps the touch target).
+      <View style={{ marginTop: 24, alignSelf: 'flex-start' }}>
         <TextLink
-          style={{ fontSize: 16 }}
+          style={{ fontSize: 17, lineHeight: 22 }}
           label={t('Indice', 'Endis')}
           accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
           onPress={() => setShown(1)}
@@ -321,8 +323,8 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   }
 
   return (
-    <Fill style={{ marginTop: 20, gap: 8, padding: 16 }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.muted }}>
+    <Fill style={{ marginTop: 24, gap: 8, padding: 16 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>
         {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown}/${clean.length}` : t('Indice', 'Endis')}
       </Text>
       {clean.slice(0, shown).map((h, i) => (
@@ -330,7 +332,7 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
       ))}
       {shown < clean.length ? (
         <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-          <TextLink small label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
+          <TextLink label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
         </View>
       ) : null}
     </Fill>
@@ -910,7 +912,7 @@ export default function ExamTakeScreen() {
         <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
           <X color={colors.azure} size={22} />
         </TouchableOpacity>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink, flex: 1 }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, flex: 1 }} numberOfLines={1}>
           {exam ? normalizeExamTitle(exam) : t('Examen', 'Egzamen')}
         </Text>
       </View>
@@ -1129,7 +1131,7 @@ export default function ExamTakeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
-          <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
           {/* Only a failed save is worth a line; a working autosave is silent. */}
           {user?.uid && saveState?.kind === 'failed' ? (
             <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.warnInk, textAlign: 'center' }} numberOfLines={1}>

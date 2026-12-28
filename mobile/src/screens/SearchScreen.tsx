@@ -282,7 +282,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             radiusBottom={0}
           />
         </View>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
           {displayCourseName(item.title)}
         </Text>
         {metaFor(item) ? (
@@ -339,7 +339,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
       // The header closes with the sheet's top hairline; its rows follow.
       return (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: i === 0 ? 16 : 28, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
             {row.label}
           </Text>
           {row.count ? (
@@ -411,7 +411,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
 
       {!hasQuery ? (
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 12 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>
             {t('Suggestions', 'Sijesyon')}
           </Text>
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -478,7 +478,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
               </Text>
               {noResultSuggestions.length > 0 ? (
                 <>
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                     {t('Peut-être', 'Petèt')}
                   </Text>
                   {noResultSuggestions.map((it) => resultRow(it, itemKey(it)))}

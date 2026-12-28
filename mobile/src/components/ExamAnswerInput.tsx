@@ -90,7 +90,7 @@ export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: colors.ink }}>{c}</Text>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{c}</Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
@@ -117,7 +117,7 @@ export function MathPreview({ value }: { value: string }) {
       <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.faint, marginBottom: 4 }}>
         {t('Aperçu', 'Apèsi')}
       </Text>
-      <MathText text={value} style={{ fontSize: 14, color: colors.ink }} />
+      <MathText text={value} style={{ fontSize: 15, color: colors.ink }} />
     </View>
   );
 }
@@ -148,7 +148,7 @@ export function WordCountAnswer({ value, onChangeText, type }: {
     borderRadius: 0,
     padding: 14,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 23,
     color: colors.ink,
   } as const;
@@ -197,7 +197,7 @@ export default function ExamAnswerInput({
     borderRadius: 0,
     padding: 14,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 17,
     lineHeight: 23,
     color: colors.ink,
   } as const;

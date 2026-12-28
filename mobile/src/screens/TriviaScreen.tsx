@@ -448,9 +448,9 @@ function AnswerOption({
         }}
       >
         <View style={{ width: 36, height: 36, borderRadius: 0, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: squareInk }}>{label}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: squareInk }}>{label}</Text>
         </View>
-        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{opt}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink }}>{opt}</Text>
         {right ? <Check color={C.success} size={22} /> : wrong ? <X color={C.danger} size={22} /> : null}
       </PressableScale>
     </Animated.View>
@@ -588,7 +588,7 @@ export function QuizPlayer({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8 }}>
         {onQuit ? <NightIconButton onPress={onQuit} label={t('Quitter la partie', 'Kite pati a')} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 16, color: C.ink }]}>{title ?? `Trivia · ${categoryName}`}</Text>
+          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 17, color: C.ink }]}>{title ?? `Trivia · ${categoryName}`}</Text>
           <Text style={[arenaType.status, { color: C.muted }]}>{t('Question', 'Kesyon')} {idx + 1} / {questions.length}</Text>
         </View>
         <View
@@ -599,7 +599,7 @@ export function QuizPlayer({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 4 }}
         >
           <Clock color={urgent ? C.danger : C.muted} size={18} />
-          <Text style={[arenaType.num, { fontSize: 16, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
+          <Text style={[arenaType.num, { fontSize: 17, color: urgent ? C.danger : C.ink, minWidth: 30 }]}>{timeLeft} s</Text>
         </View>
       </View>
       {/* The countdown bar: the clock's proportion, coral on a night track. */}
@@ -615,7 +615,7 @@ export function QuizPlayer({
             <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={40} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
             <View>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Toi', 'Ou')}</Text>
-              <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 18, lineHeight: 22, color: C.ink }} />
+              <ScoreCounter value={score} style={{ ...arenaType.num, fontSize: 17, lineHeight: 22, color: C.ink }} />
             </View>
           </View>
           {opponent ? (
@@ -626,7 +626,7 @@ export function QuizPlayer({
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
                 <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
                   <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{opponent.name}</Text>
-                  <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{opponent.score}</Text>
+                  <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: C.ink }]}>{opponent.score}</Text>
                 </View>
                 <Avatar seed={opponent.seed} config={opponent.avatar} size={40} />
               </View>
@@ -634,7 +634,7 @@ export function QuizPlayer({
           ) : (
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Série', 'Seri')}</Text>
-              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: run > 1 ? C.signal : C.ink }]}>{run}</Text>
+              <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: run > 1 ? C.signal : C.ink }]}>{run}</Text>
             </View>
           )}
         </View>
@@ -642,7 +642,7 @@ export function QuizPlayer({
         {/* The flag IS the question in the flags theme — it stays. */}
         {q.flag != null ? (
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ fontSize: 52 }} accessibilityLabel={t('Drapeau', 'Drapo')}>{q.flag}</Text>
+            <Text style={{ fontSize: 44 }} accessibilityLabel={t('Drapeau', 'Drapo')}>{q.flag}</Text>
           </View>
         ) : null}
 
@@ -696,7 +696,7 @@ export function QuizPlayer({
           </PopIn>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: C.faint }}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.faint }}>{t('Un toucher = ta réponse. Pas de retour en arrière.', 'Yon touche = repons ou. Pa gen retounen.')}</Text>
           </View>
         )}
       </ScrollView>
@@ -1208,7 +1208,7 @@ export default function TriviaScreen() {
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8, paddingBottom: 4 }}>
             <NightIconButton onPress={exitToHub} label={t('Fermer', 'Fèmen')} />
-            <Text style={[arenaType.name, { fontSize: 16, color: C.ink }]}>{t('Les jeux', 'Jwèt yo')}</Text>
+            <Text style={[arenaType.name, { fontSize: 17, color: C.ink }]}>{t('Les jeux', 'Jwèt yo')}</Text>
           </View>
           {selectedGame === 'vrai-faux' && (
             <VraiFauxGame questionsMap={TRIVIA_QUESTIONS as any} highScore={highScores['vrai-faux'] ?? null} {...arcadeProps} />

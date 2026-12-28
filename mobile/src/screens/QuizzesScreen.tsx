@@ -16,10 +16,10 @@
  * swap. Mounted in the Courses stack and in the Exams tab stack (ExamsNavigator).
  */
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { View, Text, ScrollView, RefreshControl, Pressable, Modal } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { Check, ChevronDown, ChevronRight } from 'lucide-react-native';
+import { ChevronRight, RotateCcw } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePracticeQuizzes, useCourses } from '../hooks/useData';
 import { logAnswerEvent } from '../services/answerEventsService';
@@ -27,10 +27,10 @@ import { useCrowdOrderedQuestions } from '../hooks/useCrowdOrderedQuestions';
 import useStore from '../contexts/store';
 import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { LargeTitle, PageTitle, Tabs, Sheet, Row, BackLink, Segmented, Press, SECTION_GAP } from '../components/bd';
+import { LargeTitle, PageTitle, Tabs, Sheet, Row, BackLink, Segmented } from '../components/bd';
 import { Bar } from '../components/journey/practice/bdPractice';
 import { summarize, type ProgressMap } from '../utils/mastery';
-import OfflinePacksEntry from '../components/OfflinePacksEntry';
+import { OfflinePacksHeaderButton } from '../components/OfflinePacksEntry';
 import { tapLight, success, warn } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import BeatMyScoreCard from '../components/share/BeatMyScoreCard';
@@ -218,11 +218,16 @@ export default function QuizzesScreen() {
     [activeLevel, courses],
   );
 
-  /** The level a subject opens on: the student's own grade when the subject has it. */
+  /** The level a subject opens on (r10: no level menu here): the level the
+   *  caller passes (`route.params.level`, e.g. the Cours tab's "NSIV"), else
+   *  the student's own grade. */
+  const paramLevel: string | undefined = route.params?.level;
   const gradeLevel = useMemo(() => {
-    const m: Record<string, string> = { NS1: 'NSI', NS2: 'NSII', NS3: 'NSIII', NS4: 'NSIV' };
+    const m: Record<string, string> = { NS1: 'NSI', NS2: 'NSII', NS3: 'NSIII', NS4: 'NSIV', POSTBAC: 'NSIV' };
+    const fromParam = paramLevel ? String(paramLevel).replace(/[^A-Z0-9]/gi, '').toUpperCase() : '';
+    if (fromParam) return m[fromParam] ?? fromParam;
     return grade ? (m[grade] ?? null) : null;
-  }, [grade]);
+  }, [grade, paramLevel]);
   const pickLevel = useCallback((b: QuizSubject): string | null => {
     if (b.levels.length === 0) return null;
     const mine = gradeLevel ? b.levels.find((l) => (l.levelLabel ?? '').replace(/[^A-Z]/gi, '').toUpperCase() === gradeLevel) : null;
@@ -257,7 +262,8 @@ export default function QuizzesScreen() {
       const want = normalizeCourseCode(lastCode);
       for (const b of subjectGroups) {
         const lvl = b.levels.find((l) => normalizeCourseCode(l.code) === want);
-        if (lvl) { setSelectedSubject(b.baseName); setSelectedLevel(lvl.code); return; }
+        // A level passed by the caller wins over the one last practised.
+        if (lvl) { setSelectedSubject(b.baseName); setSelectedLevel(paramLevel ? pickLevel(b) : lvl.code); return; }
       }
     }
     const withMine = gradeLevel
@@ -266,7 +272,15 @@ export default function QuizzesScreen() {
     const first = withMine ?? subjectGroups[0];
     setSelectedSubject(first.baseName);
     setSelectedLevel(pickLevel(first));
-  }, [subjectGroups, selectedSubject, quizAttempts, gradeLevel, pickLevel]);
+  }, [subjectGroups, selectedSubject, quizAttempts, gradeLevel, pickLevel, paramLevel]);
+
+  // Arriving again with another level (Cours tab switched): follow it.
+  const lastParamLevel = useRef(paramLevel);
+  useEffect(() => {
+    if (paramLevel === lastParamLevel.current) return;
+    lastParamLevel.current = paramLevel;
+    if (paramLevel && activeBase) setSelectedLevel(pickLevel(activeBase));
+  }, [paramLevel, activeBase, pickLevel]);
 
   // A subject chosen without a level (e.g. a stale handoff) still lands on chapters.
   useEffect(() => {
@@ -282,7 +296,6 @@ export default function QuizzesScreen() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [hubReview, setHubReview] = useState<ReviewScope | null>(null);
   const [quizLength, setQuizLength] = useState<number>(DEFAULT_QUIZ_LENGTH);
-  const [levelMenuOpen, setLevelMenuOpen] = useState(false);
   const sessionSeq = useRef(0);
 
   const phase: 'browse' | 'entry' | 'taking' | 'results' = result ? 'results' : session ? 'taking' : entry ? 'entry' : 'browse';
@@ -589,15 +602,6 @@ export default function QuizzesScreen() {
   // ── Browse (web /practice): subjects as tabs, the mode chosen once at the
   // top, chapters as one sheet of rows with a mastery bar and one text action,
   // and the errors to review in the one fill with the screen's one primary.
-  const levelRank = (l: { levelLabel: string | null; name: string }) => {
-    const roman = ((l.levelLabel ?? l.name).match(/NS\s*(IV|III|II|I|[1-4])\b/i)?.[1] ?? '').toUpperCase();
-    const r = ({ I: 1, II: 2, III: 3, IV: 4, '1': 1, '2': 2, '3': 3, '4': 4 } as Record<string, number>)[roman];
-    return r ?? 9;
-  };
-  const levelOptions = [...(activeBase?.levels ?? [])].sort((a, b) => levelRank(a) - levelRank(b)).map((l) => ({
-    key: l.code,
-    label: displayCourseName(readableCourseMeta(l.levelLabel ?? l.name, isCreole)),
-  }));
   const dueAll = dueQuestionIds(review).length;
   const activeCourse = activeLevel ? findCourse(courses, activeLevel.code) : undefined;
   const unitLessons = new Map<number, string[]>();
@@ -668,7 +672,14 @@ export default function QuizzesScreen() {
     reviewPlaces(dueQuestionIds(review), review as any, courses, (c: any) => displayCourseName(c?.name ?? ''), (code: string) => practicePackLabel(code).title),
     t,
   );
-  const activeLevelLabel = levelOptions.find((o) => o.key === activeLevel?.code)?.label ?? '';
+
+  // The Exams tab holds the OfflinePacks route on every grade's stack.
+  const offlineButton = (
+    <OfflinePacksHeaderButton
+      kind="practice"
+      onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'practice' }, initial: false })}
+    />
+  );
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -682,43 +693,36 @@ export default function QuizzesScreen() {
             also counts the parent tab navigator's history, so it stays true when
             this screen is its stack's only route (the Quiz tab) and the arrow then
             threw Quiz-primary students out to Accueil. */}
+        {/* r11: "Hors ligne" is an ink-blue download glyph at the top right
+            of the header (on the back row when there is one, else on the
+            title row) — no longer a row in the topic list. */}
         {stackDepth > 1 ? (
-          <BackLink label={backLabel} onPress={() => navigation.goBack()} style={{ marginLeft: 16 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 6 }}>
+            <BackLink label={backLabel} onPress={() => navigation.goBack()} />
+            {offlineButton}
+          </View>
         ) : null}
 
-        {/* The title, and the subject's level as an ink-blue text menu in
-            its trailing slot ("NS IV ⌄", r7) — opens the levels in a sheet. */}
-        <View style={{ paddingHorizontal: 16, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {stackDepth > 1
-              ? <PageTitle>{t('S’entraîner', 'Antrene')}</PageTitle>
-              : <LargeTitle>{t('S’entraîner', 'Antrene')}</LargeTitle>}
-          </View>
-          {levelOptions.length > 1 && activeLevel ? (
-            <Press
-              onPress={() => { tapLight(); setLevelMenuOpen(true); }}
-              accessibilityRole="button"
-              accessibilityLabel={t(`Niveau : ${activeLevelLabel}. Changer de niveau`, `Nivo : ${activeLevelLabel}. Chanje nivo`)}
-              hitSlop={8}
-              style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}
-            >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.azure }}>{activeLevelLabel}</Text>
-              <ChevronDown color={colors.azure} size={18} strokeWidth={2.25} />
-            </Press>
-          ) : null}
+        {/* The title alone (r10: no level menu — the level comes from the
+            caller or the student's grade). */}
+        <View style={{ paddingHorizontal: 16, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {stackDepth > 1
+            ? <PageTitle>{t('S’entraîner', 'Antrene')}</PageTitle>
+            : <LargeTitle>{t('S’entraîner', 'Antrene')}</LargeTitle>}
+          {stackDepth > 1 ? null : <View style={{ marginRight: -10 }}>{offlineButton}</View>}
         </View>
 
-        {/* The mode alone on the control line under the title (the level
-            moved to the title row). In Quiz mode its one setting (the length)
-            follows below. */}
-        <View style={{ paddingHorizontal: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center' }}>
-          <Segmented<SessionMode>
+        {/* r10: the mode is the first-level switch (17, bd Tabs) with the
+            content-width hairline under it, like Cours and Examens. */}
+        <View accessibilityRole="tablist" style={{ marginHorizontal: 16, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <Tabs<SessionMode>
             items={[
               { key: 'practice', label: t('Libre', 'Lib') },
               { key: 'quiz', label: t('Quiz', 'Kwiz') },
             ]}
             value={mode}
             onChange={(k) => { if (k !== mode) { tapLight(); setMode(k); } }}
+            style={{ marginBottom: -1 }}
           />
         </View>
         {mode === 'quiz' ? (
@@ -750,19 +754,24 @@ export default function QuizzesScreen() {
           </View>
         ) : (
           <>
-            <View style={{ marginTop: 16, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <Tabs
-              items={subjectGroups.map((b) => ({ key: b.baseName, label: subjectTabLabel(b.baseName, isCreole) }))}
-              value={activeBase?.baseName ?? ''}
-              onChange={(k) => {
-                const b = subjectGroups.find((x) => x.baseName === k);
-                if (!b) return;
-                tapLight();
-                setNotice(null);
-                setSelectedSubject(b.baseName);
-                setSelectedLevel(pickLevel(b));
-              }}
-            />
+            {/* r10: subjects are the second-level switch (15, bd Segmented),
+                r11: 12pt under the mode; their hairline opens the list (r8). */}
+            <View style={{ marginTop: 12, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: -1 }} contentContainerStyle={{ paddingRight: 36 }}>
+              <Segmented<string>
+                items={subjectGroups.map((b) => ({ key: b.baseName, label: subjectTabLabel(b.baseName, isCreole) }))}
+                value={activeBase?.baseName ?? ''}
+                onChange={(k) => {
+                  const b = subjectGroups.find((x) => x.baseName === k);
+                  if (!b) return;
+                  tapLight();
+                  setNotice(null);
+                  setSelectedSubject(b.baseName);
+                  setSelectedLevel(pickLevel(b));
+                }}
+                style={{ paddingTop: 4 }}
+              />
+            </ScrollView>
             {/* Tabs past the edge fade out instead of being cut mid-word. */}
             <LinearGradient
               pointerEvents="none"
@@ -784,9 +793,9 @@ export default function QuizzesScreen() {
               ) : null}
 
               {levelChapters.length > 0 || reviewCount > 0 ? (
-                // The list keeps its own top rule (r7), 24pt under the subject
-                // tabs' hairline (never two rules within 24pt).
-                <Sheet style={{ marginTop: 24 }}>
+                // r8: the list starts right under the subject tabs — their
+                // hairline is its top rule (no empty band, no second rule).
+                <Sheet style={{ borderTopWidth: 0 }}>
                   {/* Errors to review: a normal row at the top of the list. */}
                   {reviewCount > 0 ? (
                     <Row
@@ -794,7 +803,11 @@ export default function QuizzesScreen() {
                       accessibilityLabel={reviewIsCourse
                         ? t(`Revoir mes erreurs, ${dueAll} à revoir`, `Revize erè m yo, ${dueAll} pou revize`)
                         : t(`Ouvrir ma Révision, ${dueAll} à revoir`, `Louvri Revizyon mwen, ${dueAll} pou revize`)}
-                      title={t(`${dueAll} erreur${dueAll > 1 ? 's' : ''} à revoir`, `${dueAll} erè pou revize`)}
+                      // r11: same 32pt number column + 12pt gap as the chapters;
+                      // r12: a small line glyph fills it.
+                      left={<View style={{ width: 32 }}><RotateCcw color={colors.muted} size={20} strokeWidth={2} /></View>}
+                      style={{ gap: 12 }}
+                      title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }}>{t(`${dueAll} erreur${dueAll > 1 ? 's' : ''} à revoir`, `${dueAll} erè pou revize`)}</Text>}
                       subtitle={reviewSubline || (reviewIsCourse && weakest ? weakest.ch.title : undefined)}
                       right={chevron}
                     />
@@ -810,24 +823,29 @@ export default function QuizzesScreen() {
                     const dueLabel = due > 0 ? t(`${due} à revoir`, `${due} pou revize`) : '';
                     const metaParts = [n ? questionsLabel(n, t) : t('Bientôt', 'Talè'), dueLabel, started ? t(`${mastery!.points} % maîtrisé`, `${mastery!.points} % metrize`) : '']
                       .filter(Boolean);
-                    const meta = metaParts.join(' · ');
+                    // r8: for guests a bare "10 questions" carries no progress —
+                    // drop it (single-line 52pt row); keep the line when it
+                    // says something about the student.
+                    const meta = !isAuthenticated && n > 0 && !dueLabel && !started ? '' : metaParts.join(' · ');
                     return (
                       <Pressable
                         key={ch.key}
                         onPress={n > 0 && !blockedQuiz ? () => openChapter(ch) : undefined}
                         disabled={n === 0 || blockedQuiz}
                         accessibilityRole="button"
-                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${meta}`}
+                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' · ')}`}
                       >
                         {({ pressed }) => (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent' }}>
-                            <Text style={{ width: 26, fontFamily: fonts.heading, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 52, paddingVertical: meta ? 12 : 8, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface : 'transparent' }}>
+                            <Text style={{ width: 32, fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
+                              <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
                               {/* "1 à revoir" muted like the rest of the line (r6): red is only for a wrong answer. */}
-                              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-                                {meta}
-                              </Text>
+                              {meta ? (
+                                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                                  {meta}
+                                </Text>
+                              ) : null}
                               {started && n > 0 ? <Bar pct={mastery!.points} style={{ width: 96, marginTop: 6 }} /> : null}
                             </View>
                             {n > 0 ? (
@@ -843,65 +861,11 @@ export default function QuizzesScreen() {
                 </Sheet>
               ) : null}
 
-              {/* Hors ligne: keep this bank's questions on the phone. The Exams
-                  tab holds the OfflinePacks route on every grade's stack. Its
-                  own group 32pt under the list (r7), the title on the chapter
-                  title column (26pt number + 14pt gap). */}
-              <View style={{ marginTop: SECTION_GAP }}>
-                <OfflinePacksEntry
-                  kind="practice"
-                  leadWidth={26}
-                  onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'practice' }, initial: false })}
-                />
-              </View>
-              {!isAuthenticated ? (
-                <Row
-                  onPress={() => setShowAuthModal(true)}
-                  accessibilityLabel={t('Se connecter pour garder mes erreurs', 'Konekte pou kenbe erè m yo')}
-                  title={<Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.azure }}>{t('Se connecter', 'Konekte')}</Text>}
-                  right={<ChevronRight color={colors.azure} size={18} />}
-                />
-              ) : null}
             </View>
           </>
         )}
       </ScrollView>
 
-      {/* The level menu: the subject's levels as rows in a bottom sheet, in
-          thumb reach; the chosen one carries an ink-blue check. */}
-      <Modal visible={levelMenuOpen} transparent animationType="fade" onRequestClose={() => setLevelMenuOpen(false)}>
-        <Pressable
-          style={{ flex: 1, backgroundColor: 'rgba(15,30,56,0.45)' }}
-          onPress={() => setLevelMenuOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel={t('Fermer', 'Fèmen')}
-        />
-        <View accessibilityViewIsModal style={{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40 }}>
-          {levelOptions.map((o) => {
-            const on = o.key === activeLevel?.code;
-            return (
-              <Press
-                key={o.key}
-                onPress={() => {
-                  setLevelMenuOpen(false);
-                  if (!on) { tapLight(); setNotice(null); setSelectedLevel(o.key); }
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={o.label}
-                style={({ pressed }) => ({
-                  flexDirection: 'row', alignItems: 'center', minHeight: 52,
-                  borderBottomWidth: 1, borderBottomColor: colors.border,
-                  backgroundColor: pressed ? colors.surface : 'transparent',
-                })}
-              >
-                <Text style={{ flex: 1, fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, color: colors.ink }}>{o.label}</Text>
-                {on ? <Check color={colors.azure} size={20} /> : null}
-              </Press>
-            );
-          })}
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

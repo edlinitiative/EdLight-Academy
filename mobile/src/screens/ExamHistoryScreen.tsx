@@ -171,7 +171,7 @@ export default function ExamHistoryScreen() {
                 </Text>
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={1}>
                   {[item.meta, when].filter(Boolean).join(' · ')}
                 </Text>

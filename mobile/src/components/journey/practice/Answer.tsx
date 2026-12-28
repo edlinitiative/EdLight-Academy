@@ -19,7 +19,7 @@
  * neither answer. Nothing moves: no shake, no flash.
  */
 import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import { MathText } from '../../MathText';
@@ -84,8 +84,8 @@ export function VerdictStrip({ item, entry, t }: { item: SessionItem; entry?: Lo
       accessibilityLabel={detail ? `${words}. ${detail}` : words}
       style={{ backgroundColor: tone.bg, paddingVertical: 12, paddingHorizontal: 14, gap: 2 }}
     >
-      <Status kind={kind === 'correct' || kind === 'incorrect' ? kind : 'ungraded'} words={words} size={16} />
-      {detail ? <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginLeft: 23 }}>{detail}</Text> : null}
+      <Status kind={kind === 'correct' || kind === 'incorrect' ? kind : 'ungraded'} words={words} size={17} />
+      {detail ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginLeft: 23 }}>{detail}</Text> : null}
     </View>
   );
 }
@@ -156,19 +156,28 @@ export function AnswerOption({
       <View
         style={[
           {
-            flexDirection: 'row', alignItems: 'center', gap: 12,
+            // r11: the text reserves only 32pt on the right for the mark
+            // (24pt column + 8pt padding), not a gap + column + 16pt margin.
+            flexDirection: 'row', alignItems: 'center',
             backgroundColor: bg, borderRadius: OPTION_RADIUS,
-            paddingVertical: 12, paddingHorizontal: 16, marginBottom: 8, minHeight: 48,
+            paddingVertical: 12, paddingLeft: 16, paddingRight: 8, marginBottom: 8, minHeight: 48,
           },
         ]}
       >
-        {/* Faded options keep their fill; only the words step back (40 %). */}
-        <Text style={{ width: 16, fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: letterFg, opacity: faded ? 0.4 : 1 }}>{letter}</Text>
-        <View style={{ flex: 1, opacity: faded ? 0.4 : 1 }}>
-          <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink }} />
+        {/* Faded options keep their fill; only the words step back (r11: 60 %). */}
+        {/* r8: letter 15 semibold muted. r11: the answer is regular 17 once
+            graded — the tint and the mark carry the state; semibold only
+            marks the pick before checking. */}
+        <Text style={{ width: 16, marginRight: 12, fontFamily: fonts.medium, fontSize: 15, lineHeight: 24, color: letterFg, opacity: faded ? 0.6 : 1 }}>{letter}</Text>
+        <View style={{ flex: 1, opacity: faded ? 0.6 : 1 }}>
+          <Rich text={opt} style={{ fontFamily: isPick && !checked ? fonts.medium : fonts.regular, fontSize: 17, lineHeight: 24, color: colors.ink }} />
         </View>
-        {mark === 'ok' ? <Check color={pq.ok} size={18} strokeWidth={3} /> : null}
-        {mark === 'bad' ? <X color={pq.bad} size={18} strokeWidth={3} /> : null}
+        {/* One fixed trailing column for ✓/✕, reserved in every state so the
+            text never re-wraps when the mark appears (r8). */}
+        <View style={{ width: 24, alignItems: 'center' }}>
+          {mark === 'ok' ? <Check color={pq.ok} size={18} strokeWidth={3} /> : null}
+          {mark === 'bad' ? <X color={pq.bad} size={18} strokeWidth={3} /> : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -243,7 +252,7 @@ export function Correction({
           <AnswerStatus kind={kind} t={t} />
         </View>
       )}
-      {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 23, color: colors.ink }} /> : null}
+      {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: colors.ink }} /> : null}
 
       {/* Live, the options above carry both answers; the result list repeats them. */}
       {yours != null && !live ? (
@@ -261,7 +270,8 @@ export function Correction({
 
       {(kind !== 'unanswered' || showQuestion) && !(live && !explanation) ? (
         explanation ? (
-          <View style={live ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 } : undefined}>
+          // r8: live, the explanation sits 8pt under the verdict — no hairline.
+          <View style={live ? { marginTop: -4 } : undefined}>
             <Rich text={explanation} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }} />
           </View>
         ) : (
@@ -290,9 +300,10 @@ export function Correction({
   );
 
   if (!live) return <View style={{ gap: 12 }}>{body}</View>;
-  // Live (r6): no fill box — the verdict line, then the explanation as plain
-  // text under a hairline.
-  return <View style={{ gap: 12, paddingTop: 4 }}>{body}</View>;
+  // Live (r6/r8): no fill box, no hairline — the verdict line, then the
+  // explanation as plain text 8pt below (gap 12 − 4). r10: no top padding —
+  // the host puts the verdict 16pt under the answers.
+  return <View style={{ gap: 12 }}>{body}</View>;
 }
 
 /** Drops a leading "Vrai." / "Faux :" / "Correct !" (FR, HT, EN) from an explanation. */

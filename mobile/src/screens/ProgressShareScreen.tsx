@@ -59,7 +59,7 @@ export default function ProgressShareScreen({ navigation }: { navigation: any })
 
   const text = { color: colors.ink, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 };
   const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
-  const section = { color: colors.ink, fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 };
+  const section = { color: colors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 };
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 }}>
     <View style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>

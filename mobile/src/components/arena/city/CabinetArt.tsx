@@ -27,7 +27,7 @@ function CabinetArt({ kind, accent, width, progress }: { kind: CabinetKey; accen
       <View style={{ height: h, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 }}>
         {tiles.map((s, i) => (
           <View key={s} style={{ minWidth: 40, paddingHorizontal: 6, height: 28, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? '#13243F' : '#18304F' }}>
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 12, color: i === 4 ? accent : '#DCE6FF' }}>{s}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 13, color: i === 4 ? accent : '#DCE6FF' }}>{s}</Text>
           </View>
         ))}
       </View>
@@ -36,7 +36,7 @@ function CabinetArt({ kind, accent, width, progress }: { kind: CabinetKey; accen
   if (kind === 'room') {
     return (
       <View style={{ height: h, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 12, letterSpacing: 2, color: accent }}>PIN</Text>
+        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 13, letterSpacing: 2, color: accent }}>PIN</Text>
         <View style={{ flexDirection: 'row', gap: 5 }}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={{ width: 16, height: 22, borderRadius: 5, backgroundColor: i < 4 ? '#1F3456' : '#13243F', alignItems: 'center', justifyContent: 'center' }}>

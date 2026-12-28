@@ -69,7 +69,7 @@ function PassageCard({ passage, label = 'Texte à lire' }: { passage: string; la
     <View style={{ backgroundColor: colors.surface, maxHeight: 260, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14 }}>
         <BookOpen color={colors.muted} size={15} />
-        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{label}</Text>
       </View>
       <ScrollView
         nestedScrollEnabled
@@ -125,7 +125,11 @@ export default function ExamSectionContext({
   const safeTitle = partTitle(cleanExamText(title));
   const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
   const safePassage = cleanExamText(passage);
-  const shortInstructions = safeInstructions && safeInstructions.length <= SHORT_INSTRUCTIONS ? safeInstructions : '';
+  // r8: the chevron only appears when it opens something new — a consigne
+  // that merely repeats the part title doesn't count.
+  const foldText = (x: string) => x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/gi, ' ').trim();
+  const repeatsTitle = !!safeInstructions && !!safeTitle && foldText(safeTitle).includes(foldText(safeInstructions));
+  const shortInstructions = safeInstructions && safeInstructions.length <= SHORT_INSTRUCTIONS && !repeatsTitle ? safeInstructions : '';
   const panelText = safePassage || (safeInstructions.length > SHORT_INSTRUCTIONS ? safeInstructions : '');
 
   if (!safeTitle && !safeInstructions && !safePassage) return null;
@@ -147,11 +151,11 @@ export default function ExamSectionContext({
             ? `${displayTitle}. ${collapsed ? t('Afficher les instructions', 'Montre konsiy yo') : t('Masquer les instructions', 'Kache konsiy yo')}`
             : displayTitle}
         >
-          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }} numberOfLines={collapsed ? 1 : undefined}>{displayTitle}</Text>
+          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.muted }} numberOfLines={collapsed ? 1 : undefined}>{displayTitle}</Text>
           {trailing ? (
             <Text
               accessibilityLabel={trailingA11y}
-              style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}
+              style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}
             >
               {trailing}
             </Text>
@@ -163,7 +167,7 @@ export default function ExamSectionContext({
       ) : null}
 
       {shortInstructions && !collapsed ? (
-        <MathText text={shortInstructions} style={[typeScale.bodyMd, { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.faint }]} />
+        <MathText text={shortInstructions} style={[typeScale.bodyMd, { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint }]} />
       ) : null}
 
       {panelText ? (

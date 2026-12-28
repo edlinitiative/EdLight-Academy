@@ -59,17 +59,17 @@ function Lane({ team, leader, mine, index, isCreole }: {
         <SchoolCrest name={team.label} size={28} shape="heater" />
         <Text
           numberOfLines={1}
-          style={[arenaType.status, { fontSize: 14, fontFamily: mine ? fonts.bold : fonts.medium, color: mine ? C.ink : C.inkSoft, flex: 1 }]}
+          style={[arenaType.status, { fontSize: 15, fontFamily: mine ? fonts.bold : fonts.medium, color: mine ? C.ink : C.inkSoft, flex: 1 }]}
         >
           {team.label}
         </Text>
         {team.qualified ? (
-          <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>
-            {groupDigits(team.teamXp)} <Text style={{ fontSize: 12, color: C.muted }}>XP</Text>
+          <Text style={[arenaType.num, { fontSize: 15, color: C.ink }]}>
+            {groupDigits(team.teamXp)} <Text style={{ fontSize: 13, color: C.muted }}>XP</Text>
           </Text>
         ) : (
           // Unranked: the value says why its XP doesn't count yet.
-          <Text style={[arenaType.num, { fontSize: 14, color: C.muted }]}>
+          <Text style={[arenaType.num, { fontSize: 15, color: C.muted }]}>
             {isCreole ? 'Pa klase' : 'Non classée'} · {Math.min(team.members, TEAM_SIZE)}/{TEAM_SIZE}
           </Text>
         )}

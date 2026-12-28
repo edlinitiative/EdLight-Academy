@@ -81,7 +81,7 @@ export function TournoisPhaseBar({ state, live, now, t }: { state: string | null
         accessibilityLabel={label}
         style={{}}
       >
-        <Text maxFontSizeMultiplier={1.5} style={[arenaType.action, { fontSize: 14, color: tone.ink }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.5} style={[arenaType.action, { fontSize: 15, color: tone.ink }]}>{label}</Text>
       </Animated.View>
       {qNum != null && live ? (
         <Text style={[arenaType.num, { color: C.inkSoft }]}>
@@ -169,7 +169,7 @@ function Rows({ lines, mine, t, pts, open, detail }: { lines: BoardLine[]; mine:
         <Text style={[arenaType.num, { width: 26, color: isMe ? C.coral : line.rank === 1 ? C.gold : C.muted }]}>{line.rank}</Text>
         <Face line={line} size={30} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: C.ink }]}>{line.name}</Text>
+          <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{line.name}</Text>
           {(line.school && line.kind === 'player') || detail?.[line.key] ? (
             <Text numberOfLines={1} style={[arenaType.status, { fontSize: 13, color: C.muted }]}>
               {line.kind === 'player' ? line.school : detail?.[line.key]}
@@ -260,7 +260,7 @@ export default function TournoisBoard({
               accessibilityState={{ expanded: open }}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 0, backgroundColor: C.surfaceRaised }}
             >
-              <Text style={[arenaType.action, { fontSize: 14, color: C.ink }]}>
+              <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
                 {open ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir tout (${players.length})`, `Wè tout (${players.length})`)}
               </Text>
               {open ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}

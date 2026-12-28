@@ -7,7 +7,9 @@ import { displaySchoolName } from './arena/schoolName';
 import ShareCardCapture, { type ShareCardCaptureHandle } from './share/ShareCardCapture';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useTrivia } from '../hooks/useTrivia';
-import { isValidAlias, weekId, weekNumber, timeToWeekEnd } from '../services/leaderboardService';
+import { isValidAlias, weekId, weekNumber } from '../services/leaderboardService';
+import { weekEndCountdown, RANK_COL } from './leaderboardCountdown';
+export { weekEndCountdown, RANK_COL };
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
 import { arenaBoard as NC } from '../theme/arenaTheme';
@@ -100,11 +102,12 @@ function rankBadge(rank: number, isDark: boolean) {
  * The rank: a plain tabular numeral (Boards). Both modes set the top three
  * in ink (semibold) and the rest grey.
  */
+
 function RankChip({ rank, quiet = false }: { rank: number; quiet?: boolean }) {
   const { colors } = useBoard();
   return (
-    // Round 7: one leaderboard geometry everywhere — rank column 28pt, 12pt gap.
-    <View style={{ width: 28, marginRight: 12 }}>
+    // Round 8: one leaderboard geometry everywhere — rank column 24pt, 12pt gap.
+    <View style={{ width: RANK_COL, marginRight: 12 }}>
       {quiet ? (
         // Compact (Home): semibold tabular, the podium (1–3) in ink.
         <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
@@ -147,10 +150,9 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       // outline (no rings, no hairlines).
       // A hairline row; YOUR row's name is in ink blue (website .is-mine).
       style={{
-        // Full board: rank, face and XP hang from the name's line (the school
-        // can wrap to two lines below it).
-        // A row without a school is one line: centred, 52pt (round 6).
-        flexDirection: 'row', alignItems: !entry.school ? 'center' : 'flex-start', paddingVertical: compact ? 10 : 12, minHeight: !entry.school ? 52 : 64,
+        // r11: rank, face and XP are vertically centred on the row (Home and
+        // Classement alike); the name and its one-line school stack in the middle.
+        flexDirection: 'row', alignItems: 'center', paddingVertical: compact ? 10 : 12, minHeight: !entry.school ? 52 : 64,
         borderBottomWidth: 1, borderBottomColor: colors.hairline,
       }}
     >
@@ -161,37 +163,36 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
         <BoardAvatar entry={entry} size={32} />
       </View>
 
-      {/* Name + city · school (parity with the web leaderboard) */}
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: compact ? 22 : 19, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
-          {name}
-          {isMe ? t(' (toi)', ' (ou)') : ''}
-          {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
-        </Text>
+      {/* Name (+ movement) over the school, one line each. */}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flexShrink: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
+            {name}
+            {isMe ? t(' (toi)', ' (ou)') : ''}
+            {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
+          </Text>
+
+          {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
+          {delta !== 0 && (
+            <Text
+              style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 22, marginLeft: 8, color: delta > 0 ? colors.success : colors.danger }}
+              maxFontSizeMultiplier={1.3}
+            >
+              {delta > 0 ? `▲${delta}` : `▼${-delta}`}
+            </Text>
+          )}
+        </View>
         {entry.school ? (
-          // Up to two lines, Home's compact board included: a long school name
-          // wraps instead of ellipsizing mid-name (round 7).
-          <Text style={[typeScale.caption, { color: colors.faint, marginTop: 2 }]} numberOfLines={2}>
+          // Round 8: ONE line, tail-truncated, 15pt — Home's compact board included.
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint, marginTop: 2 }} numberOfLines={1} ellipsizeMode="tail">
             {displaySchoolName(entry.school)}
           </Text>
         ) : null}
       </View>
 
-      {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
-      {delta !== 0 && (
-        <Text
-          style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 19, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
-          maxFontSizeMultiplier={1.3}
-        >
-          {delta > 0 ? `▲${delta}` : `▼${-delta}`}
-        </Text>
-      )}
-
-      {/* XP */}
-      {/* Compact (Home): regular 17 tabular figures in the name's 22pt line
-          box, right-aligned in a fixed column; the unit 2pt smaller, muted. */}
-      {/* Full board (round 6): 17 semibold ink, the unit regular 15 muted. */}
-      <Text style={{ fontFamily: compact ? fonts.regular : fonts.medium, fontSize: 17, lineHeight: 22, color: xpColor, fontVariant: ['tabular-nums'], textAlign: 'right', minWidth: compact ? 96 : undefined }} maxFontSizeMultiplier={1.3}>
+      {/* XP — r11: semibold tabular number + muted regular "XP", in both places
+          (Home compact and Classement), centred on the row. */}
+      <Text style={{ marginLeft: 12, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: xpColor, fontVariant: ['tabular-nums'], textAlign: 'right' }} maxFontSizeMultiplier={1.3}>
         {nf(entry.xp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>XP</Text>
       </Text>
     </View>
@@ -230,10 +231,10 @@ function GroupRow({
           <View style={{ marginRight: 12 }}><SchoolCrest name={group.label} size={28} shape="heater" /></View>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMine ? colors.azure : colors.ink }} numberOfLines={1}>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: isMine ? colors.azure : colors.ink }} numberOfLines={1} ellipsizeMode="tail">
             {label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
-          <Text style={[typeScale.caption, { color: colors.faint, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
             {group.members} {memberWord} · {t('moy.', 'mwayèn')} {group.avgXp} XP
           </Text>
         </View>
@@ -356,7 +357,7 @@ function PodiumColumn({
         <View style={{ height: 20 }} />
       )}
       <BoardAvatar entry={e} size={m.av} />
-      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 14, color: colors.ink, maxWidth: 104 }}>
+      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 15, color: colors.ink, maxWidth: 104 }}>
         {e.displayName || t('Élève', 'Elèv')}{isMe ? t(' (toi)', ' (ou)') : ''}
       </Text>
       <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: night ? (rank === 1 ? NC.gold : NC.inkSoft) : colors.azure }} maxFontSizeMultiplier={1.3}>{e.xp ?? 0} XP</Text>
@@ -369,7 +370,7 @@ function PodiumColumn({
           alignItems: 'center', paddingTop: 6,
         }}
       >
-        <Text style={{ fontFamily: fonts.heading, fontSize: 18, color: medal.ink }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: medal.ink }} maxFontSizeMultiplier={1.3}>{rank}</Text>
       </View>
     </Animated.View>
   );
@@ -583,11 +584,13 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     <>
       <ShareCardCapture ref={shareRef} />
       {championBanner}
-      {/* Scope: one text-option row (scrolls sideways if the four don't fit). */}
+      {/* Scope: one text-option row (scrolls sideways if the four don't fit).
+          Round 8 second-level switch: 15pt medium / bold selected, 2pt underline on
+          the selected only, no full-width rule, 8pt top gap (bd Segmented). */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginBottom: 12, marginHorizontal: -16 }}
+        style={{ marginTop: 8, marginBottom: 6, marginHorizontal: -16 }}
         contentContainerStyle={{ paddingHorizontal: 16 }}
       >
         {/* National (individuals) · École · Ville · Département (collectives) */}
@@ -603,12 +606,9 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         />
       </ScrollView>
       {/* The week line: week · reset countdown (or your all-time rank) on the
-          left, one ink-blue text toggle (week ↔ all time) on the right. */}
+          left, the Semaine | Total switch on the right (r10). */}
       {(() => {
-        const { days, hours } = timeToWeekEnd();
-        const countdown = days > 0
-          ? t(`fin dans ${days} j ${hours} h`, `fini nan ${days} j ${hours} è`)
-          : t(`fin dans ${hours} h`, `fini nan ${hours} è`);
+        const countdown = weekEndCountdown(t);
         const me = myRank ? t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`) : null;
         const left = period === 'all'
           ? (me ? <Text style={{ color: colors.azure }}>{me}</Text> : null)
@@ -622,24 +622,25 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
               </>
             );
         return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
             {/* One muted 15 line: "Semaine 52 · fin dans 3 h" (round 6). */}
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
-              {left}
-            </Text>
-            {/* Round 7: one ink-blue text toggle instead of a second switch. */}
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={period === 'week' ? t('Voir le classement depuis le début', 'Wè klasman depi kòmansman') : t('Voir le classement de cette semaine', 'Wè klasman semèn sa a')}
-              onPress={() => { tapLight(); changePeriod(period === 'week' ? 'all' : 'week'); }}
-              activeOpacity={0.7}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-              style={{ minHeight: 32, justifyContent: 'center' }}
-            >
-              <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }} maxFontSizeMultiplier={1.3}>
-                {period === 'week' ? t('Depuis le début', 'Depi kòmansman') : t('Cette semaine', 'Semèn sa a')}
+            {/* r11: baseline-aligned with Semaine | Total — the same 32pt box as a
+                bd Segmented option (2pt underline slot at the bottom), the same
+                default line height, so both 15pt texts share one baseline. */}
+            <View style={{ flexShrink: 1, minHeight: 32, justifyContent: 'center', paddingBottom: 2 }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+                {left}
               </Text>
-            </TouchableOpacity>
+            </View>
+            {/* r10: a two-option second-level switch (15, bd Segmented) instead of a text link. */}
+            <Segmented
+              items={[
+                { key: 'week' as BoardPeriod, label: t('Semaine', 'Semèn') },
+                { key: 'all' as BoardPeriod, label: t('Total', 'Total') },
+              ]}
+              value={period}
+              onChange={(k) => { if (k !== period) { tapLight(); changePeriod(k); } }}
+            />
           </View>
         );
       })()}
@@ -727,7 +728,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
               >
                 <Pencil size={14} color={colors.azure} />
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
                   {scope === 'school'
                     ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
                     : scope === 'city'

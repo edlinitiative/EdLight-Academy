@@ -125,8 +125,8 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
   const noEvent = hub.status !== 'loading' && !fault && !tour;
   const playCard = (
     <View style={{ padding: 14, gap: 12, backgroundColor: C.surfaceRaised }}>
-      <Text style={[arenaType.label, { fontSize: 14, color: C.muted }]}>{t('Jouer maintenant', 'Jwe kounye a')}</Text>
-      <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
+      <Text style={[arenaType.label, { fontSize: 15, color: C.muted }]}>{t('Jouer maintenant', 'Jwe kounye a')}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
         {schoolName
           ? t('Chaque partie fait monter ton école', 'Chak pati fè lekòl ou monte')
           : t('Une partie de trivia, tout de suite', 'Yon pati trivia, touswit')}
@@ -177,10 +177,10 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             </View>
           )}
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[arenaType.label, { fontSize: 14, color: C.muted }]}>
+            <Text style={[arenaType.label, { fontSize: 15, color: C.muted }]}>
               {levelLabel ? t(`${levelLabel} · tu joues pour`, `${levelLabel} · w ap jwe pou`) : t('Tu joues pour', 'W ap jwe pou')}
             </Text>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
               {schoolName || t('Aucune école pour l’instant', 'Poko gen lekòl')}
             </Text>
           </View>
@@ -191,7 +191,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             <View style={{ flex: 1, padding: 14, gap: 2, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Position', 'Pozisyon')}</Text>
               {standing && standing.rank > 0 ? (
-                <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>
+                <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: C.ink }}>
                   {standing.rank}{t('e', 'yèm')}
                   <Text style={[arenaType.status, { color: C.inkSoft }]}>{t(` sur ${qualifiedCount}`, ` sou ${qualifiedCount}`)}</Text>
                 </Text>
@@ -205,7 +205,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             </View>
             <View style={{ flex: 1, padding: 14, gap: 2, backgroundColor: C.surface }}>
               <Text style={[arenaType.status, { color: C.muted }]}>{t('Score d’équipe', 'Nòt ekip la')}</Text>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: C.ink, fontVariant: ['tabular-nums'] }}>
                 {standing ? groupDigits(standing.teamXp) : '0'}
                 <Text style={[arenaType.status, { color: C.inkSoft }]}> XP</Text>
               </Text>
@@ -233,7 +233,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
                 ))}
               </View>
             ) : null}
-            <Text style={[arenaType.status, { fontSize: 14, color: C.inkSoft, flex: 1 }]}>
+            <Text style={[arenaType.status, { fontSize: 15, color: C.inkSoft, flex: 1 }]}>
               {t(
                 `${standing.members} joueur${standing.members > 1 ? 's' : ''} cette semaine`,
                 `${standing.members} jwè semèn sa a`,
@@ -263,7 +263,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             <Text style={[arenaType.name, { fontSize: 13, color: C.coral, flex: 1 }]}>{t('Tournoi inter-écoles', 'Tounwa ant lekòl')}</Text>
             {copy.pill ? <StatusPill kind={copy.pill} t={t} /> : null}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: C.ink }} numberOfLines={2}>{tour.title || t('Championnat EdLight', 'Chanpyona EdLight')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: C.ink }} numberOfLines={2}>{tour.title || t('Championnat EdLight', 'Chanpyona EdLight')}</Text>
           {tour.startsAt ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <CalendarDays color={C.muted} size={18} />
@@ -290,7 +290,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}>
             <CalendarDays color={C.muted} size={20} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 14, color: C.inkSoft }]}>
+              <Text style={[arenaType.name, { fontSize: 15, color: C.inkSoft }]}>
                 {t('Aucun championnat prévu pour l’instant', 'Pa gen chanpyona pwograme pou kounye a')}
               </Text>
               <Text style={[arenaType.status, { color: C.muted }]}>
@@ -307,7 +307,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           >
             <Bell color={C.coral} size={20} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[arenaType.name, { fontSize: 14, color: C.inkSoft }]}>
+              <Text style={[arenaType.name, { fontSize: 15, color: C.inkSoft }]}>
                 {t('Aucun championnat prévu pour l’instant', 'Pa gen chanpyona pwograme pou kounye a')}
               </Text>
               <Text style={[arenaType.status, { color: C.muted }]}>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
-import { ChevronDown, ChevronUp, Send, Flag, Ban, Trash2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronRight, Send, Flag, Ban, Trash2, MessageCircle } from 'lucide-react-native';
 import { addComment, subscribeToComments, reportComment, blockUser, deleteComment, getUserProfile } from '../services/firebase';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
@@ -102,25 +102,42 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
     (c) => !reportedIds.includes(c.id) && !blockedUsers.includes(c.authorId),
   );
 
+  // r8: an empty thread is a plain "›" row that opens the composer directly
+  // (guests go to sign-in, the composer needs an account) — no "0" value.
+  const empty = visibleComments.length === 0;
+  const onRowPress = () => {
+    if (empty && !expanded && !isAuthenticated) { setShowAuthModal(true); return; }
+    setExpanded((e) => !e);
+  };
+  const sendDisabled = !text.trim() || posting;
+
   const small = { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted };
   return (
     // Boards: one hairline row (web "Questions et discussion"), opening in place.
     <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, marginBottom: 16 }}>
       <TouchableOpacity
-        onPress={() => setExpanded((e) => !e)}
+        onPress={onRowPress}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={`${isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}, ${visibleComments.length} ${isCreole ? 'mesaj' : visibleComments.length > 1 ? 'messages' : 'message'}`}
+        accessibilityLabel={empty
+          ? (isCreole ? 'Kesyon ak diskisyon, ekri yon kòmantè' : 'Questions et discussion, écrire un commentaire')
+          : `${isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}, ${visibleComments.length} ${isCreole ? 'mesaj' : visibleComments.length > 1 ? 'messages' : 'message'}`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}
       >
         {/* A regular row (same face as Flashcards) with the count as its value. */}
-        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+        {/* r12: the small leading line icon; 10 + 4 = the bd Row's 14pt gap, aligned with Flashcards. */}
+        <MessageCircle size={20} color={colors.muted} strokeWidth={2} style={{ marginRight: 4 }} />
+        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
           {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-          {visibleComments.length}
-        </Text>
-        {expanded ? <ChevronUp color={colors.faint} size={20} /> : <ChevronDown color={colors.faint} size={20} />}
+        {!empty ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            {visibleComments.length}
+          </Text>
+        ) : null}
+        {expanded
+          ? <ChevronUp color={colors.faint} size={20} />
+          : empty ? <ChevronRight color={colors.faint} size={18} /> : <ChevronDown color={colors.faint} size={20} />}
       </TouchableOpacity>
 
       {expanded ? (
@@ -135,16 +152,17 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 placeholderTextColor={colors.faint}
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
+                autoFocus={empty}
                 style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
               />
               <TouchableOpacity
                 onPress={post}
-                disabled={!text.trim() || posting}
+                disabled={sendDisabled}
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Voye' : 'Envoyer'}
-                style={{ width: 48, height: 48, borderRadius: 0, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: !text.trim() || posting ? 0.4 : 1 }}
+                style={{ width: 48, height: 48, borderRadius: 0, backgroundColor: sendDisabled && !posting ? colors.surface : colors.azureFill, alignItems: 'center', justifyContent: 'center' }}
               >
-                {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color="#fff" size={18} />}
+                {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color={sendDisabled ? colors.faint : '#fff'} size={18} />}
               </TouchableOpacity>
             </View>
           ) : (
@@ -154,17 +172,14 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
               style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azure }}>
-                {isCreole ? 'Konekte pou kòmante' : 'Se connecter pour commenter'}
+                {/* r8: no inline "Se connecter" — the action is the comment itself (sign-in follows). */}
+                {isCreole ? 'Ekri yon kòmantè' : 'Écrire un commentaire'}
               </Text>
             </TouchableOpacity>
           )}
 
           {/* Thread — rows separated by space, never a line. */}
-          {visibleComments.length === 0 ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, textAlign: 'center', paddingVertical: 8 }}>
-              {isCreole ? 'Poko gen kòmantè. Se ou premye a !' : 'Aucun commentaire pour le moment. Sois le premier !'}
-            </Text>
-          ) : (
+          {empty ? null : (
             visibleComments.map((c) => {
               const isOwn = !!user?.uid && c.authorId === user.uid;
               return (
@@ -175,7 +190,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                         {String(c.authorName || '?').charAt(0).toUpperCase()}
                       </Text>
                     </View>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
+                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
                     <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{timeAgo(c.created_at, isCreole)}</Text>
                   </View>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, marginLeft: 40 }}>{c.text}</Text>

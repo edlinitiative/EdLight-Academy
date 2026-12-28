@@ -48,7 +48,7 @@ export function RewardChip({ icon, label, earned = false }: { icon?: React.React
       flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32,
     }}>
       {icon}
-      <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={[arenaType.num, { fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
@@ -69,7 +69,7 @@ function Face({ person, size, winner, dim }: { person: ResultPerson; size: numbe
           </View>
         ) : null}
       </View>
-      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 14, color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
+      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
     </View>
   );
 }
@@ -110,7 +110,7 @@ export default function NightResult({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
         {onClose ? <NightIconButton onPress={onClose} label={closeLabel ?? 'Fermer'} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.name, { fontSize: 16, lineHeight: 21, color: C.ink }]}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.name, { fontSize: 17, lineHeight: 21, color: C.ink }]}>{title}</Text>
           {subtitle ? <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{subtitle}</Text> : null}
         </View>
         <View style={{ width: 44 }} />
@@ -142,7 +142,7 @@ export default function NightResult({
             <Text style={[nightType.big, { color: C.ink }]} maxFontSizeMultiplier={1.2}>
               {score}{total != null ? ` / ${total}` : ''}
             </Text>
-            {scoreLine ? <Text style={[arenaType.body, { fontSize: 16, lineHeight: 21, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
+            {scoreLine ? <Text style={[arenaType.body, { fontSize: 17, lineHeight: 21, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
             {chips ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 4 }}>{chips}</View> : null}
           </View>
         </PopIn>

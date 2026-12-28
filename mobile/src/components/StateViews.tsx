@@ -249,7 +249,7 @@ export function ErrorState({
         accessibilityLabel={sub ? `${heading}. ${sub}` : heading}
         style={{ alignItems: 'center' }}
       >
-        <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
           {heading}
         </Text>
         {sub ? (
@@ -363,7 +363,7 @@ export function EmptyState({
       <Medallion tint={tint}>
         {icon ?? <Inbox color={tint} size={30} strokeWidth={1.6} />}
       </Medallion>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, textAlign: 'center', marginTop: 14 }}>
         {heading}
       </Text>
       {description ? (

@@ -181,7 +181,7 @@ export default function VraiFauxGame({
                 resizeMode="contain"
               />
             ) : (
-              <Text style={{ fontSize: 46 }}>{item.flag}</Text>
+              <Text style={{ fontSize: 44 }}>{item.flag}</Text>
             )}
           </View>
         )}

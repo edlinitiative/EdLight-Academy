@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronUp, ChevronRight, Share2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronRight, Share2, Layers, ListChecks, Clock, BookOpen } from 'lucide-react-native';
 import { useCourses, useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
@@ -198,8 +198,9 @@ function ChapterCard({
         accessibilityLabel={`${t('Chapitre', 'Chapit')} ${index + 1}, ${unit.title}. ${meta}`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 12, minHeight: 68 }}
       >
-        {/* 32pt number column (title on the 32 edge, same as the lesson rows). */}
-        <Text style={{ width: 32, marginRight: -12, alignSelf: 'flex-start', paddingTop: 2, fontFamily: fonts.medium, fontSize: 17, lineHeight: 20, color: started ? colors.azure : colors.faint, fontVariant: ['tabular-nums'] }}>
+        {/* 32pt number column (title on the 32 edge, same as the lesson rows).
+            r11: 15 regular tabular, like the lesson numerals under it. */}
+        <Text style={{ width: 32, marginRight: -12, alignSelf: 'flex-start', paddingTop: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: started ? colors.azure : colors.faint, fontVariant: ['tabular-nums'] }}>
           {index + 1}
         </Text>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -213,7 +214,7 @@ function ChapterCard({
       </PressableScale>
 
       {open ? (
-        <View style={{ marginBottom: 8 }}>
+        <View>
           <ChapterOutline
             lessons={lessons}
             currentId={currentId}
@@ -410,13 +411,21 @@ export default function CourseDetailScreen() {
   const name = displayCourseName(course?.name ?? route.params.courseName ?? '');
 
   // Sticky bar: white, with a bottom hairline only once content scrolls under it.
+  // Sticky bar (r11): opaque white; the hairline only once content is under
+  // it, and then a 12pt opaque band under the rule so scrolled content is
+  // clipped short of it and never touches the rule.
   const topBar = (label: string, right?: React.ReactNode, rule = false) => (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: rule ? colors.border : 'transparent' }, centerColumn]}>
-      <View style={{ flexShrink: 1 }}>
-        <BackLink label={label} onPress={goBack} />
+    <View style={{ zIndex: 2, backgroundColor: colors.bg }}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: rule ? colors.border : 'transparent' }, centerColumn]}>
+        <View style={{ flexShrink: 1 }}>
+          <BackLink label={label} onPress={goBack} />
+        </View>
+        <View style={{ flex: 1 }} />
+        {right}
       </View>
-      <View style={{ flex: 1 }} />
-      {right}
+      {rule ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: 12, backgroundColor: colors.bg }} />
+      ) : null}
     </View>
   );
 
@@ -466,7 +475,7 @@ export default function CourseDetailScreen() {
       course_id: course!.id, course_code: practice.handoff.course, unit: practice.unit,
       lesson_id: activeLesson.id, count: practice.count, from: 'lesson',
     });
-    navigation.navigate('Quizzes', { courseId: course!.id, handoff: practice.handoff });
+    navigation.navigate('Quizzes', { courseId: course!.id, handoff: practice.handoff, ...(course!.level ? { level: course!.level } : {}) } as any);
   }
 
   const tryScrollToChapter = () => {
@@ -484,8 +493,9 @@ export default function CourseDetailScreen() {
   const entry = completion.entryFor(activeLesson?.id);
   const started = evidence.completed + evidence.practised > 0;
   const pct = evidence.total > 0 ? Math.min(100, Math.round((evidence.completed / evidence.total) * 100)) : 0;
-  // On the overview the next lesson (start or resume target) is marked.
-  const overviewCurrent = startTarget ? startTarget.ref.lesson.id : null;
+  // On the overview the next lesson (start or resume target) is marked — but
+  // only once the student has begun: with no progress nothing is "current" (r10).
+  const overviewCurrent = startTarget && (started || startTarget.started) ? startTarget.ref.lesson.id : null;
   const openChapter = chapterIndex ?? startTarget?.ref.unitIndex ?? 0;
 
   // Where the ladder stands for the open lesson, in the shared words.
@@ -519,6 +529,13 @@ export default function CourseDetailScreen() {
     const dur = formatMinutes(lessonMinutes(activeLesson));
     const chapterLessons: any[] = (activeRef?.unit?.lessons ?? []).filter((l: any) => l?.id);
     const unitSummary = summarize(chapterLessons.map((l) => l.id), progress as ProgressMap);
+    const chapterTitle = String(activeRef?.unit?.title ?? '').trim();
+    const sameAsLesson = chapterTitle.toLowerCase() === String(activeLesson.title ?? '').trim().toLowerCase();
+    const chapterHead = chapterTitle && !sameAsLesson
+      ? chapterTitle
+      : chapterTitle
+        ? t('Dans ce chapitre', 'Nan chapit sa a')
+        : `${t('Chapitre', 'Chapit')} ${(activeRef?.unitIndex ?? 0) + 1}`;
     // "1.2" — the number the chapter plan uses; the course name is the back label.
     const lessonNo = activeRef && pos ? `${activeRef.unitIndex + 1}.${pos.n}` : null;
     // Said in words to screen readers: "Chapitre 1 · Leçon 2 sur 5".
@@ -578,20 +595,42 @@ export default function CourseDetailScreen() {
           )}
 
           <View style={{ paddingHorizontal: 16 }}>
-            {/* LJ-04: where the lesson sits (with its length and the finish
-                check at the end of that line), then its title. */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, marginTop: 6 }}>
-              <Text
-                accessible
-                accessibilityRole="header"
-                accessibilityLabel={`${lessonPlace ? `${lessonPlace}. ` : ''}${activeLesson.title}${dur ? `. ${dur}` : ''}`}
-                style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, fontVariant: ['tabular-nums'] }}
-                numberOfLines={1}
+            {/* r11: title first (20pt under the hero, like the course page),
+                then "1.1 · 12 min" 6pt under it (15, like course/home), with
+                the finish check at the end of that line. The 44pt tick
+                overhangs the meta line (negative margins), adding no height. */}
+            <Text
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`${lessonPlace ? `${lessonPlace}. ` : ''}${activeLesson.title}${dur ? `. ${dur}` : ''}`}
+              style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink, marginTop: 20 }}
+              numberOfLines={4}
+            >
+              {activeLesson.title}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 20, marginTop: 6 }}>
+              {/* r12: the duration carries the line's one micro icon (Clock). */}
+              <View
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 0 }}
               >
-                {[lessonNo, dur].filter(Boolean).join(' · ')}
-              </Text>
+                {lessonNo ? (
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                    {dur ? `${lessonNo} · ` : lessonNo}
+                  </Text>
+                ) : null}
+                {dur ? (
+                  <>
+                    <Clock size={15} color={colors.muted} strokeWidth={2} style={{ marginRight: 4 }} />
+                    <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                      {dur}
+                    </Text>
+                  </>
+                ) : null}
+              </View>
               {/* Signed out: no tick (nothing durable to mark). */}
-              {uid ? <LessonCompletionPanel
+              {uid ? <View style={{ marginVertical: -12 }}><LessonCompletionPanel
                 compact
                 entry={entry}
                 alreadyDone={isAlreadyDone}
@@ -604,12 +643,8 @@ export default function CourseDetailScreen() {
                 onComplete={() => completion.complete(activeLesson.id)}
                 onPractice={startPractice}
                 onNext={goNext}
-              /> : null}
+              /></View> : null}
             </View>
-            <Text importantForAccessibility="no" accessibilityElementsHidden style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.7, color: colors.ink }} numberOfLines={4}>
-              {activeLesson.title}
-            </Text>
-
           </View>
 
           {/* The lesson's own tools, as rows: Flashcards always; the lesson's
@@ -617,6 +652,7 @@ export default function CourseDetailScreen() {
           <View ref={practiceRowRef} collapsable={false} style={{ marginTop: 16, paddingHorizontal: 16 }}>
             <Sheet>
               <Row
+                left={<Layers size={20} color={colors.muted} strokeWidth={2} />}
                 title={<Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Flashcards', 'Kat etid')}</Text>}
                 accessibilityLabel={t('Flashcards de cette leçon', 'Kat etid leson sa a')}
                 onPress={() => setPracticeMode('flashcards')}
@@ -625,6 +661,7 @@ export default function CourseDetailScreen() {
               />
               {primaryKind !== 'practice' && primaryKind !== 'loading' ? (
                 <Row
+                  left={<ListChecks size={20} color={colors.muted} strokeWidth={2} />}
                   title={<Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Exercices', 'Egzèsis')}</Text>}
                   accessibilityLabel={t('Exercices de cette leçon', 'Egzèsis leson sa a')}
                   onPress={() => setPracticeMode('exercices')}
@@ -640,7 +677,9 @@ export default function CourseDetailScreen() {
           {/* The chapter's lessons, all of them, current on a band (web "Contenu du cours"). */}
           {chapterLessons.length > 0 ? (
             <View style={{ marginTop: SECTION_GAP, paddingHorizontal: 16 }}>
-              <SectionHead title={activeRef?.unit?.title || `${t('Chapitre', 'Chapit')} ${(activeRef?.unitIndex ?? 0) + 1}`} />
+              {/* r11: the chapter's own title ("Le Mercantilisme"); when it
+                  only repeats the lesson title, "Dans ce chapitre". */}
+              <SectionHead title={chapterHead} />
               <ChapterOutline
                 lessons={chapterLessons}
                 currentId={activeLesson.id}
@@ -651,12 +690,15 @@ export default function CourseDetailScreen() {
                 onChapterTest={() => setTestUnit(activeRef?.unit ?? null)}
                 chapterNo={(activeRef?.unitIndex ?? 0) + 1}
                 chapterLength={chapterLessons.length}
+                ruleAbove
               />
             </View>
           ) : null}
 
-          {/* Per-lesson discussion (shared thread with the web app) */}
+          {/* Per-lesson discussion (shared thread with the web app). r11:
+              its own 22 header "Discussion"; the row's top rule is the header rule. */}
           <View style={{ marginTop: SECTION_GAP, paddingHorizontal: 16 }}>
+            <SectionHead title={t('Discussion', 'Diskisyon')} />
             <LessonComments threadKey={`comments:${course.id}:${activeLesson.id}`} isCreole={isCreole} />
           </View>
         </ScrollView>
@@ -683,10 +725,10 @@ export default function CourseDetailScreen() {
               />
             )}
             {showNextLink ? (
-              // "Suivante": the secondary action, ink-blue text only.
+              // "Leçon suivante": the secondary action, ink-blue text only.
               <Button
                 variant="text"
-                label={t('Suivante', 'Pwochen')}
+                label={t('Leçon suivante', 'Pwochen leson')}
                 size="sm"
                 fullWidth
                 onPress={goNext}
@@ -786,8 +828,9 @@ export default function CourseDetailScreen() {
           </Fill>
         ) : null}
 
-        <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
-          {/* The course's own board, inset (Boards signature). */}
+        {/* The course's own board (Boards signature): r11 — full-bleed 16:9,
+            flush (no mat), like the lesson page's hero. */}
+        <View style={{ paddingTop: 4 }}>
           <BoardCover
             uris={withBoardCover(course, coverThumbs)}
             crop={boardCropFor(course)}
@@ -796,11 +839,13 @@ export default function CourseDetailScreen() {
             onPress={playsFirst ? () => openStart(true) : undefined}
             accessibilityLabel={playsFirst ? `${t('Lire', 'Jwe')} : ${startTarget!.ref.lesson.title}` : undefined}
           />
+        </View>
 
-          <PageTitle style={{ marginTop: 18 }}>{name}</PageTitle>
+        <View style={{ paddingHorizontal: 16 }}>
+          <PageTitle style={{ marginTop: 20 }}>{name}</PageTitle>
 
           {started ? (
-            <View style={{ marginTop: 10 }} accessible accessibilityLabel={evidenceLine(evidence, isCreole)}>
+            <View style={{ marginTop: 6 }} accessible accessibilityLabel={evidenceLine(evidence, isCreole)}>
               <Bar pct={pct} style={{ height: 4 }} />
               <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>
                 {t(`${evidence.completed} leçon${evidence.completed > 1 ? 's' : ''} sur ${evidence.total}`, `${evidence.completed} leson sou ${evidence.total}`)}
@@ -808,7 +853,11 @@ export default function CourseDetailScreen() {
               </Text>
             </View>
           ) : (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>{courseMeta}</Text>
+            // r12: the course meta's one micro icon (BookOpen: chapters, lessons).
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }}>
+              <BookOpen size={15} color={colors.muted} strokeWidth={2} />
+              <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, fontVariant: ['tabular-nums'] }}>{courseMeta}</Text>
+            </View>
           )}
 
           {/* The course plan: the real chapters, current/completed marked with
@@ -856,7 +905,8 @@ export default function CourseDetailScreen() {
           label={t('S’entraîner sur ce cours', 'Antrene w sou kou sa a')}
           size="sm"
           fullWidth
-          onPress={() => navigation.navigate('Quizzes', { courseId: course.code || course.id })}
+          // r10: S’entraîner reads the level from params (the course's own).
+          onPress={() => navigation.navigate('Quizzes', { courseId: course.code || course.id, ...(course.level ? { level: course.level } : {}) } as any)}
         />
       </BottomAction>
 

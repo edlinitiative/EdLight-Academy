@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text } from 'react-native';
+import { ChevronRight, ClipboardList, RotateCcw, CirclePlay, GraduationCap, BookOpen } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import Button from './ui/Button';
 import { TextLink, Press, Row } from './bd';
 import BoardCover, { boardCropFor } from './courses/BoardCover';
 import { videoPositionsKey } from '../utils/videoPositions';
@@ -148,8 +148,8 @@ export default function NextStepCard({
   const openCatalogue = () => resetTabToRoot(navigation, 'Courses', 'CourseList', { resetAt: Date.now() });
   const chooseClass = () => setGradeChosen(false); // the always-mounted WelcomeGradeModal opens
 
-  /** "chapitre 2" — where the lesson sits (the board and title say the rest). */
-  const placeOf = (s: LessonStep) => (s.unitIndex != null ? `${t('chapitre', 'chapit')} ${s.unitIndex + 1}` : '');
+  /** "Chapitre 2" — where the lesson sits (the board and title say the rest). */
+  const placeOf = (s: LessonStep) => (s.unitIndex != null ? `${t('Chapitre', 'Chapit')} ${s.unitIndex + 1}` : '');
   /** Status in the shared evidence words, plus what the ladder still asks. */
   const statusOf = (s: LessonStep) => {
     const parts: string[] = [];
@@ -157,8 +157,8 @@ export default function NextStepCard({
     if (!s.evidence) return '';
     parts.push(evidenceLabel(s.evidence, isCreole));
     const ask = masteryNextStep(s.level, isCreole);
-    if (ask) parts.push(ask.charAt(0).toLowerCase() + ask.slice(1));
-    return parts.join(', ');
+    if (ask) parts.push(ask);
+    return parts.join(' · ');
   };
   const lessonCta = (s: LessonStep) => {
     if (s.action === 'practice' || s.action === 'perfect') return t('S’entraîner sur cette leçon', 'Antrene w sou leson sa a');
@@ -168,6 +168,17 @@ export default function NextStepCard({
       case 'next': return t('Leçon suivante', 'Pwochen leson');
       case 'start': return t('Commencer la leçon', 'Kòmanse leson an');
       default: return s.isStart ? t('Commencer la leçon', 'Kòmanse leson an') : t('Continuer le cours', 'Kontinye kou a');
+    }
+  };
+  /** The hero's ink-blue text action (r8): one or two words and a "›". */
+  const lessonShort = (s: LessonStep) => {
+    if (s.action === 'practice' || s.action === 'perfect') return t('S’entraîner', 'Antrene w');
+    if (s.action === 'test') return t('Test du chapitre', 'Tès chapit la');
+    switch (s.reason) {
+      case 'resume': return t('Reprendre', 'Kontinye');
+      case 'next': return t('Leçon suivante', 'Pwochen leson');
+      case 'start': return t('Commencer', 'Kòmanse');
+      default: return s.isStart ? t('Commencer', 'Kòmanse') : t('Continuer', 'Kontinye');
     }
   };
   const lessonEyebrow = (s: LessonStep) => {
@@ -191,6 +202,8 @@ export default function NextStepCard({
   let secondary: { label: string; onPress: () => void; review?: boolean }[] = [];
   let lessonDuration: number | null = null;
   let showImagery = false;
+  /** The hero's text action; falls back to the full CTA. */
+  let heroAction = '';
 
   switch (step.kind) {
     case 'welcome-back': {
@@ -202,6 +215,7 @@ export default function NextStepCard({
         place = placeOf(target) || null;
         meta = statusOf(target) || null;
         cta = target.reason === 'resume' ? t('Reprendre la leçon', 'Kontinye leson an') : lessonCta(target);
+        heroAction = lessonShort(target);
         onPress = () => openLesson(target, 'welcome-back');
         lessonDuration = target.duration ?? null;
         showImagery = true;
@@ -264,6 +278,7 @@ export default function NextStepCard({
         );
       }
       cta = lessonCta(step);
+      heroAction = lessonShort(step);
       onPress = () => openLesson(step, 'lesson');
       lessonDuration = step.duration ?? null;
       showImagery = !step.fromSaved;
@@ -301,6 +316,7 @@ export default function NextStepCard({
         place = placeOf(s) || null;
         meta = null;
         cta = t('Commencer cette leçon', 'Kòmanse leson sa a');
+        heroAction = t('Commencer', 'Kòmanse');
         onPress = () => openLesson(s, 'choose-class');
         lessonDuration = s.duration ?? null;
         showImagery = true;
@@ -347,9 +363,9 @@ export default function NextStepCard({
   const remainingMin = watch && watch.d > 0 ? Math.max(1, Math.ceil((watch.d - watch.t) / 60)) : null;
   const watchPct = watch && watch.d > 0 ? Math.round((watch.t / watch.d) * 100) : null;
   if (remainingMin != null) {
-    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(', ');
+    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(' · ');
   } else if (lessonDuration) {
-    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(', ');
+    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' · ');
   }
   // Missed questions live in "Pour aujourd'hui" on Home; elsewhere (no list)
   // they fold into this block as a quiet link, unless the block IS the review.
@@ -370,56 +386,42 @@ export default function NextStepCard({
   }
   const press = () => { tapLight(); onPress(); };
 
-  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(', ');
+  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ');
   const levelTab = lessonTarget?.courseLevel ? (LEVEL_LABEL[lessonTarget.courseLevel] ?? null) : null;
 
-  const text = (
-    <View>
-      <View accessible accessibilityLabel={[eyebrow, title, where, meta, tag, note].filter(Boolean).join('. ')}>
-        {eyebrow ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted }} numberOfLines={1}>
-            {eyebrow}
-          </Text>
-        ) : null}
-        <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.6, color: colors.ink, marginTop: 4 }} numberOfLines={3}>
-          {title}
+  // The hero (r11): the board and the title block are ONE tappable block
+  // that opens the lesson, so it carries no separate text action. Title 20
+  // (a step under the 22 section headers), "Mathématiques NS IV · Chapitre 1
+  // · 9 min" under it.
+  const heroText = (
+    <>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.5, color: colors.ink }} numberOfLines={3}>
+        {title}
+      </Text>
+      {where || meta ? (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 4 }} numberOfLines={3}>
+          {[where, meta].filter(Boolean).join(' · ')}
         </Text>
-        {where || meta ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 4 }} numberOfLines={3}>
-            {[where, meta].filter(Boolean).join(', ')}
-          </Text>
-        ) : null}
-        {tag ? (
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink, marginTop: 8 }}>{tag}</Text>
-        ) : null}
-        {note ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 8 }}>
-            {note}
-          </Text>
-        ) : null}
-      </View>
-
-      {/* The page's one solid action. */}
-      <Button
-        label={cta}
-        onPress={onPress}
-        size="lg"
-        fullWidth
-        accessibilityLabel={`${cta}. ${title}`}
-        style={{ marginTop: 16 }}
-      />
-
-      {secondary.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 20, rowGap: 4, marginTop: 6 }}>
-          {secondary.map((s) => (
-            <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
-            </View>
-          ))}
-        </View>
       ) : null}
-    </View>
+      {tag ? (
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink, marginTop: 8 }}>{tag}</Text>
+      ) : null}
+      {note ? (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 8 }}>
+          {note}
+        </Text>
+      ) : null}
+    </>
   );
+  const heroSecondary = secondary.length > 0 ? (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4, marginTop: 4 }}>
+      {secondary.map((s) => (
+        <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
+        </View>
+      ))}
+    </View>
+  ) : null;
 
   if (!showThumb) {
     // No imagery: one compact row on the fill — title, one meta line, and a
@@ -427,18 +429,27 @@ export default function NextStepCard({
     // 175pt block (premium pass).
     const metaLine = [eyebrow, where, meta, tag].filter(Boolean).join(' · ');
     if (inline) {
-      // A row of the enclosing "Pour aujourd’hui" sheet: title + value line,
-      // the text action trailing (r7).
+      // r12: the small leading line icon, by what the row opens.
+      const LeadIcon = step.kind === 'resume-exam' ? ClipboardList
+        : step.kind === 'review' ? RotateCcw
+          : step.kind === 'choose-class' ? GraduationCap
+            : lessonTarget ? CirclePlay : BookOpen;
+      const inlineIcon = <LeadIcon size={20} color={colors.muted} strokeWidth={2} />;
+      // A row of the enclosing "Pour aujourd’hui" sheet: title + value line.
+      // r10: every row there ends with the same chevron; the action word
+      // closes the value line instead ("Examen en cours · Reprendre").
+      const inlineLine = [metaLine, short || cta].filter(Boolean).join(' · ');
       return (
         <View>
           <Row
             onPress={press}
             accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+            left={inlineIcon}
             title={<Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>}
-            subtitle={metaLine ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{metaLine}</Text>
-            ) : undefined}
-            right={<Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{short || cta}</Text>}
+            subtitle={
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{inlineLine}</Text>
+            }
+            right={<ChevronRight color={colors.faint} size={18} />}
             style={note || secondary.length > 0 ? { borderBottomWidth: 0 } : undefined}
           />
           {note || secondary.length > 0 ? (
@@ -472,7 +483,7 @@ export default function NextStepCard({
           style={({ pressed }) => ({ minHeight: 42, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
         >
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-            <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
+            <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
               {title}
             </Text>
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.azure }}>{short || cta}</Text>
@@ -500,18 +511,22 @@ export default function NextStepCard({
   }
   return (
     <View>
-      {/* The real lesson board, edge to edge — the signature (Boards). */}
-      <BoardCover
-        uris={thumbs ?? []}
-        play
-       
-        progress={watchPct}
-        crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
+      <Press
         onPress={press}
-        accessibilityLabel={`${cta}. ${title}`}
-        style={{ borderLeftWidth: 0, borderRightWidth: 0 }}
-      />
-      <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>{text}</View>
+        accessibilityRole="button"
+        accessibilityLabel={[`${cta}. ${title}`, where, meta, tag, note].filter(Boolean).join('. ')}
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      >
+        {/* The real lesson board, edge to edge — the signature (Boards). */}
+        <BoardCover
+          uris={thumbs ?? []}
+          play
+          progress={watchPct}
+          crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
+        />
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>{heroText}</View>
+      </Press>
+      {heroSecondary ? <View style={{ paddingHorizontal: 16 }}>{heroSecondary}</View> : null}
     </View>
   );
 }

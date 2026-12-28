@@ -44,7 +44,7 @@ jest.mock('../../hooks/useMyAvatar', () => ({ useMyAvatar: () => ({ avatar: null
 const useStore = require('../../contexts/store').default;
 const WelcomeGradeModal = require('../WelcomeGradeModal').default;
 
-const CLASS_TITLES_FR = ['NS I', 'NS II', 'NS III', 'NS IV', '7e', '8e', '9e', 'Après le Bac'];
+const CLASS_TITLES_FR = ['NS I', 'NS II', 'NS III', 'NS IV', '7e', '8e', '9e', 'Après Bac'];
 const CLASS_TITLES_HT = ['NS I', 'NS II', 'NS III', 'NS IV', '7yèm', '8yèm', '9yèm', 'Apre Bak'];
 
 function render(language: 'fr' | 'ht', grade: string | null = null) {
@@ -90,13 +90,26 @@ describe.each([['fr', CLASS_TITLES_FR], ['ht', CLASS_TITLES_HT]] as const)('Welc
     unmount();
   });
 
-  it('the narrow 3-up / 4-up class tiles carry no caption (group labels sit above the row)', () => {
+  it('the class tiles sit on one 4-column grid with no captions and no group labels (r8)', () => {
     const { root, unmount } = render(language);
-    const classTiles = radios(root).slice(2, 9); // NS I…IV, 7e…9e
+    const classTiles = radios(root).slice(2); // NS I…IV, 7e…9e, Après le Bac
+    expect(classTiles).toHaveLength(8);
     for (const tile of classTiles) expect(tile.findAllByType(Text)).toHaveLength(1);
     const all = root.findAllByType(Text).map((n) => [].concat(n.props.children).join(''));
-    expect(all.filter((s) => s === (language === 'ht' ? 'Fondamantal' : 'Fondamental'))).toHaveLength(1);
-    expect(all.filter((s) => s === (language === 'ht' ? 'Nouvo segondè' : 'Nouveau secondaire'))).toHaveLength(1);
+    expect(all).not.toContain(language === 'ht' ? 'Fondamantal' : 'Fondamental');
+    expect(all).not.toContain(language === 'ht' ? 'Nouvo segondè' : 'Nouveau secondaire');
+    // The group still reaches screen readers.
+    expect(classTiles[0].props.accessibilityLabel).toContain(language === 'ht' ? 'Nouvo segondè' : 'Nouveau secondaire');
+    unmount();
+  });
+
+  it('all eight class tiles share one font size; a returning student sees their language chosen (r10)', () => {
+    const { root, unmount } = render(language);
+    const tiles = radios(root);
+    const sizes = new Set(tiles.slice(2).map((n) => StyleSheet.flatten(titleOf(n).props.style).fontSize));
+    expect(sizes.size).toBe(1);
+    const chosenLang = tiles.slice(0, 2).filter((n) => n.props.accessibilityState.selected).map((n) => titleOf(n).text);
+    expect(chosenLang).toEqual([language === 'ht' ? 'Kreyòl' : 'Français']);
     unmount();
   });
 

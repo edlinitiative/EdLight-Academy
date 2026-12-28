@@ -33,12 +33,12 @@ export function groupDigits(n: number | string): string {
 
 /** Night type ramp additions (arenaType covers body/status/num). */
 export const nightType: Record<'page' | 'section' | 'cardTitle' | 'feature' | 'meta' | 'big', TextStyle> = {
-  page: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
-  section: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
+  page: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.6 },
+  section: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   cardTitle: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
-  feature: { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 },
-  meta: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 18 },
-  big: { fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
+  feature: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
+  meta: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 18 },
+  big: { fontFamily: fonts.heading, fontSize: 44, lineHeight: 55, letterSpacing: -1.6, fontVariant: ['tabular-nums'] },
 };
 
 /** Header total (XP, série): icon + figure, set in the text, never a capsule. */
@@ -50,7 +50,7 @@ export function StatChip({ icon, label, accessibilityLabel }: { icon: React.Reac
       style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 32 }}
     >
       {icon}
-      <Text style={[arenaType.name, { fontSize: 14, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={[arenaType.name, { fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
@@ -99,7 +99,7 @@ export function NightRow({
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={2} style={[nightType.cardTitle, { color: C.ink }]}>{title}</Text>
-        {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint }}>{meta}</Text> : null}
+        {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint }}>{meta}</Text> : null}
       </View>
       {trailing}
       {onPress ? <ChevronRight color={C.faint} size={18} /> : null}

@@ -2,7 +2,8 @@
  * The full-screen session footer (premium pass r6, binding spec for exam, quiz
  * and chapter test): a white bar with a top hairline, one 52pt row inside.
  * Secondary = ink-blue text, left-aligned on the 16pt margin. Primary = the
- * right half, square azureFill; disabled keeps the same width at 30 %.
+ * right half, square azureFill; disabled keeps the same width as a
+ * colors.surface fill with a colors.faint label (r8).
  */
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
@@ -44,7 +45,7 @@ export default function SessionFooter({ primary, secondary, bottomInset = 0 }: {
           >
             {({ pressed }) => (
               <View style={{ height: BUTTON_HEIGHTS.lg, justifyContent: 'center', paddingRight: 12 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: secondary.disabled ? colors.faint : colors.azure, opacity: pressed ? 0.6 : 1 }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: secondary.disabled ? colors.faint : colors.azure, opacity: pressed ? 0.6 : 1 }}>
                   {secondary.label}
                 </Text>
               </View>
@@ -54,15 +55,15 @@ export default function SessionFooter({ primary, secondary, bottomInset = 0 }: {
       </View>
       <View style={{ flex: 1 }}>
         {primary.disabled ? (
-          // Disabled primary: same width, azureFill at 30 %, white label.
+          // Disabled primary (r8): same width, surface fill, faint label.
           <View
             accessible
             accessibilityRole="button"
             accessibilityLabel={primary.accessibilityLabel || primary.label}
             accessibilityState={{ disabled: true }}
-            style={{ minHeight: BUTTON_HEIGHTS.lg, borderRadius: 0, backgroundColor: colors.azureFill, opacity: 0.3, alignItems: 'center', justifyContent: 'center' }}
+            style={{ minHeight: BUTTON_HEIGHTS.lg, borderRadius: 0, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: '#ffffff' }}>{primary.label}</Text>
+            <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.faint }}>{primary.label}</Text>
           </View>
         ) : (
           <Button

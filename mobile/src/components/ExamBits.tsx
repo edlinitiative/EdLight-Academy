@@ -42,7 +42,7 @@ export function QuietButton({
       {loading ? <ActivityIndicator size="small" color={colors.azure} /> : (
         <>
           {icon}
-          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.azure }}>{label}</Text>
+          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 13 : 15, color: colors.azure }}>{label}</Text>
           {trailingIcon}
         </>
       )}
@@ -88,10 +88,10 @@ export function OptionRow({
         <Text style={{ width: 18, fontFamily: fonts.heading, fontSize: 15, color: colors.muted }}>{letter}</Text>
       ) : null}
       {labelNode ? <View style={{ flex: 1 }}>{labelNode}</View> : center ? (
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
-          <MathText text={label} style={{ fontSize: 16, lineHeight: 23, color: colors.ink }} />
+          <MathText text={label} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
         </View>
       )}
       {tone ? (

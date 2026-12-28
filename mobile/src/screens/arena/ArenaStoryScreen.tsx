@@ -153,7 +153,7 @@ export default function ArenaStoryScreen() {
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
             {result.score}<Text style={[arenaType.title, { color: C.muted }]}> / {result.total}</Text>
           </Text>
           <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>

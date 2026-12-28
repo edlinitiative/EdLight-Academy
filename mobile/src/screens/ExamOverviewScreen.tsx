@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChevronRight, ChevronDown } from 'lucide-react-native';
+import { ChevronRight, ChevronDown, Clock, ListChecks, Award, Layers, ClipboardCheck } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
 import Button from '../components/ui/Button';
@@ -278,12 +278,15 @@ export default function ExamOverviewScreen() {
   const durationValue = duration > 0
     ? (duration % 60 === 0 ? `${duration / 60} h` : duration > 60 ? `${Math.floor(duration / 60)} h ${duration % 60}` : `${duration} min`)
     : t('Libre', 'Lib');
-  const facts: { value: string; label: string }[] = [
-    { value: durationValue, label: t('Durée', 'Dire') },
-    { value: String(qCount || '—'), label: t(qCount > 1 ? 'Questions' : 'Question', 'Kesyon') },
+  // r11: the stat is the plain total (15), never "10 + 5" — the Structure
+  // rows below carry the split.
+  const qValue = String(qCount || '—');
+  const facts: { value: string; label: string; Icon: any }[] = [
+    { value: durationValue, label: t('Durée', 'Dire'), Icon: Clock },
+    { value: qValue, label: t(qCount > 1 ? 'Questions' : 'Question', 'Kesyon'), Icon: ListChecks },
     points > 0
-      ? { value: String(points), label: t('Points', 'Pwen') }
-      : { value: String(sectionRows.length || '—'), label: t('Parties', 'Pati') },
+      ? { value: String(points), label: t('Points', 'Pwen'), Icon: Award }
+      : { value: String(sectionRows.length || '—'), label: t('Parties', 'Pati'), Icon: Layers },
   ];
 
   return (
@@ -299,15 +302,18 @@ export default function ExamOverviewScreen() {
         <View accessible accessibilityLabel={facts.map((f) => `${f.value} ${f.label}`).join(', ')} style={{ flexDirection: 'row', marginTop: 24 }}>
           {facts.map((f) => (
             <View key={f.label} style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{f.label}</Text>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <f.Icon color={colors.muted} size={15} strokeWidth={2} />
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{f.label}</Text>
+              </View>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
             </View>
           ))}
         </View>
 
         {/* In progress — what is saved, as one quiet line. */}
         {hasDraft && (
-          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
             {t(
               `En cours · ${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}`,
               `An kou · ${draftAnswered} repons anrejistre`,
@@ -316,7 +322,7 @@ export default function ExamOverviewScreen() {
         )}
 
         {/* Structure — each part, its size, its weight. */}
-        {sectionRows.length > 0 && (
+        {(sectionRows.length > 0 || topics.length > 0) && (
           <View style={{ marginTop: SECTION_GAP }}>
             <SectionHead title={t('Structure', 'Estrikti')} />
             <Sheet>
@@ -329,7 +335,7 @@ export default function ExamOverviewScreen() {
                   accessibilityLabel={`${partTitle([row.name, row.detail].filter(Boolean).join(' · '))}, ${t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}${row.points > 0 ? `, ${row.points} ${t('points', 'pwen')}` : ''}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
                 >
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 21, color: colors.ink }}>
                     {partTitle([row.name, row.detail].filter(Boolean).join(' · '))}
                   </Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>
@@ -337,14 +343,36 @@ export default function ExamOverviewScreen() {
                   </Text>
                 </View>
               ))}
+              {/* Themes — the last Structure row; tapping it unfolds the list. */}
+              {topics.length > 0 ? (
+                <>
+                  <TouchableOpacity
+                    onPress={() => { tapLight(); setTopicsOpen((o) => !o); }}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: topicsOpen }}
+                    accessibilityLabel={t(`${topics.length} thèmes`, `${topics.length} tèm`)}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: topicsOpen ? 0 : 1, borderBottomColor: colors.border }}
+                  >
+                    <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 21, color: colors.ink }}>
+                      {t(topics.length > 1 ? 'Thèmes' : 'Thème', 'Tèm')}
+                    </Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{topics.length}</Text>
+                    {topicsOpen ? <ChevronDown color={colors.faint} size={18} /> : <ChevronRight color={colors.faint} size={18} />}
+                  </TouchableOpacity>
+                  {topicsOpen ? (
+                    <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                      {topics.join(' · ')}
+                    </Text>
+                  ) : null}
+                </>
+              ) : null}
             </Sheet>
           </View>
         )}
 
-        {/* Settings group (r7): Correction then Thèmes, 32pt under Structure.
-            No top rule — the Structure sheet's last hairline is the one rule
-            above it (no empty band between two hairlines). */}
-        {!hasDraft || topics.length > 0 ? (
+        {/* Settings group: Correction, 32pt under Structure (r11: Thèmes now
+            lives inside the Structure group — it describes the paper). */}
+        {!hasDraft ? (
           <View style={{ marginTop: SECTION_GAP }}>
             {/* Correction (web parity) — only for a fresh start: ONE row, the
                 label and a text-option switch (r6), centred on each other. */}
@@ -355,7 +383,8 @@ export default function ExamOverviewScreen() {
                   : t('Résultat à la fin : tous les résultats après la remise ; les réponses restent modifiables jusque-là.', 'Rezilta alafen : tout rezilta yo apre ou remèt ; ou ka chanje repons yo jiskaske ou remèt.')}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
               >
-                <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>{t('Correction', 'Koreksyon')}</Text>
+                <ClipboardCheck color={colors.muted} size={20} strokeWidth={2} />
+                <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 21, color: colors.ink }}>{t('Correction', 'Koreksyon')}</Text>
                 <Segmented<'immediate' | 'end'>
                   items={[
                     { key: 'immediate', label: t('Après chaque question', 'Apre chak kesyon') },
@@ -366,29 +395,6 @@ export default function ExamOverviewScreen() {
                   style={{ alignSelf: 'center' }}
                 />
               </View>
-            ) : null}
-            {/* Themes — one row; tapping it unfolds the list. */}
-            {topics.length > 0 ? (
-              <>
-                <TouchableOpacity
-                  onPress={() => { tapLight(); setTopicsOpen((o) => !o); }}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: topicsOpen }}
-                  accessibilityLabel={t(`${topics.length} thèmes`, `${topics.length} tèm`)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: topicsOpen ? 0 : 1, borderBottomColor: colors.border }}
-                >
-                  <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
-                    {t(topics.length > 1 ? 'Thèmes' : 'Thème', 'Tèm')}
-                  </Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{topics.length}</Text>
-                  {topicsOpen ? <ChevronDown color={colors.faint} size={18} /> : <ChevronRight color={colors.faint} size={18} />}
-                </TouchableOpacity>
-                {topicsOpen ? (
-                  <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    {topics.join(' · ')}
-                  </Text>
-                ) : null}
-              </>
             ) : null}
           </View>
         ) : null}
@@ -401,9 +407,9 @@ export default function ExamOverviewScreen() {
               {bestDate ? <Text style={[typeScale.meta, { color: colors.muted }]}>{bestDate}</Text> : null}
             </View>
             {pct != null ? (
-              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 44, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
                 {pct}
-                <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, letterSpacing: 0, color: colors.muted }}>/100</Text>
+                <Text style={{ fontFamily: fonts.headingBold, fontSize: 17, letterSpacing: 0, color: colors.muted }}>/100</Text>
               </Text>
             ) : (
               <Text style={[typeScale.body, { color: colors.muted }]}>{t('Déjà tenté', 'Ou deja eseye l')}</Text>

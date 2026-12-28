@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Search as SearchIcon, MessageCircle } from 'lucide-react-native';
 import { Fill, TextLink, SectionHead, Stats, LargeTitle, Press, SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
 import Button from '../components/ui/Button';
-import { weekId, prevWeekId, weekNumber } from '../services/leaderboardService';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
 import { withBoardCover } from '../components/courses/BoardCover';
@@ -23,6 +23,7 @@ import { useReadiness } from '../hooks/useReadiness';
 import { gradeProfile } from '../config/trackConfig';
 import Leaderboard from '../components/Leaderboard';
 import ResumeBanner from '../components/ResumeBanner';
+import { useFirstRunDialogVisible } from '../components/NavTour';
 import NextStepCard, { nextStepHasImagery } from '../components/NextStepCard';
 import { practicePackLabel } from '../services/dataService';
 import TournamentCard from '../components/TournamentCard';
@@ -63,7 +64,7 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>
           {t('Les cours n’ont pas pu se charger', 'Kou yo pa t ka chaje')}
         </Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 4 }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 4 }}>
           {t(
             'Vérifie ta connexion. Le reste de ton accueil fonctionne toujours.',
             'Verifye koneksyon ou. Rès paj lakay ou a toujou mache.',
@@ -87,8 +88,10 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
 
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
+  const insets = useSafeAreaInsets();
   const { colors, fonts } = useTheme();
   const { user, language, enrolledCourses, quizAttempts, lastActivity, grade, gradeChosen, setPendingDailyChallenge, progress: lessonProgress, review, isAuthenticated, toggleAuthModal, setActiveTab } = useStore();
+  const firstRunDialog = useFirstRunDialogVisible();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
@@ -157,9 +160,8 @@ export default function DashboardScreen() {
     if (!c) return [];
     const at = locateLesson(c, ls?.lessonId);
     const own = at ? lessonVideoThumbs(at.lesson?.videoUrl, at.lesson?.thumbnail) : [];
-    // Web parity: the course's hand-picked board leads (a lesson's own first
-    // frame is often a blank board or the tablet's colour menu), then the
-    // lesson's own stills, then the rest of the course's.
+    // The course's hand-picked chalkboard leads: a lesson's first frame is often
+    // a scanned page or a blank board (r8 tried own-still-first; it looked worse).
     const course = courseVideoThumbs(c);
     const cover = courseCoverFor(c);
     const lead = cover ? [cover] : [];
@@ -289,7 +291,6 @@ export default function DashboardScreen() {
   // Weekly XP only when the board actually holds this week's entry for them.
   const weekXp = myEntry && !showingLastWeek ? Number((myEntry as any).xp) || 0 : null;
   // The week the Home board shows (its Monday fallback is last week's board).
-  const boardWeek = `${t('Semaine', 'Semèn')} ${weekNumber(showingLastWeek ? prevWeekId() : weekId())}`;
   const stats: { label: string; value: string }[] = [];
   if (user?.uid) {
     stats.push({ label: t('Série', 'Seri'), value: streakDays === 1 ? t('1 jour', '1 jou') : t(`${streakDays} jours`, `${streakDays} jou`) });
@@ -321,7 +322,9 @@ export default function DashboardScreen() {
         ref={scrollRef}
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
-        contentContainerStyle={[{ paddingBottom: isAuthenticated ? 100 : 100 + BOTTOM_ACTION_HEIGHT_WITH_LINK }, centerColumn]}
+        // r10: clear the floating tab bar (+ the guest bar) by 16pt, so the last
+        // row at the end of the scroll is never cut by either.
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + (isAuthenticated ? 0 : BOTTOM_ACTION_HEIGHT_WITH_LINK) + 16 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -403,18 +406,12 @@ export default function DashboardScreen() {
 
         {!isNew ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: SECTION_GAP }}>
-            {/* "Classement" with the board's week as the right-side value
-                ("Semaine 52"; last week's number on the Monday fallback).
-                The whole head opens the full board. */}
-            <Press
-              onPress={() => { tapLight(); (navigation as any).navigate('Leaderboard'); }}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('Classement', 'Klasman')}, ${boardWeek}. ${t('Voir tout', 'Wè tout')}`}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8, opacity: pressed ? 0.6 : 1 })}
-            >
-              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>{t('Classement', 'Klasman')}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{boardWeek}</Text>
-            </Press>
+            {/* r8: "Classement" + an ink-blue "Tout voir" (opens the full board). */}
+            <SectionHead
+              title={t('Classement', 'Klasman')}
+              action={t('Tout voir', 'Wè tout')}
+              onAction={() => { tapLight(); (navigation as any).navigate('Leaderboard'); }}
+            />
             {/* The school race sits directly above the personal board: the
                 collective ranking is what makes students recruit. It
                 self-hides, so it carries its own bottom gap. */}
@@ -449,7 +446,8 @@ export default function DashboardScreen() {
       />
 
       {/* Guests: the save path for their progress, in thumb reach (Ted, 2026-12-27). */}
-      {!isAuthenticated ? (
+      {/* r11: hidden while a first-run dialog (welcome / first quiz / tour) is up. */}
+      {!isAuthenticated && !firstRunDialog ? (
         <BottomAction>
           <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => { setActiveTab('signup'); toggleAuthModal(); }} fullWidth />
           <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => { setActiveTab('signin'); toggleAuthModal(); }} fullWidth />

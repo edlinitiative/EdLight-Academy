@@ -172,7 +172,7 @@ export default function MasteryArc({
             </Text>
             <Text
               maxFontSizeMultiplier={1.3}
-              style={{ fontSize: 14, fontFamily: typeScale.label.fontFamily, color: 'rgba(255,255,255,0.8)' }}
+              style={{ fontSize: 15, fontFamily: typeScale.label.fontFamily, color: 'rgba(255,255,255,0.8)' }}
             >
               /100
             </Text>
@@ -182,7 +182,7 @@ export default function MasteryArc({
               maxFontSizeMultiplier={1.2}
               numberOfLines={1}
               style={{
-                fontSize: 11, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.7,
+                fontSize: 13, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.7,
                 textTransform: 'uppercase', color: to, marginTop: 3,
               }}
             >
@@ -193,7 +193,7 @@ export default function MasteryArc({
             <Text
               maxFontSizeMultiplier={1.2}
               numberOfLines={2}
-              style={{ fontSize: 11, color: 'rgba(255,255,255,0.84)', marginTop: 4, textAlign: 'center' }}
+              style={{ fontSize: 13, color: 'rgba(255,255,255,0.84)', marginTop: 4, textAlign: 'center' }}
             >
               {caption}
             </Text>

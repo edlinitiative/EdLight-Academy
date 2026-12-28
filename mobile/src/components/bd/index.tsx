@@ -44,7 +44,7 @@ export function Board({
       ) : null}
       {level ? (
         <View style={{ position: 'absolute', left: 0, bottom: progress != null ? 4 : 0, backgroundColor: '#0E1A33', paddingHorizontal: 8, paddingVertical: 5 }}>
-          <Text style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 11 }}>{level}</Text>
+          <Text style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 13 }}>{level}</Text>
         </View>
       ) : null}
       {progress != null ? (
@@ -66,7 +66,7 @@ export function Stats({ items, style }: { items: { label: string; value: string 
       {items.map((it, i) => (
         <View key={it.label} style={i ? { marginLeft: 18, paddingLeft: 18, borderLeftWidth: 1, borderLeftColor: colors.border } : null}>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
         </View>
       ))}
     </View>
@@ -147,7 +147,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: {
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
+            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -160,7 +160,7 @@ export function Title({ children, sub, style }: { children: React.ReactNode; sub
   const { colors } = useTheme();
   return (
     <View style={style}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: colors.ink }}>{children}</Text>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink }}>{children}</Text>
       {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 4 }}>{sub}</Text> : null}
     </View>
   );

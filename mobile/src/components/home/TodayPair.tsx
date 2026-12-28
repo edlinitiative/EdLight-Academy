@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, CalendarCheck, RotateCcw, FileText, Trophy } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useOpenArenaTournament, useActiveArenaTournament, useArenaMyRegistration } from '../../hooks/useArena';
@@ -51,6 +51,12 @@ function Chevron() {
   return <ChevronRight color={colors.faint} size={18} />;
 }
 
+/** r12: the small leading line icon of each row (20pt, muted, stroke 2). */
+function Lead({ Icon }: { Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }> }) {
+  const { colors } = useTheme();
+  return <Icon size={20} color={colors.muted} strokeWidth={2} />;
+}
+
 function DailyRow({ onStart }: { onStart: () => void }) {
   const { colors, fonts } = useTheme();
   const language = useStore((s) => s.language);
@@ -65,6 +71,7 @@ function DailyRow({ onStart }: { onStart: () => void }) {
     <Row
       onPress={() => { tapLight(); onStart(); }}
       accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${meta}`}
+      left={<Lead Icon={CalendarCheck} />}
       title={t('Défi du jour', 'Defi jodi a')}
       subtitle={<Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{meta}</Text>}
       right={<Chevron />}
@@ -84,6 +91,7 @@ function ReviewRow({ count, places, onOpen }: { count: number; places: string[];
     <Row
       onPress={() => { tapLight(); onOpen(); }}
       accessibilityLabel={line ? `${title}. ${line}` : title}
+      left={<Lead Icon={RotateCcw} />}
       title={title}
       subtitle={line ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{line}</Text> : undefined}
       right={<Chevron />}
@@ -100,6 +108,7 @@ function MockRow({ onStart }: { onStart: () => void }) {
     <Row
       onPress={() => { tapLight(); onStart(); }}
       accessibilityLabel={action}
+      left={<Lead Icon={FileText} />}
       title={action}
       right={<Chevron />}
       style={{ minHeight: 52 }}
@@ -140,6 +149,7 @@ function ArenaRow({ school }: { school: string | null }) {
     <Row
       onPress={go}
       accessibilityLabel={`${t('Arène', 'Arèn')}. ${title !== t('Arène', 'Arèn') ? `${title}. ` : ''}${line}`}
+      left={<Lead Icon={Trophy} />}
       title={title}
       subtitle={<Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2 }}>{line}</Text>}
       right={<Chevron />}

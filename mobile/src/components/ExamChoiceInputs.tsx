@@ -44,7 +44,7 @@ export function MultiSelectAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
       {entries.map(({ key, label }) => (
         <OptionRow
           key={key}
@@ -92,15 +92,15 @@ export function MatchingAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 14 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>
         {matched}/{leftItems.length} {t('associés', 'asosye')}
       </Text>
       {showLegend ? (
         <View style={{ gap: 6, padding: 16, backgroundColor: colors.surface }}>
           {rightOptions.map((o) => (
             <View key={o.key} style={{ flexDirection: 'row', gap: 6 }}>
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, color: colors.ink }}>{o.key.toUpperCase()}.</Text>
-              <View style={{ flex: 1 }}><MathText text={o.text || '—'} style={{ fontSize: 14, lineHeight: 19, color: colors.ink }} /></View>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: colors.ink }}>{o.key.toUpperCase()}.</Text>
+              <View style={{ flex: 1 }}><MathText text={o.text || '—'} style={{ fontSize: 15, lineHeight: 19, color: colors.ink }} /></View>
             </View>
           ))}
         </View>
@@ -126,7 +126,7 @@ export function MatchingAnswer({ question, value, onChange }: {
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{o.key.toUpperCase()}</Text>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{o.key.toUpperCase()}</Text>
                 </PressableScale>
               );
             })}

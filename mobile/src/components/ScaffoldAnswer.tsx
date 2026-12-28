@@ -211,7 +211,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     borderRadius: 0,
                     paddingHorizontal: 14,
                     minHeight: 48,
-                    fontSize: 16,
+                    fontSize: 17,
                     color: colors.ink,
                   }}
                   value={current}
@@ -251,7 +251,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           </TouchableOpacity>
           {demarcheOpen ? (
             <View style={{ backgroundColor: colors.surface, padding: 16 }}>
-              <MathText text={demarche} style={{ fontSize: 14, lineHeight: 21, color: colors.ink }} />
+              <MathText text={demarche} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
             </View>
           ) : null}
         </View>
