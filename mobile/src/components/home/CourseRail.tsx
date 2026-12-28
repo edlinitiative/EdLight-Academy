@@ -7,7 +7,7 @@ import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
 import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
-import { railMeta, type RailCourse } from './homeLayout';
+import { railMeta, courseTitleWithoutLevel, type RailCourse } from './homeLayout';
 import { CORNER } from '../../theme/theme';
 
 /** The one list thumbnail frame (BoardCover's shared 16:9, 96×54). */
@@ -33,7 +33,7 @@ export default function CourseRail({
     // A (Ted, 2026-12-28): no separator lines — 16pt between rows, rounded stills.
     <View style={{ gap: 16 }}>
       {rows.map(({ course, summary }) => {
-        const name = displayCourseName(course.name);
+        const name = courseTitleWithoutLevel(displayCourseName(course.name));
         const started = summary.completed > 0;
         const pct = summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : 0;
         const meta = started

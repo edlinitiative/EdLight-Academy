@@ -54,6 +54,7 @@ export function SettingsRow({
   expanded,
   valueTone,
   accessibilityLabel,
+  chevronInset,
 }: {
   /** r12: the small leading line icon (20pt, muted; danger rows in their ink). */
   icon?: React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
@@ -72,9 +73,13 @@ export function SettingsRow({
   /** A disclosure row ("Autres notifications"): a down / up chevron, and the
    *  expanded state for screen readers. */
   expanded?: boolean;
-  /** 'ink' = the value is the row's content (Profil's "À propos de moi"), not a muted aside. */
-  valueTone?: 'ink';
+  /** 'ink' = the value is the row's content (Profil's "À propos de moi"), not a muted aside;
+   *  'accent' = the value is an action ("Activer"). */
+  valueTone?: 'ink' | 'accent';
   accessibilityLabel?: string;
+  /** A row without a chevron among rows with one: keep the value on the
+   *  same right edge (the chevron's 18pt, after the same 14pt gap). */
+  chevronInset?: boolean;
 }) {
   const { colors, fonts, isDark } = useTheme();
   const dangerInk = isDark ? colors.danger : '#B91C1C';
@@ -104,7 +109,7 @@ export function SettingsRow({
       </View>
       {accessory}
       {!accessory && value ? (
-        <Text numberOfLines={1} style={{ fontFamily: valueTone === 'ink' ? fonts.medium : fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
+        <Text numberOfLines={1} style={{ fontFamily: valueTone ? fonts.medium : fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : valueTone === 'accent' ? colors.azure : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}
@@ -112,7 +117,8 @@ export function SettingsRow({
         expanded
           ? <ChevronUp color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
           : <ChevronDown color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-      ) : showChevron ? <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} /> : null}
+      ) : showChevron ? <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
+        : chevronInset ? <View style={{ width: 18 }} /> : null}
     </View>
   );
 

@@ -8,11 +8,12 @@ import { Search, X, BookOpen, ChevronDown, ListChecks, ClipboardCheck, CirclePla
 import { useCourses } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import { subjectIcon } from '../utils/subjectIcon';
-import { subjectDisplayName } from '../utils/examUtils';
+import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
 import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSubjects';
 import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
+import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
 import { skillStateLabel, type SkillState } from '../utils/skills';
 import SkillStatus from '../components/ui/SkillStatus';
 import { TRACK_LEVEL } from '../config/trackConfig';
@@ -202,18 +203,21 @@ export default function CoursesScreen() {
   const [bacAll, setBacAll] = useState(false);
   const prep = useExamPreparation(bacOn ? 'bac' : null);
   const skillMap = useSkills(uid);
+  const diag = useDiagnosticSummary();
   /** subject → { pct, weak chapters, worst chapter state } (only what is true). */
   const bacState = useMemo(() => {
     const out = new Map<string, { pct: number | null; weak: number; worst: SkillState | null }>();
     if (!bacOn || !bacSubjects) return out;
     const index = chapterIndexOf(courses as any[]);
+    // "n à travailler" from the one list (workList), like Home and Examens.
+    const work = workCountBySubject(diag.summary, skillMap, normalizeSubject);
     for (const { subject } of bacSubjects) {
       const rows = chapterRows(skillMap, index, { subject });
       const pct = prep.rows.find((r) => r.subject === subject)?.pct ?? null;
-      out.set(subject, { pct, weak: rows.filter((r) => r.state === 'weak').length, worst: rows[0]?.state ?? null });
+      out.set(subject, { pct, weak: work.get(normalizeSubject(subject)) ?? 0, worst: rows[0]?.state ?? null });
     }
     return out;
-  }, [bacOn, bacSubjects, courses, skillMap, prep.rows]);
+  }, [bacOn, bacSubjects, courses, skillMap, prep.rows, diag.summary]);
   const bacRun = usePracticeRunner();
   const [bacBusy, setBacBusy] = useState<string | null>(null);
   const openBacSubject = (subject: string, count: number) => {

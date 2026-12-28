@@ -8,7 +8,7 @@ import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, ChevronRight, Bell,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, Bell,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -76,7 +76,7 @@ const GUEST_AVATAR = 48;
 const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
 export default function ProfileScreen() {
-  const { colors, fonts, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const { user, isAuthenticated, language, quizAttempts, progress, grade, track, setGradeChosen, toggleAuthModal, setActiveTab } = useStore();
 
@@ -162,7 +162,7 @@ export default function ProfileScreen() {
         {isAuthenticated && user ? (
           <IconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
         ) : null}
-        <IconButton icon={SettingsIcon} edge="right" size={24} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
+        <IconButton icon={SettingsIcon} edge="right" size={24} color={colors.ink} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
       </View>
       </View>
     </View>
@@ -227,24 +227,34 @@ export default function ProfileScreen() {
       icon={Layers}
       label={t('Chapitres maîtrisés', 'Chapit metrize')}
       value={chapters.label}
-      valueTone="ink"
+      // R16: a bare 0/N is a default (muted); real work ("3 en cours", 2/21) is ink.
+      valueTone={chapters.mastered > 0 || (chapters.inProgress ?? 0) > 0 ? 'ink' : undefined}
       onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
       accessibilityLabel={`${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}. ${t('Ma préparation', 'Preparasyon mwen')}`}
     />
   ) : null;
-  // Rappel (R14): the study reminder's hour under Mon objectif, the same
-  // setting as Réglages and Mon plan (StudyReminderRow). Honest value: a chosen
-  // hour in ink, the 18 h default muted (reminders do go out then), off muted.
+  // Rappel (R14/R16): the study reminder, truthful about the permission.
+  // Granted: the hour (the same setting as Réglages and Mon plan), a chosen
+  // hour in ink, the 18 h default muted. Never asked: "Activer" in the
+  // accent, tap asks. Denied: "Désactivé", tap opens the system settings.
   const reminder = useStudyReminderHour();
-  const reminderValue = reminder.label;
+  const reminderValue = reminder.loaded ? reminder.rowLabel : null;
+  const reminderTone = !reminder.loaded ? undefined
+    : reminder.permission === 'undetermined' ? 'accent' as const
+      : reminder.permission === 'granted' && reminder.chosen && reminder.hour != null ? 'ink' as const : undefined;
+  const onReminder = () => {
+    if (reminder.permission === 'undetermined') reminder.ask().catch(() => {});
+    else if (reminder.permission === 'denied') Promise.resolve(reminder.openSettings()).catch(() => {});
+    else setSheet('reminder');
+  };
   const reminderRow = (
     <SettingsRow
       icon={Bell}
       label={t('Rappel', 'Rapèl')}
       value={reminderValue}
-      valueTone={reminder.chosen && reminder.hour != null ? 'ink' : undefined}
-      onPress={() => setSheet('reminder')}
-      accessibilityLabel={`${t('Rappel', 'Rapèl')}, ${reminderValue}`}
+      valueTone={reminderTone}
+      onPress={onReminder}
+      accessibilityLabel={[t('Rappel', 'Rapèl'), reminderValue].filter(Boolean).join(', ')}
     />
   );
   const reminderSheet = (
@@ -254,9 +264,9 @@ export default function ProfileScreen() {
       title={t('Heure du rappel', 'Lè rapèl la')}
       options={[
         ...reminder.options.map((h) => ({ key: String(h), label: reminderHourLabel(h, isCreole) })),
-        ...(reminderValue ? [{ key: 'off', label: t('Pas de rappel', 'Pa gen rapèl') }] : []),
+        ...(reminder.hour != null ? [{ key: 'off', label: t('Pas de rappel', 'Pa gen rapèl') }] : []),
       ]}
-      value={reminderValue && reminder.hour != null ? [String(reminder.hour)] : []}
+      value={reminder.hour != null ? [String(reminder.hour)] : []}
       onSave={([k]) => {
         if (!k) return;
         // The permission explanation is its own dialog: let the sheet close first.
@@ -291,14 +301,12 @@ export default function ProfileScreen() {
         >
           {header}
 
-          {/* R10: the guest identity is one compact row (empty face + "Invité");
-              it opens sign-in, like the bar below. */}
+          {/* R10: the guest identity is one compact row (empty face + "Invité").
+              R16: a plain status row, not pressable: the bar below is the one sign-in. */}
           <View style={{ paddingHorizontal: GUTTER, marginTop: 4 }}>
-            <PressableScale
-              onPress={() => openAuth('signin')}
-              pressedScale={0.98}
-              accessibilityRole="button"
-              accessibilityLabel={t('Invité. Se connecter', 'Envite. Konekte')}
+            <View
+              accessible
+              accessibilityLabel={t('Invité', 'Envite')}
               testID="profile-guest-row"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
             >
@@ -308,8 +316,7 @@ export default function ProfileScreen() {
               <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
                 {t('Invité', 'Envite')}
               </Text>
-              <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-            </PressableScale>
+            </View>
           </View>
 
           {/* What a guest can set on the phone: the class and the filière
@@ -326,7 +333,8 @@ export default function ProfileScreen() {
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
             <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
               {examValue ? (
-                <SettingsRow icon={Calendar} label={t('Examen', 'Egzamen')} value={examValue} valueTone="ink"
+                // R16: the exam follows from the class (never picked here), so it reads as a default: muted.
+                <SettingsRow icon={Calendar} label={t('Examen', 'Egzamen')} value={examValue}
                   onPress={() => navigation.navigate('StudyPlan')} accessibilityLabel={`${t('Examen', 'Egzamen')}, ${examValue}`} />
               ) : null}
               <SettingsRow icon={Clock} label={t('Temps par jour', 'Tan pa jou')}
@@ -345,6 +353,7 @@ export default function ProfileScreen() {
                 {chaptersRow}
                 {score20 != null && scoreLabel ? (
                   <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={scoreLabel} valueTone="ink"
+                    chevronInset
                     accessibilityLabel={weighted
                       ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`)
                       : t(`Mon niveau : ${score20} sur 20 justes`, `Nivo mwen : ${score20} sou 20 bon`)} />

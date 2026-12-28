@@ -510,12 +510,31 @@ export async function maybeAskAfterFirstSession(opts: { preview?: string } = {})
 /**
  * The reminder as the student will get it: "Demain 18 h : Électricité"
  * (Kreyòl "Demen 18 è : …"); without a chapter, "Demain 18 h : Entraînement
- * du jour". Pure.
+ * du jour". Pure. `chapter` should come from tomorrowReminderTopic (the
+ * same source as the real notification).
  */
 export function reminderPreview({ hour, chapter, ht }: { hour?: number | null; chapter?: string | null; ht?: boolean }): string {
   const h = clampHour(hour ?? DEFAULT_REMINDER_HOUR);
   const what = (chapter ?? '').trim() || (ht ? 'Antrènman jodi a' : 'Entraînement du jour');
   return ht ? `Demen ${h} è : ${what}` : `Demain ${h} h : ${what}`;
+}
+
+/**
+ * What tomorrow's real reminder names (R16 decision 4): the `topic` of
+ * tomorrow's plan-today / plan-review reminder as plannedFromSnapshot builds
+ * it at `hour` (the weakest chapter of tomorrow's subject, else the subject,
+ * "Bac blanc", …). Without a plan, or nothing planned tomorrow, the
+ * fallback reminder's title "Entraînement du jour". Pure apart from the
+ * store (plannedFromSnapshot).
+ */
+export function tomorrowReminderTopic(snap: PlanReminderSnapshot | null | undefined, hour: number | null | undefined, now: Date = new Date()): string {
+  const ht = (useStore.getState() as any).language === 'ht';
+  const fallback = ht ? 'Antrènman jodi a' : 'Entraînement du jour';
+  if (!snap) return fallback;
+  const tomorrow = localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const planned = plannedFromSnapshot(snap, clampHour(hour ?? DEFAULT_REMINDER_HOUR), now);
+  const p = planned.find((x) => x.data.date === tomorrow && (x.data.type === 'plan-today' || x.data.type === 'plan-review'));
+  return (p?.topic ?? '').trim() || fallback;
 }
 
 /** Profil's "Rappel" value: "18 h" (never chosen = the 18 h default), "Désactivé" when off. Pure. */
@@ -528,15 +547,19 @@ export function reminderHourLabel(hour: number | null | undefined, ht?: boolean)
 /**
  * R14 decision 5: the permission moment on the diagnostic's result day, with
  * the concrete reminder ("Demain 18 h : <chapitre>", at the student's hour).
+ * R16 decision 4: the chapter is tomorrowReminderTopic, from the saved plan
+ * exactly as the notification will be built (`chapter` is ignored; kept so
+ * older callers compile).
  * The same once-in-the-app's-life ask as maybeAskAfterFirstSession (it IS
  * that ask, earlier); nothing when the reminder was switched off on purpose.
  * Call it from Home once the result is on screen (not over a modal).
  */
-export async function maybeAskOnDiagnosticDay({ chapter }: { chapter?: string | null } = {}): Promise<void> {
+export async function maybeAskOnDiagnosticDay(_opts: { chapter?: string | null } = {}): Promise<void> {
   try {
     const hour = await getStudyReminderHour();
     if (hour === null) return;
     const ht = useStore.getState().language === 'ht';
+    const chapter = tomorrowReminderTopic(await readSnapshot(), hour);
     await maybeAskAfterFirstSession({ preview: reminderPreview({ hour, chapter, ht }) });
   } catch {
     // best-effort

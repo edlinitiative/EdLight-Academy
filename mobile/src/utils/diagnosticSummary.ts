@@ -32,7 +32,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { estimateOn20, primarySkillId, ESTIMATE_MIN_QUESTIONS, type SessionRow } from './sessionSummary';
-import { isSubjectSkillId, skillState, SUBJECT_SKILL_PREFIX, type SkillRecord } from './skills';
+import { isSubjectSkillId, skillState, weakestSkillsOf, SUBJECT_SKILL_PREFIX, type SkillMap, type SkillRecord, type SkillState } from './skills';
 
 /**
  * R12 decision (2), honest weakness from a 20-question diagnostic:
@@ -217,14 +217,20 @@ export function isDiagnosticDay(summary: Pick<DiagnosticSummary, 'at'> | null | 
  *   'pending'   no answer since: the daily opens with a check question of it
  *   'cleared'   that answer was right: one slip, nothing to plan
  *   'promoted'  that answer was wrong: now "à travailler"
- * A record touched since but without its attempts list (older wire format)
- * counts as cleared.
+ * A right answer flagged a guess (g) or excluded from mastery (x) does not
+ * decide: the skill stays pending until a real answer. A record touched
+ * since but without its attempts list (older wire format) counts as cleared.
  */
 export type VerifyStatus = 'pending' | 'cleared' | 'promoted';
 export function verifyStatusOf(rec: Pick<SkillRecord, 'lastAt' | 'recent'> | null | undefined, at: number): VerifyStatus {
   if (!rec || !(Number(rec.lastAt) > at)) return 'pending';
-  const first = (rec.recent ?? []).filter((a) => Number(a?.t) > at).sort((a, b) => a.t - b.t)[0];
-  if (!first) return 'cleared';
+  const since = (rec.recent ?? []).filter((a) => Number(a?.t) > at).sort((a, b) => a.t - b.t);
+  if (!since.length) return 'cleared';
+  // R16 (3): a right answer flagged "au hasard" (g) or excluded from mastery
+  // (x) proves nothing, so it leaves the chapter pending; the next real
+  // answer decides. A wrong answer always decides.
+  const first = since.find((a) => !a.c || !(a.g || a.x));
+  if (!first) return 'pending';
   return first.c ? 'cleared' : 'promoted';
 }
 
@@ -307,6 +313,81 @@ export function diagnosticWeakNow(
     weakest: [...summary.weakest, ...st.filter((x) => x.status === 'promoted').map((x): DiagnosticWeak => ({ ...x.w, level: 'travailler' }))],
     verify: st.filter((x) => x.status === 'pending').map((x) => x.w),
   };
+}
+
+/** One chapter (or subject) "à travailler", from the diagnostic or the skill model. */
+export type WorkItem = {
+  skillId: string;
+  kind: 'chapter' | 'subject';
+  chapterId?: string;
+  subject?: string;
+  /** The diagnostic's label (skill-model items have none: readers title them). */
+  label?: string;
+  /** The skill model's state now ('new' while it has under 3 answers). */
+  state: SkillState;
+  correct: number;
+  total: number;
+  source: 'diagnostic' | 'skill';
+};
+
+/**
+ * THE "à travailler" list (R16 follow-up): Home's hero count, Home's list and
+ * the Examens / Cours per-subject counts all read it, so they agree.
+ *   1. the diagnostic's "à travailler" as they stand now (diagnosticWeakNow,
+ *      missed checks included), kept while the skill model has not caught up
+ *      on its own (state 'new' or 'weak': a chapter missed 0/2 is still 'new'
+ *      under MIN_ANSWERS_FOR_STATE); dropped once it progressed
+ *   2. then every skill the model calls 'weak' not already listed, weakest
+ *      first (weakestSkillsOf order)
+ * `verify` is the diagnostic's still-pending "à vérifier".
+ */
+export function workList(
+  summary: DiagnosticSummary | null | undefined,
+  skills: SkillLike,
+  now: number = Date.now(),
+): { work: WorkItem[]; verify: DiagnosticWeak[] } {
+  const diag = diagnosticWeakNow(summary, skills);
+  const work: WorkItem[] = [];
+  const seen = new Set<string>();
+  for (const w of diag.weakest) {
+    const rec = recOf(skills, w);
+    const state = skillState(rec, now, w.skillId);
+    if (state !== 'new' && state !== 'weak') continue;
+    const key = w.chapterId ?? w.skillId;
+    if (seen.has(key)) continue;
+    seen.add(key); seen.add(w.skillId);
+    work.push({
+      skillId: w.skillId, kind: w.kind, chapterId: w.chapterId, subject: w.subject, label: w.label, state,
+      correct: rec?.n ? rec.correct ?? 0 : w.correct, total: rec?.n ? rec.n : w.total, source: 'diagnostic',
+    });
+  }
+  for (const s of weakestSkillsOf((skills ?? {}) as SkillMap, 1000, { now })) {
+    if (s.state !== 'weak') continue;
+    if (seen.has(s.skillId) || (s.chapterId && seen.has(s.chapterId))) continue;
+    seen.add(s.skillId); if (s.chapterId) seen.add(s.chapterId);
+    const rec = skills?.[s.skillId];
+    work.push({
+      skillId: s.skillId, kind: isSubjectSkillId(s.skillId) ? 'subject' : 'chapter', chapterId: s.chapterId, subject: s.subject,
+      state: s.state, correct: rec?.correct ?? 0, total: s.n, source: 'skill',
+    });
+  }
+  return { work, verify: diag.verify };
+}
+
+/** workList's chapters "à travailler" per subject (Examens / Cours rows). */
+export function workCountBySubject(
+  summary: DiagnosticSummary | null | undefined,
+  skills: SkillLike,
+  normalize: (s: string) => string = (s) => s,
+  now: number = Date.now(),
+): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const w of workList(summary, skills, now).work) {
+    if (w.kind !== 'chapter' || !w.subject) continue;
+    const k = normalize(w.subject);
+    out.set(k, (out.get(k) ?? 0) + 1);
+  }
+  return out;
 }
 
 export async function saveDiagnosticSummary(uid: string | null | undefined, summary: DiagnosticSummary): Promise<void> {

@@ -121,7 +121,7 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
 
       {explanation ? (
         // Shown straight away, in grey, math typeset (MathText routes KaTeX).
-        <MathText text={explanation} style={{ fontSize: 15, lineHeight: 21, color: colors.muted }} />
+        <MathText text={explanation} style={{ fontSize: 15, lineHeight: 24, color: colors.muted }} />
       ) : null}
 
       {lesson && !pending ? (

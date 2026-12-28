@@ -34,6 +34,12 @@ export type PlannedReminder = {
   at: Date;
   title: string;
   body: string;
+  /**
+   * What the reminder is about, in one phrase ("Électricité", "Physique",
+   * "Bac blanc"): the line a preview of it shows ("Demain 18 h : …",
+   * notificationService.tomorrowReminderTopic). Not sent with it.
+   */
+  topic: string;
   data: { type: PlanReminderType; date: string; kind?: CalendarItem['kind'] };
 };
 
@@ -144,6 +150,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-today', item.date), at: when,
           title: t('Entraînement du jour', 'Antrènman jodi a'),
           body: (lead ? `${lead}${REMINDER_SEP}${size}` : size) + reviewTail(n),
+          topic: lead || t('Entraînement du jour', 'Antrènman jodi a'),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (item.kind === 'mock') {
@@ -151,6 +158,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-today', item.date), at: when,
           title: t('Examen blanc aujourd’hui', 'Egzamen blan jodi a'),
           body: `${name || t('Examen blanc', 'Egzamen blan')}${REMINDER_SEP}2 h`,
+          topic: name ? `${t('Examen blanc', 'Egzamen blan')}${REMINDER_SEP}${name}` : t('Examen blanc', 'Egzamen blan'),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (item.kind === 'bacBlanc') {
@@ -158,6 +166,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-today', item.date), at: when,
           title: input.examKind === '9e' ? t('Examen blanc du 9e aujourd’hui', 'Egzamen blan 9yèm jodi a') : t('Bac blanc aujourd’hui', 'Bak blan jodi a'),
           body: t(`Toutes les matières${REMINDER_SEP}3 h`, `Tout matyè yo${REMINDER_SEP}3 è`),
+          topic: input.examKind === '9e' ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan'),
           data: { type: 'plan-today', date: item.date, kind: item.kind },
         });
       } else if (n > 0) {
@@ -166,6 +175,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-review', item.date), at: when,
           title: t('Erreurs à revoir', 'Erè pou revize'),
           body: t(`${n} question${n > 1 ? 's' : ''}${REMINDER_SEP}5 min`, `${n} kesyon${REMINDER_SEP}5 min`),
+          topic: t('Erreurs à revoir', 'Erè pou revize'),
           data: { type: 'plan-review', date: item.date },
         });
       }
@@ -180,6 +190,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
           id: planReminderId('plan-mock', item.date), at: eveAt,
           title: item.kind === 'mock' ? t('Demain : examen blanc', 'Demen : egzamen blan') : (input.examKind === '9e' ? t('Demain : examen blanc du 9e', 'Demen : egzamen blan 9yèm') : t('Demain : Bac blanc', 'Demen : Bak blan')),
           body: item.kind === 'mock' ? `${name}${REMINDER_SEP}2 h` : t(`Toutes les matières${REMINDER_SEP}3 h`, `Tout matyè yo${REMINDER_SEP}3 è`),
+          topic: item.kind === 'mock' ? (name ? `${t('Examen blanc', 'Egzamen blan')}${REMINDER_SEP}${name}` : t('Examen blanc', 'Egzamen blan')) : (input.examKind === '9e' ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan')),
           data: { type: 'plan-mock', date: item.date, kind: item.kind },
         });
       }
@@ -199,6 +210,7 @@ export function buildPlanReminders(input: PlanReminderInput): PlannedReminder[] 
         body: input.readiness != null
           ? t(`Prêt à ${input.readiness} %${REMINDER_SEP}objectif ${target}`, `Prè a ${input.readiness} %${REMINDER_SEP}objektif ${target}`)
           : t('Mon plan', 'Plan mwen'),
+        topic: t(`${examLabel} dans ${m.days} jours`, `${examLabel} nan ${m.days} jou`),
         data: { type: 'plan-milestone', date: m.date },
       });
     }

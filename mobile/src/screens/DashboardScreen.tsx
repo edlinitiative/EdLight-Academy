@@ -18,7 +18,7 @@ import PressableScale from '../components/ui/PressableScale';
 import { type ProgressMap } from '../utils/mastery';
 import HomeReadiness, { useMockExamStart } from '../components/home/HomeReadiness';
 import { useReadiness } from '../hooks/useReadiness';
-import { gradeProfile } from '../config/trackConfig';
+import { gradeProfile, TRACK_COEFFICIENTS } from '../config/trackConfig';
 import Leaderboard from '../components/Leaderboard';
 import ResumeBanner from '../components/ResumeBanner';
 import { useFirstRunDialogVisible } from '../components/NavTour';
@@ -34,7 +34,7 @@ import { useSkills } from '../services/skillStore';
 import { weakestSkillsOf } from '../utils/skills';
 import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
 import { TabParamList } from '../navigation/TabNavigator';
-import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
+import { resetTabToRoot, resetTabToStack } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
@@ -65,7 +65,7 @@ import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
 import { recapVisible, lastWeekRecap, type RecapSeen } from '../components/home/weekRecap';
 import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
-import { estimateLabel, diagnosticWeakNow } from '../utils/diagnosticSummary';
+import { estimateLabel, workList } from '../utils/diagnosticSummary';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -135,7 +135,7 @@ export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { colors, fonts } = useTheme();
-  const { user, language, enrolledCourses, lastActivity, grade, gradeChosen, progress: lessonProgress, review, isAuthenticated } = useStore();
+  const { user, language, enrolledCourses, lastActivity, grade, gradeChosen, progress: lessonProgress, review, isAuthenticated, track } = useStore();
   const firstRunDialog = useFirstRunDialogVisible();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
   const scrollRef = React.useRef<any>(null);
@@ -225,7 +225,8 @@ export default function DashboardScreen() {
     return withBoardCover(c, [...lead, ...own.filter((u) => u !== cover), ...course.filter((u) => u !== cover && !own.includes(u))]);
   }, [nextStep, courses]);
 
-  // "Mes cours": enrolled, worked-in, then the rest of the class.
+  // "Mes cours": enrolled, worked-in, then the rest of the class, listed by
+  // the filière's coefficient (R16).
   const rail = React.useMemo(
     () => railCourses({
       courses,
@@ -233,8 +234,9 @@ export default function DashboardScreen() {
       mastery: lessonProgress as ProgressMap,
       completedByCourse: completedMap,
       grade,
+      coefficients: track ? ((TRACK_COEFFICIENTS as Record<string, Record<string, number>>)[track] ?? null) : null,
     }),
-    [courses, enrolledCourses, lessonProgress, completedMap, grade],
+    [courses, enrolledCourses, lessonProgress, completedMap, grade, track],
   );
   // ---------------------------------------------------------------------------
   // Guards
@@ -495,33 +497,34 @@ export default function DashboardScreen() {
   // daily-done ask: only while Home is focused (never over the results
   // screen), once per mount; the helper itself asks once in the app's life.
   const diagAskedRef = React.useRef(false);
-  const weakTitleForAsk = weakStart?.title ?? null;
   useEffect(() => {
     if (!homeFocused || tk !== 'weak-set' || diagAskedRef.current) return undefined;
     const id = setTimeout(() => {
       diagAskedRef.current = true;
-      maybeAskOnDiagnosticDay({ chapter: weakTitleForAsk }).catch(() => {});
+      maybeAskOnDiagnosticDay().catch(() => {});
     }, 600);
     return () => clearTimeout(id);
-  }, [homeFocused, tk, weakTitleForAsk]);
+  }, [homeFocused, tk]);
   const skillMap = useSkills(user?.uid ?? null);
-  // "3 chapitres à travailler"; single-miss chapters say "à vérifier" (R12),
-  // as they stand now (R14: a missed check moves one to "à travailler").
+  // ONE "à travailler" list (workList): the diagnostic's chapters as they
+  // stand now unioned with the skill model's weak ones. The hero counts it,
+  // the À travailler list shows it, Examens / Cours count it per subject.
+  const work = React.useMemo(() => workList(today.summary, skillMap), [today.summary, skillMap]);
+  // "3 chapitres à travailler / 1 à vérifier" (verify alone: "1 chapitre à vérifier").
   const diagMeta = (() => {
     if (!diagResult) return '';
-    const now = diagnosticWeakNow(diagResult, skillMap);
-    const work = now.weakest;
-    const check = now.verify;
-    const set = work.length ? work : check;
-    if (!set.length) return t('Tout juste', 'Tout bon');
-    const chapters = set.filter((w) => w.kind === 'chapter').length;
-    const subjectUnit = chapters === 0;
-    const n = subjectUnit ? set.length : chapters;
-    const verb = work.length ? t('à travailler', 'pou travay') : t('à vérifier', 'pou verifye');
-    const unit = subjectUnit
-      ? (n === 1 ? t('1 matière', '1 matyè') : t(`${n} matières`, `${n} matyè`))
-      : (n === 1 ? t('1 chapitre', '1 chapit') : t(`${n} chapitres`, `${n} chapit`));
-    return `${unit} ${verb}`;
+    const unitOf = (set: { kind: 'chapter' | 'subject' }[]) => {
+      const chapters = set.filter((w) => w.kind === 'chapter').length;
+      const n = chapters || set.length;
+      return chapters
+        ? (n === 1 ? t('1 chapitre', '1 chapit') : t(`${n} chapitres`, `${n} chapit`))
+        : (n === 1 ? t('1 matière', '1 matyè') : t(`${n} matières`, `${n} matyè`));
+    };
+    const { work: w, verify: v } = work;
+    if (!w.length && !v.length) return t('Tout juste', 'Tout bon');
+    if (!w.length) return `${unitOf(v)} ${t('à vérifier', 'pou verifye')}`;
+    const head = `${unitOf(w)} ${t('à travailler', 'pou travay')}`;
+    return v.length ? `${head} / ${v.length} ${t('à vérifier', 'pou verifye')}` : head;
   })();
   const heroKind: 'exam' | 'diagResult' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
     examStep ? 'exam'
@@ -534,16 +537,24 @@ export default function DashboardScreen() {
               : heroCourse ? 'course'
                 : coursesPending ? 'pending'
                   : coursesFailed ? 'failed' : null;
+  // R16: when the hero and the bar's primary start the same thing (today's
+  // diagnostic / its resume / the weak set / the daily), the hero is a status
+  // block: same size, no chevron, not pressable. The bar is the one start.
+  const barStartsToday = !(firstRunDialog && !isAuthenticated)
+    && (tk === 'diagnostic' || tk === 'diagnostic-resume' || tk === 'weak-set' || tk === 'daily');
+  const heroIsStatus = barStartsToday && ((heroKind === 'plan' && !planDone) || heroKind === 'diagResult');
   const planHero = planKind ? (
     <View style={{ paddingHorizontal: GUTTER }}>
       <PlanHero
         kind={planKind}
-        title={planTitle}
+        // Done: titled by the step ("Entraînement du jour", the ring says
+        // 6/10); the meta names tomorrow, which may be another subject.
+        title={planDone && planShort && planRun && planRun.total > 0 ? planKindLabel : planTitle}
         meta={planMeta}
         result={planDone && planShort && planRun && planRun.total > 0 ? { correct: planRun.correct, total: planRun.total } : null}
         tomorrow={planDone ? tomorrowLine(today.tomorrow, isCreole) : null}
         busy={today.busy}
-        onPress={planDone ? openPlan : startToday}
+        onPress={planDone ? openPlan : heroIsStatus ? undefined : startToday}
         t={t}
       />
     </View>
@@ -568,7 +579,7 @@ export default function DashboardScreen() {
         meta={diagMeta}
         weakestTitle={weakStart?.title ?? null}
         busy={today.busy}
-        onPress={startToday}
+        onPress={heroIsStatus ? undefined : startToday}
         t={t}
       />
     </View>
@@ -589,12 +600,28 @@ export default function DashboardScreen() {
   // "Semaine N" counts from the day the plan started (useStudyCalendar).
   const planWeekNo: number | null = cal.weekNo;
 
-  // À travailler: the 1–2 weakest chapters from the skill model (subject
-  // skills while exam questions are untagged). Thin data hides: a skill
-  // needs 3 answers before it has a state.
+  // À travailler: workList (diagnostic + skill-model weak chapters), so the
+  // rows match the hero's count. Without any, the 1–2 skills most worth
+  // practising (a skill needs 3 answers before it has a state).
   const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
-  const weakRows: WeakRow[] = React.useMemo(
-    () => weakestSkillsOf(skillMap, 2).map((w) => ({
+  const weakRows: WeakRow[] = React.useMemo(() => {
+    if (work.work.length) {
+      return work.work.map((w) => {
+        // skillTitle falls back to the subject; the diagnostic's label is better.
+        const named = skillTitle({ skillId: w.skillId, chapterId: w.chapterId, subject: w.subject }, chapterIdx, isCreole);
+        return {
+        key: w.skillId,
+        title: (w.kind === 'chapter' && w.label && (!named || named === w.subject) ? w.label : named) || w.label || w.skillId,
+        subject: w.subject,
+        state: w.state === 'new' ? 'weak' : w.state,
+        pct: w.total ? Math.round((w.correct / w.total) * 100) : null,
+        chapterId: w.chapterId,
+        correct: w.correct,
+        n: w.total,
+        };
+      });
+    }
+    return weakestSkillsOf(skillMap, 2).map((w) => ({
       key: w.skillId,
       title: skillTitle(w, chapterIdx, isCreole),
       subject: w.subject,
@@ -603,9 +630,8 @@ export default function DashboardScreen() {
       chapterId: w.chapterId,
       correct: (skillMap as any)?.[w.skillId]?.correct ?? 0,
       n: w.n,
-    })),
-    [skillMap, chapterIdx, isCreole],
-  );
+    }));
+  }, [work, skillMap, chapterIdx, isCreole]);
   const weekRecap = React.useMemo(() => (recapOn ? lastWeekRecap({
     today: localDateKey(),
     done: (cal as any).doneDates ?? {},
@@ -629,9 +655,9 @@ export default function DashboardScreen() {
     ).finally(() => setSkillBusy(null));
   };
   // The hero already offers the weakest chapter: the list below skips it.
-  const weakList = heroKind === 'diagResult' && weakStart
+  const weakList = (heroKind === 'diagResult' && weakStart
     ? weakRows.filter((r) => !(r.chapterId && r.chapterId === weakStart.chapterId) && r.title !== weakStart.title)
-    : weakRows;
+    : weakRows).slice(0, 3);
 
   // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
   // 9e → 9e AF, everyone else sees no readiness at all.
@@ -654,7 +680,9 @@ export default function DashboardScreen() {
   const openJeux = () => openTrivia({ hub: 'jouer', nonce: Date.now() });
   const explore = [
     { key: 'cours' as const, label: t('Cours', 'Kou'), onPress: () => { tapLight(); goCourseList(); } },
-    { key: 'quiz' as const, label: t('Quiz', 'Quiz'), onPress: () => { tapLight(); openPractice(navigation, grade); } },
+    // The question bank for every class (for NS IV / 9e openPractice lands on
+    // Examens, which the next tile already opens).
+    { key: 'quiz' as const, label: t('Questions', 'Kesyon'), onPress: () => { tapLight(); resetTabToStack(navigation, 'Exams', [{ name: 'ExamLanding' }, { name: 'Quizzes' }]); } },
     { key: 'examens' as const, label: t('Examens', 'Egzamen'), onPress: () => { tapLight(); resetTabToRoot(navigation, 'Exams', 'ExamLanding'); } },
     { key: 'arene' as const, label: t('Arène', 'Arèn'), onPress: () => { tapLight(); openTrivia(); } },
     { key: 'jeux' as const, label: t('Jeux', 'Jwèt'), onPress: () => { tapLight(); openJeux(); } },
@@ -691,9 +719,8 @@ export default function DashboardScreen() {
   const todayAction = today.today;
   const barPrimary = heroKind !== 'exam' && todayAction && todayAction.kind !== 'done'
     ? {
-        // The hero right above already names the step, and a long label beside
-        // the bar's secondary gets cut ("Se connect…"); keep the button short.
-        label: todayAction.label.length > 14 ? t('Commencer', 'Kòmanse') : todayAction.label,
+        // R16: one label per step on every tab, the full useToday label.
+        label: todayAction.label,
         icon: todayAction.Icon, onPress: startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
       }
     : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined;
@@ -716,8 +743,8 @@ export default function DashboardScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{dateLine}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -11 }}>
-              {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.azure} strokeWidth={1.75} />)}
-              {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.azure} strokeWidth={1.75} />)}
+              {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.ink} strokeWidth={1.75} />)}
+              {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.ink} strokeWidth={1.75} />)}
             </View>
           </View>
           {showStreakRow ? (
@@ -825,7 +852,8 @@ export default function DashboardScreen() {
         <ActionBar
           secondary={isAuthenticated
             ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan }
-            : { label: t('Se connecter', 'Konekte'), icon: LogIn, onPress: openSignIn }}
+            // Compact beside the primary (R16); still the screen's one sign-in.
+            : { label: t('Connexion', 'Koneksyon'), icon: LogIn, onPress: openSignIn, accessibilityLabel: t('Se connecter', 'Konekte') }}
           primary={barPrimary}
         />
       )}

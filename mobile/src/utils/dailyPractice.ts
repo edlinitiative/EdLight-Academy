@@ -5,9 +5,10 @@
  *
  * Each day, 10 real questions chosen from the skill model (utils/skills) and
  * the review pile (utils/review), built around the plan's subject of the day.
- * First, up to 2 check questions of the diagnostic's "à vérifier" chapters
- * not answered since (R14 decision 1: right clears the chapter, wrong makes
- * it "à travailler"; they take weak slots, then near-mastery ones). Then:
+ * Up to 2 check questions of the diagnostic's "à vérifier" chapters not
+ * answered since (R14 decision 1: right clears the chapter, wrong makes it
+ * "à travailler"; they take weak slots, then near-mastery ones), placed 2nd
+ * and 4th (R16: CHECK_PLACES, after a warm-up question). Then:
  *
  *   3  due reviews        missed questions coming back (past-exam `ex:` and
  *                         quiz-bank Révision items, one merged pile)
@@ -21,6 +22,11 @@
  * maintenance item. Any slot with nothing to fill goes to the day's subject,
  * then the next subjects of the plan. Only questions the app grades on the
  * spot (isAutoGradable): MCQ, true/false, a numeric or short exact answer.
+ *
+ * Fresh questions first (R16): questions served in the last SEEN_DAYS days
+ * (the per-student seen log, dailySeenKey) go to the back of each pool, so
+ * mastery is shown on new items when the pool has alternatives. They are
+ * still used when nothing else is left (the set never shrinks).
  *
  * Deterministic per student per day: the seed is uid + local date, and the
  * built set is saved locally (registerLocalExam) so reopening shows the same
@@ -36,7 +42,7 @@ import {
   type SkillMap, type WeakSkill,
 } from './skills';
 import { toPracticeCard } from './practiceCards';
-import { selectSimilar, type QuestionCandidate } from './similarQuestions';
+import { selectSimilar, questionKey, type QuestionCandidate } from './similarQuestions';
 import { reviewStep, type ReviewEntry } from './review';
 import { isAutoGradable } from './gradable';
 
@@ -66,7 +72,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 9; // 9: the daily opens with the "à vérifier" check questions (R14)
+export const DAILY_RULES_VERSION = 10; // 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -257,6 +263,49 @@ export function quizRowAsExamQuestion(row: any, reviewId: string): any | null {
 export type DailyTarget = { subject: string; chapterId?: string };
 /** Check questions at the start of a daily, at most (R14 decision 1). */
 export const DAILY_CHECK_MAX = 2;
+/** Where the checks go in the paper (0-based): 2nd and 4th (R16 decision 3). */
+export const CHECK_PLACES: readonly number[] = [1, 3];
+
+// ── Seen log: questions served in the last SEEN_DAYS days (R16) ──────────────
+export const SEEN_DAYS = 14;
+/** At most this many ids kept (the newest), whatever their age. */
+export const SEEN_CAP = 600;
+/** Per student ('guest' when signed out). JSON { [questionKey]: servedAtMs }. */
+export const dailySeenKey = (uid: string | null | undefined) => `edlight:daily-seen:${uid || 'guest'}`;
+export type SeenLog = Record<string, number>;
+
+/** A stored seen log without entries older than SEEN_DAYS (empty when unreadable). */
+export function parseSeenLog(raw: string | null | undefined, now: number = Date.now()): SeenLog {
+  try {
+    const v = raw ? JSON.parse(raw) : null;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return pruneSeenLog(v as SeenLog, now);
+  } catch {
+    return {};
+  }
+}
+
+function pruneSeenLog(log: SeenLog, now: number): SeenLog {
+  const since = now - SEEN_DAYS * 86_400_000;
+  const kept = Object.entries(log)
+    .filter(([k, t]) => !!k && typeof t === 'number' && Number.isFinite(t) && t >= since)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, SEEN_CAP);
+  return Object.fromEntries(kept);
+}
+
+/** `log` plus the question ids of `exam` served at `now`, pruned and capped. */
+export function recordSeen(log: SeenLog, exam: any, now: number = Date.now()): SeenLog {
+  const next: SeenLog = { ...log };
+  for (const sec of exam?.sections ?? []) for (const q of sec?.questions ?? []) {
+    const k = questionKey(q);
+    if (k) next[k] = now;
+  }
+  return pruneSeenLog(next, now);
+}
+
+/** The ids of a seen log, for buildDailyExam's `seen`. */
+export const seenSet = (log: SeenLog, now: number = Date.now()): Set<string> => new Set(Object.keys(pruneSeenLog(log, now)));
 export type DailySkillPlan = {
   /** "À vérifier" chapters to check first, one question each (at most DAILY_CHECK_MAX). */
   check: DailyTarget[];
@@ -374,10 +423,12 @@ export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
  *             paper, one question each, when the pools hold one)
  *   lead      the plan's subject of the day; `fallback` the next ones
  *   chaptersOf  a candidate's chapter ids (default: data/questionChapters)
+ *   seen      question ids (questionKey) served in the last SEEN_DAYS days:
+ *             tried last within each pool, never dropped
  */
 export function buildDailyExam({
   pools, reviews = [], plan, lead, fallback = [], seed, examId, count = DAILY_COUNT, title = 'Entraînement du jour', level,
-  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false,
+  chaptersOf = (c: DailyCandidate) => chaptersOfQuestion(c.q, { examId: c.examId }), comeback = false, seen,
 }: {
   pools: Record<string, DailyCandidate[]>;
   reviews?: DailyCandidate[];
@@ -392,20 +443,35 @@ export function buildDailyExam({
   chaptersOf?: (c: DailyCandidate) => string[];
   /** Back after missed days: the short "On reprend" set (COMEBACK_COUNT, at most `count`). */
   comeback?: boolean;
+  /** Recently served question ids (seenSet): fresh questions are preferred. */
+  seen?: ReadonlySet<string>;
 }): any {
   if (comeback) count = Math.min(count, COMEBACK_COUNT);
   const rng = mulberry32(hashSeed(`daily:${seed}`));
   const mix = { ...dailyMix(count) };
   const used = new Set<string>();
   const queues: Record<string, DailyCandidate[]> = {};
-  for (const s of Object.keys(pools).sort()) queues[s] = seededShuffle(pools[s].filter((c) => isDailyQuestion(c.q)), rng);
+  for (const s of Object.keys(pools).sort()) {
+    const shuffled = seededShuffle(pools[s].filter((c) => isDailyQuestion(c.q)), rng);
+    // Fresh first, recently seen after (stable): every pick below takes the
+    // first match, so a seen question is used only when no fresh one fits.
+    queues[s] = seen?.size
+      ? [...shuffled.filter((c) => !seen.has(questionKey(c.q))), ...shuffled.filter((c) => seen.has(questionKey(c.q)))]
+      : shuffled;
+  }
   const isMastered = (c: DailyCandidate) => {
     const ch = chaptersOf(c);
     return ch.length ? ch.some((x) => plan.mastered.chapters.has(x)) : plan.mastered.subjects.has(c.subject);
   };
   /** First unused candidate of `t`: its chapter when it has one, else any non-mastered question of its subject. */
-  const take = (t: DailyTarget, allowMastered = false): DailyCandidate | null => {
+  const isFresh = (c: DailyCandidate) => !seen?.has(questionKey(c.q));
+  const take = (t: DailyTarget, allowMastered = false, freshOnly = false): DailyCandidate | null => {
     const list = queues[t.subject] ?? [];
+    if (freshOnly) {
+      const i = list.findIndex((c) => !used.has(keyOf(c)) && isFresh(c) && (allowMastered || !isMastered(c)));
+      if (i < 0) return null;
+      const [c] = list.splice(i, 1); used.add(keyOf(c)); return c;
+    }
     const pickAt = (i: number) => { const [c] = list.splice(i, 1); used.add(keyOf(c)); return c; };
     if (t.chapterId) {
       const i = list.findIndex((c) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!));
@@ -468,15 +534,18 @@ export function buildDailyExam({
   // 3. Quick wins and 4. one maintenance check.
   fillTargets(plan.near, mix.near, 'near');
   fillTargets(plan.maintenance, mix.maintenance, 'maintenance', true);
-  // Anything short: the day's subject, then the plan's next subjects (never mastered).
+  // Anything short: the day's subject, then the plan's next subjects (never
+  // mastered); fresh questions of any of them before a recently seen one.
   const order = [lead, ...fallback, ...Object.keys(queues)].filter((s, i, a) => s && a.indexOf(s) === i);
-  let progressed = true;
-  while (picked.length < count && progressed) {
-    progressed = false;
-    for (const s of order) {
-      if (picked.length >= count) break;
-      const c = take({ subject: s });
-      if (c) { picked.push({ c, slot: 'fill' }); progressed = true; if (s === lead) break; }
+  for (const freshOnly of seen?.size ? [true, false] : [false]) {
+    let progressed = true;
+    while (picked.length < count && progressed) {
+      progressed = false;
+      for (const s of order) {
+        if (picked.length >= count) break;
+        const c = take({ subject: s }, false, freshOnly);
+        if (c) { picked.push({ c, slot: 'fill' }); progressed = true; if (s === lead) break; }
+      }
     }
   }
 
@@ -489,8 +558,10 @@ export function buildDailyExam({
   for (let i = 0; i < Math.max(count, PATTERN.length); i++) { const x = buckets[PATTERN[i % PATTERN.length]].shift(); if (x) ordered.push(x); }
   for (const slot of ['weak', 'fill', 'near', 'review', 'maintenance'] as Slot[]) ordered.push(...buckets[slot]);
   const topic = (p: { c: DailyCandidate }) => chaptersOf(p.c)[0] ?? `subj:${p.c.subject}`;
-  // The checks open the paper, as they were picked; the rest interleaves.
-  const final = [...bySlot('check'), ...interleave(ordered.slice(0, Math.max(0, count - checks)), topic)];
+  // The rest interleaves; the checks go 2nd and 4th (CHECK_PLACES), in the
+  // order they were picked (earlier when the paper is shorter).
+  const final = interleave(ordered.slice(0, Math.max(0, count - checks)), topic);
+  bySlot('check').forEach((x, i) => final.splice(Math.min(CHECK_PLACES[i] ?? final.length, final.length), 0, x));
 
   // Consecutive questions of one subject share a section (the section names
   // the subject, which the result's per-subject breakdown reads).

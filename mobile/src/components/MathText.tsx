@@ -53,6 +53,10 @@ const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, line
   #math { white-space: pre-line; }
   /* KaTeX inherits currentColor, so themed body color carries into the math. */
   .katex { font-size: ${display ? '1.15em' : '1.05em'}; color: ${ink}; }
+  /* A little air above / below inline math, so a tall inline fraction does
+     not touch the line above (its .base boxes then grow the line box). */
+  #math .katex .base { margin: 3px 0; }
+  #math .katex .mfrac { padding: 0.12em 0; }
 </style>
 <script>${KATEX_JS}</script>
 </head>

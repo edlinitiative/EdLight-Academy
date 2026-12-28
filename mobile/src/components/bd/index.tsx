@@ -378,7 +378,8 @@ export function HeroBlock({ children, style, onPress, accessibilityLabel, padded
 }) {
   const { colors } = useTheme();
   const base: ViewStyle = { backgroundColor: colors.surface, borderRadius: radiusA.hero, overflow: 'hidden', padding: padded ? 18 : 0 };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  // A status block (no onPress) still reads as one element to VoiceOver.
+  if (!onPress) return <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={[base, style]}>{children}</View>;
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [base, style, pressed ? { opacity: 0.85 } : null]}>
@@ -614,10 +615,13 @@ export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOT
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 12, backgroundColor: bg }} />
       <LinearGradient pointerEvents="none" colors={[clear, bg]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + ACTION_BAR_HEIGHT + 12 - 1, height: fade + 1 }} />
-      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 16, paddingHorizontal: 20, marginBottom: bottom }}>
+      {/* R16: the secondary is compact and always whole (flexShrink 0); the
+          primary takes the rest (minWidth 0, one line) with 16pt sides beside
+          a secondary, so "Connexion" + "Mesurer mon niveau" fit a 402pt phone. */}
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 12, paddingHorizontal: 20, marginBottom: bottom }}>
         {secondary ? (
           <Press onPress={secondary.disabled ? undefined : secondary.onPress} accessibilityRole="button" accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}
-            hitSlop={10} style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 })}>
+            hitSlop={10} style={({ pressed }) => ({ flexShrink: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 })}>
             {S ? <S color={colors.azure} size={20} strokeWidth={2} /> : null}
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.azure, letterSpacing: -0.2 }}>{secondary.label}</Text>
           </Press>
@@ -625,9 +629,9 @@ export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOT
         {primary ? (
           <Press onPress={pDisabled ? undefined : primary.onPress} accessibilityRole="button" accessibilityLabel={primary.accessibilityLabel ?? primary.label}
             accessibilityState={{ disabled: pDisabled, busy: !!primary.loading }}
-            style={({ pressed }) => ({ flex: secondary ? undefined : 1, flexShrink: 0, height: ACTION_BAR_HEIGHT, borderRadius: radiusA.button, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: primary.disabled ? colors.surfaceAlt : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            style={({ pressed }) => ({ flex: secondary ? undefined : 1, flexShrink: 1, minWidth: 0, height: ACTION_BAR_HEIGHT, borderRadius: radiusA.button, paddingHorizontal: secondary ? 16 : 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: primary.disabled ? colors.surfaceAlt : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             {P ? <P color={primary.disabled ? colors.muted : '#FFFFFF'} size={20} strokeWidth={2.25} /> : null}
-            <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, color: primary.disabled ? colors.muted : '#FFFFFF', letterSpacing: -0.2 }}>{primary.label}</Text>
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 17, color: primary.disabled ? colors.muted : '#FFFFFF', letterSpacing: -0.2 }}>{primary.label}</Text>
           </Press>
         ) : null}
       </View>

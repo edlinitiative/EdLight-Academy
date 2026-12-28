@@ -28,12 +28,13 @@ import * as Notifications from 'expo-notifications';
 import useStore from '../../contexts/store';
 import {
   syncPlanReminders, markPlanDayDone, scheduleEngagementReminders, setStudyReminder, maybeAskAfterFirstSession,
-  reminderPreview, reminderHourLabel, maybeAskOnDiagnosticDay,
+  reminderPreview, reminderHourLabel, maybeAskOnDiagnosticDay, tomorrowReminderTopic, plannedFromSnapshot,
   comebackReminder, COMEBACK_REMINDER_ID, notifyAchievement, notifyStreak, notifyLeaderboardRank,
   type PlanReminderSnapshot,
 } from '../notificationService';
 import { generateCalendar } from '../../utils/studyCalendar';
 import { localDateKey } from '../../utils/dailyPractice';
+import { planReminderId, REMINDER_SEP } from '../../utils/planReminders';
 
 const today = localDateKey();
 const snapshot = (): PlanReminderSnapshot => ({
@@ -129,17 +130,27 @@ describe('R14 decision 5: the ask on the diagnostic day, with the concrete remin
     expect(reminderHourLabel(null)).toBe('Désactivé');
     expect(reminderHourLabel(null, true)).toBe('Dezaktive');
   });
-  it('shows "Demain <hour> h : <chapitre>" in the sheet, once in the app’s life', async () => {
+  it('shows "Demain <hour> h : <what tomorrow’s notification names>" in the sheet, once in the app’s life', async () => {
     await AsyncStorage.removeItem('@edlight:notif_after_first_session');
     await AsyncStorage.setItem('@edlight:study_reminder_hour', '19');
     await AsyncStorage.removeItem('@edlight:notif_os_prompt_shown');
+    // The real reminders, from the saved plan (R16 decision 4).
+    await syncPlanReminders(snapshot(), { force: true });
+    const d = new Date();
+    const tomorrow = localDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+    const real = mockScheduled.find((n) => n.identifier === planReminderId('plan-today', tomorrow));
+    expect(real).toBeTruthy();
     mockPerm.status = 'undetermined';
     mockPerm.canAskAgain = true;
     const unregister = registerPromptHost();
     const p = maybeAskOnDiagnosticDay({ chapter: 'Électricité' });
     for (let i = 0; i < 50 && !usePromptState.getState().request; i++) await new Promise((r) => setImmediate(r));
     const req = usePromptState.getState().request;
-    expect(req?.body).toBe('Demain 19 h : Électricité');
+    const what = String(req?.body).replace(/^Demain 19 h : /, '');
+    expect(req?.body).toBe(`Demain 19 h : ${what}`);
+    // The preview names what the notification names: its title, or its body's chapter / subject.
+    expect([real!.content.title, String(real!.content.body).split(REMINDER_SEP)[0]]).toContain(what);
+    expect(what).not.toBe('Électricité');
     req.resolve(false);
     await p;
     unregister();
@@ -148,6 +159,20 @@ describe('R14 decision 5: the ask on the diagnostic day, with the concrete remin
     await maybeAskOnDiagnosticDay({ chapter: 'Suites' });
     expect(usePromptState.getState().request).toBeNull();
     mockPerm.status = 'granted';
+  });
+  it('tomorrowReminderTopic: tomorrow’s reminder topic, the weakest chapter when known, else "Entraînement du jour"', () => {
+    expect(tomorrowReminderTopic(null, 18)).toBe('Entraînement du jour');
+    useStore.setState({ language: 'ht' } as any);
+    expect(tomorrowReminderTopic(undefined, 18)).toBe('Antrènman jodi a');
+    useStore.setState({ language: 'fr' } as any);
+    const snap = snapshot();
+    const d = new Date();
+    const tomorrow = localDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+    const p = plannedFromSnapshot(snap, 18).find((x) => x.id === planReminderId('plan-today', tomorrow))!;
+    expect(tomorrowReminderTopic(snap, 18)).toBe(p.topic);
+    expect(p.body.startsWith(p.topic) || p.title === p.topic).toBe(true);
+    // Nothing planned tomorrow (done): the fallback.
+    expect(tomorrowReminderTopic({ ...snap, items: snap.items.filter((i) => i.date !== tomorrow) }, 18)).toBe('Entraînement du jour');
   });
   it('nothing when the reminder was switched off on purpose', async () => {
     await AsyncStorage.removeItem('@edlight:notif_after_first_session');

@@ -3,8 +3,9 @@ import {
   buildDiagnosticSummary, parseDiagnosticSummary, isDiagnosticDay, saveDiagnosticSummary, readDiagnosticSummary,
   diagnosticSummaryKey, DIAGNOSTIC_WEAKEST, weakLevelOf, pendingVerifyChapters,
   weightedEstimate20, estimateLabel, verifyStatusOf, pendingVerifyTargets, promotedVerifyTargets, diagnosticWeakNow,
+  workList, workCountBySubject,
 } from '../diagnosticSummary';
-import { applySkillAnswer, type SkillRecord } from '../skills';
+import { applySkillAnswer, markGuess, type SkillRecord } from '../skills';
 import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
 
 const row = (index: number, correct: boolean, chapters: string[], subject = 'Mathématiques') => ({ index, correct, subject, chapters });
@@ -140,6 +141,20 @@ describe('"à vérifier" lifecycle (R14 decision 1)', () => {
     expect(verifyStatusOf(rec('MATH:1', 'Mathématiques', [false, true]), AT)).toBe('promoted');
     expect(verifyStatusOf({ lastAt: AT + 1, recent: undefined as any }, AT)).toBe('cleared');
   });
+  it('verifyStatusOf: a right answer flagged "au hasard" leaves it pending (R16)', () => {
+    const guessed = markGuess(rec('MATH:1', 'Mathématiques', [true]), 'MATH:1-0')!;
+    expect(guessed.recent.some((a) => a.g)).toBe(true);
+    expect(verifyStatusOf(guessed, AT)).toBe('pending');
+    // The next real answer decides.
+    const thenRight = applySkillAnswer(guessed, { qid: 'MATH:1-9', correct: true, at: AT + 9 * 3_600_000, context: 'daily' })!;
+    expect(verifyStatusOf(thenRight, AT)).toBe('cleared');
+    const thenWrong = applySkillAnswer(guessed, { qid: 'MATH:1-9', correct: false, at: AT + 9 * 3_600_000, context: 'daily' })!;
+    expect(verifyStatusOf(thenWrong, AT)).toBe('promoted');
+    // Excluded (x) right answers do not decide either; a wrong one always does.
+    const t = AT + 3_600_000;
+    expect(verifyStatusOf({ lastAt: t, recent: [{ q: 'a', c: 1, t, x: 1 }] }, AT)).toBe('pending');
+    expect(verifyStatusOf({ lastAt: t, recent: [{ q: 'a', c: 0, t, x: 1 }] }, AT)).toBe('promoted');
+  });
   it('pending targets: chapters only (a check needs a chapter), with normalized subjects', () => {
     expect(pendingVerifyTargets(s, {}, (x) => x.toUpperCase())).toEqual([
       { subject: 'PHYSIQUE', chapterId: 'PHYS:2' }, { subject: 'MATHÉMATIQUES', chapterId: 'MATH:1' },
@@ -158,6 +173,50 @@ describe('"à vérifier" lifecycle (R14 decision 1)', () => {
   it('a promoted chapter leaves the list once the skill model has it (no longer new / weak)', () => {
     const better = rec('PHYS:2', 'Physique', [false, true, true, true, true, true]);
     expect(promotedVerifyTargets(s, { 'PHYS:2': better }, (x) => x, AT + 2 * 86_400_000)).toEqual([]);
+  });
+});
+
+describe('workList: the one "à travailler" list', () => {
+  // A guest's result day: 3 chapters "à travailler" in the diagnostic, two of
+  // them with under 3 answers (skill state 'new'), one "à vérifier".
+  const answers = (qid: string, results: boolean[], at = AT - 3_600_000) => {
+    let r: SkillRecord | undefined;
+    results.forEach((ok, i) => { r = applySkillAnswer(r, { qid: `${qid}-${i}`, correct: ok, at: at + i * 60_000, context: 'diagnostic' }); });
+    return r!;
+  };
+  const w = (skillId: string, subject: string, level: 'travailler' | 'verifier', correct: number, total: number) =>
+    ({ skillId, level, kind: 'chapter' as const, chapterId: skillId, subject, label: skillId, correct, total });
+  const summary = {
+    v: 1 as const, estimate20: 11, correct: 11, total: 20, at: AT,
+    weakest: [w('MATH:1', 'Mathématiques', 'travailler', 0, 3), w('CHEM:4', 'Chimie', 'travailler', 0, 2), w('PHYS:12', 'Physique', 'travailler', 1, 4)],
+    verify: [w('MATH:3', 'Mathématiques', 'verifier', 1, 2)],
+  };
+  const skills: Record<string, SkillRecord> = {
+    'MATH:1': { ...answers('m1', [false, false, false]), subject: 'Mathématiques', chapterId: 'MATH:1' },
+    'CHEM:4': { ...answers('c4', [false, false]), subject: 'Chimie', chapterId: 'CHEM:4' },
+    'PHYS:12': { ...answers('p12', [false, true, false, false]), subject: 'Physique', chapterId: 'PHYS:12' },
+    'MATH:3': { ...answers('m3', [true, false]), subject: 'Mathématiques', chapterId: 'MATH:3' },
+    // weak from lessons, not in the diagnostic's list
+    'MATH:7': { ...answers('m7', [false, false, true, false], AT - 9 * 3_600_000), subject: 'Mathématiques', chapterId: 'MATH:7' },
+  };
+  it('keeps the diagnostic chapters still "new" (0/2) and adds skill-weak ones, no duplicates', () => {
+    const l = workList(summary, skills, AT);
+    expect(l.work.map((x) => [x.skillId, x.source])).toEqual([
+      ['MATH:1', 'diagnostic'], ['CHEM:4', 'diagnostic'], ['PHYS:12', 'diagnostic'], ['MATH:7', 'skill'],
+    ]);
+    expect(l.work.find((x) => x.skillId === 'CHEM:4')).toMatchObject({ state: 'new', correct: 0, total: 2 });
+    expect(l.verify.map((x) => x.skillId)).toEqual(['MATH:3']);
+  });
+  it('counts per subject from the same list (Examens / Cours rows)', () => {
+    const m = workCountBySubject(summary, skills, (x) => x, AT);
+    expect(Object.fromEntries(m)).toEqual({ 'Mathématiques': 2, Chimie: 1, Physique: 1 });
+  });
+  it('drops a diagnostic chapter once the skill model has it progressing', () => {
+    const better = { ...skills, 'CHEM:4': { ...answers('c4b', [false, false, true, true, true, true, true, true], AT - 3_600_000), subject: 'Chimie', chapterId: 'CHEM:4' } };
+    expect(workList(summary, better, AT + 3_600_000).work.map((x) => x.skillId)).not.toContain('CHEM:4');
+  });
+  it('no summary: the skill model alone', () => {
+    expect(workList(null, skills, AT).work.every((x) => x.source === 'skill' && x.state === 'weak')).toBe(true);
   });
 });
 

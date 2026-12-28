@@ -205,11 +205,13 @@ export function formatTime(total: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-function MCQQuestion({ question, answer, onAnswer, isCreole }: {
+function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
   question: any;
   answer: Answer;
   onAnswer: (a: Answer) => void;
   isCreole: boolean;
+  /** Once checked (immediate feedback): the row's correction tint. */
+  toneOf?: (value: string, selected: boolean) => 'ok' | 'bad' | undefined;
 }) {
   const colors = useColors();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -241,6 +243,7 @@ function MCQQuestion({ question, answer, onAnswer, isCreole }: {
             letter={key.toUpperCase()}
             label={String(label)}
             selected={selected}
+            tone={toneOf?.(value, selected)}
             onPress={() => onAnswer(value)}
           />
         );
@@ -284,7 +287,10 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
   );
 }
 
-function TrueFalseQuestion({ answer, onAnswer, isCreole }: { answer: Answer; onAnswer: (a: Answer) => void; isCreole: boolean }) {
+function TrueFalseQuestion({ answer, onAnswer, isCreole, toneOf }: {
+  answer: Answer; onAnswer: (a: Answer) => void; isCreole: boolean;
+  toneOf?: (value: string, selected: boolean) => 'ok' | 'bad' | undefined;
+}) {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   // `value` is the stored/graded answer (kept in French so grading is unaffected);
   // `label` is display-only.
@@ -296,7 +302,7 @@ function TrueFalseQuestion({ answer, onAnswer, isCreole }: { answer: Answer; onA
     <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
       {opts.map(({ value, label }) => (
         <View key={value} style={{ flex: 1 }}>
-          <OptionRow label={label} center selected={answer === value} onPress={() => onAnswer(value)} />
+          <OptionRow label={label} center selected={answer === value} tone={toneOf?.(value, answer === value)} onPress={() => onAnswer(value)} />
         </View>
       ))}
     </View>
@@ -1387,6 +1393,22 @@ export default function ExamTakeScreen() {
   // Immediate mode, not checked yet (or on its second try): the footer primary is "Vérifier".
   const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
   const shownResult = teach === 'final' ? (secondResults[safeIdx] ?? immediateResult) : immediateResult;
+  // Choice rows once checked: the chosen row takes the success tint when
+  // right, the danger tint when wrong; on the final correction (not while a
+  // second try is still offered, the key stays hidden) the right option is
+  // revealed in green. The right option is found by grading each option the
+  // same way the answer was graded.
+  const choiceQuestion = ['mcq', 'multiple_choice', 'qcm', 'true_false'].includes(qType);
+  const choiceToneOf = locked && shownResult && choiceQuestion
+    ? (value: string, selected: boolean): 'ok' | 'bad' | undefined => {
+      const right = shownResult.status === 'correct';
+      if (selected) return right ? 'ok' : 'bad';
+      if (right || teach !== 'final') return undefined;
+      try {
+        return gradeSingleQuestion(q, value, null, { subject: questionSubject })?.status === 'correct' ? 'ok' : undefined;
+      } catch { return undefined; }
+    }
+    : undefined;
   // "C'était au hasard": a right first try on a 3+ option choice question,
   // once its outcome is recorded (the guess re-weights that record).
   const guessOffer = (guessed[safeIdx] || (recordedRef.current.has(safeIdx) && canMarkGuess({
@@ -1596,7 +1618,7 @@ export default function ExamTakeScreen() {
           )}
 
           {/* Answer area — locked once checked in "Résultat immédiat". */}
-          <View pointerEvents={locked ? 'none' : 'auto'} style={locked ? { opacity: 0.75 } : undefined}>
+          <View pointerEvents={locked ? 'none' : 'auto'} style={locked && !choiceToneOf ? { opacity: 0.75 } : undefined}>
           {Array.isArray(q?.conditions) && q.conditions.length > 0 ? (
             // Guided condition builder (domain / sign / inequality) — pre-filled
             // left expr + operator picker + value; graded by gradeConditionsAnswer.
@@ -1625,6 +1647,7 @@ export default function ExamTakeScreen() {
               answer={answers[safeIdx] ?? null}
               onAnswer={(a) => setAnswer(safeIdx, a)}
               isCreole={isCreole}
+              toneOf={choiceToneOf}
             />
           ) : regexBlanks ? (
             <View style={{ gap: 12 }}>
@@ -1653,6 +1676,7 @@ export default function ExamTakeScreen() {
               answer={answers[safeIdx] ?? null}
               onAnswer={(a) => setAnswer(safeIdx, a)}
               isCreole={isCreole}
+              toneOf={choiceToneOf}
             />
           ) : scaffolded ? (
             // Step-by-step scaffold (PWA parity): authored solution text with

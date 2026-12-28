@@ -38,7 +38,7 @@ import { hashSeed, mulberry32, seededShuffle } from '../utils/seededDraw';
 import {
   buildDailyExam, candidatesFromPaper, dailyDoneKey, dailyExamId, dailySkillPlan, localDateKey, quizRowAsExamQuestion,
   mockReadinessBySubject, dailyCountForMinutes, dailyMinutesFor, dailyMix, dailyNeedsRebuild, isComebackDay, reviewStandIn,
-  COMEBACK_COUNT, todayDailySize, dailySizeKey, type DailyCandidate, type MockReadiness,
+  COMEBACK_COUNT, todayDailySize, dailySizeKey, dailySeenKey, parseSeenLog, recordSeen, seenSet, type DailyCandidate, type MockReadiness,
 } from '../utils/dailyPractice';
 import { examDraftKey } from '../../../shared/examDraft';
 import { pickQuizSibling } from '../utils/similarQuestions';
@@ -251,12 +251,16 @@ export function useDailyPractice() {
       }
     }
 
+    // R16: questions served in the last 14 days go last (fresh items first).
+    const seenKey = dailySeenKey(uid);
+    const seenLog = parseSeenLog(await AsyncStorage.getItem(seenKey).catch(() => null));
     const built = buildDailyExam({
-      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback,
+      pools, reviews, plan, lead, fallback, seed, examId, level, count: todayCount, comeback, seen: seenSet(seenLog),
       ...(comeback ? { title: isCreole ? 'Ann rekòmanse' : 'On reprend' } : {}),
     });
     if (!built.sections.length) return null;
     await registerLocalExam(built);
+    await AsyncStorage.setItem(seenKey, JSON.stringify(recordSeen(seenLog, built))).catch(() => {});
     return examId;
   }, [examId, uid, date, core, ranked, pool, level, queryClient, todayCount, comeback, isCreole]);
 

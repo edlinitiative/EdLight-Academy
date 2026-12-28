@@ -33,8 +33,7 @@ import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
 import { CORNER } from '../theme/theme';
 import { useSkills } from '../services/skillStore';
-import { useCourses } from '../hooks/useData';
-import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
+import { workCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -453,15 +452,15 @@ export default function ExamLandingScreen() {
   // Chapters "à travailler" per subject (skill model), for the scored rows'
   // meta: "2 à travailler" instead of the years (R12).
   const skillMap = useSkills(uid);
-  const { data: courseList } = useCourses();
+  const diagSummary = useDiagnosticSummary();
   const weakBySubject = React.useMemo(() => {
     const m = new Map<string, number>();
     if (!showSubjectReadiness) return m;
-    for (const r of chapterRows(skillMap, chapterIndexOf(courseList as any[]))) {
-      if (r.state === 'weak' && r.subject) m.set(r.subject, (m.get(r.subject) ?? 0) + 1);
-    }
+    // The one "à travailler" list (workList: diagnostic + skill-model weak
+    // chapters), so this count matches Home's hero and list.
+    for (const [k, n] of workCountBySubject(diagSummary.summary, skillMap, normalizeSubject)) m.set(k, n);
     return m;
-  }, [showSubjectReadiness, skillMap, courseList]);
+  }, [showSubjectReadiness, skillMap, diagSummary.summary]);
   const orderedSubjects = React.useMemo(() => {
     if (!showSubjectReadiness) return subjects;
     // Weakest first; unscored subjects keep their catalog order after them.
@@ -743,7 +742,7 @@ export default function ExamLandingScreen() {
               const name = subjectDisplayName(s.subject);
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
               const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
-              const weak = pct != null ? (weakBySubject.get(s.subject) ?? 0) : 0;
+              const weak = pct != null ? (weakBySubject.get(normalizeSubject(s.subject)) ?? 0) : 0;
               const weakText = weak > 0 ? t(`${weak} à travailler`, `${weak} pou travay`) : '';
               return (
                 <ValueRow

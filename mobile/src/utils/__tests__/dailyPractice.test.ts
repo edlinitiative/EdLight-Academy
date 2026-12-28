@@ -2,6 +2,7 @@ import {
   buildDailyExam, dailyExamId, localDateKey, mockReadinessBySubject, MOCK_READY, isAutoGradable, dailySkillPlan,
   quizRowAsExamQuestion, interleave, DAILY_MIX,
   DAILY_RULES_VERSION, dailyNeedsRebuild, missedPlanDays, isComebackDay, reviewStandIn, COMEBACK_COUNT, dailyCountsAsDone,
+  parseSeenLog, recordSeen, seenSet, dailySeenKey, SEEN_DAYS, SEEN_CAP,
   type DailyCandidate,
 } from '../dailyPractice';
 import { buildPreparation, subjectBreakdownOf } from '../examReadiness';
@@ -374,7 +375,7 @@ describe('R14 decision 1: the daily opens with the "à vérifier" checks', () =>
   });
   const build = (plan: any, count = 10) => buildDailyExam({ pools: chPools, plan, lead: 'Mathématiques', fallback: ['Physique', 'Chimie'], seed: 'u:d', examId: 'x', level: 'terminale', chaptersOf, count });
 
-  it('day 1: up to 2 check questions of the pending chapters come first, each of that very chapter', () => {
+  it('day 1: up to 2 check questions of the pending chapters, 2nd and 4th, each of that very chapter', () => {
     const plan = planFor(day1Skills);
     expect(plan.check).toEqual([{ subject: 'Physique', chapterId: 'PHYS:2' }, { subject: 'Chimie', chapterId: 'CHIM:1' }]);
     // Pending chapters stay out of the other slots.
@@ -382,7 +383,9 @@ describe('R14 decision 1: the daily opens with the "à vérifier" checks', () =>
     const e = build(plan);
     const qs = all(e);
     expect(qs).toHaveLength(10);
-    expect(qs.slice(0, 2).map((x) => [x._slot, x.chapter])).toEqual([['check', 'PHYS:2'], ['check', 'CHIM:1']]);
+    expect([qs[1], qs[3]].map((x) => [x._slot, x.chapter])).toEqual([['check', 'PHYS:2'], ['check', 'CHIM:1']]);
+    expect(qs[0]._slot).not.toBe('check');
+    expect(qs[2]._slot).not.toBe('check');
     expect(qs.filter((x) => x._slot === 'check')).toHaveLength(2);
     expect(e.rules_version).toBe(DAILY_RULES_VERSION);
   });
@@ -392,7 +395,7 @@ describe('R14 decision 1: the daily opens with the "à vérifier" checks', () =>
     expect(DAILY_CHECK_MAX).toBe(2);
     const e = build(planFor(day1Skills, 'Mathématiques', 5), 5);
     expect(all(e)).toHaveLength(5);
-    expect(all(e).slice(0, 2).every((x) => x._slot === 'check')).toBe(true);
+    expect(all(e).map((x) => x._slot === 'check')).toEqual([false, true, false, true, false]);
   });
 
   it('a check with no question of its chapter in the pools is skipped (no stand-in)', () => {
@@ -422,5 +425,44 @@ describe('R14 decision 1: the daily opens with the "à vérifier" checks', () =>
   it('no diagnostic: no checks, the plan as before', () => {
     const plan = dailySkillPlan({ skills: {}, lead: 'Physique', available: Object.keys(POOLS), now: NOW });
     expect(plan.check).toEqual([]);
+  });
+});
+
+describe('fresh questions first: the 14-day seen log (R16 decision 3)', () => {
+  const { questionKey } = require('../similarQuestions');
+  const ids = (exam: any) => all(exam).map((x) => questionKey(x));
+  const mk = (seen?: Set<string>, pools: any = POOLS) =>
+    buildDailyExam({ pools, plan: EMPTY_PLAN, lead: 'Physique', fallback: ['Chimie'], seed: 'u:d1', examId: 'x', level: 'terminale', seen });
+
+  it('avoids questions served in the last 14 days when the pool has others', () => {
+    const big = { ...POOLS, 'Physique': pool('Physique', 25) };
+    const day1 = mk(undefined, big);
+    const seen = seenSet(recordSeen({}, day1, NOW), NOW);
+    expect(seen.size).toBe(10);
+    const day2 = mk(seen, big);
+    expect(all(day2)).toHaveLength(10);
+    expect(ids(day2).filter((k) => seen.has(k))).toEqual([]);
+  });
+
+  it('never shrinks the set: seen questions are used when nothing fresh is left', () => {
+    const small = { 'Physique': pool('Physique', 6), 'Chimie': pool('Chimie', 4) };
+    const day1 = mk(undefined, small);
+    expect(all(day1)).toHaveLength(10);
+    const day2 = mk(seenSet(recordSeen({}, day1, NOW), NOW), small);
+    expect(all(day2)).toHaveLength(10);
+  });
+
+  it('the log forgets after 14 days, is capped, per student, and survives bad storage', () => {
+    const log = recordSeen({ old: NOW - (SEEN_DAYS + 1) * DAY, recent: NOW - DAY }, mk(), NOW);
+    expect(log.old).toBeUndefined();
+    expect(log.recent).toBe(NOW - DAY);
+    expect(parseSeenLog(JSON.stringify(log), NOW + (SEEN_DAYS + 1) * DAY)).toEqual({});
+    expect(parseSeenLog('not json', NOW)).toEqual({});
+    expect(parseSeenLog(null, NOW)).toEqual({});
+    const big: Record<string, number> = {};
+    for (let i = 0; i < SEEN_CAP + 50; i++) big[`q${i}`] = NOW - i;
+    expect(Object.keys(parseSeenLog(JSON.stringify(big), NOW))).toHaveLength(SEEN_CAP);
+    expect(parseSeenLog(JSON.stringify(big), NOW).q0).toBe(NOW);
+    expect(dailySeenKey('u1')).not.toBe(dailySeenKey(null));
   });
 });

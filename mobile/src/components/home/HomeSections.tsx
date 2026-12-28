@@ -101,7 +101,8 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
   result?: { correct: number; total: number } | null;
   /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
   tomorrow?: string | null;
-  busy?: boolean; onPress: () => void; t: T;
+  /** Absent: a status block (R16, the bar starts the same thing): no chevron, not pressable. */
+  busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
   // Done (R14, ≤100pt): the ring carries the score, the meta line says what
@@ -120,7 +121,7 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
         </View>
         {result ? (
           <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
-        ) : busy ? null : (
+        ) : busy || !onPress ? null : (
           // R8: a start the hero opens reads as tappable.
           <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
         )}
