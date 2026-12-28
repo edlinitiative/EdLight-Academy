@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackLink, PageTitle, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
+import Button from '../components/ui/Button';
 import Leaderboard, { type BoardPeriod, type BoardScope } from '../components/Leaderboard';
 import Avatar from '../components/arena/art/avatars/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import SchoolRace from '../components/trivia/SchoolRace';
-import { NightIconButton, nightType } from '../components/games/night';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import useStore from '../contexts/store';
+import { fonts } from '../theme/theme';
 
 /**
  * Dedicated, full-page classement — reached from the "Classement" card on the
@@ -23,8 +24,13 @@ import useStore from '../contexts/store';
 export default function LeaderboardScreen({ onClose }: { onClose: () => void }) {
   useNightStatusBar(false);
   const centerColumn = useContentContainerStyle('readable');
+  const insets = useSafeAreaInsets();
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const isGuest = !useStore((s) => s.user?.uid);
+  const toggleAuthModal = useStore((s) => s.toggleAuthModal);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+  const openAuth = (tab: 'signin' | 'signup') => { setActiveTab(tab); toggleAuthModal(); };
 
   // Mirrors the tabs inside <Leaderboard> so the sticky bar knows when the
   // weekly national board (the only view it describes) is on screen.
@@ -50,15 +56,15 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       {/* Header — back + title, no band. */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 10 }}>
-        <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
-        <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Classement', 'Klasman')}</Text>
+      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 4 }}>
+        <BackLink label={t('Retour', 'Tounen')} onPress={onClose} />
+        <PageTitle>{t('Classement', 'Klasman')}</PageTitle>
       </View>
 
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[
-          { paddingHorizontal: 16, paddingBottom: showMeBar ? 110 : 40, paddingTop: 4, gap: 28 },
+          { paddingHorizontal: 16, paddingBottom: isGuest ? BOTTOM_ACTION_HEIGHT_WITH_LINK + Math.max(insets.bottom, 12) + 16 : showMeBar ? 96 + insets.bottom : 40, paddingTop: 4, gap: 28 },
           centerColumn,
         ]}
         showsVerticalScrollIndicator={false}
@@ -74,27 +80,33 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
           accessible
           accessibilityLabel={`${t('Ton rang', 'Ran ou')} ${myRank}. ${nudge}`}
           style={{
-            position: 'absolute', left: 16, right: 16, bottom: 16,
+            position: 'absolute', left: 0, right: 0, bottom: 0,
             flexDirection: 'row', alignItems: 'center', gap: 12,
-            minHeight: 56, paddingHorizontal: 14, borderRadius: 8,
-            // Floating UI: the one place Boards allows a shadow.
-            backgroundColor: C.bg, borderWidth: 1, borderColor: C.hairline,
-            shadowColor: '#0E1A33', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+            minHeight: 64 + insets.bottom, paddingHorizontal: 16, paddingBottom: insets.bottom,
+            // Flat: an opaque page-colour bar, a top hairline, square, no shadow.
+            backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.hairline,
           }}
         >
-          <Text style={[arenaType.num, { fontSize: 16, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}{t('e', 'yèm')}</Text>
-          <Avatar seed={(myEntry as any)?.id || ''} config={myAvatar.loading ? (myEntry as any)?.avatar : myAvatar.avatar} size={36} />
+          <Text style={[arenaType.num, { width: 28, fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{myRank}</Text>
+          <Avatar seed={(myEntry as any)?.id || ''} config={myAvatar.loading ? (myEntry as any)?.avatar : myAvatar.avatar} size={32} />
           <View style={{ flex: 1 }}>
             <Text style={[arenaType.name, { color: C.ink }]} numberOfLines={1}>
               {(myEntry as any)?.displayName || t('Élève', 'Elèv')}{t(' (toi)', ' (ou)')}
             </Text>
             {nudge ? <Text style={[arenaType.status, { color: C.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{nudge}</Text> : null}
           </View>
-          <Text style={[arenaType.num, { color: C.ink }]} maxFontSizeMultiplier={1.3}>
-            {(myEntry as any)?.xp ?? 0} XP
+          <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+            {String(Math.round(Number((myEntry as any)?.xp) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.muted }}>XP</Text>
           </Text>
         </View>
       )}
+      {/* Guests: ranking needs an account — the ask lives at the bottom (round 6). */}
+      {isGuest ? (
+        <BottomAction tabBar={false}>
+          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
+          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
+        </BottomAction>
+      ) : null}
     </SafeAreaView>
   );
 }

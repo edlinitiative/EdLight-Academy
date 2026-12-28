@@ -160,7 +160,7 @@ function ChoicePills<T extends string | number | null>({
             accessibilityLabel={a11yOf ? a11yOf(opt) : labelOf(opt)}
             style={({ pressed }) => ({
               minHeight: touch.min, minWidth: touch.min + 12, paddingHorizontal: 16,
-              alignItems: 'center', justifyContent: 'center', borderRadius: 10,
+              alignItems: 'center', justifyContent: 'center', borderRadius: 0,
               backgroundColor: active ? colors.azureSoft : pressed ? colors.border : colors.surface,
               borderWidth: 1.5, borderColor: active ? colors.azure : 'transparent',
               opacity: disabled ? 0.6 : 1,

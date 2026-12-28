@@ -1,10 +1,10 @@
 import React from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
-import { ChevronLeft, ExternalLink, MonitorPlay, Trophy } from 'lucide-react-native';
+import { ExternalLink, MonitorPlay, Trophy } from 'lucide-react-native';
+import { BackLink, PageTitle } from '../../components/bd';
 import useStore from '../../contexts/store';
-import PressableScale from '../../components/ui/PressableScale';
 import { ArenaScreen, ArenaButton } from '../../components/arena/ArenaKit';
 import ArenaArcade from '../../components/arena/ArenaArcade';
 import { ARENA_DEMO_URL } from '../../navigation/arenaLinks';
@@ -18,8 +18,7 @@ import type { TriviaIntent } from '../../utils/triviaIntent';
  * navigation/arenaLinks.ts). Same content as the Jeux tab's Arène segment:
  * one component (ArenaArcade), two hosts, so they can never disagree.
  *
- * A back button and a title row, then the Arène city — the one place the
- * no-hero-band rule allows a scene (Ted asked for the city).
+ * A back link and the title, then the arcade (ranking strip, lobby, rows).
  */
 export default function ArenaHubScreen() {
   const navigation = useNavigation<any>();
@@ -42,80 +41,69 @@ export default function ArenaHubScreen() {
 
   return (
     <ArenaScreen world={false}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <PressableScale
-          onPress={back}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-          pressedScale={0.94}
-          style={{
-            width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: C.surfaceRaised,
-          }}
-        >
-          <ChevronLeft color={C.inkSoft} size={22} />
-        </PressableScale>
-        <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, flex: 1 }]}>
-          {t('L’Arène', 'Arèn nan')}
-        </Text>
+      {/* One back (bd BackLink), then the pushed-screen title (PageTitle). */}
+      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 4 }}>
+        <BackLink label={t('Retour', 'Retounen')} onPress={back} />
+        <PageTitle>{t('Arène', 'Arèn')}</PageTitle>
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 48 }} showsVerticalScrollIndicator={false}>
-        {section === 'demo' || section === 'championnat' ? (
-          <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, backgroundColor: C.surface }}>
-            {section === 'demo' ? (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <MonitorPlay color={C.signal} size={20} />
-                  <Text style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('La démo du championnat', 'Demo chanpyona a')}</Text>
-                </View>
-                <Text style={[arenaType.body, { color: C.muted }]}>
-                  {t(
-                    'C’est une simulation sur le web, avec des écoles fictives. Elle ne montre pas un vrai championnat.',
-                    'Se yon similasyon sou entènèt, ak lekòl ki pa egziste. Li pa montre yon vre chanpyona.',
-                  )}
-                </Text>
-              </>
-            ) : (
-              <>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Trophy color={C.coral} size={20} />
-                  <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('Le championnat inter-écoles', 'Chanpyona ant lekòl yo')}</Text>
-                </View>
-                <Text style={[arenaType.body, { color: C.inkSoft }]}>
-                  {t(
-                    'Une soirée par mois, toutes les écoles en direct, ici dans l’application. Les mêmes questions pour tout le monde, au même moment.',
-                    'Yon swa chak mwa, tout lekòl yo an dirèk, isit la nan aplikasyon an. Menm kesyon pou tout moun, an menm tan.',
-                  )}
-                </Text>
-                <Text style={[arenaType.body, { color: C.muted }]}>
-                  {t(
-                    `Une école est classée quand ${TEAM_SIZE} de ses élèves sont présents. Les inscriptions ouvrent quand la date est annoncée.`,
-                    `Yon lekòl klase lè ${TEAM_SIZE} nan elèv li yo prezan. Enskripsyon ouvri lè yo anonse dat la.`,
-                  )}
-                </Text>
-                <Text style={[arenaType.body, { color: C.muted }]}>
-                  {t('Pour voir à quoi ça ressemble, regarde la démo (écoles fictives) :', 'Pou wè kijan sa ye, gade demo a (lekòl fiktif) :')}
-                </Text>
-              </>
-            )}
-            <ArenaButton
-              variant="secondary"
-              label={t('Ouvrir la démo sur le web', 'Louvri demo a sou entènèt')}
-              accessibilityHint={t('S’ouvre dans un navigateur', 'L ap louvri nan yon navigatè')}
-              onPress={openDemo}
-              icon={<ExternalLink color={C.ink} size={16} />}
-              style={{ backgroundColor: C.surfaceRaised }}
-            />
-          </View>
-        ) : null}
-        <View style={{ marginTop: section ? 16 : 0 }}>
-          <ArenaArcade
-            onPractice={() => toTrivia('practice')}
-            onDuel={() => toTrivia('challenge')}
-            onMiniGames={toJeux}
-          />
-        </View>
-      </ScrollView>
+      {/* The arcade owns the scroll view and pins "Jouer une partie" at the
+          bottom (round 6); the demo / championship note rides as its header. */}
+      <ArenaArcade
+        onPractice={() => toTrivia('practice')}
+        onDuel={() => toTrivia('challenge')}
+        onMiniGames={toJeux}
+        tabBar={false}
+        header={
+          <>
+            {section === 'demo' || section === 'championnat' ? (
+              <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, backgroundColor: C.surface }}>
+                {section === 'demo' ? (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <MonitorPlay color={C.signal} size={20} />
+                      <Text style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('La démo du championnat', 'Demo chanpyona a')}</Text>
+                    </View>
+                    <Text style={[arenaType.body, { color: C.muted }]}>
+                      {t(
+                        'C’est une simulation sur le web, avec des écoles fictives. Elle ne montre pas un vrai championnat.',
+                        'Se yon similasyon sou entènèt, ak lekòl ki pa egziste. Li pa montre yon vre chanpyona.',
+                      )}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Trophy color={C.coral} size={20} />
+                      <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('Le championnat inter-écoles', 'Chanpyona ant lekòl yo')}</Text>
+                    </View>
+                    <Text style={[arenaType.body, { color: C.inkSoft }]}>
+                      {t(
+                        'Une soirée par mois, toutes les écoles en direct, ici dans l’application. Les mêmes questions pour tout le monde, au même moment.',
+                        'Yon swa chak mwa, tout lekòl yo an dirèk, isit la nan aplikasyon an. Menm kesyon pou tout moun, an menm tan.',
+                      )}
+                    </Text>
+                    <Text style={[arenaType.body, { color: C.muted }]}>
+                      {t(
+                        `Une école est classée quand ${TEAM_SIZE} de ses élèves sont présents. Les inscriptions ouvrent quand la date est annoncée.`,
+                        `Yon lekòl klase lè ${TEAM_SIZE} nan elèv li yo prezan. Enskripsyon ouvri lè yo anonse dat la.`,
+                      )}
+                    </Text>
+                  </>
+                )}
+                <ArenaButton
+                  variant="secondary"
+                  label={t('Ouvrir la démo sur le web', 'Louvri demo a sou entènèt')}
+                  accessibilityHint={t('S’ouvre dans un navigateur', 'L ap louvri nan yon navigatè')}
+                  onPress={openDemo}
+                  icon={<ExternalLink color={C.ink} size={16} />}
+                  style={{ backgroundColor: C.surfaceRaised }}
+                />
+              </View>
+            ) : null}
+            {section ? <View style={{ height: 16 }} /> : null}
+          </>
+        }
+      />
     </ArenaScreen>
   );
 }

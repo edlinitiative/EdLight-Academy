@@ -8,7 +8,7 @@ import { standing, playersNeeded, recruitUrgency } from '../utils/tournament';
 import { shareScoreWhatsApp } from '../services/scoreShare';
 import { logInviteSent } from '../services/referralService';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, displayScale, lift } from '../theme/theme';
+import { useColors, typeScale, displayScale } from '../theme/theme';
 import PressableScale from './ui/PressableScale';
 import { tapMedium } from '../utils/haptics';
 
@@ -31,7 +31,6 @@ import { tapMedium } from '../utils/haptics';
  */
 export default function TournamentCard() {
   const colors = useColors();
-  const { radius } = useTheme();
   const language = useStore((st) => st.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -111,7 +110,7 @@ export default function TournamentCard() {
   };
 
   return (
-    <View style={{ borderRadius: radius.hero, padding: 14, gap: 14, backgroundColor: colors.surface, ...lift.rest }}>
+    <View style={{ padding: 16, gap: 14, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Swords color={colors.azure} size={16} />
         <Text style={[typeScale.overline, { color: colors.azure }]}>
@@ -136,7 +135,7 @@ export default function TournamentCard() {
         accessibilityLabel={t('Inviter pour mon école', 'Envite pou lekòl mwen')}
         style={{
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-          height: 48, borderRadius: radius.pill, backgroundColor: colors.azureSoft,
+          height: 48, backgroundColor: colors.azureSoft,
         }}
       >
         {/* Tonal, no glow: Home keeps its one primary elsewhere. */}

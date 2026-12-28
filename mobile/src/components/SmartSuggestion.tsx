@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
-import { GraduationCap, Landmark, ClipboardList, Gamepad2, BookOpen, RefreshCw, ChevronRight, Sparkles, X } from 'lucide-react-native';
+import { GraduationCap, Landmark, ClipboardList, Gamepad2, BookOpen, RefreshCw, ChevronRight, Lightbulb, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { pickHomeSuggestion, type HomeSuggestionKind } from '../config/trackConfig';
 import { useReviewQueue } from '../hooks/useReviewQueue';
@@ -91,7 +91,7 @@ export default function SmartSuggestion() {
         <LinearGradient colors={c.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 15 }}>
           {/* Eyebrow + dismiss */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-            <Sparkles color="#fde68a" size={13} />
+            <Lightbulb color="#fde68a" size={13} />
             <Text style={[typeScale.overline, { marginLeft: 5, flex: 1, color: 'rgba(255,255,255,0.9)' }]}>
               {c.eyebrow}
             </Text>

@@ -84,13 +84,13 @@ export function MathChips({ onInsert }: { onInsert: (char: string) => void }) {
           style={{
             width: 44,
             height: 44,
-            borderRadius: 8,
+            borderRadius: 0,
             backgroundColor: colors.surface,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: 16, color: colors.ink }}>{c}</Text>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 16, color: colors.ink }}>{c}</Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
@@ -142,14 +142,12 @@ export function WordCountAnswer({ value, onChangeText, type }: {
   const targetWords = isShort ? SHORT_ANSWER_TARGET_WORDS : ESSAY_TARGET_WORDS;
   const wc = countWords(value);
   const reachedMin = wc >= minWords;
-  const [focused, setFocused] = React.useState(false);
-  // Boards input: a quiet fill; focus draws the ink-blue outline.
+  // One exam input: filled surface, no border (the caret shows focus).
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: focused ? colors.azure : 'transparent',
-    borderRadius: 8,
-    padding: 16,
+    borderRadius: 0,
+    padding: 14,
+    fontFamily: fonts.regular,
     fontSize: 16,
     lineHeight: 23,
     color: colors.ink,
@@ -159,13 +157,11 @@ export function WordCountAnswer({ value, onChangeText, type }: {
     <View style={{ gap: 6 }}>
       <TextInput
         style={[inputStyle, { minHeight: isShort ? 100 : 140 }]}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         multiline
         textAlignVertical="top"
-        placeholder={t('Rédigez votre réponse…', 'Ekri repons ou…')}
+        placeholder={t('Ta réponse', 'Repons ou')}
         placeholderTextColor={colors.faint}
       />
       <Text style={[typeScale.caption, { color: reachedMin ? colors.successInk : colors.faint, fontVariant: ['tabular-nums'] }]}>
@@ -195,14 +191,12 @@ export default function ExamAnswerInput({
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const [focused, setFocused] = React.useState(false);
-  // Boards input: a quiet fill; focus draws the ink-blue outline.
+  // One exam input: filled surface, no border (the caret shows focus).
   const inputStyle = {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: focused ? colors.azure : 'transparent',
-    borderRadius: 8,
-    padding: 16,
+    borderRadius: 0,
+    padding: 14,
+    fontFamily: fonts.regular,
     fontSize: 16,
     lineHeight: 23,
     color: colors.ink,
@@ -212,13 +206,11 @@ export default function ExamAnswerInput({
       {mathy ? <MathChips onInsert={(c) => onChangeText(value + c)} /> : null}
       <TextInput
         style={[inputStyle, { minHeight }]}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         value={value}
         onChangeText={onChangeText}
         multiline
         textAlignVertical="top"
-        placeholder={placeholder ?? t('Votre réponse…', 'Repons ou…')}
+        placeholder={placeholder ?? t('Ta réponse', 'Repons ou')}
         placeholderTextColor={colors.faint}
       />
       <MathPreview value={value} />

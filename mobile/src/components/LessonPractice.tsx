@@ -340,6 +340,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   flipHint: { position: 'absolute', bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
   flipHintText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  navBtn: { width: 56, height: 48, borderRadius: 8, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  navBtn: { width: 56, height: 48, borderRadius: 0, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });

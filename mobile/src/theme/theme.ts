@@ -131,10 +131,10 @@ export const colors = lightColors;
 export const radius = {
   // EdLight family (2026-12): one corner. Text chips are never pills; only
   // true circles (avatars, dots, rings, round icon buttons) use `pill`.
-  chip: 4,
+  chip: 0,
   pill: 999, // true circles only
-  control: 8, // buttons, inputs
-  tile: 8, // inner tiles, chapter-row stills
+  control: 0, // buttons, inputs — square, like every fill (premium pass 2026-12-27)
+  tile: 0, // inner tiles, chapter-row stills
   card: 0, // Boards: fill blocks are square, like the website's bd-fill
   hero: 0, // the feature block: square too (lesson boards are sharp)
 } as const;

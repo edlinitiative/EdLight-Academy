@@ -15,7 +15,7 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Check, ChevronLeft, ChevronRight, Crown, Lock, Play, RefreshCw, Star } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Crown, Lock, Play, RefreshCw, Circle } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useStoryProgress } from '../../hooks/useStoryProgress';
@@ -149,7 +149,7 @@ export default function ArenaStoryScreen() {
           >
             {[0, 1, 2].map((i) => {
               const on = i < result.stars;
-              const star = <Star color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
+              const star = <Circle color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
@@ -210,7 +210,7 @@ export default function ArenaStoryScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Retour', 'Retounen')}
           pressedScale={0.94}
-          style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
+          style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
         >
           <ChevronLeft color={C.inkSoft} size={22} />
         </PressableScale>
@@ -219,7 +219,7 @@ export default function ArenaStoryScreen() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <Star color={C.gold} fill={C.gold} size={18} />
+          <Circle color={C.gold} fill={C.gold} size={18} />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
             {t(`${stars} étoile${stars === 1 ? '' : 's'} sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
             {' · '}
@@ -227,7 +227,7 @@ export default function ArenaStoryScreen() {
           </Text>
         </View>
 
-        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 8, backgroundColor: C.surfaceAlt }}>
+        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 0, backgroundColor: C.surfaceAlt }}>
           <StoryMapArt progress={progress} selected={chapterIdx} width={mapW} />
         </View>
 
@@ -246,7 +246,7 @@ export default function ArenaStoryScreen() {
                 accessibilityState={{ selected: here }}
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
-                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 8,
+                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 0,
                   backgroundColor: here ? C.ink : C.surface,
                 }}
               >
@@ -294,12 +294,12 @@ export default function ArenaStoryScreen() {
                   !open ? t('verrouillé', 'fèmen') : cleared ? t(`${row[i]} étoiles`, `${row[i]} zetwal`) : null,
                 ].filter(Boolean).join('. ')}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 8,
+                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 0,
                   // Locked rows stay OPAQUE (the venue art must not show through); the lock icon and muted title carry the state.
                   backgroundColor: current ? C.surfaceRaised : open ? C.surface : C.surfaceAlt,
                 }}
               >
-                <View style={{ width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
+                <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
                   {boss
                     ? <Avatar seed={chapter.boss.name} size={44} still />
                     : cleared ? <Check color={C.success} size={20} /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <Lock color={C.muted} size={16} />}
@@ -313,7 +313,7 @@ export default function ArenaStoryScreen() {
                 </View>
                 {cleared ? (
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    {[0, 1, 2].map((k) => <Star key={k} size={14} color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
+                    {[0, 1, 2].map((k) => <Circle key={k} size={14} color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
                   </View>
                 ) : open ? <Play color={C.coral} size={18} /> : null}
               </PressableScale>
@@ -324,7 +324,7 @@ export default function ArenaStoryScreen() {
         {!chapterOpen ? (
           <View style={{ gap: 10, padding: 16, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>{t(`Bats le boss de ${prevDept} pour ouvrir ce chapitre.`, `Bat bòs ${prevDept} pou w louvri chapit sa a.`)}</Text>
-            {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} style={{ backgroundColor: C.surfaceRaised }} /> : null}
+            {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} /> : null}
           </View>
         ) : goStage != null ? (
           <ArenaButton
@@ -355,7 +355,7 @@ function ArrowBtn({ dir, disabled, onPress, t }: { dir: 'prev' | 'next'; disable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={dir === 'prev' ? t('Chapitre précédent', 'Chapit anvan') : t('Chapitre suivant', 'Pwochen chapit')}
-      style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
+      style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
     >
       <Icon color={C.ink} size={20} />
     </PressableScale>

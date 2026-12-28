@@ -244,7 +244,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           accessibilityLabel={isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
           activeOpacity={0.85}
           className="items-center justify-center px-8"
-          style={{ minHeight: 50, borderRadius: 8, backgroundColor: C.secondary }}
+          style={{ minHeight: 50, borderRadius: 0, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
@@ -282,7 +282,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Pataje rezilta a' : 'Partager le résultat'}
                 activeOpacity={0.85}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: 8, paddingHorizontal: 16, minHeight: 44 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: 0, paddingHorizontal: 16, minHeight: 44 }}
               >
                 <Share2 color={C.ink} size={16} />
                 <Text style={[typeScale.label, { color: C.ink }]}>{isCreole ? 'Pataje' : 'Partager'}</Text>
@@ -371,7 +371,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                     style={{
                       width: TILE_SIZE,
                       height: TILE_SIZE,
-                      borderRadius: 8,
+                      borderRadius: 0,
                       backgroundColor: c.bg,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -437,7 +437,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                     style={{
                       width: wide ? Math.floor(KEY_W * 1.5) : KEY_W,
                       height: KEY_H,
-                      borderRadius: 8,
+                      borderRadius: 0,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: kc ? kc.bg : C.surfaceRaised,

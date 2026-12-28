@@ -347,7 +347,7 @@ export default function ArenaResultScreen() {
           <View style={{ gap: 10 }}>
             {nextAction}
             {me ? (
-              <ArenaButton variant="secondary" label={t('Partager mon résultat', 'Pataje rezilta mwen')} icon={<Share2 color={C.ink} size={16} />} onPress={share} />
+              <ArenaButton variant="secondary" label={t('Partager mon résultat', 'Pataje rezilta mwen')} icon={<Share2 color={C.signal} size={16} />} onPress={share} />
             ) : null}
             <ArenaButton variant="secondary" label={t('Retour à l’Arène', 'Retounen nan Arèn nan')} onPress={toHub} />
           </View>

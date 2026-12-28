@@ -180,7 +180,7 @@ export default function TeamModePanel({
           {body(cp(script[Math.min(practice, script.length - 1)]))}
           <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink }]}>{ht ? pq.qHt : pq.q}</Text>
           {(ht ? pq.optionsHt : pq.options).map((o, i) => (
-            <ArenaButton key={o} variant={practice >= 2 && i === pq.answer ? 'primary' : 'secondary'}
+            <ArenaButton key={o} variant={practice >= 2 && i === pq.answer ? 'primary' : 'choice'}
               label={`${String.fromCharCode(65 + i)}. ${o}`} disabled={practice > 0} onPress={() => setPractice(1)} />
           ))}
           {practice === 1 ? <ArenaButton label={t('Voir la révélation', 'Wè repons lan')} onPress={() => setPractice(2)} /> : null}

@@ -298,7 +298,7 @@ export default function ArenaLobbyScreen() {
                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 }}
               >
                 <View style={{
-                  width: 20, height: 20, borderRadius: 6, marginTop: 1,
+                  width: 20, height: 20, borderRadius: 0, marginTop: 1,
                   alignItems: 'center', justifyContent: 'center',
                   borderWidth: 1.5,
                   borderColor: attested ? colors.azure : colors.border,

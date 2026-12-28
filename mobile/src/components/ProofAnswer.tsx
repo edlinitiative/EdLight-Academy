@@ -50,7 +50,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
   const done = steps.filter((x) => x.math?.trim()).length;
 
   const field = {
-    backgroundColor: colors.surface, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 8,
+    backgroundColor: colors.surface, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 0,
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, minHeight: 48,
   } as const;
 
@@ -119,7 +119,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                         accessibilityRole="radio"
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={j}
-                        style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 6, borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent', backgroundColor: on ? colors.azureSoft : colors.surface }}
+                        style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 0, borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent', backgroundColor: on ? colors.azureSoft : colors.surface }}
                       >
                         <Text style={{ fontSize: 14, fontFamily: on ? fonts.bold : fonts.regular, color: on ? colors.azure : colors.ink }}>{j}</Text>
                       </PressableScale>
@@ -141,7 +141,7 @@ export default function ProofAnswer({ questionText, value, onChange }: {
           onPress={() => save([...steps, { math: '', justification: '' }], finalAnswer)}
           accessibilityRole="button"
           accessibilityLabel={t('Ajouter une étape', 'Ajoute yon etap')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 44, borderRadius: 10, backgroundColor: colors.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, minHeight: 44, borderRadius: 0, backgroundColor: colors.surface }}
         >
           <Plus color={colors.ink} size={16} />
           <Text style={[typeScale.label, { color: colors.ink }]}>{t('Ajouter une étape', 'Ajoute yon etap')}</Text>

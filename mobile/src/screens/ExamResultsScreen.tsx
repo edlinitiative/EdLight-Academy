@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCircle2, XCircle, RefreshCw, ChevronLeft, ChevronDown, ChevronUp, Share2, Circle, HelpCircle } from 'lucide-react-native';
+import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle } from 'lucide-react-native';
 import { loadExamResult } from '../services/examResults';
 import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutbox';
 import { shareScore } from '../services/scoreShare';
@@ -30,7 +30,7 @@ import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
 import DefiHandoffCard from '../components/DefiHandoffCard';
-import { Fill, Sheet, SectionHead, Tabs, TextLink } from '../components/bd';
+import { Fill, Sheet, SectionHead, TextLink, BackLink, PageTitle, Segmented, SECTION_GAP } from '../components/bd';
 import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -453,17 +453,9 @@ export default function ExamResultsScreen() {
   };
   const withChrome = (body: React.ReactNode) => (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View className="flex-row items-center px-4 pt-2 pb-3">
-        <TouchableOpacity
-          onPress={goBack}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginRight: 2 }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-        >
-          <ChevronLeft color={colors.ink} size={26} />
-        </TouchableOpacity>
-        <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Résultats', 'Rezilta')}</Text>
+      <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
+        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
+        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
       {body}
     </SafeAreaView>
@@ -478,21 +470,9 @@ export default function ExamResultsScreen() {
   if (!result && !user?.uid) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-        <View className="flex-row items-center px-4 py-3" style={{ backgroundColor: colors.bg }}>
-          <TouchableOpacity
-            onPress={() => {
-              const stackRoutes = navigation.getState()?.routes ?? [];
-              if (stackRoutes.length > 1) navigation.goBack();
-              else navigation.reset({ index: 0, routes: [{ name: examStackRoot(navigation) as 'ExamLanding' }] });
-            }}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginRight: 2 }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('Retour', 'Retounen')}
-          >
-            <ChevronLeft color={colors.ink} size={26} />
-          </TouchableOpacity>
-          <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Résultats', 'Rezilta')}</Text>
+        <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
+          <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
+        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
         </View>
         <EmptyState
           title={t('Connecte-toi pour voir ton score', 'Konekte pou wè nòt ou')}
@@ -555,24 +535,9 @@ export default function ExamResultsScreen() {
     <ExplainProvider>
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {/* Header — shares the page background (no white-bar seam) */}
-      <View className="flex-row items-center px-4 py-3" style={{ backgroundColor: colors.bg }}>
-        <TouchableOpacity
-          // canGoBack() also counts the parent TAB navigator, so it was true even
-          // when this is the only route here — goBack() then switched tabs and the
-          // ExamLanding fallback was dead code. Judge this stack's own depth.
-          onPress={() => {
-            const stackRoutes = navigation.getState()?.routes ?? [];
-            if (stackRoutes.length > 1) navigation.goBack();
-            else navigation.reset({ index: 0, routes: [{ name: examStackRoot(navigation) as 'ExamLanding' }] });
-          }}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, marginRight: 2 }}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-        >
-          <ChevronLeft color={colors.ink} size={26} />
-        </TouchableOpacity>
-        <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink }]}>{t('Résultats', 'Rezilta')}</Text>
+      <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
+        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
+        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
       </View>
 
       {/* Celebration burst for a passing result (skipped under reduce-motion) */}
@@ -645,10 +610,10 @@ export default function ExamResultsScreen() {
               {user?.uid && !grading && !result?._queued ? (
                 <QuietButton
                   onPress={gradeNow}
-                  icon={<RefreshCw color={colors.ink} size={16} />}
+                  icon={<RefreshCw color={colors.azure} size={16} />}
                   label={t('Corriger maintenant', 'Korije kounye a')}
                   accessibilityLabel={t('Corriger maintenant', 'Korije kounye a')}
-                  style={{ alignSelf: 'flex-start', backgroundColor: colors.bg }}
+                  style={{ alignSelf: 'flex-start' }}
                 />
               ) : null}
             </View>
@@ -682,9 +647,10 @@ export default function ExamResultsScreen() {
 
         {/* Question review — each question a row of one sheet, its correction under it */}
         {questions.length > 0 && (
-          <View style={{ marginTop: 32 }}>
+          <View style={{ marginTop: SECTION_GAP }}>
             <SectionHead title={t('Correction', 'Koreksyon')} />
-            <Tabs<'all' | 'wrong' | 'correct'>
+            <Segmented<'all' | 'wrong' | 'correct'>
+              style={{ marginBottom: 12 }}
               items={[
                 { key: 'all', label: `${t('Toutes', 'Tout')} ${questions.length}` },
                 { key: 'wrong', label: t('À revoir', 'Pou revize') },
@@ -738,7 +704,7 @@ export default function ExamResultsScreen() {
             icon={<RefreshCw color="#fff" size={18} />}
             accessibilityLabel={t('Recommencer', 'Rekòmanse')}
             label={t('Recommencer', 'Rekòmanse')}
-            style={{ borderRadius: 10 }}
+            
           />
           <View style={{ minHeight: 44, justifyContent: 'center' }}>
             <TextLink

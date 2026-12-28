@@ -8,15 +8,18 @@
  *   explanation  the authored one, or an honest "no explanation" line
  *   next step    the labelled footer button (owned by the runner)
  *
- * Look (Boards, web src/styles/bd-practice.css, 2026-12-27): options are
- * quiet fills with a small square key. The pending pick takes the blue tint
- * and a blue ring; after « Vérifier » the right option takes the green tint
- * and ring, a wrong pick the red ones, and the rest step back. The live
- * correction is one tinted fill: verdict, the two answers, the explanation.
- * Nothing moves: no shake, no flash.
+ * Look (premium pass round 4, 2026-12-27): options are flat square filled
+ * rows, never outlined. The pending pick takes the ink-blue tint; after « Vérifier »
+ * the right option takes a soft green fill and a trailing check, a wrong pick
+ * a soft red fill and a cross, and the rest keep their fill with the words
+ * at 40 %. The live correction
+ * is one neutral fill: the verdict line (the only colour), the explanation;
+ * without an explanation, the verdict line alone sits under the options (no fill).
+ * The highlighted options already say which answer was right, so it repeats
+ * neither answer. Nothing moves: no shake, no flash.
  */
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Check, X } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import { MathText } from '../../MathText';
@@ -52,6 +55,8 @@ export function AnswerStatus({ kind, t, label }: { kind: AnswerStatusKind; t: Tx
 }
 
 const LETTERS = 'ABCDEFGHIJ';
+/** The one corner for option rows and the live correction (one per screen). */
+export const OPTION_RADIUS = 0;
 
 /**
  * The verdict in words, on its tint. For hosts that show the verdict apart
@@ -69,10 +74,8 @@ export function VerdictStrip({ item, entry, t }: { item: SessionItem; entry?: Lo
       ? t('Pas tout à fait', 'Se pa sa')
       : t('Réponse enregistrée', 'Repons anrejistre');
   const detail = kind === 'incorrect' && letter
-    ? t(`La bonne réponse est ${letter}. L’explication est juste au-dessus.`, `Bon repons lan se ${letter}. Eksplikasyon an anwo a.`)
-    : kind === 'correct'
-      ? t('L’explication est juste au-dessus.', 'Eksplikasyon an anwo a.')
-      : null;
+    ? t(`La bonne réponse est ${letter}.`, `Bon repons lan se ${letter}.`)
+    : null;
   return (
     <View
       accessible
@@ -104,37 +107,37 @@ export function AnswerOption({
   onPress: () => void;
   t: Tx;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const pq = usePq();
   const opt = item.options[index];
   const graded = isGradable(item);
   const isKey = graded && index === item.correctIndex;
   const isPick = checked ? entry?.selected === index : selected;
-  const onBlue = isDark ? '#06101F' : '#ffffff';
 
+  // Flat filled rows, one radius (8), no outlines: state is the fill alone.
   let bg = colors.surface;
-  let ring: string | null = null;
-  let keyBg = colors.bg;
-  let keyFg = colors.muted;
+  // The letter stays muted grey in every state: the fill and the trailing
+  // mark carry the state.
+  const letterFg = colors.muted;
   let state = '';
   let mark: 'ok' | 'bad' | null = null;
 
   if (checked) {
     if (isKey) {
-      bg = pq.okTint; ring = pq.ok; keyBg = pq.ok; keyFg = pq.onKey; mark = 'ok';
+      bg = pq.okTint; mark = 'ok';
       state = t('bonne réponse', 'bon repons');
     } else if (isPick) {
       if (graded) {
-        bg = pq.badTint; ring = pq.bad; keyBg = pq.bad; keyFg = pq.onKey; mark = 'bad';
+        bg = pq.badTint; mark = 'bad';
         state = t('ta réponse, incorrecte', 'repons ou, pa kòrèk');
       } else {
         // No key to compare with: the pick is shown as the student's, never as wrong.
-        bg = colors.azureSoft; ring = colors.azure; keyBg = colors.azure; keyFg = onBlue;
+        bg = colors.azureSoft;
         state = t('ta réponse', 'repons ou');
       }
     }
   } else if (isPick) {
-    bg = colors.azureSoft; ring = colors.azure; keyBg = colors.azure; keyFg = onBlue;
+    bg = colors.azureSoft;
   }
 
   // Once checked, the options that carry no outcome (neither the key nor the
@@ -149,24 +152,24 @@ export function AnswerOption({
       accessibilityRole="radio"
       accessibilityState={{ checked: isPick, disabled: checked }}
       accessibilityLabel={`${letter}. ${opt}${state ? `. ${state}` : ''}`}
-      style={[
-        {
-          flexDirection: 'row', alignItems: 'center', gap: 14,
-          backgroundColor: bg, borderRadius: 10,
-          paddingVertical: 12, paddingLeft: 12, paddingRight: 16, marginBottom: 8, minHeight: 52,
-          borderWidth: 1.5, borderColor: ring ?? 'transparent',
-        },
-        faded ? { opacity: 0.5 } : null,
-      ]}
     >
-      <View style={{ width: 30, height: 30, borderRadius: 7, backgroundColor: keyBg, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 13, lineHeight: 16, color: keyFg }}>{letter}</Text>
+      <View
+        style={[
+          {
+            flexDirection: 'row', alignItems: 'center', gap: 12,
+            backgroundColor: bg, borderRadius: OPTION_RADIUS,
+            paddingVertical: 12, paddingHorizontal: 16, marginBottom: 8, minHeight: 48,
+          },
+        ]}
+      >
+        {/* Faded options keep their fill; only the words step back (40 %). */}
+        <Text style={{ width: 16, fontFamily: fonts.bold, fontSize: 15, lineHeight: 22, color: letterFg, opacity: faded ? 0.4 : 1 }}>{letter}</Text>
+        <View style={{ flex: 1, opacity: faded ? 0.4 : 1 }}>
+          <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink }} />
+        </View>
+        {mark === 'ok' ? <Check color={pq.ok} size={18} strokeWidth={3} /> : null}
+        {mark === 'bad' ? <X color={pq.bad} size={18} strokeWidth={3} /> : null}
       </View>
-      <View style={{ flex: 1 }}>
-        <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.ink }} />
-      </View>
-      {mark === 'ok' ? <Check color={pq.ok} size={18} strokeWidth={3} /> : null}
-      {mark === 'bad' ? <X color={pq.bad} size={18} strokeWidth={3} /> : null}
     </Pressable>
   );
 }
@@ -209,19 +212,18 @@ export function Correction({
   const { colors } = useTheme();
   const pq = usePq();
   const kind = statusOf(item, entry);
-  const tone = useStatusTone(kind);
   const yours = entry?.selected != null ? item.options[entry.selected] : null;
   const expected = isGradable(item) ? item.options[item.correctIndex] : null;
   const letter = isGradable(item) ? LETTERS[item.correctIndex] ?? String(item.correctIndex + 1) : null;
-  // Hints are authored "think about…" lines; worth repeating after the answer
-  // as a reminder, never instead of the explanation.
-  const rappel = item.hint && item.hint.trim() && item.hint.trim() !== (item.explanation ?? '').trim() ? item.hint.trim() : '';
 
   const verdictWords = kind === 'correct'
     ? t('Bonne réponse', 'Bon repons')
     : kind === 'incorrect'
       ? t('Pas tout à fait', 'Se pa sa')
       : answerStatusLabel(kind, t);
+  // The verdict line already says right/wrong: drop an authored "Vrai." /
+  // "Faux :" lead so the explanation doesn't repeat it.
+  const explanation = stripVerdictLead(item.explanation);
   const letterLine = kind === 'incorrect' && letter ? t(`La bonne réponse est ${letter}.`, `Bon repons lan se ${letter}.`) : '';
 
   const body = (
@@ -230,8 +232,8 @@ export function Correction({
         <View accessible accessibilityRole="text" accessibilityLiveRegion="polite"
           accessibilityLabel={letterLine ? `${verdictWords}. ${letterLine}` : verdictWords}
           style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4 }}>
-          <Status kind={kind === 'incorrect' || kind === 'correct' || kind === 'partial' ? kind : 'ungraded'} words={verdictWords} size={16} />
-          {letterLine ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{letterLine}</Text> : null}
+          {/* Words only: the options above already carry the check and cross. */}
+          <Status icon={false} semibold kind={kind === 'incorrect' || kind === 'correct' || kind === 'partial' ? kind : 'ungraded'} words={verdictWords} size={17} />
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
@@ -243,32 +245,28 @@ export function Correction({
       )}
       {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 23, color: colors.ink }} /> : null}
 
-      {yours != null && !(live && kind === 'correct') ? (
+      {/* Live, the options above carry both answers; the result list repeats them. */}
+      {yours != null && !live ? (
         <ValueRow label={t('Ta réponse', 'Repons ou')} value={yours} color={kind === 'incorrect' ? pq.bad : undefined} />
       ) : null}
-      {expected != null && kind !== 'correct' ? (
+      {expected != null && kind !== 'correct' && !live ? (
         <ValueRow label={t('Bonne réponse', 'Bon repons')} value={expected} color={pq.ok} bold />
       ) : null}
 
       {kind === 'ungraded' ? (
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>
-          {t('Cette question n’a pas de corrigé enregistré : elle n’est pas comptée et ne va pas dans Révision.',
-            'Kesyon sa a pa gen koreksyon anrejistre : li pa konte e li pa ale nan Revizyon.')}
+          {t('Pas de corrigé : question non comptée.', 'Pa gen koreksyon : kesyon an pa konte.')}
         </Text>
       ) : null}
 
-      {kind !== 'unanswered' || showQuestion ? (
-        item.explanation ? (
-          <View style={{ gap: 2 }}>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.faint }}>{t('Explication', 'Eksplikasyon')}</Text>
-            <Rich text={item.explanation} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.ink }} />
-            {rappel ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 6 }}>{`${t('Rappel', 'Rapèl')} : ${rappel}`}</Text>
-            ) : null}
+      {(kind !== 'unanswered' || showQuestion) && !(live && !explanation) ? (
+        explanation ? (
+          <View style={live ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 12 } : undefined}>
+            <Rich text={explanation} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }} />
           </View>
         ) : (
           <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>
-            {t('Pas d’explication rédigée pour cette question.', 'Pa gen eksplikasyon ekri pou kesyon sa a.')}
+            {t('Pas d’explication.', 'Pa gen eksplikasyon.')}
           </Text>
         )
       ) : null}
@@ -292,6 +290,15 @@ export function Correction({
   );
 
   if (!live) return <View style={{ gap: 12 }}>{body}</View>;
-  const fill = kind === 'correct' || kind === 'incorrect' || kind === 'partial' ? tone.bg : colors.surface;
-  return <View style={{ gap: 12, backgroundColor: fill, paddingVertical: 18, paddingHorizontal: 18 }}>{body}</View>;
+  // Live (r6): no fill box — the verdict line, then the explanation as plain
+  // text under a hairline.
+  return <View style={{ gap: 12, paddingTop: 4 }}>{body}</View>;
+}
+
+/** Drops a leading "Vrai." / "Faux :" / "Correct !" (FR, HT, EN) from an explanation. */
+export function stripVerdictLead(text?: string | null): string {
+  const s = String(text ?? '');
+  const out = s.replace(/^\s*(vrai|faux|vre|fo|true|false|correct|incorrect|exact|inexact)\s*[.:!,;\u2014\u2013-]+\s*/i, '');
+  if (!out.trim()) return s.trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }

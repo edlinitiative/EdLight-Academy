@@ -20,7 +20,6 @@ import { ArenaPanel, ArenaButton } from './ArenaKit';
 import Avatar from './art/avatars/Avatar';
 import {
   arenaBoard as C,
-  arenaRadius,
   arenaType,
 } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
@@ -49,7 +48,7 @@ export const arenaInputStyle: TextStyle = {
   minHeight: 48,
   paddingHorizontal: 14,
   paddingVertical: 12,
-  borderRadius: arenaRadius.tile,
+  borderRadius: 0,
 };
 
 /**
@@ -408,7 +407,7 @@ export function TaskForm({
         <View
           style={{
             backgroundColor: C.warnSoft,
-            borderRadius: arenaRadius.tile,
+            borderRadius: 0,
             padding: 12,
           }}
         >

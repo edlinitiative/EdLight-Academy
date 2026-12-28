@@ -5,7 +5,7 @@ import MathText from '../MathText';
 import ExamFigure from '../ExamFigure';
 import { MathChips, MathPreview } from '../ExamAnswerInput';
 import useStore from '../../contexts/store';
-import { useColors, useTheme, typeScale } from '../../theme/theme';
+import { useColors, useTheme, typeScale, fonts } from '../../theme/theme';
 import { mathToText } from '../../utils/mathText';
 import { flowPieces } from '../../utils/flowPieces';
 import MathRunsText, { renderRuns } from '../MathRunsText';
@@ -30,7 +30,7 @@ import { balanceMathAcrossBlanks } from '../../../../shared/mathBlanks';
 
 // A field inline in a sentence has to be wide enough to read what you typed but
 // narrow enough that the sentence still reads as a sentence.
-const INLINE_MIN_WIDTH = 96;
+const INLINE_MIN_WIDTH = 128;
 
 function useT() {
   const language = useStore((s) => s.language);
@@ -74,13 +74,13 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
 
   const numeric = widget.kind === 'numeric';
   const field = {
+    // Fields are a #F2F5FA fill with no border (premium pass round 3).
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: text ? colors.azure : 'transparent',
-    borderRadius: radius.control,
+    borderRadius: 0,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    fontSize: 15,
+    fontFamily: fonts.regular,
+    fontSize: 16,
     color: colors.ink,
     minHeight: 44,
   } as const;
@@ -97,7 +97,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
         keyboardAppearance={isDark ? 'dark' : 'light'}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder={numeric ? '0' : '…'}
+        placeholder={numeric ? '0' : t('Ta réponse', 'Repons ou')}
         placeholderTextColor={colors.faint}
         accessibilityLabel={widgetLabel(widget) || t('Réponse à compléter', 'Repons pou konplete')}
         style={[field, { minWidth: INLINE_MIN_WIDTH, textAlign: 'center', marginHorizontal: 2 }]}
@@ -172,14 +172,14 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const balanced = balanceMathAcrossBlanks(textIdx.map((i) => (blocks[i] as Extract<Block, { type: 'text' }>).content));
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
-  const word = { fontSize: 16, lineHeight: 31, color: colors.ink } as const;
+  const word = { fontFamily: fonts.regular, fontSize: 16, lineHeight: 31, color: colors.ink } as const;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       {blocks.map((block, i) => {
         if (block.type === 'text') {
           return flowPieces(runText.get(i) ?? block.content).map((p, j) => (p.kind === 'break'
             ? <View key={`t${i}-${j}`} style={{ width: '100%', height: 0 }} />
-            : <Text key={`t${i}-${j}`} style={word}>{renderRuns(p.runs, word.fontSize, { color: word.color })}</Text>));
+            : <Text key={`t${i}-${j}`} style={word}>{renderRuns(p.runs, word.fontSize, { color: word.color, fontFamily: word.fontFamily })}</Text>));
         }
         if (block.type === 'figure') {
           return (

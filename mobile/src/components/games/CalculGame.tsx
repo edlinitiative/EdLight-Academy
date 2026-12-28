@@ -165,7 +165,7 @@ export default function CalculGame({
           // Absorbs the slack so nothing is stranded at the top of a tall phone.
           flexGrow: 1,
           maxHeight: 220,
-          borderRadius: 8,
+          borderRadius: 0,
           backgroundColor: problemBg,
         }}
       >
@@ -177,7 +177,7 @@ export default function CalculGame({
             minWidth: 84,
             paddingHorizontal: 12,
             paddingVertical: 6,
-            borderRadius: 8,
+            borderRadius: 0,
             backgroundColor: C.surface,
             alignItems: 'center',
           }}
@@ -203,7 +203,7 @@ export default function CalculGame({
                 : k
             }
             pressedScale={0.94}
-            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 8, width: '30%', height: 56, backgroundColor: C.surface }}
+            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 0, width: '30%', height: 56, backgroundColor: C.surface }}
           >
             {k === '⌫' ? (
               <Delete color={colors.ink} size={20} />
@@ -222,7 +222,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Sote pwoblèm nan' : 'Passer le problème'}
           activeOpacity={0.85}
           className="flex-1 items-center justify-center"
-          style={{ minHeight: 48, borderRadius: 8, backgroundColor: C.secondary }}
+          style={{ minHeight: 48, borderRadius: 0, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Sote' : 'Passer'}
@@ -235,7 +235,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Valide repons lan' : 'Valider la réponse'}
           activeOpacity={0.85}
           className="flex-1 flex-row items-center justify-center gap-2"
-          style={{ minHeight: 48, borderRadius: 8, backgroundColor: C.coral, opacity: okDisabled ? 0.5 : 1 }}
+          style={{ minHeight: 48, borderRadius: 0, backgroundColor: C.coral, opacity: okDisabled ? 0.5 : 1 }}
         >
           <CornerDownLeft color={C.onCoral} size={16} />
           <Text style={[typeScale.title, { color: C.onCoral }]}>OK</Text>

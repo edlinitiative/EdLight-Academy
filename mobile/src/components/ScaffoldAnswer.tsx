@@ -208,7 +208,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     backgroundColor: colors.surface,
                     borderWidth: 1.5,
                     borderColor: focused === i ? colors.azure : 'transparent',
-                    borderRadius: 8,
+                    borderRadius: 0,
                     paddingHorizontal: 14,
                     minHeight: 48,
                     fontSize: 16,

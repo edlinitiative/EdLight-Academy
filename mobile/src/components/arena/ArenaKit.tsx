@@ -88,7 +88,13 @@ export function ArenaButton({
 }: {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  /**
+   * primary   the app's one square ink-blue button (azureFill, white label).
+   * secondary an ink-blue TEXT action — no fill (round 5: no grey secondaries).
+   * choice    an option in a set (answers, formats): the neutral filled tile.
+   *           A secondary that passes `selected` is treated as a choice.
+   */
+  variant?: 'primary' | 'secondary' | 'choice';
   icon?: React.ReactNode;
   disabled?: boolean;
   busy?: boolean;
@@ -101,12 +107,15 @@ export function ArenaButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const primary = variant === 'primary';
+  const choice = variant === 'choice' || (variant === 'secondary' && selected !== undefined);
+  const text = !primary && !choice;
   const off = !!disabled || !!busy;
+  const fg = primary ? C.onCoral : text ? C.signal : C.ink;
   return (
     <PressableScale
       onPress={onPress}
       disabled={off}
-      pressedScale={0.98}
+      pressedScale={text ? 1 : 0.98}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
@@ -119,21 +128,21 @@ export function ArenaButton({
         minHeight: ARENA_TOUCH,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
         paddingHorizontal: 14, paddingVertical: 10,
-        // A rounded rectangle, never a capsule (no pills anywhere).
-        borderRadius: arenaRadius.control,
-        // Opaque grounds only — a translucent fill under a hairline read as generic.
-        backgroundColor: primary ? C.coral : C.secondary,
-        opacity: off && !busy ? 0.5 : 1,
-      }, style]}
+        // Square, like every button in the app (round 5).
+        borderRadius: 0,
+        backgroundColor: primary ? C.coral : choice ? C.secondary : 'transparent',
+        // Disabled primary: azureFill at 30% with its white label.
+        opacity: off && !busy ? (primary ? 0.3 : 0.5) : 1,
+      }, style, text ? { backgroundColor: 'transparent' } : null]}
     >
       {busy ? (
-        <ActivityIndicator color={primary ? C.onCoral : C.ink} size="small" />
+        <ActivityIndicator color={fg} size="small" />
       ) : selected ? (
-        <Check color={primary ? C.onCoral : C.ink} size={18} strokeWidth={2.6} />
+        <Check color={fg} size={18} strokeWidth={2.6} />
       ) : icon}
       {/* flexShrink: a long label (a 60-character tournament title, large
-          text) wraps inside the pill instead of pushing past its edge. */}
-      <Text style={[arenaType.action, { color: primary ? C.onCoral : C.ink, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
+          text) wraps inside the button instead of pushing past its edge. */}
+      <Text style={[arenaType.action, { color: fg, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
     </PressableScale>
   );
 }
@@ -269,7 +278,7 @@ export function StaleBanner({ t, onRetry }: { t: T; onRetry?: () => void }) {
       accessibilityLiveRegion="polite"
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12,
-        borderRadius: arenaRadius.tile, backgroundColor: C.warnSoft,
+        borderRadius: 0, backgroundColor: C.warnSoft,
       }}
     >
       <WifiOff color={C.warn} size={16} />

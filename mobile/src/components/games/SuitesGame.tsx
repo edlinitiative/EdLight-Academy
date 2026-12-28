@@ -114,14 +114,14 @@ export default function SuitesGame({
           <View
             key={i}
             className="items-center justify-center"
-            style={{ minWidth: 56, height: 52, paddingHorizontal: 10, borderRadius: 8, backgroundColor: C.surfaceRaised }}
+            style={{ minWidth: 56, height: 52, paddingHorizontal: 10, borderRadius: 0, backgroundColor: C.surfaceRaised }}
           >
             <Text style={[typeScale.h2, { color: colors.ink }]}>{n}</Text>
           </View>
         ))}
         <View
           className="items-center justify-center"
-          style={{ minWidth: 56, height: 52, borderRadius: 8, backgroundColor: C.secondary }}
+          style={{ minWidth: 56, height: 52, borderRadius: 0, backgroundColor: C.secondary }}
         >
           <HelpCircle color={C.coral} size={22} />
         </View>
@@ -152,7 +152,7 @@ export default function SuitesGame({
                 justifyContent: 'center',
                 width: '46%',
                 height: 64,
-                borderRadius: 8,
+                borderRadius: 0,
                 backgroundColor: bg,
                 opacity,
               }}

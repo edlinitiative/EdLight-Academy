@@ -12,7 +12,7 @@
 
 export type ShieldShape = 'heater' | 'arrondi' | 'francais' | 'echancre' | 'cartouche' | 'fronton';
 export type Division = 'plain' | 'pale' | 'fess' | 'bend' | 'chevron' | 'quarterly' | 'chief' | 'pallet' | 'bordure';
-export type Charge = 'livre' | 'flambeau' | 'etoile' | 'palmier' | 'lambi' | 'mornes' | 'plume' | 'soleil' | 'lampe' | 'tanbou';
+export type Charge = 'livre' | 'flambeau' | 'laurier' | 'palmier' | 'lambi' | 'mornes' | 'plume' | 'soleil' | 'lampe' | 'tanbou';
 
 export const SHIELDS: Record<ShieldShape, string> = {
   // Classic heater — straight top, curved flanks to a point.
@@ -49,14 +49,43 @@ export function chargeCentre(division: Division, shape: ShieldShape): { x: numbe
   return { x: 50, y: base };
 }
 
-function starPath(cx: number, cy: number, outer: number, inner: number, points = 5): string {
-  const pts: string[] = [];
-  for (let i = 0; i < points * 2; i++) {
-    const r = i % 2 === 0 ? outer : inner;
-    const a = -Math.PI / 2 + (i * Math.PI) / points;
-    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`);
+/** A pointed leaf from base (x, y) along angle `a` (radians), length `len`, half-width `w`. */
+function leaf(x: number, y: number, a: number, len: number, w: number): string {
+  const tx = x + len * Math.cos(a);
+  const ty = y + len * Math.sin(a);
+  const mx = (x + tx) / 2;
+  const my = (y + ty) / 2;
+  const px = -Math.sin(a) * w;
+  const py = Math.cos(a) * w;
+  const f = (n: number) => n.toFixed(2);
+  return `M${f(x)} ${f(y)}Q${f(mx + px)} ${f(my + py)} ${f(tx)} ${f(ty)}Q${f(mx - px)} ${f(my - py)} ${f(x)} ${f(y)}Z`;
+}
+
+/**
+ * A laurel wreath: two branches of leaves on an open circle (no star — the
+ * owner banned star shapes, crests included). Returns leaves + the two stems.
+ */
+function laurel(): { body: string; strokes: string } {
+  const cx = 24;
+  const cy = 24;
+  const r = 15;
+  const deg = Math.PI / 180;
+  let body = '';
+  // Left branch climbs from the bottom (110°) to the top (245°); right mirrors it.
+  for (let i = 0; i < 6; i++) {
+    const a = (112 + i * 26) * deg;
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
+    // Leaf points up the branch (tangent) and a little outward.
+    const dir = Math.atan2(Math.cos(a) * 0.8 + Math.sin(a) * 0.55, -Math.sin(a) * 0.8 + Math.cos(a) * 0.55);
+    body += leaf(x, y, dir, 10, 3.4);
+    body += leaf(48 - x, y, Math.PI - dir, 10, 3.4);
   }
-  return `M${pts.join('L')}Z`;
+  const arc = (sx: number) => {
+    const p = (ang: number) => `${(cx + sx * r * Math.cos(ang * deg)).toFixed(2)} ${(cy + r * Math.sin(ang * deg)).toFixed(2)}`;
+    return `M${p(100)}A${r} ${r} 0 0 1 ${p(250)}`;
+  };
+  return { body, strokes: `${arc(1)}${arc(-1).replace('0 0 1', '0 0 0')}` };
 }
 
 function sunRays(cx: number, cy: number, r0: number, r1: number, n: number, spread: number): string {
@@ -91,8 +120,9 @@ export const CHARGES: Record<Charge, ChargeArt> = {
     body: 'M24 2C30 8 33.5 13 31 19C30 21.5 27.5 23 24 23C20.5 23 18 21.5 17 19C15 14 18 9.5 21.5 6C21.5 10 23 12.5 25 11.5C26.5 9.5 26 5.5 24 2ZM15 25H33L29.5 31H18.5ZM19.5 32.5H28.5L26.5 46H21.5Z',
     cuts: 'M18 28H30',
   },
-  // Five-point star.
-  etoile: { body: starPath(24, 25.5, 22, 9) },
+  // Laurel wreath — achievement (replaces the old star in the same slot, so
+  // every other school keeps its charge).
+  laurier: laurel(),
   // Palm — the island, standing alone (never with the national trophies).
   palmier: {
     body:

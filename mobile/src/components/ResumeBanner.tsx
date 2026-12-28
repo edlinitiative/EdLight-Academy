@@ -4,8 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import Button from './ui/Button';
-import { Fill, TextLink } from './bd';
+import { TextLink, Press, Row } from './bd';
 import { TabParamList } from '../navigation/TabNavigator';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
@@ -22,7 +21,8 @@ const EYEBROW_HT: Record<string, string> = {
   quiz: 'Quiz',
 };
 
-export default function ResumeBanner() {
+/** `inline`: a bd Row of the enclosing "Pour aujourd’hui" sheet (r7). */
+export default function ResumeBanner({ inline = false }: { inline?: boolean } = {}) {
   const navigation = useNavigation<Nav>();
   const { colors, fonts } = useTheme();
   const lastActivity = useStore((s) => s.lastActivity);
@@ -60,33 +60,47 @@ export default function ResumeBanner() {
     }
   }
 
-  // Boards: one fill block, the title, ONE solid action, and a quiet dismiss.
-  return (
-    <Fill>
-      <View accessible accessibilityLabel={[eyebrow, lastActivity.title, lastActivity.subtitle].filter(Boolean).join('. ')}>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted }} numberOfLines={1}>
-          {t('Reprendre', 'Kontinye')} · {eyebrow}
-        </Text>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 4 }} numberOfLines={2}>
-          {lastActivity.title}
-        </Text>
-        {lastActivity.subtitle ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 2 }} numberOfLines={1}>
-            {lastActivity.subtitle}
-          </Text>
-        ) : null}
-      </View>
-      <Button
-        label={t('Reprendre', 'Kontinye')}
+  // The same plain row as NextStepCard without imagery: 16pt inset, hairlines,
+  // title and "Reprendre" on one baseline, and a quiet dismiss.
+  const metaLine = [eyebrow, lastActivity.subtitle].filter(Boolean).join(' · ');
+  const resumeLabel = t('Reprendre', 'Kontinye');
+  if (inline) {
+    return (
+      <Row
         onPress={handleResume}
-        size="lg"
-        fullWidth
-        accessibilityLabel={`${t('Reprendre', 'Kontinye')}: ${eyebrow}, ${lastActivity.title}`}
-        style={{ marginTop: 14 }}
+        accessibilityLabel={`${resumeLabel}: ${eyebrow}, ${lastActivity.title}`}
+        title={<Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{lastActivity.title}</Text>}
+        subtitle={(
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 16, marginTop: 2 }}>
+            <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }} numberOfLines={1}>{metaLine}</Text>
+            <TextLink label={t('Ignorer', 'Inyore')} small onPress={clearActivity} style={{ color: colors.muted, fontSize: 13 }} />
+          </View>
+        )}
+        right={<Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{resumeLabel}</Text>}
       />
-      <View style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 }}>
-        <TextLink label={t('Ignorer', 'Inyore')} small onPress={clearActivity} />
+    );
+  }
+  return (
+    <View style={{ marginHorizontal: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingTop: 9 }}>
+      <Press
+        onPress={handleResume}
+        accessibilityRole="button"
+        accessibilityLabel={`${resumeLabel}: ${eyebrow}, ${lastActivity.title}`}
+        style={({ pressed }) => ({ minHeight: 42, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
+          <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
+            {lastActivity.title}
+          </Text>
+          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.azure }}>{resumeLabel}</Text>
+        </View>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1 }} numberOfLines={1}>
+          {metaLine}
+        </Text>
+      </Press>
+      <View style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+        <TextLink label={t('Ignorer', 'Inyore')} small onPress={clearActivity} style={{ color: colors.muted }} />
       </View>
-    </Fill>
+    </View>
   );
 }

@@ -8,10 +8,10 @@
  * plainly, with an explicit choice. Never a silent swap to unrelated questions.
  */
 import React from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
-import { ChevronLeft, Info, WifiOff, Smartphone, ListChecks, Lightbulb, Target, TimerOff } from 'lucide-react-native';
+import { View, Text, ScrollView } from 'react-native';
+import { Info, WifiOff, Smartphone, ListChecks, Lightbulb, Target, TimerOff } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { Fill, TextLink } from '../../bd';
+import { TextLink, BackLink, PageTitle } from '../../bd';
 import { Seg } from './bdPractice';
 import Button from '../../ui/Button';
 import { modeRules, offlineNote, questionsLabel, saveNote, type Tx } from './copy';
@@ -68,14 +68,7 @@ export default function PracticeEntry({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 }}>
         {onBackToLesson && scope.lesson ? (
-          <Pressable
-            onPress={onBackToLesson}
-            accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 44 }}
-          >
-            <ChevronLeft color={colors.muted} size={18} />
-            <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted }}>{t('Retour à la leçon', 'Retounen nan leson an')}</Text>
-          </Pressable>
+          <BackLink label={t('Leçon', 'Leson')} onPress={onBackToLesson} />
         ) : <View style={{ height: 12 }} />}
 
         {/* Topic */}
@@ -84,32 +77,16 @@ export default function PracticeEntry({
             ? <>{t('Après la leçon ', 'Apre leson ')}<Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{scope.lesson.title}</Text></>
             : wide ? t('Pratiquer tout le cours', 'Pratike tout kou a') : t('Pratiquer ce chapitre', 'Pratike chapit sa a')}
         </Text>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: colors.ink, marginTop: 6 }}>
-          {scope.unit?.label || ''}
-        </Text>
+        <PageTitle style={{ marginTop: 6 }}>{scope.unit?.label || ''}</PageTitle>
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>
           {[chapter, subjectLabel, wide ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`) : t(`${questionsLabel(pool, t)} dans ce chapitre`, `${pool} kesyon nan chapit sa a`)].filter(Boolean).join(' · ')}
         </Text>
 
-        {scope.lesson && !wide ? (
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 14 }}>
-            <Info color={colors.faint} size={16} style={{ marginTop: 3 }} />
-            <Text style={[meta, { flex: 1 }]}>
-              {t('Ces questions couvrent tout le chapitre : elles ne sont pas encore classées leçon par leçon.',
-                'Kesyon sa yo kouvri tout chapit la : yo poko klase leson pa leson.')}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* The plan: one fill with the mode and what it means. */}
-        <Fill style={{ marginTop: 24, paddingVertical: 18, paddingHorizontal: 16 }}>
-          <Text nativeID="pe-mode-label" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>
-            {t('Comment veux-tu t’entraîner ?', 'Kijan ou vle antrene ?')}
-          </Text>
+        {/* The plan: the mode, then what it means. Flat, no frame. */}
+        <View style={{ marginTop: 24 }}>
           {canQuiz ? (
             <Seg<SessionMode>
               label={t('Comment veux-tu t’entraîner ?', 'Kijan ou vle antrene ?')}
-              style={{ marginTop: 12, backgroundColor: colors.bg }}
               options={[
                 { key: 'quiz', label: `${t('Quiz noté', 'Kwiz ak nòt')} · ${quizLength}`, accessibilityLabel: `${t('Quiz', 'Kwiz')} · ${questionsLabel(quizLength, t)}` },
                 { key: 'practice', label: t('Entraînement libre', 'Pratik lib') },
@@ -118,7 +95,7 @@ export default function PracticeEntry({
               onChange={onMode}
             />
           ) : (
-            <Text style={[meta, { marginTop: 8 }]}>
+            <Text style={meta}>
               {t('Aucune question de ce chapitre ne se corrige automatiquement : le quiz avec score n’est pas possible ici.',
                 'Okenn kesyon nan chapit sa a pa korije otomatikman : kwiz ak nòt pa posib isit la.')}
             </Text>
@@ -141,7 +118,7 @@ export default function PracticeEntry({
                 `Chapit sa a gen ${quizLength} kesyon ki ka korije : kwiz la ap genyen ${quizLength}.`)}
             </Text>
           ) : null}
-        </Fill>
+        </View>
 
         {/* What is saved · what works offline */}
         <View style={{ gap: 10, marginTop: 20 }}>

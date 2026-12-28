@@ -3,7 +3,7 @@
  * bottom-right just above the tab bar.
  *
  * An opaque 52pt disc carrying Sandra's face (the same face as the chat
- * header), lifted by the card elevation. No label pill (it covered card text
+ * header) with a hairline edge, no shadow. No label pill (it covered card text
  * on Accueil — the name lives in accessibilityLabel), no gradient, no glow,
  * no ring.
  *
@@ -77,7 +77,7 @@ export default function SandraFab({
   /** Override the distance from the screen bottom (e.g. a JS tab bar). */
   bottomOffset?: number;
 }) {
-  const { colors, elevation, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const shown = useSharedValue(hidden ? 0 : 1);
@@ -111,9 +111,9 @@ export default function SandraFab({
             width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center',
             // Dark: one tonal step above the cards (surfaceAlt vanished on them).
             backgroundColor: isDark ? colors.azureSoft : colors.surface,
+            // Flat: a hairline edge instead of a drop shadow (premium pass).
+            borderWidth: 1, borderColor: colors.border,
           },
-          elevation.card,
-          { shadowOpacity: isDark ? 0.45 : 0.16 },
         ]}
       >
         <SandraFace size={DISC - 6} />

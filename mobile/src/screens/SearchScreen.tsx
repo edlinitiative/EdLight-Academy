@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  BookOpen, PlayCircle, ClipboardList, Gamepad2, Sparkles, ChevronRight, AlertCircle,
+  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, AlertCircle,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, touch } from '../theme/theme';
@@ -51,7 +51,7 @@ const TYPE_ICONS: Record<SearchItemType, any> = {
   lesson: PlayCircle,
   exam: ClipboardList,
   game: Gamepad2,
-  action: Sparkles,
+  action: Zap,
 };
 
 type Filter = 'all' | 'course' | 'lesson' | 'exam' | 'game';
@@ -383,7 +383,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           clearLabel={t('Effacer', 'Efase')}
           autoCapitalize="none"
           onSubmitEditing={askSandra}
-          style={{ flex: 1, height: 48, borderRadius: 8, backgroundColor: colors.bg }}
+          style={{ flex: 1, height: 48, borderRadius: 0, backgroundColor: colors.bg }}
         />
         {onClose ? (
           <PressableScale

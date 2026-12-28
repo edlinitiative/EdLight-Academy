@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, withSpring, Easing } from 'react-native-reanimated';
-import { Crown, Trophy, Pencil, ShieldCheck, ChevronDown, Sparkles, Timer, Share2 } from 'lucide-react-native';
+import { Crown, Trophy, Pencil, ShieldCheck, ChevronDown, Share2 } from 'lucide-react-native';
+import { Segmented } from './bd';
+import { displaySchoolName } from './arena/schoolName';
 import ShareCardCapture, { type ShareCardCaptureHandle } from './share/ShareCardCapture';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useTrivia } from '../hooks/useTrivia';
@@ -49,7 +51,7 @@ function useBoard() {
 
 /** A student's face: the generated arena face on the night, the app avatar by day. */
 function BoardAvatar({ entry, size }: { entry: any; size: number }) {
-  const { night } = useBoard();
+  const { night, colors } = useBoard();
   const myUid = useStore((s) => s.user?.uid);
   const mine = useMyAvatar();
   const seed = entry.id || entry.uid || entry.displayName || '';
@@ -57,7 +59,15 @@ function BoardAvatar({ entry, size }: { entry: any; size: number }) {
   // their fresh copy (the entry can lag a save by one propagation).
   const own = !!myUid && seed === myUid && !mine.loading;
   const config: string | null = own ? mine.avatar : (typeof entry.avatar === 'string' ? entry.avatar : null);
-  if (night) return <FaceAvatar seed={seed} config={config} size={size} />;
+  // Full board: every face sits on the same quiet surface disc (no per-student
+  // tinted backdrops), so the column reads as one list.
+  if (night) {
+    return (
+      <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: colors.surface }}>
+        <FaceAvatar seed={seed} config={config} size={size} framed={false} />
+      </View>
+    );
+  }
   return <Avatar name={entry.displayName || ''} uri={entry.photoURL || entry.picture || null} seed={seed} config={config} size={size} />;
 }
 
@@ -87,47 +97,21 @@ function rankBadge(rank: number, isDark: boolean) {
 }
 
 /**
- * Quiet tabs: the active one in ink with a short underline, the rest muted.
- * Two stacked pill tracks read as a control panel above a list of three.
+ * The rank: a plain tabular numeral (Boards). Both modes set the top three
+ * in ink (semibold) and the rest grey.
  */
-function TextTabs<K extends string>({ options, value, onChange, small = false }: {
-  options: { key: K; label: string }[];
-  value: K;
-  onChange: (k: K) => void;
-  small?: boolean;
-}) {
-  const { colors, night } = useBoard();
-  void night;
-  const on = colors.ink;
-  const off = colors.muted;
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: small ? 16 : 20, marginBottom: small ? 10 : 6 }}>
-      {options.map((o) => {
-        const active = o.key === value;
-        return (
-          <TouchableOpacity
-            key={o.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => { if (!active) { tapLight(); onChange(o.key); } }}
-            hitSlop={{ top: 8, bottom: 8 }}
-            style={{ minHeight: 36, justifyContent: 'center' }}
-          >
-            <Text style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: active ? on : off }}>{o.label}</Text>
-            <View style={{ height: 2, marginTop: 3, backgroundColor: active ? colors.azure : 'transparent' }} />
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-}
-
-/** The rank: a plain tabular numeral (Boards), the leader's in ink blue. */
-function RankChip({ rank }: { rank: number }) {
+function RankChip({ rank, quiet = false }: { rank: number; quiet?: boolean }) {
   const { colors } = useBoard();
   return (
-    <View style={{ width: 28, marginRight: 8 }}>
-      <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: rank === 1 ? colors.azure : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+    // Round 7: one leaderboard geometry everywhere — rank column 28pt, 12pt gap.
+    <View style={{ width: 28, marginRight: 12 }}>
+      {quiet ? (
+        // Compact (Home): semibold tabular, the podium (1–3) in ink.
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+      ) : (
+        // Full board: the podium (1–3) ink semibold, the rest faint.
+        <Text style={{ fontFamily: rank >= 1 && rank <= 3 ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 19, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
+      )}
     </View>
   );
 }
@@ -136,7 +120,13 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
   const { colors, night } = useBoard();
   const { language } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
-  const name = entry.displayName || t('Élève', 'Elèv');
+  const rawName = String(entry.displayName || '').trim();
+  // Full board: a one-letter alias reads as "Élève L." (compact keeps the raw alias).
+  const name = !rawName
+    ? t('Élève', 'Elèv')
+    : !compact && rawName.length === 1
+      ? t(`Élève ${rawName.toUpperCase()}.`, `Elèv ${rawName.toUpperCase()}.`)
+      : rawName;
   const ambassador = useAmbassadorUids().has(entry.id || entry.uid || '');
   // One grouped label so VoiceOver reads "Rang 3, Sandra, 215 XP" as a single
   // unit rather than three disjoint bits (rank chip · name · number · "XP").
@@ -157,35 +147,40 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       // outline (no rings, no hairlines).
       // A hairline row; YOUR row's name is in ink blue (website .is-mine).
       style={{
-        flexDirection: 'row', alignItems: 'center', paddingVertical: compact ? 10 : 12, minHeight: 48,
+        // Full board: rank, face and XP hang from the name's line (the school
+        // can wrap to two lines below it).
+        // A row without a school is one line: centred, 52pt (round 6).
+        flexDirection: 'row', alignItems: !entry.school ? 'center' : 'flex-start', paddingVertical: compact ? 10 : 12, minHeight: !entry.school ? 52 : 64,
         borderBottomWidth: 1, borderBottomColor: colors.hairline,
       }}
     >
-      <RankChip rank={Number(entry.rank) || 0} />
+      <RankChip rank={Number(entry.rank) || 0} quiet={compact} />
 
       {/* Face — the generated arena face on the night, never bare initials. */}
-      <View style={{ marginRight: 10 }}>
+      <View style={{ marginRight: 12 }}>
         <BoardAvatar entry={entry} size={32} />
       </View>
 
       {/* Name + city · school (parity with the web leaderboard) */}
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: compact ? 22 : 19, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
           {name}
           {isMe ? t(' (toi)', ' (ou)') : ''}
           {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
         </Text>
-        {!compact && (entry.city || entry.school) && (
-          <Text style={[typeScale.caption, { color: colors.faint }]} numberOfLines={1}>
-            {[entry.school, entry.city].filter(Boolean).join(' · ')}
+        {entry.school ? (
+          // Up to two lines, Home's compact board included: a long school name
+          // wraps instead of ellipsizing mid-name (round 7).
+          <Text style={[typeScale.caption, { color: colors.faint, marginTop: 2 }]} numberOfLines={2}>
+            {displaySchoolName(entry.school)}
           </Text>
-        )}
+        ) : null}
       </View>
 
       {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
       {delta !== 0 && (
         <Text
-          style={{ fontFamily: fonts.bold, fontSize: 13, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
+          style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 19, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
           maxFontSizeMultiplier={1.3}
         >
           {delta > 0 ? `▲${delta}` : `▼${-delta}`}
@@ -193,8 +188,11 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       )}
 
       {/* XP */}
-      <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: xpColor, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
-        {nf(entry.xp)} <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>XP</Text>
+      {/* Compact (Home): regular 17 tabular figures in the name's 22pt line
+          box, right-aligned in a fixed column; the unit 2pt smaller, muted. */}
+      {/* Full board (round 6): 17 semibold ink, the unit regular 15 muted. */}
+      <Text style={{ fontFamily: compact ? fonts.regular : fonts.medium, fontSize: 17, lineHeight: 22, color: xpColor, fontVariant: ['tabular-nums'], textAlign: 'right', minWidth: compact ? 96 : undefined }} maxFontSizeMultiplier={1.3}>
+        {nf(entry.xp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>XP</Text>
       </Text>
     </View>
   );
@@ -215,6 +213,7 @@ function GroupRow({
   const { language } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const memberWord = group.members === 1 ? t('élève', 'elèv') : t('élèves', 'elèv');
+  const label = field === 'school' ? displaySchoolName(group.label) : group.label;
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
       <TouchableOpacity
@@ -222,24 +221,24 @@ function GroupRow({
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${group.label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
+        accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
         style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 52 }}
       >
         <RankChip rank={group.rank} />
         {/* Schools wear their crest; cities and departments have none. */}
         {field === 'school' ? (
-          <View style={{ marginRight: 10 }}><SchoolCrest name={group.label} size={28} /></View>
+          <View style={{ marginRight: 12 }}><SchoolCrest name={group.label} size={28} shape="heater" /></View>
         ) : null}
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMine ? colors.azure : colors.ink }} numberOfLines={1}>
-            {group.label}{isMine ? t(' (toi)', ' (ou)') : ''}
+            {label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
           <Text style={[typeScale.caption, { color: colors.faint, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
             {group.members} {memberWord} · {t('moy.', 'mwayèn')} {group.avgXp} XP
           </Text>
         </View>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, marginRight: 8, fontVariant: ['tabular-nums'] }}>
-          {nf(group.totalXp)}
+        <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, marginLeft: 16, marginRight: 8, fontVariant: ['tabular-nums'] }}>
+          {nf(group.totalXp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>XP</Text>
         </Text>
         <ChevronDown size={18} color={colors.muted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
       </TouchableOpacity>
@@ -491,7 +490,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 8, backgroundColor: colors.warnSoft }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: 0, backgroundColor: colors.warnSoft }}
         >
           <Pencil size={16} color={colors.warnInk} />
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: colors.warnInk }}>
@@ -516,7 +515,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setShowJoin(true)}
           activeOpacity={0.85}
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 8, backgroundColor: colors.azureFill }}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 0, backgroundColor: colors.azureFill }}
         >
           <ShieldCheck size={16} color="#fff" />
           <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
@@ -528,19 +527,8 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     </>
   );
 
-  // Signed-out students see the board but can't join → give them a way in.
-  const guestFooter = !isAuthed && !compact && (
-    <TouchableOpacity accessibilityRole="button"
-      onPress={toggleAuthModal}
-      activeOpacity={0.85}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: 8, backgroundColor: colors.azureFill }}
-    >
-      <ShieldCheck size={16} color="#fff" />
-      <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
-        {t('Se connecter pour jouer', 'Konekte pou jwe')}
-      </Text>
-    </TouchableOpacity>
-  );
+  // Signed-out: no in-board button any more — the host screen pins
+  // "Créer un compte" + "Se connecter" in a bd BottomAction (round 6).
 
   // Being №1 is the peak moment on this screen, and until now it produced no
   // artifact — the student had nothing to post. The champion card is a
@@ -595,73 +583,66 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     <>
       <ShareCardCapture ref={shareRef} />
       {championBanner}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, flex: 1 }}>
-          {period === 'all' ? t('Classement général', 'Klasman jeneral') : t('Classement de la semaine', 'Klasman semèn nan')}
-        </Text>
-        {myRank && (
-          <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure, fontVariant: ['tabular-nums'] }}>{t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`)}</Text>
-        )}
-      </View>
-      <TextTabs
-        options={[
-          { key: 'week', label: t('Cette semaine', 'Semèn sa a') },
-          { key: 'all', label: t('Tous les temps', 'Tout tan') },
-        ]}
-        value={period}
-        onChange={changePeriod as any}
-      />
-      {/* Scope: National (individuals) · École · Ville · Département (collectives) */}
-      <TextTabs
-        small
-        options={[
-          { key: 'national', label: t('National', 'Nasyonal') },
-          { key: 'school', label: t('École', 'Lekòl') },
-          { key: 'city', label: t('Ville', 'Vil') },
-          { key: 'department', label: t('Département', 'Depatman') },
-        ]}
-        value={scope}
-        onChange={changeScope as any}
-      />
-      {/* Week chip + reset countdown — makes the Monday reset legible before it
-          happens instead of surprising everyone with a blank board. */}
-      {period === 'week' && !showingLastWeek && (() => {
+      {/* Scope: one text-option row (scrolls sideways if the four don't fit). */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginBottom: 12, marginHorizontal: -16 }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
+        {/* National (individuals) · École · Ville · Département (collectives) */}
+        <Segmented
+          items={[
+            { key: 'national' as BoardScope, label: t('National', 'Nasyonal') },
+            { key: 'school' as BoardScope, label: t('École', 'Lekòl') },
+            { key: 'city' as BoardScope, label: t('Ville', 'Vil') },
+            { key: 'department' as BoardScope, label: t('Département', 'Depatman') },
+          ]}
+          value={scope}
+          onChange={(k) => { if (k !== scope) { tapLight(); changeScope(k); } }}
+        />
+      </ScrollView>
+      {/* The week line: week · reset countdown (or your all-time rank) on the
+          left, one ink-blue text toggle (week ↔ all time) on the right. */}
+      {(() => {
         const { days, hours } = timeToWeekEnd();
         const countdown = days > 0
-          ? t(`Fin dans ${days} j ${hours} h`, `Fini nan ${days} j ${hours} è`)
-          : t(`Fin dans ${hours} h`, `Fini nan ${hours} è`);
+          ? t(`fin dans ${days} j ${hours} h`, `fini nan ${days} j ${hours} è`)
+          : t(`fin dans ${hours} h`, `fini nan ${hours} è`);
+        const me = myRank ? t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`) : null;
+        const left = period === 'all'
+          ? (me ? <Text style={{ color: colors.azure }}>{me}</Text> : null)
+          : showingLastWeek
+            ? <Text>{t('Semaine dernière', 'Semèn pase')}</Text>
+            : (
+              <>
+                <Text>{t('Semaine', 'Semèn')} {weekNumber(weekId())}</Text>
+                <Text>{` · ${countdown}`}</Text>
+                {me ? <Text style={{ color: colors.azure }}>{` · ${me}`}</Text> : null}
+              </>
+            );
         return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
-              {t('Semaine', 'Semèn')} {weekNumber(weekId())}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+            {/* One muted 15 line: "Semaine 52 · fin dans 3 h" (round 6). */}
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+              {left}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Timer size={14} color={colors.muted} />
-              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }} maxFontSizeMultiplier={1.3}>
-                {countdown}
+            {/* Round 7: one ink-blue text toggle instead of a second switch. */}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={period === 'week' ? t('Voir le classement depuis le début', 'Wè klasman depi kòmansman') : t('Voir le classement de cette semaine', 'Wè klasman semèn sa a')}
+              onPress={() => { tapLight(); changePeriod(period === 'week' ? 'all' : 'week'); }}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+              style={{ minHeight: 32, justifyContent: 'center' }}
+            >
+              <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }} maxFontSizeMultiplier={1.3}>
+                {period === 'week' ? t('Depuis le début', 'Depi kòmansman') : t('Cette semaine', 'Semèn sa a')}
               </Text>
-            </View>
+            </TouchableOpacity>
           </View>
         );
       })()}
-      {/* Monday-reset fallback — the fresh week has no scores yet, so the board
-          below is LAST week's; say so instead of showing a blank card. */}
-      {period === 'week' && showingLastWeek && (
-        <View
-          style={{
-            flexDirection: 'row', alignItems: 'center', gap: 8,
-            padding: 12, backgroundColor: colors.surface, marginBottom: 12,
-          }}
-        >
-          <Sparkles size={16} color={colors.azure} />
-          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>
-            {t(
-              'Semaine dernière : joue pour prendre la tête.',
-              'Semèn pase a : jwe pou pran devan.',
-            )}
-          </Text>
-        </View>
-      )}
     </>
   );
 
@@ -716,20 +697,14 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
             : t('Aucune entrée cette semaine.\nJoue pour apparaître !', 'Poko gen antre semèn sa a.\nJwe pou ou parèt !')}
         </Text>
         {joinFooter}
-        {guestFooter}
-      </View>
+        </View>
     );
   }
 
   return (
     <View style={cardStyle}>
       {header}
-      {/* The compact widget has no header row, so flag the fallback inline. */}
-      {compact && showingLastWeek && (
-        <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: colors.muted, marginBottom: 6 }}>
-          {t('Semaine dernière', 'Semèn pase a')}
-        </Text>
-      )}
+      {/* Compact (Home): the period, incl. the last-week fallback, is in Home's section head. */}
       {collectiveField ? (
         groups.length > 0 ? (
           <>
@@ -795,7 +770,6 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
         </>
       )}
       {joinFooter}
-      {guestFooter}
     </View>
   );
 }

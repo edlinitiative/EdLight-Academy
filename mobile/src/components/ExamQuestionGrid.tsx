@@ -6,6 +6,7 @@ import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
 import PressableScale from './ui/PressableScale';
 import { TextLink } from './bd';
+import Button from './ui/Button';
 import { calmTitle } from './ExamSectionContext';
 
 /**
@@ -18,7 +19,7 @@ import { calmTitle } from './ExamSectionContext';
  * which questions were still empty.
  */
 export default function ExamQuestionGrid({
-  visible, onClose, sections, total, current, filled, onGoto,
+  visible, onClose, sections, total, current, filled, onGoto, onSubmit, submitting,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -27,6 +28,9 @@ export default function ExamQuestionGrid({
   current: number;
   filled: (i: number) => boolean;
   onGoto: (i: number) => void;
+  /** "Remettre" lives here (and on the last question), not in the top bar. */
+  onSubmit?: () => void;
+  submitting?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -43,7 +47,7 @@ export default function ExamQuestionGrid({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(11,18,32,0.4)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
-      <View style={{ maxHeight: '80%', backgroundColor: colors.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingBottom: insets.bottom + 16 }}>
+      <View style={{ maxHeight: '80%', backgroundColor: colors.bg, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
@@ -90,11 +94,13 @@ export default function ExamQuestionGrid({
                         accessibilityState={{ selected: active }}
                         accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${active ? t('ouverte', 'louvri') : ok ? t('répondue', 'reponn') : t('sans réponse', 'san repons')}`}
                         style={{
-                          width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
-                          backgroundColor: active ? colors.ink : ok ? colors.azureSoft : colors.surface,
+                          width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
+                          // Same code as the rail: open = 2pt ink-blue
+                          // underline, answered = ink, the rest muted.
+                          borderBottomWidth: 2, borderBottomColor: active ? colors.azure : 'transparent',
                         }}
                       >
-                        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: active ? colors.bg : ok ? colors.azureInk : colors.muted, fontVariant: ['tabular-nums'] }}>{k + 1}</Text>
+                        <Text style={{ fontFamily: active ? fonts.heading : fonts.bold, fontSize: 15, color: active || ok ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{k + 1}</Text>
                       </PressableScale>
                     );
                   })}
@@ -103,18 +109,17 @@ export default function ExamQuestionGrid({
             );
           })}
 
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-            {[
-              { c: colors.ink, l: t('Question ouverte', 'Kesyon louvri') },
-              { c: colors.azureSoft, l: t('Répondu', 'Reponn') },
-              { c: colors.surface, l: t('Sans réponse', 'San repons') },
-            ].map((x) => (
-              <View key={x.l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: x.c, borderWidth: x.c === colors.surface ? 1 : 0, borderColor: colors.border }} />
-                <Text style={[typeScale.caption, { color: colors.faint }]}>{x.l}</Text>
-              </View>
-            ))}
-          </View>
+          {onSubmit ? (
+            <Button
+              label={t('Remettre', 'Remèt')}
+              accessibilityLabel={t('Remettre', 'Remèt')}
+              onPress={onSubmit}
+              loading={!!submitting}
+              size="lg"
+              fullWidth
+              style={{ marginTop: 6 }}
+            />
+          ) : null}
         </ScrollView>
       </View>
     </Modal>

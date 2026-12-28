@@ -14,7 +14,13 @@ import { tapLight } from '../utils/haptics';
 import { formatPackSize, type StoredPack } from '../../../shared/offlinePacks';
 import { packLibrary } from '../services/offlinePacks';
 
-export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress: () => void; kind?: 'exam' | 'practice' }) {
+export default function OfflinePacksEntry({ onPress, kind = 'exam', topRule = true, leadWidth }: {
+  onPress: () => void; kind?: 'exam' | 'practice';
+  /** False when the row continues a list that already rules its top (r6). */
+  topRule?: boolean;
+  /** Width of the icon column, to align the title with a numbered list's titles. */
+  leadWidth?: number;
+}) {
   const { language, user } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const colors = useColors();
@@ -35,9 +41,7 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
   const used = mine.reduce((s, p) => s + p.sizeBytes, 0);
   const subtitle = mine.length
     ? t(`${mine.length} paquet${mine.length > 1 ? 's' : ''} sur ce téléphone · ${formatPackSize(used)}`, `${mine.length} pake sou telefòn sa a · ${formatPackSize(used)}`)
-    : kind === 'exam'
-      ? t('Télécharge des sujets pour réviser sans connexion.', 'Telechaje sijè pou revize san entènèt.')
-      : t('Garde des questions pour t’entraîner sans connexion.', 'Kenbe kesyon pou pratike san entènèt.');
+    : null;
   const waiting = pending > 0
     ? t(`${pending} résultat${pending > 1 ? 's' : ''} en attente d’envoi`, `${pending} rezilta ap tann pou voye`)
     : null;
@@ -50,13 +54,16 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam' }: { onPress:
       accessibilityRole="button"
       accessibilityLabel={[t('Hors ligne', 'San entènèt'), subtitle, waiting].filter(Boolean).join('. ')}
       // A hairline row (Boards): no card, no tinted icon tile.
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 64, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 52, borderTopWidth: topRule ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border }}
     >
-      <Download color={colors.muted} size={20} strokeWidth={2} />
+      {/* Ink-blue glyph (r7): the row is an action. */}
+      <View style={leadWidth ? { width: leadWidth } : undefined}>
+        <Download color={colors.azure} size={20} strokeWidth={2} />
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{subtitle}</Text>
-        {waiting ? <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.warnInk }}>{waiting}</Text> : null}
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
+        {subtitle ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{subtitle}</Text> : null}
+        {waiting ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{waiting}</Text> : null}
       </View>
       <ChevronRight color={colors.faint} size={20} />
     </PressableScale>

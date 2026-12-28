@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { Stats } from './bd';
+import { Stats, PageTitle } from './bd';
 import { Status } from './journey/practice/bdPractice';
 import { toPracticeCard, type PracticeCard } from '../utils/practiceCards';
 import type { ReviewMap } from '../utils/review';
@@ -125,7 +125,7 @@ export default function ReviewSession({
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>{t('Fermer', 'Fèmen')}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.azure }}>{t('Fermer', 'Fèmen')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -194,11 +194,6 @@ function CaughtUp({ t, scoped, otherDue, onWide, onClose }: {
   return (
     <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 32 }}>
       <Status kind="correct" words={scoped ? t('Rien à réviser dans ce chapitre', 'Anyen pou revize nan chapit sa a') : t('Rien à réviser', 'Anyen pou revize')} size={17} />
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.muted, marginTop: 10 }}>
-        {scoped
-          ? t('Tu as corrigé les erreurs de ce chapitre.', 'Ou korije erè chapit sa a yo.')
-          : t('Tu as corrigé toutes tes erreurs. Les prochaines questions ratées apparaîtront ici.', 'Ou korije tout erè ou yo. Pwochen kesyon ou rate yo ap parèt isit la.')}
-      </Text>
       <View style={{ marginTop: 24 }}>
         {scoped && otherDue > 0 ? (
           <>
@@ -226,22 +221,16 @@ function ReviewDone({ t, fixed, missed, remaining, onMore, onClose, onReport }: 
   React.useEffect(() => { if (!reported.current) { reported.current = true; onReport(); } }, [onReport]);
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 28, paddingBottom: 24 }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: colors.ink }}>{t('Révision terminée', 'Revizyon fini')}</Text>
+      <PageTitle>{t('Révision terminée', 'Revizyon fini')}</PageTitle>
       <Text accessibilityLabel={t(`${fixed} corrigées sur ${fixed + missed}`, `${fixed} korije sou ${fixed + missed}`)}
         style={{ marginTop: 16, fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-        {fixed}<Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{` / ${fixed + missed}`}</Text>
+        {fixed}<Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{`/${fixed + missed}`}</Text>
       </Text>
       <Stats style={{ marginTop: 18 }} items={[
         { label: t('Corrigées', 'Korije'), value: String(fixed) },
         { label: t('Encore ratées', 'Rate ankò'), value: String(missed) },
         { label: t('Encore à revoir', 'Rete pou revize'), value: String(remaining) },
       ]} />
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: remaining > 0 ? colors.muted : colors.ink, marginTop: 18 }}>
-        {remaining > 0
-          ? t(`Après une bonne réponse, la question revient dans 1 jour, puis 3, puis 7 : réussie la dernière fois, elle quitte la Révision.`,
-            `Lè ou reponn li kòrèk, kesyon an tounen nan 1 jou, apre 3, apre 7 : si ou reyisi l dènye fwa a, li soti nan Revizyon.`)
-          : t('Plus rien à revoir ici pour l’instant.', 'Pa gen anyen ankò pou revize isit la pou kounye a.')}
-      </Text>
       <View style={{ marginTop: 24 }}>
         {remaining > 0 ? (
           <>

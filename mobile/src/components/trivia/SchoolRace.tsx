@@ -4,6 +4,8 @@ import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming } fro
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import SchoolCrest from '../arena/art/crest/SchoolCrest';
+import { SectionHead } from '../bd';
+import { groupDigits } from '../games/night';
 import { duration, easing, stagger } from '../../theme/motion';
 import { useReduceMotion } from '../../utils/motion';
 import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
@@ -50,32 +52,31 @@ function Lane({ team, leader, mine, index, isCreole }: {
   return (
     <View
       accessible
-      accessibilityLabel={`${index + 1}. ${team.label}, ${team.teamXp} XP${mine ? (isCreole ? ', lekòl ou' : ', ton école') : ''}`}
+      accessibilityLabel={`${team.qualified ? `${index + 1}. ` : ''}${team.label}, ${team.qualified ? `${team.teamXp} XP` : `${isCreole ? 'pa klase' : 'non classée'}, ${Math.min(team.members, TEAM_SIZE)}/${TEAM_SIZE}`}${mine ? (isCreole ? ', lekòl ou' : ', ton école') : ''}`}
       style={{ gap: 6 }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <SchoolCrest name={team.label} size={24} />
+        <SchoolCrest name={team.label} size={28} shape="heater" />
         <Text
           numberOfLines={1}
           style={[arenaType.status, { fontSize: 14, fontFamily: mine ? fonts.bold : fonts.medium, color: mine ? C.ink : C.inkSoft, flex: 1 }]}
         >
           {team.label}
         </Text>
-        <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>
-          {team.teamXp}
-        </Text>
+        {team.qualified ? (
+          <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>
+            {groupDigits(team.teamXp)} <Text style={{ fontSize: 12, color: C.muted }}>XP</Text>
+          </Text>
+        ) : (
+          // Unranked: the value says why its XP doesn't count yet.
+          <Text style={[arenaType.num, { fontSize: 14, color: C.muted }]}>
+            {isCreole ? 'Pa klase' : 'Non classée'} · {Math.min(team.members, TEAM_SIZE)}/{TEAM_SIZE}
+          </Text>
+        )}
       </View>
       <View style={{ height: 6, backgroundColor: C.bg, overflow: 'hidden' }}>
         <Animated.View style={[{ height: 6, backgroundColor: tone }, bar]} />
       </View>
-      {mine && !team.qualified ? (
-        // The one number a student can act on tonight.
-        <Text style={[arenaType.status, { color: C.warn, fontVariant: ['tabular-nums'] }]}>
-          {isCreole
-            ? `${team.needed} jwè ankò pou lekòl ou kalifye`
-            : `Encore ${team.needed} joueur${team.needed > 1 ? 's' : ''} pour qualifier ton école`}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -108,15 +109,9 @@ export default function SchoolRace({ isCreole, compact = false }: {
   const leader = lanes[0]?.teamXp ?? 0;
 
   return (
-    <View style={{ gap: 14, padding: 18, backgroundColor: C.surface }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink, flex: 1 }]}>
-          {t('La course des écoles', 'Kous lekòl yo')}
-        </Text>
-        <Text style={[arenaType.status, { color: C.muted }]}>
-          {t(`ses ${TEAM_SIZE} meilleurs comptent`, `${TEAM_SIZE} pi bon yo konte`)}
-        </Text>
-      </View>
+    // Flat (premium pass): no panel, the bd section header, no caption.
+    <View style={{ gap: 14 }}>
+      <SectionHead title={t('La course des écoles', 'Kous lekòl yo')} style={{ marginBottom: 0 }} />
       {lanes.map((team, i) => (
         <Lane
           key={team.key}

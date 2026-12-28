@@ -2,14 +2,15 @@
  * BoardCover — the Boards `Board` (components/bd) for course and lesson
  * stills that need more than one candidate URL.
  *
- * Same look as bd's Board: sharp 16:9, a hairline, the night level tab
- * bottom-left, an optional 4px progress rule and the centred play disc. On
+ * Same look as bd's Board: sharp 16:9 on a surface backing (no border), the night level tab
+ * bottom-left, an optional 4px progress rule and the centred play disc
+ * (the one action colour, azureFill, with a white glyph). On
  * top of that it walks an ordered list of stills on load failure (hq720 is
  * not served for every upload) and applies the physics crop: those
  * recordings carry ~5.5% pillarbox bars inside the 16:9 frame, so the image
  * is scaled up just enough to hide them (web: utils/courseCovers `crop`).
  *
- * The board stays white in dark mode too: it IS the whiteboard.
+ * The backing is colors.surface so a white board keeps its shape on the white page.
  */
 import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
@@ -25,6 +26,19 @@ const EXTRA_COVERS: Record<string, string> = {
   'hist-ns1': 'DETAn1wCrTk/maxres3',
 };
 export const PHYSICS_CROP = 0.055;
+/**
+ * Every still is zoomed this much past the frame, from the centre. YouTube
+ * stills of these recordings carry a 1-3px letterbox line or a grey scan edge
+ * baked into the pixels (the black rule under the Math cover, the grey left
+ * edge on lesson boards). At most 1.5% per side: the Économie NS IV board is
+ * written to ~1.5% of its left edge, and a 2% trim clipped "Les approches".
+ */
+export const EDGE_TRIM = 1.03;
+
+/** The one list thumbnail frame (premium pass r6): 16:9 like the stills
+ *  themselves, so a cover fill never crops a board's written edge. */
+export const LIST_THUMB_W = 96;
+export const LIST_THUMB_H = 54;
 
 const keyOf = (course: any) => String(course?.id ?? course?.code ?? '').trim().toLowerCase();
 
@@ -60,11 +74,11 @@ export default function BoardCover({
 }) {
   const { colors } = useTheme();
   const { uri, onError } = useThumbCandidates(uris);
-  const scale = crop > 0 ? 1 / (1 - 2 * crop) : 1;
+  const scale = (crop > 0 ? 1 / (1 - 2 * crop) : 1) * EDGE_TRIM;
   const hasRule = progress != null;
   const tri = Math.round(playSize * 0.29);
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: colors.border }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: colors.surface }, style]}>
       {uri ? (
         <Image
           source={{ uri }}
@@ -76,7 +90,7 @@ export default function BoardCover({
       {children}
       {play ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: playSize, height: playSize, borderRadius: playSize / 2, backgroundColor: 'rgba(14,26,51,0.86)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: playSize, height: playSize, borderRadius: playSize / 2, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ marginLeft: Math.round(tri * 0.27), width: 0, height: 0, borderLeftWidth: tri, borderLeftColor: '#fff', borderTopWidth: Math.round(tri * 0.6), borderTopColor: 'transparent', borderBottomWidth: Math.round(tri * 0.6), borderBottomColor: 'transparent' }} />
           </View>
         </View>

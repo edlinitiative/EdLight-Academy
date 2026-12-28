@@ -3,7 +3,8 @@
  * practice folder so the shared bd/ kit stays untouched:
  *
  *   usePq     the status colours and their tints (ok / bad / warn)
- *   Seg       the web's bd-seg: a fill track, the chosen option on paper
+ *   Seg       bd Segmented's look (surface track, white chosen segment, no
+ *             border) plus radio semantics, per-option labels and disabled
  *   Bar       the 4px mastery / progress bar (bd-bar)
  *   Status    an icon and words in colour, never a capsule (pq-status)
  */
@@ -17,17 +18,24 @@ export function usePq() {
   const { isDark } = useTheme();
   return isDark
     ? { ok: '#5FD394', bad: '#FF8A8A', warn: '#F5B556', okTint: '#10291C', badTint: '#33171B', warnTint: '#2E2312', onKey: '#06101F' }
-    : { ok: '#0F7A43', bad: '#C62828', warn: '#B45309', okTint: '#E8F5EE', badTint: '#FBECEC', warnTint: '#FDF3E3', onKey: '#FFFFFF' };
+    : { ok: '#0F7A43', bad: '#C62828', warn: '#B45309', okTint: '#E8F5EC', badTint: '#FDECEC', warnTint: '#FDF3E3', onKey: '#FFFFFF' };
 }
 
-export function Seg<K extends string>({ options, value, onChange, style, label }: {
+/**
+ * The bd Segmented control (components/bd), drawn the same way: #F2F5FA
+ * track, the chosen option white, no border, no shadow, square corners. Kept
+ * for the radio semantics, per-option accessibility labels and disabled
+ * options that Segmented does not take. `compact` sizes options to their
+ * words instead of stretching them.
+ */
+export function Seg<K extends string>({ options, value, onChange, style, label, compact = false }: {
   options: { key: K; label: string; accessibilityLabel?: string; disabled?: boolean }[];
-  value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>; label?: string;
+  value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>; label?: string; compact?: boolean;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}
-      style={[{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 10, padding: 3, gap: 2 }, style]}>
+      style={[{ flexDirection: 'row', gap: compact ? 18 : 0 }, compact ? { alignSelf: 'flex-start' } : null, style]}>
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -35,13 +43,16 @@ export function Seg<K extends string>({ options, value, onChange, style, label }
             onPress={() => { if (!on) { tapLight(); onChange(o.key); } }}
             accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !!o.disabled }}
             accessibilityLabel={o.accessibilityLabel ?? o.label}
-            style={{
-              flex: 1, minHeight: 40, paddingHorizontal: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: on ? colors.bg : 'transparent', opacity: o.disabled ? 0.45 : 1,
-              ...(on && !isDark ? { shadowColor: '#0E1A33', shadowOpacity: 0.08, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 } : null),
-              ...(on && isDark ? { borderWidth: 1, borderColor: colors.border } : null),
+            hitSlop={6}
+            style={compact ? undefined : { flex: 1 }}>
+            <View style={{
+              // Same look as bd Segmented (r4): text options, chosen = ink bold + 2pt underline.
+              ...(compact ? { minHeight: 32 } : { minHeight: 36, paddingHorizontal: 8 }),
+              alignItems: 'center', justifyContent: 'center',
+              borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent', opacity: o.disabled ? 0.45 : 1,
             }}>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 14, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -77,13 +88,13 @@ const ICONS: Record<StatusKind, any> = {
 };
 
 /** pq-status: an icon and words, in colour. */
-export function Status({ kind, words, size = 15 }: { kind: StatusKind; words: string; size?: number }) {
+export function Status({ kind, words, size = 15, icon = true, semibold = false }: { kind: StatusKind; words: string; size?: number; icon?: boolean; semibold?: boolean }) {
   const fg = useStatusColor(kind);
   const Icon = ICONS[kind];
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={words} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon color={fg} size={size + 1} strokeWidth={2.6} />
-      <Text style={{ fontFamily: fonts.bold, fontSize: size, lineHeight: size + 5, color: fg }}>{words}</Text>
+      {icon ? <Icon color={fg} size={size + 1} strokeWidth={2.6} /> : null}
+      <Text style={{ fontFamily: semibold ? fonts.medium : fonts.bold, fontSize: size, lineHeight: size + 5, color: fg }}>{words}</Text>
     </View>
   );
 }

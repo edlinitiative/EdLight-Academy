@@ -72,13 +72,21 @@ export function railCourses(input: {
     if (level && r.course.level === level) return 2;
     return 9;
   };
+  // The rank picks WHICH courses make the cut; the list itself reads
+  // alphabetically by subject name, the same order as the Cours tab (r7).
   return rows
     .filter((r) => rank(r) < 9)
-    // Stable within a rank: the catalogue's own order (subject order).
     .map((r, i) => ({ r, i, k: rank(r) }))
     .sort((a, b) => a.k - b.k || (a.k === 1 ? worked(b.r) - worked(a.r) : 0) || a.i - b.i)
     .map((x) => x.r)
-    .slice(0, input.limit ?? 6);
+    .slice(0, input.limit ?? 6)
+    .sort((a, b) => compareCourseNames(a.course, b.course));
+}
+
+/** Alphabetical by the course's display name, French collation (É sorts with E). */
+export function compareCourseNames(a: any, b: any): number {
+  const name = (c: any) => String(c?.name ?? c?.subject ?? '');
+  return name(a).localeCompare(name(b), 'fr', { sensitivity: 'base' });
 }
 
 /** "4/24 leçons" once work exists, "24 leçons" before; null with no lessons. */
@@ -147,4 +155,72 @@ export function arenaTile(input: {
 export function goalPercent(done: number, goal: number): number {
   if (goal <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((done / goal) * 100)));
+}
+
+// ---------------------------------------------------------------------------
+// Pour aujourd'hui — where the missed questions come from
+// ---------------------------------------------------------------------------
+
+type ReviewPlaceEntry = { lessonId?: string; subjectCode?: string; unitNo?: number | null } | undefined;
+
+/**
+ * The value line of the "N erreurs à revoir" row: the chapters the due
+ * questions belong to, most recent first, distinct. A question whose lesson is
+ * not in the loaded catalogue falls back to its subject's course name; with
+ * nothing known the list is empty (the row then shows its title alone).
+ */
+export function reviewPlaces(
+  dueIds: string[],
+  review: Record<string, ReviewPlaceEntry>,
+  courses: any[] | undefined,
+  courseName: (course: any) => string = (c) => String(c?.name ?? ''),
+  /** A bank code with no video course ("CHEM-NSIV"): its readable name. */
+  codeName?: (code: string) => string,
+): string[] {
+  const out: string[] = [];
+  const add = (s: string | null | undefined) => {
+    const v = String(s ?? '').trim();
+    if (v && !out.includes(v)) out.push(v);
+  };
+  const list = Array.isArray(courses) ? courses : [];
+  for (const id of dueIds) {
+    const e = review?.[id];
+    if (!e) continue;
+    let unitTitle: string | null = null;
+    if (e.lessonId) {
+      for (const c of list) {
+        const unit = (Array.isArray(c?.modules) ? c.modules : []).find(
+          (u: any) => (u?.lessons || []).some((l: any) => l?.id === e.lessonId),
+        );
+        if (unit) { unitTitle = unit.title || null; break; }
+      }
+    }
+    if (unitTitle) { add(unitTitle); continue; }
+    if (e.subjectCode) {
+      // Practice records the bank's course code ("MATH-NSIV"); older entries
+      // carry the bare subject ("MATH").
+      const code = String(e.subjectCode).toUpperCase();
+      const c = list.find((x) => String(x?.code ?? '').toUpperCase() === code)
+        ?? list.find((x) => String(x?.subject ?? '').toUpperCase() === code);
+      // "Chimie NSIV" → "Chimie NS IV": the pack label glues the level.
+      if (!c) { if (codeName) add(codeName(String(e.subjectCode)).replace(/\bNS ?(IV|I{1,3})\b/, 'NS $1')); continue; }
+      const unitNo = Number(e.unitNo);
+      const mods: any[] = Array.isArray(c?.modules) ? c.modules : [];
+      const unit = Number.isFinite(unitNo) && unitNo > 0
+        ? (mods.find((u: any) => Number(u?.unit_no) === unitNo) ?? mods[unitNo - 1])
+        : null;
+      add(unit?.title || courseName(c));
+    }
+  }
+  return out;
+}
+
+/**
+ * The review row's value line from its places: the chapter when there is
+ * one, "3 chapitres" when there are several, nothing when none is known.
+ */
+export function reviewPlacesLine(places: string[], t: T): string {
+  if (places.length === 0) return '';
+  if (places.length === 1) return places[0];
+  return t(`${places.length} chapitres`, `${places.length} chapit`);
 }

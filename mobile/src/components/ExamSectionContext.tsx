@@ -47,6 +47,16 @@ export function calmTitle(raw: string): string {
   return raw.replace(/[A-ZÀ-Þ]{2,}/g, (w) => (/^[IVXLC]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLocaleLowerCase('fr')));
 }
 
+/** "Partie A. Complétion" / "PARTIE A.- Complétion" → "Partie A · Complétion":
+ *  the app's one separator between a part's label and its name. */
+export function partTitle(raw: string): string {
+  const calm = calmTitle(String(raw || '').trim());
+  const m = calm.match(/^(partie|section|exercice|probl[eè]me)\s+([a-z0-9]{1,4})\s*[.:)\-–—]+\s*(.+)$/i);
+  if (!m) return calm;
+  const word = m[1].charAt(0).toLocaleUpperCase('fr') + m[1].slice(1).toLocaleLowerCase('fr');
+  return `${word} ${m[2].toUpperCase()} · ${m[3].trim()}`;
+}
+
 // Instructions longer than this hold an embedded reading text — render them in
 // the capped scrollable card instead of inline, so the question stays on screen.
 const LONG_INSTRUCTIONS = 280;
@@ -82,10 +92,8 @@ function PassageCard({ passage, label = 'Texte à lire' }: { passage: string; la
  * - long instructions (an embedded reading text) or the section's passage in
  *   an always-visible, height-capped card.
  *
- * It used to hide the instructions behind a collapsed "Consignes" chip even on
- * the section's first question, so the actual task ("Recopier et compléter
- * judicieusement les phrases suivantes") was invisible, and it announced each
- * section with a heavy "NOUVELLE SECTION" card the web never had.
+ * The short instructions start folded on every question (the title row stays,
+ * with its chevron), so the question itself leads the page.
  */
 const SHORT_INSTRUCTIONS = 200;
 
@@ -93,20 +101,28 @@ export default function ExamSectionContext({
   title,
   instructions,
   passage,
+  isSectionStart = true,
+  trailing,
+  trailingA11y,
 }: {
+  /** A right-aligned value on the part line (the question's "4 pts"). */
+  trailing?: string;
+  trailingA11y?: string;
   title: string;
   instructions?: string | null;
   passage?: string | null;
-  /** Kept for callers; the header now reads the same on every question. */
+  /** Instructions start open on the section's first question, folded after. */
   isSectionStart?: boolean;
 }) {
   const colors = useColors();
-  const [collapsed, setCollapsed] = useState(false);
+  // Folded by default (header row only); the student opens the consigne.
+  void isSectionStart;
+  const [collapsed, setCollapsed] = useState(true);
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  const safeTitle = calmTitle(cleanExamText(title));
+  const safeTitle = partTitle(cleanExamText(title));
   const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
   const safePassage = cleanExamText(passage);
   const shortInstructions = safeInstructions && safeInstructions.length <= SHORT_INSTRUCTIONS ? safeInstructions : '';
@@ -118,7 +134,7 @@ export default function ExamSectionContext({
   const displayTitle = numeral ? t(`Section ${numeral} · ${name}`, `Seksyon ${numeral} · ${name}`) : safeTitle;
 
   return (
-    <View style={{ marginBottom: 20, paddingBottom: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+    <View style={{ marginBottom: 20, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {safeTitle ? (
         <TouchableOpacity
           activeOpacity={shortInstructions ? 0.6 : 1}
@@ -131,9 +147,17 @@ export default function ExamSectionContext({
             ? `${displayTitle}. ${collapsed ? t('Afficher les instructions', 'Montre konsiy yo') : t('Masquer les instructions', 'Kache konsiy yo')}`
             : displayTitle}
         >
-          <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.muted }}>{displayTitle}</Text>
+          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.muted }} numberOfLines={collapsed ? 1 : undefined}>{displayTitle}</Text>
+          {trailing ? (
+            <Text
+              accessibilityLabel={trailingA11y}
+              style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: colors.muted, fontVariant: ['tabular-nums'] }}
+            >
+              {trailing}
+            </Text>
+          ) : null}
           {shortInstructions
-            ? (collapsed ? <ChevronDown color={colors.muted} size={18} /> : <ChevronUp color={colors.muted} size={18} />)
+            ? (collapsed ? <ChevronDown color={colors.faint} size={16} /> : <ChevronUp color={colors.faint} size={16} />)
             : null}
         </TouchableOpacity>
       ) : null}

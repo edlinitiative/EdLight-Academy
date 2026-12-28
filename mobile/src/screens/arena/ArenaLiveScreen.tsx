@@ -254,7 +254,7 @@ export default function ArenaLiveScreen() {
           {me ? (
             <View style={{
               flexDirection: 'row', alignItems: 'center', gap: 6, height: 40,
-              backgroundColor: C.surface, borderRadius: 8, paddingHorizontal: 14,
+              backgroundColor: C.surface, borderRadius: 0, paddingHorizontal: 14,
             }}>
               <Zap color={C.ink} size={16} />
               <ScoreCounter value={me.score} style={{ ...arenaType.num, color: C.ink }} />
@@ -302,7 +302,7 @@ export default function ArenaLiveScreen() {
             <StageEnter playKey={index ?? 0} index={0} springy style={{ marginBottom: 16 }}>
               {HAS_MATH.test(prompt) ? (
                 // KaTeX stays on the calm reading surface (legible math).
-                <View style={{ borderRadius: 8, padding: 16, backgroundColor: calm.surface }}>
+                <View style={{ borderRadius: 0, padding: 16, backgroundColor: calm.surface }}>
                   <MathText text={prompt} />
                 </View>
               ) : (
@@ -502,7 +502,7 @@ function AnswerReceiptLine({ receipt, onRetry, t }: {
         onPress={onRetry}
         accessibilityRole="button"
         style={{
-          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8,
+          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 0,
           backgroundColor: colors.dangerSoft,
         }}
       >
@@ -582,12 +582,12 @@ function AnswerOption({
         accessibilityState={{ disabled: locked, selected: isSelected }}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 8,
+          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 0,
           opacity: locked && !isSelected && !revealed ? 0.6 : 1,
         }}
       >
         <View style={{
-          width: 44, height: 44, borderRadius: 8,
+          width: 44, height: 44, borderRadius: 0,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: labelText }}>{label}</Text>
@@ -598,7 +598,7 @@ function AnswerOption({
         {revealed && isCorrectOpt ? <Check color={C.success} size={22} /> : null}
         {revealed && isSelected && !isCorrectOpt ? <X color={C.danger} size={22} /> : null}
         {!revealed && isSelected ? (
-          <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: 0, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
             <Check color={C.ink} size={16} />
           </View>
         ) : null}
@@ -635,7 +635,7 @@ function SchoolPosition({ line, isCreole }: {
 
   return (
     <View style={{
-      gap: 10, padding: 14, borderRadius: 8,
+      gap: 10, padding: 14, borderRadius: 0,
       backgroundColor: colors.surface, alignItems: 'center',
     }}>
       <Text style={[arenaType.label, { color: colors.muted }]}>
@@ -660,7 +660,7 @@ function SchoolPosition({ line, isCreole }: {
 
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: 7,
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
+        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 0,
         backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
       }}>
         {line.inFive ? <Check color={colors.success} size={16} /> : <Zap color={colors.warn} size={16} />}

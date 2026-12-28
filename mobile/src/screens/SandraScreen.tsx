@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ChevronLeft, RotateCcw, Send, Lock, AlertTriangle, Lightbulb, BookOpen, Brain, Dumbbell, Sparkles,
+  ChevronLeft, RotateCcw, Send, Lock, AlertTriangle, Lightbulb, BookOpen, Brain, Dumbbell, Feather,
 } from 'lucide-react-native';
 import Markdown from 'react-native-markdown-display';
 import MathText, { HAS_MATH } from '../components/MathText';
@@ -214,7 +214,7 @@ function UserBubble({ text, accessibilityLabel }: { text: string; accessibilityL
     <View
       style={{
         alignSelf: 'flex-end', maxWidth: '80%', marginBottom: 14,
-        backgroundColor: colors.surface, borderRadius: 8,
+        backgroundColor: colors.surface, borderRadius: 0,
         paddingHorizontal: 14, paddingVertical: 12,
       }}
       accessible
@@ -237,7 +237,7 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
       accessibilityLabel={label}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: touch.min,
-        paddingHorizontal: 14, borderRadius: 8, borderWidth: 1, borderColor: colors.border,
+        paddingHorizontal: 14, borderRadius: 0, borderWidth: 1, borderColor: colors.border,
         backgroundColor: colors.bg, opacity: disabled ? 0.5 : 1,
       }}
     >
@@ -361,7 +361,7 @@ export default function SandraScreen({
   const followUps = useMemo(() => [
     { label: t('Donne-moi un exercice', 'Ban m yon egzèsis'), Icon: Dumbbell },
     { label: t('Explique avec un exemple', 'Eksplike ak yon egzanp'), Icon: Lightbulb },
-    { label: t('Plus simplement', 'Pi senp'), Icon: Sparkles },
+    { label: t('Plus simplement', 'Pi senp'), Icon: Feather },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [isCreole]);
 
@@ -684,7 +684,7 @@ export default function SandraScreen({
           <View style={[{ paddingHorizontal: 16, paddingTop: chips.length ? 0 : 10 }, centerColumn]}>
             <View
               style={{
-                borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
+                borderRadius: 0, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
                 minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 14, paddingRight: 3, paddingVertical: 3, gap: 8,
               }}
             >
@@ -715,7 +715,7 @@ export default function SandraScreen({
                 accessibilityLabel={t('Envoyer', 'Voye')}
                 accessibilityState={{ disabled: !canSend }}
                 style={{
-                  width: 44, height: 44, borderRadius: 6, alignItems: 'center', justifyContent: 'center',
+                  width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: canSend ? colors.azureFill : colors.surface,
                 }}
               >

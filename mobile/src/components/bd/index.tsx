@@ -17,6 +17,9 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle, TextStyle, ScrollView, StyleSheet } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
+import { ChevronLeft } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace, FLOATING_BAR_GAP } from '../../navigation/tabBarSpace';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
 export function Board({
@@ -28,7 +31,7 @@ export function Board({
   const { colors } = useTheme();
   const scale = 1 + 2 * crop; // physics frames carry ~5.5% pillarbox bars
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#fff' }, style]}>
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale }] }} />
       ) : null}
@@ -125,8 +128,8 @@ export function TextLink({ label, onPress, style, small, accessibilityLabel }: {
 export function SectionHead({ title, action, onAction, style }: { title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
-    <View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }, style]}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
+    <View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }, style]}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>{title}</Text>
       {action ? <TextLink label={action} onPress={onAction} small /> : null}
     </View>
   );
@@ -182,7 +185,8 @@ export function Press({ style, children, ...rest }: Omit<React.ComponentProps<ty
     const flat = (StyleSheet.flatten(typeof style === "function" ? style({ pressed }) : style) || {}) as Record<string, unknown>;
     const outer: Record<string, unknown> = {}; const inner: Record<string, unknown> = {};
     for (const k of Object.keys(flat)) (OUTER_KEYS.has(k) ? outer : inner)[k] = flat[k];
-    if (outer.height != null || outer.minHeight != null || outer.flex != null || outer.flexGrow != null) inner.flexGrow = 1;
+    // minHeight alone must NOT make the inner grow: inside some parents it stretched the press to fill the screen (exam footer, r6).
+    if (outer.height != null || outer.flex != null || outer.flexGrow != null) inner.flexGrow = 1;
     if (outer.minHeight != null) inner.minHeight = outer.minHeight;
     return { outer, inner };
   };
@@ -195,5 +199,100 @@ export function Press({ style, children, ...rest }: Omit<React.ComponentProps<ty
         </View>
       )}
     </Pressable>
+  );
+}
+
+/* ── App-wide specs (Boards premium pass, 2026-12-27) ─────────────────────
+ * Titles: tab roots 34 (LargeTitle), pushed screens 28 (PageTitle), content
+ * sections 22 (SectionHead), with 32pt above a section.
+ * Back: one control everywhere (BackLink). Options: one control (Segmented).
+ * Fields and answers: #F2F5FA fills (colors.surface), no borders; state is a
+ * tinted fill. Header icon buttons: colors.azure. */
+export const SECTION_GAP = 32;
+
+export function LargeTitle({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return (
+    <View style={style}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink }}>{children}</Text>
+    </View>
+  );
+}
+
+export function PageTitle({ children, sub, style }: { children: React.ReactNode; sub?: string; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return (
+    <View style={style}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>{children}</Text>
+      {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 4 }}>{sub}</Text> : null}
+    </View>
+  );
+}
+
+/** The one back control: ink-blue chevron + parent label, 17pt regular, 44pt tall. */
+export function BackLink({ label, onPress, style }: { label: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }, style]}>
+      {({ pressed }) => (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, opacity: pressed ? 0.5 : 1 }}>
+          <ChevronLeft color={colors.azure} size={24} strokeWidth={2} style={{ marginLeft: -6 }} />
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.azure }}>{label}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** The one option control (premium pass r4): plain text options, the chosen one
+ *  in ink bold with a 2pt ink-blue underline; no track, no tile, no border. */
+export function Segmented<K extends string>({ items, value, onChange, style }: {
+  items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={[{ flexDirection: 'row', gap: 18, alignSelf: 'flex-start' }, style]}>
+      {items.map((it) => {
+        const on = it.key === value;
+        return (
+          <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={8}>
+            <View style={{ minHeight: 32, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
+              <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/* ── BottomAction (premium pass, Ted 2026-12-27: "buttons should be ergonomic") ──
+ * The screen's main action lives at the bottom, in thumb reach, just above the
+ * floating tab bar — never as a block near the top. Absolutely positioned over
+ * the screen: the screen must add BOTTOM_ACTION_SPACE (+ its own tab-bar
+ * padding) to its scroll content so nothing hides behind it. White bar, top
+ * hairline, full-width primary, optional text action under it. */
+export const BOTTOM_ACTION_HEIGHT = 76; // one 48pt button + padding
+export const BOTTOM_ACTION_HEIGHT_WITH_LINK = 76; // r7: the link sits beside the button, same height
+
+export function BottomAction({ children, tabBar = true, style }: { children: React.ReactNode; tabBar?: boolean; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  // r7: the white fill runs to the very bottom of the screen (behind the
+  // floating tab bar), so no content shows between the bar and the tab bar.
+  const under = tabBar ? tabBarSpace(insets.bottom) - FLOATING_BAR_GAP : Math.max(insets.bottom, 12);
+  // r7: one row like the session footers: the text action (2nd child) on the
+  // left margin, the primary (1st child) on the right half. A lone primary
+  // takes the full width.
+  const [primary, secondary] = React.Children.toArray(children);
+  return (
+    <View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: under + 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, style]}>
+      {secondary ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>{React.isValidElement(secondary) ? React.cloneElement(secondary as React.ReactElement<any>, { fullWidth: false, style: [{ paddingHorizontal: 0, alignSelf: 'flex-start' }, (secondary as any).props?.style] }) : secondary}</View>
+          <View style={{ flex: 1 }}>{primary}</View>
+        </View>
+      ) : primary}
+    </View>
   );
 }
