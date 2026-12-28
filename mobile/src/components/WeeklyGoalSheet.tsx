@@ -85,7 +85,7 @@ export default function WeeklyGoalSheet({
             strokeWidth={9}
             showLabel={false}
           />
-          <Text style={[ts.numeral, { color: colors.ink, marginTop: 12, fontSize: 26, lineHeight: 31 }]}>
+          <Text style={[ts.numeral, { color: colors.ink, marginTop: 12, fontSize: 28, lineHeight: 36 }]}>
             {done}/{WEEKLY_QUIZ_GOAL} <Text style={[ts.meta, { color: colors.muted }]}>{t('quiz', 'quiz')}</Text>
           </Text>
           <Text style={[ts.meta, { color: colors.muted, marginTop: 4, textAlign: 'center' }]}>

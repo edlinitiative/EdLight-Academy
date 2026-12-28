@@ -5,8 +5,9 @@ import { normalizeExamTitle, normalizeSubject, normalizeLevel, subjectDisplayNam
 import { examHeading } from '../../../shared/examNaming';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
-import Button from './ui/Button';
-import { Sheet, BackLink, PageTitle, SectionHead, SECTION_GAP } from './bd';
+import { Play } from 'lucide-react-native';
+import { BackLink, PageTitle, SectionTitle, HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
+import { subjectIcon } from '../utils/subjectIcon';
 import { partTitle } from './ExamSectionContext';
 
 export type ExamSectionSummary = { title: string; count: number };
@@ -47,6 +48,9 @@ export default function ExamOverview({
   // The paper's own name as the title (« Graphe »), the subject leading the
   // meta line; a paper without a nickname is titled by its subject.
   const heading = (() => {
+    // A generated paper ("Créer un examen") is named by its own title, its
+    // subjects as the meta line.
+    if (exam?.custom) return { title: String(exam.exam_title || ''), subtitle: String(exam.subject || '').split(',').map((x) => subjectDisplayName(x.trim())).join(', ') };
     const subj = subject && subject !== 'Autre' ? subjectDisplayName(subject) : '';
     const lang = isCreole ? 'ht' : 'fr';
     const h = examHeading(exam, subj, lang);
@@ -72,63 +76,64 @@ export default function ExamOverview({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 16 }}>
+      <View style={{ paddingHorizontal: 20 }}>
         <BackLink label={backLabel || t('Examens', 'Egzamen')} onPress={onBack} />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom, false) }}>
         <PageTitle sub={meta || undefined}>{heading.title}</PageTitle>
 
-        {/* The paper in numbers: equal columns (1/3 width each), no rules. */}
-        <View accessible accessibilityLabel={stats.map((s) => `${s.value} ${s.label}`).join(', ')} style={{ flexDirection: 'row', marginTop: 24 }}>
-          {stats.map((it) => (
-            <View key={it.label} style={{ width: '33.333%' }}>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
-            </View>
-          ))}
-        </View>
-
-        {hasProgress ? (
-          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-            {t(`${answeredCount}/${questionCount} répondues`, `${answeredCount}/${questionCount} reponn`)}
-          </Text>
-        ) : null}
+        {/* The paper in numbers — the one tonal block (direction A). */}
+        <HeroBlock style={{ marginTop: 20 }}>
+          <View accessible accessibilityLabel={stats.map((s) => `${s.value} ${s.label}`).join(', ')} style={{ flexDirection: 'row' }}>
+            {stats.map((it) => (
+              <View key={it.label} style={{ width: '33.333%' }}>
+                <Label>{it.label}</Label>
+                <StatNumber value={it.value} size={28} style={{ marginTop: 2 }} />
+              </View>
+            ))}
+          </View>
+          {hasProgress ? (
+            <Label style={{ marginTop: 12 }}>
+              {t(`${answeredCount}/${questionCount} répondues`, `${answeredCount}/${questionCount} reponn`)}
+            </Label>
+          ) : null}
+        </HeroBlock>
 
         {sections.length > 0 ? (
-          <View style={{ marginTop: SECTION_GAP }}>
-            <SectionHead title={t('Structure', 'Estrikti')} />
-            <Sheet>
-              {sections.map((sec, i) => (
+          <>
+            <SectionTitle title={t('Structure', 'Estrikti')} />
+            {sections.map((sec, i) => {
+              const Glyph = exam?.custom ? subjectIcon(sec.title) : null;
+              return (
                 <View
                   key={i}
                   accessible
                   accessibilityLabel={`${partTitle(sec.title)}, ${sec.count} ${t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: i === sections.length - 1 ? 0 : 1, borderBottomColor: colors.border }}
                 >
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: colors.ink }}>{partTitle(sec.title)}</Text>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                    {/exercice/i.test(sec.title)
-                      ? t(`${sec.count} exercice${sec.count > 1 ? 's' : ''}`, `${sec.count} egzèsis`)
-                      : t(`${sec.count} question${sec.count > 1 ? 's' : ''}`, `${sec.count} kesyon`)}
+                  {Glyph ? <Glyph color={colors.azure} size={18} strokeWidth={1.75} /> : null}
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{partTitle(sec.title)}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                    {sec.count}
+                    <Text>
+                      {/exercice/i.test(sec.title)
+                        ? t(` exercice${sec.count > 1 ? 's' : ''}`, ' egzèsis')
+                        : t(` question${sec.count > 1 ? 's' : ''}`, ' kesyon')}
+                    </Text>
                   </Text>
                 </View>
-              ))}
-            </Sheet>
-          </View>
+              );
+            })}
+          </>
         ) : null}
-
-        {/* The one primary, right after the content (no empty gap above it).
-            The tab bar is hidden here (focus mode), so nothing covers it. */}
-        <Button
-          onPress={onStart}
-          variant="primary"
-          size="lg"
-          fullWidth
-          style={{ marginTop: 32 }}
-          label={hasProgress ? t('Reprendre l’examen', 'Kontinye egzamen an') : t('Commencer l’examen', 'Kòmanse egzamen an')}
-        />
       </ScrollView>
+
+      {/* The one primary in thumb reach (the tab bar is hidden here: focus mode). */}
+      <ActionBar
+        tabBar={false}
+        primary={{ label: hasProgress ? t('Reprendre l’examen', 'Kontinye egzamen an') : t('Commencer l’examen', 'Kòmanse egzamen an'), icon: Play, onPress: onStart }}
+      />
     </SafeAreaView>
   );
 }

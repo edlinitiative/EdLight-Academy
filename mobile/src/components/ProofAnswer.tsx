@@ -51,14 +51,14 @@ export default function ProofAnswer({ questionText, value, onChange }: {
 
   const field = {
     backgroundColor: colors.surface, borderWidth: 1.5, borderColor: 'transparent', borderRadius: 0,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink, minHeight: 48,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 17, color: colors.ink, minHeight: 48,
   } as const;
 
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{}}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{subtype.label}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{subtype.label}</Text>
         </View>
         <View style={{ flex: 1, height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
           <View style={{ width: `${steps.length ? Math.round((done / steps.length) * 100) : 0}%`, height: 3, backgroundColor: colors.azure }} />
@@ -121,14 +121,14 @@ export default function ProofAnswer({ questionText, value, onChange }: {
                         accessibilityLabel={j}
                         style={{ paddingHorizontal: 12, minHeight: 36, justifyContent: 'center', borderRadius: 0, borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent', backgroundColor: on ? colors.azureSoft : colors.surface }}
                       >
-                        <Text style={{ fontSize: 14, fontFamily: on ? fonts.bold : fonts.regular, color: on ? colors.azure : colors.ink }}>{j}</Text>
+                        <Text style={{ fontSize: 15, fontFamily: on ? fonts.bold : fonts.regular, color: on ? colors.azure : colors.ink }}>{j}</Text>
                       </PressableScale>
                     );
                   })}
                 </View>
               ) : (
                 <PressableScale onPress={() => setJustifyOpen(i)} accessibilityRole="button" accessibilityLabel={t('Ajouter une justification', 'Ajoute yon jistifikasyon')} style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>+ {t('Justification', 'Jistifikasyon')}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>+ {t('Justification', 'Jistifikasyon')}</Text>
                 </PressableScale>
               )}
             </View>

@@ -6,13 +6,13 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList } from 'react-native';
+import { View, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BarChart3, ChevronRight } from 'lucide-react-native';
+import { BarChart3, FilePlus2 } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, fonts } from '../theme/theme';
+import { useTheme } from '../theme/theme';
 import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
 import { loadAllExamResultSummaries } from '../services/examResults';
 import { fetchCatalogIndex } from '../utils/examCatalog';
@@ -20,11 +20,13 @@ import { normalizeSubject, normalizeLevel, normalizeExamTitle, subjectDisplayNam
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { tapLight } from '../utils/haptics';
-import { BackLink, PageTitle } from '../components/bd';
+import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, MiniBar } from '../components/bd';
+import { subjectIcon } from '../utils/subjectIcon';
+import { isCustomExamId } from '../utils/customExam';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
-const GUTTER = 16;
+const GUTTER = 20;
 
 // Catalog levels → the route slugs the rest of the Exams stack uses
 // (same map as ExamLandingScreen's EXAM_LEVEL_TO_ID).
@@ -36,6 +38,7 @@ const RAW_LEVEL_TO_SLUG: Record<string, string> = {
 
 interface HistoryRow {
   examId: string;
+  subject: string;
   title: string;
   meta: string;
   levelSlug: string;
@@ -70,11 +73,14 @@ export default function ExamHistoryScreen() {
             const entry = byId.get(examId);
             const subject = entry?.subject ? normalizeSubject(entry.subject) : '';
             const lvl = entry?.level ? normalizeLevel(entry.level) : '';
+            const custom = isCustomExamId(examId);
             return {
               examId,
+              subject,
               // Raw catalog titles are the ministry's PDF header: compose a readable one.
-              title: (entry ? normalizeExamTitle(entry) : '') || subjectDisplayName(subject) || t('Examen', 'Egzamen'),
-              meta: [lvl, entry?.year].filter(Boolean).join(' · '),
+              title: (entry ? normalizeExamTitle(entry) : '') || subjectDisplayName(subject)
+                || (custom ? t('Examen personnalisé', 'Egzamen pèsonalize') : t('Examen', 'Egzamen')),
+              meta: [lvl, entry?.year].filter(Boolean).join('  /  '),
               levelSlug: RAW_LEVEL_TO_SLUG[entry?.level ?? ''] || 'terminale',
               percentage: typeof s?.percentage === 'number' ? s.percentage : null,
               submittedAtMs: s?.submittedAtMs ?? null,
@@ -92,11 +98,16 @@ export default function ExamHistoryScreen() {
   );
 
   const header = (
-    <View style={{ paddingHorizontal: 8, paddingBottom: 12 }}>
-      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} style={{ marginLeft: 8 }} />
-      <PageTitle style={{ paddingHorizontal: 8 }}>{t('Mes résultats', 'Rezilta mwen yo')}</PageTitle>
+    <View style={{ paddingHorizontal: GUTTER, paddingBottom: 8 }}>
+      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} />
+      <PageTitle>{t('Mes résultats', 'Rezilta mwen yo')}</PageTitle>
     </View>
   );
+
+  // The hero: the average and the count, straight from the saved results.
+  const scored = (rows ?? []).filter((r) => r.percentage != null);
+  const average = scored.length ? Math.round(scored.reduce((n, r) => n + (r.percentage as number), 0) / scored.length) : null;
+  const best = scored.length ? Math.round(Math.max(...scored.map((r) => r.percentage as number))) : null;
 
   const body = () => {
     if (!user?.uid) {
@@ -137,47 +148,48 @@ export default function ExamHistoryScreen() {
         data={rows}
         keyExtractor={(r) => r.examId}
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
+        ListHeaderComponent={average != null ? (
+          <HeroBlock style={{ marginTop: 8, marginBottom: 8 }}>
+            <View accessible accessibilityLabel={t(`Moyenne ${average} %, ${rows.length} examens`, `Mwayèn ${average} %, ${rows.length} egzamen`)}
+              style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <View>
+                <Label size={15}>{t('Moyenne', 'Mwayèn')}</Label>
+                <StatNumber value={average} unit="%" size={44} style={{ marginTop: 4 }} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 24 }}>
+                {best != null ? (
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <StatNumber value={best} unit="%" size={20} />
+                    <Label>{t('Meilleur', 'Pi bon')}</Label>
+                  </View>
+                ) : null}
+                <View style={{ alignItems: 'flex-end' }}>
+                  <StatNumber value={rows.length} size={20} />
+                  <Label>{t(rows.length > 1 ? 'examens' : 'examen', 'egzamen')}</Label>
+                </View>
+              </View>
+            </View>
+          </HeroBlock>
+        ) : null}
         renderItem={({ item, index }) => {
-          const first = index === 0;
           const pct = item.percentage == null ? null : Math.round(item.percentage);
-          // The score in a small square fill (the web's index), its colour
-          // carried by the number only.
-          const tone = pct == null ? { bg: colors.surface, fg: colors.muted }
-            : pct >= 60 ? { bg: colors.surface, fg: colors.successInk }
-            : pct >= 40 ? { bg: colors.surface, fg: colors.warnInk }
-            : { bg: colors.surface, fg: colors.dangerInk };
           const when = item.submittedAtMs
             ? new Date(item.submittedAtMs).toLocaleDateString(isCreole ? 'fr-HT' : 'fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
             : '';
           return (
-            <TouchableOpacity
+            <ValueRow
+              icon={isCustomExamId(item.examId) && !item.subject ? FilePlus2 : subjectIcon(item.subject || item.title)}
+              title={item.title}
+              subtitle={[item.meta, when].filter(Boolean).join('  /  ') || undefined}
+              value={pct != null ? `${pct} %` : '—'}
+              valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 5 }} /> : undefined}
               onPress={() => {
                 tapLight();
                 navigation.navigate('ExamResults', { level: item.levelSlug, examId: item.examId });
               }}
-              activeOpacity={0.75}
-              accessibilityRole="button"
               accessibilityLabel={[item.title, pct != null ? `${pct}%` : '', when].filter(Boolean).join(', ')}
-              style={{
-                // One ruled sheet (EdLight Code's list), not a card per paper.
-                paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-                borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
-              }}
-            >
-              {/* The score leads the row — the number is the reason to come back. */}
-              <View style={{ width: 56, height: 48, backgroundColor: tone.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: pct != null && pct >= 100 ? 15 : 17, lineHeight: 19, color: tone.fg, fontVariant: ['tabular-nums'] }}>
-                  {pct != null ? `${pct}%` : '—'}
-                </Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{item.title}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={1}>
-                  {[item.meta, when].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-              <ChevronRight size={20} color={colors.faint} />
-            </TouchableOpacity>
+              last={index === rows.length - 1}
+            />
           );
         }}
       />

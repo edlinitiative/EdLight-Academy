@@ -1,19 +1,24 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, withDelay, withSpring, Easing } from 'react-native-reanimated';
-import { Crown, Trophy, Pencil, ShieldCheck, ChevronDown, Share2 } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, Platform, ActionSheetIOS, Alert, Share } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withDelay, withSpring } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useReduceMotion } from '../utils/motion';
+import { Trophy, Pencil, ShieldCheck, ChevronDown, Share2 } from 'lucide-react-native';
 import { Segmented } from './bd';
 import { displaySchoolName } from './arena/schoolName';
 import ShareCardCapture, { type ShareCardCaptureHandle } from './share/ShareCardCapture';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useTrivia } from '../hooks/useTrivia';
-import { isValidAlias, weekId, weekNumber, timeToWeekEnd } from '../services/leaderboardService';
+import { isValidAlias, getGameRecords } from '../services/leaderboardService';
+import { GAMES } from '../data/games';
+import { GameArt } from './games/gameArt';
+import { weekEndCountdown, RANK_COL } from './leaderboardCountdown';
+export { weekEndCountdown, RANK_COL };
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
 import { arenaBoard as NC } from '../theme/arenaTheme';
 import { Avatar as FaceAvatar, SchoolCrest } from './arena/art';
 import { aggregateBy, normalizeName, type GroupField, type GroupRanking } from '../../../shared/leaderboardAgg';
-import { useReduceMotion } from '../utils/motion';
 import { tapLight } from '../utils/haptics';
 import { logInviteSent } from '../services/referralService';
 import ChampionMedallion from './celebration/ChampionMedallion';
@@ -35,6 +40,13 @@ type BoardTone = 'day' | 'night';
 /** "12740" → "12 740" (French grouping, tabular). */
 const nf = (n: unknown) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const BoardToneContext = createContext<BoardTone>('day');
+
+/** One column grid for every board row (Ted 2026-12-28: "fix the alignment"):
+ *  rank 32 right-aligned · 12 · face/crest 36 · 12 · name (flex) · value · chevron 24. */
+const G_RANK = 32;
+const G_GAP = 12;
+const G_FACE = 36;
+const G_CHEV = 24;
 
 function useBoard() {
   const theme = useTheme();
@@ -71,47 +83,19 @@ function BoardAvatar({ entry, size }: { entry: any; size: number }) {
   return <Avatar name={entry.displayName || ''} uri={entry.photoURL || entry.picture || null} seed={seed} config={config} size={size} />;
 }
 
-/**
- * Medal tones per scheme. The light values are the classic gold/silver/bronze;
- * on a dark navy ground the ink + metal tones are lifted so they still read.
- */
-function medalPalette(isDark: boolean) {
-  return {
-    gold: { metal: isDark ? '#FFD966' : '#FFD700', ring: isDark ? '#FFE083' : '#F5C518', ink: isDark ? '#FBD24E' : '#B8860B' },
-    silver: { metal: isDark ? '#D9DEE6' : '#A0A0A0', ring: isDark ? '#D9DEE6' : '#C0C0C0', ink: isDark ? '#CBD3DE' : '#7A7A7A' },
-    bronze: { metal: isDark ? '#E39A5C' : '#CD7F32', ring: isDark ? '#E39A5C' : '#CD7F32', ink: isDark ? '#E0A46A' : '#A15A1E' },
-  };
-}
 
-/**
- * The rank chip: a 36 square, radius 10, with the numeral always written out
- * (never colour alone). 1-3 wear their metal as an OPAQUE fill with a marine
- * numeral; every other rank sits on the quiet secondary step.
- */
-function rankBadge(rank: number, isDark: boolean) {
-  const m = medalPalette(isDark);
-  if (rank === 1) return { bg: isDark ? NC.gold : m.gold.ring, text: '#12213A' };
-  if (rank === 2) return { bg: isDark ? '#C9D3E3' : '#D9DEE6', text: '#12213A' };
-  if (rank === 3) return { bg: isDark ? '#E8B48A' : '#E8B48A', text: '#12213A' };
-  return { bg: isDark ? NC.secondary : '#EEF2F7', text: isDark ? NC.inkSoft : '#46587A' };
-}
 
 /**
  * The rank: a plain tabular numeral (Boards). Both modes set the top three
  * in ink (semibold) and the rest grey.
  */
+
 function RankChip({ rank, quiet = false }: { rank: number; quiet?: boolean }) {
   const { colors } = useBoard();
+  // Home compact keeps its 28pt left-aligned column; the full board uses the grid.
   return (
-    // Round 7: one leaderboard geometry everywhere — rank column 28pt, 12pt gap.
-    <View style={{ width: 28, marginRight: 12 }}>
-      {quiet ? (
-        // Compact (Home): semibold tabular, the podium (1–3) in ink.
-        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
-      ) : (
-        // Full board: the podium (1–3) ink semibold, the rest faint.
-        <Text style={{ fontFamily: rank >= 1 && rank <= 3 ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 19, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
-      )}
+    <View style={{ width: quiet ? 28 : G_RANK, marginRight: G_GAP, alignItems: quiet ? 'flex-start' : 'flex-end' }}>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: rank >= 1 && rank <= 3 ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>{rank}</Text>
     </View>
   );
 }
@@ -147,52 +131,51 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
       // outline (no rings, no hairlines).
       // A hairline row; YOUR row's name is in ink blue (website .is-mine).
       style={{
-        // Full board: rank, face and XP hang from the name's line (the school
-        // can wrap to two lines below it).
-        // A row without a school is one line: centred, 52pt (round 6).
-        flexDirection: 'row', alignItems: !entry.school ? 'center' : 'flex-start', paddingVertical: compact ? 10 : 12, minHeight: !entry.school ? 52 : 64,
-        borderBottomWidth: 1, borderBottomColor: colors.hairline,
+        // r11: rank, face and XP are vertically centred on the row (Home and
+        // Classement alike); the name and its one-line school stack in the middle.
+        // Direction A (Ted: "a lot of horizontal lines, not premium"): no rules,
+        // rhythm from spacing alone.
+        flexDirection: 'row', alignItems: 'center', paddingVertical: compact ? 8 : 10, minHeight: compact ? (!entry.school ? 48 : 60) : 56,
       }}
     >
       <RankChip rank={Number(entry.rank) || 0} quiet={compact} />
 
       {/* Face — the generated arena face on the night, never bare initials. */}
-      <View style={{ marginRight: 12 }}>
-        <BoardAvatar entry={entry} size={32} />
+      <View style={{ width: compact ? 32 : G_FACE, marginRight: G_GAP, alignItems: 'center' }}>
+        <BoardAvatar entry={entry} size={compact ? 32 : G_FACE} />
       </View>
 
-      {/* Name + city · school (parity with the web leaderboard) */}
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: compact ? 22 : 19, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
-          {name}
-          {isMe ? t(' (toi)', ' (ou)') : ''}
-          {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
-        </Text>
+      {/* Name (+ movement) over the school, one line each. */}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flexShrink: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: isMe ? colors.azure : colors.ink }} numberOfLines={1}>
+            {name}
+            {isMe ? t(' (toi)', ' (ou)') : ''}
+            {ambassador ? <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: night ? NC.inkSoft : colors.azure }}>{`  ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}`}</Text> : null}
+          </Text>
+
+          {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
+          {delta !== 0 && (
+            <Text
+              style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 22, marginLeft: 8, color: delta > 0 ? colors.success : colors.danger }}
+              maxFontSizeMultiplier={1.3}
+            >
+              {delta > 0 ? `▲${delta}` : `▼${-delta}`}
+            </Text>
+          )}
+        </View>
         {entry.school ? (
-          // Up to two lines, Home's compact board included: a long school name
-          // wraps instead of ellipsizing mid-name (round 7).
-          <Text style={[typeScale.caption, { color: colors.faint, marginTop: 2 }]} numberOfLines={2}>
+          // Round 8: ONE line, tail-truncated, 15pt — Home's compact board included.
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={1} ellipsizeMode="tail">
             {displaySchoolName(entry.school)}
           </Text>
         ) : null}
       </View>
 
-      {/* Day-over-day movement — colour plus direction glyph, never colour alone. */}
-      {delta !== 0 && (
-        <Text
-          style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 19, marginRight: 10, color: delta > 0 ? colors.success : colors.danger }}
-          maxFontSizeMultiplier={1.3}
-        >
-          {delta > 0 ? `▲${delta}` : `▼${-delta}`}
-        </Text>
-      )}
-
-      {/* XP */}
-      {/* Compact (Home): regular 17 tabular figures in the name's 22pt line
-          box, right-aligned in a fixed column; the unit 2pt smaller, muted. */}
-      {/* Full board (round 6): 17 semibold ink, the unit regular 15 muted. */}
-      <Text style={{ fontFamily: compact ? fonts.regular : fonts.medium, fontSize: 17, lineHeight: 22, color: xpColor, fontVariant: ['tabular-nums'], textAlign: 'right', minWidth: compact ? 96 : undefined }} maxFontSizeMultiplier={1.3}>
-        {nf(entry.xp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>XP</Text>
+      {/* XP — r11: semibold tabular number + muted regular "XP", in both places
+          (Home compact and Classement), centred on the row. */}
+      <Text style={{ marginLeft: 12, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: xpColor, fontVariant: ['tabular-nums'], textAlign: 'right' }} maxFontSizeMultiplier={1.3}>
+        {nf(entry.xp)} <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>XP</Text>
       </Text>
     </View>
   );
@@ -209,56 +192,61 @@ function GroupRow({
   myUid?: string;
   field: GroupField;
 }) {
-  const { colors, night } = useBoard();
+  const { colors } = useBoard();
   const { language } = useStore();
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const memberWord = group.members === 1 ? t('élève', 'elèv') : t('élèves', 'elèv');
   const label = field === 'school' ? displaySchoolName(group.label) : group.label;
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+    <View>
       <TouchableOpacity
         onPress={onToggle}
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
-        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, minHeight: 52 }}
+        style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, minHeight: 56 }}
       >
         <RankChip rank={group.rank} />
-        {/* Schools wear their crest; cities and departments have none. */}
-        {field === 'school' ? (
-          <View style={{ marginRight: 12 }}><SchoolCrest name={group.label} size={28} shape="heater" /></View>
-        ) : null}
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: isMine ? colors.azure : colors.ink }} numberOfLines={1}>
+        {/* Schools wear their crest; cities and departments keep the column empty so names align. */}
+        <View style={{ width: G_FACE, marginRight: G_GAP, alignItems: 'center' }}>
+          {field === 'school' ? <SchoolCrest name={group.label} size={32} shape="heater" /> : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, marginRight: G_GAP }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: isMine ? colors.azure : colors.ink }} numberOfLines={2}>
             {label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
-          <Text style={[typeScale.caption, { color: colors.faint, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
-            {group.members} {memberWord} · {t('moy.', 'mwayèn')} {group.avgXp} XP
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+            {group.members} {memberWord}  /  {t('moy.', 'mwayèn')} {nf(group.avgXp)} XP
           </Text>
         </View>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, marginLeft: 16, marginRight: 8, fontVariant: ['tabular-nums'] }}>
-          {nf(group.totalXp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>XP</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'], textAlign: 'right' }}>
+          {nf(group.totalXp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
         </Text>
-        <ChevronDown size={18} color={colors.muted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+        <View style={{ width: G_CHEV, alignItems: 'flex-end' }}>
+          <ChevronDown size={18} color={colors.faint} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+        </View>
       </TouchableOpacity>
       {open && (
-        <View style={{ paddingLeft: 36, paddingBottom: 12, gap: 2 }}>
+        <View style={{ paddingBottom: 8 }}>
           {group.topMembers.map((m, i) => {
             const isMe = m.uid === myUid;
             return (
-              <View
-                key={m.uid || i}
-                style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6,
-                }}
-              >
-                <Text style={[typeScale.caption, { color: colors.muted, width: 20, textAlign: 'center' }]}>{i + 1}</Text>
-                <BoardAvatar entry={{ id: m.uid, displayName: m.displayName, avatar: m.avatar }} size={28} />
-                <Text style={[typeScale.bodyMd, { flex: 1, color: isMe ? colors.azure : colors.ink }]} numberOfLines={1}>
+              <View key={m.uid || i} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+                {/* Same columns as the school row: a smaller grey rank, the face in the crest column. */}
+                <View style={{ width: G_RANK, marginRight: G_GAP, alignItems: 'flex-end' }}>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+                </View>
+                <View style={{ width: G_FACE, marginRight: G_GAP, alignItems: 'center' }}>
+                  <BoardAvatar entry={{ id: m.uid, displayName: m.displayName, avatar: m.avatar }} size={28} />
+                </View>
+                <Text numberOfLines={1} style={{ flex: 1, marginRight: G_GAP, fontFamily: fonts.medium, fontSize: 15, color: isMe ? colors.azure : colors.ink }}>
                   {m.displayName || t('Élève', 'Elèv')}{isMe ? t(' (toi)', ' (ou)') : ''}
                 </Text>
-                <Text style={[typeScale.bodyMd, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{m.xp}</Text>
+                <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'], textAlign: 'right' }}>
+                  {nf(m.xp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
+                </Text>
+                <View style={{ width: G_CHEV }} />
               </View>
             );
           })}
@@ -268,24 +256,7 @@ function GroupRow({
   );
 }
 
-// Geometry per podium place — pedestal height + avatar size. The medal tones
-// come from `medalPalette(isDark)` (same source as the row badges) so the rank
-// numeral stays readable on a dark card instead of sitting at ~2:1.
-const PODIUM_META: Record<number, { h: number; av: number }> = {
-  1: { h: 62, av: 62 },
-  2: { h: 46, av: 52 },
-  3: { h: 34, av: 52 },
-};
-
-/** Pedestal tint / numeral ink / avatar ring for a podium place, per scheme. */
-function podiumMedal(rank: number, isDark: boolean) {
-  const m = medalPalette(isDark);
-  const tone = rank === 1 ? m.gold : rank === 2 ? m.silver : m.bronze;
-  return { tint: tone.ring + '22', ink: tone.ink, ring: tone.ring };
-}
-
-/** Ordinal place wording for the podium, so the medal state is never conveyed
- *  by colour alone — VoiceOver hears "1re place / 2e place / 3e place". */
+/** Ordinal place wording, so the medal state is never conveyed by colour alone. */
 function placeLabel(rank: number, t: (fr: string, ht: string) => string): string {
   if (rank === 1) return t('1re place', '1ye plas');
   if (rank === 2) return t('2e place', '2yèm plas');
@@ -293,119 +264,210 @@ function placeLabel(rank: number, t: (fr: string, ht: string) => string): string
   return `${t('Rang', 'Ran')} ${rank}`;
 }
 
-/** A single animated podium column that rises + fades + scales in on mount. */
-function PodiumColumn({
-  e, delay, isWinner, myUid, t,
-}: {
-  e: any;
-  delay: number;
-  isWinner: boolean;
-  myUid?: string;
-  t: (fr: string, ht: string) => string;
-}) {
-  const { colors, isDark, night } = useBoard();
-  const reduce = useReduceMotion();
-  const rank = Number(e.rank) || 3;
-  const m = PODIUM_META[rank] ?? PODIUM_META[3];
-  const medal = podiumMedal(rank, isDark);
-  const isMe = e.id === myUid;
+/**
+ * The Classement's signature: an animated three-step podium (Ted 2026-12-28,
+ * "more premium, like a podium… well animated"). 2nd · 1st · 3rd on soft ink
+ * gradient pedestals with the place engraved, a ringed face (gold / silver /
+ * bronze rings, no stars), the name and the XP. Empty places are ghosted
+ * "À prendre" steps. Motion (transform + opacity only, re-run on `playKey`):
+ * pedestals rise 3rd → 2nd → 1st, faces drop in with a small overshoot, XP
+ * counts up. Reduce Motion → everything at rest, no motion.
+ */
+type PodiumItem = { key: string; rank: 1 | 2 | 3; name: string; xp: number; face: React.ReactNode; isMe?: boolean; unit?: string };
 
-  // Winner (centre) lands last and strongest — a springier settle + a Crown pop.
-  const opacity = useSharedValue(reduce ? 1 : 0);
-  const translateY = useSharedValue(reduce ? 0 : 28);
-  const scale = useSharedValue(reduce ? 1 : 0.9);
-  const crownOpacity = useSharedValue(reduce ? 1 : 0);
-  const crownScale = useSharedValue(reduce ? 1 : 0);
+const PODIUM_GEO = {
+  1: { ped: 58, face: 64, ring: '#E8B931', grad: ['#D6E2F5', '#BFD0EC'] as const, delay: 240 },
+  2: { ped: 42, face: 56, ring: '#A7B0BE', grad: ['#E6ECF5', '#D5DEEB'] as const, delay: 120 },
+  3: { ped: 32, face: 56, ring: '#C98A5B', grad: ['#E6ECF5', '#D5DEEB'] as const, delay: 0 },
+};
 
+function useCountUp(target: number, playKey: string, delay: number, reduce: boolean): number {
+  const [v, setV] = useState(reduce ? target : 0);
   useEffect(() => {
-    if (reduce) return;
-    opacity.value = withDelay(delay, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }));
-    translateY.value = withDelay(delay, withSpring(0, { damping: isWinner ? 9 : 13, stiffness: isWinner ? 150 : 130, mass: 0.9 }));
-    scale.value = withDelay(delay, withSpring(1, { damping: isWinner ? 7 : 12, stiffness: isWinner ? 165 : 140, mass: 0.9 }));
-    if (isWinner) {
-      crownOpacity.value = withDelay(delay + 260, withTiming(1, { duration: 200 }));
-      crownScale.value = withDelay(delay + 260, withSpring(1, { damping: 6, stiffness: 190 }));
-    }
-    // Play once on mount.
+    if (reduce) { setV(target); return undefined; }
+    setV(0);
+    let raf = 0;
+    const start = Date.now() + delay + 200;
+    const tick = () => {
+      const p = Math.min(1, Math.max(0, (Date.now() - start) / 600));
+      setV(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce]);
+  }, [playKey, target, reduce]);
+  return v;
+}
 
-  const colStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [{ translateY: translateY.value }, { scale: scale.value }],
+function PodiumStep({ item, place, playKey, t }: { item: PodiumItem | null; place: 1 | 2 | 3; playKey: string; t: (fr: string, ht: string) => string }) {
+  const { colors } = useBoard();
+  const reduce = useReduceMotion();
+  const g = PODIUM_GEO[place];
+  const rise = useSharedValue(reduce ? 0 : g.ped);
+  const drop = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (reduce) { rise.value = 0; drop.value = 1; return; }
+    rise.value = g.ped;
+    drop.value = 0;
+    rise.value = withDelay(g.delay, withSpring(0, { damping: 14, stiffness: 140, mass: 0.8 }));
+    drop.value = withDelay(g.delay + 160, withSpring(1, { damping: 9, stiffness: 170, mass: 0.7 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playKey, reduce]);
+  const pedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: rise.value }] }));
+  const faceStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, drop.value * 1.4),
+    transform: [{ translateY: (1 - drop.value) * -14 }, { scale: 0.7 + 0.3 * drop.value }],
   }));
-  const crownStyle = useAnimatedStyle(() => ({
-    opacity: crownOpacity.value,
-    transform: [{ scale: crownScale.value }],
-  }));
-
-  const podiumName = e.displayName || t('Élève', 'Elèv');
-  const podiumLabel = `${placeLabel(rank, t)}, ${podiumName}${isMe ? t(' (vous)', ' (ou)') : ''}, ${e.xp ?? 0} XP`;
-
+  const xp = useCountUp(item?.xp ?? 0, playKey, g.delay, reduce);
+  const ghost = !item;
   return (
-    <Animated.View
-      style={[{ flex: 1, maxWidth: 110, alignItems: 'center' }, colStyle]}
+    <View
       accessible
-      accessibilityLabel={podiumLabel}
+      accessibilityLabel={ghost ? `${placeLabel(place, t)}, ${t('à prendre', 'pou pran')}` : `${placeLabel(place, t)}, ${item!.name}${item!.isMe ? t(' (toi)', ' (ou)') : ''}, ${item!.xp} ${item!.unit ?? 'XP'}`}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}
     >
-      {rank === 1 ? (
-        <Animated.View style={crownStyle}>
-          <Crown size={20} color={night ? NC.gold : '#F5C518'} style={{ marginBottom: 2 }} />
+      <Animated.View style={[{ alignItems: 'center' }, faceStyle]}>
+        {ghost ? (
+          <View style={{ width: g.face, height: g.face, borderRadius: g.face / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#C3CDDB' }} />
+        ) : (
+          <View style={{ width: g.face + 6, height: g.face + 6, borderRadius: (g.face + 6) / 2, borderWidth: 2, borderColor: g.ring, alignItems: 'center', justifyContent: 'center' }}>
+            {item!.face}
+          </View>
+        )}
+        <Text numberOfLines={2} style={{ marginTop: 6, maxWidth: 112, minHeight: 19, textAlign: 'center', fontFamily: ghost ? fonts.regular : fonts.heading, fontSize: ghost ? 13 : 15, lineHeight: 19, color: ghost ? colors.muted : item!.isMe ? colors.azure : colors.ink }}>
+          {ghost ? t('À prendre', 'Pou pran') : item!.name}
+        </Text>
+        {!ghost ? (
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+            {nf(xp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{` ${item!.unit ?? 'XP'}`}</Text>
+          </Text>
+        ) : null}
+      </Animated.View>
+      {/* The pedestal rises from below a clip line (transform only). */}
+      <View style={{ width: '100%', height: g.ped, marginTop: 8, overflow: 'hidden' }}>
+        <Animated.View style={[{ flex: 1 }, pedStyle]}>
+          {ghost ? (
+            <View style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1.5, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: '#C3CDDB', alignItems: 'center', paddingTop: 6 }}>
+              <Text style={{ fontFamily: fonts.numeral, fontSize: 22, color: '#C3CDDB' }}>{place}</Text>
+            </View>
+          ) : (
+            <LinearGradient colors={g.grad} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, marginHorizontal: 4, borderTopLeftRadius: 12, borderTopRightRadius: 12, alignItems: 'center', paddingTop: 6 }}>
+              <Text style={{ fontFamily: fonts.numeral, fontSize: 22, color: place === 1 ? colors.azure : '#5B6B85' }}>{place}</Text>
+            </LinearGradient>
+          )}
         </Animated.View>
-      ) : (
-        <View style={{ height: 20 }} />
-      )}
-      <BoardAvatar entry={e} size={m.av} />
-      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.bold, fontSize: 14, color: colors.ink, maxWidth: 104 }}>
-        {e.displayName || t('Élève', 'Elèv')}{isMe ? t(' (toi)', ' (ou)') : ''}
-      </Text>
-      <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: night ? (rank === 1 ? NC.gold : NC.inkSoft) : colors.azure }} maxFontSizeMultiplier={1.3}>{e.xp ?? 0} XP</Text>
-      {/* Opaque pedestal, no outline; the place is written, not just tinted. */}
-      <View
-        style={{
-          width: '100%', height: m.h, marginTop: 8,
-          borderTopLeftRadius: 12, borderTopRightRadius: 12,
-          backgroundColor: night ? NC.surfaceRaised : colors.surfaceAlt,
-          alignItems: 'center', paddingTop: 6,
-        }}
-      >
-        <Text style={{ fontFamily: fonts.heading, fontSize: 18, color: medal.ink }} maxFontSizeMultiplier={1.3}>{rank}</Text>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
-/** Top-3 podium for the full board — 2nd · 1st · 3rd, tallest in the middle. */
-function Podium({
-  top3, myUid, t,
-}: {
-  top3: any[];
-  myUid?: string;
-  t: (fr: string, ht: string) => string;
-}) {
-  // Visual order places the winner in the centre. It assembles left → right,
-  // but the centre winner is delayed most so it lands last and strongest.
-  const order = [top3[1], top3[0], top3[2]].filter(Boolean);
-  // Per-slot entrance delays keyed to the visual order [2nd (left), 1st (centre), 3rd (right)].
-  const DELAYS = [60, 300, 170];
+function AnimatedPodium({ items, playKey, t }: { items: PodiumItem[]; playKey: string; t: (fr: string, ht: string) => string }) {
+  const at = (r: 1 | 2 | 3) => items.find((i) => i.rank === r) ?? null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 10, paddingTop: 4, paddingBottom: 16 }}>
-      {order.map((e, i) => (
-        <PodiumColumn
-          key={e.id || e.displayName}
-          e={e}
-          delay={DELAYS[i] ?? 60}
-          isWinner={Number(e.rank) === 1}
-          myUid={myUid}
-          t={t}
-        />
-      ))}
+    <View style={{ paddingTop: 4, paddingBottom: 16 }}>
+    <View accessibilityRole="list" style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+      <PodiumStep item={at(2)} place={2} playKey={playKey} t={t} />
+      <PodiumStep item={at(1)} place={1} playKey={playKey} t={t} />
+      <PodiumStep item={at(3)} place={3} playKey={playKey} t={t} />
+    </View>
+    {/* The ground the steps stand on. */}
+    <View style={{ height: 2, borderRadius: 1, backgroundColor: '#D5DEEB' }} />
+    </View>
+  );
+}
+
+/** A city / department has no crest: its initial on a tonal disc. */
+function InitialDisc({ label, size }: { label: string; size: number }) {
+  const { colors } = useBoard();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontFamily: fonts.numeral, fontSize: Math.round(size * 0.4), color: colors.azure }}>{(label || '?').charAt(0).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/**
+ * "Par jeu" (replaces the old Records tab): pick a game from a row of its
+ * icons, see who holds its record and your own best. Only the record holder is
+ * stored per game (leaderboards/records), so that is what is shown.
+ */
+function GameBoard() {
+  const { colors } = useBoard();
+  const language = useStore((s) => s.language);
+  const user = useStore((s) => s.user);
+  const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const { profile } = useTrivia();
+  const highScores: Record<string, number> = (profile as any)?.games?.highScores || {};
+  const games = GAMES.filter((g) => g.id !== 'trivia');
+  const [gameId, setGameId] = useState(games[0]?.id ?? '');
+  const [records, setRecords] = useState<Record<string, { score: number; displayName: string; uid?: string; avatar?: string }>>({});
+  const [loading, setLoading] = useState(true);
+  const shareRef = useRef<ShareCardCaptureHandle>(null);
+  useEffect(() => {
+    let alive = true;
+    getGameRecords().then((r: any) => { if (alive) setRecords(r || {}); }).finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  const g = games.find((x) => x.id === gameId) ?? games[0];
+  if (!g) return null;
+  const name = language === 'ht' ? g.nameHt : g.name;
+  const rec = records[g.id];
+  const mine = highScores[g.id];
+  const isHolder = !!rec?.uid && !!user?.uid && rec.uid === user.uid;
+  return (
+    <View>
+      <ShareCardCapture ref={shareRef} />
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 20 }}>
+        {games.map((x) => {
+          const on = x.id === g.id;
+          return (
+            <TouchableOpacity
+              key={x.id}
+              testID={`board-game-${x.id}`}
+              onPress={() => { if (!on) { tapLight(); setGameId(x.id); } }}
+              activeOpacity={0.8}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={language === 'ht' ? x.nameHt : x.name}
+              style={{ padding: 3, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.azure : 'transparent', opacity: on ? 1 : 0.7 }}
+            >
+              <GameArt gameId={x.id} size={44} radius={11} />
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginBottom: 12 }}>{name}</Text>
+      {/* Only the record holder is stored per game: they take the top step, the others stay to take. */}
+      <AnimatedPodium
+        playKey={`game-${g.id}-${loading ? 'l' : 'r'}`}
+        t={t}
+        items={rec ? [{ key: rec.uid || rec.displayName, rank: 1, name: `${rec.displayName}`, xp: Number(rec.score) || 0, unit: 'pts', isMe: isHolder, face: <BoardAvatar entry={{ id: rec.uid, displayName: rec.displayName, avatar: rec.avatar }} size={64} /> }] : []}
+      />
+      {isHolder ? (
+        <TouchableOpacity
+          onPress={() => shareRef.current?.share({ mode: 'rank', subject: g.name, scoreLabel: `${rec!.score}`, holder: rec!.displayName })}
+          accessibilityRole="button"
+          accessibilityLabel={t('Partager mon record', 'Pataje rekò mwen')}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44 }}
+        >
+          <Share2 color={colors.azure} size={18} strokeWidth={1.75} />
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Partager mon record', 'Pataje rekò mwen')}</Text>
+        </TouchableOpacity>
+      ) : null}
+      {mine != null ? (
+        <View accessible accessibilityLabel={t(`Ton record : ${mine}`, `Rekò pa w : ${mine}`)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+          <View style={{ width: G_RANK + G_GAP + G_FACE + G_GAP }} />
+          <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{t('Ton record', 'Rekò pa w')}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{nf(mine)}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 export type BoardPeriod = 'week' | 'all';
-export type BoardScope = 'national' | 'school' | 'city' | 'department';
+export type BoardScope = 'national' | 'school' | 'city' | 'department' | 'game';
 
 interface LeaderboardProps {
   compact?: boolean;
@@ -414,6 +476,8 @@ interface LeaderboardProps {
   onViewChange?: (view: { period: BoardPeriod; scope: BoardScope }) => void;
   /** 'night' on the Jeux tab / Classement page; 'day' (default) on Home. */
   tone?: BoardTone;
+  /** The scope to open on ("Par jeu" replaces the old Records tab). */
+  initialScope?: BoardScope;
 }
 
 export default function Leaderboard({ tone = 'day', ...rest }: LeaderboardProps) {
@@ -424,7 +488,7 @@ export default function Leaderboard({ tone = 'day', ...rest }: LeaderboardProps)
   );
 }
 
-function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<LeaderboardProps, 'tone'>) {
+function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope = 'national' }: Omit<LeaderboardProps, 'tone'>) {
   const { language, toggleAuthModal } = useStore();
   const { colors, cardSurface, night } = useBoard();
   const isCreole = language === 'ht';
@@ -432,7 +496,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
 
   const shareRef = useRef<ShareCardCaptureHandle>(null);
   const [period, setPeriod] = useState<BoardPeriod>('week');
-  const [scope, setScope] = useState<BoardScope>('national');
+  const [scope, setScope] = useState<BoardScope>(initialScope);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const { entries, myEntry, myRank, isLoading, isError, refetch, showingLastWeek, deltas } = useLeaderboard(maxRows, compact ? 'week' : period);
   const { profile, isAuthed } = useTrivia();
@@ -579,72 +643,71 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
     </TouchableOpacity>
   );
 
+  const scopeName = (k: BoardScope) => (k === 'school' ? t('École', 'Lekòl') : k === 'city' ? t('Ville', 'Vil') : k === 'department' ? t('Département', 'Depatman') : k === 'game' ? t('Par jeu', 'Pa jwèt') : t('National', 'Nasyonal'));
+  const SCOPES: BoardScope[] = ['national', 'school', 'city', 'department', 'game'];
+  const openScopeMenu = () => {
+    tapLight();
+    const labels = SCOPES.map(scopeName);
+    const pick = (i: number) => { const k = SCOPES[i]; if (k && k !== scope) changeScope(k); };
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { options: [...labels, t('Annuler', 'Anile')], cancelButtonIndex: labels.length, title: t('Classement', 'Klasman') },
+        (i) => { if (i < labels.length) pick(i); },
+      );
+    } else {
+      Alert.alert(t('Classement', 'Klasman'), undefined, [
+        ...labels.map((l, i) => ({ text: l, onPress: () => pick(i) })),
+        { text: t('Annuler', 'Anile'), style: 'cancel' as const },
+      ]);
+    }
+  };
+
   const header = !compact && (
     <>
       <ShareCardCapture ref={shareRef} />
       {championBanner}
-      {/* Scope: one text-option row (scrolls sideways if the four don't fit). */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginBottom: 12, marginHorizontal: -16 }}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
-      >
-        {/* National (individuals) · École · Ville · Département (collectives) */}
-        <Segmented
-          items={[
-            { key: 'national' as BoardScope, label: t('National', 'Nasyonal') },
-            { key: 'school' as BoardScope, label: t('École', 'Lekòl') },
-            { key: 'city' as BoardScope, label: t('Ville', 'Vil') },
-            { key: 'department' as BoardScope, label: t('Département', 'Depatman') },
-          ]}
-          value={scope}
-          onChange={(k) => { if (k !== scope) { tapLight(); changeScope(k); } }}
-        />
-      </ScrollView>
-      {/* The week line: week · reset countdown (or your all-time rank) on the
-          left, one ink-blue text toggle (week ↔ all time) on the right. */}
-      {(() => {
-        const { days, hours } = timeToWeekEnd();
-        const countdown = days > 0
-          ? t(`fin dans ${days} j ${hours} h`, `fini nan ${days} j ${hours} è`)
-          : t(`fin dans ${hours} h`, `fini nan ${hours} è`);
-        const me = myRank ? t(`Toi : ${myRank}ᵉ`, `Ou : ${myRank}yèm`) : null;
-        const left = period === 'all'
-          ? (me ? <Text style={{ color: colors.azure }}>{me}</Text> : null)
-          : showingLastWeek
-            ? <Text>{t('Semaine dernière', 'Semèn pase')}</Text>
-            : (
-              <>
-                <Text>{t('Semaine', 'Semèn')} {weekNumber(weekId())}</Text>
-                <Text>{` · ${countdown}`}</Text>
-                {me ? <Text style={{ color: colors.azure }}>{` · ${me}`}</Text> : null}
-              </>
-            );
-        return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-            {/* One muted 15 line: "Semaine 52 · fin dans 3 h" (round 6). */}
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
-              {left}
-            </Text>
-            {/* Round 7: one ink-blue text toggle instead of a second switch. */}
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={period === 'week' ? t('Voir le classement depuis le début', 'Wè klasman depi kòmansman') : t('Voir le classement de cette semaine', 'Wè klasman semèn sa a')}
-              onPress={() => { tapLight(); changePeriod(period === 'week' ? 'all' : 'week'); }}
-              activeOpacity={0.7}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-              style={{ minHeight: 32, justifyContent: 'center' }}
-            >
-              <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }} maxFontSizeMultiplier={1.3}>
-                {period === 'week' ? t('Depuis le début', 'Depi kòmansman') : t('Cette semaine', 'Semèn sa a')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        );
-      })()}
+      {/* One control row (Ted: three stacked tab rows read cluttered): the scope as a
+          menu button on the left, Semaine | Total on the right; the countdown under it. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
+        <TouchableOpacity
+          testID="board-scope-menu"
+          onPress={openScopeMenu}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel={t(`Classement : ${scopeName(scope)}. Changer`, `Klasman : ${scopeName(scope)}. Chanje`)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}
+        >
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: colors.ink }}>{scopeName(scope)}</Text>
+          <ChevronDown size={18} color={colors.ink} strokeWidth={2.25} />
+        </TouchableOpacity>
+        {scope !== 'game' ? (
+          <Segmented
+            inline
+            items={[
+              { key: 'week' as BoardPeriod, label: t('Semaine', 'Semèn') },
+              { key: 'all' as BoardPeriod, label: t('Total', 'Total') },
+            ]}
+            value={period}
+            onChange={(k) => { if (k !== period) { tapLight(); changePeriod(k); } }}
+          />
+        ) : null}
+      </View>
+      {scope !== 'game' ? (
+        <Text numberOfLines={1} style={{ marginTop: 2, marginBottom: 12, fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.3}>
+          {period === 'all' ? t('Depuis le début', 'Depi kòmansman') : showingLastWeek ? t('Semaine dernière', 'Semèn pase') : weekEndCountdown(t)}
+        </Text>
+      ) : <View style={{ height: 12 }} />}
     </>
   );
+
+  if (!compact && scope === 'game') {
+    return (
+      <View style={cardStyle}>
+        {header}
+        <GameBoard />
+      </View>
+    );
+  }
 
   if (isLoading) {
     // Rank rows shaped like the real ones (badge · avatar · name · XP) so the
@@ -688,10 +751,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
 
   if (displayList.length === 0) {
     return (
-      <View style={{ ...cardStyle, alignItems: 'center', paddingVertical: 20 }}>
+      <View style={cardStyle}>
         {header}
-        <Trophy color={colors.faint} size={32} />
-        <Text style={{ color: colors.faint, fontSize: 13, marginTop: 8, textAlign: 'center' }}>
+        {/* The podium even when empty: three steps to take. */}
+        {!compact ? <AnimatedPodium items={[]} playKey={`${scope}-${period}-empty`} t={t} /> : null}
+        <Text style={{ color: colors.muted, fontFamily: fonts.regular, fontSize: 13, marginTop: 4, textAlign: 'center' }}>
           {period === 'all'
             ? t('Aucune entrée pour le moment.', 'Poko gen antre.')
             : t('Aucune entrée cette semaine.\nJoue pour apparaître !', 'Poko gen antre semèn sa a.\nJwe pou ou parèt !')}
@@ -708,8 +772,19 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
       {collectiveField ? (
         groups.length > 0 ? (
           <>
-            <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }} />
-            {groups.map((g) => (
+            <AnimatedPodium
+              playKey={`${scope}-${period}`}
+              t={t}
+              items={groups.slice(0, 3).map((g, i) => ({
+                key: g.key, rank: (i + 1) as 1 | 2 | 3,
+                name: collectiveField === 'school' ? displaySchoolName(g.label) : g.label,
+                xp: Number(g.totalXp) || 0, isMe: myGroupKey != null && g.key === myGroupKey,
+                face: collectiveField === 'school'
+                  ? <SchoolCrest name={g.label} size={i === 0 ? 52 : 44} shape="heater" />
+                  : <InitialDisc label={g.label} size={i === 0 ? 64 : 56} />,
+              }))}
+            />
+            {groups.slice(3).map((g) => (
               <GroupRow
                 key={g.key}
                 group={g}
@@ -727,7 +802,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
               >
                 <Pencil size={14} color={colors.azure} />
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
                   {scope === 'school'
                     ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
                     : scope === 'city'
@@ -755,9 +830,19 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           {/* Full board leads with a top-3 podium; the compact widget stays a
               plain list. Falls back to a plain list when fewer than 3 ranked. */}
           {/* Boards: one sheet of ranked rows (the website's board), no podium. */}
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.hairline }}>
+          {!compact ? (
+            <AnimatedPodium
+              playKey={`${scope}-${period}`}
+              t={t}
+              items={displayList.slice(0, 3).map((e: any, i: number) => ({
+                key: e.id || String(i), rank: (i + 1) as 1 | 2 | 3, name: e.displayName || t('Élève', 'Elèv'), xp: Number(e.xp) || 0,
+                isMe: e.id === myUid, face: <BoardAvatar entry={e} size={i === 0 ? 64 : 56} />,
+              }))}
+            />
+          ) : null}
+          <View>
             <Stagger initialDelay={60} step={40}>
-              {displayList.map((entry: any) => (
+              {(!compact ? displayList.slice(3) : displayList).map((entry: any) => (
                 <EntryRow key={entry.id} entry={entry} isMe={entry.id === myUid} compact={compact} delta={deltas[entry.id] || 0} />
               ))}
             </Stagger>
@@ -769,7 +854,60 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange }: Omit<Leaderb
           )}
         </>
       )}
+      {/* Few rows: a quiet invitation instead of dead space. */}
+      {!compact && (collectiveField ? groups.length : displayList.length) < 6 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingVertical: 12 }}>
+          <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
+            {scope === 'school'
+              ? t('Invite ta classe pour faire monter ton école.', 'Envite klas ou pou fè lekòl ou monte.')
+              : t('Invite tes amis à jouer avec toi.', 'Envite zanmi ou vin jwe avè w.')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              tapLight();
+              logInviteSent('other');
+              void Share.share({ message: t('Viens jouer avec moi sur EdLight Academy : https://academy.edlight.org', 'Vin jwe avè m sou EdLight Academy : https://academy.edlight.org') });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('Inviter', 'Envite')}
+            hitSlop={8}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Inviter', 'Envite')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {joinFooter}
+    </View>
+  );
+}
+
+/**
+ * The student's own row, pinned above the tab bar on the full board when their
+ * rank is below the first screen (podium + a few rows). Compact tonal row,
+ * radius 14, no pill. Guests and unranked students get nothing.
+ */
+export function MyRankRow({ bottom, pageSize = 25, period = 'week' }: { bottom: number; pageSize?: number; period?: BoardPeriod }) {
+  const { colors } = useTheme();
+  const language = useStore((s) => s.language);
+  const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const { myEntry, myRank } = useLeaderboard(pageSize, period);
+  if (!myEntry || !myRank || myRank <= 6) return null;
+  const name = (myEntry as any).displayName || t('Élève', 'Elèv');
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${t('Ton rang', 'Ran ou')} ${myRank}, ${name}, ${(myEntry as any).xp ?? 0} XP`}
+      style={{ position: 'absolute', left: 20, right: 20, bottom, flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingRight: 12, borderRadius: 14, borderCurve: 'continuous', backgroundColor: colors.surface }}
+    >
+      <View style={{ width: G_RANK, marginRight: G_GAP, alignItems: 'flex-end' }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{myRank}</Text>
+      </View>
+      <View style={{ width: G_FACE, marginRight: G_GAP, alignItems: 'center' }}><BoardAvatar entry={myEntry} size={32} /></View>
+      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: colors.azure }}>{name}{t(' (toi)', ' (ou)')}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+        {nf((myEntry as any).xp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
+      </Text>
     </View>
   );
 }

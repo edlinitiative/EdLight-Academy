@@ -53,7 +53,7 @@ export default function LessonCompletionPanel({
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const confirmed = alreadyDone || entry.status === 'confirmed';
   const pending = entry.status === 'saving' || entry.status === 'slow' || entry.status === 'queued';
-  const small = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted } as const;
+  const small = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted } as const;
 
   if (compact) {
     const local = confirmed && (entry.outcome === 'local' || (alreadyDone && isGuest));
@@ -91,10 +91,11 @@ export default function LessonCompletionPanel({
             ? <ActivityIndicator size="small" color={colors.azure} />
             : confirmed
               // Done: the plain check in ink blue on a soft tint (no outlined circle).
-              ? <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}><Check color={colors.azure} size={22} strokeWidth={2.4} /></View>
+              // Direction A: a round mark — filled ink blue once done, an open ring to finish.
+              ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}><Check color="#FFFFFF" size={16} strokeWidth={2.6} /></View>
               : entry.status === 'failed'
                 ? <AlertCircle color={colors.dangerInk} size={22} strokeWidth={2} />
-                : <Check color={colors.muted} size={22} strokeWidth={2.2} />}
+                : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.azure }}><Check color={colors.azure} size={16} strokeWidth={2.2} /></View>}
         </PressableScale>
       </View>
     );

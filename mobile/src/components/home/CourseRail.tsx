@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
-import { Sheet, Row } from '../bd';
+import { Row } from '../bd';
 import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
@@ -29,7 +29,8 @@ export default function CourseRail({
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
-    <Sheet>
+    // A (Ted, 2026-12-28): no separator lines — 16pt between rows, rounded stills.
+    <View style={{ gap: 16 }}>
       {rows.map(({ course, summary }) => {
         const name = displayCourseName(course.name);
         const started = summary.completed > 0;
@@ -45,7 +46,7 @@ export default function CourseRail({
             left={(
               // A fixed 16:9 96×54 frame on the surface tone; the still aspect-fills
               // it (centred), so every row's thumbnail has the same shape.
-              <View style={{ width: THUMB_W, height: THUMB_H, backgroundColor: colors.surface, overflow: 'hidden' }}>
+              <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: 10, backgroundColor: colors.surface, overflow: 'hidden' }}>
                 <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} style={{ width: THUMB_W, height: THUMB_H, aspectRatio: undefined }} />
               </View>
             )}
@@ -61,11 +62,11 @@ export default function CourseRail({
               </View>
             )}
             right={<ChevronRight color={colors.faint} size={18} />}
-            style={{ paddingVertical: 12 }}
+            style={{ paddingVertical: 0, borderBottomWidth: 0 }}
           />
         );
       })}
-    </Sheet>
+    </View>
   );
 }
 
@@ -73,16 +74,16 @@ export default function CourseRail({
 export function CourseRailSkeleton() {
   const { colors } = useTheme();
   return (
-    <Sheet>
+    <View style={{ gap: 16 }}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <View style={{ width: THUMB_W, height: THUMB_H, backgroundColor: colors.surface }} />
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: 10, backgroundColor: colors.surface }} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ height: 14, width: '60%', backgroundColor: colors.surface }} />
             <View style={{ height: 10, width: '35%', backgroundColor: colors.surface }} />
           </View>
         </View>
       ))}
-    </Sheet>
+    </View>
   );
 }

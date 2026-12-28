@@ -4,6 +4,7 @@ import { Press } from './bd';
  * They follow src/styles/boards.css: quiet fill controls, a tinted fill for
  * a selection, no outlines, no pills, no shadows.
  */
+import { Check, X } from 'lucide-react-native';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
 import { useTheme, fonts } from '../theme/theme';
@@ -42,7 +43,7 @@ export function QuietButton({
       {loading ? <ActivityIndicator size="small" color={colors.azure} /> : (
         <>
           {icon}
-          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.azure }}>{label}</Text>
+          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 13 : 15, color: colors.azure }}>{label}</Text>
           {trailingIcon}
         </>
       )}
@@ -66,12 +67,13 @@ export function OptionRow({
   tone?: 'ok' | 'bad';
 }) {
   const { colors, isDark } = useTheme();
-  const okFill = isDark ? colors.successSoft : '#E8F5EC';
-  const badFill = isDark ? colors.dangerSoft : '#FDECEC';
-  const fill = (pressed: boolean) => (tone === 'ok' ? okFill
-    : tone === 'bad' ? badFill
-    : selected ? colors.azureSoft
-    : pressed ? colors.border : colors.surface);
+  // Direction A quiz rows (as the Arène QuizPlayer and practice): tonal,
+  // radius 14, no border; the chosen row takes a 1.5 ink outline; the letter
+  // sits in a 28pt white circle that turns into a ✓ / ✕ circle after correction.
+  const okFill = isDark ? colors.successSoft : '#E8F5EE';
+  const badFill = isDark ? colors.dangerSoft : '#FCECEC';
+  const fill = tone === 'ok' ? okFill : tone === 'bad' ? badFill : selected ? colors.azureSoft : colors.surface;
+  const circleBg = tone === 'ok' ? colors.success : tone === 'bad' ? colors.danger : isDark ? colors.bg : '#FFFFFF';
   return (
     <Press
       onPress={() => { select(); onPress(); }}
@@ -80,25 +82,25 @@ export function OptionRow({
       accessibilityLabel={accessibilityLabel ?? (letter ? `${letter}. ${label}` : label)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14,
-        minHeight: 52, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 0,
-        backgroundColor: fill(pressed),
+        minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14,
+        backgroundColor: fill,
+        borderWidth: 1.5, borderColor: !tone && (selected || pressed) ? colors.azure : 'transparent',
       })}
     >
-      {letter ? (
-        <Text style={{ width: 18, fontFamily: fonts.heading, fontSize: 15, color: colors.muted }}>{letter}</Text>
+      {letter || tone ? (
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
+          {tone === 'ok' ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
+            : tone === 'bad' ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+              : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink }}>{letter}</Text>}
+        </View>
       ) : null}
       {labelNode ? <View style={{ flex: 1 }}>{labelNode}</View> : center ? (
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
-          <MathText text={label} style={{ fontSize: 16, lineHeight: 23, color: colors.ink }} />
+          <MathText text={label} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
         </View>
       )}
-      {tone ? (
-        <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: fonts.bold, fontSize: 17, color: tone === 'ok' ? colors.successInk : colors.dangerInk }}>
-          {tone === 'ok' ? '✓' : '✕'}
-        </Text>
-      ) : null}
     </Press>
   );
 }

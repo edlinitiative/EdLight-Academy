@@ -1,4 +1,5 @@
 /** Native user-tournament journey, using the existing authoritative engine. */
+import { BackLink, PageTitle } from '../../components/bd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -309,22 +310,13 @@ export default function TournoisScreen() {
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 60 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60, gap: 16 }}
       >
-        <ArenaButton
-          variant="secondary"
-          label={t('Retour', 'Retounen')}
-          icon={<ChevronLeft color={C.ink} size={18} />}
-          onPress={() => navigation.goBack()}
-          style={{ alignSelf: 'flex-start' }}
-        />
-        <Text
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.5}
-          style={[arenaType.hero, { color: C.ink }]}
-        >
-          {tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}
-        </Text>
+        {/* The app's pushed-screen header: "‹ Arène", then the 28 title. */}
+        <View>
+          <BackLink label={t('Arène', 'Arèn')} onPress={() => navigation.goBack()} />
+          <PageTitle style={{ marginTop: 4 }}>{tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}</PageTitle>
+        </View>
         {error ? (
           <ArenaPanel tone="warn">
             <Text

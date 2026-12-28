@@ -12,7 +12,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert, BackHandler, Pressable } from 'react-native';
-import { X } from 'lucide-react-native';
+import { X, Check, ArrowRight, Flag, BarChart3 } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import SessionFooter from '../../question/SessionFooter';
 import { useReduceMotion } from '../../../utils/motion';
@@ -144,7 +144,7 @@ export default function PracticeRunner({
               <X color={colors.azure} size={22} />
             </Pressable>
           </View>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 16, color: colors.ink, textAlign: 'center' }}>
+          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: colors.ink, textAlign: 'center' }}>
             {title}
           </Text>
           <View style={{ width: SLOT, alignItems: 'flex-end', paddingRight: 10 }}>
@@ -156,14 +156,14 @@ export default function PracticeRunner({
         </View>
       ) : null}
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: chrome === 'full' ? 32 : 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: chrome === 'full' ? 24 : 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         {/* Without the header (a host draws it), the position sits above the question. */}
         {chrome === 'minimal' ? (
           <Text accessibilityLabel={position} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.faint, marginBottom: 8, fontVariant: ['tabular-nums'] }}>
             {`${idx + 1}/${items.length}`}
           </Text>
         ) : null}
-        {/* r7 rhythm: 32pt header → question, 24pt question → options. */}
+        {/* r8 rhythm: 24pt header → question, 24pt question → options. */}
         <View accessibilityRole="header" style={{ marginBottom: 24 }}>
           <Rich text={item.question} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }} />
         </View>
@@ -185,7 +185,9 @@ export default function PracticeRunner({
 
         {checked ? (
           <View
-            style={{ marginTop: 24 }}
+            // r10: the verdict sits 16pt under the answers (the last option's
+            // 8pt bottom margin + 8).
+            style={{ marginTop: 8 }}
             onLayout={(e) => {
               // Bring the correction up once it exists, keeping the options'
               // marks in view above it when they fit.
@@ -212,17 +214,21 @@ export default function PracticeRunner({
       <SessionFooter
         bottomInset={12}
         secondary={chrome === 'full' && mode === 'practice' && answeredAny && !isLast ? {
+          icon: Flag,
           label: t('Terminer', 'Fini'),
           accessibilityLabel: t('Terminer et voir mon bilan', 'Fini epi wè rezilta m'),
           onPress: () => finish('stopped'),
         } : null}
         primary={!checked ? {
+          icon: Check,
           label: t('Vérifier', 'Verifye'),
           accessibilityLabel: t('Vérifier ma réponse', 'Verifye repons mwen'),
           disabled: pending == null,
           onPress: check,
         } : {
-          label: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Question suivante', 'Kesyon swivan'),
+          icon: isLast ? BarChart3 : ArrowRight,
+          label: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Suivante', 'Pwochen'),
+          accessibilityLabel: isLast ? t('Voir mon bilan', 'Wè rezilta m') : t('Question suivante', 'Kesyon swivan'),
           onPress: advance,
         }}
       />

@@ -287,12 +287,12 @@ export default function ChapterTest({
                     <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
                       <Text style={{ color: colors.faint, fontVariant: ['tabular-nums'] }}>{i + 1}. </Text>{c.question}
                     </Text>
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.successInk, marginTop: 6 }}>{c.answer}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.successInk, marginTop: 6 }}>{c.answer}</Text>
                     {!ok && given != null ? (
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.dangerInk, marginTop: 2, textDecorationLine: 'line-through' }}>{c.options[given]}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.dangerInk, marginTop: 2, textDecorationLine: 'line-through' }}>{c.options[given]}</Text>
                     ) : null}
                     {!ok && c.explanation ? (
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 6 }}>{c.explanation}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 6 }}>{c.explanation}</Text>
                     ) : null}
                   </View>
                 </View>
@@ -322,7 +322,7 @@ export default function ChapterTest({
   if (phase === 'intro') {
     return shell(
       <ScrollView contentContainerStyle={{ padding: 16 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: colors.ink, marginTop: 8 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink, marginTop: 8 }}>
           {unitTitle || t('Test du chapitre', 'Tès chapit la')}
         </Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>
@@ -382,9 +382,9 @@ export default function ChapterTest({
                 <View style={{ width: 18, alignItems: 'center' }}>
                   {isSel
                     ? <Check color={colors.azure} size={17} strokeWidth={2.6} />
-                    : <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.faint }}>{String.fromCharCode(65 + i)}</Text>}
+                    : <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.faint }}>{String.fromCharCode(65 + i)}</Text>}
                 </View>
-                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.ink }}>{opt}</Text>
+                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink }}>{opt}</Text>
               </PressableScale>
             );
           })}

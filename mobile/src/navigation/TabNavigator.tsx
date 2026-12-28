@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Platform } from 'react-native';
@@ -21,7 +21,13 @@ export type TabParamList = {
   Courses: undefined;
   Exams: undefined;
   /** intent: opened from the ArenaHub route as practice or a friend challenge. */
-  Trivia: { intent?: 'practice' | 'challenge'; nonce?: number } | undefined;
+  Trivia: {
+    intent?: 'practice' | 'challenge'; nonce?: number;
+    /** Home's game rail: open this arcade game directly (consumed by TriviaScreen). */
+    game?: string;
+    /** Home's Explorer "Jeux": open the hub on this segment (consumed by JeuxHub). */
+    hub?: 'jouer' | 'arene' | 'records' | 'classement';
+  } | undefined;
   Profile: undefined;
 };
 
@@ -39,7 +45,7 @@ const Tab = createBottomTabNavigator<TabParamList>();
 // white capsule never floats over the night world.
 type BarTone = 'light' | 'dark' | 'night';
 const BAR = {
-  light: { bg: '#FFFFFF', lens: '#E6EEF9', active: '#003A86', inactive: '#5F6B7A', shadow: 0.12 },
+  light: { bg: '#FAFBFD', lens: '#E6EEF9', active: '#004AAD', inactive: '#5E6B80', shadow: 0.07 },
   dark: { bg: '#162238', lens: '#1C304E', active: '#7DB4F8', inactive: '#94A3B8', shadow: 0.45 },
   night: { bg: '#0B1730', lens: '#1F3456', active: '#9DC4FF', inactive: '#7F95B8', shadow: 0.5 },
 } as const;
@@ -55,7 +61,9 @@ const BAR_MARGIN = JS_TAB_BAR.margin;
 // 23, up from 20, to match the reference's optical size. The glyphs themselves
 // are now real filled SF Symbols on iOS (see TabIcon.tsx) rather than Lucide
 // outlines, which is what actually closed the gap to the reference.
-const ICON_SIZE = 23;
+// Direction A (2026-12-28): 22pt Lucide line icons with a 13pt caption, the
+// selected tab in ink on the #E6EEF9 tint, like the mockup.
+const ICON_SIZE = 22;
 
 // Two taps on the SAME tab within this window trigger a data refresh.
 const DOUBLE_TAP_MS = 350;
@@ -70,11 +78,13 @@ const DOUBLE_TAP_MS = 350;
 // screen's tabBarAccessibilityLabel.
 function TabItem({
   icon,
+  label,
   color,
   focused,
   tone,
 }: {
   icon: TabIconName;
+  label: string;
   color: string;
   focused: boolean;
   tone: BarTone;
@@ -112,8 +122,9 @@ function TabItem({
           lensStyle,
         ]}
       />
-      <Animated.View style={glyphStyle}>
+      <Animated.View style={[glyphStyle, { alignItems: 'center', gap: 2 }]}>
         <TabIcon name={icon} color={color} size={ICON_SIZE} focused={focused} />
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'SourceSans3-SemiBold', fontSize: 13, lineHeight: 15, color }}>{label}</Text>
       </Animated.View>
     </View>
   );
@@ -133,7 +144,9 @@ function JsTabNavigator() {
   const { width } = useWindowDimensions();
   // Which tab is on screen decides the bar's tone (Jeux → night).
   const [activeTab, setActiveTab] = useState('Dashboard');
-  const tone: BarTone = activeTab === 'Trivia' ? 'night' : dark ? 'dark' : 'light';
+  // Direction A: the Arène tab is quiet white like the rest (no night bar).
+  void activeTab;
+  const tone: BarTone = dark ? 'dark' : 'light';
   const bar = BAR[tone];
   // On tablets the capsule stays phone-sized and centred instead of stretching.
   const sideMargin = Math.max(BAR_MARGIN, (width - 420) / 2);
@@ -220,7 +233,7 @@ function JsTabNavigator() {
         options={{
           tabBarAccessibilityLabel: t('Accueil', 'Akèy'),
           tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="dashboard" color={color} focused={focused} tone={tone} />
+            <TabItem icon="dashboard" label={t('Accueil', 'Akèy')} color={color} focused={focused} tone={tone} />
           ),
         }}
       />
@@ -238,7 +251,7 @@ function JsTabNavigator() {
         options={{
           tabBarAccessibilityLabel: t('Cours', 'Kou'),
           tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="courses" color={color} focused={focused} tone={tone} />
+            <TabItem icon="courses" label={t('Cours', 'Kou')} color={color} focused={focused} tone={tone} />
           ),
         }}
       />
@@ -260,6 +273,7 @@ function JsTabNavigator() {
           tabBarIcon: ({ color, focused }) => (
             <TabItem
               icon="exams"
+              label={t('Examens', 'Egzamen')}
               color={color}
               focused={focused} tone={tone}
             />
@@ -270,9 +284,9 @@ function JsTabNavigator() {
         name="Trivia"
         component={TriviaTab}
         options={{
-          tabBarAccessibilityLabel: t('Jeux', 'Jwèt'),
+          tabBarAccessibilityLabel: t('Arène', 'Arèn'),
           tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="games" color={color} focused={focused} tone={tone} />
+            <TabItem icon="games" label={t('Arène', 'Arèn')} color={color} focused={focused} tone={tone} />
           ),
         }}
       />
@@ -282,7 +296,7 @@ function JsTabNavigator() {
         options={{
           tabBarAccessibilityLabel: t('Profil', 'Pwofil'),
           tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="profile" color={color} focused={focused} tone={tone} />
+            <TabItem icon="profile" label={t('Profil', 'Pwofil')} color={color} focused={focused} tone={tone} />
           ),
         }}
       />
@@ -294,10 +308,10 @@ const styles = StyleSheet.create({
   item: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 6,
-    minWidth: 58,
+    minWidth: 64,
   },
 });
 

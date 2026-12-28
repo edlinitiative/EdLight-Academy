@@ -58,7 +58,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
           {t('Toi', 'Ou')} {challenge.challengerScore} · {who} {challenge.opponent?.score ?? 0} · {t('sur', 'sou')} {challenge.total}
         </Text>
       </View>
-      <Text style={[arenaType.name, { fontSize: 14, color: result === 'lost' ? C.coral : C.inkSoft }]}>{action}</Text>
+      <Text style={[arenaType.name, { fontSize: 15, color: result === 'lost' ? C.coral : C.inkSoft }]}>{action}</Text>
     </PressableScale>
   );
 }

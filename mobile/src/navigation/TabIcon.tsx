@@ -1,5 +1,8 @@
 /**
  * TabIcon — real SF Symbols on iOS, Lucide everywhere else.
+ * Direction A (2026-12-28): OUTLINE glyphs (house / book / doc.text /
+ * gamecontroller / person; Lucide House / BookOpen / FileText / Swords /
+ * UserRound). The notes below describe the earlier filled set.
  * ---------------------------------------------------------------------------
  * The reference bar (Ted's Ledger app) is a stock SwiftUI `TabView` with
  * `.tint(Ink.brass)` and nothing else: verified there is ZERO tab-bar
@@ -18,7 +21,7 @@ import React from 'react';
 import { Platform } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import {
-  LayoutDashboard, BookOpen, ClipboardList, ListChecks, Gamepad2, User,
+  House, BookOpen, FileText, ListChecks, Swords, UserRound,
 } from 'lucide-react-native';
 
 export type TabIconName = 'dashboard' | 'courses' | 'exams' | 'quiz' | 'games' | 'profile';
@@ -28,22 +31,23 @@ export type TabIconName = 'dashboard' | 'courses' | 'exams' | 'quiz' | 'games' |
  * (calendar.badge.clock / dumbbell.fill / books.vertical.fill /
  * square.and.pencil / cup.and.saucer.fill) — solid, high-weight glyphs.
  */
+// Direction A (2026-12-28): outline glyphs everywhere, selected stays outline.
 const SF: Record<TabIconName, SymbolViewProps['name']> = {
-  dashboard: 'square.grid.2x2.fill',
-  courses: 'books.vertical.fill',
-  exams: 'list.bullet.clipboard.fill',
+  dashboard: 'house',
+  courses: 'book',
+  exams: 'doc.text',
   quiz: 'checklist',
-  games: 'gamecontroller.fill',
-  profile: 'person.fill',
+  games: 'gamecontroller',
+  profile: 'person',
 };
 
-const LUCIDE: Record<TabIconName, typeof LayoutDashboard> = {
-  dashboard: LayoutDashboard,
+const LUCIDE: Record<TabIconName, typeof House> = {
+  dashboard: House,
   courses: BookOpen,
-  exams: ClipboardList,
+  exams: FileText,
   quiz: ListChecks,
-  games: Gamepad2,
-  profile: User,
+  games: Swords,
+  profile: UserRound,
 };
 
 export default function TabIcon({
@@ -79,5 +83,5 @@ export default function TabIcon({
 
 function renderLucide(name: TabIconName, color: string, size: number, focused: boolean) {
   const Icon = LUCIDE[name];
-  return <Icon color={color} size={size} strokeWidth={focused ? 2.4 : 2} />;
+  return <Icon color={color} size={size} strokeWidth={focused ? 2 : 1.75} />;
 }

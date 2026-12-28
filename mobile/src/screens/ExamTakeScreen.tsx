@@ -4,11 +4,13 @@ import {
   Alert, BackHandler, KeyboardAvoidingView, Platform, Dimensions, AppState,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { subjectBreakdownOf } from '../utils/examReadiness';
+import { dailyDoneKey, localDateKey } from '../utils/dailyPractice';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, X } from 'lucide-react-native';
+import { Check, X, ChevronLeft, ArrowRight, Send, Clock } from 'lucide-react-native';
 import { fetchSingleExam } from '../utils/examCatalog';
 import { examHeading } from '../../../shared/examNaming';
 import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
@@ -250,7 +252,7 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
         backgroundColor: colors.surface,
         borderRadius: 0,
         padding: 16,
-        fontSize: 16,
+        fontSize: 17,
         lineHeight: 23,
         color: colors.ink,
         minHeight,
@@ -309,9 +311,11 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   // Folded: one quiet text button.
   if (shown === 0) {
     return (
-      <View style={{ marginTop: 8, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      // r11: a fixed 24pt from the last input to the link on every question
+      // (TextLink's own 10pt hitSlop keeps the touch target).
+      <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
         <TextLink
-          style={{ fontSize: 16 }}
+          style={{ fontSize: 17, lineHeight: 22 }}
           label={t('Indice', 'Endis')}
           accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
           onPress={() => setShown(1)}
@@ -321,8 +325,8 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   }
 
   return (
-    <Fill style={{ marginTop: 20, gap: 8, padding: 16 }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.muted }}>
+    <Fill style={{ marginTop: 24, gap: 8, padding: 16 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.muted }}>
         {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown}/${clean.length}` : t('Indice', 'Endis')}
       </Text>
       {clean.slice(0, shown).map((h, i) => (
@@ -330,7 +334,7 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
       ))}
       {shown < clean.length ? (
         <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-          <TextLink small label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
+          <TextLink label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
         </View>
       ) : null}
     </Fill>
@@ -729,6 +733,18 @@ export default function ExamTakeScreen() {
         maxPoints: r.result?.maxPoints ?? 0,
       }));
 
+      // Entraînement du jour: mark the day done on this phone (guests and
+      // offline too), with the score Home / Examens / Mon plan show.
+      if (exam?.daily) {
+        AsyncStorage.setItem(dailyDoneKey(user?.uid, localDateKey()), JSON.stringify({
+          examId,
+          correct: Math.round(graded.summary?.correctCount ?? 0),
+          total: questions.length,
+          pct: graded.summary?.percentage ?? 0,
+          at: Date.now(),
+        })).catch(() => {});
+      }
+
       if (user?.uid) {
         // Result + attempt `submitted` mark in ONE atomic batch (they were two
         // awaits, attempt first: a failure between them left a "submitted"
@@ -738,7 +754,18 @@ export default function ExamTakeScreen() {
         // queued copy: a replay that finds it already written is done.
         const submittedAtMs = Date.now();
         const opId = examSubmitOpId(examId, submittedAtMs);
+        // Mixed paper (daily practice / multi-subject custom exam): score per
+        // subject, so readiness credits each question to its own subject.
+        const mixed = String(exam?.subject ?? '').includes(',') || !!exam?.daily;
+        const subjectBreakdown = mixed
+          ? subjectBreakdownOf(gradedResults, (i) => {
+            const title = sectionMeta.find((m) => i >= m.start && i <= m.end)?.title ?? String(questions[i]?.sectionTitle ?? '');
+            const s = normalizeSubject(subjectFromText(title) || title || '');
+            return s && s !== 'Autre' ? s : '';
+          })
+          : null;
         const resultDoc = {
+          ...(subjectBreakdown && Object.keys(subjectBreakdown).length ? { subjectBreakdown } : {}),
           exam_id: examId,
           level,
           // Save the cleaned short title, not the raw ministry boilerplate.
@@ -910,7 +937,7 @@ export default function ExamTakeScreen() {
         <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
           <X color={colors.azure} size={22} />
         </TouchableOpacity>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink, flex: 1 }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, flex: 1 }} numberOfLines={1}>
           {exam ? normalizeExamTitle(exam) : t('Examen', 'Egzamen')}
         </Text>
       </View>
@@ -1115,8 +1142,8 @@ export default function ExamTakeScreen() {
           also holds "Remettre"), a quiet timer (red only in the last five
           minutes). */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, backgroundColor: colors.bg }}>
-        {/* 6 + 82 on the left = 72 + 16 on the right, so the title is centred. */}
-        <View style={{ width: 82, alignItems: 'flex-start' }}>
+        {/* 6 + 98 on the left = 88 + 16 on the right, so the title is centred. */}
+        <View style={{ width: 98, alignItems: 'flex-start' }}>
           <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
             <X color={colors.azure} size={22} />
           </TouchableOpacity>
@@ -1129,7 +1156,7 @@ export default function ExamTakeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
-          <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
           {/* Only a failed save is worth a line; a working autosave is silent. */}
           {user?.uid && saveState?.kind === 'failed' ? (
             <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.warnInk, textAlign: 'center' }} numberOfLines={1}>
@@ -1137,18 +1164,21 @@ export default function ExamTakeScreen() {
             </Text>
           ) : null}
         </TouchableOpacity>
-        <View style={{ width: 72, alignItems: 'flex-end' }}>
+        <View style={{ width: 88, alignItems: 'flex-end' }}>
           {secondsLeft != null ? (
-            <Text
+            // Direction A: the clock as an icon + Jakarta number pair.
+            <View
               accessible
               accessibilityRole="timer"
               accessibilityLabel={`${t('Temps restant', 'Tan ki rete')} : ${formatTime(secondsLeft)}`}
               accessibilityLiveRegion={lowTime ? 'polite' : 'none'}
-              numberOfLines={1}
-              style={{ fontFamily: fonts.bold, fontSize: 15, color: lowTime ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
-              {formatTime(secondsLeft)}
-            </Text>
+              <Clock color={lowTime ? colors.warnInk : colors.azure} size={15} strokeWidth={2.25} />
+              <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, color: lowTime ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}>
+                {formatTime(secondsLeft)}
+              </Text>
+            </View>
           ) : null}
         </View>
       </View>
@@ -1362,17 +1392,23 @@ export default function ExamTakeScreen() {
           on the right half. */}
       <SessionFooter
         bottomInset={insets.bottom}
-        secondary={isFirst ? null : {
+        secondary={{
+          icon: ChevronLeft,
           label: t('Précédente', 'Anvan'),
+          // Shown on question 1 too (disabled), so the bar always reads
+          // Précédente / Suivante.
+          disabled: isFirst,
           accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
           onPress: () => setCurrentIdx(Math.max(0, safeIdx - 1)),
         }}
         primary={isLast ? {
+          icon: Send,
           label: t('Remettre', 'Remèt'),
           accessibilityLabel: t('Remettre', 'Remèt'),
           loading: submitting,
           onPress: () => { tapMedium(); handleSubmit(); },
         } : {
+          icon: ArrowRight,
           label: t('Suivante', 'Pwochen'),
           accessibilityLabel: t('Question suivante', 'Kesyon pwochen'),
           onPress: () => setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1)),

@@ -16,10 +16,11 @@ import type { ProgressMap } from '../../../utils/mastery';
  * fixed 32pt tabular column under the chapter number, the title (17 regular)
  * on the 32 edge, the duration flush right (17 regular muted). One hairline
  * (StyleSheet.hairlineWidth) inset at 32 for every row, 52pt rhythm. Same row
- * geometry on the course page and the lesson page. Current: on the lesson page
- * (`mark="band"`) a surface band kept inside the screen margins, the number
- * and title bold ink blue; on the course page (`mark="next"`) the next lesson
- * gets an ink-blue number and a medium title, no band. Done = a muted check
+ * geometry on the course page and the lesson page. Current (r11): ONE
+ * treatment on both pages — the number, title and duration stay on exactly
+ * the other rows' columns; a colors.surface tint bleeds behind the row to the
+ * screen edges (`bleed`), with full-width hairlines above and below it; the
+ * number and title bold ink blue. Done = a muted check
  * before the duration (green is for right/wrong only). State is always said
  * in words to screen readers (LJ-04).
  *
@@ -28,7 +29,7 @@ import type { ProgressMap } from '../../../utils/mastery';
  */
 export default function ChapterOutline({
   lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 52, chapterNo, startIndex = 0,
-  chapterLength, indent = 0, mark = 'band',
+  chapterLength, indent = 0, ruleAbove = false, bleed = 16,
 }: {
   lessons: any[];
   currentId: string | null;
@@ -46,8 +47,15 @@ export default function ChapterOutline({
   chapterLength?: number;
   /** Left indent of every row: the overview puts the lesson rows on the chapter title's column (32). */
   indent?: number;
-  /** How the current lesson reads: a surface band (lesson page) or the "next" mark (course page). */
+  /** Kept for callers; since r10 both pages mark the current lesson the same way. */
   mark?: 'band' | 'next';
+  /**
+   * r10 (lesson page): a full-width 1pt rule under the section header, like
+   * every other header's list; the first row then drops its own inset rule.
+   */
+  ruleAbove?: boolean;
+  /** The page margin the list sits in: the current row's tint reaches past it to the screen edge. */
+  bleed?: number;
 }) {
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -60,15 +68,21 @@ export default function ChapterOutline({
 
   // The lesson after which the test opens: "Après 1.7".
   const total = chapterLength ?? startIndex + lessons.length;
+  const lastIsBand = false;
   const lastNo = total > 0 ? (chapterNo != null ? `${chapterNo}.${total}` : `${total}`) : null;
 
   return (
-    <View style={indent ? { paddingLeft: indent } : undefined}>
+    <View style={[indent ? { paddingLeft: indent } : null, ruleAbove ? { borderTopWidth: 1, borderTopColor: colors.border } : null]}>
       {lessons.map((lesson: any, i: number) => {
         const state = rowState(lesson.id, currentId, progress);
         const ev = lessonEvidence(lesson.id, progress);
         const current = state === 'current';
-        const band = current && mark === 'band';
+        // Direction A (2026-12-28): no tinted band — the screen's one tonal
+        // block is its hero. Current = the number and title in bold ink blue.
+        const band = false;
+        // The row right under the tint drops its hairline (no rule touching
+        // the tint's lower edge).
+        const afterBand = false;
         const dur = formatMinutes(lessonMinutes(lesson));
         const words = [
           current ? t('Leçon actuelle', 'Leson kounye a') : null,
@@ -86,27 +100,22 @@ export default function ChapterOutline({
             accessibilityRole="button"
             accessibilityState={{ selected: current }}
             accessibilityLabel={`${lesson.title}. ${words}${dur ? `, ${dur}` : ''}`}
-            // Lesson page: the current lesson sits on a surface band inside the
-            // screen margins; 8pt of the band's inset comes out of the number
-            // column so the title stays on the 32 edge.
-            style={band
-              ? { flexDirection: 'row', alignItems: 'stretch', backgroundColor: colors.surface, paddingLeft: 8, paddingRight: 8 }
-              : { flexDirection: 'row', alignItems: 'stretch' }}
+            style={{ flexDirection: 'row', alignItems: 'stretch' }}
           >
-            <View style={band ? { ...numCol, width: 24 } : numCol}>
-              <Text style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
+            <View style={numCol}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
             </View>
-            <View style={band ? { ...body, borderTopWidth: 0 } : body}>
+            <View style={band || afterBand || (ruleAbove && i === 0) ? { ...body, borderTopWidth: 0 } : body}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: band ? fonts.bold : current ? fonts.medium : fonts.regular, fontSize: 17, lineHeight: 22, color: band ? colors.azureInk : colors.ink }}>
+                <Text numberOfLines={2} style={{ fontFamily: current ? fonts.heading : fonts.regular, fontSize: 17, lineHeight: 22, letterSpacing: current ? -0.2 : 0, color: current ? colors.azure : colors.ink }}>
                   {lesson.title}
                 </Text>
                 {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
               </View>
-              {state === 'done' ? <Check color={colors.muted} size={16} strokeWidth={2.2} /> : null}
-              {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.faint} size={15} strokeWidth={1.8} /> : null}
+              {state === 'done' ? <Check color={colors.azure} size={16} strokeWidth={2.2} /> : null}
+              {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.muted} size={15} strokeWidth={2} /> : null}
               {dur ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
               ) : null}
             </View>
           </PressableScale>
@@ -128,15 +137,15 @@ export default function ChapterOutline({
         <View style={numCol}>
           {testReady
             ? <Flag color={colors.azure} size={16} strokeWidth={2} />
-            : <Lock color={colors.faint} size={15} strokeWidth={2} />}
+            : <Lock color={colors.faint} size={16} strokeWidth={2} />}
         </View>
-        <View style={body}>
+        <View style={lastIsBand ? { ...body, borderTopWidth: 0 } : body}>
           {/* Locked: the label stays ink (legible); only the lock is grey. */}
           <Text style={{ flex: 1, fontFamily: testReady ? fonts.bold : fonts.regular, fontSize: 17, lineHeight: 22, color: testReady ? colors.azure : colors.ink }}>
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
           {testReady ? <ChevronRight color={colors.faint} size={18} /> : lastNo ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
               {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
           ) : null}

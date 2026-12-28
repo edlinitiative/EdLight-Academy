@@ -32,7 +32,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   const card = { ...cardSurface, padding: 16, gap: 12 };
   const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
   const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
-  const heading = { ...text, fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4 };
+  const heading = { ...text, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 };
   const invite = async () => {
     if (!data?.link) return;
     const message = isCreole
@@ -45,7 +45,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
       {[[t('Recrues', 'Rekri'), s.recruits], [t('Recrues actives', 'Rekri aktif'), s.retained], [t('En cours', 'An kou'), s.pending]].map(([label, value]) => (
         <View key={String(label)} style={{ minWidth: 90 }} accessible accessibilityLabel={`${label} : ${value}`}>
           <Text style={muted}>{label}</Text>
-          <Text style={{ ...text, fontFamily: fonts.heading, fontSize: 21, fontVariant: ['tabular-nums'] }}>{value}</Text>
+          <Text style={{ ...text, fontFamily: fonts.heading, fontSize: 22, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
       ))}
     </View>

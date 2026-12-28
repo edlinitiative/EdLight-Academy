@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { Check, ChevronRight } from 'lucide-react-native';
+import { CalendarCheck, Check, ChevronRight } from 'lucide-react-native';
 import { ArenaButton } from '../arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
@@ -47,11 +47,15 @@ export default function DailyChallengeBanner({
       : t('10 questions · +50 XP', '10 kesyon · +50 XP');
     const body = (
       <>
+        {/* Round 12: the game rows' 22pt line icon in the action ink blue. */}
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <CalendarCheck color={C.signal} size={22} strokeWidth={2} />
+        </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>
             {done ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
         {done
           ? <Check color={C.success} size={20} />
@@ -100,7 +104,7 @@ export default function DailyChallengeBanner({
     <View style={[{ gap: compact ? 10 : 12 }, style]}>
       <View style={{ gap: 2 }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>
           {t('10 questions · +50 XP', '10 kesyon · +50 XP')}
         </Text>
       </View>

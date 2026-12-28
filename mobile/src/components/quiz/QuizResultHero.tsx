@@ -142,7 +142,7 @@ function ScoreRing({
           {/* The score is the moment — set it in the display face, not in the
               same sans as the surrounding chrome. */}
           <Text style={{ fontSize: 34, fontFamily: fonts.display, color: '#fff', letterSpacing: -1 }}>
-            {shownScore}<Text style={{ fontSize: 18, color: 'rgba(255,255,255,0.5)' }}>/{total}</Text>
+            {shownScore}<Text style={{ fontSize: 17, color: 'rgba(255,255,255,0.5)' }}>/{total}</Text>
           </Text>
           <Text style={{ fontSize: 13, color: to, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.5 }}>
             {shownPct}%
@@ -312,7 +312,7 @@ export default function QuizResultHero({
           </View>
 
           <Text
-            style={{ fontSize: 23, fontFamily: typeScale.num.fontFamily, color: '#fff', marginTop: 22, letterSpacing: -0.5, textAlign: 'center' }}
+            style={{ fontSize: 22, fontFamily: typeScale.num.fontFamily, color: '#fff', marginTop: 22, letterSpacing: -0.5, textAlign: 'center' }}
           >
             {title}
           </Text>

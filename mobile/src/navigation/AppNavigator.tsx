@@ -19,6 +19,7 @@ import ChallengeScreen from '../screens/ChallengeScreen';
 import TeachScreen from '../screens/TeachScreen';
 import ClassesScreen from '../screens/ClassesScreen';
 import ProgressShareScreen from '../screens/ProgressShareScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import AmbassadorScreen from '../screens/AmbassadorScreen';
 import SearchScreen from '../screens/SearchScreen';
 import ArenaLobbyScreen from '../screens/arena/ArenaLobbyScreen';
@@ -84,6 +85,8 @@ export type RootParamList = {
   Teach: undefined;
   Classes: undefined;
   ProgressShare: undefined;
+  /** Réglages, pushed from the gear on Profil (profile = identity, this = settings). */
+  Settings: undefined;
   Ambassador: undefined;
   Defi: { code: string };
   /** Mon avatar (web /profile/avatar). `preview` is dev-only (signed-out screenshots). */
@@ -483,6 +486,7 @@ export default function AppNavigator() {
               />
               <Stack.Screen name="Classes" component={ClassesScreen} options={tx('slide_from_right')} />
               <Stack.Screen name="ProgressShare" component={ProgressShareScreen} options={tx('slide_from_right')} />
+              <Stack.Screen name="Settings" component={SettingsScreen} options={tx('slide_from_right')} />
               <Stack.Screen name="Ambassador" component={AmbassadorScreen} options={tx('slide_from_right')} />
               <Stack.Screen
                 name="AvatarEditor"

@@ -431,7 +431,7 @@ function TierRing({ ring, active, isCreole }: {
         />
       </Svg>
       <View style={{ position: 'absolute', alignItems: 'center' }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: tone, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: tone, fontVariant: ['tabular-nums'] }}>
           {ring.secondsInTier}
         </Text>
       </View>
@@ -590,7 +590,7 @@ function AnswerOption({
           width: 44, height: 44, borderRadius: 0,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: labelText }}>{label}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: labelText }}>{label}</Text>
         </View>
         <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: textColor, flex: 1 }}>
           {opt}

@@ -262,14 +262,14 @@ export default function SpotlightCard({
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 24, lineHeight: 30 }]}>{item.title}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 22, lineHeight: 30 }]}>{item.title}</Text>
             {when ? <Text style={[arenaType.status, { color: C.inkSoft }]}>{when}</Text> : null}
           </View>
 
           {countdown && copy.countdownLabel ? (
             <View testID="spotlight-countdown" style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(19,36,63,0.86)', borderRadius: 0, paddingVertical: 10, paddingHorizontal: 14 }}>
               <Text style={[arenaType.label, { color: C.muted }]}>{copy.countdownLabel}</Text>
-              <Text style={[arenaType.score, { color: C.ink, fontSize: 30, lineHeight: 39, letterSpacing: -0.8 }]}>{countdown}</Text>
+              <Text style={[arenaType.score, { color: C.ink, fontSize: 28, lineHeight: 39, letterSpacing: -0.8 }]}>{countdown}</Text>
             </View>
           ) : null}
 
@@ -305,7 +305,7 @@ export default function SpotlightCard({
             style={{ minHeight: 48, borderRadius: 0, backgroundColor: C.coral, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16 }}
           >
             <Sheen width={ctaWidth} still={still} />
-            <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 16 }]}>{copy.cta}</Text>
+            <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 17 }]}>{copy.cta}</Text>
             <ChevronRight size={18} color={C.onCoral} strokeWidth={2.6} />
           </View>
         </View>

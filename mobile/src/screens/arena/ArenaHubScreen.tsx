@@ -46,7 +46,7 @@ export default function ArenaHubScreen() {
         <BackLink label={t('Retour', 'Retounen')} onPress={back} />
         <PageTitle>{t('Arène', 'Arèn')}</PageTitle>
       </View>
-      {/* The arcade owns the scroll view and pins "Jouer une partie" at the
+      {/* The arcade owns the scroll view and pins its primary at the
           bottom (round 6); the demo / championship note rides as its header. */}
       <ArenaArcade
         onPractice={() => toTrivia('practice')}

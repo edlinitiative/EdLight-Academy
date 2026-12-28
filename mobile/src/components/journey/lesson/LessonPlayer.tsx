@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { PlayCircle, WifiOff, RotateCcw } from 'lucide-react-native';
 import BoardCover from '../../courses/BoardCover';
 import PressableScale from '../../ui/PressableScale';
-import { typeScale, useTheme } from '../../../theme/theme';
+import { typeScale } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
 import { formatResume, resumeSecondsFor, saveVideoPosition } from '../../../utils/videoPositions';
 
@@ -67,7 +67,6 @@ export default function LessonPlayer({
   positionKey?: string;
   uid?: string | null;
 }) {
-  const { colors } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(autoStart);
@@ -163,9 +162,6 @@ export default function LessonPlayer({
         play
         crop={crop}
         playSize={44}
-        // White backing (not the surface tone): a scan's paper edge then
-        // melts into the page instead of reading as a grey line.
-        style={{ backgroundColor: colors.bg }}
         onPress={() => setStarted(true)}
         accessibilityLabel={`${resumeAt > 0 ? t(`Reprendre la vidéo à ${formatResume(resumeAt)}`, `Kontinye videyo a nan ${formatResume(resumeAt)}`) : t('Lire la vidéo', 'Jwe videyo a')}${durationLabel ? `, ${durationLabel}` : ''}`}
       />

@@ -1,9 +1,9 @@
 import React from 'react';
-import { Modal, View, Text, TouchableOpacity } from 'react-native';
+import { Modal, View, TouchableOpacity } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import useStore from '../contexts/store';
-import { useColors, typeScale } from '../theme/theme';
+import { useColors } from '../theme/theme';
 import AuthScreen from '../screens/AuthScreen';
 import { useReduceMotion } from '../utils/motion';
 
@@ -30,23 +30,6 @@ export default function AuthModal() {
       onRequestClose={dismissable ? () => setShowAuthModal(false) : undefined}
     >
       <View style={{ flex: 1, backgroundColor: colors.bg }} accessibilityViewIsModal>
-        {!dismissable && (
-          // The one fill block above the form (Boards), square, no colour band.
-          <View style={{ paddingHorizontal: 16, paddingTop: insets.top + 12 }}>
-            <View style={{ backgroundColor: colors.surface, padding: 16 }}>
-            <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>
-              {t('Crée un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye')}
-            </Text>
-            <Text style={[typeScale.body, { color: colors.muted, marginTop: 4 }]}>
-              {t(
-                "Tu as atteint la limite d'exploration. Inscris-toi pour garder ta progression.",
-                'Ou rive nan limit eksplorasyon an : enskri pou konsève pwogrè ou.',
-              )}
-            </Text>
-            </View>
-          </View>
-        )}
-
         {dismissable && (
           <TouchableOpacity
             onPress={() => setShowAuthModal(false)}
@@ -63,11 +46,14 @@ export default function AuthModal() {
             accessibilityRole="button"
             accessibilityLabel={t('Fermer', 'Fèmen')}
           >
-            <X color={colors.ink} size={22} strokeWidth={2} />
+            {/* White: it sits on AuthScreen's ink-blue brand band. */}
+            <X color="#FFFFFF" size={22} strokeWidth={2} />
           </TouchableOpacity>
         )}
 
-        <AuthScreen />
+        {/* Not dismissable = the guest hit the exploration limit: AuthScreen
+            asks for an account in its title. */}
+        <AuthScreen gated={!dismissable} />
       </View>
     </Modal>
   );

@@ -3,7 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import { validate, type Block, type CompiledQuestion, type Response, type Widget } from '../../utils/question';
 import MathText from '../MathText';
 import ExamFigure from '../ExamFigure';
-import { MathChips, MathPreview } from '../ExamAnswerInput';
+import { MathChips, MathPreview, MATH_KEYS_AS_ACCESSORY } from '../ExamAnswerInput';
 import useStore from '../../contexts/store';
 import { useColors, useTheme, typeScale, fonts } from '../../theme/theme';
 import { mathToText } from '../../utils/mathText';
@@ -71,6 +71,8 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
   const { radius, isDark } = useTheme();
   const t = useT();
   const text = typeof value === 'string' ? value : value == null ? '' : String(value);
+  const accessoryId = `widget-math-${React.useId()}`;
+  const [focused, setFocused] = React.useState(false);
 
   const numeric = widget.kind === 'numeric';
   const field = {
@@ -80,7 +82,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.ink,
     minHeight: 44,
   } as const;
@@ -106,14 +108,17 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
   }
 
   const unit = numeric && widget.unit ? String(widget.unit) : '';
+  const keys = mathy && !numeric;
   return (
     <View style={{ gap: 6 }}>
       {widgetLabel(widget) ? (
         <MathRunsText text={String((widget as any).label)} style={[typeScale.label, { color: colors.muted }]} />
       ) : null}
-      {mathy && !numeric ? <MathChips onInsert={(c) => onChange(text + c)} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <TextInput
+          inputAccessoryViewID={keys && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           value={text}
           onChangeText={onChange}
           keyboardType={numeric ? 'decimal-pad' : 'default'}
@@ -123,7 +128,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
           multiline={!numeric}
           placeholder={numeric ? t('Votre résultat…', 'Rezilta ou…') : t('Votre réponse…', 'Repons ou…')}
           placeholderTextColor={colors.faint}
-          style={[field, { flex: 1, minHeight: numeric ? 48 : 96, paddingVertical: 12 }]}
+          style={[field, { flex: 1, minHeight: numeric ? 48 : 96, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: focused ? colors.azure : 'transparent' }]}
           textAlignVertical={numeric ? 'center' : 'top'}
         />
         {unit ? (
@@ -132,6 +137,7 @@ function WidgetInput({ widget, value, onChange, inline, mathy }: {
           <Text style={[typeScale.body, { color: colors.muted }]}>{unit}</Text>
         ) : null}
       </View>
+      {keys ? <MathChips accessoryFor={accessoryId} onInsert={(c) => onChange(text + c)} /> : null}
       {!numeric ? <MathPreview value={text} /> : null}
       <ValidityNote widget={widget} value={value} />
     </View>
@@ -160,7 +166,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
           // Raw: MathText typesets delimited LaTeX and falls back to
           // mathToText itself. Transforming first strips the `$…$` and makes
           // the KaTeX path unreachable.
-          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 16, color: colors.ink, lineHeight: 25 }} />
+          ? <MathText key={`t${i}`} text={block.content} style={{ fontSize: 17, color: colors.ink, lineHeight: 25 }} />
           : block.type === 'figure' ? <ExamFigure key={`f${i}`} description={block.description} /> : null))}
       </View>
     );
@@ -172,7 +178,7 @@ function Prompt({ blocks, widgets, response, onChange }: {
   const balanced = balanceMathAcrossBlanks(textIdx.map((i) => (blocks[i] as Extract<Block, { type: 'text' }>).content));
   const runText = new Map(textIdx.map((bi, k) => [bi, balanced[k]]));
 
-  const word = { fontFamily: fonts.regular, fontSize: 16, lineHeight: 31, color: colors.ink } as const;
+  const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 31, color: colors.ink } as const;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
       {blocks.map((block, i) => {
@@ -222,7 +228,8 @@ export default function QuestionView({ question, response, onChange, mathy, head
   const below = Object.keys(question.widgets).filter((id) => !inPrompt.has(id));
 
   return (
-    <View style={{ gap: 16 }}>
+    // r8: 20pt from the question to its field.
+    <View style={{ gap: 20 }}>
       {/* Boards (2026-12-27): the stem sits straight on the page, as on the
           web's exam screen — no card around it. */}
       <View style={{ gap: 14 }}>

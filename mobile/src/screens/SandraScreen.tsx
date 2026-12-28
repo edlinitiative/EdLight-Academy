@@ -68,11 +68,11 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 // ── markdown styles (Sandra bubbles) ─────────────────────────────────────────
 
 const markdownStylesFor = (colors: Palette, plate: string) => ({
-  body: { color: colors.ink, fontFamily: fonts.regular, fontSize: 16, lineHeight: 25 },
+  body: { color: colors.ink, fontFamily: fonts.regular, fontSize: 17, lineHeight: 25 },
   paragraph: { marginTop: 0, marginBottom: 10 },
-  heading1: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, color: colors.ink, marginBottom: 8 },
-  heading2: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22, color: colors.ink, marginBottom: 6 },
-  heading3: { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, color: colors.ink, marginBottom: 4 },
+  heading1: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, color: colors.ink, marginBottom: 8 },
+  heading2: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: 6 },
+  heading3: { fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 21, color: colors.ink, marginBottom: 4 },
   // Key terms in azure bold, as in the design.
   strong: { fontFamily: fonts.bold, color: colors.azureInk },
   bullet_list: { marginBottom: 10 },
@@ -83,7 +83,7 @@ const markdownStylesFor = (colors: Palette, plate: string) => ({
     color: colors.azureInk,
     paddingHorizontal: 5,
     fontFamily: MONO,
-    fontSize: 14,
+    fontSize: 15,
   },
   // Formula plate: an opaque tonal wash, monospace, no border.
   code_block: { backgroundColor: plate, borderRadius: 0, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
@@ -220,7 +220,7 @@ function UserBubble({ text, accessibilityLabel }: { text: string; accessibilityL
       accessible
       accessibilityLabel={accessibilityLabel}
     >
-      <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink }}>{text}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: colors.ink }}>{text}</Text>
     </View>
   );
 }
@@ -242,7 +242,7 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
       }}
     >
       <Icon size={17} color={colors.azure} strokeWidth={2} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{label}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -511,7 +511,7 @@ export default function SandraScreen({
       <SandraFace size={40} online={!!user} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 23, letterSpacing: -0.4, color: colors.ink }}>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, letterSpacing: -0.4, color: colors.ink }}>
             Sandra
           </Text>
           <View style={{ }}>
@@ -545,7 +545,7 @@ export default function SandraScreen({
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 24 }}>
           <Fill style={{ padding: 20 }}>
             <Lock size={22} color={colors.azure} strokeWidth={2.2} />
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
               {t('Connecte-toi pour parler à Sandra', 'Konekte pou pale ak Sandra')}
             </Text>
             <Text style={[typeScale.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
@@ -699,7 +699,7 @@ export default function SandraScreen({
                 style={{
                   flex: 1,
                   fontFamily: fonts.regular,
-                  fontSize: 16,
+                  fontSize: 17,
                   lineHeight: 21,
                   color: colors.ink,
                   paddingTop: 13,

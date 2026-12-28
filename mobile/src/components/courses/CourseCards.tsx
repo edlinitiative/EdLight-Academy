@@ -88,11 +88,11 @@ export function CourseListRow({ course, title, lessons, done, isCreole, onPress 
       onPress={onPress}
       accessibilityLabel={`${name}. ${meta}`}
       left={<ListThumb course={course} />}
-      title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }}>{title ?? name}</Text>}
+      title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }}>{title ?? name}</Text>}
       subtitle={(
         <View>
           {done > 0 ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: done > 0 ? 6 : 2, fontVariant: ['tabular-nums'] }}>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: done > 0 ? 6 : 2, fontVariant: ['tabular-nums'] }}>
             {meta}
           </Text>
         </View>

@@ -3,9 +3,8 @@ import {
   Modal, View, Text, TouchableOpacity, StyleSheet, Platform, ScrollView, useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Compass } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useColors, typeScale, radius, touch, breakpoints } from '../theme/theme';
+import { useColors, typeScale, fonts, touch, breakpoints } from '../theme/theme';
 import { gradeProfile } from '../config/trackConfig';
 import TabIcon, { type TabIconName } from '../navigation/TabIcon';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
@@ -31,6 +30,26 @@ type Step = { tab: number; icon: TabIconName; title: L; body: L };
  * with very large text or a tablet width — gets a centred card with a
  * miniature bar instead of an arrow pointing at guessed coordinates.
  */
+/**
+ * One first-run dialog per session (r10): when the welcome page was shown in
+ * this app session, the tour offer waits for a later launch. Module state, so
+ * it resets on every cold start; WelcomeGradeModal marks it when it opens.
+ */
+let welcomeShownThisSession = false;
+export function markWelcomeShownThisSession() { welcomeShownThisSession = true; }
+/** Test hook. */
+export function resetWelcomeSessionForTests() { welcomeShownThisSession = false; }
+
+/**
+ * r11: true while a first-run dialog (the welcome page, the first-mission
+ * sheet or this tour) is on screen, so a tab root can hide its guest bar
+ * under it. Mirrors the two components' own visibility rules.
+ */
+export function useFirstRunDialogVisible(): boolean {
+  const surface = useOnboardingSurface();
+  return surface === 'welcome' || surface === 'mission' || (surface === 'navHelp' && !welcomeShownThisSession);
+}
+
 export default function NavTour() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
@@ -81,7 +100,9 @@ export default function NavTour() {
   const [index, setIndex] = useState(-1);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
-  const visible = surface === 'navHelp';
+  // navHelp is the coordinator's lowest-priority surface, so holding it back
+  // for this session never blocks anything else.
+  const visible = surface === 'navHelp' && !welcomeShownThisSession;
   const offering = index < 0;
   const step = offering ? null : steps[Math.min(index, steps.length - 1)];
   const isLast = index >= steps.length - 1;
@@ -108,51 +129,32 @@ export default function NavTour() {
     ? pointerLayout({ width: W, height: H, insetBottom: insets.bottom, index: step.tab })
     : null;
 
-  const stepLabel = step ? t(`Étape ${step.tab + 1} sur ${steps.length}`, `Etap ${step.tab + 1} sou ${steps.length}`) : '';
-
+  // Dialog spec (r8): one action row — ink-blue text action on the left,
+  // the primary on the right half. No step counter, no dots.
+  const secondaryLabel = offering ? t('Non merci', 'Non mèsi') : t('Passer', 'Sote');
+  const primaryLabel = offering
+    ? t('Montre-moi', 'Montre m')
+    : isLast ? t('Terminer', 'Fini') : t('Suivant', 'Swivan');
   const footer = (
     <View style={styles.footer}>
-      {offering ? (
-        <>
-          <TouchableOpacity
-            onPress={finish}
-            style={styles.ghostBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('Non merci', 'Non mèsi')}
-          >
-            <Text style={[typeScale.action, { color: colors.muted }]}>{t('Non merci', 'Non mèsi')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={next}
-            style={[styles.primaryBtn, { backgroundColor: colors.azureFill }]}
-            accessibilityRole="button"
-            accessibilityLabel={t('Montre-moi', 'Montre m')}
-          >
-            <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Montre-moi', 'Montre m')}</Text>
-          </TouchableOpacity>
-        </>
-      ) : (
-        <>
-          <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {steps.map((_, i) => (
-              <View
-                key={i}
-                style={[styles.dot, { backgroundColor: colors.surfaceAlt }, i === index && { width: 20, backgroundColor: colors.azure }]}
-              />
-            ))}
-          </View>
-          <TouchableOpacity
-            onPress={next}
-            style={[styles.primaryBtn, { backgroundColor: colors.azureFill }]}
-            accessibilityRole="button"
-            accessibilityLabel={isLast ? t('Terminer', 'Fini') : t('Suivant', 'Swivan')}
-          >
-            <Text style={[typeScale.action, { color: '#ffffff' }]}>
-              {isLast ? t('Terminer', 'Fini') : t('Suivant', 'Swivan')}
-            </Text>
-          </TouchableOpacity>
-        </>
-      )}
+      <View style={{ flex: 1, alignItems: 'flex-start' }}>
+        <TouchableOpacity
+          onPress={finish}
+          style={styles.ghostBtn}
+          accessibilityRole="button"
+          accessibilityLabel={offering ? secondaryLabel : t('Passer le tour', 'Sote vizit la')}
+        >
+          <Text style={[typeScale.action, { color: colors.azure }]}>{secondaryLabel}</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity
+        onPress={next}
+        style={[styles.primaryBtn, { backgroundColor: colors.azureFill }]}
+        accessibilityRole="button"
+        accessibilityLabel={primaryLabel}
+      >
+        <Text style={[typeScale.action, { color: '#ffffff' }]}>{primaryLabel}</Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -176,23 +178,16 @@ export default function NavTour() {
 
   const body = (
     <>
-      {offering ? (
-        <View style={styles.tipIcon}>
-          <Compass color={colors.azureInk} size={26} />
-        </View>
-      ) : null}
-      {!offering ? (
-        <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 4 }]}>{stepLabel}</Text>
-      ) : null}
-      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, marginBottom: 8 }]}>
+      <Text
+        accessibilityRole="header"
+        accessibilityHint={step ? t(`Étape ${step.tab + 1} sur ${steps.length}`, `Etap ${step.tab + 1} sou ${steps.length}`) : undefined}
+        style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink, marginBottom: 4 }}
+      >
         {offering ? t('Un tour rapide de l’app ?', 'Yon ti vizit rapid nan app la ?') : pick(step!.title)}
       </Text>
       <Text style={[typeScale.body, { color: colors.muted }]}>
         {offering
-          ? t(
-            'Bravo pour ta première activité. Veux-tu voir où se trouve chaque chose ? Moins d’une minute.',
-            'Bravo pou premye aktivite w. Ou vle wè kote chak bagay ye ? Mwens pase yon minit.',
-          )
+          ? t('Moins d’une minute.', 'Mwens pase yon minit.')
           : pick(step!.body)}
       </Text>
       {!offering && mode === 'map' ? miniBar : null}
@@ -216,16 +211,6 @@ export default function NavTour() {
           if (!size || size.w !== width || size.h !== height) setSize({ w: width, h: height });
         }}
       >
-        {!offering ? (
-          <TouchableOpacity
-            onPress={finish}
-            style={[styles.skip, { top: insets.top + 6 }]}
-            accessibilityRole="button"
-            accessibilityLabel={t('Passer le tour', 'Sote vizit la')}
-          >
-            <Text style={[typeScale.action, { color: '#e2e8f0' }]}>{t('Passer', 'Sote')}</Text>
-          </TouchableOpacity>
-        ) : null}
 
         {pointer && step ? (
           <View
@@ -269,36 +254,23 @@ export default function NavTour() {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' },
-  skip: {
-    position: 'absolute', right: 12, zIndex: 10,
-    minHeight: touch.min, minWidth: touch.min, paddingHorizontal: 10,
-    alignItems: 'center', justifyContent: 'center',
-  },
   spotlight: {
     position: 'absolute',
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 8,
   },
-  card: { borderRadius: radius.hero, padding: 22 },
+  card: { borderRadius: 0, padding: 20 },
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   centerCard: { width: '100%', maxWidth: 420 },
-  tipIcon: { marginBottom: 12 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, gap: 12, flexWrap: 'wrap' },
-  dots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 999 },
-  // Same anatomy as the Button primitive: radius 12, 48 tall.
+  footer: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 12 },
+  // Same anatomy as the Button primitive: square, 48 tall, right half.
   primaryBtn: {
-    borderRadius: radius.control, paddingHorizontal: 16, minHeight: 48,
-    alignItems: 'center', justifyContent: 'center', marginLeft: 'auto',
+    flex: 1, borderRadius: 0, paddingHorizontal: 16, minHeight: 48,
+    alignItems: 'center', justifyContent: 'center',
   },
-  ghostBtn: { minHeight: touch.min, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  ghostBtn: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   miniBar: {
     flexDirection: 'row', marginTop: 16, borderRadius: 0,
     padding: 4, justifyContent: 'space-between',

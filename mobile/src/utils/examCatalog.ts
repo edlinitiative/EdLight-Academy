@@ -109,6 +109,29 @@ export async function fetchFullCatalog(): Promise<any[]> {
 // doesn't re-download the exam the take screen just fetched.
 const examMemo = new Map<string, any>();
 
+// Custom exams ("Créer un examen", utils/customExam.ts) exist only on this
+// phone: kept in memory and in AsyncStorage so a resumed draft, the results
+// screen and Mes résultats can reopen them after the app restarts. The last
+// CUSTOM_KEEP are kept; older ones fall back to the index miss (null).
+const CUSTOM_KEY = (id: string) => `edlight:customExam:${id}`;
+const CUSTOM_LIST_KEY = 'edlight:customExams';
+const CUSTOM_KEEP = 30;
+
+/** Make a generated exam openable by id through fetchSingleExam. */
+export async function registerLocalExam(exam: any): Promise<void> {
+  const id = String(exam?.exam_id ?? '');
+  if (!id) return;
+  examMemo.set(id, exam);
+  try {
+    await AsyncStorage.setItem(CUSTOM_KEY(id), JSON.stringify(exam));
+    const raw = await AsyncStorage.getItem(CUSTOM_LIST_KEY);
+    const list: string[] = [id, ...((raw ? JSON.parse(raw) : []) as string[]).filter((x) => x !== id)];
+    const drop = list.slice(CUSTOM_KEEP);
+    await AsyncStorage.setItem(CUSTOM_LIST_KEY, JSON.stringify(list.slice(0, CUSTOM_KEEP)));
+    if (drop.length) await AsyncStorage.multiRemove(drop.map(CUSTOM_KEY));
+  } catch { /* memory copy still serves this session */ }
+}
+
 /** Fetch a single exam (with questions) by ID. */
 export async function fetchSingleExam(examIdParam: string | number): Promise<any | null> {
   let id = String(examIdParam ?? '').trim();
@@ -130,6 +153,17 @@ export async function fetchSingleExam(examIdParam: string | number): Promise<any
   }
 
   if (examMemo.has(id)) return examMemo.get(id);
+
+  if (id.startsWith('custom-')) {
+    try {
+      const raw = await AsyncStorage.getItem(CUSTOM_KEY(id));
+      const exam = raw ? JSON.parse(raw) : null;
+      if (exam) examMemo.set(id, exam);
+      return exam;
+    } catch {
+      return null;
+    }
+  }
 
   // A downloaded revision pack holds this paper: open it from the phone, with
   // or without a connection (no data spent). A corrected paper reaches the

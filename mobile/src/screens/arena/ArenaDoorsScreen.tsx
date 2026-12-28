@@ -107,7 +107,7 @@ export default function ArenaDoorsScreen() {
           <Text style={[arenaType.label, { color: colors.muted }]}>
             {t('Première question dans', 'Premye kesyon an nan')}
           </Text>
-          <Text style={[arenaType.score, { color: colors.ink, fontSize: 46, lineHeight: 55, marginTop: 2 }]}>
+          <Text style={[arenaType.score, { color: colors.ink, fontSize: 44, lineHeight: 55, marginTop: 2 }]}>
             {formatCountdown(msToStart)}
           </Text>
         </StageEnter>

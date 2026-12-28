@@ -1,20 +1,29 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronRight, X, History, Zap } from 'lucide-react-native';
+import { X, History, Zap, Plus, ListOrdered, CloudDownload, ChevronRight, Target, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { gradeProfile, examLandingLevel, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { useTheme, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
-import OfflinePacksEntry from '../components/OfflinePacksEntry';
-import { Sheet, Tabs, Press, LargeTitle, SectionHead, SECTION_GAP } from '../components/bd';
-import Button from '../components/ui/Button';
+import {
+  Tabs, LargeTitle, StatNumber, Label, Meter, ProgressRing, SectionTitle, ValueRow,
+  ActionBar, actionBarSpace, TextLink, Press,
+} from '../components/bd';
 import { Skeleton, InlineError } from '../components/StateViews';
+import { usePackSummary } from '../components/OfflinePacksEntry';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
+import { readinessExamForGrade, READINESS_TARGET, daysUntilExam } from '../utils/examReadiness';
+import { paperInTrack, trackPaperCounts } from '../utils/examTracks';
+import { schoolOptions, paperInSchool, schoolStorageKey, ALL_SCHOOLS } from '../utils/examSchools';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
+import { subjectIcon } from '../utils/subjectIcon';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, subjectDisplayName, isListedExam } from '../utils/examUtils';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
@@ -208,7 +217,8 @@ function durationLabel(min: number, t: (fr: string, ht: string) => string): stri
 
 export default function ExamLandingScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors, typeScale } = useTheme();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const centerColumn = useContentContainerStyle('readable');
   // Tapping the active tab scrolls this screen back to the top.
   const scrollRef = React.useRef<any>(null);
@@ -247,6 +257,33 @@ export default function ExamLandingScreen() {
     return () => { active = false; };
   }, [catalogAttempt]);
 
+  const [trackView, setTrackView] = React.useState<string>(() => (track && TRACKS.some((tr) => tr.code === track) ? track : 'all'));
+  // Chips only for séries that have papers of their own in the catalog.
+  const trackCounts = React.useMemo(
+    () => trackPaperCounts((catalog ?? []).filter((e) => isListedExam(e) && levelOf(e) === 'terminale')),
+    [catalog],
+  );
+  const shownTracks = catalog == null ? TRACKS : TRACKS.filter((tr) => (trackCounts[tr.code] ?? 0) > 0);
+
+  // École visée (Université): the web's school filter, remembered per account.
+  const schoolChoices = React.useMemo(
+    () => schoolOptions((catalog ?? []).filter((e) => isListedExam(e) && levelOf(e) === 'university')),
+    [catalog],
+  );
+  const [schoolView, setSchoolView] = React.useState<string>(ALL_SCHOOLS);
+  React.useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(schoolStorageKey(uid)).then((v) => { if (alive && v) setSchoolView(v); }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid]);
+  function pickSchool(key: string) {
+    tapLight();
+    setSchoolView(key);
+    AsyncStorage.setItem(schoolStorageKey(uid), key).catch(() => {});
+  }
+  // A remembered school that left the catalog falls back to all.
+  const activeSchool = schoolView !== ALL_SCHOOLS && catalog && !schoolChoices.options.some((o) => o.key === schoolView) ? ALL_SCHOOLS : schoolView;
+
   const { subjects, recent, latestYear } = React.useMemo(() => {
     const bySubject = new Map<string, SubjectStat>();
     const newest = new Map<string, RecentPaper>();
@@ -255,6 +292,9 @@ export default function ExamLandingScreen() {
       // Hidden papers (duplicates, split bundles) stay reachable by link but
       // are never counted or listed: the browser shows the same total.
       if (!isListedExam(e) || levelOf(e) !== level) continue;
+      // Filière (Bac): the série's own papers plus the common ("ALL") ones.
+      if (level === 'terminale' && !paperInTrack(e, trackView)) continue;
+      if (level === 'university' && !paperInSchool(e, activeSchool, schoolChoices.others)) continue;
       const subject = normalizeSubject(e?.subject ?? '');
       if (!subject || subject === 'Autre') continue;
       n += 1;
@@ -284,11 +324,10 @@ export default function ExamLandingScreen() {
     const session = papers.filter((p) => p.year === latestYear).slice(0, 8);
     const minYear = list.reduce((m, x) => (x.minYear && (!m || x.minYear < m) ? x.minYear : m), 0);
     return { subjects: list, total: n, recent: session, latestYear, span: minYear && latestYear ? [minYear, latestYear] as const : null };
-  }, [catalog, level]);
+  }, [catalog, level, trackView, activeSchool, schoolChoices]);
 
   // Filière: "Toutes" is a view choice only — it never clears the student's
   // saved série (readiness weighting and the study plan read it).
-  const [trackView, setTrackView] = React.useState<string>(() => (track && TRACKS.some((tr) => tr.code === track) ? track : 'all'));
   function pickTrack(code: string) {
     tapLight();
     setTrackView(code);
@@ -343,120 +382,95 @@ export default function ExamLandingScreen() {
     setResume(null);
   }
 
+  // The chosen filière travels into the paper list.
+  const trackParam = level === 'terminale' && trackView !== 'all'
+    ? { track: trackView }
+    : level === 'university' && activeSchool !== ALL_SCHOOLS ? { school: activeSchool } : {};
   const openSubject = (subject: string) => {
     tapLight();
-    navigation.navigate('ExamBrowser', { level, subject, explicit: true });
+    navigation.navigate('ExamBrowser', { level, subject, explicit: true, ...trackParam });
   };
   const openAll = () => {
     tapLight();
-    navigation.navigate('ExamBrowser', { level, explicit: true });
+    navigation.navigate('ExamBrowser', { level, explicit: true, ...trackParam });
   };
-
-  // Quick practice — reachable from this tab for every grade. One row card
-  // (not a band): leads for off-level grades, closes the page for the others.
   const openQuizzes = () => { tapLight(); navigation.navigate('Quizzes', undefined); };
-  const practiceCard = (
-    <PressableScale
+  const openBuilder = () => { tapLight(); navigation.navigate('ExamBuilder', { level, ...trackParam }); };
+  // StudyPlan is a root modal (AppNavigator): navigate() bubbles up to it.
+  const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
+
+  // ── Readiness strip: only for the student actually sitting the paper
+  // (utils/examReadiness, shared with Home): NS4 → Bac, 9e AF → 9e (only once
+  // a 9e paper has been scored). Computed from their own papers of that level
+  // (hooks/useExamPreparation); the per-subject detail lives on Ma préparation.
+  const readinessExam = readinessExamForGrade(grade);
+  const prep = useExamPreparation(readinessExam);
+  const stripLevel: LevelId | null = readinessExam === 'bac' ? 'terminale' : readinessExam === '9e' ? '9e' : null;
+  const showStrip = !!readinessExam && level === stripLevel && (readinessExam === 'bac' || prep.overall != null);
+  const examName = readinessExam === '9e' ? t('le 9e', '9yèm nan') : t('le Bac', 'Bak la');
+  // Days to the first exam day (MENFP 2026-2027 calendar); hidden once it starts.
+  const examDays = daysUntilExam(readinessExam);
+  const openPreparation = () => { tapLight(); navigation.navigate('ExamPreparation', undefined); };
+
+  // Entraînement du jour / today's calendar item (Mon plan), one row.
+  const cal = useStudyCalendar();
+  const todayItem = cal.todayItem;
+  const dailyDone = cal.daily.done;
+  const startToday = () => {
+    tapLight();
+    if (todayItem?.kind === 'mock' && todayItem.subject) {
+      navigation.navigate('ExamBrowser', { level: cal.daily.level, subject: todayItem.subject, explicit: true });
+      return;
+    }
+    if (todayItem?.kind === 'bacBlanc') { navigation.navigate('ExamBrowser', { level: cal.daily.level, explicit: true }); return; }
+    void cal.daily.start((examId, lvl) => navigation.navigate('ExamTake', {
+      level: lvl, examId, autostart: true, feedbackMode: 'immediate', paperName: t('Entraînement du jour', 'Antrènman jodi a'),
+    }));
+  };
+  const todayTitle = todayItem?.kind === 'mock' && todayItem.subject
+    ? t(`Examen blanc · ${subjectDisplayName(todayItem.subject)}`, `Egzamen blan · ${subjectDisplayName(todayItem.subject)}`)
+    : todayItem?.kind === 'bacBlanc' ? t('Bac blanc', 'Bak blan') : t('Entraînement du jour', 'Antrènman jodi a');
+  const todaySub = dailyDone && (!todayItem || todayItem.kind === 'practice' || todayItem.kind === 'rest')
+    ? t(`Fait ✓ ${dailyDone.correct}/${dailyDone.total}`, `Fèt ✓ ${dailyDone.correct}/${dailyDone.total}`)
+    : todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc'
+      ? t(`~${Math.round((todayItem.minutes || 120) / 60)} h`, `~${Math.round((todayItem.minutes || 120) / 60)} è`)
+      : t('10 questions  /  15 min', '10 kesyon  /  15 min');
+
+  const packs = usePackSummary('exam');
+  const practiceRow = (
+    <ValueRow
+      icon={Zap}
+      title={t('Quiz rapides', 'Quiz rapid')}
+      subtitle={offLevel && gradeShort ? t(`Pas d’examen national en ${gradeShort}`, `Pa gen egzamen nasyonal an ${gradeShort}`) : undefined}
       onPress={openQuizzes}
-      pressedScale={0.98}
-      accessibilityRole="button"
       accessibilityLabel={t('Quiz rapides', 'Quiz rapid')}
-      accessibilityHint={t('Ouvre les quiz par matière et chapitre', 'Louvri quiz pa matyè ak chapit')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: colors.border }}
-    >
-      <Zap color={colors.muted} size={20} strokeWidth={2} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>
-          {t('Quiz rapides', 'Quiz rapid')}
-        </Text>
-        {offLevel && gradeShort ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
-          {offLevel && gradeShort ? t(`Pas d’examen national en ${gradeShort}`, `Pa gen egzamen nasyonal an ${gradeShort}`) : ''}
-        </Text> : null}
-      </View>
-      <ChevronRight color={colors.faint} size={20} />
-    </PressableScale>
+    />
   );
 
   const resumePct = resume && resume.total > 0 ? Math.min(100, Math.round((resume.answered / resume.total) * 100)) : null;
+  const yearsOf = (s: SubjectStat) => (s.minYear && s.maxYear ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear}–${s.maxYear}`) : '');
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: 110 }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <LargeTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</LargeTitle>
-          {(
-            <PressableScale
-              onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }}
-              haptic={false}
-              pressedScale={0.96}
-              accessibilityRole="link"
-              accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              // 44pt target, glyph's right edge on the 16pt margin.
-              style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <History color={colors.azure} size={22} strokeWidth={2} />
-            </PressableScale>
-          )}
+          <PressableScale
+            onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }}
+            haptic={false}
+            pressedScale={0.96}
+            accessibilityRole="link"
+            accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <History color={colors.azure} size={22} strokeWidth={2} />
+          </PressableScale>
         </View>
 
-        <View style={{ paddingHorizontal: 16 }}>
-          {/* Examen en cours — the one thing the student already committed to.
-              The page's only solid button. Renders nothing without a draft. */}
-          {resume && (
-            <View style={{ backgroundColor: colors.surface, padding: 18, marginTop: 16, gap: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 28 }}>
-                <View style={{ }}>
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 13, lineHeight: 17, color: colors.azure }}>
-                    {t('En cours', 'An kou')}
-                  </Text>
-                </View>
-                {resume.context ? (
-                  <Text numberOfLines={1} style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>{resume.context}</Text>
-                ) : null}
-              </View>
-              <View style={{ gap: 2 }}>
-                <Text numberOfLines={2} style={[typeScale.cardTitle, { fontSize: 18, lineHeight: 23, color: colors.ink }]}>{resume.title}</Text>
-                {resumeMeta ? <Text style={[typeScale.meta, { color: colors.muted }]}>{resumeMeta}</Text> : null}
-              </View>
-              {resumePct != null ? (
-                <View style={{ gap: 6 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Progression', 'Pwogresyon')}</Text>
-                    <Text style={{ fontFamily: fonts.headingBold, fontSize: 14, lineHeight: 18, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-                      {`${resumePct} %`}
-                    </Text>
-                  </View>
-                  <View style={{ height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
-                    <View style={{ width: `${resumePct}%`, height: 3, backgroundColor: colors.azure }} />
-                  </View>
-                </View>
-              ) : null}
-              <Button
-                label={t('Reprendre', 'Kontinye')}
-                accessibilityLabel={t(`Reprendre l'examen en cours : ${resume.title}`, `Kontinye egzamen an kou a: ${resume.title}`)}
-                onPress={() => continueExam(resume)}
-                size="lg"
-                fullWidth
-                style={{ marginTop: 4 }}
-              />
-              {/* Dismiss — its own 44×44 corner. */}
-              <TouchableOpacity
-                onPress={() => dismissResume(resume)}
-                accessibilityRole="button"
-                accessibilityLabel={t('Ignorer cet examen en cours', 'Inyore egzamen an kou a')}
-                style={{ position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <X color={colors.muted} size={18} />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {offLevel ? <View style={{ marginTop: 16 }}>{practiceCard}</View> : null}
-
-          {/* Level switch — the student's own (or next) level preselected,
-              with a content-width hairline under it like Cours. */}
-          <View accessibilityRole="tablist" style={{ marginTop: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ paddingHorizontal: 20 }}>
+          {/* Level switch — the student's own (or next) level preselected. */}
+          <View accessibilityRole="tablist" style={{ marginTop: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Tabs<LevelId>
               items={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt) }))}
               value={level}
@@ -464,156 +478,218 @@ export default function ExamLandingScreen() {
             />
           </View>
 
-          {/* Filière (Bac only) — a lighter second row: 15pt text options,
-              "Toutes" first, the chosen one in ink bold with the same 2pt
-              ink-blue underline as the level row. No chips, no caption. */}
+          {/* Filière (Bac only): plain text options, the chosen one in ink blue. */}
           {level === 'terminale' ? (
-            <View style={{ marginTop: 16 }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18 }}>
-                {[{ code: 'all', shortLabel: t('Toutes', 'Tout') }, ...TRACKS].map((tr) => {
-                  const on = trackView === tr.code;
-                  return (
-                    <TouchableOpacity
-                      key={tr.code}
-                      onPress={() => pickTrack(tr.code)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={tr.shortLabel}
-                      hitSlop={{ left: 8, right: 8 }}
-                      style={{ minHeight: 44, justifyContent: 'center' }}
-                    >
-                      <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 19, color: on ? colors.ink : colors.muted }}>{tr.shortLabel}</Text>
-                      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: on ? colors.azure : 'transparent' }} />
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }} contentContainerStyle={{ gap: 20 }}>
+              {[{ code: 'all', shortLabel: t('Toutes', 'Tout') }, ...shownTracks].map((tr) => {
+                const on = trackView === tr.code;
+                return (
+                  <TouchableOpacity
+                    key={tr.code}
+                    onPress={() => pickTrack(tr.code)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={tr.shortLabel}
+                    hitSlop={{ left: 8, right: 8 }}
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text style={{ fontFamily: on ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 19, color: on ? colors.azure : colors.muted }}>{tr.shortLabel}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          {/* École visée (Université): plain text options like the filières,
+              each with its paper count; small schools under "Autres". */}
+          {level === 'university' && schoolChoices.options.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }} contentContainerStyle={{ gap: 20 }}>
+              {[{ key: ALL_SCHOOLS, short: t('Toutes les écoles', 'Tout lekòl'), long: '', count: 0 }, ...schoolChoices.options].map((o) => {
+                const on = activeSchool === o.key;
+                return (
+                  <TouchableOpacity
+                    key={o.key}
+                    onPress={() => pickSchool(o.key)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={o.count ? `${o.long || o.short}, ${t(`${o.count} sujets`, `${o.count} sijè`)}` : o.short}
+                    hitSlop={{ left: 8, right: 8 }}
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text style={{ fontFamily: on ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 19, color: on ? colors.azure : colors.muted }}>
+                      {o.short}
+                      {o.count ? <Text style={{ fontSize: 13, color: colors.faint }}>{`  ${o.count}`}</Text> : null}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+
+          {/* Examen en cours — one hairline row: ring, paper, Reprendre. */}
+          {resume ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>{resume.title}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
+                  {[resume.context, resumeMeta].filter(Boolean).join(' / ')}
+                </Text>
+              </View>
+              <TextLink
+                label={t('Reprendre', 'Kontinye')}
+                accessibilityLabel={t(`Reprendre l'examen en cours : ${resume.title}`, `Kontinye egzamen an kou a: ${resume.title}`)}
+                onPress={() => continueExam(resume)}
+              />
+              <TouchableOpacity
+                onPress={() => dismissResume(resume)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Ignorer cet examen en cours', 'Inyore egzamen an kou a')}
+                style={{ width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <X color={colors.muted} size={18} />
+              </TouchableOpacity>
             </View>
           ) : null}
 
-          {/* Subjects — one ruled list straight under the filters (the tabs
-              already say what it is), the count as quiet text on the right. */}
-          {/* Without the filière row the level hairline doubles as the list's
-              top rule (never two rules within 24pt). */}
-          <View style={{ height: level === 'terminale' ? 8 : 0 }} />
+          {offLevel ? <View style={{ marginTop: 8 }}>{practiceRow}</View> : null}
 
+          {/* Entraînement du jour — 10 real questions a day instead of a
+              3-hour paper (or today's mock from Mon plan). */}
+          {DAILY_PRACTICE_ENABLED && !offLevel ? (
+            <ValueRow
+              icon={todayItem?.kind === 'mock' || todayItem?.kind === 'bacBlanc' ? FileText : Target}
+              title={todayTitle}
+              subtitle={cal.daily.busy ? t('Préparation…', 'N ap prepare…') : todaySub}
+              onPress={startToday}
+              accessibilityLabel={`${todayTitle}, ${todaySub}`}
+              last
+              style={{ marginTop: 8 }}
+            />
+          ) : null}
+
+          {/* Prêt pour le Bac — a compact strip (Ted: "way too big"); tap →
+              Ma préparation, the per-subject page. */}
+          {showStrip && !offLevel ? (
+            prep.isLoading ? (
+              <Skeleton width="100%" height={88} radius={16} style={{ marginTop: 16 }} />
+            ) : (
+              <Press
+                onPress={openPreparation}
+                accessibilityRole="button"
+                accessibilityLabel={prep.overall != null
+                  ? t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}. Voir ma préparation${examDays != null ? `. ${examDays} jours avant l’examen` : ''}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}. Wè preparasyon mwen`)
+                  : t(`Prêt pour ${examName} : pas encore de score. Voir ma préparation`, `Prè pou ${examName} : poko gen nòt. Wè preparasyon mwen`)}
+                style={({ pressed }) => ({ marginTop: 16, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, opacity: pressed ? 0.8 : 1 })}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Label>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
+                  {examDays != null ? (
+                    <Label>{`${examDays} j`}</Label>
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>
+                  <StatNumber value={prep.overall ?? '—'} unit={prep.overall != null ? '%' : undefined} size={28} color={prep.overall != null ? undefined : colors.faint} style={{ flex: 1 }} />
+                  <Label tone="accent">{t(`Objectif ${READINESS_TARGET}`, `Objektif ${READINESS_TARGET}`)}</Label>
+                  <ChevronRight color={colors.faint} size={18} strokeWidth={2} />
+                </View>
+                <Meter value={prep.overall ?? 0} target={READINESS_TARGET} height={4} style={{ marginTop: 10 }} />
+              </Press>
+            )
+          ) : null}
+
+          {/* Matières — readiness per subject on the right when it exists. */}
+          <SectionTitle
+            title={t('Matières', 'Matyè')}
+            style={{ marginTop: 24 }}
+          />
           {catalog == null ? (
-            <Sheet style={level === 'terminale' ? undefined : { borderTopWidth: 0 }}>
+            <View>
               {Array.from({ length: 5 }).map((_, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                  <Skeleton width={20} height={20} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <Skeleton width="50%" height={16} />
                     <Skeleton width="30%" height={12} />
                   </View>
                 </View>
               ))}
-            </Sheet>
+            </View>
           ) : catalogFailed && subjects.length === 0 ? (
             <InlineError
               message={t('La liste des sujets n’a pas pu être chargée.', 'Lis sijè yo pa t ka chaje.')}
               onRetry={() => { setCatalog(null); setCatalogAttempt((n) => n + 1); }}
             />
           ) : subjects.length === 0 ? (
-            <Text style={[typeScale.body, { color: colors.muted }]}>
-              {t('Aucun sujet disponible pour ce niveau pour le moment.', 'Pa gen sijè pou nivo sa a pou kounye a.')}
-            </Text>
+            <Label size={15}>{t('Aucun sujet pour ce niveau.', 'Pa gen sijè pou nivo sa a.')}</Label>
           ) : (
-            // One sheet, cells ruled by hairlines: the subject's name first,
-            // then its real count. No per-tile "Commencer" — the cell is the
-            // action, as on the web's index.
-            <Sheet style={level === 'terminale' ? undefined : { borderTopWidth: 0 }}>
-              {subjects.map((s) => {
-                const name = subjectDisplayName(s.subject);
-                const years = s.minYear && s.maxYear
-                  ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear} – ${s.maxYear}`)
-                  : '';
-                return (
-                  <Pressable
-                    key={s.subject}
-                    onPress={() => openSubject(s.subject)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${name}, ${t(`${s.count} sujets`, `${s.count} sijè`)}${years ? `, ${years}` : ''}`}
-                  >
-                    {({ pressed }) => (
-                    <View style={{
-                      flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64,
-                      borderBottomWidth: 1, borderBottomColor: colors.border,
-                      backgroundColor: pressed ? colors.surface : 'transparent',
-                    }}>
-                    {/* The count sits on the title line; the years run under both. */}
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.ink }}>{name}</Text>
-                        <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                          {t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`)}
-                        </Text>
-                        <ChevronRight color={colors.faint} size={18} />
-                      </View>
-                      {years ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>{years}</Text> : null}
-                    </View>
-                    </View>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </Sheet>
+            subjects.map((s, i) => {
+              const name = subjectDisplayName(s.subject);
+              const years = yearsOf(s);
+              const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
+              return (
+                <ValueRow
+                  key={s.subject}
+                  icon={subjectIcon(s.subject)}
+                  title={name}
+                  subtitle={years ? `${count}  /  ${years}` : count}
+                  onPress={() => openSubject(s.subject)}
+                  accessibilityLabel={`${name}, ${count}${years ? `, ${years}` : ''}`}
+                  last={i === subjects.length - 1}
+                />
+              );
+            })
           )}
 
-          {/* La dernière session — that year's paper in each subject, one
-              ruled list. The year is the heading, so rows carry none. */}
+          {/* La dernière session — that year's paper in each subject. */}
           {recent.length > 0 ? (
             <>
-              <SectionHead
-                title={t(`Session ${latestYear}`, `Sesyon ${latestYear}`)}
-                action={t('Tous les sujets', 'Tout sijè yo')}
-                onAction={openAll}
-                style={{ marginTop: SECTION_GAP }}
-              />
-              <Sheet>
-                {recent.map((p) => {
-                  const name = subjectDisplayName(p.subject);
-                  const meta = [
-                    p.session && p.session !== String(p.year) ? p.session : '',
-                    p.minutes ? durationLabel(p.minutes, t) : '',
-                    p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
-                  ].filter(Boolean).join(' · ');
-                  return (
-                    <Press
-                      key={p.examId}
-                      onPress={() => { tapLight(); navigation.navigate('ExamOverview', { level, examId: p.examId }); }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`}
-                      style={({ pressed }) => ({
-                        flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64,
-                        backgroundColor: pressed ? colors.surface : 'transparent',
-                        borderBottomWidth: 1, borderBottomColor: colors.border,
-                      })}
-                    >
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{name}</Text>
-                        {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{meta}</Text> : null}
-                      </View>
-                      <ChevronRight color={colors.faint} size={18} />
-                    </Press>
-                  );
-                })}
-              </Sheet>
+              <SectionTitle title={t(`Session ${latestYear}`, `Sesyon ${latestYear}`)} action={t('Tous les sujets', 'Tout sijè yo')} onAction={openAll} />
+              {recent.map((p, i) => {
+                const name = subjectDisplayName(p.subject);
+                const meta = [
+                  p.session && p.session !== String(p.year) ? p.session : '',
+                  p.minutes ? durationLabel(p.minutes, t) : '',
+                  p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
+                ].filter(Boolean).join('  /  ');
+                return (
+                  <ValueRow
+                    key={p.examId}
+                    icon={subjectIcon(p.subject)}
+                    title={name}
+                    subtitle={meta || undefined}
+                    onPress={() => { tapLight(); navigation.navigate('ExamOverview', { level, examId: p.examId }); }}
+                    accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`}
+                    last={i === recent.length - 1}
+                  />
+                );
+              })}
             </>
           ) : null}
 
-          {!offLevel ? <View style={{ marginTop: SECTION_GAP }}>{practiceCard}</View> : null}
-
-          {/* Hors ligne: revision packs kept on the phone (no video). */}
-          <View style={{ marginTop: offLevel ? SECTION_GAP : 0 }}>
-            <OfflinePacksEntry
+          <View style={{ marginTop: 28 }}>
+            {!offLevel ? practiceRow : null}
+            {/* Hors ligne: revision packs kept on the phone (no video). */}
+            <ValueRow
+              icon={CloudDownload}
+              title={t('Hors ligne', 'San entènèt')}
+              subtitle={packs.subtitle || undefined}
               onPress={() => navigation.navigate('OfflinePacks', {
                 kind: 'exam',
                 level: ({ terminale: 'baccalaureat', university: 'universite', '9e': '9eme_af' } as Record<string, string>)[level] ?? 'baccalaureat',
               })}
+              accessibilityLabel={[t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. ')}
+              last
             />
           </View>
         </View>
       </ScrollView>
+
+      {/* Direction A bottom bar: the plan on the left, the builder as the primary. */}
+      <ActionBar
+        secondary={{ label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: openPlan }}
+        primary={{ label: t('Créer un examen', 'Kreye yon egzamen'), icon: Plus, onPress: openBuilder }}
+      />
     </SafeAreaView>
   );
 }

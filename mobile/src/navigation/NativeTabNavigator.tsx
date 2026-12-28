@@ -30,13 +30,15 @@ const Tab = createNativeBottomTabNavigator();
 /** Two taps on the SAME tab within this window trigger a data refresh. */
 const DOUBLE_TAP_MS = 350;
 
-/** Filled SF Symbols — the same family and weight the reference draws from. */
+/** Direction A (Ted, 2026-12-28): OUTLINE SF Symbols, the closest match to the
+ *  Lucide line icons of the mockup (House, BookOpen, FileText, Gamepad, User).
+ *  Selected stays outline; the ink tint + system capsule mark it. */
 const SF = {
-  dashboard: 'square.grid.2x2.fill',
-  courses: 'books.vertical.fill',
-  exams: 'list.bullet.clipboard.fill',
-  games: 'gamecontroller.fill',
-  profile: 'person.fill',
+  dashboard: 'house',
+  courses: 'book',
+  exams: 'doc.text',
+  games: 'gamecontroller',
+  profile: 'person',
 } as const;
 
 const icon = (sfSymbol: string) => () => ({ sfSymbol } as any);

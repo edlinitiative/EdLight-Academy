@@ -16,7 +16,7 @@ export const BUTTON_HEIGHTS: Record<Size, number> = { lg: 52, md: 48, sm: 40 };
  *
  * Variants (premium pass, round 5 — binding):
  *  - primary   square, flat azureFill, white label. ONE per screen. Disabled =
- *              the same azureFill at 30% opacity, label stays white.
+ *              colors.surface ground + colors.faint label (round 8).
  *  - text      a secondary action: ink-blue label only — no fill, no border.
  *  - secondary alias of `text` (no filled grey/tonal secondaries anywhere).
  *  - ghost     same as text (kept for existing callers).
@@ -54,7 +54,8 @@ export default function Button({
 
   const minHeight = BUTTON_HEIGHTS[size];
   const paddingHorizontal = size === 'sm' ? 14 : size === 'lg' ? 22 : 18;
-  const fontSize = size === 'sm' ? 15 : 16;
+  // r11 type scale (13/15/17/20/22/28/34/44): 15 small, 17 otherwise.
+  const fontSize = size === 'sm' ? 15 : 17;
 
   // Filled variants use the *Fill grounds, not `azure`/`success`: those two
   // tokens are tuned for text/icons, so white-on-them fails AA as a button
@@ -69,15 +70,23 @@ export default function Button({
     success: { bg: colors.successFill, fg: '#ffffff', border: 'transparent' },
   }[variant];
   const isText = variant === 'text' || variant === 'secondary' || variant === 'ghost';
-  // Disabled: filled variants keep their own ground at 30% opacity with the
-  // white label (distinct from the grey answer fills); text variants fade to faint.
-  const C = disabled && isText ? { ...V, fg: colors.faint } : V;
-  const disabledOpacity = disabled && !isText ? 0.3 : 1;
+  // Disabled (round 8 — binding): filled variants turn into the neutral
+  // surface ground with a muted label (r11: colors.muted, #8A94A6-level
+  // contrast — faint on surface was too pale; never a pale blue); text
+  // variants fade to faint. No opacity, so the label stays legible.
+  const C = disabled
+    ? isText
+      ? { ...V, fg: colors.faint }
+      : { bg: colors.surface, fg: colors.muted, border: 'transparent' }
+    : V;
 
   return (
     <PressableScale
       onPress={disabled || loading ? undefined : onPress}
       disabled={disabled || loading}
+      // The disabled look is the ground + label above; PressableScale's own
+      // 0.45 fade would wash the label out past legibility (r11).
+      disabledOpacity={1}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
@@ -89,7 +98,6 @@ export default function Button({
           justifyContent: 'center',
           gap: 8,
           borderRadius: 0,
-          opacity: disabledOpacity,
           borderWidth: 1,
           borderColor: C.border,
           backgroundColor: C.bg,

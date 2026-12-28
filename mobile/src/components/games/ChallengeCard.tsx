@@ -84,7 +84,7 @@ export default function ChallengeCard({
             <Avatar seed={challenge.challengerUid || name} config={challenge.challengerAvatar} size={48} />
             <View style={{ flexShrink: 1 }}>
               <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{name}</Text>
-              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{challenge.challengerScore}/{challenge.total}</Text>
+              <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: C.ink }]}>{challenge.challengerScore}/{challenge.total}</Text>
             </View>
           </View>
           <View style={{}}>
@@ -93,7 +93,7 @@ export default function ChallengeCard({
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             <View style={{ alignItems: 'flex-end' }}>
               <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{rightLabel}</Text>
-              <Text style={[arenaType.num, { fontSize: 18, lineHeight: 22, color: C.ink }]}>{mine != null ? `${mine}/${challenge.total}` : '?'}</Text>
+              <Text style={[arenaType.num, { fontSize: 17, lineHeight: 22, color: C.ink }]}>{mine != null ? `${mine}/${challenge.total}` : '?'}</Text>
             </View>
             {spectator
               ? <Avatar seed={challenge.opponent?.uid || 'adversaire'} config={(challenge.opponent as any)?.avatar} size={48} />

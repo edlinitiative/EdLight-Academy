@@ -11,7 +11,9 @@ import {
   MathPreview,
   hasLatexMarkers,
   looksMathy,
+  MATH_KEYS_AS_ACCESSORY,
 } from './ExamAnswerInput';
+import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
 
@@ -95,6 +97,19 @@ export function scaffoldNeedsMath(q: any, subject: string): boolean {
 
 // ── Marker rendering ─────────────────────────────────────────────────────────
 
+/**
+ * "J =" when a blank's label is a short symbol or expression ("J", "f'(2)",
+ * "x₁", "$\\Delta$"), so the field reads as the right side of an equation.
+ * null for a real sentence label, which stays above the field.
+ */
+export function inlineLabel(raw: string): string | null {
+  const plain = mathToText(String(raw ?? '')).trim().replace(/\s*[=:]\s*$/, '');
+  if (!plain || plain.length > 10 || /\s{1}\S+\s\S+/.test(plain)) return null;
+  if (/^(étape|etap)\b/i.test(plain)) return null;
+  if (/[a-zà-ÿ]{4,}/i.test(plain)) return null; // a word, not a symbol
+  return `${plain} =`;
+}
+
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function ScaffoldAnswer({ question, value, onChange, mathMode = false }: {
@@ -133,7 +148,11 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
   // Which blank the keypad types into. Defaults to the first mathy one so the
   // keypad is useful before anything is tapped.
   const [focused, setFocused] = useState(0);
+  // Which field really has focus (for its ink outline); `focused` above stays
+  // on the last one so the keypad keeps a target.
+  const [active, setActive] = useState<number | null>(null);
   const [demarcheOpen, setDemarcheOpen] = useState(false);
+  const accessoryId = `scaffold-math-${React.useId()}`;
 
   // The web's order (ExamTake ScaffoldedAnswer): the question once, one row
   // per blank, and the worked reasoning (the template BEFORE its first blank)
@@ -169,13 +188,18 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
         return (
           // One sheet of steps, hairline between them — never a stack of
           // shadowed cards. The step number is the only colour.
-          <View key={i} style={{ paddingVertical: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
-              <View style={{ flex: 1 }}>
-                <MathText text={label} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
+          <View key={i} style={{ paddingVertical: 12, gap: 10, borderBottomWidth: blanks.length > 1 && i < blanks.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+            {/* A short symbol label ("J") sits INLINE before its field as
+                "J =", so it reads as the equation being completed; a long
+                label stays above. The step number shows only with 2+ blanks. */}
+            {!rawOptions && inlineLabel(label) ? null : (
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                {blanks.length > 1 ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text> : null}
+                <View style={{ flex: 1 }}>
+                  <MathText text={label} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
+                </View>
               </View>
-            </View>
+            )}
 
             {rawOptions ? (
               // Options (answer_parts kind: "dropdown"): quiet fill rows,
@@ -196,31 +220,39 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                 })}
               </View>
             ) : (
-              // Free input. The math keypad is NOT here: one keypad per blank
-              // meant three identical toolbars stacked down a three-part
-              // question ("what's all this?", TestFlight 2026-09-17). A single
-              // keypad below, bound to whichever field has focus, does the same
-              // work without repeating itself.
               <View style={{ gap: 8 }}>
-                <TextInput
-                  onFocus={() => setFocused(i)}
-                  style={{
-                    backgroundColor: colors.surface,
-                    borderWidth: 1.5,
-                    borderColor: focused === i ? colors.azure : 'transparent',
-                    borderRadius: 0,
-                    paddingHorizontal: 14,
-                    minHeight: 48,
-                    fontSize: 16,
-                    color: colors.ink,
-                  }}
-                  value={current}
-                  onChangeText={(v) => setBlank(i, v)}
-                  placeholder={t('Votre réponse…', 'Repons ou…')}
-                  placeholderTextColor={colors.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  {inlineLabel(label) ? (
+                    <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.ink }} accessibilityElementsHidden>
+                      {inlineLabel(label)}
+                    </Text>
+                  ) : null}
+                  <TextInput
+                    onFocus={() => { setFocused(i); setActive(i); }}
+                    onBlur={() => setActive((a) => (a === i ? null : a))}
+                    inputAccessoryViewID={mathMode && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}
+                    accessibilityLabel={inlineLabel(label) ? `${mathToText(label)} =` : mathToText(label)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: colors.surface,
+                      borderWidth: 1.5,
+                      borderColor: active === i ? colors.azure : 'transparent',
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      minHeight: 52,
+                      fontFamily: fonts.medium,
+                      fontSize: 17,
+                      color: colors.ink,
+                    }}
+                    value={current}
+                    onChangeText={(v) => setBlank(i, v)}
+                    placeholder={inlineLabel(label) ? t('Ta réponse', 'Repons ou') : t('Votre réponse…', 'Repons ou…')}
+                    placeholderTextColor={colors.faint}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType={i < blanks.length - 1 ? 'next' : 'done'}
+                  />
+                </View>
                 {hasLatexMarkers(current) ? <MathPreview value={current} /> : null}
               </View>
             )}
@@ -230,9 +262,10 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
 
       </View>
 
-      {/* ONE keypad for the whole question, typing into the focused blank. */}
+      {/* ONE keypad for the whole question, typing into the focused blank:
+          above the keyboard on iOS, two wrapped rows here elsewhere. */}
       {mathMode ? (
-        <MathChips onInsert={(c) => setBlank(focused, (values[focused] ?? '') + c)} />
+        <MathChips accessoryFor={accessoryId} onInsert={(c) => setBlank(focused, (values[focused] ?? '') + c)} />
       ) : null}
 
       {/* The worked reasoning, on demand — as on the web. */}
@@ -251,7 +284,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           </TouchableOpacity>
           {demarcheOpen ? (
             <View style={{ backgroundColor: colors.surface, padding: 16 }}>
-              <MathText text={demarche} style={{ fontSize: 14, lineHeight: 21, color: colors.ink }} />
+              <MathText text={demarche} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
             </View>
           ) : null}
         </View>

@@ -50,7 +50,7 @@ test('once checked, only the untouched options fade (words only, the fill stays)
   };
   expect(opacityOf(0)).toBeUndefined(); // the pick
   expect(opacityOf(1)).toBeUndefined(); // the key
-  expect(opacityOf(2)).toBe(0.4); // neither
+  expect(opacityOf(2)).toBe(0.6); // neither
 });
 
 test('the explanation drops an authored "Vrai." / "Faux :" lead (the verdict line says it)', () => {

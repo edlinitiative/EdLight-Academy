@@ -50,7 +50,7 @@ export default function ExamQuestionGrid({
       <View style={{ maxHeight: '80%', backgroundColor: colors.bg, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
             <Text style={[typeScale.meta, { color: colors.faint, fontVariant: ['tabular-nums'] }]}>
               {total - unanswered.length}/{total} {t('répondues', 'reponn')}
             </Text>

@@ -103,13 +103,13 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
     paddingHorizontal: 16,
     minHeight: 52,
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 17,
     color: colors.ink,
   } as const);
   const focus = (key: string) => ({ onFocus: () => setFocused(key), onBlur: () => setFocused(null) });
 
   const Label = ({ children }: { children: React.ReactNode }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: colors.muted, marginBottom: 6, marginTop: 18 }}>{children}</Text>
+    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.muted, marginBottom: 6, marginTop: 18 }}>{children}</Text>
   );
 
   const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
@@ -127,7 +127,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
       }}
     >
-      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -154,7 +154,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
         </TouchableOpacity>
       )}
-      <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 24, lineHeight: 30 }]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 22, lineHeight: 30 }]}>
         {t('Devenir enseignant', 'Vin yon pwofesè')}
       </Text>
     </View>

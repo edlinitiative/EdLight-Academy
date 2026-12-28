@@ -13,13 +13,14 @@
  * shared by every account on the phone; results never live in them.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import { Download, RefreshCw, Trash2, CircleCheck, Wifi } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { Tabs, TextLink } from '../components/bd';
+import { SettingsRow, SettingsSwitch } from '../components/profile/SettingsCard';
+import { Tabs, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, Segmented, SectionTitle } from '../components/bd';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { ListSkeleton } from '../components/StateViews';
 import { tapLight } from '../utils/haptics';
@@ -78,6 +79,21 @@ export function packErrorMessage(err: unknown, t: Translate): string {
 }
 
 type Row = { entry: PackEntry; text?: string };
+
+/** A 44pt icon action on a pack row (download / update / remove). */
+function IconButton({ icon: Icon, color, onPress, label, disabled }: {
+  icon: React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>; color: string; onPress: () => void; label: string; disabled?: boolean;
+}) {
+  return (
+    <Pressable onPress={disabled ? undefined : onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} hitSlop={4}>
+      {({ pressed }) => (
+        <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.55 : 1 }}>
+          <Icon color={color} size={22} strokeWidth={1.75} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
 
 export default function OfflinePacksScreen() {
   const navigation = useNavigation<any>();
@@ -171,98 +187,94 @@ export default function OfflinePacksScreen() {
     const download = () => act(entry.id,
       () => (entry.kind === 'exam' ? downloadExamPack(entry) : savePracticePack({ entry, text: text as string })),
       t('Paquet prêt hors ligne.', 'Pake a pare pou san entènèt.'));
+    const disabled = busy !== null;
     return (
-      // One row of the sheet: what it is, its size, its state; actions are text links.
-      <View key={entry.id} style={{ paddingVertical: 14, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <View style={{ gap: 2 }}>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{title}</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{count} · {size}</Text>
-          {status !== 'absent' ? (
-            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: status === 'current' ? colors.successInk : colors.warnInk }}>
-              {status === 'current' ? t('Sur ce téléphone', 'Sou telefòn sa a') : t('Mise à jour disponible', 'Mizajou disponib')}
-            </Text>
+      <View key={entry.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+            {count}  /  {formatPackSize(entry.sizeBytes)}
+          </Text>
+          {status === 'update' ? (
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure, marginTop: 2 }}>{t('Mise à jour', 'Mizajou')}</Text>
           ) : null}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20, minHeight: 32 }}>
-          {status !== 'current' ? (
-            busy === entry.id ? <ActivityIndicator size="small" color={colors.azure} /> : (
-              <View style={{ opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
-                <TextLink
-                  small
-                  onPress={download}
-                  label={status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')}
-                  accessibilityLabel={`${status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')} : ${title}, ${formatPackSize(entry.sizeBytes)}`}
-                />
-              </View>
-            )
-          ) : null}
-          {status !== 'absent' ? (
-            <View style={{ opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
-              <TextLink
-                small
+        {busy === entry.id ? <View style={{ width: 44, alignItems: 'center' }}><ActivityIndicator size="small" color={colors.azure} /></View> : (
+          <>
+            {status !== 'absent' ? (
+              <IconButton
+                icon={Trash2}
+                color={colors.muted}
+                disabled={disabled}
                 onPress={() => act(entry.id, () => removePack(entry.id), t('Paquet supprimé.', 'Pake a efase.'))}
-                label={t('Supprimer', 'Efase')}
-                accessibilityLabel={`${t('Supprimer', 'Efase')} : ${title}`}
-                style={{ color: colors.muted }}
+                label={`${t('Supprimer', 'Efase')} : ${title}`}
               />
-            </View>
-          ) : null}
-        </View>
+            ) : null}
+            {status === 'current' ? (
+              <View accessible accessibilityLabel={t('Sur ce téléphone', 'Sou telefòn sa a')} style={{ width: 44, alignItems: 'center' }}>
+                <CircleCheck color={colors.azure} size={22} strokeWidth={1.75} />
+              </View>
+            ) : (
+              <IconButton
+                icon={status === 'update' ? RefreshCw : Download}
+                color={colors.azure}
+                disabled={disabled}
+                onPress={download}
+                label={`${status === 'update' ? t('Mettre à jour', 'Mete ajou') : t('Télécharger', 'Telechaje')} : ${title}, ${size}`}
+              />
+            )}
+          </>
+        )}
       </View>
     );
   };
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 12 }}>
-        <TouchableOpacity
-          onPress={() => { tapLight(); navigation.goBack(); }}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-        >
-          <ChevronLeft color={colors.ink} size={26} />
-        </TouchableOpacity>
-        <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flex: 1 }]} numberOfLines={1}>
-          {t('Hors ligne', 'San entènèt')}
-        </Text>
+      <View style={[{ paddingHorizontal: 16 }, column]}>
+        <BackLink label={t('Retour', 'Retounen')} onPress={() => { tapLight(); navigation.goBack(); }} />
       </View>
 
       <ScrollView contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 120, gap: 16 }, column]}>
-        <Text style={[typeScale.body, { color: colors.muted }]}>
-          {t(
-            'Garde des sujets et des questions sur ce téléphone pour réviser sans connexion. La correction automatique marche hors ligne ; tes résultats sont envoyés à ton compte dès que tu te reconnectes. Les scores hors ligne restent des entraînements : ils ne comptent ni pour l’Arène ni pour les classements.',
-            'Kenbe sijè ak kesyon sou telefòn sa a pou revize san entènèt. Koreksyon otomatik la mache san entènèt ; rezilta ou yo ap voye sou kont ou depi ou rekonekte. Nòt san entènèt yo se pratik sèlman : yo pa konte pou Arèn nan ni pou klasman yo.',
-          )}
-        </Text>
+        <PageTitle>{t('Hors ligne', 'San entènèt')}</PageTitle>
 
-        {/* Storage used */}
-        <View style={{ backgroundColor: colors.surface, padding: 18, gap: 10 }} accessible accessibilityLabel={t(`Espace utilisé : ${formatPackSize(used)} sur ${formatPackSize(PACK_BUDGET_BYTES)}`, `Plas itilize : ${formatPackSize(used)} sou ${formatPackSize(PACK_BUDGET_BYTES)}`)}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-            {t(`${stored.length} paquet${stored.length > 1 ? 's' : ''} · ${formatPackSize(used)}`, `${stored.length} pake · ${formatPackSize(used)}`)}
-          </Text>
-          <View style={{ height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
-            <View style={{ width: `${pct}%`, height: 3, backgroundColor: colors.azure }} />
-          </View>
-          <Text style={[typeScale.meta, { color: colors.muted }]}>
-            {t(`Maximum ${formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')} sur ce téléphone`, `Maksimòm ${formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')} sou telefòn sa a`)}
-            {packStorageKind === 'async-storage' ? t(' (espace réduit sur cette version de l’app)', ' (plas redwi sou vèsyon aplikasyon sa a)') : ''}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-            <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>{t('Télécharger en Wi-Fi seulement', 'Telechaje sou Wi-Fi sèlman')}</Text>
-            <Switch
-              value={wifiOnly}
-              onValueChange={(v) => { setWifiOnlyState(v); void setWifiOnly(v); }}
-              accessibilityRole="switch"
-              accessibilityLabel={t('Télécharger en Wi-Fi seulement', 'Telechaje sou Wi-Fi sèlman')}
-              trackColor={{ true: colors.azureFill, false: colors.border }}
-            />
-          </View>
-          {stored.length > 0 ? (
-            <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
-              <TextLink small onPress={confirmRemoveAll} label={t('Tout supprimer', 'Efase tout')} />
+        {/* Direction A: the one tonal hero — packs kept and the space they take. */}
+        <HeroBlock>
+          <View accessible accessibilityLabel={t(`${stored.length} paquets, ${formatPackSize(used)} sur ${formatPackSize(PACK_BUDGET_BYTES)}`, `${stored.length} pake, ${formatPackSize(used)} sou ${formatPackSize(PACK_BUDGET_BYTES)}`)}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+              <View>
+                <Label size={15}>{t('Paquets', 'Pake')}</Label>
+                <StatNumber value={stored.length} size={44} style={{ marginTop: 2 }} />
+              </View>
+              <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
+                <StatNumber value={formatPackSize(used).replace('≈ ', '')} size={20} />
+                <Label>/ {formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')}{packStorageKind === 'async-storage' ? '*' : ''}</Label>
+              </View>
             </View>
+            <Meter value={pct} style={{ marginTop: 14 }} />
+          </View>
+        </HeroBlock>
+
+        <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+          <SettingsRow
+            icon={Wifi}
+            label={t('Wi-Fi seulement', 'Wi-Fi sèlman')}
+            accessory={(
+              <SettingsSwitch
+                value={wifiOnly}
+                onValueChange={(v) => { setWifiOnlyState(v); void setWifiOnly(v); }}
+                accessibilityLabel={t('Télécharger en Wi-Fi seulement', 'Telechaje sou Wi-Fi sèlman')}
+              />
+            )}
+          />
+          {stored.length > 0 ? (
+            <SettingsRow
+              icon={Trash2}
+              tone="danger"
+              chevron={false}
+              label={t('Tout supprimer', 'Efase tout')}
+              onPress={busy !== null ? undefined : confirmRemoveAll}
+            />
           ) : null}
         </View>
 
@@ -278,22 +290,11 @@ export default function OfflinePacksScreen() {
           />
         </View>
         {kind === 'exam' ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {LEVELS.map((l) => {
-              const on = level === l.key;
-              return (
-                <TouchableOpacity
-                  key={l.key}
-                  onPress={() => setLevel(l.key)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 0, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
-                >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{ht ? l.ht : l.fr}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          <Segmented
+            items={LEVELS.map((l) => ({ key: l.key as string, label: ht ? l.ht : l.fr }))}
+            value={level}
+            onChange={setLevel}
+          />
         ) : null}
 
         {message ? (
@@ -309,18 +310,18 @@ export default function OfflinePacksScreen() {
               : t('Les questions de pratique ne sont pas encore sur ce téléphone. Connecte-toi une fois pour les charger.', 'Kesyon pratik yo poko sou telefòn sa a. Konekte yon fwa pou chaje yo.')}
           </Text>
         ) : (
-          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>{rows.map(renderRow)}</View>
+          <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>{rows.map(renderRow)}</View>
         )}
 
         {retired.length > 0 ? (
           <View>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>{t('Plus publiés', 'Pa pibliye ankò')}</Text>
+            <SectionTitle title={t('Plus publiés', 'Pa pibliye ankò')} style={{ marginTop: 8, marginBottom: 10 }} />
             <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
             {retired.map((p) => (
               <View key={p.id} style={{ paddingVertical: 14, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{packTitle(p, ht)}</Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{packTitle(p, ht)}</Text>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
-                  {t('Gardé jusqu’à ce que tu le supprimes', 'N ap kenbe l jiskaske ou efase l')} · {formatPackSize(p.sizeBytes)}
+                  {formatPackSize(p.sizeBytes)}
                 </Text>
                 <View style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', opacity: busy !== null ? 0.5 : 1 }} pointerEvents={busy !== null ? 'none' : 'auto'}>
                   <TextLink

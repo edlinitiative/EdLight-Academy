@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowRight } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { updateUserGrade } from '../services/firebase';
 import { navigateToTab } from '../navigation/AppNavigator';
@@ -15,8 +14,7 @@ import {
 import NotificationPrePromptSheet from './ui/NotificationPrePromptSheet';
 import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
-import { Avatar as Face } from './arena/art';
-import { useMyAvatar } from '../hooks/useMyAvatar';
+import { markWelcomeShownThisSession } from './NavTour';
 
 /**
  * The first-run welcome (Stitch 12d), driven by the onboarding coordinator
@@ -49,6 +47,19 @@ const NS_TILES = [
   { code: 'NS3', label: 'NS III' },
   { code: 'NS4', label: 'NS IV' },
 ] as const;
+/**
+ * The device's language, when it is one the app speaks (r10: never preselect a
+ * language the student didn't choose — follow the phone, else leave both off).
+ */
+function deviceLanguage(): 'fr' | 'ht' | null {
+  try {
+    const locale = String(Intl.DateTimeFormat().resolvedOptions().locale || '').toLowerCase();
+    if (locale.startsWith('ht')) return 'ht';
+    if (locale.startsWith('fr')) return 'fr';
+  } catch { /* no Intl — leave both off */ }
+  return null;
+}
+
 const FONDAMENTAL = [
   { code: '7e', label: '7e', ht: '7yèm' },
   { code: '8e', label: '8e', ht: '8yèm' },
@@ -58,14 +69,13 @@ const FONDAMENTAL = [
 export default function WelcomeGradeModal() {
   const language = useStore((s) => s.language);
   const user = useStore((s) => s.user);
-  const { avatar: myAvatar } = useMyAvatar();
   const grade = useStore((s) => s.grade);
   const quizAttempts = useStore((s) => s.quizAttempts);
   const enrolledCourses = useStore((s) => s.enrolledCourses);
   const setGrade = useStore((s) => s.setGrade);
   const setGradeChosen = useStore((s) => s.setGradeChosen);
   const setLanguage = useStore((s) => s.setLanguage);
-  const { colors, fonts, typeScale, cardSurface, featureSurface, radius } = useTheme();
+  const { colors, fonts, typeScale } = useTheme();
   const reduce = useReduceMotion();
   // Insets come from the app-root provider (context crosses the Modal portal).
   // A native <SafeAreaView> INSIDE this statusBarTranslucent Modal measured 0
@@ -89,14 +99,28 @@ export default function WelcomeGradeModal() {
   // The pending pick. Seeded with the stored class each time the page opens,
   // so a student reopening it from Profile sees their own class selected.
   const [picked, setPicked] = useState<string | null>(grade);
+  // The language tile shown as chosen. A returning student sees their own; a
+  // first run follows the device locale (fr → Français, ht → Kreyòl), else
+  // neither is marked until tapped (r10).
+  const [langPicked, setLangPicked] = useState<'fr' | 'ht' | null>(
+    isFirstRun ? deviceLanguage() : (language === 'fr' ? 'fr' : 'ht'),
+  );
   useEffect(() => {
-    if (surface === 'welcome') setPicked(grade);
+    if (surface !== 'welcome') return;
+    markWelcomeShownThisSession();
+    setPicked(grade);
+    if (!isFirstRun) { setLangPicked(language === 'fr' ? 'fr' : 'ht'); return; }
+    const device = deviceLanguage();
+    setLangPicked(device);
+    if (device && device !== language) setLanguage(device);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surface]);
 
   const chooseLanguage = (next: 'fr' | 'ht') => {
-    if (next === language) return;
+    if (next === langPicked && next === language) return;
     select();
+    setLangPicked(next);
+    if (next === language) return;
     setLanguage(next);
     // Scheduled reminders carry copy in the old language — refresh them.
     areNotificationsEnabled()
@@ -142,11 +166,15 @@ export default function WelcomeGradeModal() {
    * azure ground (white label) instead of a 28pt disc, so a 4-up row of ~80pt
    * tiles keeps its whole width for the label. Titles are one line and shrink
    * rather than wrap, so large text never breaks a word ("Fondamenta / l").
+   * Round 8: selected = the tonal azureSoft wash with an ink label (never a
+   * solid ink tile); flat surface fill otherwise, no shadow.
+   * Round 10: one size per row — language 17, all eight classes 15 (so
+   * "Après Bac" fits at the same size as "NS I"), Source Sans semibold.
    */
   const Tile = ({
-    selected, onPress, title, meta, a11y, titleSize = 19,
+    selected, onPress, title, a11y, titleSize = 17,
   }: {
-    selected: boolean; onPress: () => void; title: string; meta?: string;
+    selected: boolean; onPress: () => void; title: string;
     a11y: string; titleSize?: number;
   }) => (
     <PressableScale
@@ -156,44 +184,26 @@ export default function WelcomeGradeModal() {
       accessibilityRole="radio"
       accessibilityState={{ selected, checked: selected }}
       accessibilityLabel={a11y}
-      style={[
-        cardSurface,
-        styles.tile,
-        selected ? { backgroundColor: colors.azureFill, shadowOpacity: 0, elevation: 0 } : null,
-      ]}
+      style={[styles.tile, { backgroundColor: selected ? colors.azureSoft : colors.surface }]}
     >
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.6}
         maxFontSizeMultiplier={1.3}
-        style={{ fontFamily: fonts.heading, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.25), letterSpacing: -0.4, textAlign: 'center', color: selected ? '#ffffff' : colors.ink }}
+        style={{ fontFamily: fonts.medium, fontSize: titleSize, lineHeight: Math.round(titleSize * 1.25), textAlign: 'center', color: selected ? colors.azureInk : colors.ink }}
       >
         {title}
       </Text>
-      {meta ? (
-        <Text
-          numberOfLines={2}
-          maxFontSizeMultiplier={1.3}
-          style={[typeScale.caption, { textAlign: 'center', marginTop: 2, color: selected ? '#ffffff' : colors.muted }]}
-        >
-          {meta}
-        </Text>
-      ) : null}
     </PressableScale>
   );
 
   const SectionLabel = ({ ht, fr }: { ht: string; fr: string }) => (
-    <Text accessibilityRole="header" style={[typeScale.meta, { color: colors.muted, marginTop: 20, marginBottom: 10 }]}>
+    <Text accessibilityRole="header" style={[typeScale.meta, { color: colors.muted, marginTop: 24, marginBottom: 12 }]}>
       <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{ht}</Text>
       {' · '}
       {fr}
     </Text>
-  );
-
-  /** "Nouveau secondaire" / "Fondamental" — once per row, never per tile. */
-  const GroupLabel = ({ children }: { children: string }) => (
-    <Text style={[typeScale.caption, { color: colors.muted, marginBottom: -2 }]}>{children}</Text>
   );
 
   const nsMeta = t('Nouveau secondaire', 'Nouvo segondè');
@@ -213,17 +223,8 @@ export default function WelcomeGradeModal() {
         {!showMission ? (
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           <View style={styles.header}>
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, letterSpacing: -0.6, color: colors.azureInk }}>EdLight Academy</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              {isFirstRun ? (
-                <View
-                  accessible
-                  accessibilityLabel={t('Étape 1 sur 2', 'Etap 1 sou 2')}
-                  style={{ }}
-                >
-                  <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.muted }}>1 / 2</Text>
-                </View>
-              ) : null}
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, letterSpacing: -0.6, color: colors.azureInk }}>EdLight Academy</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <PressableScale
                 onPress={skip}
                 haptic={false}
@@ -231,52 +232,46 @@ export default function WelcomeGradeModal() {
                 accessibilityLabel={t('Passer', 'Sote')}
                 style={{ minHeight: touch.min, minWidth: touch.min, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Text style={[typeScale.action, { color: colors.muted }]}>{t('Passer', 'Sote')}</Text>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.azure }}>{t('Passer', 'Sote')}</Text>
               </PressableScale>
             </View>
           </View>
 
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+          {/* r11: the block sits top-aligned 32pt under the header row (no
+              centred band above it); the CTA stays pinned in thumb reach. */}
+          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 32, paddingHorizontal: 16, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
             <View style={{ width: '100%', maxWidth: 520, alignSelf: 'center' }}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { fontSize: 24, lineHeight: 30, color: colors.ink, marginTop: 4 }]}>
-                {isFirstRun ? t('Bienvenue sur EdLight Academy', 'Byenvini sou EdLight Academy') : t('Ta classe', 'Klas ou')}
-              </Text>
-              <Text style={[typeScale.body, { color: colors.muted, marginTop: 8 }]}>
-                {isFirstRun
-                  ? t('Prépare ton programme en deux petits pas.', 'Prepare pwogram ou an de ti pa senp.')
-                  : t('Ton contenu s’adapte à ta classe.', 'Kontni ou adapte ak klas ou.')}
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { fontSize: 22, lineHeight: 30, color: colors.ink }]}>
+                {isFirstRun ? t('Bienvenue', 'Byenvini') : t('Ta classe', 'Klas ou')}
               </Text>
 
               {/* Language first — the rest of the page re-renders in it. */}
               <SectionLabel ht="Chwazi lang ou" fr="Choisis ta langue" />
               <View accessibilityRole="radiogroup" style={styles.row}>
-                <Tile selected={isCreole} onPress={() => chooseLanguage('ht')} title="Kreyòl" meta="Tout an kreyòl" a11y="Kreyòl ayisyen" />
-                <Tile selected={!isCreole} onPress={() => chooseLanguage('fr')} title="Français" meta="Tout en français" a11y="Français" />
+                <Tile selected={langPicked === 'ht'} onPress={() => chooseLanguage('ht')} title="Kreyòl" a11y="Kreyòl ayisyen" />
+                <Tile selected={langPicked === 'fr'} onPress={() => chooseLanguage('fr')} title="Français" a11y="Français" />
               </View>
 
               <SectionLabel ht="Ki klas ou ye ?" fr="Quelle classe ?" />
-              <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
-                <GroupLabel>{nsMeta}</GroupLabel>
+              {/* One 4-column grid: NS I–IV, then 7e · 8e · 9e · Apre Bak. */}
+              <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
                 <View style={styles.row}>
                   {NS_TILES.map((g) => (
-                    <Tile key={g.code} selected={picked === g.code} onPress={() => pick(g.code)} title={g.label} a11y={`${g.label}, ${nsMeta}`} />
+                    <Tile key={g.code} selected={picked === g.code} onPress={() => pick(g.code)} title={g.label} titleSize={15} a11y={`${g.label}, ${nsMeta}`} />
                   ))}
                 </View>
-                <GroupLabel>{t('Fondamental', 'Fondamantal')}</GroupLabel>
                 <View style={styles.row}>
                   {FONDAMENTAL.map((g) => {
                     const label = isCreole ? g.ht : g.label;
                     return (
-                      <Tile key={g.code} selected={picked === g.code} onPress={() => pick(g.code)} title={label} a11y={`${t(`${g.label} année`, `${g.ht} ane`)}, ${t('Fondamental', 'Fondamantal')}`} />
+                      <Tile key={g.code} selected={picked === g.code} onPress={() => pick(g.code)} title={label} titleSize={15} a11y={`${t(`${g.label} année`, `${g.ht} ane`)}, ${t('Fondamental', 'Fondamantal')}`} />
                     );
                   })}
-                </View>
-                <View style={[styles.row, { marginTop: 6 }]}>
                   <Tile
                     selected={picked === 'POSTBAC'}
                     onPress={() => pick('POSTBAC')}
-                    title={t('Après le Bac', 'Apre Bak')}
-                    meta={t('Préfac et concours', 'Prefak ak konkou')}
+                    title={t('Après Bac', 'Apre Bak')}
+                    titleSize={15}
                     a11y={t('Après le Bac, préfac et concours', 'Apre Bak, prefak ak konkou')}
                   />
                 </View>
@@ -292,44 +287,40 @@ export default function WelcomeGradeModal() {
                 fullWidth
                 disabled={!picked}
                 label={t('Commencer', 'Kòmanse')}
-                trailingIcon={<ArrowRight color="#ffffff" size={20} strokeWidth={2.4} />}
                 onPress={() => picked && finish(picked)}
               />
-              <Text style={[typeScale.caption, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
-                {t('Tu pourras changer ça plus tard dans Profil.', 'Ou ka chanje sa pita nan Pwofil.')}
-              </Text>
             </View>
           </View>
         </View>
         ) : (
         <View style={styles.overlay}>
-          <View style={[featureSurface, styles.card]} accessibilityViewIsModal>
-            <Face seed={user?.uid || 'edlight-welcome'} config={myAvatar} mood="ready" size={84} />
-            {isFirstRun ? (
-              <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 14 }}>2 / 2</Text>
-            ) : null}
-            <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center', marginTop: 8 }]}>
+          {/* Dialog spec (r8): white, square, flat, left-aligned; title 22,
+              one short value line, one action row (text left, primary right half). */}
+          <View style={[styles.card, { backgroundColor: colors.bg }]} accessibilityViewIsModal>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
               {t('Ton premier quiz t’attend', 'Premye quiz ou ap tann ou')}
             </Text>
-            <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 8, marginBottom: 22 }]}>
-              {t(
-                '2 minutes pour gagner 50 XP et lancer ta série.',
-                '2 minit pou genyen 50 XP epi kòmanse seri ou.',
-              )}
+            <Text style={[typeScale.body, { color: colors.muted, marginTop: 4 }]}>
+              {t('2 min · +50 XP', '2 min · +50 XP')}
             </Text>
-            <Button
-              size="lg"
-              fullWidth
-              label={t('Commencer le quiz', 'Kòmanse quiz la')}
-              onPress={startMission}
-            />
-            <Button
-              variant="ghost"
-              fullWidth
-              label={t('Plus tard', 'Pita')}
-              onPress={() => setMissionStatus('done')}
-              style={{ marginTop: 6 }}
-            />
+            <View style={styles.actions}>
+              <View style={{ flex: 1, alignItems: 'flex-start' }}>
+                <Button
+                  variant="text"
+                  label={t('Plus tard', 'Pita')}
+                  onPress={() => setMissionStatus('done')}
+                  style={{ paddingHorizontal: 0 }}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  fullWidth
+                  label={t('Commencer', 'Kòmanse')}
+                  accessibilityLabel={t('Commencer le quiz', 'Kòmanse quiz la')}
+                  onPress={startMission}
+                />
+              </View>
+            </View>
           </View>
         </View>
         )}
@@ -344,12 +335,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingLeft: 16, paddingRight: 10, minHeight: 52,
   },
-  row: { flexDirection: 'row', gap: 10 },
+  // r11: one 12pt gap everywhere between tiles and between rows.
+  row: { flexDirection: 'row', gap: 12 },
   // Same height everywhere on the page; grows (never clips) with large text.
-  tile: { flex: 1, minHeight: 52, borderRadius: 0, paddingHorizontal: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 52, borderRadius: 0, paddingHorizontal: 4, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   // Opaque scrim (a solid colour at fixed alpha, no blur): the app behind stays
   // legible as context while the sheet is the one thing in focus.
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  card: { width: '100%', maxWidth: 420, padding: 20, alignItems: 'center' },
+  card: { width: '100%', maxWidth: 420, padding: 20, borderRadius: 0 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 },
 });

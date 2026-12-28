@@ -16,6 +16,7 @@ import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
+import { Presentation } from 'lucide-react-native';
 
 /** Web parity (src/utils/courseCovers.ts): the cover frames the mobile table
  *  does not carry yet, and the crop the physics frames need. */
@@ -86,7 +87,13 @@ export default function BoardCover({
           resizeMode="cover"
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale }] }}
         />
-      ) : null}
+      ) : (
+        // No still (none known, or every candidate failed): a quiet board
+        // glyph instead of an empty white box (TestFlight Dec 27).
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Presentation color={colors.muted} size={28} strokeWidth={1.5} />
+        </View>
+      )}
       {children}
       {play ? (
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
@@ -95,9 +102,9 @@ export default function BoardCover({
           </View>
         </View>
       ) : null}
-      {level ? (
+      {level && uri ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: hasRule ? 4 : 0, backgroundColor: '#0E1A33', paddingHorizontal: 8, paddingVertical: 5 }}>
-          <Text maxFontSizeMultiplier={1.3} style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 11, lineHeight: 14 }}>{level}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 13, lineHeight: 17 }}>{level}</Text>
         </View>
       ) : null}
       {hasRule ? (

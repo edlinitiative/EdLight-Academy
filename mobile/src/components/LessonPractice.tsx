@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Modal, View, Text, TouchableOpacity, ScrollView, StyleSheet, Pressable, PanResponder, useWindowDimensions } from 'react-native';
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, interpolate, Easing } from 'react-native-reanimated';
 import type { ExplainSurface } from '../../../shared/explainContext';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { X, RotateCcw, ChevronLeft, ChevronRight, Info } from 'lucide-react-native';
+import { X, RotateCcw, Check } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
-import { useColors, fonts, type Palette } from '../theme/theme';
-import { Tabs } from './bd';
+import { useColors, fonts, radiusA, type Palette } from '../theme/theme';
+import { Tabs, StatNumber } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
 import PracticeRunner from './journey/practice/PracticeRunner';
 import { AnswerStatus, Rich } from './journey/practice/Answer';
@@ -18,7 +19,7 @@ import {
 } from '../utils/mastery';
 import { success } from '../utils/haptics';
 import { MasteryMeter } from './MasteryMeter';
-import { modalAnimation, isReduceMotionOn } from '../utils/motion';
+import { modalAnimation, isReduceMotionOn, useReduceMotion } from '../utils/motion';
 
 // Cards come from the shared quiz bank (Firestore `quizzes`), keyed by
 // subject_code + unit_no + lesson_no — the same source the web flashcards /
@@ -35,55 +36,151 @@ function useLessonCards(subjectCode?: string, unitNo?: any, lessonNo?: any): { c
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────
 
-function Flashcards({ cards, isCreole }: { cards: Card[]; isCreole: boolean }) {
+function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole: boolean; onExercices?: () => void }) {
   const colors = useColors();
   const styles = makeStyles(colors);
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const reduceMotion = useReduceMotion();
+  const { height: screenH } = useWindowDimensions();
+  /** The deck being studied: all cards, or only the ones marked « À revoir ». */
+  const [deck, setDeck] = useState<Card[]>(cards);
   const [idx, setIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const card = cards[idx];
+  const [known, setKnown] = useState<Set<string>>(new Set());
+  const [review, setReview] = useState<Set<string>>(new Set());
+  const [done, setDone] = useState(false);
+  const rot = useSharedValue(0); // 0 = front, 180 = back
+  React.useEffect(() => { setDeck(cards); setIdx(0); setFlipped(false); setKnown(new Set()); setReview(new Set()); setDone(false); }, [cards]);
+
+  const card = deck[idx];
+  const turnTo = (back: boolean) => {
+    setFlipped(back);
+    rot.value = reduceMotion
+      ? (back ? 180 : 0)
+      : withTiming(back ? 180 : 0, { duration: 350, easing: Easing.out(Easing.cubic) });
+  };
+  const show = (i: number) => { rot.value = 0; setFlipped(false); setIdx(i); };
+  const go = (d: number) => {
+    const n = idx + d;
+    if (n < 0) return;
+    if (n >= deck.length) { setDone(true); return; }
+    show(n);
+  };
+  const grade = (knows: boolean) => {
+    if (!card) return;
+    const id = card.id;
+    setKnown((k) => { const x = new Set(k); if (knows) x.add(id); else x.delete(id); return x; });
+    setReview((r) => { const x = new Set(r); if (knows) x.delete(id); else x.add(id); return x; });
+    go(1);
+  };
+
+  // Swipe left = next card, right = previous (simple, no gesture library).
+  const pan = React.useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderRelease: (_e, g) => { if (g.dx < -60) go(1); else if (g.dx > 60) go(-1); },
+  }), [idx, deck.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Front and back faces: a real 3D turn (perspective + rotateY); with Reduce
+  // Motion the faces cross-fade instead.
+  const frontStyle = useAnimatedStyle(() => reduceMotion
+    ? { opacity: interpolate(rot.value, [0, 90, 180], [1, 0, 0]) }
+    : { transform: [{ perspective: 1200 }, { rotateY: `${rot.value}deg` }], opacity: rot.value < 90 ? 1 : 0 });
+  const backStyle = useAnimatedStyle(() => reduceMotion
+    ? { opacity: interpolate(rot.value, [0, 90, 180], [0, 0, 1]) }
+    : { transform: [{ perspective: 1200 }, { rotateY: `${rot.value - 180}deg` }], opacity: rot.value >= 90 ? 1 : 0 });
+
+  if (done) {
+    const toReview = deck.filter((c) => review.has(c.id));
+    return (
+      <View style={{ flex: 1, padding: 20, justifyContent: 'center' }}>
+        <View style={{ alignItems: 'center' }}>
+          <StatNumber value={known.size} unit={` / ${deck.length}`} unitSize={20} size={44} />
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>{t('maîtrisées', 'metrize')}</Text>
+        </View>
+        <View style={{ gap: 12, marginTop: 32 }}>
+          {toReview.length > 0 ? (
+            <Button
+              label={t(`Revoir les ${toReview.length} cartes`, `Revize ${toReview.length} kat yo`)}
+              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              onPress={() => { setDeck(toReview); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
+              size="lg"
+              fullWidth
+            />
+          ) : (
+            <Button
+              label={t('Recommencer', 'Rekòmanse')}
+              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              onPress={() => { setDeck(cards); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
+              size="lg"
+              fullWidth
+            />
+          )}
+          {onExercices ? <Button label={t('Exercices', 'Egzèsis')} variant="secondary" size="lg" fullWidth onPress={onExercices} /> : null}
+        </View>
+      </View>
+    );
+  }
   if (!card) return null;
 
-  const go = (d: number) => { setIdx((i) => Math.max(0, Math.min(cards.length - 1, i + d))); setFlipped(false); };
-
+  const cardH = Math.round(screenH * 0.56);
   return (
-    <View style={{ flex: 1, padding: 16 }}>
-      <Text style={styles.counter}>{idx + 1} / {cards.length}</Text>
-      <TouchableOpacity
-        activeOpacity={0.9}
-        onPress={() => setFlipped((f) => !f)}
-        style={styles.card}
-        accessibilityRole="button"
-        accessibilityHint={isCreole ? 'Tape pou vire kat la' : 'Touchez pour retourner la carte'}
-      >
-        <Text style={styles.cardLabel}>{flipped ? (isCreole ? 'Repons' : 'Réponse') : 'Question'}</Text>
-        <Rich text={flipped ? card.answer : card.question} style={styles.cardText} />
-        {flipped && card.explanation ? (
-          <Rich text={card.explanation} style={styles.cardExpl} />
-        ) : null}
-        <View style={styles.flipHint}>
-          <RotateCcw color={colors.muted} size={16} />
-          <Text style={styles.flipHintText}>{isCreole ? 'Tape pou vire' : 'Touchez pour retourner'}</Text>
+    <View style={{ flex: 1, paddingHorizontal: 16, paddingTop: 14 }}>
+      {/* Progress: one slim segment per card, "1 / 5" small at the right. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+          {deck.map((c, i) => (
+            <View key={c.id ?? i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < idx ? colors.azure : i === idx ? colors.azureBorder : colors.border }} />
+          ))}
         </View>
-      </TouchableOpacity>
-      <View style={styles.rowBetween}>
-        <TouchableOpacity
-          onPress={() => go(-1)}
-          disabled={idx === 0}
-          style={[styles.navBtn, idx === 0 && styles.disabled]}
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{idx + 1} / {deck.length}</Text>
+      </View>
+
+      <View style={{ flex: 1, justifyContent: 'center' }} {...pan.panHandlers}>
+        <Pressable
+          onPress={() => turnTo(!flipped)}
           accessibilityRole="button"
-          accessibilityLabel={isCreole ? 'Kat anvan' : 'Carte précédente'}
+          accessibilityLabel={flipped ? `${t('Réponse', 'Repons')} : ${card.answer}` : `Question : ${card.question}`}
+          accessibilityHint={flipped ? t('Touchez pour revoir la question', 'Touche pou wè kesyon an') : t('Touchez pour voir la réponse', 'Touche pou wè repons lan')}
+          style={{ height: cardH }}
         >
-          <ChevronLeft color={colors.muted} size={20} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => go(1)}
-          disabled={idx === cards.length - 1}
-          style={[styles.navBtn, idx === cards.length - 1 && styles.disabled]}
-          accessibilityRole="button"
-          accessibilityLabel={isCreole ? 'Kat apre' : 'Carte suivante'}
-        >
-          <ChevronRight color={colors.muted} size={20} />
-        </TouchableOpacity>
+          <Animated.View style={[styles.face, frontStyle]}>
+            <Text style={styles.faceLabel}>Question</Text>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} showsVerticalScrollIndicator={false}>
+              <Rich text={card.question} style={styles.cardText} />
+            </ScrollView>
+            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+          </Animated.View>
+          <Animated.View style={[styles.face, styles.faceBack, backStyle]}>
+            <Rich text={card.question} style={styles.backQuestion} />
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 16 }} />
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} showsVerticalScrollIndicator={false}>
+              <Rich text={card.answer} style={styles.cardText} />
+              {card.explanation ? <Rich text={card.explanation} style={styles.cardExpl} /> : null}
+            </ScrollView>
+            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+          </Animated.View>
+        </Pressable>
+      </View>
+
+      {/* Before the turn: one centred « Retourner ». After: « À revoir » / « Je sais ». */}
+      <View style={{ flexDirection: 'row', gap: 12, paddingBottom: 12 }}>
+        {flipped ? (
+          <>
+            <TouchableOpacity onPress={() => grade(false)} style={[styles.bigBtn, { backgroundColor: colors.azureSoft }]} accessibilityRole="button" accessibilityLabel={t('À revoir', 'Pou revize')}>
+              <RotateCcw color={colors.azure} size={20} strokeWidth={2.25} />
+              <Text style={[styles.bigBtnLabel, { color: colors.azure }]}>{t('À revoir', 'Pou revize')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => grade(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Je sais', 'Mwen konnen')}>
+              <Check color="#FFFFFF" size={20} strokeWidth={2.5} />
+              <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Je sais', 'Mwen konnen')}</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <TouchableOpacity onPress={() => turnTo(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Retourner la carte', 'Vire kat la')}>
+            <RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />
+            <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Retourner', 'Vire')}</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -134,14 +231,14 @@ export function Exercices({
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
         {done.scored > 0 ? (
           <View style={{ alignItems: 'center', gap: 2 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: fonts.numeral, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
               {done.correct}
               <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${done.scored}`}</Text>
             </Text>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
           </View>
         ) : (
-          <Text style={{ fontSize: 14, color: colors.ink, textAlign: 'center' }}>
+          <Text style={{ fontSize: 15, color: colors.ink, textAlign: 'center' }}>
             {t('Aucune de ces questions ne se corrige automatiquement : pas de score ici.', 'Okenn nan kesyon sa yo pa korije otomatikman : pa gen nòt isit la.')}
           </Text>
         )}
@@ -204,7 +301,7 @@ function TallyRow({ kind, n, label, t }: { kind: 'correct' | 'incorrect' | 'ungr
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <AnswerStatus kind={kind} t={t} label={label} />
-      <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
+      <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{n}</Text>
     </View>
   );
 }
@@ -262,30 +359,18 @@ export default function LessonPractice({
           </TouchableOpacity>
         </View>
 
-        {cards.length > 0 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 }}>
-            <Info color={colors.muted} size={16} style={{ marginTop: 3 }} />
-            <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted }}>
-              {scope === 'lesson'
-                ? t(`${cards.length} question${cards.length > 1 ? 's' : ''} liée${cards.length > 1 ? 's' : ''} à cette leçon.`, `${cards.length} kesyon ki mache ak leson sa a.`)
-                : t(`${cards.length} question${cards.length > 1 ? 's' : ''} sur tout le chapitre : elles ne sont pas encore classées leçon par leçon.`,
-                  `${cards.length} kesyon sou tout chapit la : yo poko klase leson pa leson.`)}
-            </Text>
-          </View>
-        ) : null}
-
         {cards.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-            <Text style={{ fontSize: 14, color: colors.muted, textAlign: 'center' }}>
+            <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
               {isLoading
                 ? t('Chargement des questions…', 'N ap chaje kesyon yo…')
                 : t('Aucun exercice disponible pour ce chapitre pour le moment.', 'Pa gen egzèsis pou chapit sa a pou kounye a.')}
             </Text>
           </View>
         ) : mode === 'flashcards' ? (
-          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} /> : (
+          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} /> : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-              <Text style={{ fontSize: 14, color: colors.muted, textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
                 {t('Pas de flashcards : ces questions n’ont pas de corrigé enregistré. Essaie les Exercices.', 'Pa gen kat etid : kesyon sa yo pa gen koreksyon anrejistre. Eseye Egzèsis yo.')}
               </Text>
             </View>
@@ -327,19 +412,21 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     paddingLeft: 16, paddingRight: 10, paddingTop: 4, backgroundColor: colors.bg,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
   },
-  counter: { fontFamily: fonts.headingBold, fontSize: 14, color: colors.muted, marginBottom: 12, fontVariant: ['tabular-nums'] },
-  card: {
-    flex: 1, backgroundColor: colors.surface, borderRadius: 0,
-    padding: 20, alignItems: 'center', justifyContent: 'center',
+  face: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: colors.bg, borderRadius: radiusA.hero, padding: 22, paddingTop: 20,
+    backfaceVisibility: 'hidden',
+    shadowColor: '#0E1A33', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
-  cardLabel: { fontFamily: fonts.medium, fontSize: 14, color: colors.azureInk, marginBottom: 16 },
-  cardText: { fontFamily: fonts.headingBold, fontSize: 19, color: colors.ink, textAlign: 'center', lineHeight: 27 },
-  cardExpl: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 20 },
-  flipHint: { position: 'absolute', bottom: 18, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  flipHintText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  navBtn: { width: 56, height: 48, borderRadius: 0, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
+  faceBack: {},
+  faceLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
+  cardText: { fontFamily: fonts.heading, fontSize: 22, color: colors.ink, textAlign: 'center', lineHeight: 30, letterSpacing: -0.3 },
+  backQuestion: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, lineHeight: 20 },
+  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 21 },
+  flipCorner: { position: 'absolute', right: 16, bottom: 16 },
+  bigBtn: { flex: 1, height: 52, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  bigBtnLabel: { fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2 },
   disabled: { opacity: 0.4 },
 });

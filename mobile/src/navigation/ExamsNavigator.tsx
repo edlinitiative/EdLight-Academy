@@ -8,6 +8,9 @@ import ExamResultsScreen from '../screens/ExamResultsScreen';
 import ExamHistoryScreen from '../screens/ExamHistoryScreen';
 import OfflinePacksScreen from '../screens/OfflinePacksScreen';
 import QuizzesScreen from '../screens/QuizzesScreen';
+import ExamBuilderScreen from '../screens/ExamBuilderScreen';
+import ExamPreparationScreen from '../screens/ExamPreparationScreen';
+import SubjectReadinessScreen from '../screens/SubjectReadinessScreen';
 import type { PracticeHandoff } from '../utils/learningJourney';
 
 /**
@@ -25,13 +28,19 @@ export type ExamsParamList = {
    */
   Quizzes: { courseId?: string; handoff?: PracticeHandoff } | undefined;
   /** `explicit`: the level was chosen on the landing switch — no grade curation. */
-  ExamBrowser: { level: string; subject?: string; explicit?: boolean };
+  ExamBrowser: { level: string; subject?: string; explicit?: boolean; track?: string; school?: string };
   /** Coursera-style exam landing: stats, structure, attempts, one clear CTA. */
   ExamOverview: { level: string; examId: string };
   /** `autostart` skips the in-screen intro (set when coming from ExamOverview
    *  or a resume card); a plain deep link still gets the intro. */
   ExamTake: { level: string; examId: string; autostart?: boolean; feedbackMode?: 'immediate' | 'end'; paperName?: string };
   ExamResults: { level: string; examId: string };
+  /** "Créer un examen": a one-off paper drawn from the real papers (utils/customExam). */
+  ExamBuilder: { level?: string; track?: string; school?: string } | undefined;
+  /** "Ma préparation": readiness per subject for the student's exam (Bac / 9e AF). */
+  ExamPreparation: undefined;
+  /** One subject's readiness over time and the papers behind it. */
+  SubjectReadiness: { subject: string };
   /** "Mes résultats" — every submitted exam, newest first. */
   ExamHistory: undefined;
   /** "Hors ligne": downloadable exam and practice packs, storage management. */
@@ -48,6 +57,9 @@ export default function ExamsNavigator() {
       <Stack.Screen name="ExamOverview" component={ExamOverviewScreen} />
       <Stack.Screen name="ExamTake" component={ExamTakeScreen} />
       <Stack.Screen name="ExamResults" component={ExamResultsScreen} />
+      <Stack.Screen name="ExamBuilder" component={ExamBuilderScreen} />
+      <Stack.Screen name="ExamPreparation" component={ExamPreparationScreen} />
+      <Stack.Screen name="SubjectReadiness" component={SubjectReadinessScreen} />
       <Stack.Screen name="ExamHistory" component={ExamHistoryScreen} />
       <Stack.Screen name="OfflinePacks" component={OfflinePacksScreen} />
       <Stack.Screen name="Quizzes" component={QuizzesScreen as any} />

@@ -3,7 +3,7 @@ import { View, Text, ScrollView, RefreshControl, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Search, X, BookOpen, ChevronRight } from 'lucide-react-native';
+import { Search, X, BookOpen, ChevronRight, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import useStore from '../contexts/store';
@@ -16,7 +16,7 @@ import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
 import { LargeTitle, Press, Sheet, Row, SectionHead, SECTION_GAP } from '../components/bd';
-import { CourseTile, CourseResultRow, CourseListRow } from '../components/courses/CourseCards';
+import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
 
@@ -216,7 +216,7 @@ export default function CoursesScreen() {
       {!searching && availableLevels.length > 0 ? (
         // The hairline sits under the tabs, inset 16 like the sections below.
         <View accessibilityRole="tablist" style={{ marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          {/* Level tabs: 16 semibold, the chosen one ink with a 2pt ink-blue rule. */}
+          {/* Level tabs: 17 semibold, the chosen one ink with a 2pt ink-blue rule. */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
             {availableLevels.map((l) => {
               const on = l.code === selectedLevel;
@@ -228,7 +228,7 @@ export default function CoursesScreen() {
                   accessibilityState={{ selected: on }}
                   style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
                 >
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
                 </Press>
               );
             })}
@@ -281,7 +281,7 @@ export default function CoursesScreen() {
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
           ListHeaderComponent={
             searchResults.length > 0 ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginBottom: 10 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: colors.muted, marginBottom: 10 }}>
                 {searchResults.length} {t('cours', 'kou')}
               </Text>
             ) : null
@@ -320,21 +320,6 @@ export default function CoursesScreen() {
                   message={t('Pas encore de cours ici', 'Poko gen kou la a')}
                 />
               </View>
-            ) : classCourses.length <= 2 ? (
-              // One or two courses: full-width rows, not a half-empty grid.
-              <Sheet style={{ marginTop: 8, borderTopWidth: 0 }}>
-                {classCourses.map(({ course, lessons, done }) => (
-                  <CourseListRow
-                    key={course.id}
-                    course={course}
-                    title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
-                    lessons={lessons}
-                    done={done}
-                    isCreole={isCreole}
-                    onPress={() => openCourse(course)}
-                  />
-                ))}
-              </Sheet>
             ) : (
               <View style={{ marginTop: 20 }}>
                 {grid(classCourses.map(({ course, lessons, done }) => (
@@ -361,6 +346,7 @@ export default function CoursesScreen() {
                 <Sheet>
                   {lastLesson ? (
                     <Row
+                      left={<CirclePlay size={20} color={colors.muted} strokeWidth={2} />}
                       title={t('Continuer', 'Kontinye')}
                       subtitle={lastLesson.title}
                       onPress={() => navigation.navigate('CourseDetail', {
@@ -373,13 +359,16 @@ export default function CoursesScreen() {
                     />
                   ) : null}
                   <Row
+                    left={<ListChecks size={20} color={colors.muted} strokeWidth={2} />}
                     title={t('Banque de questions', 'Bank kesyon')}
-                    onPress={() => navigation.navigate('Quizzes', {})}
+                    // S’entraîner takes its level from here (r10: no level menu there).
+                    onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
                     accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
                     right={<ChevronRight color={colors.faint} size={18} />}
                   />
                   {chapterTestTarget ? (
                     <Row
+                      left={<ClipboardCheck size={20} color={colors.muted} strokeWidth={2} />}
                       title={t('Tests de chapitre', 'Tès chapit')}
                       onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
                       // No count: the question bank has none cheaply, and the two

@@ -62,7 +62,7 @@ export default function PracticeEntry({
     ? `${t('Commencer', 'Kòmanse')} · ${questionsLabel(startCount, t)}`
     : t('Commencer', 'Kòmanse');
 
-  const meta = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.muted } as const;
+  const meta = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted } as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -72,7 +72,7 @@ export default function PracticeEntry({
         ) : <View style={{ height: 12 }} />}
 
         {/* Topic */}
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint }}>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>
           {scope.lesson
             ? <>{t('Après la leçon ', 'Apre leson ')}<Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{scope.lesson.title}</Text></>
             : wide ? t('Pratiquer tout le cours', 'Pratike tout kou a') : t('Pratiquer ce chapitre', 'Pratike chapit sa a')}
@@ -107,7 +107,7 @@ export default function PracticeEntry({
               return (
                 <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
                   <Icon color={colors.faint} size={16} strokeWidth={2.2} style={{ marginTop: 3 }} />
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, color: colors.ink, flex: 1 }}>{line}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, flex: 1 }}>{line}</Text>
                 </View>
               );
             })}

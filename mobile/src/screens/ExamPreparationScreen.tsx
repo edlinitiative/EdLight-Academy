@@ -1,0 +1,174 @@
+/**
+ * Ma préparation (Ted, 2026-12-28): readiness for the student's own exam
+ * (Bac for NS4, 9e AF for 9e — utils/examReadiness), subject by subject,
+ * weakest first, each with the papers and questions its score comes from.
+ * Opened from the Examens readiness strip (and Home's strip: navigate to the
+ * Exams stack route 'ExamPreparation').
+ */
+import React from 'react';
+import { View, ScrollView, Text } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ListOrdered, FileText, CalendarDays } from 'lucide-react-native';
+import useStore from '../contexts/store';
+import { useTheme, fonts } from '../theme/theme';
+import {
+  BackLink, PageTitle, StatNumber, Label, Meter, SectionTitle, ValueRow, ActionBar, actionBarSpace,
+} from '../components/bd';
+import { Skeleton } from '../components/StateViews';
+import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import { tapLight } from '../utils/haptics';
+import { subjectIcon } from '../utils/subjectIcon';
+import { subjectDisplayName } from '../utils/examUtils';
+import { readinessExamForGrade, READINESS_TARGET, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
+import type { ExamsParamList } from '../navigation/ExamsNavigator';
+
+type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamPreparation'>;
+
+export default function ExamPreparationScreen() {
+  const navigation = useNavigation<Nav>();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const centerColumn = useContentContainerStyle('readable');
+  const language = useStore((s) => s.language);
+  const grade = useStore((s) => s.grade);
+  const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+
+  const exam = readinessExamForGrade(grade);
+  const prep = useExamPreparation(exam);
+  const level = exam === '9e' ? '9e' : 'terminale';
+  const examName = exam === '9e' ? t('le 9e', '9yèm nan') : t('le Bac', 'Bak la');
+  // MENFP 2026-2027 calendar; hidden once the session starts.
+  const examDays = daysUntilExam(exam);
+
+  const openSubject = (subject: string) => {
+    tapLight();
+    navigation.navigate('ExamBrowser', { level, subject, explicit: true });
+  };
+  const basis = (r: PreparationRow) => (r.exams > 0
+    ? [
+      t(`${r.exams} examen${r.exams > 1 ? 's' : ''}`, `${r.exams} egzamen`),
+      r.questions > 0 ? t(`${r.questions} questions`, `${r.questions} kesyon`) : '',
+    ].filter(Boolean).join('  /  ')
+    : undefined);
+
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
+        <BackLink label={t('Examens', 'Egzamen yo')} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
+        <PageTitle style={{ marginTop: 4 }}>{t('Ma préparation', 'Preparasyon mwen')}</PageTitle>
+
+        {!exam ? (
+          <Label size={15} style={{ marginTop: 16 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>
+        ) : prep.isLoading ? (
+          <>
+            <Skeleton width="100%" height={80} radius={14} style={{ marginTop: 16 }} />
+            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} width="100%" height={56} style={{ marginTop: 12 }} />)}
+          </>
+        ) : (
+          <>
+            {/* Overall — a compact strip (≤ 88pt, Ted: "card is too big"):
+                label + days left on one line, then % with the thin meter. */}
+            <View
+              accessible
+              accessibilityLabel={[
+                prep.overall != null
+                  ? t(`Prêt pour ${examName} : ${prep.overall} %, objectif ${READINESS_TARGET}`, `Prè pou ${examName} : ${prep.overall} %, objektif ${READINESS_TARGET}`)
+                  : t(`Prêt pour ${examName} : pas encore de score`, `Prè pou ${examName} : poko gen nòt`),
+                examDays != null ? t(`${examDays} jours avant l’examen`, `${examDays} jou anvan egzamen an`) : '',
+              ].filter(Boolean).join('. ')}
+              style={{ marginTop: 16, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, gap: 6 }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Label style={{ flex: 1 }}>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
+                {examDays != null ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <CalendarDays color={colors.azure} size={15} strokeWidth={2} />
+                    <StatNumber value={examDays} unit=" j" size={15} />
+                  </View>
+                ) : null}
+              </View>
+              {prep.overall != null ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                  <StatNumber value={prep.overall} unit="%" size={28} />
+                  <View style={{ flex: 1 }}>
+                    <Meter value={prep.overall} target={READINESS_TARGET} height={4} />
+                    <Label tone="accent" style={{ alignSelf: 'flex-end', marginTop: 4 }}>{t(`Objectif ${READINESS_TARGET}`, `Objektif ${READINESS_TARGET}`)}</Label>
+                  </View>
+                </View>
+              ) : (
+                <Label size={15}>{t('Fais un examen blanc pour voir ton score', 'Fè yon egzamen blan pou wè nòt ou')}</Label>
+              )}
+            </View>
+
+            {/* Évolution — readiness over time, same formula as the strip. */}
+            <SectionTitle title={t('Évolution', 'Evolisyon')} />
+            {prep.history.overall.length >= 2 ? (
+              <ReadinessChart
+                points={prep.history.overall}
+                target={READINESS_TARGET}
+                ht={language === 'ht'}
+                accessibilityLabel={t(
+                  `Évolution : de ${prep.history.overall[0].value} % à ${prep.history.overall[prep.history.overall.length - 1].value} %`,
+                  `Evolisyon : soti ${prep.history.overall[0].value} % rive ${prep.history.overall[prep.history.overall.length - 1].value} %`,
+                )}
+              />
+            ) : (
+              <Label size={15}>{t('Ta courbe apparaît après deux examens.', 'Koub ou parèt apre de egzamen.')}</Label>
+            )}
+
+            <SectionTitle title={t('Matières', 'Matyè')} />
+            {prep.rows.map((r) => {
+              const name = subjectDisplayName(r.subject);
+              return (
+                <ValueRow
+                  key={r.subject}
+                  icon={subjectIcon(r.subject)}
+                  title={name}
+                  subtitle={basis(r)}
+                  below={r.pct != null ? <Meter value={r.pct} target={READINESS_TARGET} height={4} onSurface={false} /> : undefined}
+                  // No score yet: a quiet grey dash (the row itself starts the subject).
+                  value={r.pct != null ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Sparkline points={prep.history.bySubject[r.subject] ?? []} />
+                      <Text style={{ minWidth: 44, textAlign: 'right', fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{r.pct} %</Text>
+                    </View>
+                  ) : <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>—</Text>}
+                  chevron
+                  // Scored → its analysis page; not started → its papers.
+                  onPress={r.pct != null
+                    ? () => { tapLight(); navigation.navigate('SubjectReadiness', { subject: r.subject }); }
+                    : (prep.paperCounts[r.subject] ?? 0) > 0 ? () => openSubject(r.subject) : undefined}
+                  accessibilityLabel={r.pct != null
+                    ? `${name}, ${r.pct} %, ${basis(r) ?? ''}`
+                    : `${name}, ${t('pas encore de score. Commencer', 'poko gen nòt. Kòmanse')}`}
+                  // No hairlines (Ted's no-lines rule): spacing alone separates rows.
+                  last
+                  style={{ paddingVertical: 10, minHeight: 52 }}
+                />
+              );
+            })}
+          </>
+        )}
+      </ScrollView>
+
+      <ActionBar
+        secondary={{ label: t('Mon plan', 'Plan mwen'), icon: ListOrdered, onPress: () => { tapLight(); (navigation as any).navigate('StudyPlan'); } }}
+        primary={{
+          label: t('Examen blanc', 'Egzamen blan'),
+          icon: FileText,
+          onPress: () => {
+            tapLight();
+            const m = prep.mockTarget;
+            if (m.kind === 'browser') navigation.navigate('ExamBrowser', { level, subject: m.subject, explicit: true });
+            else if (m.kind === 'overview') navigation.navigate('ExamOverview', { level, examId: m.examId });
+            else navigation.navigate('ExamLanding');
+          },
+        }}
+      />
+    </SafeAreaView>
+  );
+}
