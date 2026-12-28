@@ -11,9 +11,10 @@
  *   today.today         null while a guest's diagnostic mark is being read;
  *                       else { kind, label, title, icon, Icon, meta, variant?,
  *                       start, accessibilityLabel }:
- *     kind 'diagnostic'         guest, not taken: "Mesurer mon niveau", Gauge,
- *                               "20 questions / 25 min"
- *          'diagnostic-resume'  half done: label "Reprendre", title "Mesurer
+ *     kind 'diagnostic'         guest, not taken (or opened with no answer
+ *                               yet: reopens that paper): "Mesurer mon
+ *                               niveau", Gauge, "20 questions / 25 min"
+ *          'diagnostic-resume'  answered > 0: label "Reprendre", title "Mesurer
  *                               mon niveau", Gauge, meta "Q 7/20 / 18 min"
  *                               (question on / minutes left, from the saved
  *                               draft; guests' drafts are kept on the phone)

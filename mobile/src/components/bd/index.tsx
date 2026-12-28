@@ -594,8 +594,10 @@ export function actionBarSpace(insetBottom: number, tabBar = true): number {
 
 export type ActionSpec = { label: string; icon?: LucideIcon; onPress?: () => void; disabled?: boolean; loading?: boolean; accessibilityLabel?: string };
 
-export function ActionBar({ primary, secondary, tabBar = true, style }: {
+export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOTTOM_FADE }: {
   primary?: ActionSpec; secondary?: ActionSpec; tabBar?: boolean; style?: StyleProp<ViewStyle>;
+  /** height of the fade ramp above the bar (default BOTTOM_FADE). */
+  fade?: number;
 }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -611,7 +613,7 @@ export function ActionBar({ primary, secondary, tabBar = true, style }: {
           through behind the button (f1s / auth-review). */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 12, backgroundColor: bg }} />
       <LinearGradient pointerEvents="none" colors={[clear, bg]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + ACTION_BAR_HEIGHT + 12 - 1, height: BOTTOM_FADE + 1 }} />
+        style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + ACTION_BAR_HEIGHT + 12 - 1, height: fade + 1 }} />
       <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 16, paddingHorizontal: 20, marginBottom: bottom }}>
         {secondary ? (
           <Press onPress={secondary.disabled ? undefined : secondary.onPress} accessibilityRole="button" accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}

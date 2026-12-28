@@ -2,8 +2,11 @@
  * ONE "today" (R12 decision 1), pure: what the Home and Examens bottom bars
  * offer, in this order.
  *
- *   diagnostic         a guest who has not taken "Mesurer mon niveau"
- *   diagnostic-resume  that diagnostic is half done (its saved draft):
+ *   diagnostic         a guest who has not taken "Mesurer mon niveau", or a
+ *                      diagnostic opened but not one answer given yet (R14
+ *                      decision 2): "20 questions / 25 min", and the start
+ *                      reopens that saved paper
+ *   diagnostic-resume  that diagnostic has answers (draft.answered > 0):
  *                      "Reprendre", meta "Q 7/20 / 18 min" (the question the
  *                      student is on, the minutes left at 25 min / 20 q.)
  *   weak-set           the day the diagnostic was taken: the weakest chapter's
@@ -102,8 +105,18 @@ export function resolveToday(input: TodayInput): Today | null {
 
   if (!input.isAuthenticated && !input.diagnosticLoaded) return null;
 
-  // 1. The diagnostic in progress comes first (it was started, never handed in).
+  const diagMeta = tr(`${DIAGNOSTIC_QUESTIONS} questions${SEP}${DIAGNOSTIC_TOTAL_MINUTES} min`, `${DIAGNOSTIC_QUESTIONS} kesyon${SEP}${DIAGNOSTIC_TOTAL_MINUTES} min`);
+
+  // 1. The diagnostic in progress comes first (it was started, never handed
+  // in). "Reprendre" only once something was answered; an opened, untouched
+  // paper is still "Mesurer mon niveau" (it reopens that same paper).
   const draft = input.diagnosticDraft;
+  if (draft && !input.diagnosticDone && !((draft.answered || 0) > 0)) {
+    return make({
+      kind: 'diagnostic', label: diagTitle, title: diagTitle, icon: 'gauge', meta: diagMeta,
+      start: { action: 'resume', examId: draft.examId, level: draft.level },
+    });
+  }
   if (draft && !input.diagnosticDone) {
     // A draft saved before the total was recorded still resumes a 20-question diagnostic.
     const total = draft.total > 0 ? draft.total : DIAGNOSTIC_QUESTIONS;
@@ -118,8 +131,7 @@ export function resolveToday(input: TodayInput): Today | null {
   // 2. A guest's first step on every tab.
   if (!input.isAuthenticated && !input.diagnosticDone) {
     return make({
-      kind: 'diagnostic', label: diagTitle, title: diagTitle, icon: 'gauge',
-      meta: tr(`${DIAGNOSTIC_QUESTIONS} questions${SEP}${DIAGNOSTIC_TOTAL_MINUTES} min`, `${DIAGNOSTIC_QUESTIONS} kesyon${SEP}${DIAGNOSTIC_TOTAL_MINUTES} min`),
+      kind: 'diagnostic', label: diagTitle, title: diagTitle, icon: 'gauge', meta: diagMeta,
       start: { action: 'diagnostic' },
     });
   }

@@ -157,10 +157,11 @@ export async function openNotificationSettings(): Promise<void> {
   try { await Linking.openSettings(); } catch { /* nothing else to try */ }
 }
 
-async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | 'settings'): Promise<boolean> {
-  if (hasPromptHost()) return showPrePrompt(reason, mode);
+async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | 'settings', body?: string): Promise<boolean> {
+  if (hasPromptHost()) return showPrePrompt(reason, mode, body);
   // No sheet mounted (e.g. very early in launch) — a native alert carries the same copy.
-  const copy = prePromptCopy(reason, mode, useStore.getState().language === 'ht');
+  const base = prePromptCopy(reason, mode, useStore.getState().language === 'ht');
+  const copy = body && mode === 'ask' ? { ...base, body } : base;
   return new Promise((resolve) => {
     Alert.alert(copy.title, copy.body, [
       { text: copy.cancel, style: 'cancel', onPress: () => resolve(false) },
@@ -188,10 +189,12 @@ async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | '
  *
  * @param options.offerSettings  default true. Pass false to get 'blocked'
  *   back silently (no sheet) when permission was refused before.
+ * @param options.body  replaces the explanation's body with something
+ *   concrete ("Demain 18 h : Électricité", reminderPreview).
  */
 export async function askForNotifications(
   reason: NotificationAskReason,
-  options: { offerSettings?: boolean } = {},
+  options: { offerSettings?: boolean; body?: string } = {},
 ): Promise<NotificationAskResult> {
   await ensureChannels();
   const action = await getNotificationPermissionAction();
@@ -208,7 +211,7 @@ export async function askForNotifications(
     return 'blocked';
   }
 
-  const yes = await confirmWithStudent(reason, 'ask');
+  const yes = await confirmWithStudent(reason, 'ask', options.body);
   if (!yes) return 'declined';
 
   try { await AsyncStorage.setItem(OS_PROMPT_SHOWN_KEY, '1'); } catch { /* still never re-asked this session */ }
@@ -488,15 +491,53 @@ const SESSION_ASK_KEY = '@edlight:notif_after_first_session';
  * sheet comes first (askForNotifications). Skipped when the reminder was
  * switched off on purpose or permission was refused before.
  */
-export async function maybeAskAfterFirstSession(): Promise<void> {
+export async function maybeAskAfterFirstSession(opts: { preview?: string } = {}): Promise<void> {
   try {
     if ((await AsyncStorage.getItem(SESSION_ASK_KEY)) === '1') return;
     await AsyncStorage.setItem(SESSION_ASK_KEY, '1');
     if ((await getStudyReminderHour()) === null) return;
     const action = await getNotificationPermissionAction();
     if (action === 'settings') return;
-    const result = action === 'granted' ? 'granted' : await askForNotifications('study-reminder', { offerSettings: false });
+    const result = action === 'granted'
+      ? 'granted'
+      : await askForNotifications('study-reminder', { offerSettings: false, ...(opts.preview ? { body: opts.preview } : {}) });
     if (result === 'granted') await syncPlanReminders(undefined, { force: true });
+  } catch {
+    // best-effort
+  }
+}
+
+/**
+ * The reminder as the student will get it: "Demain 18 h : Électricité"
+ * (Kreyòl "Demen 18 è : …"); without a chapter, "Demain 18 h : Entraînement
+ * du jour". Pure.
+ */
+export function reminderPreview({ hour, chapter, ht }: { hour?: number | null; chapter?: string | null; ht?: boolean }): string {
+  const h = clampHour(hour ?? DEFAULT_REMINDER_HOUR);
+  const what = (chapter ?? '').trim() || (ht ? 'Antrènman jodi a' : 'Entraînement du jour');
+  return ht ? `Demen ${h} è : ${what}` : `Demain ${h} h : ${what}`;
+}
+
+/** Profil's "Rappel" value: "18 h" (never chosen = the 18 h default), "Désactivé" when off. Pure. */
+export function reminderHourLabel(hour: number | null | undefined, ht?: boolean): string {
+  if (hour === null) return ht ? 'Dezaktive' : 'Désactivé';
+  const h = clampHour(hour ?? DEFAULT_REMINDER_HOUR);
+  return ht ? `${h} è` : `${h} h`;
+}
+
+/**
+ * R14 decision 5: the permission moment on the diagnostic's result day, with
+ * the concrete reminder ("Demain 18 h : <chapitre>", at the student's hour).
+ * The same once-in-the-app's-life ask as maybeAskAfterFirstSession (it IS
+ * that ask, earlier); nothing when the reminder was switched off on purpose.
+ * Call it from Home once the result is on screen (not over a modal).
+ */
+export async function maybeAskOnDiagnosticDay({ chapter }: { chapter?: string | null } = {}): Promise<void> {
+  try {
+    const hour = await getStudyReminderHour();
+    if (hour === null) return;
+    const ht = useStore.getState().language === 'ht';
+    await maybeAskAfterFirstSession({ preview: reminderPreview({ hour, chapter, ht }) });
   } catch {
     // best-effort
   }

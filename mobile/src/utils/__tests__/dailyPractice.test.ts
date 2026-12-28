@@ -340,3 +340,87 @@ describe('dailyCountsAsDone: half the questions really answered', () => {
     expect(dailyCountsAsDone(0, 0)).toBe(false);
   });
 });
+
+describe('R14 decision 1: the daily opens with the "à vérifier" checks', () => {
+  const { buildDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets } = require('../diagnosticSummary');
+  const AT = T0;
+  const chPools = {
+    'Mathématiques': pool('Mathématiques', 12, (i) => `MATH:${i % 4}`),
+    'Physique': pool('Physique', 12, (i) => `PHYS:${i % 3}`),
+    'Chimie': pool('Chimie', 12, (i) => `CHIM:${i % 3}`),
+  };
+  // Diagnostic: one miss in PHYS:2 and in CHIM:1 (à vérifier), two in MATH:0 (à travailler).
+  const summary = buildDiagnosticSummary({
+    rows: [
+      { index: 0, correct: false, subject: 'Physique', chapters: ['PHYS:2'] },
+      { index: 1, correct: false, subject: 'Chimie', chapters: ['CHIM:1'] },
+      { index: 2, correct: true, subject: 'Chimie', chapters: ['CHIM:1'] },
+      { index: 3, correct: false, subject: 'Mathématiques', chapters: ['MATH:0'] },
+      { index: 4, correct: false, subject: 'Mathématiques', chapters: ['MATH:0'] },
+    ],
+    correct: 1, total: 20, labelOf: (id: string) => id, at: AT,
+  });
+  const diag = (subject: string, chapterId: string, ok: boolean) => ({ ...run([{ q: `${chapterId}-d`, ok, at: AT, ctx: 'diagnostic' }]), subject, chapterId });
+  const day1Skills: SkillMap = {
+    'PHYS:2': diag('Physique', 'PHYS:2', false),
+    'CHIM:1': { ...run([{ q: 'c-d1', ok: false, at: AT, ctx: 'diagnostic' }, { q: 'c-d2', ok: true, at: AT, ctx: 'diagnostic' }]), subject: 'Chimie', chapterId: 'CHIM:1' },
+    'MATH:0': { ...run([{ q: 'm-d1', ok: false, at: AT, ctx: 'diagnostic' }, { q: 'm-d2', ok: false, at: AT, ctx: 'diagnostic' }]), subject: 'Mathématiques', chapterId: 'MATH:0' },
+  };
+  const planFor = (skills: SkillMap, lead = 'Mathématiques', count = 10) => dailySkillPlan({
+    skills, lead, available: Object.keys(chPools), now: NOW, count,
+    exclude: pendingVerifyChapters(summary, skills),
+    checks: pendingVerifyTargets(summary, skills),
+    promoted: promotedVerifyTargets(summary, skills, (x: string) => x, NOW),
+  });
+  const build = (plan: any, count = 10) => buildDailyExam({ pools: chPools, plan, lead: 'Mathématiques', fallback: ['Physique', 'Chimie'], seed: 'u:d', examId: 'x', level: 'terminale', chaptersOf, count });
+
+  it('day 1: up to 2 check questions of the pending chapters come first, each of that very chapter', () => {
+    const plan = planFor(day1Skills);
+    expect(plan.check).toEqual([{ subject: 'Physique', chapterId: 'PHYS:2' }, { subject: 'Chimie', chapterId: 'CHIM:1' }]);
+    // Pending chapters stay out of the other slots.
+    expect([...plan.weak, ...plan.near, ...plan.maintenance].some((t) => t.chapterId === 'PHYS:2' || t.chapterId === 'CHIM:1')).toBe(false);
+    const e = build(plan);
+    const qs = all(e);
+    expect(qs).toHaveLength(10);
+    expect(qs.slice(0, 2).map((x) => [x._slot, x.chapter])).toEqual([['check', 'PHYS:2'], ['check', 'CHIM:1']]);
+    expect(qs.filter((x) => x._slot === 'check')).toHaveLength(2);
+    expect(e.rules_version).toBe(DAILY_RULES_VERSION);
+  });
+
+  it('at most DAILY_CHECK_MAX, a 5-question set still holds 5', () => {
+    const { DAILY_CHECK_MAX } = require('../dailyPractice');
+    expect(DAILY_CHECK_MAX).toBe(2);
+    const e = build(planFor(day1Skills, 'Mathématiques', 5), 5);
+    expect(all(e)).toHaveLength(5);
+    expect(all(e).slice(0, 2).every((x) => x._slot === 'check')).toBe(true);
+  });
+
+  it('a check with no question of its chapter in the pools is skipped (no stand-in)', () => {
+    const plan = { ...planFor(day1Skills), check: [{ subject: 'Physique', chapterId: 'PHYS:99' }] };
+    const qs = all(build(plan));
+    expect(qs.some((x) => x._slot === 'check')).toBe(false);
+    expect(qs).toHaveLength(10);
+  });
+
+  it('day 2: right check cleared (gone), wrong check promoted to the weak slots, whatever the day\'s subject', () => {
+    const answered = (rec: any, ok: boolean, q: string) => applySkillAnswer(rec, { qid: q, correct: ok, at: AT + DAY, context: 'daily' });
+    const day2: SkillMap = {
+      ...day1Skills,
+      'PHYS:2': { ...answered(day1Skills['PHYS:2'], false, 'p-check'), subject: 'Physique', chapterId: 'PHYS:2' },
+      'CHIM:1': { ...answered(day1Skills['CHIM:1'], true, 'c-check'), subject: 'Chimie', chapterId: 'CHIM:1' },
+    };
+    const plan = planFor(day2);
+    expect(plan.check).toEqual([]);
+    expect(plan.weak[0]).toEqual({ subject: 'Physique', chapterId: 'PHYS:2' });
+    expect(plan.weak.some((t) => t.chapterId === 'CHIM:1')).toBe(false);
+    const qs = all(build(plan));
+    expect(qs.some((x) => x._slot === 'check')).toBe(false);
+    expect(qs.some((x) => x._slot === 'weak' && x.chapter === 'PHYS:2')).toBe(true);
+    expect(qs.some((x) => x.chapter === 'CHIM:1' && x._slot === 'weak')).toBe(false);
+  });
+
+  it('no diagnostic: no checks, the plan as before', () => {
+    const plan = dailySkillPlan({ skills: {}, lead: 'Physique', available: Object.keys(POOLS), now: NOW });
+    expect(plan.check).toEqual([]);
+  });
+});

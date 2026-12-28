@@ -8,9 +8,12 @@
  *   bacSubjectCounts(papers)        subject → practisable Bac questions (pure)
  *   trackBacSubjects(counts, co)    the subjects to list, by coefficient (pure)
  *   useBacSubjects(track)           those rows for the filière; null while loading
- *   prepareSubjectBac(subject, t)   a random 10-question set, as a local
- *                                   practice paper (the fallback when the
- *                                   student has no readiness in the subject)
+ *   prepareSubjectBac(subject, t)   a 10-question set spread across the
+ *                                   subject's tagged chapters (round-robin,
+ *                                   R14 decision 9), as a local practice
+ *                                   paper (the set when the student has no
+ *                                   readiness in the subject)
+ *   spreadAcrossChapters(...)       that round-robin (pure)
  *
  * Same rules as the chapter rows (components/courses/auBac): Bac papers only,
  * standalone and graded on the spot (data/questionChapters `skip` flags), at
@@ -21,7 +24,7 @@ import { fetchCatalogIndex, fetchSingleExam, registerLocalExam } from '../../uti
 import { isListedExam, normalizeSubject } from '../../utils/examUtils';
 import { hashSeed, mulberry32, seededShuffle } from '../../utils/seededDraw';
 import { buildPracticePaper, candidatesOfPaper, questionKey, type QuestionCandidate } from '../../utils/similarQuestions';
-import { practisableIndicesOfExam } from '../../data/questionChapters';
+import { practisableIndicesOfExam, chaptersOfQuestion } from '../../data/questionChapters';
 import { gradableFirst } from '../../utils/gradable';
 import { paperInTrack } from '../../utils/examTracks';
 import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
@@ -113,9 +116,41 @@ export function useBacSubjects(track: string | null | undefined, enabled = true)
 }
 
 /**
- * A BAC_SET-question set of the subject's practisable Bac questions: a seeded
- * shuffle of its papers (two taps, two sets), up to 8 papers read, auto-graded
- * questions first. Returns the local paper id, or null.
+ * The first `n` of `items` (already in a seeded order) spread across their
+ * chapters: one auto-graded question of each chapter in turn (chapters in
+ * the order they first appear; untagged questions form one group of their
+ * own), round after round, until `n`. Short of auto-graded questions, at
+ * most WRITTEN_TOP_UP written ones top it up (gradableFirst's rule). Pure.
+ */
+export function spreadAcrossChapters<T>(items: T[], n: number, chapterOf: (x: T) => string | null | undefined, questionOf: (x: T) => any): T[] {
+  const max = Math.max(0, n | 0);
+  const auto = gradableFirst(items, items.length, questionOf, 0);
+  const groups = new Map<string, T[]>();
+  for (const x of auto) {
+    const k = chapterOf(x) || '';
+    const g = groups.get(k);
+    if (g) g.push(x); else groups.set(k, [x]);
+  }
+  const lists = Array.from(groups.values());
+  const out: T[] = [];
+  for (let round = 0; out.length < max; round += 1) {
+    let any = false;
+    for (const g of lists) {
+      if (out.length >= max) break;
+      if (round < g.length) { out.push(g[round]); any = true; }
+    }
+    if (!any) break;
+  }
+  if (out.length >= max) return out;
+  const taken = new Set(out);
+  return [...out, ...gradableFirst(items.filter((x) => !taken.has(x)), max - out.length, questionOf).filter((x) => !auto.includes(x))];
+}
+
+/**
+ * A BAC_SET-question set of the subject's practisable Bac questions, spread
+ * across its chapters (spreadAcrossChapters): a seeded shuffle of its papers
+ * (two taps, two sets), up to 8 papers read, auto-graded questions first.
+ * Returns the local paper id, or null.
  */
 export async function prepareSubjectBac(subject: string, title: string, max = BAC_SET, track?: string | null): Promise<string | null> {
   const papers = (await loadBacPapers()).filter((p) => p.subject === subject && paperInTrack({ tracks: p.tracks }, track));
@@ -124,7 +159,7 @@ export async function prepareSubjectBac(subject: string, title: string, max = BA
   const order = seededShuffle(papers, rng).map((p) => ({ ...p, indices: practisableIndicesOfExam(p.examId) })).filter((p) => p.indices.length);
   const picked: QuestionCandidate[] = [];
   const seen = new Set<string>();
-  for (let i = 0; i < order.length && i < 8 && picked.length < max * 2; i += 1) {
+  for (let i = 0; i < order.length && i < 8 && picked.length < max * 4; i += 1) {
     const ref = order[i];
     const paper = await fetchSingleExam(ref.examId).catch(() => null);
     if (!paper) continue;
@@ -137,7 +172,8 @@ export async function prepareSubjectBac(subject: string, title: string, max = BA
       picked.push(c);
     }
   }
-  const items = gradableFirst(seededShuffle(picked, rng), max, (c) => c.q);
+  const chapterOf = (c: QuestionCandidate) => chaptersOfQuestion(c.q, { examId: c.examId, index: c.index ?? undefined })[0] ?? null;
+  const items = spreadAcrossChapters(seededShuffle(picked, rng), max, chapterOf, (c) => c.q);
   if (items.length === 0) return null;
   const built = buildPracticePaper({ items, kind: 'similar', seed, level: 'terminale', title });
   await registerLocalExam(built);

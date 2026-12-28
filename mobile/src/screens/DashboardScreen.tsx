@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, Gauge, RotateCcw } from 'lucide-react-native';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw } from 'lucide-react-native';
 import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
@@ -53,7 +53,7 @@ import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { DAILY_MINUTES, isDailyExamId, todayDailySize } from '../utils/dailyPractice';
 import { practiceKindOf } from '../utils/similarQuestions';
 import { useReadinessTarget } from '../hooks/useProfileDetails';
-import { maybeAskAfterFirstSession } from '../services/notificationService';
+import { maybeAskAfterFirstSession, maybeAskOnDiagnosticDay } from '../services/notificationService';
 import { subjectDisplayName } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
 import { useCollectives } from '../hooks/useLeaderboard';
@@ -65,6 +65,7 @@ import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
 import { recapVisible, lastWeekRecap, type RecapSeen } from '../components/home/weekRecap';
 import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
+import { estimateLabel, diagnosticWeakNow } from '../utils/diagnosticSummary';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -403,11 +404,11 @@ export default function DashboardScreen() {
     const id = setTimeout(() => { maybeAskAfterFirstSession().catch(() => {}); }, 600);
     return () => clearTimeout(id);
   }, [homeFocused, cal.daily.done]);
-  // A paper left mid-run. Practice sets (daily, diagnostic, mistakes, "3 de
-  // plus") are titled by what they are, never "Examen en cours" or a joined
-  // list of subjects. A guest's headline stays "Mesurer mon niveau" unless the
-  // diagnostic itself is the paper in progress (a guest keeps no draft, so
-  // any other half-done practice set would only restart).
+  // A paper left mid-run. Practice sets (daily, mistakes, "3 de plus") are
+  // titled by what they are, never "Examen en cours" or a joined list of
+  // subjects. The diagnostic is never this hero (R14): useToday owns it
+  // ("Reprendre / Mesurer mon niveau" in the plan hero and the bar). A guest
+  // keeps no draft of other practice sets, so those would only restart.
   const resumeStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
   const resumePath = resumeStep ? String(resumeStep.resume.path ?? '') : '';
   const resumeKind = resumeStep ? (practiceKindOf(resumePath) ?? (isDailyExamId(resumePath) ? 'daily' : null)) : null;
@@ -418,7 +419,6 @@ export default function DashboardScreen() {
     const single = raw && !raw.includes(',') ? subjectDisplayName(raw) : '';
     switch (resumeKind) {
       case 'daily': return t('Entraînement du jour', 'Antrènman jodi a');
-      case 'diagnostic': return t('Mesurer mon niveau', 'Mezire nivo mwen');
       case 'mistakes': return t('Mes erreurs', 'Erè mwen yo');
       case 'review': return t('Révision', 'Revizyon');
       case 'similar': return single || t('3 de plus', '3 lòt');
@@ -490,11 +490,28 @@ export default function DashboardScreen() {
   const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
   const diagResult = tk === 'weak-set' ? today.summary : null;
   const weakStart = today.today?.start.action === 'weak-set' ? today.today.start : null;
-  // "3 chapitres à travailler"; single-miss chapters say "à vérifier" (R12).
+  // R14: the reminder ask on the diagnostic's result day, with the concrete
+  // reminder ("Demain 18 h : <chapitre>"). The same modal safety as the
+  // daily-done ask: only while Home is focused (never over the results
+  // screen), once per mount; the helper itself asks once in the app's life.
+  const diagAskedRef = React.useRef(false);
+  const weakTitleForAsk = weakStart?.title ?? null;
+  useEffect(() => {
+    if (!homeFocused || tk !== 'weak-set' || diagAskedRef.current) return undefined;
+    const id = setTimeout(() => {
+      diagAskedRef.current = true;
+      maybeAskOnDiagnosticDay({ chapter: weakTitleForAsk }).catch(() => {});
+    }, 600);
+    return () => clearTimeout(id);
+  }, [homeFocused, tk, weakTitleForAsk]);
+  const skillMap = useSkills(user?.uid ?? null);
+  // "3 chapitres à travailler"; single-miss chapters say "à vérifier" (R12),
+  // as they stand now (R14: a missed check moves one to "à travailler").
   const diagMeta = (() => {
     if (!diagResult) return '';
-    const work = diagResult.weakest ?? [];
-    const check = diagResult.verify ?? [];
+    const now = diagnosticWeakNow(diagResult, skillMap);
+    const work = now.weakest;
+    const check = now.verify;
     const set = work.length ? work : check;
     if (!set.length) return t('Tout juste', 'Tout bon');
     const chapters = set.filter((w) => w.kind === 'chapter').length;
@@ -537,7 +554,7 @@ export default function DashboardScreen() {
         subject={examStep.resume.title}
         title={resumeTitle}
         practice={!!resumeKind}
-        icon={resumeKind === 'diagnostic' ? Gauge : resumeKind === 'mistakes' ? RotateCcw : undefined}
+        icon={resumeKind === 'mistakes' ? RotateCcw : undefined}
         done={nextModel.examProgress?.done ?? null}
         total={nextModel.examProgress?.total ?? null}
         onPress={nextModel.press}
@@ -547,7 +564,7 @@ export default function DashboardScreen() {
   ) : heroKind === 'diagResult' && diagResult ? (
     <View style={{ paddingHorizontal: GUTTER }}>
       <DiagnosticResultHero
-        score20={diagResult.estimate20}
+        score={estimateLabel(diagResult, isCreole)}
         meta={diagMeta}
         weakestTitle={weakStart?.title ?? null}
         busy={today.busy}
@@ -575,7 +592,6 @@ export default function DashboardScreen() {
   // À travailler: the 1–2 weakest chapters from the skill model (subject
   // skills while exam questions are untagged). Thin data hides: a skill
   // needs 3 answers before it has a state.
-  const skillMap = useSkills(user?.uid ?? null);
   const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
   const weakRows: WeakRow[] = React.useMemo(
     () => weakestSkillsOf(skillMap, 2).map((w) => ({
@@ -674,7 +690,12 @@ export default function DashboardScreen() {
   // where the next step (Reprendre / the lesson) leads.
   const todayAction = today.today;
   const barPrimary = heroKind !== 'exam' && todayAction && todayAction.kind !== 'done'
-    ? { label: todayAction.label, icon: todayAction.Icon, onPress: startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel }
+    ? {
+        // The hero right above already names the step, and a long label beside
+        // the bar's secondary gets cut ("Se connect…"); keep the button short.
+        label: todayAction.label.length > 14 ? t('Commencer', 'Kòmanse') : todayAction.label,
+        icon: todayAction.Icon, onPress: startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
+      }
     : !nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined;
 
   return (

@@ -239,3 +239,18 @@ export function chaptersOfExam(examId: string): string[] {
   }
   return out;
 }
+
+/**
+ * Practisable questions per chapter on one paper (tagged, not flagged in
+ * `skip`): chapter id → count. Used by the mastery denominator
+ * (utils/masteryScope) to keep only chapters a practice set can assess.
+ */
+export function practisableCountsOfExam(examId: string): Record<string, number> {
+  ensureLoaded();
+  const out: Record<string, number> = {};
+  (exams[examId] ?? []).forEach((r, i) => {
+    const id = r ? ids[r - 1] : undefined;
+    if (id && !skip?.[examId]?.has(i)) out[id] = (out[id] ?? 0) + 1;
+  });
+  return out;
+}

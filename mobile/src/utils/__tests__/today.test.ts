@@ -44,8 +44,20 @@ describe('resolveToday', () => {
     });
     expect(t.accessibilityLabel).toBe('Reprendre : Mesurer mon niveau, Q 7/20 / 18 min');
     // A draft saved without its count is still a 20-question diagnostic: progress, never the verb twice.
-    expect(resolveToday(base({ diagnosticDraft: { examId: 'd', level: 'terminale', answered: 0, total: 0 } }))!.meta).toBe('Q 1/20 / 25 min');
     expect(resolveToday(base({ diagnosticDraft: { examId: 'd', level: 'terminale', answered: 6, total: 0 } }))!.meta).toBe('Q 7/20 / 18 min');
+  });
+
+  it('R14: opened but nothing answered is still "Mesurer mon niveau / 20 questions / 25 min", reopening the saved paper', () => {
+    for (const isAuthenticated of [false, true]) {
+      const t = resolveToday(base({ isAuthenticated, diagnosticDraft: { examId: 'custom-diagnostic-x', level: 'terminale', answered: 0, total: 20 } }))!;
+      expect(t).toMatchObject({
+        kind: 'diagnostic', label: 'Mesurer mon niveau', title: 'Mesurer mon niveau', icon: 'gauge', meta: '20 questions / 25 min',
+        start: { action: 'resume', examId: 'custom-diagnostic-x', level: 'terminale' },
+      });
+      expect(t.label).not.toBe('Reprendre');
+    }
+    expect(resolveToday(base({ diagnosticDraft: { examId: 'd', level: 'terminale', answered: 0, total: 0 } }))!.kind).toBe('diagnostic');
+    expect(resolveToday(base({ ht: true, diagnosticDraft: { examId: 'd', level: 'terminale', answered: 0, total: 20 } }))!.meta).toBe('20 kesyon / 25 min');
   });
 
   it('signed in: a half-done diagnostic resumes too, a finished one does not', () => {

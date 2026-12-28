@@ -82,6 +82,9 @@ type LevelId = typeof LEVELS[number]['id'];
 //      type, so opening one lesson overwrites the exam — exactly the loss the
 //      feedback is about. It IS a good metadata cache though, so we use it as
 //      the title/level fallback when the catalog lookup can't resolve the id.
+/** Taller bottom fade than the ActionBar default, so the last Matières row
+ *  dissolves under the bar instead of being cut (R14). */
+const EXAMS_FADE = 56;
 const EXAM_DRAFT_PREFIX = 'edlight-exam-draft-';
 const CONTINUE_DISMISS_KEY = 'edlight-exam-continue-dismissed';
 
@@ -532,16 +535,15 @@ export default function ExamLandingScreen() {
     : diagnosticFirst ? 'today' : !hasDaily ? 'quiz' : 'today';
 
   const resumePct = resume && resume.total > 0 ? Math.min(100, Math.round((resume.answered / resume.total) * 100)) : null;
-  const yearsOf = (s: SubjectStat) => (s.minYear && s.maxYear ? (s.minYear === s.maxYear ? String(s.maxYear) : `${s.minYear}–${s.maxYear}`) : '');
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView alwaysBounceVertical={false} ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
+      <ScrollView alwaysBounceVertical={false} ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + EXAMS_FADE }, centerColumn]} showsVerticalScrollIndicator={false}>
         <View style={{ paddingHorizontal: 20, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <PageTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</PageTitle>
           {/* The builder is a power tool: a header icon, not the primary (R8). */}
-          <IconButton icon={Plus} accessibilityLabel={t('Créer un examen', 'Kreye yon egzamen')} onPress={openBuilder} />
-          <IconButton icon={History} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
+          <IconButton icon={Plus} color={colors.ink} accessibilityLabel={t('Créer un examen', 'Kreye yon egzamen')} onPress={openBuilder} />
+          <IconButton icon={History} color={colors.ink} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
             onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
         </View>
 
@@ -739,7 +741,6 @@ export default function ExamLandingScreen() {
           ) : (
             orderedSubjects.map((s) => {
               const name = subjectDisplayName(s.subject);
-              const years = yearsOf(s);
               const count = t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`);
               const pct = showSubjectReadiness ? (pctBySubject.get(s.subject) ?? null) : undefined;
               const weak = pct != null ? (weakBySubject.get(s.subject) ?? 0) : 0;
@@ -751,14 +752,14 @@ export default function ExamLandingScreen() {
                   title={name}
                   // Scored (R12): the % on the right, the chapters to work on as
                   // the meta ("2 à travailler"), else the paper count. Unscored
-                  // subjects (and guests) keep count / years.
-                  subtitle={pct != null ? (weakText || count) : metaLine(count, years)}
+                  // subjects (and guests) show the count only, no years (R14).
+                  subtitle={pct != null ? (weakText || count) : count}
                   // Only true data: an unscored subject shows no number and no bar.
                   value={pct != null ? String(pct) : undefined}
                   valueSuffix={pct != null ? ' %' : undefined}
                   valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 6 }} /> : undefined}
                   onPress={() => openSubject(s.subject)}
-                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', weakText || count, pct == null ? years : ''].filter(Boolean).join(', ')}
+                  accessibilityLabel={[name, pct != null ? t(`prêt à ${pct} %`, `prè a ${pct} %`) : '', weakText || count].filter(Boolean).join(', ')}
                   // R8: no rules between Matières rows; the icon rows separate.
                   last
                 />
@@ -814,6 +815,7 @@ export default function ExamLandingScreen() {
           Guest before the diagnostic: Mesurer mon niveau. Done for today:
           Mon plan alone. No daily (7ᵉ–NS III): Quiz rapides. */}
       <ActionBar
+        fade={EXAMS_FADE}
         secondary={(primaryKind === 'today' && (tk === 'daily' || tk === 'weak-set')) || primaryKind === 'quiz'
           ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan } : undefined}
         primary={primaryKind === 'today' && today.today

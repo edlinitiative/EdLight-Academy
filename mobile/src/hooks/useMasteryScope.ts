@@ -1,10 +1,12 @@
 /**
- * "Chapitres maîtrisés N / M" with the R12 denominator (utils/masteryScope):
- * the filière's tagged Bac chapters plus the class's course chapters in
- * those subjects, the same scope as Examens readiness. For Profil (W2) and
- * Examens (W3).
+ * "Chapitres maîtrisés N / M" with the R14 denominator (utils/masteryScope):
+ * the filière's Bac chapters a practice set can assess (8+ practisable
+ * questions). For Profil (W2) and Examens (W3).
  *
- *   const { scope, mastered, total, ready } = useMasteryScope();
+ *   const { scope, mastered, inProgress, total, label, ready } = useMasteryScope();
+ *
+ * `label` is the value to show: "3 en cours" while nothing is mastered but
+ * work started, else "N/M" (utils/masteryScope masteryLabel).
  *
  * `ready` is false until the catalog index has been read (until then the
  * scope is the class's course chapters, as before R12).
@@ -15,7 +17,7 @@ import useStore from '../contexts/store';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { examLandingLevel } from '../config/trackConfig';
 import { chapterIndexOf } from '../utils/skillProgress';
-import { masteryScope, masteredInScope } from '../utils/masteryScope';
+import { masteryScope, masteredInScope, masteryLabel } from '../utils/masteryScope';
 import { GRADE_TO_LEVEL } from '../components/journey/home/homeJourney';
 import { useSkills } from '../services/skillStore';
 import { useCourses } from './useData';
@@ -26,6 +28,7 @@ export function useMasteryScope() {
   const uid = useStore((s) => s.user?.uid ?? null);
   const grade = useStore((s) => s.grade);
   const track = useStore((s) => s.track);
+  const ht = useStore((s) => s.language) === 'ht';
   const { data: index } = useQuery({ queryKey: ['exam-catalog-index-raw'], queryFn: fetchCatalogIndex, staleTime: Infinity });
   const { data: courses } = useCourses();
   const skills = useSkills(uid);
@@ -37,5 +40,5 @@ export function useMasteryScope() {
     [track, level, index, chapterIndex, courseLevel],
   );
   const counts = useMemo(() => masteredInScope(skills, scope), [skills, scope]);
-  return { scope, ...counts, ready: Array.isArray(index) && index.length > 0 };
+  return { scope, ...counts, label: masteryLabel(counts, ht), ready: Array.isArray(index) && index.length > 0 };
 }

@@ -48,6 +48,7 @@ import { OptionRow } from '../components/ExamBits';
 import { Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
 import { buildDiagnosticSummary, saveDiagnosticSummary } from '../utils/diagnosticSummary';
+import { TRACK_COEFFICIENTS } from '../config/trackConfig';
 import { recordExamOutcomes, examOutcomeRows, examSkillContext, recordSkippedQuestion, skipsToRecord, recordGuess } from '../services/examOutcomes';
 import SessionTrack, { markOfStatus } from '../components/question/SessionTrack';
 import { summarizeSession, tomorrowLine, planNextKey, type SessionSummary } from '../utils/sessionSummary';
@@ -879,6 +880,8 @@ export default function ExamTakeScreen() {
           correct: session.correct,
           total: questions.length,
           labelOf: skillLabelOf,
+          // R14: the /20 weighted like the Bac when the filière is known.
+          coefficients: track ? ((TRACK_COEFFICIENTS as any)[track] ?? null) : null,
         }));
       }
 

@@ -4,7 +4,10 @@
  * full exams").
  *
  * Each day, 10 real questions chosen from the skill model (utils/skills) and
- * the review pile (utils/review), built around the plan's subject of the day:
+ * the review pile (utils/review), built around the plan's subject of the day.
+ * First, up to 2 check questions of the diagnostic's "à vérifier" chapters
+ * not answered since (R14 decision 1: right clears the chapter, wrong makes
+ * it "à travailler"; they take weak slots, then near-mastery ones). Then:
  *
  *   3  due reviews        missed questions coming back (past-exam `ex:` and
  *                         quiz-bank Révision items, one merged pile)
@@ -63,7 +66,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 8; // 8: diagnostic "à vérifier" chapters wait for their check (R12)
+export const DAILY_RULES_VERSION = 9; // 9: the daily opens with the "à vérifier" check questions (R14)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or
@@ -252,7 +255,11 @@ export function quizRowAsExamQuestion(row: any, reviewId: string): any | null {
 // ── What to practise, from the skill model ───────────────────────────────────
 
 export type DailyTarget = { subject: string; chapterId?: string };
+/** Check questions at the start of a daily, at most (R14 decision 1). */
+export const DAILY_CHECK_MAX = 2;
 export type DailySkillPlan = {
+  /** "À vérifier" chapters to check first, one question each (at most DAILY_CHECK_MAX). */
+  check: DailyTarget[];
   weak: DailyTarget[];
   near: DailyTarget[];
   maintenance: DailyTarget[];
@@ -272,13 +279,24 @@ const targetOf = (w: WeakSkill, normalize: (s: string) => string): DailyTarget |
  * rafraîchir", "En progrès", and chapters with a miss); near-mastery prefers
  * it too. Only subjects that have questions (`available`).
  */
-export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT, exclude }: {
+export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, now = Date.now(), count = DAILY_COUNT, exclude, checks = [], promoted = [] }: {
   skills: SkillMap;
   /**
-   * Chapters the plan must not target yet: the diagnostic's "à vérifier"
-   * chapters before their check (utils/diagnosticSummary pendingVerifyChapters).
+   * Chapters the weak / near / maintenance slots must not target: the
+   * diagnostic's "à vérifier" chapters before their check
+   * (utils/diagnosticSummary pendingVerifyChapters).
    */
   exclude?: ReadonlySet<string>;
+  /**
+   * The pending "à vérifier" chapters (pendingVerifyTargets), weakest first:
+   * the first DAILY_CHECK_MAX of an available subject open the day.
+   */
+  checks?: DailyTarget[];
+  /**
+   * "À vérifier" chapters whose check was missed (promotedVerifyTargets):
+   * "à travailler", first in the weak slots whatever the day's subject.
+   */
+  promoted?: DailyTarget[];
   lead: string;
   available: string[];
   normalize?: (s: string) => string;
@@ -289,8 +307,14 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
   const mix = dailyMix(count);
   const avail = new Set(available);
   const ok = (t: DailyTarget | null): t is DailyTarget => !!t && avail.has(t.subject) && !(t.chapterId && exclude?.has(t.chapterId));
-  const weak = weakestSkillsOf(skills, 50, { includeNew: true, now })
-    .map((w) => targetOf(w, normalize)).filter(ok).filter((t) => t.subject === lead).slice(0, mix.weak);
+  const same = (a: DailyTarget, b: DailyTarget) => a.subject === b.subject && a.chapterId === b.chapterId;
+  const check = checks.filter((t) => !!t?.chapterId && avail.has(t.subject))
+    .filter((t, i, a) => a.findIndex((x) => same(x, t)) === i).slice(0, DAILY_CHECK_MAX);
+  const lifted = promoted.filter((t) => !!t?.chapterId && ok(t));
+  const weak = [...lifted, ...weakestSkillsOf(skills, 50, { includeNew: true, now })
+    .map((w) => targetOf(w, normalize)).filter(ok).filter((t) => t.subject === lead)]
+    .filter((t, i, a) => a.findIndex((x) => same(x, t)) === i)
+    .slice(0, mix.weak);
   const nearAll = nearMasterySkillsOf(skills, 50, now).map((w) => targetOf(w, normalize)).filter(ok);
   const near = [...nearAll.filter((t) => t.subject === lead), ...nearAll.filter((t) => t.subject !== lead)]
     .filter((t) => !weak.some((x) => x.subject === t.subject && x.chapterId === t.chapterId))
@@ -302,11 +326,11 @@ export function dailySkillPlan({ skills, lead, available, normalize = (s) => s, 
     if (isSubjectSkillId(id)) mastered.subjects.add(normalize(id.slice(5)));
     else mastered.chapters.add(rec.chapterId ?? id);
   }
-  return { weak, near, maintenance, mastered };
+  return { check, weak, near, maintenance, mastered };
 }
 
 export type DailyCandidate = { subject: string; q: any; examId: string };
-type Slot = 'review' | 'weak' | 'near' | 'maintenance' | 'fill';
+type Slot = 'check' | 'review' | 'weak' | 'near' | 'maintenance' | 'fill';
 
 const keyOf = (c: DailyCandidate) => String(c.q?.question ?? '').trim().slice(0, 160);
 
@@ -346,7 +370,8 @@ export function interleave<T>(items: T[], keyOfItem: (x: T) => string): T[] {
  *
  *   pools     standalone candidates per subject (filtered here: isDailyQuestion)
  *   reviews   rebuilt due review items, most urgent first (at most 3 used)
- *   plan      dailySkillPlan for the day
+ *   plan      dailySkillPlan for the day (its `check` chapters open the
+ *             paper, one question each, when the pools hold one)
  *   lead      the plan's subject of the day; `fallback` the next ones
  *   chaptersOf  a candidate's chapter ids (default: data/questionChapters)
  */
@@ -370,7 +395,7 @@ export function buildDailyExam({
 }): any {
   if (comeback) count = Math.min(count, COMEBACK_COUNT);
   const rng = mulberry32(hashSeed(`daily:${seed}`));
-  const mix = dailyMix(count);
+  const mix = { ...dailyMix(count) };
   const used = new Set<string>();
   const queues: Record<string, DailyCandidate[]> = {};
   for (const s of Object.keys(pools).sort()) queues[s] = seededShuffle(pools[s].filter((c) => isDailyQuestion(c.q)), rng);
@@ -392,6 +417,22 @@ export function buildDailyExam({
   };
 
   const picked: { c: DailyCandidate; slot: Slot }[] = [];
+  // 0. The diagnostic's "à vérifier" checks: a question of that very chapter
+  // (never a stand-in from its subject), in the weak slots first, then near.
+  for (const t of (plan.check ?? []).slice(0, DAILY_CHECK_MAX)) {
+    if (picked.length >= count || !t.chapterId) continue;
+    const list = queues[t.subject] ?? [];
+    const i = list.findIndex((c) => !used.has(keyOf(c)) && chaptersOf(c).includes(t.chapterId!));
+    if (i < 0) continue;
+    const [c] = list.splice(i, 1);
+    used.add(keyOf(c));
+    picked.push({ c, slot: 'check' });
+    if (mix.weak > 1) mix.weak -= 1;
+    else if (mix.near > 0) mix.near -= 1;
+    else if (mix.review > 0) mix.review -= 1;
+    else if (mix.maintenance > 0) mix.maintenance -= 1;
+  }
+  const checks = picked.length;
   // 1. Reviews: the due pile, most urgent first.
   for (const c of reviews) {
     if (picked.filter((p) => p.slot === 'review').length >= mix.review) break;
@@ -442,13 +483,14 @@ export function buildDailyExam({
   // Interleave: the slot pattern first, then no two neighbours on one chapter.
   const bySlot = (slot: Slot) => picked.filter((p) => p.slot === slot);
   const buckets: Record<Slot, { c: DailyCandidate; slot: Slot }[]> = {
-    review: bySlot('review'), weak: bySlot('weak'), near: bySlot('near'), maintenance: bySlot('maintenance'), fill: bySlot('fill'),
+    check: [], review: bySlot('review'), weak: bySlot('weak'), near: bySlot('near'), maintenance: bySlot('maintenance'), fill: bySlot('fill'),
   };
   const ordered: { c: DailyCandidate; slot: Slot }[] = [];
   for (let i = 0; i < Math.max(count, PATTERN.length); i++) { const x = buckets[PATTERN[i % PATTERN.length]].shift(); if (x) ordered.push(x); }
   for (const slot of ['weak', 'fill', 'near', 'review', 'maintenance'] as Slot[]) ordered.push(...buckets[slot]);
   const topic = (p: { c: DailyCandidate }) => chaptersOf(p.c)[0] ?? `subj:${p.c.subject}`;
-  const final = interleave(ordered.slice(0, count), topic);
+  // The checks open the paper, as they were picked; the rest interleaves.
+  const final = [...bySlot('check'), ...interleave(ordered.slice(0, Math.max(0, count - checks)), topic)];
 
   // Consecutive questions of one subject share a section (the section names
   // the subject, which the result's per-subject breakdown reads).

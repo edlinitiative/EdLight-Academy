@@ -2,7 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   buildDiagnosticSummary, parseDiagnosticSummary, isDiagnosticDay, saveDiagnosticSummary, readDiagnosticSummary,
   diagnosticSummaryKey, DIAGNOSTIC_WEAKEST, weakLevelOf, pendingVerifyChapters,
+  weightedEstimate20, estimateLabel, verifyStatusOf, pendingVerifyTargets, promotedVerifyTargets, diagnosticWeakNow,
 } from '../diagnosticSummary';
+import { applySkillAnswer, type SkillRecord } from '../skills';
+import { TRACK_COEFFICIENTS } from '../../config/trackConfig';
 
 const row = (index: number, correct: boolean, chapters: string[], subject = 'Mathématiques') => ({ index, correct, subject, chapters });
 const labels: Record<string, string> = { 'MATH:3': 'Nombres complexes', 'MATH:1': 'Suites', 'MATH:5': 'Probabilités', 'PHYS:2': 'Électricité' };
@@ -80,6 +83,81 @@ describe('pendingVerifyChapters', () => {
     expect(pendingVerifyChapters(s, {})).toEqual(new Set(['MATH:1', 'PHYS:2']));
     expect(pendingVerifyChapters(s, { 'MATH:1': { lastAt: AT - 1000 }, 'PHYS:2': { lastAt: AT + 60_000 } })).toEqual(new Set(['MATH:1']));
     expect(pendingVerifyChapters(null, {})).toEqual(new Set());
+  });
+});
+
+describe('estimate20: weighted by the filière\'s coefficients (R14 decision 4)', () => {
+  const SMP = (TRACK_COEFFICIENTS as any).SMP as Record<string, number>;
+  // 10 Maths (coef 5): 8 right; 10 Français (coef 2): 2 right. Raw 10/20.
+  const rows = [
+    ...Array.from({ length: 10 }, (_, i) => row(i, i < 8, [], 'Mathématiques')),
+    ...Array.from({ length: 10 }, (_, i) => row(10 + i, i < 2, [], 'Français')),
+  ];
+  it('Σ coef × rate / Σ coef, on 20: Maths counts more in SMP', () => {
+    // (5 × 0.8 + 2 × 0.2) / 7 × 20 = 12.57 → 13
+    expect(weightedEstimate20(rows, 20, SMP)).toBe(13);
+    const s = buildDiagnosticSummary({ rows, correct: 10, total: 20, labelOf, at: AT, coefficients: SMP });
+    expect(s).toMatchObject({ estimate20: 13, weighted: true, correct: 10 });
+    expect(estimateLabel(s)).toBe('≈ 13/20');
+  });
+  it('raw when fewer than 2 subjects carry a coefficient, or no coefficients', () => {
+    const one = rows.slice(0, 10);
+    expect(weightedEstimate20(one, 20, SMP)).toBeNull();
+    expect(weightedEstimate20(rows, 20, null)).toBeNull();
+    expect(weightedEstimate20(rows.map((r) => ({ ...r, subject: 'Inconnue' })), 20, SMP)).toBeNull();
+    const s = buildDiagnosticSummary({ rows, correct: 11, total: 20, labelOf, at: AT });
+    expect(s.estimate20).toBe(11);
+    expect(s.weighted).toBeUndefined();
+    expect(estimateLabel(s)).toBe('11/20 justes');
+    expect(estimateLabel(s, true)).toBe('11/20 bon');
+  });
+  it('no estimate under the minimum, weighted or not; label null', () => {
+    expect(weightedEstimate20(rows.slice(0, 4), 4, SMP)).toBeNull();
+    expect(estimateLabel({ estimate20: null })).toBeNull();
+  });
+  it('the weighted flag survives storage', () => {
+    const s = buildDiagnosticSummary({ rows, correct: 10, total: 20, labelOf, at: AT, coefficients: SMP });
+    expect(parseDiagnosticSummary(JSON.stringify(s))!.weighted).toBe(true);
+  });
+});
+
+describe('"à vérifier" lifecycle (R14 decision 1)', () => {
+  const s = buildDiagnosticSummary({
+    rows: [row(0, false, ['MATH:1']), row(1, true, ['MATH:1']), row(2, false, ['PHYS:2'], 'Physique'), row(3, false, [], 'Chimie')],
+    correct: 1, total: 20, labelOf, at: AT,
+  });
+  // The diagnostic's own answers (at AT) and later ones.
+  const rec = (chapterId: string, subject: string, later: boolean[]): SkillRecord => {
+    let r: SkillRecord | undefined = applySkillAnswer(undefined, { qid: `${chapterId}-d`, correct: false, at: AT, context: 'diagnostic' });
+    later.forEach((ok, i) => { r = applySkillAnswer(r, { qid: `${chapterId}-${i}`, correct: ok, at: AT + (i + 1) * 3_600_000, context: 'daily' }); });
+    return { ...r!, subject, chapterId };
+  };
+  it('verifyStatusOf: the first answer after the diagnostic decides', () => {
+    expect(verifyStatusOf(undefined, AT)).toBe('pending');
+    expect(verifyStatusOf(rec('MATH:1', 'Mathématiques', []), AT)).toBe('pending');
+    expect(verifyStatusOf(rec('MATH:1', 'Mathématiques', [true]), AT)).toBe('cleared');
+    expect(verifyStatusOf(rec('MATH:1', 'Mathématiques', [false]), AT)).toBe('promoted');
+    expect(verifyStatusOf(rec('MATH:1', 'Mathématiques', [false, true]), AT)).toBe('promoted');
+    expect(verifyStatusOf({ lastAt: AT + 1, recent: undefined as any }, AT)).toBe('cleared');
+  });
+  it('pending targets: chapters only (a check needs a chapter), with normalized subjects', () => {
+    expect(pendingVerifyTargets(s, {}, (x) => x.toUpperCase())).toEqual([
+      { subject: 'PHYSIQUE', chapterId: 'PHYS:2' }, { subject: 'MATHÉMATIQUES', chapterId: 'MATH:1' },
+    ]);
+  });
+  it('day 1 → day 2: a right check clears, a wrong one promotes to "à travailler"', () => {
+    const day2 = { 'MATH:1': rec('MATH:1', 'Mathématiques', [true]), 'PHYS:2': rec('PHYS:2', 'Physique', [false]) };
+    expect(pendingVerifyTargets(s, day2)).toEqual([]);
+    expect(pendingVerifyChapters(s, day2)).toEqual(new Set(['subj:Chimie']));
+    const now = AT + 2 * 86_400_000;
+    expect(promotedVerifyTargets(s, day2, (x) => x, now)).toEqual([{ subject: 'Physique', chapterId: 'PHYS:2' }]);
+    const lists = diagnosticWeakNow(s, day2);
+    expect(lists.weakest.map((w) => [w.skillId, w.level])).toEqual([['PHYS:2', 'travailler']]);
+    expect(lists.verify.map((w) => w.skillId)).toEqual(['subj:Chimie']);
+  });
+  it('a promoted chapter leaves the list once the skill model has it (no longer new / weak)', () => {
+    const better = rec('PHYS:2', 'Physique', [false, true, true, true, true, true]);
+    expect(promotedVerifyTargets(s, { 'PHYS:2': better }, (x) => x, AT + 2 * 86_400_000)).toEqual([]);
   });
 });
 

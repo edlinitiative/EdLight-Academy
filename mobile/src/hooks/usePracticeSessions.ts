@@ -212,17 +212,6 @@ async function buildSkillPaper(skill: { chapterId?: string; subject: string; tit
   return buildPracticePaper({ items, kind: 'similar', seed, level, title: skill.title || subject });
 }
 
-/** Questions in the check set of an "à vérifier" chapter (R12 decision 2). */
-export const DIAGNOSTIC_CHECK_COUNT = 5;
-
-/**
- * The check set of a diagnostic "à vérifier" chapter (a single miss): 5
- * questions of that chapter, before it can enter the plan (utils/diagnosticSummary).
- */
-export function prepareDiagnosticCheck(w: { chapterId?: string; subject?: string; label?: string; title?: string }): Promise<string | null> {
-  return prepareSkillPractice({ chapterId: w.chapterId, subject: w.subject, title: w.title || w.label }, DIAGNOSTIC_CHECK_COUNT);
-}
-
 /** Paper id of the day's weakest-chapter set (stable for the day: same set from every tab). */
 export function weakSetExamId(uid: string | null | undefined, date: string = localDateKey()): string {
   return practiceExamId('similar', `weakset:${uid || 'guest'}:${date}`);

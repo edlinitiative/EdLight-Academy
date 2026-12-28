@@ -55,3 +55,31 @@ describe('subject rows', () => {
     expect(trackBacSubjects(c).map((r) => r.subject)).toEqual(['Philosophie', 'Histoire-Géo', 'Mathématiques']);
   });
 });
+
+describe('spreadAcrossChapters (R14 decision 9: a first Au Bac set with no readiness)', () => {
+  const { spreadAcrossChapters } = require('../auBacSubjects');
+  const mcq = (id: string, ch: string | null) => ({ id, ch, q: { type: 'multiple_choice', question: id, options: { a: '1', b: '2' }, correct: 'a' } });
+  const written = (id: string, ch: string) => ({ id, ch, q: { type: 'short_answer', question: id } });
+  const ids = (xs: any[]) => xs.map((x) => x.id);
+  const chOf = (x: any) => x.ch;
+  const qOf = (x: any) => x.q;
+
+  it('one question per chapter in turn, chapters in first-seen order', () => {
+    const items = [mcq('a1', 'A'), mcq('a2', 'A'), mcq('a3', 'A'), mcq('a4', 'A'), mcq('b1', 'B'), mcq('c1', 'C'), mcq('c2', 'C'), mcq('b2', 'B')];
+    expect(ids(spreadAcrossChapters(items, 6, chOf, qOf))).toEqual(['a1', 'b1', 'c1', 'a2', 'b2', 'c2']);
+  });
+  it('10 questions over 4 chapters: no chapter more than 3, every chapter in', () => {
+    const items = ['A', 'B', 'C', 'D'].flatMap((c) => Array.from({ length: 6 }, (_, i) => mcq(`${c}${i}`, c)));
+    const out = spreadAcrossChapters(items, 10, chOf, qOf);
+    expect(out).toHaveLength(10);
+    const per: Record<string, number> = {};
+    out.forEach((x: any) => { per[x.ch] = (per[x.ch] ?? 0) + 1; });
+    expect(Object.keys(per).sort()).toEqual(['A', 'B', 'C', 'D']);
+    expect(Math.max(...Object.values(per))).toBeLessThanOrEqual(3);
+  });
+  it('untagged questions are one group; written ones only top up (at most 2)', () => {
+    const items = [mcq('u1', null), mcq('u2', null), written('w1', 'A'), written('w2', 'A'), written('w3', 'B'), mcq('a1', 'A')];
+    expect(ids(spreadAcrossChapters(items, 3, chOf, qOf))).toEqual(['u1', 'a1', 'u2']);
+    expect(ids(spreadAcrossChapters(items, 10, chOf, qOf))).toEqual(['u1', 'a1', 'u2', 'w1', 'w2']);
+  });
+});

@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, RefreshControl, FlatList, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace, FLOATING_BAR_GAP } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Search, X, BookOpen, ChevronRight, ChevronDown, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
+import { Search, X, BookOpen, ChevronDown, ListChecks, ClipboardCheck, CirclePlay } from 'lucide-react-native';
 import { useCourses } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
 import { subjectIcon } from '../utils/subjectIcon';
@@ -13,7 +14,7 @@ import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useSkills } from '../services/skillStore';
 import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
 import { skillStateLabel, type SkillState } from '../utils/skills';
-import SkillStatus, { SkillDot } from '../components/ui/SkillStatus';
+import SkillStatus from '../components/ui/SkillStatus';
 import { TRACK_LEVEL } from '../config/trackConfig';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { trackJourney } from '../utils/learningJourney';
@@ -26,7 +27,7 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { PageTitle, Press, Row, SectionTitle, SECTION_GAP } from '../components/bd';
+import { PageTitle, Press, SectionTitle, ValueRow, BottomFade, SECTION_GAP } from '../components/bd';
 import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
 import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
@@ -62,9 +63,8 @@ const GRADE_TO_LEVEL: Record<string, string> = {
 
 /** "Au Bac par matière" shows this many subjects before "Toutes les matières". */
 const BAC_ROWS = 4;
-
-/** Practice rows without their bottom rule (R6: spacing separates them). */
-const ROW_PLAIN = { borderBottomWidth: 0, paddingVertical: 12 } as const;
+/** Fade above the floating tab bar, matching Examens (R14). */
+const COURS_FADE = 56;
 
 const levelLabelOf = (code: string) => LEVELS.find((l) => l.code === code)?.label ?? code;
 
@@ -194,6 +194,7 @@ export default function CoursesScreen() {
   // subjects (same paperInTrack source as Examens' selector), heaviest
   // coefficient first, each with the student's state when known.
   const uid = useStore((s) => s.user?.uid ?? null);
+  const insets = useSafeAreaInsets();
   const storeTrack = useStore((s) => s.track);
   const bacTrack = storeTrack && TRACK_LEVEL[storeTrack] === 'baccalaureat' ? storeTrack : null;
   const bacOn = selectedLevel === 'NSIV';
@@ -254,7 +255,7 @@ export default function CoursesScreen() {
       accessibilityLabel={searchOpen ? t('Fermer la recherche', 'Fèmen rechèch la') : t('Rechercher un cours', 'Chèche yon kou')}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}
     >
-      {searchOpen ? <X color={colors.azure} size={22} strokeWidth={2} /> : <Search color={colors.azure} size={22} strokeWidth={2} />}
+      {searchOpen ? <X color={colors.ink} size={22} strokeWidth={2} /> : <Search color={colors.ink} size={22} strokeWidth={2} />}
     </PressableScale>
   );
 
@@ -373,7 +374,7 @@ export default function CoursesScreen() {
           ref={scrollRef}
           style={{ flex: 1 }}
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
-          contentContainerStyle={{ paddingBottom: 140 }}
+          contentContainerStyle={{ paddingBottom: tabBarSpace(insets.bottom) + COURS_FADE }}
           showsVerticalScrollIndicator={false}
         >
           <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
@@ -408,10 +409,11 @@ export default function CoursesScreen() {
               <View style={{ marginTop: SECTION_GAP }}>
                 {/* R6: the 20pt section title; rows separated by spacing, no rules. */}
                 <SectionTitle title={t('S’entraîner', 'Egzèse w')} style={{ marginTop: 0 }} />
+                {/* R14: the one row type (ValueRow, as Examens Matières / Profil). */}
                 <View>
                   {lastLesson ? (
-                    <Row
-                      left={<CirclePlay size={20} color={colors.muted} strokeWidth={2} />}
+                    <ValueRow
+                      icon={CirclePlay}
                       title={t('Continuer', 'Kontinye')}
                       subtitle={lastLesson.title}
                       onPress={() => navigation.navigate('CourseDetail', {
@@ -420,29 +422,26 @@ export default function CoursesScreen() {
                         ...(lastLesson.lessonId ? { lessonId: lastLesson.lessonId } : {}),
                       })}
                       accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${lastLesson.title}`}
-                      right={<ChevronRight color={colors.faint} size={18} />}
-                      style={ROW_PLAIN}
+                      last
                     />
                   ) : null}
-                  <Row
-                    left={<ListChecks size={20} color={colors.muted} strokeWidth={2} />}
+                  <ValueRow
+                    icon={ListChecks}
                     title={t('Banque de questions', 'Bank kesyon')}
                     // S’entraîner takes its level from here (r10: no level menu there).
                     onPress={() => navigation.navigate('Quizzes', (selectedLevel ? { level: selectedLevel } : {}) as any)}
                     accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
-                    right={<ChevronRight color={colors.faint} size={18} />}
-                    style={ROW_PLAIN}
+                    last
                   />
                   {chapterTestTarget ? (
-                    <Row
-                      left={<ClipboardCheck size={20} color={colors.muted} strokeWidth={2} />}
+                    <ValueRow
+                      icon={ClipboardCheck}
                       title={t('Tests de chapitre', 'Tès chapit')}
                       onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
                       // No count: the question bank has none cheaply, and the two
                       // rows show values together or not at all (r7).
                       accessibilityLabel={t('Tests de chapitre', 'Tès chapit')}
-                      right={<ChevronRight color={colors.faint} size={18} />}
-                      style={ROW_PLAIN}
+                      last
                     />
                   ) : null}
                 </View>
@@ -461,34 +460,26 @@ export default function CoursesScreen() {
                   const stateWords = st?.pct != null
                     ? [t(`prêt à ${st.pct} %`, `prè a ${st.pct} %`), st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : ''].filter(Boolean).join(', ')
                     : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
+                  // Same row as Examens Matières: the unit in the meta ("N
+                  // questions" here, never "sujets"), readiness % on the right.
+                  const meta = st?.pct != null
+                    ? (st.weak > 0 ? t(`${st.weak} à travailler`, `${st.weak} pou travay`) : t(`${count} questions`, `${count} kesyon`))
+                    : st?.worst ? <SkillStatus state={st.worst} isCreole={isCreole} size={15} />
+                    : t(`${count} questions`, `${count} kesyon`);
                   return (
-                    <Row
+                    <ValueRow
                       key={subject}
-                      left={<Icon size={20} color={colors.muted} strokeWidth={2} />}
+                      icon={Icon}
                       title={name}
+                      subtitle={meta}
+                      value={busy ? <ActivityIndicator size="small" color={colors.muted} /> : st?.pct != null ? String(st.pct) : undefined}
+                      valueSuffix={!busy && st?.pct != null ? ' %' : undefined}
                       onPress={busy ? undefined : () => openBacSubject(subject, count)}
+                      chevron
                       accessibilityLabel={known
                         ? `${name} ${t('au Bac', 'nan Bak')}, ${stateWords}`
                         : t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
-                      right={(
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                          {busy ? <ActivityIndicator size="small" color={colors.muted} /> : st?.pct != null ? (
-                            // Readiness: the % (an amber dot first when a chapter needs work).
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              {st.weak > 0 ? <SkillDot state="weak" size={7} /> : null}
-                              <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{`${st.pct} %`}</Text>
-                            </View>
-                          ) : st?.worst ? (
-                            <SkillStatus state={st.worst} isCreole={isCreole} size={15} />
-                          ) : (
-                            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                              {t(`${count} questions`, `${count} kesyon`)}
-                            </Text>
-                          )}
-                          <ChevronRight color={colors.faint} size={18} />
-                        </View>
-                      )}
-                      style={ROW_PLAIN}
+                      last
                     />
                   );
                 })}
@@ -500,10 +491,10 @@ export default function CoursesScreen() {
                     accessibilityLabel={bacAll ? t('Moins de matières', 'Mwens matyè') : t(`Toutes les matières, ${bacSubjects.length}`, `Tout matyè yo, ${bacSubjects.length}`)}
                     style={({ pressed }: any) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 34, alignSelf: 'flex-start', opacity: pressed ? 0.55 : 1 })}
                   >
-                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>
+                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted }}>
                       {bacAll ? t('Moins', 'Mwens') : t('Toutes les matières', 'Tout matyè yo')}
                     </Text>
-                    <ChevronDown color={colors.azure} size={16} strokeWidth={2} style={bacAll ? { transform: [{ rotate: '180deg' }] } : undefined} />
+                    <ChevronDown color={colors.muted} size={16} strokeWidth={2} style={bacAll ? { transform: [{ rotate: '180deg' }] } : undefined} />
                   </Press>
                 ) : null}
               </View>
@@ -512,6 +503,9 @@ export default function CoursesScreen() {
           </View>
         </ScrollView>
       )}
+      {/* R14: rows dissolve above the floating tab bar instead of being cut. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: tabBarSpace(insets.bottom) - FLOATING_BAR_GAP, backgroundColor: colors.bg }} />
+      <BottomFade height={COURS_FADE} style={{ bottom: tabBarSpace(insets.bottom) - FLOATING_BAR_GAP - 1 }} />
     </SafeAreaView>
   );
 }

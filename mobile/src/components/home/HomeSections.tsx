@@ -12,7 +12,7 @@ import { View, Text, ScrollView } from 'react-native';
 import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow, quietGrey } from '../bd';
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
-import { useTheme, fonts, radiusA } from '../../theme/theme';
+import { useTheme, fonts } from '../../theme/theme';
 import { Target, FileText, Gauge, Calendar, CircleCheck, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
@@ -29,12 +29,12 @@ export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
 const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 } as const;
 
 /** The hero's meta line: a small line icon (the action's app-wide icon) + grey text. */
-function HeroMeta({ icon: Icon, text }: { icon: typeof Target; text: string }) {
+function HeroMeta({ icon: Icon, text, lines }: { icon: typeof Target; text: string; lines?: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
       <Icon color={colors.azure} size={16} strokeWidth={2} />
-      <Label size={15} style={{ flexShrink: 1 }}>{text}</Label>
+      <Text numberOfLines={lines} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{text}</Text>
     </View>
   );
 }
@@ -90,17 +90,6 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
 
 /* ── Today's plan item: the curriculum hero (Entraînement du jour / Examen blanc) ── */
 export type PlanHeroKind = 'practice' | 'mock' | 'bacBlanc' | 'diagnostic';
-/** Today's run as thin segments, only once it is finished: filled = answered right. */
-function QuestionTrack({ count, filled }: { count: number; filled: number }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 3, marginTop: 14 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {Array.from({ length: count }, (_, i) => (
-        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < filled ? colors.azure : colors.surfaceAlt }} />
-      ))}
-    </View>
-  );
-}
 /**
  * R4 (both reviews): title 22 (the subject when the item has one), the
  * kind, size and minutes as one meta line, no number on the right and no
@@ -110,20 +99,24 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
   kind: PlanHeroKind; title: string; meta: string | null;
   /** Today's run, once finished: the score. */
   result?: { correct: number; total: number } | null;
-  /** Once done (R12): "Demain / Nombres complexes / 10 questions", one quiet line. */
+  /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
   tomorrow?: string | null;
   busy?: boolean; onPress: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
-  const Icon = kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
-  const short = kind === 'practice' || kind === 'diagnostic';
+  // Done (R14, ≤100pt): the ring carries the score, the meta line says what
+  // comes tomorrow (Mon plan's Calendar, which the tap opens); no track.
+  const doneLine = result ? (tomorrow ?? null) : null;
+  const Icon = doneLine ? Calendar : kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
+  const line = busy ? t('Préparation…', 'N ap prepare…') : (doneLine ?? meta);
   return (
     <HeroBlock onPress={busy ? undefined : onPress}
-      accessibilityLabel={[title, meta, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, result ? tomorrow : null, busy ? t('Préparation', 'N ap prepare') : null].filter(Boolean).join('. ')}>
+      accessibilityLabel={[title, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null, line].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
-          {meta || busy ? <HeroMeta icon={Icon} text={busy ? t('Préparation…', 'N ap prepare…') : meta!} /> : null}
+          {/* Done: one line each, so the block stays under 100pt (18 + 34 + 24 + 18). */}
+          <Text numberOfLines={result ? 1 : 2} adjustsFontSizeToFit={!!result} minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
         </View>
         {result ? (
           <ProgressRing value={result.total ? (result.correct / result.total) * 100 : 0} label={`${result.correct}/${result.total}`} size={48} />
@@ -132,20 +125,19 @@ export function PlanHero({ kind, title, meta, result, tomorrow, busy, onPress, t
           <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
         )}
       </View>
-      {short && result && result.total > 0 ? <QuestionTrack count={result.total} filled={result.correct} /> : null}
-      {result && tomorrow ? <Label size={15} style={{ marginTop: 12 }}>{tomorrow}</Label> : null}
     </HeroBlock>
   );
 }
 
 /**
  * The diagnostic's payoff (R10/R12), for the rest of the day it was taken:
- * "≈ 11/20" and one meta line ("3 chapitres à travailler", or "à vérifier"
+ * its score (estimateLabel: "≈ 11/20" or "11/20 justes") and one meta line ("3 chapitres à travailler", or "à vérifier"
  * for single-miss chapters). Under 100pt; the whole block is one tap target
  * (it opens the weakest chapter's set, which the bar button names).
  */
-export function DiagnosticResultHero({ score20, meta, weakestTitle, busy, onPress, t }: {
-  score20: number | null;
+export function DiagnosticResultHero({ score, meta, weakestTitle, busy, onPress, t }: {
+  /** utils/diagnosticSummary estimateLabel: "≈ 11/20" (coefficient-weighted) or "11/20 justes". */
+  score: string | null;
   /** "3 chapitres à travailler" / "1 chapitre à vérifier" / "Tout juste". */
   meta: string;
   /** The chapter the tap opens (for the screen reader; the bar shows it). */
@@ -153,11 +145,11 @@ export function DiagnosticResultHero({ score20, meta, weakestTitle, busy, onPres
   busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
-  const title = score20 != null ? `≈ ${score20}/20` : t('Niveau mesuré', 'Nivo mezire');
+  const title = score ?? t('Niveau mesuré', 'Nivo mezire');
   const tappable = !busy && !!weakestTitle && !!onPress;
   return (
     <HeroBlock onPress={tappable ? onPress : undefined}
-      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), score20 != null ? t(`environ ${score20} sur 20`, `anviwon ${score20} sou 20`) : null, meta,
+      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), score ? score.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null, meta,
         weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -253,7 +245,7 @@ export function WeakSkills({ rows, busyKey, onOpen, isCreole, t }: {
   );
 }
 
-/* ── Explorer: five quiet shortcuts (48pt tonal squares, line icons) ─────── */
+/* ── Explorer: five quiet shortcuts (bare line icons over labels) ──────── */
 export type ExploreKey = 'cours' | 'quiz' | 'examens' | 'arene' | 'jeux';
 const EXPLORE_ICON: Record<ExploreKey, typeof Target> = {
   cours: BookOpen, quiz: ListChecks, examens: FileText, arene: Trophy, jeux: Gamepad2,
@@ -269,10 +261,10 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
           const Icon = EXPLORE_ICON[it.key];
           return (
             <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={it.label}
-              style={({ pressed }) => ({ alignItems: 'center', gap: 6, width: 60, opacity: pressed ? 0.6 : 1 })}>
-              <View style={{ width: 48, height: 48, borderRadius: radiusA.tile, borderCurve: 'continuous', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon color={colors.azure} size={22} strokeWidth={1.75} />
-              </View>
+              // R14: a bare 22pt line icon over its 13pt label, no tile, so the
+              // Jeux art below is Home's only filled squares. 60×52 target.
+              style={({ pressed }) => ({ alignItems: 'center', justifyContent: 'center', gap: 6, width: 60, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
+              <Icon color={colors.azure} size={22} strokeWidth={1.75} />
               <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>{it.label}</Text>
             </Press>
           );

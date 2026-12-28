@@ -39,7 +39,7 @@ export default function NotificationPrePromptSheet() {
 
   if (!primary) return null;
 
-  const copy = request ? prePromptCopy(request.reason, request.mode, isCreole) : null;
+  const copy = request ? { ...prePromptCopy(request.reason, request.mode, isCreole), ...(request.body ? { body: request.body } : {}) } : null;
   const Icon = request?.mode === 'settings' ? BellOff : Bell;
 
   return (

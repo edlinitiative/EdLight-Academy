@@ -51,7 +51,8 @@ import { dueExamQuestionIds, dueQuestionIds, reviewStep, type ReviewMap } from '
 import { questionKey } from '../utils/similarQuestions';
 import { loadAppData } from '../services/dataService';
 import { useQueryClient } from '@tanstack/react-query';
-import { readDiagnosticSummary, pendingVerifyChapters } from '../utils/diagnosticSummary';
+import { readDiagnosticSummary, pendingVerifyChapters, pendingVerifyTargets, promotedVerifyTargets } from '../utils/diagnosticSummary';
+import { questionRefsOfChapter, isPractisableRef } from '../data/questionChapters';
 
 export type DailyDone = { examId: string; correct: number; total: number; pct: number; at: number };
 type LevelId = 'terminale' | '9e' | 'university';
@@ -172,9 +173,17 @@ export function useDailyPractice() {
     const seed = `${uid || 'guest'}:${date}`;
     const rng = mulberry32(hashSeed(`papers:${seed}`));
     const norm = (x: string) => normalizeSubject(x);
-    // The diagnostic's "à vérifier" chapters wait for their check (R12).
-    const exclude = pendingVerifyChapters(await readDiagnosticSummary(uid), skillsOf(uid));
-    const plan = dailySkillPlan({ skills: skillsOf(uid), lead, available: core, normalize: norm, count: todayCount, exclude });
+    // The diagnostic's "à vérifier" chapters: a check question of each opens
+    // the day (at most 2) until answered; a missed check makes the chapter
+    // "à travailler" (first in the weak slots). R14 decision 1.
+    const summary = await readDiagnosticSummary(uid);
+    const skillMap = skillsOf(uid);
+    const exclude = pendingVerifyChapters(summary, skillMap);
+    const plan = dailySkillPlan({
+      skills: skillMap, lead, available: core, normalize: norm, count: todayCount, exclude,
+      checks: pendingVerifyTargets(summary, skillMap, norm),
+      promoted: promotedVerifyTargets(summary, skillMap, norm),
+    });
     const reviewSlots = dailyMix(todayCount).review;
     const fallback = ranked.filter((s) => s !== lead);
 
@@ -183,10 +192,23 @@ export function useDailyPractice() {
     const subjects = [lead, ...plan.near.map((t) => t.subject), ...plan.maintenance.map((t) => t.subject), fallback[0]]
       .filter((s, i, a) => !!s && a.indexOf(s) === i).slice(0, 4) as string[];
     const pools: Record<string, DailyCandidate[]> = {};
+    const read = new Set<string>();
     for (const s of subjects) {
       const papers = seededShuffle(pool.filter((e: any) => normalizeSubject(e?.subject ?? '') === s), rng).slice(0, s === lead ? (count > 12 ? 6 : 4) : (count > 12 ? 3 : 2));
-      const got = await Promise.all(papers.map((e: any) => fetchSingleExam(String(e.exam_id ?? e.id)).catch(() => null)));
+      const got = await Promise.all(papers.map((e: any) => { read.add(String(e.exam_id ?? e.id)); return fetchSingleExam(String(e.exam_id ?? e.id)).catch(() => null); }));
       pools[s] = got.filter(Boolean).flatMap((p: any) => candidatesFromPaper(p, s));
+    }
+    // Check and promoted chapters (any subject): the student's papers that
+    // hold the most practisable questions of that chapter (the tags map).
+    const inPool = new Set(pool.map((e: any) => String(e?.exam_id ?? e?.id ?? '')));
+    for (const t of [...plan.check, ...plan.weak.filter((w) => w.subject !== lead)]) {
+      if (!t.chapterId) continue;
+      const refs = questionRefsOfChapter(t.chapterId)
+        .filter((r) => inPool.has(r.examId) && !read.has(r.examId) && r.indices.some((i) => isPractisableRef(r.examId, i)))
+        .sort((a, b) => b.indices.length - a.indices.length || a.examId.localeCompare(b.examId))
+        .slice(0, 2);
+      const got = await Promise.all(refs.map((r) => { read.add(r.examId); return fetchSingleExam(r.examId).catch(() => null); }));
+      pools[t.subject] = [...(pools[t.subject] ?? []), ...got.filter(Boolean).flatMap((p: any) => candidatesFromPaper(p, t.subject))];
     }
 
     // Reviews: the due pile, one merged list (past-exam items first).

@@ -3,11 +3,12 @@ import { queryKeys } from '../lifecycle/queryKeys';
 import { setMyLocation } from '../services/triviaService';
 import { useQueryClient } from '@tanstack/react-query';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, ChevronRight,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, ChevronRight, Bell,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -47,6 +48,9 @@ import { useMasteryScope } from '../hooks/useMasteryScope';
 import { READINESS_ROUTE } from '../components/home/HomeSections';
 import { DAILY_MINUTES } from '../utils/dailyPractice';
 import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
+import { estimateLabel } from '../utils/diagnosticSummary';
+import { reminderHourLabel } from '../services/notificationService';
+import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
@@ -114,7 +118,7 @@ export default function ProfileScreen() {
   const [goalOpen, setGoalOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
-  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes'>(null);
+  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes' | 'reminder'>(null);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
   const [scrolled, setScrolled] = useState(false);
@@ -129,6 +133,9 @@ export default function ProfileScreen() {
   // ≈ n/20 from the diagnostic, when the student has taken it.
   const diag = useDiagnosticSummary();
   const score20: number | null = diag.summary?.estimate20 ?? null;
+  // R14: "≈ 11/20" only when weighted by coefficients, else "11/20 justes".
+  const weighted = !!diag.summary?.weighted;
+  const scoreLabel = estimateLabel(diag.summary, isCreole);
   // R12: M = the filière's tagged Bac chapters (useMasteryScope), the same
   // scope as Examens readiness, for the row and the signed-in stat alike.
   const chapters = useMasteryScope();
@@ -209,17 +216,55 @@ export default function ProfileScreen() {
       onClose={() => setSheet(null)}
     />
   );
-  // Chapitres maîtrisés N/M (skill model), guests and accounts alike.
+  // Chapitres maîtrisés (skill model), guests and accounts alike: masteryLabel
+  // says "3 en cours" while none is mastered but work has started, else N/M.
+  const chaptersStarted = chapters.mastered === 0 && (chapters.inProgress ?? 0) > 0;
+  const chaptersSpoken = chaptersStarted
+    ? t(`${chapters.inProgress} en cours`, `${chapters.inProgress} an kou`)
+    : t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`);
   const chaptersRow = chapters.total > 0 ? (
     <SettingsRow
       icon={Layers}
       label={t('Chapitres maîtrisés', 'Chapit metrize')}
-      value={`${chapters.mastered}/${chapters.total}`}
+      value={chapters.label}
       valueTone="ink"
       onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
-      accessibilityLabel={t(`Chapitres maîtrisés : ${chapters.mastered} sur ${chapters.total}. Ma préparation`, `Chapit metrize : ${chapters.mastered} sou ${chapters.total}. Preparasyon mwen`)}
+      accessibilityLabel={`${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}. ${t('Ma préparation', 'Preparasyon mwen')}`}
     />
   ) : null;
+  // Rappel (R14): the study reminder's hour under Mon objectif, the same
+  // setting as Réglages and Mon plan (StudyReminderRow). Honest value: a chosen
+  // hour in ink, the 18 h default muted (reminders do go out then), off muted.
+  const reminder = useStudyReminderHour();
+  const reminderValue = reminder.label;
+  const reminderRow = (
+    <SettingsRow
+      icon={Bell}
+      label={t('Rappel', 'Rapèl')}
+      value={reminderValue}
+      valueTone={reminder.chosen && reminder.hour != null ? 'ink' : undefined}
+      onPress={() => setSheet('reminder')}
+      accessibilityLabel={`${t('Rappel', 'Rapèl')}, ${reminderValue}`}
+    />
+  );
+  const reminderSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'reminder'}
+      isCreole={isCreole}
+      title={t('Heure du rappel', 'Lè rapèl la')}
+      options={[
+        ...reminder.options.map((h) => ({ key: String(h), label: reminderHourLabel(h, isCreole) })),
+        ...(reminderValue ? [{ key: 'off', label: t('Pas de rappel', 'Pa gen rapèl') }] : []),
+      ]}
+      value={reminderValue && reminder.hour != null ? [String(reminder.hour)] : []}
+      onSave={([k]) => {
+        if (!k) return;
+        // The permission explanation is its own dialog: let the sheet close first.
+        setTimeout(() => { reminder.set(k === 'off' ? null : Number(k)).catch(() => {}); }, 400);
+      }}
+      onClose={() => setSheet(null)}
+    />
+  );
   const minutesSheet = (
     <ProfileOptionSheet
       visible={sheet === 'minutes'}
@@ -289,6 +334,7 @@ export default function ProfileScreen() {
                 valueTone={minutesSet ? 'ink' : undefined}
                 onPress={() => setSheet('minutes')}
                 accessibilityLabel={`${t('Temps par jour', 'Tan pa jou')}, ${minutesShown}`} />
+              {reminderRow}
             </SettingsCard>
           </View>
 
@@ -297,9 +343,11 @@ export default function ProfileScreen() {
             <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
               <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
                 {chaptersRow}
-                {score20 != null ? (
-                  <SettingsRow icon={Gauge} label={t('Niveau estimé', 'Nivo estime')} value={`≈ ${score20}/20`} valueTone="ink"
-                    accessibilityLabel={t(`Niveau estimé : environ ${score20} sur 20`, `Nivo estime : anviwon ${score20} sou 20`)} />
+                {score20 != null && scoreLabel ? (
+                  <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={scoreLabel} valueTone="ink"
+                    accessibilityLabel={weighted
+                      ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`)
+                      : t(`Mon niveau : ${score20} sur 20 justes`, `Nivo mwen : ${score20} sou 20 bon`)} />
                 ) : null}
               </SettingsCard>
             </View>
@@ -309,6 +357,7 @@ export default function ProfileScreen() {
         {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
         <GuestBar onPress={() => openAuth('signin')} />
         {minutesSheet}
+        {reminderSheet}
         {trackSheet}
       </SafeAreaView>
     );
@@ -388,12 +437,13 @@ export default function ProfileScreen() {
   const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
   const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
     ...(chapters.total > 0 ? [{
-      key: 'chapters', value: chapters.mastered, unit: `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
-      a11y: t(`Chapitres maîtrisés : ${chapters.mastered} sur ${chapters.total}`, `Chapit metrize : ${chapters.mastered} sou ${chapters.total}`), onPress: goPrep,
+      key: 'chapters', value: chaptersStarted ? chapters.inProgress : chapters.mastered,
+      unit: chaptersStarted ? t(' en cours', ' an kou') : `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
+      a11y: `${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}`, onPress: goPrep,
     }] : []),
     ...(score20 != null ? [{
-      key: 'score', value: `≈ ${score20}`, unit: '/20', label: t('Niveau', 'Nivo'),
-      a11y: t(`Niveau estimé : environ ${score20} sur 20`, `Nivo estime : anviwon ${score20} sou 20`), onPress: goPrep,
+      key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Niveau', 'Nivo') : t('Justes', 'Bon'),
+      a11y: weighted ? t(`Niveau estimé : environ ${score20} sur 20`, `Nivo estime : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
     }] : []),
     { key: 'streak', value: currentStreak, label: t('Série', 'Seri'), a11y: t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`) },
     ...(myRank ? [{
@@ -408,7 +458,8 @@ export default function ProfileScreen() {
       <ScrollView alwaysBounceVertical={false}
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
-        contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
+        // Clears the floating tab bar with one 16pt step, no more (R14: no dead band).
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 16 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         stickyHeaderIndices={[0]}
         onScroll={onScroll}
@@ -531,6 +582,7 @@ export default function ProfileScreen() {
               onPress={() => setGoalOpen(true)}
               accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
             />
+            {reminderRow}
           </SettingsCard>
         </View>
 
@@ -657,6 +709,7 @@ export default function ProfileScreen() {
         onClose={() => setSheet(null)}
       />
       {minutesSheet}
+      {reminderSheet}
       <ProfileOptionSheet
         visible={sheet === 'target'}
         isCreole={isCreole}

@@ -28,6 +28,7 @@ import * as Notifications from 'expo-notifications';
 import useStore from '../../contexts/store';
 import {
   syncPlanReminders, markPlanDayDone, scheduleEngagementReminders, setStudyReminder, maybeAskAfterFirstSession,
+  reminderPreview, reminderHourLabel, maybeAskOnDiagnosticDay,
   comebackReminder, COMEBACK_REMINDER_ID, notifyAchievement, notifyStreak, notifyLeaderboardRank,
   type PlanReminderSnapshot,
 } from '../notificationService';
@@ -114,6 +115,46 @@ describe('maybeAskAfterFirstSession', () => {
     const calls = (Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.length;
     await maybeAskAfterFirstSession();
     expect((Notifications.scheduleNotificationAsync as jest.Mock).mock.calls.length).toBe(calls);
+  });
+});
+
+describe('R14 decision 5: the ask on the diagnostic day, with the concrete reminder', () => {
+  const { usePromptState, registerPromptHost } = require('../../settings/notificationPrompt');
+  it('reminderPreview / reminderHourLabel', () => {
+    expect(reminderPreview({ hour: 18, chapter: 'Électricité' })).toBe('Demain 18 h : Électricité');
+    expect(reminderPreview({ hour: undefined, chapter: null })).toBe('Demain 18 h : Entraînement du jour');
+    expect(reminderPreview({ hour: 7, chapter: 'Suites', ht: true })).toBe('Demen 7 è : Suites');
+    expect(reminderHourLabel(undefined)).toBe('18 h');
+    expect(reminderHourLabel(19)).toBe('19 h');
+    expect(reminderHourLabel(null)).toBe('Désactivé');
+    expect(reminderHourLabel(null, true)).toBe('Dezaktive');
+  });
+  it('shows "Demain <hour> h : <chapitre>" in the sheet, once in the app’s life', async () => {
+    await AsyncStorage.removeItem('@edlight:notif_after_first_session');
+    await AsyncStorage.setItem('@edlight:study_reminder_hour', '19');
+    await AsyncStorage.removeItem('@edlight:notif_os_prompt_shown');
+    mockPerm.status = 'undetermined';
+    mockPerm.canAskAgain = true;
+    const unregister = registerPromptHost();
+    const p = maybeAskOnDiagnosticDay({ chapter: 'Électricité' });
+    for (let i = 0; i < 50 && !usePromptState.getState().request; i++) await new Promise((r) => setImmediate(r));
+    const req = usePromptState.getState().request;
+    expect(req?.body).toBe('Demain 19 h : Électricité');
+    req.resolve(false);
+    await p;
+    unregister();
+    expect(await AsyncStorage.getItem('@edlight:notif_after_first_session')).toBe('1');
+    // Already asked: no second sheet.
+    await maybeAskOnDiagnosticDay({ chapter: 'Suites' });
+    expect(usePromptState.getState().request).toBeNull();
+    mockPerm.status = 'granted';
+  });
+  it('nothing when the reminder was switched off on purpose', async () => {
+    await AsyncStorage.removeItem('@edlight:notif_after_first_session');
+    await AsyncStorage.setItem('@edlight:study_reminder_hour', 'off');
+    await maybeAskOnDiagnosticDay({ chapter: 'Électricité' });
+    expect(await AsyncStorage.getItem('@edlight:notif_after_first_session')).toBeNull();
+    await AsyncStorage.removeItem('@edlight:study_reminder_hour');
   });
 });
 
