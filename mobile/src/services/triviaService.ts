@@ -339,6 +339,20 @@ export async function setMySchool(uid: string, school: string | null) {
   return updated;
 }
 
+/**
+ * Change where the learner LIVES (département / ville) WITHOUT touching their
+ * leaderboard opt-in. The stored `optedIn` is re-read here, never taken from a
+ * screen's cached profile, so saving a city can't silently re-opt-in someone
+ * who hid themselves from the board (same rule as `setMySchool`).
+ */
+export async function setMyLocation(uid: string, { city, department }: { city: string | null; department: string | null }) {
+  if (!uid) return null;
+  let current;
+  try { current = await readProfileForWrite(uid); } catch (err) { console.error('[Trivia] setMyLocation read error:', err); return null; }
+  const optedIn = current.leaderboard?.optedIn !== false;
+  return setLeaderboardOptIn(uid, { optedIn, city, department });
+}
+
 // ─── Arcade games (non-trivia) XP ────────────────────────────────────────────
 
 /**

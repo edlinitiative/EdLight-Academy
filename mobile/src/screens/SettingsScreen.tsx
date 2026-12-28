@@ -21,6 +21,7 @@ import { logoutUser, deleteAccount } from '../services/authService';
 import { saveNotificationPrefs, getNotificationPrefs } from '../services/firebase';
 import { setLeaderboardOptIn } from '../services/triviaService';
 import { setBoardVisibility } from '../services/leaderboardService';
+import { queryKeys } from '../lifecycle/queryKeys';
 import { usePreference } from '../settings/preferences';
 import { select as hapticSelect } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -83,6 +84,7 @@ export default function SettingsScreen() {
       setBoardVisibility(user.uid, next),
     ]);
     queryClient.invalidateQueries({ queryKey: ['leaderboard-weekly'] });
+    queryClient.invalidateQueries({ queryKey: queryKeys.triviaProfile(user.uid) });
   };
 
   // Read on mount and every time the app comes back to the foreground — the

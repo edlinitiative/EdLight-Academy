@@ -1,4 +1,7 @@
 import React, { useState, useMemo } from 'react';
+import { queryKeys } from '../lifecycle/queryKeys';
+import { setMyLocation } from '../services/triviaService';
+import { useQueryClient } from '@tanstack/react-query';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -76,7 +79,8 @@ export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
 
-  const { level, profile, setLeaderboardOptIn } = useTrivia();
+  const { level, profile } = useTrivia();
+  const queryClient = useQueryClient();
   const { avatar: myAvatar } = useMyAvatar();
   const { streak } = useStreak();
   const { myRank } = useLeaderboard(25);
@@ -494,7 +498,10 @@ export default function ProfileScreen() {
           return cities.length ? { title: t('Ville', 'Vil'), options: cities.map((c) => ({ key: c, label: c })), value: city ? [city] : [] } : null;
         }}
         onSave={([dept, commune]) => {
-          setLeaderboardOptIn({ optedIn: lb.optedIn !== false, department: dept || null, city: commune || null }).catch(() => {});
+          if (!user?.uid) return;
+          setMyLocation(user.uid, { department: dept || null, city: commune || null })
+            .then((updated) => { if (updated) queryClient.setQueryData(queryKeys.triviaProfile(user.uid), updated); })
+            .catch(() => {});
         }}
         onClose={() => setSheet(null)}
       />
