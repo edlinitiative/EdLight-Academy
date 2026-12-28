@@ -27,7 +27,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
     <View
       style={[
         {
-          height: 56, borderRadius: radius.pill, backgroundColor: colors.surface,
+          height: 48, borderRadius: 0, backgroundColor: colors.surface,
           borderWidth: 1, borderColor: colors.border,
           flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, gap: 10,
         },

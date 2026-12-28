@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, View, Text, ScrollView } from 'react-native';
+import { Modal, View, Text, ScrollView, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { X, Check, ArrowRight, Flag } from 'lucide-react-native';
+import { X, Check, ArrowRight } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
@@ -12,6 +12,7 @@ import { success as hapticSuccess } from '../utils/haptics';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
 import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
+import SessionFooter from './question/SessionFooter';
 import { chapterDraftKey, restoreChapterDraft, serializeChapterDraft } from '../utils/chapterTestDraft';
 
 const QUESTION_COUNT = 12;
@@ -42,11 +43,9 @@ type Outcome = {
  * per-question reveal to learn from mid-run). A lesson is promoted only when
  * every question drawn from it came back right.
  *
- * Visual language (DIRECTION §0 + §6): the learning world — page ground, opaque
- * white cards, no rings, no glass, no gradient ground; one solid azure button
- * per state; correction marked with opaque washes (correct #E7F6EE-family
- * successSoft, wrong dangerSoft), never a coloured edge. The score is the one
- * earned number, so it is the only gold on screen.
+ * Visual language (Boards, premium pass): flat page, hairline rows, no cards,
+ * one solid ink-blue button per state; right/wrong in green/red only; the
+ * score is a large ink number with a square bar.
  */
 export default function ChapterTest({
   visible, onClose, subjectCode, unitNo, unitTitle, lessons, isCreole = false,
@@ -62,7 +61,7 @@ export default function ChapterTest({
   /** Kept for callers; the test no longer tints its ground by subject. */
   tint?: string;
 }) {
-  const { colors, typeScale, fonts, cardSurface, featureSurface, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
   const reduce = useReduceMotion();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { data } = useAppData();
@@ -175,7 +174,7 @@ export default function ChapterTest({
   }, [phase]);
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 52, backgroundColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 52, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <PressableScale
         onPress={close}
         haptic={false}
@@ -183,26 +182,40 @@ export default function ChapterTest({
         accessibilityLabel={t('Fermer', 'Fèmen')}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <X color={colors.ink} size={24} strokeWidth={2.2} />
+        {/* Close X in ink blue, like every session header (r7). */}
+        <X color={colors.azure} size={24} strokeWidth={2.2} />
       </PressableScale>
-      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
-        {t('Test du chapitre', 'Tès chapit la')}{unitTitle ? ` · ${unitTitle}` : ''}
+      {/* Session header (same as quiz/exam): X left, title centred, value right. */}
+      <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
+        {unitTitle || t('Test du chapitre', 'Tès chapit la')}
       </Text>
+      <View style={{ width: 44, alignItems: 'flex-end' }}>
+        {phase === 'running' && cards.length > 0 ? (
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+            {`${Math.min(idx + 1, cards.length)}/${cards.length}`}
+          </Text>
+        ) : null}
+      </View>
     </View>
   );
 
-  const shell = (children: React.ReactNode, footer?: React.ReactNode) => (
+  /** `bareFooter`: the footer brings its own bar (SessionFooter). */
+  const shell = (children: React.ReactNode, footer?: React.ReactNode, bareFooter = false) => (
     <Modal visible={visible} animationType={modalAnimation(reduce, 'slide')} onRequestClose={close}>
       <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
           {header}
           {children}
-          {footer ? (
-            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.surface }}>{footer}</View>
+          {footer && bareFooter ? footer : footer ? (
+            <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>{footer}</View>
           ) : null}
         </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
+  );
+
+  const sectionTitle = (label: string) => (
+    <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginBottom: 8 }}>{label}</Text>
   );
 
   // ── Results ────────────────────────────────────────────────────────────────
@@ -210,89 +223,82 @@ export default function ChapterTest({
     const total = outcome.cards.length;
     const pct = total > 0 ? Math.round((outcome.score / total) * 100) : 0;
     return shell(
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 16 }}>
-        <View style={[featureSurface, { padding: 20 }]} accessible accessibilityLabel={`${t('Score', 'Nòt')} ${outcome.score} ${t('sur', 'sou')} ${total}`}>
-          <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Score', 'Nòt')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 46, lineHeight: 55, letterSpacing: -2, color: isDark ? '#FFB92E' : '#B7791F' }}>{outcome.score}</Text>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 26, color: colors.muted }}>/ {total}</Text>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 28 }}>
+        <View accessible accessibilityLabel={`${t('Score', 'Nòt')} ${outcome.score} ${t('sur', 'sou')} ${total}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>{outcome.score}</Text>
+            <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, lineHeight: 26, color: colors.muted }}>/{total}</Text>
           </View>
-          <View style={{ alignSelf: 'flex-start', marginTop: 12 }}>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
-              {pct} % · {promoted.length > 0
-                ? (isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`)
-                : t('Presque !', 'Prèske !')}
-            </Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+            {pct} %{promoted.length > 0
+              ? ` · ${isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`}`
+              : ''}
+          </Text>
+          <View style={{ height: 4, backgroundColor: colors.border, marginTop: 12 }}>
+            <View style={{ width: `${pct}%`, height: 4, backgroundColor: colors.azureFill }} />
           </View>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, marginTop: 14, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.max(pct, 3)}%`, height: 8, borderRadius: 4, backgroundColor: colors.azure }} />
-          </View>
-          {promoted.length === 0 ? (
-            <Text style={[typeScale.body, { color: colors.muted, marginTop: 14 }]}>
-              {t(
-                "Aucune leçon n'a changé de niveau. Reprends les exercices des leçons manquées, puis retente.",
-                'Okenn leson pa chanje nivo. Repran egzèsis leson ou rate yo, epi eseye ankò.',
-              )}
-            </Text>
-          ) : null}
         </View>
 
         {promoted.length > 0 ? (
-          <View style={[cardSurface, { padding: 16, gap: 14 }]}>
-            <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Tu as progressé', 'Ou avanse')}</Text>
-            {promoted.map((lessonId) => {
-              const lesson = (lessons ?? []).find((l: any) => l.id === lessonId);
-              const after = lessonMastery(progress[lessonId]);
+          <View style={{ marginTop: 40 }}>
+            {sectionTitle(t('Tu as progressé', 'Ou avanse'))}
+            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+              {promoted.map((lessonId) => {
+                const lesson = (lessons ?? []).find((l: any) => l.id === lessonId);
+                const after = lessonMastery(progress[lessonId]);
+                return (
+                  <View key={lessonId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <Check color={colors.successInk} size={17} strokeWidth={2.6} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{lesson?.title ?? t('Leçon', 'Leson')}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{masteryLabel(outcome.before[lessonId], isCreole)}</Text>
+                        <ArrowRight color={colors.faint} size={14} />
+                        <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        {/* Corrections come after the test, all at once — that's the review. */}
+        <View style={{ marginTop: 40 }}>
+          {sectionTitle(t('Correction', 'Koreksyon'))}
+          <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+            {outcome.cards.map((c, i) => {
+              const given = outcome.answers[c.id];
+              const ok = given === c.correctIndex;
               return (
-                <View key={lessonId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Check color={colors.successInk} size={16} strokeWidth={3} />
+                <View
+                  key={c.id}
+                  accessible
+                  accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${ok ? t('juste', 'bon') : t('fausse', 'pa bon')}. ${c.question}`}
+                  style={{ flexDirection: 'row', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}
+                >
+                  <View style={{ width: 18, paddingTop: 2 }}>
+                    {ok
+                      ? <Check color={colors.successInk} size={17} strokeWidth={2.6} />
+                      : <X color={colors.dangerInk} size={17} strokeWidth={2.6} />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[typeScale.bodyMd, { color: colors.ink }]} numberOfLines={2}>{lesson?.title ?? t('Leçon', 'Leson')}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Text style={[typeScale.caption, { color: colors.muted }]}>{masteryLabel(outcome.before[lessonId], isCreole)}</Text>
-                      <ArrowRight color={colors.faint} size={14} />
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
-                    </View>
+                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
+                      <Text style={{ color: colors.faint, fontVariant: ['tabular-nums'] }}>{i + 1}. </Text>{c.question}
+                    </Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.successInk, marginTop: 6 }}>{c.answer}</Text>
+                    {!ok && given != null ? (
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.dangerInk, marginTop: 2, textDecorationLine: 'line-through' }}>{c.options[given]}</Text>
+                    ) : null}
+                    {!ok && c.explanation ? (
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 6 }}>{c.explanation}</Text>
+                    ) : null}
                   </View>
                 </View>
               );
             })}
           </View>
-        ) : null}
-
-        {/* Corrections come after the test, all at once — that's the review. */}
-        <View style={[cardSurface, { padding: 16, gap: 12 }]}>
-          <Text accessibilityRole="header" style={[typeScale.cardTitle, { color: colors.ink }]}>{t('Correction', 'Koreksyon')}</Text>
-          {outcome.cards.map((c, i) => {
-            const given = outcome.answers[c.id];
-            const ok = given === c.correctIndex;
-            return (
-              <View
-                key={c.id}
-                accessible
-                accessibilityLabel={`${t('Question', 'Kesyon')} ${i + 1}, ${ok ? t('juste', 'bon') : t('fausse', 'pa bon')}. ${c.question}`}
-                style={{ borderRadius: 8, padding: 14, backgroundColor: ok ? colors.successSoft : colors.dangerSoft }}
-              >
-                <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted }}>
-                  {t('Question', 'Kesyon')} {i + 1} · {ok ? t('Bonne réponse', 'Bon repons') : t('À revoir', 'Pou revize')}
-                </Text>
-                <Text style={[typeScale.bodyMd, { color: colors.ink, marginTop: 4 }]}>{c.question}</Text>
-                <Text style={[typeScale.body, { color: colors.ink, marginTop: 6 }]}>
-                  <Text style={{ fontFamily: fonts.bold }}>{t('Bonne réponse : ', 'Bon repons : ')}</Text>{c.answer}
-                </Text>
-                {!ok && given != null ? (
-                  <Text style={[typeScale.body, { color: colors.ink, marginTop: 2 }]}>
-                    <Text style={{ fontFamily: fonts.bold }}>{t('Ta réponse : ', 'Repons ou : ')}</Text>{c.options[given]}
-                  </Text>
-                ) : null}
-                {!ok && c.explanation ? (
-                  <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{c.explanation}</Text>
-                ) : null}
-              </View>
-            );
-          })}
         </View>
       </ScrollView>,
       <View style={{ gap: 4 }}>
@@ -305,43 +311,28 @@ export default function ChapterTest({
   if (pool.length === 0) {
     return shell(
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center' }]}>
-          {t("Ce chapitre n'a pas encore assez de questions pour un test.", 'Chapit sa a poko gen ase kesyon pou yon tès.')}
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center' }}>
+          {t('Pas encore assez de questions.', 'Poko gen ase kesyon.')}
         </Text>
       </View>,
     );
   }
 
-  // Intro: state the stakes. A test that opens like a drill feels like one.
+  // Intro: the facts of the test, nothing else.
   if (phase === 'intro') {
     return shell(
       <ScrollView contentContainerStyle={{ padding: 16 }}>
-        <View style={[featureSurface, { padding: 20 }]}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Flag color={colors.azureInk} size={22} strokeWidth={2.2} />
-          </View>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 23, lineHeight: 29, letterSpacing: -0.8, color: colors.ink, marginTop: 16 }}>
-            {t('Test du chapitre', 'Tès chapit la')}
-          </Text>
-          {unitTitle ? <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>{unitTitle}</Text> : null}
-          <View style={{ marginTop: 16, gap: 12, backgroundColor: isDark ? colors.surfaceAlt : '#F2F5FA', borderRadius: 8, padding: 16 }}>
-            {[
-              t(`${cards.length} questions tirées de tout le chapitre.`, `${cards.length} kesyon soti nan tout chapit la.`),
-              t('Aucune correction avant la fin.', 'Pa gen koreksyon anvan lafen.'),
-              t('Une leçon devient « maîtrisée » si toutes ses questions sont justes.', 'Yon leson vin « metrize » si tout kesyon li yo jis.'),
-            ].map((line, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure, marginTop: 9 }} />
-                <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{line}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, letterSpacing: -0.7, color: colors.ink, marginTop: 8 }}>
+          {unitTitle || t('Test du chapitre', 'Tès chapit la')}
+        </Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>
+          {t(`${cards.length} questions · correction à la fin`, `${cards.length} kesyon · koreksyon alafen`)}
+        </Text>
       </ScrollView>,
       resumable ? (
         <View style={{ gap: 8 }}>
           <Button
-            label={t(`Reprendre (question ${resumable.idx + 1} sur ${resumable.cards.length})`, `Kontinye (kesyon ${resumable.idx + 1} sou ${resumable.cards.length})`)}
+            label={t(`Reprendre à la question ${resumable.idx + 1}`, `Kontinye nan kesyon ${resumable.idx + 1}`)}
             size="lg"
             fullWidth
             onPress={resume}
@@ -364,26 +355,15 @@ export default function ChapterTest({
   if (!card) return null;
   const selected = answers[card.id];
   const isLast = idx + 1 >= cards.length;
-  const pct = Math.round(((idx + 1) / cards.length) * 100);
   return shell(
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 14, backgroundColor: colors.surface }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={[typeScale.meta, { color: colors.ink }]}>
-            {t(`Question ${idx + 1} sur ${cards.length}`, `Kesyon ${idx + 1} sou ${cards.length}`)}
-          </Text>
-          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.azureInk }}>{pct}%</Text>
-        </View>
-        <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginTop: 8, overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 12 }}>
-        <View style={[cardSurface, { padding: 16 }]}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 18, lineHeight: 26, color: colors.ink }}>{card.question}</Text>
-        </View>
-        <View style={{ gap: 12, marginTop: 16 }} accessibilityRole="radiogroup">
+      {/* Progress is said once, by the header's "1/10" (no second rule under
+          the header's hairline); 32pt header→question, 24pt question→options
+          like the quiz (r7). */}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 32, paddingBottom: 12 }}>
+        {/* The counter lives in the header ("1/10"). */}
+        <Text accessibilityLabel={`${t(`Question ${idx + 1} sur ${cards.length}`, `Kesyon ${idx + 1} sou ${cards.length}`)}. ${card.question}`} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{card.question}</Text>
+        <View style={{ gap: 10, marginTop: 24 }} accessibilityRole="radiogroup">
           {card.options.map((opt, i) => {
             const isSel = selected === i;
             return (
@@ -394,19 +374,15 @@ export default function ChapterTest({
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSel }}
                 accessibilityLabel={`${String.fromCharCode(65 + i)}. ${opt}`}
-                style={[cardSurface, {
-                  borderRadius: 8, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
+                style={{
+                  borderRadius: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
                   backgroundColor: isSel ? colors.azureSoft : colors.surface,
-                }]}
+                }}
               >
-                <View style={{
-                  width: 36, height: 36, borderRadius: 18,
-                  backgroundColor: isSel ? colors.azureFill : colors.surfaceAlt,
-                  alignItems: 'center', justifyContent: 'center',
-                }}>
+                <View style={{ width: 18, alignItems: 'center' }}>
                   {isSel
-                    ? <Check color="#ffffff" size={18} strokeWidth={3} />
-                    : <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{String.fromCharCode(65 + i)}</Text>}
+                    ? <Check color={colors.azure} size={17} strokeWidth={2.6} />
+                    : <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.faint }}>{String.fromCharCode(65 + i)}</Text>}
                 </View>
                 <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 22, color: colors.ink }}>{opt}</Text>
               </PressableScale>
@@ -415,12 +391,21 @@ export default function ChapterTest({
         </View>
       </ScrollView>
     </View>,
-    <Button
-      label={isLast ? t('Terminer le test', 'Fini tès la') : t('Question suivante', 'Pwochen kesyon')}
-      size="lg"
-      fullWidth
-      disabled={selected == null}
-      onPress={() => { if (isLast) finish(answers); else setIdx((i) => i + 1); }}
+    // Full-screen footer spec (r6): the shared session footer — "Précédente"
+    // as ink text on the left, the primary a fixed right half.
+    <SessionFooter
+      secondary={idx > 0 ? {
+        label: t('Précédente', 'Anvan'),
+        accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
+        onPress: () => setIdx((i) => Math.max(0, i - 1)),
+      } : null}
+      primary={{
+        label: isLast ? t('Terminer', 'Fini') : t('Suivante', 'Pwochen'),
+        accessibilityLabel: isLast ? t('Terminer le test', 'Fini tès la') : t('Question suivante', 'Pwochen kesyon'),
+        disabled: selected == null,
+        onPress: () => { if (isLast) finish(answers); else setIdx((i) => i + 1); },
+      }}
     />,
+    true,
   );
 }

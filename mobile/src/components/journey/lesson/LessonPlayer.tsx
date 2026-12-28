@@ -4,7 +4,7 @@ import { WebView } from 'react-native-webview';
 import { PlayCircle, WifiOff, RotateCcw } from 'lucide-react-native';
 import BoardCover from '../../courses/BoardCover';
 import PressableScale from '../../ui/PressableScale';
-import { typeScale, fonts } from '../../../theme/theme';
+import { typeScale, useTheme } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
 import { formatResume, resumeSecondsFor, saveVideoPosition } from '../../../utils/videoPositions';
 
@@ -34,8 +34,6 @@ const BRIDGE_JS = String.raw`(function(){
   });
 })();`;
 
-/** Opaque night pill for the duration chip, readable in both themes. */
-const PILL_BG = '#0E1A33';
 /** The player's own ground (letterbox, offline, failure): marine, not pure black. */
 const PLAYER_BG = '#0F1E38';
 export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
@@ -54,23 +52,22 @@ export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
  * in place with a retry. Coming back online retries a player that failed.
  */
 export default function LessonPlayer({
-  videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0, level,
+  videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0,
 }: {
   /** Pillarbox trim for the facade still (physics recordings). */
   crop?: number;
-  /** Level tab on the facade ("NS I"). */
-  level?: string | null;
   videoUrl: string;
   thumbnail?: string | null;
   isCreole?: boolean;
   offline: boolean;
-  /** "14 min" — only a real duration; omitted when unknown. */
+  /** "14 min" — only a real duration; read to screen readers (the screen prints it in the meta line). */
   durationLabel?: string | null;
   autoStart?: boolean;
   /** "<courseId>:<lessonId>" — enables resume (save + restore the position). */
   positionKey?: string;
   uid?: string | null;
 }) {
+  const { colors } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(autoStart);
@@ -141,13 +138,8 @@ export default function LessonPlayer({
         {offline ? <WifiOff color="#C9D4E8" size={30} /> : <PlayCircle color="#C9D4E8" size={32} />}
         <Text style={[typeScale.bodyMd, { color: '#ffffff', textAlign: 'center' }]}>
           {offline
-            ? t("La vidéo a besoin d'une connexion internet.", 'Videyo a bezwen koneksyon entènèt.')
-            : t("La vidéo ne s'est pas chargée.", 'Videyo a pa chaje.')}
-        </Text>
-        <Text style={[typeScale.caption, { color: '#C9D4E8', textAlign: 'center' }]}>
-          {offline
-            ? t('Le plan du cours et ta progression enregistrée restent disponibles.', 'Plan kou a ak pwogrè ou anrejistre yo rete disponib.')
-            : t('Ta leçon reste ouverte ici.', 'Leson ou an rete louvri la a.')}
+            ? t('La vidéo a besoin d’une connexion internet.', 'Videyo a bezwen koneksyon entènèt.')
+            : t('La vidéo ne s’est pas chargée.', 'Videyo a pa chaje.')}
         </Text>
         {!offline ? (
           <PressableScale
@@ -170,33 +162,13 @@ export default function LessonPlayer({
         uris={stills}
         play
         crop={crop}
-        level={level}
-        playSize={60}
+        playSize={44}
+        // White backing (not the surface tone): a scan's paper edge then
+        // melts into the page instead of reading as a grey line.
+        style={{ backgroundColor: colors.bg }}
         onPress={() => setStarted(true)}
         accessibilityLabel={`${resumeAt > 0 ? t(`Reprendre la vidéo à ${formatResume(resumeAt)}`, `Kontinye videyo a nan ${formatResume(resumeAt)}`) : t('Lire la vidéo', 'Jwe videyo a')}${durationLabel ? `, ${durationLabel}` : ''}`}
-        style={{ borderLeftWidth: 0, borderRightWidth: 0 }}
-      >
-        {resumeAt > 0 ? (
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', right: 0, top: 0, backgroundColor: PILL_BG, paddingVertical: 5, paddingHorizontal: 8 }}
-          >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 11, lineHeight: 14, color: '#ffffff' }}>
-              {t(`Reprendre à ${formatResume(resumeAt)}`, `Kontinye nan ${formatResume(resumeAt)}`)}
-            </Text>
-          </View>
-        ) : null}
-        {durationLabel ? (
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: PILL_BG, paddingVertical: 5, paddingHorizontal: 8 }}
-          >
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.headingBold, fontSize: 11, lineHeight: 14, color: '#ffffff', fontVariant: ['tabular-nums'] }}>
-              {durationLabel}
-            </Text>
-          </View>
-        ) : null}
-      </BoardCover>
+      />
     );
   }
 

@@ -19,7 +19,6 @@ import { ArenaButton, ArenaPanel } from './ArenaKit';
 import { arenaInputStyle } from './WorkspaceKit';
 import {
   arenaBoard as C,
-  arenaRadius,
   arenaType,
 } from '../../theme/arenaTheme';
 import { TRIVIA_CATEGORIES } from '../../data/triviaData';
@@ -442,7 +441,7 @@ export default function TournoisCreateForm({
                 style={{
                   gap: 6,
                   padding: 12,
-                  borderRadius: arenaRadius.tile,
+                  borderRadius: 0,
                   backgroundColor: C.surfaceRaised,
                 }}
               >

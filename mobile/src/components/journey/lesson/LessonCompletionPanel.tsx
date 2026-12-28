@@ -4,7 +4,6 @@ import { Check, CheckCircle2, CloudOff, AlertCircle } from 'lucide-react-native'
 import PressableScale from '../../ui/PressableScale';
 import { useTheme } from '../../../theme/theme';
 import { tapLight } from '../../../utils/haptics';
-import { EVIDENCE } from '../../../utils/learningJourney';
 import type { CompletionEntry } from './completionController';
 import type { ChapterPractice } from './chapterPractice';
 
@@ -20,15 +19,23 @@ import type { ChapterPractice } from './chapterPractice';
  *   slow       still saving after 8 s — said plainly, still no celebration
  *   queued     offline: pending until the connection is back
  *   failed     not saved — the same action retries
- *   confirmed  check + "Terminée" and the help line
+ *   confirmed  check + "Terminée" (plus "this device only" for a local save)
  *
  * A lesson already recorded as done on arrival goes straight to confirmed.
+ *
+ * `compact` (the lesson page): the whole thing is one 44pt check icon button
+ * that sits at the end of the lesson's meta line — an open circle to finish,
+ * a solid green check once confirmed, a spinner while saving. Only the states
+ * that need words (offline queue, failure, device-only) add a short line
+ * before the icon.
  * `practice`, `nextTitle` and `onPractice`/`onNext` stay in the contract for
  * callers; the screen renders those actions in its title row.
  */
 export default function LessonCompletionPanel({
-  entry, alreadyDone, isGuest, isCreole, isLast, stepLine, onComplete,
+  entry, alreadyDone, isGuest, isCreole, stepLine, onComplete, compact = false,
 }: {
+  /** Icon-only, for the lesson meta line. */
+  compact?: boolean;
   entry: CompletionEntry;
   alreadyDone: boolean;
   isGuest: boolean;
@@ -48,34 +55,73 @@ export default function LessonCompletionPanel({
   const pending = entry.status === 'saving' || entry.status === 'slow' || entry.status === 'queued';
   const small = { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.muted } as const;
 
+  if (compact) {
+    const local = confirmed && (entry.outcome === 'local' || (alreadyDone && isGuest));
+    const note = confirmed
+      ? (local ? t('Sur cet appareil', 'Sou aparèy sa a') : null)
+      : entry.status === 'queued' ? t('Hors ligne', 'San koneksyon')
+        : entry.status === 'failed' ? t('Pas enregistré', 'Pa anrejistre')
+          : entry.status === 'slow' ? t('Pas encore confirmé', 'Poko konfime')
+            : null;
+    const label = confirmed
+      ? `${t('Leçon terminée', 'Leson fini')}${local ? `. ${t('Sur cet appareil seulement.', 'Sou aparèy sa a sèlman.')}` : ''}${stepLine ? `. ${stepLine}` : ''}`
+      : entry.status === 'failed'
+        ? t('Réessayer d’enregistrer', 'Eseye anrejistre ankò')
+        : pending ? t('Enregistrement…', 'N ap anrejistre…') : t('Terminer la leçon', 'Fini leson an');
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        {note ? (
+          <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: entry.status === 'failed' ? colors.dangerInk : colors.muted }}>
+            {note}
+          </Text>
+        ) : null}
+        <PressableScale
+          onPress={() => { if (!pending && !confirmed) { tapLight(); onComplete(); } }}
+          disabled={pending || confirmed}
+          disabledOpacity={1}
+          haptic={false}
+          pressedScale={0.94}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: pending || confirmed, busy: pending, checked: confirmed }}
+          accessibilityLabel={label}
+          hitSlop={4}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -6 }}
+        >
+          {pending
+            ? <ActivityIndicator size="small" color={colors.azure} />
+            : confirmed
+              // Done: the plain check in ink blue on a soft tint (no outlined circle).
+              ? <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}><Check color={colors.azure} size={22} strokeWidth={2.4} /></View>
+              : entry.status === 'failed'
+                ? <AlertCircle color={colors.dangerInk} size={22} strokeWidth={2} />
+                : <Check color={colors.muted} size={22} strokeWidth={2.2} />}
+        </PressableScale>
+      </View>
+    );
+  }
+
   if (!confirmed) {
     let status: { icon: React.ReactNode; text: string } | null = null;
     if (entry.status === 'slow') {
       status = {
         icon: <ActivityIndicator size="small" color={colors.muted} />,
-        text: t(
-          "L'enregistrement prend plus de temps que prévu. Ta leçon n'est pas encore confirmée.",
-          'Anrejistreman an pran plis tan pase sa nou te prevwa. Leson ou an poko konfime.',
-        ),
+        text: t('Pas encore confirmé.', 'Poko konfime.'),
       };
     } else if (entry.status === 'queued') {
       status = {
         icon: <CloudOff color={colors.warnInk} size={18} />,
-        text: t(
-          "Pas de connexion. L'enregistrement partira dès le retour du réseau — garde l'app ouverte.",
-          'Pa gen koneksyon. Anrejistreman an ap pati depi rezo a tounen — kite aplikasyon an louvri.',
-        ),
+        text: t('Hors ligne : en attente du réseau.', 'San koneksyon : n ap tann rezo a.'),
       };
     } else if (entry.status === 'failed') {
       status = {
         icon: <AlertCircle color={colors.dangerInk} size={18} />,
         text: entry.reason === 'offline'
-          ? t('Pas enregistré : la connexion a été perdue. Réessaie quand tu es en ligne.', 'Pa anrejistre : koneksyon an koupe. Eseye ankò lè w sou entènèt.')
-          : t("Pas enregistré. Ta leçon n'a pas été perdue : réessaie.", 'Pa anrejistre. Leson ou an pa pèdi : eseye ankò.'),
+          ? t('Pas enregistré : hors ligne.', 'Pa anrejistre : san koneksyon.')
+          : t('Pas enregistré.', 'Pa anrejistre.'),
       };
     }
     const label = entry.status === 'failed'
-      ? t("Réessayer d'enregistrer", 'Eseye anrejistre ankò')
+      ? t('Réessayer d’enregistrer', 'Eseye anrejistre ankò')
       : pending
         ? t('Enregistrement…', 'N ap anrejistre…')
         : t('Terminer la leçon', 'Fini leson an');
@@ -102,8 +148,6 @@ export default function LessonCompletionPanel({
             <View style={{ marginTop: 1 }}>{status.icon}</View>
             <Text style={[small, { color: colors.ink, flex: 1 }]}>{status.text}</Text>
           </View>
-        ) : stepLine ? (
-          <Text style={small}>{stepLine}</Text>
         ) : null}
       </View>
     );
@@ -111,23 +155,16 @@ export default function LessonCompletionPanel({
 
   // ── Confirmed: acknowledge in words; the next step is the title-row action ──
   const local = entry.outcome === 'local' || (alreadyDone && isGuest);
-  const help = local
-    ? t('Enregistrée sur cet appareil. Connecte-toi pour la garder partout.', 'Anrejistre sou aparèy sa a. Konekte w pou kenbe l toupatou.')
-    : (isCreole ? EVIDENCE.completed.helpHt : EVIDENCE.completed.helpFr);
+  // Only a device-local save needs a word: the check already says "done".
+  const help = local ? t('Sur cet appareil seulement.', 'Sou aparèy sa a sèlman.') : null;
 
   return (
-    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}. ${help}${stepLine ? `. ${stepLine}` : ''}`}>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}${help ? `. ${help}` : ''}${stepLine ? `. ${stepLine}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
         <Check color={colors.successInk} size={18} strokeWidth={2.6} />
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.successInk }}>{t('Terminée', 'Fini')}</Text>
       </View>
-      <Text style={small}>{help}</Text>
-      {stepLine ? <Text style={[small, { color: colors.ink, marginTop: 2 }]}>{stepLine}</Text> : null}
-      {isLast ? (
-        <Text style={[small, { marginTop: 6 }]}>
-          {t('Dernière leçon du cours. Le test de chapitre confirme la maîtrise.', 'Dènye leson kou a. Tès chapit la konfime metriz la.')}
-        </Text>
-      ) : null}
+      {help ? <Text style={small}>{help}</Text> : null}
     </View>
   );
 }

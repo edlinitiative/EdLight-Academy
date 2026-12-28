@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { Clock, Check } from 'lucide-react-native';
+import { Check, ChevronRight } from 'lucide-react-native';
 import { ArenaButton } from '../arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
+import { fonts } from '../../theme/theme';
+import PressableScale from '../ui/PressableScale';
 import { nightType } from './night';
 
 /**
@@ -21,6 +23,7 @@ export default function DailyChallengeBanner({
   onStart,
   style,
   compact = false,
+  variant = 'card',
 }: {
   daily: { completedToday?: boolean; score?: number | null; total?: number | null } | null;
   isCreole: boolean;
@@ -28,10 +31,51 @@ export default function DailyChallengeBanner({
   style?: StyleProp<ViewStyle>;
   /** A row-sized version (above the trivia category grid). */
   compact?: boolean;
+  /**
+   * 'row' (premium pass, Jeux tab): the first row of "Tous les jeux" — title,
+   * "10 questions · +50 XP" and a chevron. Not a card.
+   */
+  variant?: 'card' | 'row';
 }) {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const done = !!daily?.completedToday;
 
+  if (variant === 'row') {
+    // Round 7: XP lives in the subline ("10 questions · +50 XP"), never as a trailing value.
+    const value = done
+      ? `${daily?.score ?? 0}/${daily?.total ?? 10}`
+      : t('10 questions · +50 XP', '10 kesyon · +50 XP');
+    const body = (
+      <>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>
+            {done ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
+          </Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
+        </View>
+        {done
+          ? <Check color={C.success} size={20} />
+          : <ChevronRight color={C.faint} size={20} />}
+      </>
+    );
+    const rowStyle = [{ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 64, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.hairline }, style];
+    if (done) return <View accessible accessibilityLabel={`${t('Défi du jour terminé', 'Defi jodi a fini')}. ${value}`} style={rowStyle}>{body}</View>;
+    return (
+      <PressableScale
+        onPress={onStart}
+        pressedScale={1}
+        accessibilityRole="button"
+        accessibilityLabel={`${t('Défi du jour', 'Defi jodi a')}. ${value}`}
+        accessibilityHint={t('Lance les 10 questions du jour, 15 secondes chacune', 'Lanse 10 kesyon jodi a, 15 segonn chak')}
+        style={rowStyle}
+      >
+        {body}
+      </PressableScale>
+    );
+  }
+
+  // Card (above the trivia grid): on white — no panel around the CTA — the
+  // one descriptor ("10 questions · +50 XP"), then the full-width button.
   if (done) {
     return (
       <View
@@ -40,44 +84,30 @@ export default function DailyChallengeBanner({
           `Défi du jour terminé : ${daily?.score ?? 0} sur ${daily?.total ?? 10}. Reviens demain.`,
           `Defi jodi a fini : ${daily?.score ?? 0} sou ${daily?.total ?? 10}. Tounen demen.`,
         )}
-        style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, backgroundColor: C.surface }, style]}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }, style]}
       >
-        <Check color={C.success} size={22} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Défi du jour terminé', 'Defi jodi a fini')}</Text>
-          <Text style={[nightType.meta, { color: C.muted }]}>
-            {t(`${daily?.score ?? 0}/${daily?.total ?? 10} · Reviens demain`, `${daily?.score ?? 0}/${daily?.total ?? 10} · Tounen demen`)}
-          </Text>
+          <Text style={[nightType.meta, { color: C.faint }]}>{t('Reviens demain', 'Tounen demen')}</Text>
         </View>
-        <Text style={[arenaType.num, { fontSize: 18, color: C.ink }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
+        <Text style={[arenaType.num, { fontSize: 17, color: C.ink }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
+        <Check color={C.success} size={20} />
       </View>
     );
   }
 
   return (
-    <View style={[{ padding: compact ? 16 : 18, gap: compact ? 10 : 12, backgroundColor: C.surface }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[nightType.meta, { color: C.muted }]}>{t('Défi du jour', 'Defi jodi a')}</Text>
-          <Text style={[compact ? nightType.cardTitle : nightType.feature, { color: C.ink }]}>
-            {t('10 questions · Toutes les matières', '10 kesyon · Tout matyè yo')}
-          </Text>
-        </View>
-        <View style={{}}>
-          <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]} maxFontSizeMultiplier={1.3}>+50 XP</Text>
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Clock color={C.muted} size={18} />
-        <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
-          {t('Les mêmes pour tous · se termine à minuit', 'Menm yo pou tout moun · fini a minwi')}
+    <View style={[{ gap: compact ? 10 : 12 }, style]}>
+      <View style={{ gap: 2 }}>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>
+          {t('10 questions · +50 XP', '10 kesyon · +50 XP')}
         </Text>
       </View>
       <ArenaButton
         label={t('Jouer le défi', 'Jwe defi a')}
         onPress={onStart}
         accessibilityHint={t('Lance les 10 questions du jour, 15 secondes chacune', 'Lanse 10 kesyon jodi a, 15 segonn chak')}
-        style={{ marginTop: 4 }}
       />
     </View>
   );

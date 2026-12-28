@@ -11,6 +11,7 @@ import React from 'react';
 import { View, Text, Switch, StyleProp, ViewStyle } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
+import { Segmented } from '../bd';
 import { useTheme } from '../../theme/theme';
 
 export function SettingsCard({
@@ -28,7 +29,7 @@ export function SettingsCard({
       {title ? (
         <Text
           accessibilityRole="header"
-          style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}
+          style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginBottom: 8 }}
         >
           {title}
         </Text>
@@ -114,8 +115,9 @@ export function SettingsRow({
 }
 
 /**
- * Two or three exclusive choices as underlined text (Boards tabs, not a pill
- * segmented control): "Jour  Nuit", "Kreyòl  Français".
+ * Two or three exclusive choices ("Jour | Nuit", "Kreyòl | Français"): the
+ * app's one option control, bd Segmented (#F2F5FA track, white selected
+ * segment, no border, no shadow).
  */
 export function SettingsChoice<K extends string>({
   options,
@@ -128,32 +130,9 @@ export function SettingsChoice<K extends string>({
   onChange: (k: K) => void;
   accessibilityLabel: string;
 }) {
-  const { colors, fonts } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', gap: 16 }}>
-      {options.map((o) => {
-        const on = o.key === value;
-        return (
-          <PressableScale
-            key={o.key}
-            onPress={() => onChange(o.key)}
-            pressedScale={1}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on, checked: on }}
-            accessibilityLabel={o.label}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text
-              style={{
-                fontFamily: fonts.bold, fontSize: 15, color: on ? colors.ink : colors.faint,
-                paddingVertical: 4, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent',
-              }}
-            >
-              {o.label}
-            </Text>
-          </PressableScale>
-        );
-      })}
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+      <Segmented items={options} value={value} onChange={onChange} />
     </View>
   );
 }
@@ -177,7 +156,7 @@ export function SettingsSwitch({
       onValueChange={onValueChange}
       disabled={disabled}
       accessibilityLabel={accessibilityLabel}
-      trackColor={{ false: colors.surfaceAlt, true: colors.azureFill }}
+      trackColor={{ false: colors.surfaceAlt, true: colors.azure }}
       thumbColor="#ffffff"
       ios_backgroundColor={colors.surfaceAlt}
       // react-native-web paints the ON thumb from its own prop (teal by default).

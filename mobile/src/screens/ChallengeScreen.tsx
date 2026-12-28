@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Star } from 'lucide-react-native';
+import { ChevronLeft, Zap } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
 import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion } from './TriviaScreen';
@@ -167,7 +167,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           scoreEarned={!!outcome && myScore > 0}
           scoreLine={line}
           chips={outcome && outcome.xpAwarded > 0 ? (
-            <RewardChip earned icon={<Star color={C.gold} size={16} />} label={`+${outcome.xpAwarded} XP`} />
+            <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${outcome.xpAwarded} XP`} />
           ) : null}
           // A score that did not reach the server can be sent again (same
           // score — the round is over); the one-shot server makes it safe.
@@ -188,14 +188,14 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Défi reçu', 'Defi ou resevwa')}</Text>
         {!user ? (
-          <View style={{ padding: 16, gap: 14, borderRadius: 8, backgroundColor: C.surface }}>
+          <View style={{ padding: 16, gap: 14, borderRadius: 0, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>
               {t('Connecte-toi pour voir et relever ce défi.', 'Konekte pou wè epi reponn defi sa a.')}
             </Text>
             <ArenaButton label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
           </View>
         ) : isLoading ? (
-          <View style={{ height: 260, borderRadius: 8, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
+          <View style={{ height: 260, borderRadius: 0, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
         ) : !challenge ? (
           <Text style={[arenaType.body, { color: C.muted }]}>
             {t('Défi introuvable ou expiré.', 'Nou pa jwenn defi a, oswa li ekspire.')}

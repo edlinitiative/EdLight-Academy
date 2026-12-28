@@ -48,7 +48,7 @@ export default function DefiHandoffCard({
   // It follows a result that already has its primary, so its "Jouer" is tonal.
   // Boards (card variant): a row between hairlines, no box, a text action.
   const ground = glassLook
-    ? { backgroundColor: N.surface, borderRadius: 8 }
+    ? { backgroundColor: N.surface, borderRadius: 0 }
     : { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 0 };
   const ink = glassLook ? N.ink : colors.ink;
   const sub = glassLook ? N.muted : colors.muted;
@@ -114,7 +114,7 @@ export default function DefiHandoffCard({
           {t('Continue sur ta lancée', 'Kontinye sou elan ou')}
         </Text>
         <Text style={[typeScale.caption, { color: sub, marginTop: 1 }]} numberOfLines={1}>
-          {t('Défi du jour · 2 min · +50 XP', 'Defi jodi a · 2 minit · +50 XP')}
+          {t('Défi du jour · 10 questions · +50 XP', 'Defi jodi a · 10 kesyon · +50 XP')}
         </Text>
       </View>
       <View

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
 import { View, Text, ScrollView, Alert, Image, AppState, Linking } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight } from 'lucide-react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../navigation/tabBarSpace';
+import { Flame, Trophy, Zap, Target, Sprout, Brain, ChevronRight, User } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import * as Notifications from 'expo-notifications';
@@ -12,7 +13,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
-import { Stats, Fill, TextLink, Title, Row } from '../components/bd';
+import { Stats, TextLink, LargeTitle, Row, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../components/bd';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import { useQueryClient } from '@tanstack/react-query';
@@ -73,6 +74,7 @@ const ABOUT_URL = 'https://edlight.org';
 
 export default function ProfileScreen() {
   const { colors, typeScale, fonts, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   // `danger` (#ef4444) is 3.8:1 on white: too light for a text label. Deeper red in light.
   const dangerInk = isDark ? colors.danger : "#B91C1C";
   const {
@@ -151,6 +153,11 @@ export default function ProfileScreen() {
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
   const [hapticsEnabled, setHapticsEnabled] = usePreference('hapticsEnabled');
+  const [scrolled, setScrolled] = useState(false);
+  const onScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+    const next = e.nativeEvent.contentOffset.y > 4;
+    if (next !== scrolled) setScrolled(next);
+  };
 
   // Read on mount and every time the app comes back to the foreground — the
   // student may have just changed the permission in the system settings.
@@ -336,65 +343,47 @@ export default function ProfileScreen() {
     />
   );
 
+  // A solid sticky header: the page title on the page colour, a hairline once
+  // content scrolls beneath it (nothing slides under the status bar unstyled).
+  const header = (
+    <View
+      style={{
+        // paddingTop 12: the same title baseline as Cours / Examens / Arène.
+        backgroundColor: colors.bg, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12,
+        borderBottomWidth: 1, borderBottomColor: scrolled ? colors.border : 'transparent',
+      }}
+    >
+      <LargeTitle>{t('Profil', 'Pwofil')}</LargeTitle>
+    </View>
+  );
+
   // ── Guest state ─────────────────────────────────────────────────────────────
   if (!isAuthenticated || !user) {
-    const keeps = [
-      t('Ta progression dans chaque cours', 'Pwogrè ou nan chak kou'),
-      t('Ton score de préparation au bac', 'Nòt preparasyon ou pou bak la'),
-      t('Ta série de jours et tes points', 'Seri jou ou ak pwen ou'),
-      t('Ta place au classement, avec ton école', 'Plas ou nan klasman an, ak lekòl ou'),
-    ];
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
+          contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + BOTTOM_ACTION_HEIGHT_WITH_LINK + 16 }, centerColumn]}
           showsVerticalScrollIndicator={false}
+          stickyHeaderIndices={[0]}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
         >
-          <Title style={{ paddingHorizontal: GUTTER, paddingTop: 20 }}>{t('Profil', 'Pwofil')}</Title>
+          {header}
 
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
-            <Fill style={{ padding: 20 }}>
-              <Text
-                accessibilityRole="header"
-                style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}
-              >
-                {t('Ce qu’un compte garde pour toi', 'Sa yon kont kenbe pou ou')}
-              </Text>
-              <View style={{ marginTop: 12, gap: 8 }}>
-                {keeps.map((k) => (
-                  <View key={k} style={{ flexDirection: 'row', gap: 10 }}>
-                    <View style={{ width: 6, height: 6, backgroundColor: colors.azure, marginTop: 8 }} />
-                    <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{k}</Text>
-                  </View>
-                ))}
-              </View>
-              <Text style={[typeScale.meta, { color: colors.muted, marginTop: 12 }]}>
-                {t('Elle te suit d’un appareil à l’autre.', 'Li swiv ou sou tout aparèy.')}
-              </Text>
-              <Button
-                label={t('Créer un compte', 'Kreye yon kont')}
-                onPress={() => openAuth('signup')}
-                fullWidth
-                style={{ marginTop: 20 }}
-              />
-              <View style={{ alignItems: 'center', marginTop: 14, minHeight: 28, justifyContent: 'center' }}>
-                <TextLink label={t('J’ai déjà un compte', 'Mwen gen yon kont deja')} onPress={() => openAuth('signin')} />
-              </View>
-            </Fill>
-            <Text style={[typeScale.meta, { color: colors.muted, marginTop: 14 }]}>
-              {t('Sans compte, les cours et les vidéos restent accessibles. ', 'San kont, kou ak videyo yo rete aksesib. ')}
-              <Text
-                accessibilityRole="link"
-                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-                style={{ fontFamily: fonts.bold, color: colors.azure }}
-              >
-                {t('Voir les cours', 'Wè kou yo')}
-              </Text>
-            </Text>
+          {/* Round 7: a guest identity row above Réglages — neutral face + "Invité", no description. */}
+          <View
+            accessible
+            accessibilityLabel={t('Invité', 'Envite')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, marginTop: 12 }}
+          >
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+              <User size={20} color={colors.muted} />
+            </View>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{t('Invité', 'Envite')}</Text>
           </View>
 
-          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 32 }}>
             <SettingsCard title={t('Réglages', 'Paramèt')}>
               <SettingsRow label={t('Thème', 'Tèm')} accessory={themeControl} />
               <SettingsRow label={t('Langue', 'Lang')} accessory={languageControl} />
@@ -416,6 +405,12 @@ export default function ProfileScreen() {
             <ReleaseLine lang={isCreole ? 'ht' : 'fr'} />
           </View>
         </ScrollView>
+
+        {/* Round 6 (Ted): the account ask lives at the bottom, in thumb reach. */}
+        <BottomAction>
+          <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
+          <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
+        </BottomAction>
       </SafeAreaView>
     );
   }
@@ -456,7 +451,7 @@ export default function ProfileScreen() {
   };
 
   const xp = Number((profile as any)?.xp) || 0;
-  const sectionTitle = { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink } as const;
+  const sectionTitle = { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink } as const;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -465,11 +460,14 @@ export default function ProfileScreen() {
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
         showsVerticalScrollIndicator={false}
+        stickyHeaderIndices={[0]}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
       >
-        <Title style={{ paddingHorizontal: GUTTER, paddingTop: 20 }}>{t('Profil', 'Pwofil')}</Title>
+        {header}
 
         {/* Identity: avatar, name and class, then the three numbers. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             {/* The face is the way into the avatar editor. A chosen avatar wins over the photo. */}
             <PressableScale
@@ -678,7 +676,6 @@ export default function ProfileScreen() {
             ) : (
               <SettingsRow
                 label={t('Notifications', 'Notifikasyon')}
-                sublabel={t("Rappels d'étude et défi du jour", 'Rapèl etid ak defi jodi a')}
                 accessory={
                   <SettingsSwitch
                     value={notificationsEnabled}
@@ -692,10 +689,6 @@ export default function ProfileScreen() {
                 is false. The "Mon activité" inbox records the item either way. */}
             <SettingsRow
               label={t('Compétitions et équipes', 'Konpetisyon ak ekip')}
-              sublabel={t(
-                "Invitations, changements d'horaire, annulations et résultats. Tout reste dans Mon activité.",
-                'Envitasyon, chanjman orè, anilasyon ak rezilta. Tout rete nan Aktivite mwen.',
-              )}
               accessory={
                 <SettingsSwitch
                   value={competitionUpdatesEnabled}
@@ -707,10 +700,6 @@ export default function ProfileScreen() {
             {/* Server-side: api/arena/_announce.ts skips this student when false. */}
             <SettingsRow
               label={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
-              sublabel={t(
-                'Quand un championnat est annoncé, et quand les portes ouvrent si tu es inscrit·e.',
-                'Lè yo anonse yon chanpyona, ak lè pòt yo louvri si ou enskri.',
-              )}
               accessory={
                 <SettingsSwitch
                   value={arenaAnnouncementsEnabled}
@@ -750,7 +739,6 @@ export default function ProfileScreen() {
             />
             <SettingsRow
               label={t('Emails de rappel', 'Imèl rapèl')}
-              sublabel={t('Un rappel le matin par email', 'Yon rapèl maten pa imèl')}
               accessory={
                 <SettingsSwitch
                   value={emailRemindersEnabled}
@@ -790,9 +778,7 @@ export default function ProfileScreen() {
             <TextLink label={t('Déconnexion', 'Dekoneksyon')} onPress={handleLogout} style={{ color: dangerInk }} />
           </View>
         </View>
-        <View style={{ alignItems: 'flex-start' }}>
-          <ReleaseLine lang={isCreole ? 'ht' : 'fr'} />
-        </View>
+        <ReleaseLine lang={isCreole ? 'ht' : 'fr'} style={{ paddingHorizontal: GUTTER, marginTop: 4 }} />
       </ScrollView>
 
       <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} lang={isCreole ? 'ht' : 'fr'} />

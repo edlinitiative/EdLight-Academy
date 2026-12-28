@@ -161,7 +161,7 @@ function Rows({ lines, mine, t, pts, open, detail }: { lines: BoardLine[]; mine:
         ].filter(Boolean).join(', ')}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
-          paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
+          paddingHorizontal: 10, paddingVertical: 6, borderRadius: 0,
           backgroundColor: isMe ? C.surfaceRaised : 'transparent',
           marginTop: isPinned ? 6 : 0,
         }}
@@ -258,7 +258,7 @@ export default function TournoisBoard({
               pressedScale={0.98}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 8, backgroundColor: C.surfaceRaised }}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 0, backgroundColor: C.surfaceRaised }}
             >
               <Text style={[arenaType.action, { fontSize: 14, color: C.ink }]}>
                 {open ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir tout (${players.length})`, `Wè tout (${players.length})`)}

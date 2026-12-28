@@ -22,11 +22,11 @@ function CabinetArt({ kind, accent, width, progress }: { kind: CabinetKey; accen
     );
   }
   if (kind === 'mini') {
-    const tiles = ['V/F', 'MO', '+ −', '1 2 3', '★'];
+    const tiles = ['V/F', 'MO', '+ −', '1 2 3', 'ABC'];
     return (
       <View style={{ height: h, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 }}>
         {tiles.map((s, i) => (
-          <View key={s} style={{ minWidth: 40, paddingHorizontal: 6, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? '#13243F' : '#18304F' }}>
+          <View key={s} style={{ minWidth: 40, paddingHorizontal: 6, height: 28, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? '#13243F' : '#18304F' }}>
             <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 12, color: i === 4 ? accent : '#DCE6FF' }}>{s}</Text>
           </View>
         ))}

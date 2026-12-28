@@ -4,11 +4,11 @@
  * like an arcade game", then "on the mobile phone - i don't get the arena
  * experience?").
  *
- * Boards (2026-12-27), matching the website's redesigned /arena: a white page,
- * the night city as ONE contained band, the lobby in the one fill with the
- * screen's one primary ("Jouer une partie"), "Trois façons de gagner" and
- * "Pour t'entraîner" as hairline rows with text-link actions, and the schools
- * as ranked rows with tabular numbers. Rendered in both Arène hosts (the
+ * Premium pass (2026-12-27): a white page that opens on a light ranking strip
+ * (the top three schools, full names, one rank format; the night city band
+ * and its ticker are gone; ranked schools only), the lobby with the screen's one
+ * primary ("Jouer une partie", pinned at the bottom), then the modes (no header) and "Pour t'entraîner" as
+ * standard hairline rows with chevrons, no helper captions. Rendered in both Arène hosts (the
  * ArenaHub root route and the Jeux tab's Arène segment).
  *
  * Before Boards the pieces were:
@@ -28,9 +28,10 @@
  * Every number comes from the board or the student's own progress.
  */
 import React, { useMemo } from 'react';
-import { Text, View } from 'react-native';
-import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { Crown } from 'lucide-react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { ChevronRight, Crown } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useArenaHub } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
@@ -38,21 +39,22 @@ import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import { useStoryProgress } from '../../hooks/useStoryProgress';
 import { normalizeName, rankTeams, teamStandingFor, TEAM_SIZE, type TeamStanding } from '../../../../shared/leaderboardAgg';
-import { cityLineup } from '../../../../shared/arena/arcadeCity';
 import { splitPodium } from '../../../../shared/arena/podium';
 import { DUEL_SECONDS_PER_QUESTION, DUEL_WIN_XP, pickRival, type WeeklyEntry } from '../../../../shared/arena/rival';
-import { MAX_STARS, STORY_CHAPTERS, nextStage, totalStars } from '../../../../shared/arenaStory';
+import { STAGES_PER_CHAPTER, STORY_CHAPTERS, nextStage, totalStars } from '../../../../shared/arenaStory';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts, useColorScheme } from '../../theme/theme';
 import { groupDigits } from '../games/night';
 import PressableScale from '../ui/PressableScale';
-import { ArenaButton } from './ArenaKit';
 import ArenaHubPanel from './ArenaHubPanel';
 import arenaHaptics from './arenaHaptics';
 import { cabinetAction, cabinetCopy, type CabinetAction, type CabinetKey } from './arcadeCabinets';
 import Avatar from './art/avatars/Avatar';
 import SchoolCrest from './art/crest/SchoolCrest';
-import ArenaCity from './city/ArenaCity';
+import { displaySchoolName } from './schoolName';
+import { SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../bd';
+import Button from '../ui/Button';
+import { tabBarSpace } from '../../navigation/tabBarSpace';
 
 type T = (fr: string, ht: string) => string;
 
@@ -61,22 +63,36 @@ const BOARD_PAGE = 50;
 const SIDE = 16;
 /** A duel is a 10-question round (web utils/duels DUEL_ROUND). */
 const DUEL_ROUND = 10;
+/** Every stage of the Mode Histoire campaign. */
+const STAGES_TOTAL = STORY_CHAPTERS.length * STAGES_PER_CHAPTER;
 
 export interface ArenaArcadeProps {
   onPractice: () => void;
   onDuel: () => void;
   /** Open the mini-games (the Jeux tab's Jouer segment). */
   onMiniGames: () => void;
+  /**
+   * Round 6 (Ted: primary actions live at the bottom, in thumb reach): the
+   * arcade owns its scroll view and pins "Jouer une partie" in bd BottomAction.
+   * `tabBar` = the host shows the floating tab bar (Jeux tab) — false on the
+   * pushed ArenaHub route.
+   */
+  tabBar?: boolean;
+  /** Content above the arcade inside the scroll view (ArenaHub's demo/championnat note). */
+  header?: React.ReactNode;
+  /** Top padding of the scroll content (16pt under the host's sticky tabs). */
+  paddingTop?: number;
 }
 
-export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaArcadeProps) {
+export default function ArenaArcade({ onPractice, onDuel, onMiniGames, tabBar = true, header, paddingTop = 0 }: ArenaArcadeProps) {
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
-  const focused = useIsFocused();
   useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
   const isCreole = useStore((s) => s.language) === 'ht';
   const t: T = (fr, ht) => (isCreole ? ht : fr);
   const user = useStore((s) => s.user);
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
+  const setActiveTab = useStore((s) => s.setActiveTab);
   const signedIn = !!user?.uid;
 
   const hub = useArenaHub();
@@ -84,7 +100,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   const { avatar: myAvatar } = useMyAvatar();
   const { progress } = useStoryProgress();
 
-  // The city and the board stand on the all-time board (as on the web);
+  // The ranking strip stands on the all-time board (as on the web);
   // the lobby's "this week" lines on the weekly one.
   const { groups: allGroups } = useCollectives('school', 'all');
   const { groups: weekGroups } = useCollectives('school', 'week');
@@ -97,7 +113,6 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
 
   const standings = useMemo(() => rankTeams(allGroups ?? []), [allGroups]);
   const myTeamAll = useMemo(() => (mySchool ? teamStandingFor(standings, mySchool) : null), [standings, mySchool]);
-  const towers = useMemo(() => cityLineup(standings, myTeamAll), [standings, myTeamAll]);
   const board = useMemo(() => splitPodium(standings), [standings]);
   const qualifiedAll = useMemo(() => standings.filter((s) => s.qualified).length, [standings]);
 
@@ -121,11 +136,14 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
     return meIdx >= 3 ? [...top, ladder[meIdx]] : top;
   }, [ladder, user?.uid]);
 
-  // The race leader: the first qualified school, else the biggest one forming.
-  const leader = board.ranked[0] ?? null;
+  // Schools still forming their five: listed only under "En formation" (the
+  // top list is ranked schools only, so nothing appears twice).
+  const formingRest = board.forming;
 
   const storyNext = nextStage(progress);
   const stars = totalStars(progress);
+  // Stages cleared (any star), counted from the same progress the map uses.
+  const stagesDone = Object.values(progress || {}).reduce((n, row) => n + (Array.isArray(row) ? row.filter((x) => Number(x) > 0).length : 0), 0);
 
   const run = (action: CabinetAction) => {
     arenaHaptics.choose();
@@ -137,6 +155,21 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   const open = (key: CabinetKey) => run(cabinetAction(key, hub.primary));
 
   const eventOpen = hub.primary.kind !== 'none';
+  // Round 6: the ranking strip shows only when two or more schools are ranked;
+  // a single leader folds into the "Représenter mon école" subline instead.
+  const rankedTop = topSchools(board);
+  const showPodium = rankedTop.length >= 2;
+  const soleLeader = rankedTop.length === 1 ? displaySchoolName(rankedTop[0].label) : null;
+  const modesFirst = !showPodium && !signedIn && !eventOpen;
+  // The bar carries one text action at most: sign in (guest) or pick a school.
+  const signIn = () => { setActiveTab?.('signin'); toggleAuthModal(); };
+  const barLink: { label: string; onPress: () => void; hint?: string } | null = !signedIn
+    ? { label: t('Se connecter', 'Konekte'), onPress: signIn }
+    : !mySchool
+      ? { label: t('Choisir mon école', 'Chwazi lekòl mwen'), onPress: () => run({ kind: 'navigate', screen: 'Leaderboard' }), hint: t('Ton école entre dans la course', 'Lekòl ou antre nan kous la') }
+      : null;
+  const barHeight = barLink ? BOTTOM_ACTION_HEIGHT_WITH_LINK : BOTTOM_ACTION_HEIGHT;
+  const scrollBottom = (tabBar ? tabBarSpace(insets.bottom) : Math.max(insets.bottom, 12)) + barHeight + 16;
   const duelMinutes = Math.ceil((DUEL_ROUND * DUEL_SECONDS_PER_QUESTION) / 60);
   const story = cabinetCopy('story', t, {
     storyNextDept: storyNext ? STORY_CHAPTERS[storyNext.chapter].dept : null,
@@ -144,12 +177,21 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
   });
 
   return (
+    <View style={{ flex: 1 }}>
+    <ScrollView contentContainerStyle={{ paddingTop, paddingBottom: scrollBottom }} showsVerticalScrollIndicator={false}>
+    {header}
     <View testID="arena-arcade">
-      {/* ═══ The night: one contained band, edge to edge ═══ */}
-      <ArenaCity towers={towers} myKey={myKey} standings={standings} animate={focused} t={t} />
+      {/* ═══ The schools in front: a light ranking strip (≥ 2 ranked), full names ═══ */}
+      {showPodium ? (
+        <View style={{ paddingHorizontal: SIDE }}>
+          <Podium board={board} myKey={myKey} mine={myTeamAll} t={t} />
+        </View>
+      ) : null}
 
-      {/* ═══ The lobby: the one fill, the one primary ═══ */}
-      <View style={{ backgroundColor: C.surface, paddingHorizontal: SIDE, paddingVertical: 20, gap: 12 }}>
+      {/* ═══ The lobby (signed in): you, your school's place, your rival. The
+          primary lives in the BottomAction below. ═══ */}
+      {signedIn ? (
+      <View style={{ paddingHorizontal: SIDE, gap: 12, marginTop: showPodium ? SECTION_GAP : 8 }}>
         {signedIn ? (
           <View
             accessible
@@ -163,24 +205,18 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
           >
             <Avatar seed={user?.uid || 'toi'} config={myAvatar} size={40} />
             <View style={{ flex: 1, gap: 1 }}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>
                 {pseudo || t('Toi', 'Ou')}
               </Text>
               <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.muted }}>
                 {[
                   t(`Niveau ${level?.level || 1}`, `Nivo ${level?.level || 1}`),
                   myRank ? t(`${myRank}ᵉ cette semaine`, `${myRank}yèm semèn sa a`) : null,
-                  mySchool,
                 ].filter(Boolean).join(' · ')}
               </Text>
             </View>
-            {mySchool ? <SchoolCrest name={mySchool} size={28} /> : null}
           </View>
-        ) : (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: C.ink }}>
-            {t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}
-          </Text>
-        )}
+        ) : null}
 
         {signedIn && mySchool && myWeek ? (
           <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
@@ -199,73 +235,50 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
           </View>
         ) : null}
 
-        <View style={{ gap: 6, marginTop: 4 }}>
-          <ArenaButton
-            label={t('Jouer une partie', 'Jwe yon pati')}
-            variant={eventOpen ? 'secondary' : 'primary'}
-            onPress={() => open('quick')}
-            accessibilityHint={t('10 questions de tous les thèmes', '10 kesyon tout tèm')}
-            style={eventOpen ? { backgroundColor: C.bg } : undefined}
-          />
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
-            {signedIn
-              ? t('10 questions de tous les thèmes', '10 kesyon tout tèm')
-              : t('10 questions de tous les thèmes · sans compte', '10 kesyon tout tèm · san kont')}
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 8 }}>
-          <TextLink label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => open('duel')} />
-          {!signedIn ? (
-            <TextLink label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
-          ) : !mySchool ? (
-            <TextLink
-              label={t('Choisir mon école', 'Chwazi lekòl mwen')}
-              onPress={() => run({ kind: 'navigate', screen: 'Leaderboard' })}
-              accessibilityHint={t('Son bâtiment apparaîtra dans la ville', 'Batiman l ap parèt nan vil la')}
-            />
-          ) : null}
-        </View>
-
-        {leader ? (
-          <View
-            accessible
-            accessibilityLabel={t(`En tête de la course : ${leader.label}, ${groupDigits(leader.teamXp)} XP d’équipe`, `An tèt kous la : ${leader.label}, ${groupDigits(leader.teamXp)} XP ekip`)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.hairline }}
-          >
-            <SchoolCrest name={leader.label} size={22} />
-            <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 14, color: C.muted }}>
-              {t('En tête : ', 'An tèt : ')}<Text style={{ fontFamily: fonts.bold, color: C.ink }}>{leader.label}</Text>
-            </Text>
-            <Text style={[arenaType.num, { fontSize: 14, color: C.ink }]}>{groupDigits(leader.teamXp)} XP</Text>
-          </View>
-        ) : null}
       </View>
+      ) : null}
 
       <View style={{ paddingHorizontal: SIDE }}>
         {/* ═══ The championship, when an event is open: its one action ═══ */}
         {eventOpen ? (
-          <View style={{ marginTop: 28 }}>
+          <View>
             <SectionHead title={t('Championnat', 'Chanpyona')} live t={t} />
             <ArenaHubPanel variant="arcade" onPractice={onPractice} onDuel={onDuel} />
           </View>
         ) : null}
 
-        {/* ═══ Trois façons de gagner ═══ */}
-        <SectionHead title={t('Trois façons de gagner', 'Twa fason pou genyen')} t={t} />
-        <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+        {/* ═══ Modes — no header (round 7: the tab is the context). The list hangs
+            under the sticky tabs; it gets its own top rule only when something sits
+            above it (never two rules within 24pt). ═══ */}
+        <View style={modesFirst ? null : { marginTop: SECTION_GAP, borderTopWidth: 1, borderTopColor: C.hairline }}>
           <Lane
             tid="cabinet-duel"
             title={t('Défier un ami', 'Defye yon zanmi')}
-            sub={t(`${DUEL_ROUND} questions · ${duelMinutes} min · +${DUEL_WIN_XP} XP au gagnant`, `${DUEL_ROUND} kesyon · ${duelMinutes} min · +${DUEL_WIN_XP} XP pou gayan an`)}
+            sub={t(`${DUEL_ROUND} questions · ${duelMinutes} min · +${DUEL_WIN_XP} XP`, `${DUEL_ROUND} kesyon · ${duelMinutes} min · +${DUEL_WIN_XP} XP`)}
             action={t('Lancer un défi', 'Lanse yon defi')}
             a11y={t('Défi d’un ami. Un lien, un gagnant.', 'Defi yon zanmi. Yon lyen, yon gayan.')}
             onPress={() => open('duel')}
           />
+          {/* Signed out: ONE row for the school (round 7) — it opens sign-in, where
+              the school is chosen. Signed in: the school board + the championship. */}
+          {!signedIn ? (
+            <Lane
+              tid="cabinet-school"
+              title={t('Choisir mon école', 'Chwazi lekòl mwen')}
+              action={t('Se connecter', 'Konekte')}
+              a11y={t('Ton école entre dans la course', 'Lekòl ou antre nan kous la')}
+              onPress={signIn}
+            />
+          ) : null}
+          {signedIn ? (
+          <>
           <Lane
             tid="cabinet-board"
             title={t('Dans mon école', 'Nan lekòl mwen')}
-            sub={mySchool && ladderShown.length === 0 ? t('Personne n’a encore joué cette semaine.', 'Pèsonn poko jwe semèn sa a.') : !mySchool ? t(`Les ${TEAM_SIZE} meilleurs font le score de l’école.`, `${TEAM_SIZE} pi bon yo fè nòt lekòl la.`) : null}
+            // No school: the row title alone (sign-in / school choice is offered once, under the button).
+            sub={mySchool
+              ? [displaySchoolName(mySchool), myWeek ? shortPlace(myWeek, t) : null].filter(Boolean).join(' · ')
+              : null}
             action={t('Le classement', 'Klasman an')}
             a11y={t('Classement. Écoles et joueurs.', 'Klasman. Lekòl ak jwè.')}
             onPress={() => open('board')}
@@ -279,7 +292,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
                       <Text style={[arenaType.num, { width: 16, fontSize: 13, color: C.faint }]}>{ladder.indexOf(e) + 1}</Text>
                       <Avatar seed={e.id} config={(e as any).avatar} size={22} still />
                       <Text numberOfLines={1} style={{ flex: 1, fontFamily: me ? fonts.bold : fonts.regular, fontSize: 14, color: C.ink }}>{me ? t('Toi', 'Ou') : e.displayName}</Text>
-                      <Text style={[arenaType.num, { fontSize: 13, color: C.ink }]}>{groupDigits(Number(e.xp) || 0)} XP</Text>
+                      <Text style={[arenaType.num, { fontSize: 13, color: C.ink }]}>{groupDigits(Number(e.xp) || 0)} <Text style={{ fontSize: 11, color: C.muted }}>XP</Text></Text>
                     </View>
                   );
                 })}
@@ -289,24 +302,22 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
           <Lane
             tid="cabinet-champ"
             title={t('Représenter mon école', 'Reprezante lekòl mwen')}
-            sub={eventOpen ? t('Championnat ouvert', 'Chanpyona ouvè') : t('Toutes les écoles en direct, une soirée par mois.', 'Tout lekòl yo an dirèk, yon swa chak mwa.')}
+            sub={eventOpen
+              ? t('Championnat ouvert', 'Chanpyona ouvè')
+              : soleLeader
+                ? t(`${soleLeader} en tête`, `${soleLeader} an tèt`)
+                : t(`Équipes de ${TEAM_SIZE} · ${rankedSchools(qualifiedAll)}`, `Ekip ${TEAM_SIZE} · ${qualifiedAll} lekòl klase`)}
             live={eventOpen}
+            meta={mySchool && myTeamAll?.qualified && myTeamAll.rank > 0 ? `${myTeamAll.rank}/${qualifiedAll}` : undefined}
+            metaA11y={mySchool && myTeamAll?.qualified && myTeamAll.rank > 0
+              ? t(`${mySchool}, ${myTeamAll.rank}e sur ${qualifiedAll}`, `${mySchool}, ${myTeamAll.rank}yèm sou ${qualifiedAll}`)
+              : undefined}
             action={eventOpen ? t('Voir', 'Gade') : t('Le championnat', 'Chanpyona a')}
             a11y={t('Championnat. Toutes les écoles, en direct.', 'Chanpyona. Tout lekòl yo, an dirèk.')}
             onPress={() => open('champ')}
-          >
-            {mySchool ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                <SchoolCrest name={mySchool} size={18} />
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
-                  <Text style={{ fontFamily: fonts.bold, color: C.ink }}>{mySchool}</Text>
-                  {myTeamAll?.qualified && myTeamAll.rank > 0
-                    ? ` · #${myTeamAll.rank} ${t(`sur ${qualifiedAll}`, `sou ${qualifiedAll}`)}`
-                    : ` · ${t('pas encore dans la course', 'poko nan kous la')}`}
-                </Text>
-              </View>
-            ) : null}
-          </Lane>
+          />
+          </>
+          ) : null}
         </View>
 
         {/* ═══ Pour t'entraîner ═══ */}
@@ -315,57 +326,59 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames }: ArenaAr
           <Lane
             tid="cabinet-story"
             title={story.title}
-            sub={story.sub}
-            meta={`${stars} / ${MAX_STARS}`}
-            metaA11y={t(`${stars} étoiles sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
+            sub={storyNext
+              ? t(`Région ${STORY_CHAPTERS[storyNext.chapter].dept}`, `Rejyon ${STORY_CHAPTERS[storyNext.chapter].dept}`)
+              : story.sub}
+            meta={t(`${stagesDone}/${STAGES_TOTAL} étapes`, `${stagesDone}/${STAGES_TOTAL} etap`)}
+            metaA11y={t(`${stagesDone} étapes sur ${STAGES_TOTAL}`, `${stagesDone} etap sou ${STAGES_TOTAL}`)}
             action={story.cta}
             onPress={() => open('story')}
           />
           <Lane
-            tid="cabinet-quick"
-            title={t('Partie rapide', 'Pati rapid')}
-            sub={t('10 questions, tout de suite.', '10 kesyon, touswit.')}
-            action={t('Jouer', 'Jwe')}
-            onPress={() => open('quick')}
-          />
-          <Lane
             tid="cabinet-room"
             title={t('Tournoi privé', 'Tounwa prive')}
-            sub={t('Avec ta classe, par code.', 'Ak klas ou, ak yon kòd.')}
+            meta={t('Code', 'Kòd')}
+            metaA11y={t('Avec un code', 'Ak yon kòd')}
             action={t('Ouvrir', 'Louvri')}
             onPress={() => open('room')}
           />
-          <Lane
-            tid="cabinet-mini"
-            title={t('Mini-jeux', 'Mini jwèt')}
-            sub={t('Cinq jeux courts. Bats ton record.', 'Senk ti jwèt. Bat rekò ou.')}
-            action={t('Jouer', 'Jwe')}
-            onPress={() => open('mini')}
-          />
+        </View>
+
+        {/* ═══ Schools still forming their five ═══ */}
+        {formingRest.length ? <Forming schools={formingRest} myKey={myKey} t={t} /> : null}
+
+        {/* ═══ Mon activité: a plain row at the end, no section (round 7) ═══ */}
+        <View style={{ marginTop: SECTION_GAP, borderTopWidth: 1, borderTopColor: C.hairline }}>
           <Lane
             tid="cabinet-activity"
             title={t('Mon activité', 'Aktivite mwen')}
-            sub={t('Équipes, invitations et compétitions', 'Ekip, envitasyon ak konpetisyon')}
             action={t('Ouvrir', 'Louvri')}
             onPress={() => open('activity')}
           />
         </View>
-
-        {/* ═══ The schools, ranked ═══ */}
-        {board.ranked.length > 0 || board.forming.length > 0 ? (
-          <Standings board={board} myKey={myKey} onAll={() => open('board')} t={t} />
-        ) : null}
-
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: C.faint, marginTop: 28 }}>
-          {!signedIn
-            ? t('Tu peux jouer sans compte. Connecte-toi pour que tes points comptent pour ton école.', 'Ou ka jwe san kont. Konekte pou pwen ou konte pou lekòl ou.')
-            : !mySchool
-              ? t('Ajoute ton école pour qu’elle entre dans la course.', 'Ajoute lekòl ou pou l antre nan kous la.')
-              : t('Chaque partie compte pour ton école. Ramène ta classe.', 'Chak pati konte pou lekòl ou. Mennen klas ou vini.')}
-        </Text>
       </View>
     </View>
+    </ScrollView>
+
+    {/* ═══ The one primary, in thumb reach above the tab bar ═══ */}
+    <BottomAction tabBar={tabBar}>
+      <Button
+        label={t('Jouer une partie', 'Jwe yon pati')}
+        onPress={() => open('quick')}
+        fullWidth
+        accessibilityLabel={t('Jouer une partie', 'Jwe yon pati')}
+      />
+      {barLink ? (
+        <Button variant="text" size="sm" label={barLink.label} onPress={barLink.onPress} fullWidth accessibilityLabel={barLink.label} />
+      ) : null}
+    </BottomAction>
+    </View>
   );
+}
+
+/** "1 école classée" / "3 écoles classées" (French plural from 2). */
+export function rankedSchools(n: number): string {
+  return n === 1 ? '1 école classée' : `${n} écoles classées`;
 }
 
 function schoolPlaceLine(s: TeamStanding | null, qualified: number, t: T): string {
@@ -375,6 +388,28 @@ function schoolPlaceLine(s: TeamStanding | null, qualified: number, t: T): strin
     `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs · il en manque ${s.needed}`,
     `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè · manke ${s.needed}`,
   );
+}
+
+/** "3ᵉ cette semaine" or "4/5 joueurs" — the value half of a school line. */
+function shortPlace(s: TeamStanding, t: T): string {
+  if (s.qualified && s.rank > 0) return t(`${s.rank}ᵉ cette semaine`, `${s.rank}yèm semèn sa a`);
+  return t(`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs`, `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè`);
+}
+
+/** The strip's schools: the top three RANKED schools only (forming ones live under "En formation"). */
+function topSchools(board: ReturnType<typeof splitPodium>): TeamStanding[] {
+  return [...board.podium, ...board.rest].filter((s) => s.qualified && s.rank > 0).slice(0, 3);
+}
+
+/** Every school list: one crest silhouette and size, so the column reads as one. */
+export const CREST_SIZE = 28;
+/** Rank column (ranked lists only), shared with the full Classement school board. */
+export const RANK_COL = 28;
+
+/** "4/5 joueurs" — a forming school's value (the section header already says "en formation"). */
+function unrankedValue(s: TeamStanding, t: T): string {
+  const n = `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE}`;
+  return t(`${n} joueurs`, `${n} jwè`);
 }
 
 /* ── Pieces ─────────────────────────────────────────────────────────────── */
@@ -387,12 +422,12 @@ function TextLink({ label, onPress, accessibilityHint }: { label: string; onPres
   );
 }
 
-function SectionHead({ title, action, onAction, live = false, t }: { title: string; action?: string; onAction?: () => void; live?: boolean; t: T }) {
+function SectionHead({ title, action, onAction, live = false, first = false, t }: { title: string; action?: string; onAction?: () => void; live?: boolean; first?: boolean; t: T }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: first ? 8 : SECTION_GAP, marginBottom: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
         {live ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.live }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" /> : null}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: C.ink, flexShrink: 1 }}>{title}</Text>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: C.ink, flexShrink: 1 }}>{title}</Text>
         {live ? <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: C.live }}>{t('Ouvert', 'Louvri')}</Text> : null}
       </View>
       {action && onAction ? <TextLink label={action} onPress={onAction} /> : null}
@@ -400,7 +435,11 @@ function SectionHead({ title, action, onAction, live = false, t }: { title: stri
   );
 }
 
-/** One hairline row: title, one line, the action as a text link. The whole row presses. */
+/**
+ * One hairline row in the app's standard row style: a Source Sans bold title,
+ * an optional value line, an optional value on the right and a chevron. The
+ * whole row presses; the action's name is the accessibility hint.
+ */
 function Lane({
   tid, title, sub, action, onPress, children, meta, metaA11y, live = false, a11y,
 }: {
@@ -416,6 +455,7 @@ function Lane({
   live?: boolean;
   a11y?: string;
 }) {
+  const twoLine = !!sub || !!children;
   return (
     <PressableScale
       testID={tid}
@@ -424,10 +464,10 @@ function Lane({
       accessibilityRole="button"
       accessibilityLabel={[title, sub, metaA11y, a11y].filter(Boolean).join('. ')}
       accessibilityHint={action}
-      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: C.hairline }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: twoLine ? 64 : 52, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: C.ink }}>{title}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{title}</Text>
         {sub ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
             {live ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.live }} /> : null}
@@ -436,67 +476,90 @@ function Lane({
         ) : null}
         {children}
       </View>
-      {meta ? <Text style={[arenaType.num, { fontSize: 14, color: C.faint, paddingTop: 2 }]}>{meta}</Text> : null}
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: C.signal }}>{action}</Text>
+      {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: C.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+      <ChevronRight color={C.faint} size={20} />
     </PressableScale>
   );
 }
 
-/** The schools: qualified ones ranked, the ones forming their five apart and unnumbered. */
-function Standings({ board, myKey, onAll, t }: { board: ReturnType<typeof splitPodium>; myKey: string | null; onAll: () => void; t: T }) {
-  const ranked = [...board.podium, ...board.rest];
+/** One ranked school row: rank, crest, the full name (never truncated), team XP (unit 2pt smaller). */
+function SchoolRow({ rank, label, xp, mine, a11y }: { rank: string; label: string; xp: number; mine: boolean; a11y: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={a11y}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }}
+    >
+      <Text style={[arenaType.num, { width: RANK_COL, fontSize: 15, color: mine ? C.signal : C.muted }]}>{rank}</Text>
+      <SchoolCrest name={label} size={CREST_SIZE} shape="heater" />
+      <Text style={{ flex: 1, marginRight: 4, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: mine ? C.signal : C.ink }}>{displaySchoolName(label)}</Text>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] }}>{groupDigits(xp)} <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.muted }}>XP</Text></Text>
+    </View>
+  );
+}
+
+/**
+ * The top three schools as plain rows (topSchools: ranked first, then the
+ * nearest to qualifying), then the student's own school when it is not among
+ * them. Ranked rows show the number and team XP; forming rows no number and
+ * "n/5 joueurs".
+ */
+function Podium({ board, myKey, mine, t }: {
+  board: ReturnType<typeof splitPodium>; myKey: string | null; mine: TeamStanding | null; t: T;
+}) {
+  const top = topSchools(board);
+  // Your school joins the strip only when it is ranked (unranked → "En formation").
+  const showMine = !!mine && !!myKey && mine.qualified && mine.rank > 0 && !top.some((s) => s.key === myKey);
+  const row = (s: TeamStanding, own: boolean) => {
+    const name = displaySchoolName(s.label);
+    return (
+      <SchoolRow
+        key={s.key}
+        rank={String(s.rank)}
+        label={s.label}
+        xp={s.teamXp}
+        mine={own}
+        a11y={t(`${own ? 'Ton école, ' : ''}${s.rank}e : ${name}, ${groupDigits(s.teamXp)} XP`, `${own ? 'Lekòl ou, ' : ''}${s.rank}yèm : ${name}, ${groupDigits(s.teamXp)} XP`)}
+      />
+    );
+  };
+  if (!top.length && !showMine) return null;
+  const count = top.length + (showMine ? 1 : 0);
+  const title = count === 1 ? t('École en tête', 'Lekòl ki an tèt') : t('Les écoles en tête', 'Lekòl ki an tèt yo');
   return (
     <View>
-      <SectionHead title={t('Les écoles en tête', 'Lekòl ki an tèt yo')} action={t('Classement complet', 'Tout klasman an')} onAction={onAll} t={t} />
-      {ranked.length ? (
-        <View accessibilityRole="list" accessibilityLabel={t('Écoles qualifiées', 'Lekòl ki kalifye')} style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
-          {ranked.map((s) => {
-            const mine = myKey === s.key;
-            return (
-              <View
-                key={s.key}
-                accessible
-                accessibilityLabel={t(`${s.rank}e : ${s.label}, ${groupDigits(s.teamXp)} XP`, `${s.rank}yèm : ${s.label}, ${groupDigits(s.teamXp)} XP`)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
-              >
-                <Text style={[arenaType.num, { width: 22, color: s.rank === 1 ? C.signal : C.faint }]}>{s.rank}</Text>
-                <SchoolCrest name={s.label} size={24} />
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: mine ? C.signal : C.ink }}>{s.label}</Text>
-                <Text style={[arenaType.num, { color: C.ink }]}>{groupDigits(s.teamXp)} XP</Text>
-              </View>
-            );
-          })}
-        </View>
-      ) : (
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: C.faint, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.hairline }}>
-          {t(`Aucune école n’a encore ses ${TEAM_SIZE} joueurs : la première place est à prendre.`, `Poko gen lekòl ki gen ${TEAM_SIZE} jwè li : premye plas la lib.`)}
-        </Text>
-      )}
+      <SectionHead title={title} first t={t} />
+      <View accessibilityRole="list" accessibilityLabel={title} style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+        {top.map((s) => row(s, myKey === s.key))}
+        {showMine && mine ? row(mine, true) : null}
+      </View>
+    </View>
+  );
+}
 
-      {board.forming.length ? (
-        <View style={{ marginTop: 28 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, color: C.ink }}>{t('En formation', 'Ap fòme')}</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.faint, marginTop: 2, marginBottom: 10 }}>
-            {t(`Pas encore classées : une école compte à partir de ${TEAM_SIZE} joueurs.`, `Poko klase : yon lekòl konte apati ${TEAM_SIZE} jwè.`)}
-          </Text>
-          <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
-            {board.forming.map((s) => (
-              <View
-                key={s.key}
-                accessible
-                accessibilityLabel={t(`${s.label}, ${Math.min(s.members, TEAM_SIZE)} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${s.label}, ${Math.min(s.members, TEAM_SIZE)} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
-              >
-                <SchoolCrest name={s.label} size={24} />
-                <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, color: myKey === s.key ? C.signal : C.ink }}>{s.label}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }}>
-                  {`${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} ${t('joueurs', 'jwè')} · ${t(`il manque ${s.needed}`, `manke ${s.needed}`)}`}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
+/** Schools still forming their five: unnumbered (no rank column), "n/5" on the right, names on one line. */
+function Forming({ schools, myKey, t }: { schools: TeamStanding[]; myKey: string | null; t: T }) {
+  return (
+    <View>
+      <SectionHead title={t('Écoles en formation', 'Lekòl k ap fòme')} t={t} />
+      <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+        {schools.map((s) => {
+          const players = Math.min(s.members, TEAM_SIZE);
+          const name = displaySchoolName(s.label);
+          return (
+            <View
+              key={s.key}
+              accessible
+              accessibilityLabel={t(`${myKey === s.key ? 'Ton école : ' : ''}${name}, non classée, ${players} joueurs sur ${TEAM_SIZE}, il en manque ${s.needed}`, `${myKey === s.key ? 'Lekòl ou : ' : ''}${name}, pa klase, ${players} jwè sou ${TEAM_SIZE}, manke ${s.needed}`)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }}
+            >
+              <SchoolCrest name={s.label} size={CREST_SIZE} shape="heater" />
+              <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, marginRight: 4, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: myKey === s.key ? C.signal : C.ink }}>{name}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: C.muted, fontVariant: ['tabular-nums'] }}>{unrankedValue(s, t)}</Text>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }

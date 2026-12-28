@@ -111,7 +111,7 @@ export const TRIVIA_CATEGORIES = [
     id: 'personnalites_haiti',
     name: 'Personnalités haïtiennes',
     nameHt: 'Gwo Non Ayisyen',
-    icon: '⭐',
+    icon: '👤',
     image: '/assets/trivia/personnalites_haiti.svg',
     color: '#d97706',
     description: 'Écrivains, athlètes, artistes célèbres',

@@ -1,4 +1,4 @@
-import { progressTotals, hasEvidence, railCourses, railMeta, arenaTile, goalPercent } from '../homeLayout';
+import { progressTotals, hasEvidence, railCourses, railMeta, arenaTile, goalPercent, reviewPlaces, reviewPlacesLine } from '../homeLayout';
 
 const t = (fr: string) => fr;
 const course = (id: string, level = 'NSI', extra: any = {}) => ({
@@ -30,7 +30,8 @@ describe('railCourses', () => {
     const rows = railCourses({
       courses, enrolledIds: ['c'], mastery: { 'd-1': { bestPct: 60 } }, grade: 'NS1',
     });
-    expect(rows.map((r) => r.course.id)).toEqual(['c', 'd', 'a', 'b']);
+    // Rank picks the courses; the list reads alphabetically (same as Cours).
+    expect(rows.map((r) => r.course.id)).toEqual(['a', 'b', 'c', 'd']);
   });
   it('without a class shows only enrolled / worked courses (no guessed level)', () => {
     const rows = railCourses({ courses, enrolledIds: [], mastery: {}, grade: null });
@@ -94,5 +95,44 @@ describe('goalPercent', () => {
     expect(goalPercent(3, 5)).toBe(60);
     expect(goalPercent(9, 5)).toBe(100);
     expect(goalPercent(1, 0)).toBe(0);
+  });
+});
+
+describe('reviewPlacesLine', () => {
+  it('says the chapter, or the count when several', () => {
+    expect(reviewPlacesLine([], t)).toBe('');
+    expect(reviewPlacesLine(['Dérivées'], t)).toBe('Dérivées');
+    expect(reviewPlacesLine(['Dérivées', 'Le PIB', 'Intégrales'], t)).toBe('3 chapitres');
+  });
+});
+
+describe('reviewPlaces', () => {
+  const courses = [
+    { id: 'math-ns4', name: 'Mathématiques NS IV', subject: 'MATH', modules: [
+      { title: 'Dérivées', lessons: [{ id: 'l1' }, { id: 'l2' }] },
+      { title: 'Intégrales', lessons: [{ id: 'l3' }] },
+    ] },
+    { id: 'eco-ns4', name: 'Économie NS IV', subject: 'ECO', modules: [] },
+  ];
+  it('names distinct chapters in due order, falling back to the subject course', () => {
+    const review = {
+      a: { lessonId: 'l3' }, b: { lessonId: 'l1' }, c: { lessonId: 'l2' },
+      d: { subjectCode: 'eco' }, e: { lessonId: 'gone' },
+    };
+    expect(reviewPlaces(['a', 'b', 'c', 'd', 'e'], review, courses)).toEqual(['Intégrales', 'Dérivées', 'Économie NS IV']);
+  });
+  it('resolves practice entries by course code + unit number to the chapter', () => {
+    const withCode = [{ ...courses[0], code: 'MATH-NSIV', modules: [
+      { title: 'Dérivées', unit_no: 1, lessons: [] }, { title: 'Intégrales', unit_no: 2, lessons: [] },
+    ] }];
+    expect(reviewPlaces(['a', 'b'], { a: { subjectCode: 'MATH-NSIV', unitNo: 2 }, b: { subjectCode: 'MATH-NSIV' } }, withCode))
+      .toEqual(['Intégrales', 'Mathématiques NS IV']);
+  });
+  it('names a bank code with no video course through codeName', () => {
+    expect(reviewPlaces(['a'], { a: { subjectCode: 'CHEM-NSIV', unitNo: 1 } }, courses, undefined, () => 'Chimie NS IV'))
+      .toEqual(['Chimie NS IV']);
+  });
+  it('is empty with no catalogue', () => {
+    expect(reviewPlaces(['a'], { a: { lessonId: 'l1' } }, undefined)).toEqual([]);
   });
 });

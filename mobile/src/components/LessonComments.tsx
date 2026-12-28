@@ -110,16 +110,16 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
         onPress={() => setExpanded((e) => !e)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}
+        accessibilityLabel={`${isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}, ${visibleComments.length} ${isCreole ? 'mesaj' : visibleComments.length > 1 ? 'messages' : 'message'}`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}
       >
-        <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
+        {/* A regular row (same face as Flashcards) with the count as its value. */}
+        <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
           {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
-        {visibleComments.length > 0 ? (
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>
-            {isCreole ? `${visibleComments.length} mesaj` : `${visibleComments.length} message${visibleComments.length > 1 ? 's' : ''}`}
-          </Text>
-        ) : null}
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+          {visibleComments.length}
+        </Text>
         {expanded ? <ChevronUp color={colors.faint} size={20} /> : <ChevronDown color={colors.faint} size={20} />}
       </TouchableOpacity>
 
@@ -135,14 +135,14 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 placeholderTextColor={colors.faint}
                 keyboardAppearance={isDark ? 'dark' : 'light'}
                 multiline
-                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
+                style={{ flex: 1, minHeight: 48, maxHeight: 120, borderRadius: 0, paddingHorizontal: 14, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.ink, backgroundColor: colors.surface }}
               />
               <TouchableOpacity
                 onPress={post}
                 disabled={!text.trim() || posting}
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Voye' : 'Envoyer'}
-                style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: !text.trim() || posting ? 0.4 : 1 }}
+                style={{ width: 48, height: 48, borderRadius: 0, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: !text.trim() || posting ? 0.4 : 1 }}
               >
                 {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color="#fff" size={18} />}
               </TouchableOpacity>

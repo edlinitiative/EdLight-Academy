@@ -15,9 +15,9 @@ import PressableScale from '../components/ui/PressableScale';
 import SearchField from '../components/ui/SearchField';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { displayCourseName } from '../utils/courseName';
-import { Title, Tabs, Sheet, Row, SectionHead } from '../components/bd';
-import { CourseTile, CourseResultRow } from '../components/courses/CourseCards';
-import { joinNames, subjectRank } from '../components/courses/courseOutline';
+import { LargeTitle, Press, Sheet, Row, SectionHead, SECTION_GAP } from '../components/bd';
+import { CourseTile, CourseResultRow, CourseListRow } from '../components/courses/CourseCards';
+import { compareCourseNames } from '../components/home/homeLayout';
 import { summarizeCourse } from '../components/journey/home/homeJourney';
 
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
@@ -30,11 +30,10 @@ type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
  * subject of that class. Each shelf is the subject's course for the class,
  * shown as its CHAPTERS — one class plus one subject is one course, so the
  * rail is the course's plan, and a card opens the overview on that chapter.
- * Then the two practice entries, then "Autres niveaux" (one shelf per subject
- * across the other classes: revision below, preview above).
+ * Then the two practice entries. Other levels are one tab away (NS I–IV, in
+ * order, the student's class preselected), so there is no "Autres niveaux".
  *
- * No band, no greeting. Courses that are only announced show no card — one
- * honest line names them.
+ * No band, no greeting. Courses that are only announced show nothing.
  */
 const LEVELS = [
   { code: 'NSI', label: 'NS I' },
@@ -51,6 +50,12 @@ const GRADE_TO_LEVEL: Record<string, string> = {
 };
 
 const levelLabelOf = (code: string) => LEVELS.find((l) => l.code === code)?.label ?? code;
+
+/** "Mathématiques NS IV" → "Mathématiques" when the tab already says NS IV. */
+function withoutLevel(name: string, levelLabel: string): string {
+  const stripped = name.replace(new RegExp(`\\s*[·-]?\\s*${levelLabel.replace(/\s+/g, '\\s*')}$`, 'i'), '').trim();
+  return stripped || name;
+}
 
 function subjectName(code: string, isCreole: boolean) {
   const meta = SUBJECT_META[code];
@@ -70,6 +75,9 @@ export default function CoursesScreen() {
   useScrollToTop(scrollRef);
   const { language, progress } = useStore();
   const grade = useStore((s) => s.grade);
+  // The lesson the student was last in (the same record Home resumes from).
+  const lastActivity = useStore((s) => s.lastActivity);
+  const lastLesson = lastActivity?.type === 'lesson' && lastActivity.path ? lastActivity : null;
   const { colors, fonts } = useTheme();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -128,26 +136,14 @@ export default function CoursesScreen() {
   const selectedLevel = levelChoice
     ?? (myLevelAvailable ? myLevel : availableLevels[0]?.code ?? null);
 
-  // The student's class pill always comes first; the rest keep catalogue order.
-  const pillLevels = useMemo(() => {
-    if (!myLevelAvailable) return availableLevels;
-    return [
-      ...availableLevels.filter((l) => l.code === myLevel),
-      ...availableLevels.filter((l) => l.code !== myLevel),
-    ];
-  }, [availableLevels, myLevel, myLevelAvailable]);
-
   const levelCourses = useMemo(
     () => all
       .filter((c) => c.level === selectedLevel)
-      .sort((a, b) => subjectRank(a.subject) - subjectRank(b.subject)),
+      // Alphabetical by subject name — the same order as Home's "Mes cours" (r7).
+      .sort(compareCourseNames),
     [all, selectedLevel],
   );
   const openCourses = useMemo(() => levelCourses.filter((c) => !c.comingSoon), [levelCourses]);
-  const soonNames = useMemo(
-    () => levelCourses.filter((c) => c.comingSoon).map((c) => subjectName(c.subject, isCreole)),
-    [levelCourses, isCreole],
-  );
 
   /** Each open course of the class, with its real completion count. */
   const classCourses = useMemo(
@@ -156,25 +152,6 @@ export default function CoursesScreen() {
       .filter((c) => c.lessons > 0),
     [openCourses, progress],
   );
-
-  // "Autres niveaux": every other level's open courses, one shelf per subject.
-  // Cards are ordered levels-below-first (revision before preview), nearest first.
-  const otherShelves = useMemo(() => {
-    if (!selectedLevel) return [];
-    const selectedIdx = LEVELS.findIndex((l) => l.code === selectedLevel);
-    const cardRank = (levelCode: string) => {
-      const i = LEVELS.findIndex((l) => l.code === levelCode);
-      return i < selectedIdx ? selectedIdx - i : 100 + (i - selectedIdx);
-    };
-    const bySubject = new Map<string, any[]>();
-    for (const c of all) {
-      if (c.level === selectedLevel || c.comingSoon) continue;
-      bySubject.set(c.subject, [...(bySubject.get(c.subject) ?? []), c]);
-    }
-    return Array.from(bySubject.entries())
-      .map(([code, group]) => ({ code, courses: group.sort((a, b) => cardRank(a.level) - cardRank(b.level)) }))
-      .sort((a, b) => subjectRank(a.code) - subjectRank(b.code));
-  }, [all, selectedLevel]);
 
   // "Tests de chapitre" lands on the syllabus that owns the tests: the class's
   // most-advanced course, or its first open course when nothing is started.
@@ -213,14 +190,14 @@ export default function CoursesScreen() {
       accessibilityLabel={searchOpen ? t('Fermer la recherche', 'Fèmen rechèch la') : t('Rechercher un cours', 'Chèche yon kou')}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}
     >
-      {searchOpen ? <X color={colors.ink} size={22} strokeWidth={2} /> : <Search color={colors.ink} size={22} strokeWidth={2} />}
+      {searchOpen ? <X color={colors.azure} size={22} strokeWidth={2} /> : <Search color={colors.azure} size={22} strokeWidth={2} />}
     </PressableScale>
   );
 
   const header = (
     <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12 }, centerColumn]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Title>{t('Cours', 'Kou')}</Title>
+        <LargeTitle>{t('Cours', 'Kou')}</LargeTitle>
         {searchButton}
       </View>
       {searchOpen ? (
@@ -232,6 +209,30 @@ export default function CoursesScreen() {
             clearLabel={t('Effacer', 'Efase')}
             autoFocus
           />
+        </View>
+      ) : null}
+      {/* Class tabs, NS I–IV in order: fixed with the title (opaque, one
+          hairline), so the filter stays reachable while the page scrolls under. */}
+      {!searching && availableLevels.length > 0 ? (
+        // The hairline sits under the tabs, inset 16 like the sections below.
+        <View accessibilityRole="tablist" style={{ marginTop: 4, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          {/* Level tabs: 16 semibold, the chosen one ink with a 2pt ink-blue rule. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 24 }}>
+            {availableLevels.map((l) => {
+              const on = l.code === selectedLevel;
+              return (
+                <Press
+                  key={l.code}
+                  onPress={() => setLevelChoice(l.code)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
+                >
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: on ? colors.ink : colors.muted }}>{l.label}</Text>
+                </Press>
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
     </View>
@@ -289,7 +290,6 @@ export default function CoursesScreen() {
             <EmptyState
               icon={<Search color={colors.azure} size={34} strokeWidth={1.75} />}
               message={t('Aucun cours trouvé.', 'Nou pa jwenn okenn kou.')}
-              description={t('Essaie un autre mot-clé ou explore les cours par classe.', 'Eseye yon lòt mo oswa gade kou yo pa klas.')}
               ctaLabel={t('Effacer la recherche', 'Efase rechèch la')}
               onCta={() => setSearch('')}
             />
@@ -311,32 +311,30 @@ export default function CoursesScreen() {
           refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} />}
           contentContainerStyle={{ paddingBottom: 140 }}
           showsVerticalScrollIndicator={false}
-          stickyHeaderIndices={[0]}
         >
-          {/* Class tabs — sticky, so the filter stays reachable down the page. */}
-          <View style={[{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 8 }, centerColumn]}>
-            <View accessibilityRole="tablist" style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
-              <Tabs
-                items={pillLevels.map((l) => ({
-                  key: l.code,
-                  label: l.code === myLevel ? `${l.label} · ${t('Ma classe', 'Klas mwen')}` : l.label,
-                }))}
-                value={selectedLevel ?? ''}
-                onChange={(k) => setLevelChoice(k)}
-                style={{ marginBottom: -1 }}
-              />
-            </View>
-          </View>
-
           <View style={[{ paddingHorizontal: 16 }, centerColumn]}>
             {classCourses.length === 0 ? (
               <View style={{ marginTop: 16 }}>
                 <EmptyState
                   icon={<BookOpen color={colors.azure} size={34} strokeWidth={1.75} />}
                   message={t('Pas encore de cours ici', 'Poko gen kou la a')}
-                  description={t("Cette classe n'a pas encore de cours vidéo. Reviens bientôt !", 'Klas sa a poko gen kou videyo. Tounen talè !')}
                 />
               </View>
+            ) : classCourses.length <= 2 ? (
+              // One or two courses: full-width rows, not a half-empty grid.
+              <Sheet style={{ marginTop: 8, borderTopWidth: 0 }}>
+                {classCourses.map(({ course, lessons, done }) => (
+                  <CourseListRow
+                    key={course.id}
+                    course={course}
+                    title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
+                    lessons={lessons}
+                    done={done}
+                    isCreole={isCreole}
+                    onPress={() => openCourse(course)}
+                  />
+                ))}
+              </Sheet>
             ) : (
               <View style={{ marginTop: 20 }}>
                 {grid(classCourses.map(({ course, lessons, done }) => (
@@ -345,6 +343,7 @@ export default function CoursesScreen() {
                     course={course}
                     levelLabel={levelLabelOf(course.level)}
                     showLevel={false}
+                    title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
                     lessons={lessons}
                     done={done}
                     isCreole={isCreole}
@@ -355,32 +354,37 @@ export default function CoursesScreen() {
               </View>
             )}
 
-            {soonNames.length > 0 ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 20 }}>
-                {soonNames.length > 1
-                  ? t(`${joinNames(soonNames, false)} arrivent bientôt.`, `${joinNames(soonNames, true)} ap vini talè.`)
-                  : t(`${soonNames[0]} arrive bientôt.`, `${soonNames[0]} ap vini talè.`)}
-              </Text>
-            ) : null}
-
             {/* Practice for the selected class */}
             {openCourses.length > 0 ? (
-              <View style={{ marginTop: 32 }}>
-                <SectionHead title={t("S'entraîner", 'Egzèse w')} />
+              <View style={{ marginTop: SECTION_GAP }}>
+                <SectionHead title={t('S’entraîner', 'Egzèse w')} />
                 <Sheet>
+                  {lastLesson ? (
+                    <Row
+                      title={t('Continuer', 'Kontinye')}
+                      subtitle={lastLesson.title}
+                      onPress={() => navigation.navigate('CourseDetail', {
+                        courseId: lastLesson.path,
+                        courseName: lastLesson.subtitle,
+                        ...(lastLesson.lessonId ? { lessonId: lastLesson.lessonId } : {}),
+                      })}
+                      accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${lastLesson.title}`}
+                      right={<ChevronRight color={colors.faint} size={18} />}
+                    />
+                  ) : null}
                   <Row
                     title={t('Banque de questions', 'Bank kesyon')}
-                    subtitle={t('Par matière et chapitre', 'Pa matyè ak chapit')}
                     onPress={() => navigation.navigate('Quizzes', {})}
-                    accessibilityLabel={`${t('Banque de questions', 'Bank kesyon')}. ${t('Par matière et chapitre', 'Pa matyè ak chapit')}`}
+                    accessibilityLabel={t('Banque de questions', 'Bank kesyon')}
                     right={<ChevronRight color={colors.faint} size={18} />}
                   />
                   {chapterTestTarget ? (
                     <Row
                       title={t('Tests de chapitre', 'Tès chapit')}
-                      subtitle={t('Vise la maîtrise', 'Vize metriz la')}
                       onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
-                      accessibilityLabel={`${t('Tests de chapitre', 'Tès chapit')}. ${t('Vise la maîtrise', 'Vize metriz la')}`}
+                      // No count: the question bank has none cheaply, and the two
+                      // rows show values together or not at all (r7).
+                      accessibilityLabel={t('Tests de chapitre', 'Tès chapit')}
                       right={<ChevronRight color={colors.faint} size={18} />}
                     />
                   ) : null}
@@ -388,34 +392,6 @@ export default function CoursesScreen() {
               </View>
             ) : null}
 
-            {otherShelves.length > 0 ? (
-              <SectionHead title={t('Autres niveaux', 'Lòt nivo yo')} style={{ marginTop: 32, marginBottom: 0 }} />
-            ) : null}
-
-            {otherShelves.map(({ code, courses: group }) => (
-              <View key={code} style={{ marginTop: 18 }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{ marginBottom: 10, fontSize: 15, lineHeight: 20, color: colors.muted, fontFamily: fonts.bold }}
-                >
-                  {subjectName(code, isCreole)}
-                </Text>
-                {grid(group.map((course) => (
-                  <CourseTile
-                    key={course.id}
-                    course={course}
-                    levelLabel={levelLabelOf(course.level)}
-                    showLevel
-                    mine={course.level === myLevel}
-                    lessons={countLessons(course)}
-                    done={summarizeCourse(course, progress as ProgressMap).completed}
-                    isCreole={isCreole}
-                    width="48%"
-                    onPress={() => openCourse(course)}
-                  />
-                )))}
-              </View>
-            ))}
           </View>
         </ScrollView>
       )}

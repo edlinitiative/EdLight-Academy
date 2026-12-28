@@ -3,7 +3,7 @@ import { Text, ActivityIndicator, StyleProp, ViewStyle } from 'react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success';
+type Variant = 'primary' | 'secondary' | 'text' | 'outline' | 'ghost' | 'danger' | 'success';
 type Size = 'sm' | 'md' | 'lg';
 
 /** Control heights (web 52/44/36; md is 48 to keep the touch floor). */
@@ -14,14 +14,13 @@ export const BUTTON_HEIGHTS: Record<Size, number> = { lg: 52, md: 48, sm: 40 };
  * (color / radius / type), with real disabled + loading states — so every CTA in
  * the app shares one height, radius, weight and press feel.
  *
- * Variants (matched to the web, 2026-10-17):
- *  - primary   flat azure, white label. ONE per screen.
- *  - secondary OPAQUE tonal azure (`azureSoft` #E6EEF9) with an azureInk label
- *              (6.0:1), no border; dark: opaque #1C304E with ink. (Was a
- *              translucent azureSoft + an azure hairline: the "hairline on a
- *              translucent fill" the founder rejected.)
- *  - outline   white with a 1px `border` ring — the web's "Se connecter".
- *  - ghost     a text button: no fill, no border.
+ * Variants (premium pass, round 5 — binding):
+ *  - primary   square, flat azureFill, white label. ONE per screen. Disabled =
+ *              the same azureFill at 30% opacity, label stays white.
+ *  - text      a secondary action: ink-blue label only — no fill, no border.
+ *  - secondary alias of `text` (no filled grey/tonal secondaries anywhere).
+ *  - ghost     same as text (kept for existing callers).
+ *  - outline   white with a 1px `border` ring.
  *  - danger / success  filled, white label.
  */
 export default function Button({
@@ -51,7 +50,7 @@ export default function Button({
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
-  const { colors, radius, fonts, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
 
   const minHeight = BUTTON_HEIGHTS[size];
   const paddingHorizontal = size === 'sm' ? 14 : size === 'lg' ? 22 : 18;
@@ -62,17 +61,18 @@ export default function Button({
   // ground (azure is 2.90:1 in dark; success is 2.28:1 in light).
   const V = {
     primary: { bg: colors.azureFill, fg: '#ffffff', border: 'transparent' },
-    secondary: { bg: colors.azureSoft, fg: isDark ? colors.ink : colors.azureInk, border: 'transparent' },
+    secondary: { bg: 'transparent', fg: colors.azure, border: 'transparent' },
+    text: { bg: 'transparent', fg: colors.azure, border: 'transparent' },
     outline: { bg: colors.surface, fg: colors.ink, border: colors.border },
-    ghost: { bg: 'transparent', fg: colors.azureInk, border: 'transparent' },
+    ghost: { bg: 'transparent', fg: colors.azure, border: 'transparent' },
     danger: { bg: colors.dangerFill, fg: '#ffffff', border: 'transparent' },
     success: { bg: colors.successFill, fg: '#ffffff', border: 'transparent' },
   }[variant];
-  // Disabled is an OPAQUE neutral step with muted text (no half-transparent
-  // brand colour, which read as washed out); ghost stays a plain muted label.
-  const C = disabled
-    ? { bg: variant === 'ghost' ? 'transparent' : colors.surfaceAlt, fg: colors.faint, border: 'transparent' }
-    : V;
+  const isText = variant === 'text' || variant === 'secondary' || variant === 'ghost';
+  // Disabled: filled variants keep their own ground at 30% opacity with the
+  // white label (distinct from the grey answer fills); text variants fade to faint.
+  const C = disabled && isText ? { ...V, fg: colors.faint } : V;
+  const disabledOpacity = disabled && !isText ? 0.3 : 1;
 
   return (
     <PressableScale
@@ -88,14 +88,15 @@ export default function Button({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          borderRadius: radius.control,
+          borderRadius: 0,
+          opacity: disabledOpacity,
           borderWidth: 1,
           borderColor: C.border,
           backgroundColor: C.bg,
           alignSelf: fullWidth ? 'stretch' : undefined,
           minHeight,
           paddingVertical: 8,
-          paddingHorizontal,
+          paddingHorizontal: isText ? 4 : paddingHorizontal,
         },
         style,
       ]}

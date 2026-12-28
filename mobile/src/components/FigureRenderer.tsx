@@ -23,7 +23,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       <View
         style={{
           backgroundColor: colors.azureSoft,
-          borderRadius: 8,
+          borderRadius: 0,
           padding: 12,
           borderWidth: 1,
           borderColor: colors.azureBorder,

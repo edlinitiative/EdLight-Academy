@@ -13,16 +13,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  ChevronLeft, ChevronRight, Clock, FileText, Award, CheckCircle2, ArrowRight, RotateCcw, Lightbulb, Play,
-} from 'lucide-react-native';
+import { ChevronRight, ChevronDown } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
 import Button from '../components/ui/Button';
-import { Stats, Sheet, Row } from '../components/bd';
+import { Sheet, BackLink, PageTitle, SectionHead, Segmented, BottomAction, BOTTOM_ACTION_HEIGHT, SECTION_GAP } from '../components/bd';
+import { partTitle } from '../components/ExamSectionContext';
 import { ListSkeleton, ErrorState } from '../components/StateViews';
 import { fetchCatalogIndex, fetchSingleExam } from '../utils/examCatalog';
-import { QUESTION_TYPE_META, normalizeExamTitle, normalizeSubject, normalizeLevel, normalizeYear, subjectDisplayName, autoGradableCount, isEssayExam } from '../utils/examUtils';
+import { normalizeExamTitle, normalizeSubject, normalizeLevel, normalizeYear, subjectDisplayName, isEssayExam } from '../utils/examUtils';
 import { loadExamResult } from '../services/examResults';
 import { examHeading } from '../../../shared/examNaming';
 import { loadExamAttemptDraft } from '../services/examAttempts';
@@ -37,11 +36,13 @@ type Route = RouteProp<ExamsParamList, 'ExamOverview'>;
 const GUTTER = 16;
 
 const DIFFICULTY_META: Record<number, { fr: string; ht: string }> = {
-  1: { fr: 'Facile', ht: 'Fasil' },
-  2: { fr: 'Facile', ht: 'Fasil' },
-  3: { fr: 'Moyen', ht: 'Mwayen' },
-  4: { fr: 'Difficile', ht: 'Difisil' },
-  5: { fr: 'Difficile', ht: 'Difisil' },
+  // Labelled ("Difficulté moyenne"): a bare "Moyen" in the meta line read
+  // like a grade, not a difficulty.
+  1: { fr: 'Difficulté faible', ht: 'Fasil' },
+  2: { fr: 'Difficulté faible', ht: 'Fasil' },
+  3: { fr: 'Difficulté moyenne', ht: 'Difikilte mwayen' },
+  4: { fr: 'Difficulté élevée', ht: 'Difisil' },
+  5: { fr: 'Difficulté élevée', ht: 'Difisil' },
 };
 
 const LANG_LABEL: Record<string, string> = { fr: 'Français', ht: 'Kreyòl', en: 'English', es: 'Español' };
@@ -53,7 +54,7 @@ export default function ExamOverviewScreen() {
   const { user, language } = useStore();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [slim, setSlim] = useState<any | null>(null);
@@ -66,6 +67,7 @@ export default function ExamOverviewScreen() {
   const [retryCount, setRetryCount] = useState(0);
   const [best, setBest] = useState<{ percentage: number | null; submittedAtMs: number | null } | null>(null);
   const [draftAnswered, setDraftAnswered] = useState<number | null>(null);
+  const [topicsOpen, setTopicsOpen] = useState(false);
 
   // Catalog entry (stats) + full paper (structure) — both cached layers.
   useEffect(() => {
@@ -128,13 +130,18 @@ export default function ExamOverviewScreen() {
   );
 
   const subject = slim?.subject ? normalizeSubject(slim.subject) : (full?.subject ? normalizeSubject(full.subject) : '');
-  // « Mathématiques · Graphe », filière and session underneath (shared with
-  // the paper list's names), instead of the catalog's letterhead title.
+  // The paper's own name as the title (« Graphe »); the subject leads the meta
+  // line. A paper without a nickname is titled by its subject.
   const heading = useMemo(() => {
     const src = slim || full;
     if (!src) return { title: t('Examen', 'Egzamen'), subtitle: '' };
-    const h = examHeading(src, subjectDisplayName(subject), isCreole ? 'ht' : 'fr');
-    return h.title ? h : { title: normalizeExamTitle(src), subtitle: '' };
+    const subj = subjectDisplayName(subject);
+    const lang = isCreole ? 'ht' : 'fr';
+    const h = examHeading(src, subj, lang);
+    if (!h.title) return { title: normalizeExamTitle(src), subtitle: '' };
+    if (!subj || h.title === subj) return h;
+    const own = examHeading(src, '', lang);
+    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' · ') };
   }, [full, slim, subject, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = heading.title;
 
@@ -173,8 +180,6 @@ export default function ExamOverviewScreen() {
     || 0;
   const duration = slim?.duration_minutes || full?.duration_minutes || 0;
   const points = slim?.total_points || full?.total_points || 0;
-  // Counted from the type breakdown: the published counter credits essays.
-  const autoGradable = autoGradableCount(slim);
   const essayExam = isEssayExam(slim);
   const diff = slim?.difficulty ? DIFFICULTY_META[slim.difficulty] : null;
   const langLabel = slim?.language ? (LANG_LABEL[slim.language] || String(slim.language).toUpperCase()) : null;
@@ -182,8 +187,6 @@ export default function ExamOverviewScreen() {
   const topics: string[] = Array.isArray(slim?.topics)
     ? slim.topics.filter((x: any) => typeof x === 'string' && x.length >= 2 && x.length <= 40 && !/^[A-Z0-9IVX]+\s*[-–.)]/.test(x) && !/\d\s*$/.test(x)).slice(0, 8)
     : [];
-  const typeEntries = Object.entries(slim?._typeCounts || {})
-    .sort((a: any, b: any) => Number(b[1]) - Number(a[1]));
 
   const pct = best?.percentage != null ? Math.round(best.percentage) : null;
   const bestDate = best?.submittedAtMs
@@ -192,37 +195,51 @@ export default function ExamOverviewScreen() {
 
   const hasDraft = draftAnswered != null;
   const ctaLabel = hasDraft
-    ? t("Reprendre l'examen", 'Kontinye egzamen an')
+    ? t('Reprendre l’examen', 'Kontinye egzamen an')
     : best
-      ? t("Refaire l'examen", 'Refè egzamen an')
-      : t("Commencer l'examen", 'Kòmanse egzamen an');
+      ? t('Refaire l’examen', 'Refè egzamen an')
+      : t('Commencer l’examen', 'Kòmanse egzamen an');
 
   const start = () => {
     tapMedium();
     // A paper in progress keeps the mode it was started with (from its draft).
-    navigation.navigate('ExamTake', { level, examId, autostart: true, ...(hasDraft ? {} : { feedbackMode }) });
+    navigation.navigate('ExamTake', { level, examId, autostart: true, paperName: title, ...(hasDraft ? {} : { feedbackMode }) });
   };
 
   const levelLabel = normalizeLevel(String(slim?.level ?? full?.level ?? ''));
   const { year: yearNum, session } = normalizeYear(slim?.year ?? full?.year);
+  // The back label names the real parent: the subject's list when we came
+  // from it, the Examens landing otherwise.
+  const backLabel = (() => {
+    const routes = navigation.getState()?.routes ?? [];
+    const here = routes.findIndex((r) => r.key === route.key);
+    const prev: any = here > 0 ? routes[here - 1] : null;
+    if (prev?.name === 'ExamBrowser' && prev.params?.subject) return subjectDisplayName(prev.params.subject);
+    return t('Examens', 'Egzamen');
+  })();
+
+  // One meta line (r6): "Bac · Juillet 2025 · Difficulté moyenne". The
+  // subject is dropped when the back label already names it.
+  const subjLabel = subjectDisplayName(subject);
+  const ownSub = backLabel === subjLabel && heading.subtitle.startsWith(`${subjLabel} · `)
+    ? heading.subtitle.slice(subjLabel.length + 3)
+    : heading.subtitle;
+  const shortSession = (raw: string) => {
+    const x = raw.replace(/^(session\s+(de\s+|d[’']\s*)?|sesyon\s+)/i, '').trim();
+    return x ? x.charAt(0).toLocaleUpperCase('fr') + x.slice(1) : raw;
+  };
+  const shortLevel = /^bac/i.test(levelLabel) ? 'Bac' : levelLabel;
   const identity = [
-    heading.subtitle || session || (yearNum ? String(yearNum) : ''),
-    levelLabel,
+    shortLevel,
+    shortSession(ownSub || session || (yearNum ? String(yearNum) : '')),
+    essayExam ? t('Rédaction', 'Redaksyon') : '',
     langLabel && slim?.language !== 'fr' ? langLabel : '',
+    diff ? t(diff.fr, diff.ht) : '',
   ].filter(Boolean).join(' · ');
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 4, paddingBottom: 4 }}>
-      <TouchableOpacity
-        onPress={() => { tapLight(); navigation.goBack(); }}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        accessibilityLabel={t('Retour', 'Retounen')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, paddingRight: 12 }}
-      >
-        <ChevronLeft color={colors.azureInk} size={26} />
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.azureInk }}>{t('Examens', 'Egzamen yo')}</Text>
-      </TouchableOpacity>
+    <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
+      <BackLink label={backLabel} onPress={() => { tapLight(); navigation.goBack(); }} />
     </View>
   );
 
@@ -240,7 +257,7 @@ export default function ExamOverviewScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         <ErrorState
-          title={t("Impossible de charger l'examen.", 'Nou pa ka chaje egzamen an.')}
+          title={t('Impossible de charger l’examen.', 'Nou pa ka chaje egzamen an.')}
           onRetry={() => setRetryCount((n) => n + 1)}
           secondaryLabel={t('Retour', 'Retounen')}
           onSecondary={() => navigation.goBack()}
@@ -249,184 +266,142 @@ export default function ExamOverviewScreen() {
     );
   }
 
-  const Chip = ({ label, tone = 'grey' }: { label: string; tone?: 'grey' | 'warn' | 'white' }) => {
-    // Tags: radius 6, fill only (never a pill, never a shadow).
-    // Boards: every tag is the quiet fill; colour is kept for actions.
-    const bg = colors.surface;
-    const fg = tone === 'warn' ? colors.warnInk : colors.ink;
-    return (
-      <View style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 6, backgroundColor: bg, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 18, color: fg }}>{label}</Text>
-      </View>
-    );
+  // "10 questions", or "5 exercices" when the part is made of exercises.
+  const partCount = (row: { name: string; detail: string; count: number }) => {
+    const ex = /exercice/i.test(`${row.name} ${row.detail}`);
+    const many = row.count > 1;
+    return ex
+      ? t(`${row.count} exercice${many ? 's' : ''}`, `${row.count} egzèsis`)
+      : t(`${row.count} question${many ? 's' : ''}`, `${row.count} kesyon`);
   };
 
   const durationValue = duration > 0
     ? (duration % 60 === 0 ? `${duration / 60} h` : duration > 60 ? `${Math.floor(duration / 60)} h ${duration % 60}` : `${duration} min`)
     : t('Libre', 'Lib');
-  const facts: { Icon: any; value: string; label: string }[] = [
-    { Icon: Clock, value: durationValue, label: t('Durée', 'Dire') },
-    { Icon: FileText, value: String(qCount || '—'), label: t(qCount > 1 ? 'questions' : 'question', 'kesyon') },
+  const facts: { value: string; label: string }[] = [
+    { value: durationValue, label: t('Durée', 'Dire') },
+    { value: String(qCount || '—'), label: t(qCount > 1 ? 'Questions' : 'Question', 'Kesyon') },
     points > 0
-      ? { Icon: Award, value: String(points), label: t('points', 'pwen') }
-      : { Icon: Award, value: String(sectionRows.length || '—'), label: t('parties', 'pati') },
+      ? { value: String(points), label: t('Points', 'Pwen') }
+      : { value: String(sectionRows.length || '—'), label: t('Parties', 'Pati') },
   ];
-
-  const Section = ({ title: st }: { title: string }) => (
-    <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 12 }}>{st}</Text>
-  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
-      <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 120 + tabBarSpace(insets.bottom) }}>
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: tabBarSpace(insets.bottom) + BOTTOM_ACTION_HEIGHT + 16 }}
+      >
         {/* Identity */}
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: colors.ink }}>{title}</Text>
-        {identity || diff ? (
-          <Text style={[typeScale.meta, { color: colors.muted, marginTop: 6 }]}>
-            {[identity, diff ? t(diff.fr, diff.ht) : ''].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
+        <PageTitle sub={identity || undefined}>{title}</PageTitle>
 
-        {/* In-progress — say what is saved before the button says "Reprendre". */}
-        {hasDraft && (
-          <View style={{ marginTop: 20, padding: 16, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Play size={16} color={colors.azureInk} />
-            <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>
-              {t(
-                `Examen en cours : ${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}.`,
-                `Egzamen an ap kontinye : ${draftAnswered} repons anrejistre.`,
-              )}
-            </Text>
-          </View>
-        )}
-
-        {/* The paper in numbers: label above, value below, hairline between. */}
-        <View accessible accessibilityLabel={facts.map((f) => `${f.value} ${f.label}`).join(', ')}>
-          <Stats style={{ marginTop: 24 }} items={facts.map((f) => ({ label: f.label.charAt(0).toUpperCase() + f.label.slice(1), value: f.value }))} />
+        {/* The paper in numbers: three equal columns (1/3 width each), no rules. */}
+        <View accessible accessibilityLabel={facts.map((f) => `${f.value} ${f.label}`).join(', ')} style={{ flexDirection: 'row', marginTop: 24 }}>
+          {facts.map((f) => (
+            <View key={f.label} style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{f.label}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{f.value}</Text>
+            </View>
+          ))}
         </View>
 
-        {autoGradable > 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20 }}>
-            <CheckCircle2 size={16} color={isDark ? colors.success : colors.successFill} />
-            <Text style={[typeScale.meta, { color: colors.muted, flex: 1 }]}>
-              {isCreole
-                ? `${autoGradable} kesyon korije otomatikman`
-                : `${autoGradable} question${autoGradable > 1 ? 's' : ''} corrigée${autoGradable > 1 ? 's' : ''} automatiquement`}
-            </Text>
-          </View>
+        {/* In progress — what is saved, as one quiet line. */}
+        {hasDraft && (
+          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            {t(
+              `En cours · ${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}`,
+              `An kou · ${draftAnswered} repons anrejistre`,
+            )}
+          </Text>
         )}
 
-        {/* Essay papers grade nothing by themselves: say plainly what the
-            paper does carry — a guided plan, hints, and a model answer. */}
-        {essayExam && (
-          <View style={{ marginTop: 20, padding: 18, gap: 8, backgroundColor: colors.surface }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Lightbulb size={17} color={colors.azure} />
-              <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.ink }}>
-                {t('Épreuve de rédaction', 'Egzamen redaksyon')}
-              </Text>
-            </View>
-            <Text style={[typeScale.body, { color: colors.ink }]}>
-              {t(
-                "Pas de correction automatique ici : tu écris, puis tu compares. Chaque sujet vient avec un plan guidé, des indices si tu bloques, et un corrigé modèle.",
-                "Pa gen koreksyon otomatik la a : ou ekri, apre ou konpare. Chak sijè gen yon plan gide, endis si ou bloke, ak yon modèl repons.",
-              )}
-            </Text>
-          </View>
-        )}
-
-        {/* Thèmes abordés */}
-        {topics.length > 0 && (
-          <View style={{ marginTop: 32 }}>
-            <Section title={t('Thèmes abordés', 'Tèm yo')} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {topics.map((topic) => <Chip key={topic} label={topic} tone="white" />)}
-            </View>
-          </View>
-        )}
-
-        {/* Structure — a letter per part, its size, its weight. */}
+        {/* Structure — each part, its size, its weight. */}
         {sectionRows.length > 0 && (
-          <View style={{ marginTop: 32 }}>
-            <Section title={t('Structure', 'Estrikti')} />
+          <View style={{ marginTop: SECTION_GAP }}>
+            <SectionHead title={t('Structure', 'Estrikti')} />
             <Sheet>
               {sectionRows.map((row, i) => (
-                <Row
+                // Read-only facts: regular-weight label, the question count
+                // as the right value (no chevron, nothing to tap).
+                <View
                   key={i}
-                  left={
-                    <Text style={{ width: 22, fontFamily: fonts.heading, fontSize: 17, color: colors.azure }}>
-                      {/^(Partie|Section) ([A-Z])$/.test(row.name) ? row.name.slice(-1) : String.fromCharCode(65 + (i % 26))}
-                    </Text>
-                  }
-                  title={row.name}
-                  subtitle={[row.detail, t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)].filter(Boolean).join(' · ')}
-                  right={row.points > 0 ? (
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.faint, fontVariant: ['tabular-nums'] }}>
-                      {`${row.points} ${t('pts', 'pwen')}`}
-                    </Text>
-                  ) : undefined}
-                />
+                  accessible
+                  accessibilityLabel={`${partTitle([row.name, row.detail].filter(Boolean).join(' · '))}, ${t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}${row.points > 0 ? `, ${row.points} ${t('points', 'pwen')}` : ''}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
+                >
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+                    {partTitle([row.name, row.detail].filter(Boolean).join(' · '))}
+                  </Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                    {partCount(row)}{row.points > 0 ? ` · ${row.points} ${t('pts', 'pwen')}` : ''}
+                  </Text>
+                </View>
               ))}
             </Sheet>
           </View>
         )}
 
-        {/* Question types */}
-        {typeEntries.length > 0 && (
-          <View style={{ marginTop: 32 }}>
-            <Section title={t('Types de questions', 'Kalite kesyon')} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {typeEntries.map(([type, count]) => {
-                const meta = (QUESTION_TYPE_META as Record<string, any>)[type] || (QUESTION_TYPE_META as any).unknown;
-                return <Chip key={type} label={`${meta.label} · ${count}`} />;
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* Mode de correction (web parity) — only for a fresh start */}
-        {!hasDraft ? (
-          <View style={{ marginTop: 32, gap: 8 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginBottom: 4 }}>{t('Mode de correction', 'Mòd koreksyon')}</Text>
-            {([
-              { key: 'immediate', title: t('Résultat immédiat', 'Rezilta touswit'), sub: t('Vois la correction après chaque question. Une réponse vérifiée est verrouillée.', 'Wè koreksyon an apre chak kesyon. Yon repons ou verifye pa ka chanje.') },
-              { key: 'end', title: t('Résultat à la fin', 'Rezilta alafen'), sub: t("Vois tous les résultats après avoir remis l'examen. Tu peux modifier tes réponses jusqu'à la remise.", 'Wè tout rezilta yo apre ou remèt egzamen an. Ou ka chanje repons ou jiskaske ou remèt.') },
-            ] as const).map((m) => {
-              const on = feedbackMode === m.key;
-              return (
+        {/* Settings group (r7): Correction then Thèmes, 32pt under Structure.
+            No top rule — the Structure sheet's last hairline is the one rule
+            above it (no empty band between two hairlines). */}
+        {!hasDraft || topics.length > 0 ? (
+          <View style={{ marginTop: SECTION_GAP }}>
+            {/* Correction (web parity) — only for a fresh start: ONE row, the
+                label and a text-option switch (r6), centred on each other. */}
+            {!hasDraft ? (
+              <View
+                accessibilityLabel={feedbackMode === 'immediate'
+                  ? t('Résultat immédiat : la correction après chaque question ; une réponse vérifiée est verrouillée.', 'Rezilta touswit : koreksyon an apre chak kesyon ; yon repons ou verifye pa ka chanje.')
+                  : t('Résultat à la fin : tous les résultats après la remise ; les réponses restent modifiables jusque-là.', 'Rezilta alafen : tout rezilta yo apre ou remèt ; ou ka chanje repons yo jiskaske ou remèt.')}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
+              >
+                <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>{t('Correction', 'Koreksyon')}</Text>
+                <Segmented<'immediate' | 'end'>
+                  items={[
+                    { key: 'immediate', label: t('Après chaque question', 'Apre chak kesyon') },
+                    { key: 'end', label: t('À la fin', 'Alafen') },
+                  ]}
+                  value={feedbackMode}
+                  onChange={(k) => { tapLight(); setFeedbackMode(k); }}
+                  style={{ alignSelf: 'center' }}
+                />
+              </View>
+            ) : null}
+            {/* Themes — one row; tapping it unfolds the list. */}
+            {topics.length > 0 ? (
+              <>
                 <TouchableOpacity
-                  key={m.key}
-                  onPress={() => { tapLight(); setFeedbackMode(m.key); }}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={`${m.title}. ${m.sub}`}
-                  style={{
-                    flexDirection: 'row', gap: 12, padding: 16, borderRadius: 8,
-                    backgroundColor: on ? colors.azureSoft : colors.surface,
-                    borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent',
-                  }}
+                  onPress={() => { tapLight(); setTopicsOpen((o) => !o); }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: topicsOpen }}
+                  accessibilityLabel={t(`${topics.length} thèmes`, `${topics.length} tèm`)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: topicsOpen ? 0 : 1, borderBottomColor: colors.border }}
                 >
-                  <View style={{ width: 20, height: 20, marginTop: 2, borderRadius: 999, borderWidth: on ? 6 : 1.5, borderColor: on ? colors.azure : colors.faint, backgroundColor: colors.bg }} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[typeScale.bodyMd, { fontFamily: fonts.bold, color: colors.ink }]}>{m.title}</Text>
-                    <Text style={[typeScale.meta, { color: colors.muted }]}>{m.sub}</Text>
-                  </View>
+                  <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 21, color: colors.ink }}>
+                    {t(topics.length > 1 ? 'Thèmes' : 'Thème', 'Tèm')}
+                  </Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{topics.length}</Text>
+                  {topicsOpen ? <ChevronDown color={colors.faint} size={18} /> : <ChevronRight color={colors.faint} size={18} />}
                 </TouchableOpacity>
-              );
-            })}
+                {topicsOpen ? (
+                  <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    {topics.join(' · ')}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
           </View>
         ) : null}
 
         {/* Ta dernière tentative */}
         {best && (
-          <View style={{ marginTop: 32, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border, gap: 6 }}>
+          <View style={{ marginTop: SECTION_GAP, gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 }}>{t('Ta dernière tentative', 'Dènye tantativ ou')}</Text>
+              <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, flexShrink: 1 }}>{t('Dernière tentative', 'Dènye tantativ')}</Text>
               {bestDate ? <Text style={[typeScale.meta, { color: colors.muted }]}>{bestDate}</Text> : null}
             </View>
             {pct != null ? (
-              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 42, letterSpacing: -1.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+              <Text accessibilityLabel={t(`${pct} sur 100`, `${pct} sou 100`)} style={{ fontFamily: fonts.heading, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink, fontVariant: ['tabular-nums'] }}>
                 {pct}
                 <Text style={{ fontFamily: fonts.headingBold, fontSize: 18, letterSpacing: 0, color: colors.muted }}>/100</Text>
               </Text>
@@ -444,35 +419,12 @@ export default function ExamOverviewScreen() {
           </View>
         )}
 
-        {/* Duration hint when the catalog has none */}
-        {duration === 0 && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 }}>
-            <Clock size={16} color={colors.muted} />
-            <Text style={[typeScale.meta, { color: colors.muted }]}>
-              {t('Sans limite de temps, à votre rythme.', 'San limit tan, nan ritm pa ou.')}
-            </Text>
-          </View>
-        )}
       </ScrollView>
 
-      {/* Pinned CTA — clears the floating tab bar (TestFlight 2026-09-04). */}
-      <View
-        style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0,
-          paddingHorizontal: GUTTER, paddingTop: 12,
-          paddingBottom: tabBarSpace(insets.bottom),
-          backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border,
-        }}
-      >
-        <Button
-          label={ctaLabel}
-          onPress={start}
-          size="lg"
-          fullWidth
-          icon={best && !hasDraft ? <RotateCcw size={18} color="#ffffff" /> : undefined}
-          trailingIcon={!best || hasDraft ? <ArrowRight size={18} color="#ffffff" strokeWidth={2.4} /> : undefined}
-        />
-      </View>
+      {/* The one primary, in thumb reach above the tab bar (Ted, r6). */}
+      <BottomAction>
+        <Button label={ctaLabel} onPress={start} fullWidth />
+      </BottomAction>
     </SafeAreaView>
   );
 }

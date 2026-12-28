@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Check, ClipboardList, Flag, ChevronRight } from 'lucide-react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { Check, ClipboardList, Flag, ChevronRight, Lock } from 'lucide-react-native';
 import PressableScale from '../../ui/PressableScale';
 import { useTheme } from '../../../theme/theme';
 import { lessonEvidence } from '../home/homeJourney';
@@ -12,19 +12,23 @@ import type { ProgressMap } from '../../../utils/mastery';
  * The lesson rows of one chapter, shared by the course overview (an expanded
  * chapter) and the lesson page (the chapter list under the quick check).
  *
- * Boards (web "Contenu du cours"): plain rows with a numbered title
- * ("1.2 Puissance d'un nombre") and the duration right. Done = a check,
- * current = an ink-blue dot on the blue-tint row with the title in bold,
- * to do = a small grey dot (a quiz/exercise keeps its clipboard glyph: on
- * metered data the TYPE and the duration are what a student picks on).
- * State is always said in words too (LJ-04).
+ * Boards: plain rows on the chapter's grid — the lesson number ("1.2") in a
+ * fixed 32pt tabular column under the chapter number, the title (17 regular)
+ * on the 32 edge, the duration flush right (17 regular muted). One hairline
+ * (StyleSheet.hairlineWidth) inset at 32 for every row, 52pt rhythm. Same row
+ * geometry on the course page and the lesson page. Current: on the lesson page
+ * (`mark="band"`) a surface band kept inside the screen margins, the number
+ * and title bold ink blue; on the course page (`mark="next"`) the next lesson
+ * gets an ink-blue number and a medium title, no band. Done = a muted check
+ * before the duration (green is for right/wrong only). State is always said
+ * in words to screen readers (LJ-04).
  *
  * The chapter test closes the list as a unit-level action, never counted as
- * a lesson (chapter-test-coverage): a text link once it is open, a plain
- * reason when it is not yet.
+ * a lesson: its glyph in the number column, ink blue once open, a lock until.
  */
 export default function ChapterOutline({
-  lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 48, chapterNo,
+  lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 52, chapterNo, startIndex = 0,
+  chapterLength, indent = 0, mark = 'band',
 }: {
   lessons: any[];
   currentId: string | null;
@@ -36,16 +40,35 @@ export default function ChapterOutline({
   rowHeight?: number;
   /** 1-based chapter number: rows read "1.2 Title". */
   chapterNo?: number;
+  /** 0-based index of lessons[0] in its chapter, when a window of the chapter is shown. */
+  startIndex?: number;
+  /** Lessons in the whole chapter (when a window is shown); the locked test says "Après 1.7". */
+  chapterLength?: number;
+  /** Left indent of every row: the overview puts the lesson rows on the chapter title's column (32). */
+  indent?: number;
+  /** How the current lesson reads: a surface band (lesson page) or the "next" mark (course page). */
+  mark?: 'band' | 'next';
 }) {
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const minHeight = Math.max(44, rowHeight);
+  const numCol = { width: 32, justifyContent: 'center' as const, minHeight };
+  const body = {
+    flex: 1, minWidth: 0, minHeight, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10,
+    paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+  };
+
+  // The lesson after which the test opens: "Après 1.7".
+  const total = chapterLength ?? startIndex + lessons.length;
+  const lastNo = total > 0 ? (chapterNo != null ? `${chapterNo}.${total}` : `${total}`) : null;
 
   return (
-    <View>
+    <View style={indent ? { paddingLeft: indent } : undefined}>
       {lessons.map((lesson: any, i: number) => {
         const state = rowState(lesson.id, currentId, progress);
         const ev = lessonEvidence(lesson.id, progress);
         const current = state === 'current';
+        const band = current && mark === 'band';
         const dur = formatMinutes(lessonMinutes(lesson));
         const words = [
           current ? t('Leçon actuelle', 'Leson kounye a') : null,
@@ -53,7 +76,7 @@ export default function ChapterOutline({
         ].filter(Boolean).join(', ');
         // A practised/mastered lesson says so under its title; "Terminée" is the check.
         const sub = !current && ev && ev !== 'completed' && ev !== 'opened' ? evidenceLabel(ev, isCreole) : null;
-        const num = chapterNo != null ? `${chapterNo}.${i + 1}` : null;
+        const num = chapterNo != null ? `${chapterNo}.${startIndex + i + 1}` : `${startIndex + i + 1}`;
         return (
           <PressableScale
             key={lesson.id}
@@ -63,34 +86,29 @@ export default function ChapterOutline({
             accessibilityRole="button"
             accessibilityState={{ selected: current }}
             accessibilityLabel={`${lesson.title}. ${words}${dur ? `, ${dur}` : ''}`}
-            style={{
-              minHeight: Math.max(44, rowHeight),
-              flexDirection: 'row', alignItems: 'center', gap: 12,
-              paddingHorizontal: 12, paddingVertical: 8,
-              backgroundColor: current ? colors.azureSoft : 'transparent',
-            }}
+            // Lesson page: the current lesson sits on a surface band inside the
+            // screen margins; 8pt of the band's inset comes out of the number
+            // column so the title stays on the 32 edge.
+            style={band
+              ? { flexDirection: 'row', alignItems: 'stretch', backgroundColor: colors.surface, paddingLeft: 8, paddingRight: 8 }
+              : { flexDirection: 'row', alignItems: 'stretch' }}
           >
-            <View style={{ width: 18, alignItems: 'center' }}>
-              {state === 'done' ? (
-                <Check color={colors.successInk} size={17} strokeWidth={2.4} />
-              ) : current ? (
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.azure }} />
-              ) : lesson.type && lesson.type !== 'video' ? (
-                <ClipboardList color={colors.faint} size={16} strokeWidth={1.8} />
-              ) : (
-                <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.border }} />
-              )}
+            <View style={band ? { ...numCol, width: 24 } : numCol}>
+              <Text style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={2} style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: colors.ink }}>
-                {num ? <Text style={{ color: current ? colors.azureInk : colors.faint, fontFamily: current ? fonts.bold : fonts.regular, fontVariant: ['tabular-nums'] }}>{num} </Text> : null}
-                {lesson.title}
-              </Text>
-              {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
+            <View style={band ? { ...body, borderTopWidth: 0 } : body}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={2} style={{ fontFamily: band ? fonts.bold : current ? fonts.medium : fonts.regular, fontSize: 17, lineHeight: 22, color: band ? colors.azureInk : colors.ink }}>
+                  {lesson.title}
+                </Text>
+                {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
+              </View>
+              {state === 'done' ? <Check color={colors.muted} size={16} strokeWidth={2.2} /> : null}
+              {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.faint} size={15} strokeWidth={1.8} /> : null}
+              {dur ? (
+                <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
+              ) : null}
             </View>
-            {dur ? (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>{dur}</Text>
-            ) : null}
           </PressableScale>
         );
       })}
@@ -98,33 +116,31 @@ export default function ChapterOutline({
       <PressableScale
         onPress={testReady ? onChapterTest : undefined}
         disabled={!testReady}
-        // Not yet open is a state, not a broken control: keep its reason legible.
         disabledOpacity={1}
         pressedScale={0.99}
         accessibilityRole="button"
         accessibilityState={{ disabled: !testReady }}
         accessibilityLabel={testReady
-          ? `${t('Test du chapitre', 'Tès chapit la')}. ${t('Évaluation', 'Evalyasyon')}`
-          : `${t('Test du chapitre', 'Tès chapit la')}. ${t("Fais d'abord les exercices d'une leçon", 'Fè egzèsis yon leson anvan')}`}
-        style={{
-          minHeight: Math.max(44, rowHeight), flexDirection: 'row', alignItems: 'center', gap: 12,
-          paddingHorizontal: 12, paddingVertical: 8,
-        }}
+          ? t('Test du chapitre', 'Tès chapit la')
+          : `${t('Test du chapitre', 'Tès chapit la')}. ${t('Verrouillé', 'Fèmen')}${lastNo ? `, ${t(`après ${lastNo}`, `apre ${lastNo}`)}` : ''}`}
+        style={{ flexDirection: 'row', alignItems: 'stretch' }}
       >
-        <View style={{ width: 18, alignItems: 'center' }}>
-          <Flag color={testReady ? colors.ink : colors.faint} size={16} strokeWidth={2} />
+        <View style={numCol}>
+          {testReady
+            ? <Flag color={colors.azure} size={16} strokeWidth={2} />
+            : <Lock color={colors.faint} size={15} strokeWidth={2} />}
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: testReady ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: testReady ? colors.azure : colors.muted }}>
+        <View style={body}>
+          {/* Locked: the label stays ink (legible); only the lock is grey. */}
+          <Text style={{ flex: 1, fontFamily: testReady ? fonts.bold : fonts.regular, fontSize: 17, lineHeight: 22, color: testReady ? colors.azure : colors.ink }}>
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
-          {!testReady ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 1 }}>
-              {t("Fais d'abord les exercices d'une leçon", 'Fè egzèsis yon leson anvan')}
+          {testReady ? <ChevronRight color={colors.faint} size={18} /> : lastNo ? (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+              {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
           ) : null}
         </View>
-        {testReady ? <ChevronRight color={colors.faint} size={18} /> : null}
       </PressableScale>
     </View>
   );

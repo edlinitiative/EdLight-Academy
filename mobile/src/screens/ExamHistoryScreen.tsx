@@ -10,9 +10,9 @@ import { View, Text, TouchableOpacity, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft, BarChart3, ChevronRight } from 'lucide-react-native';
+import { BarChart3, ChevronRight } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, typeScale, fonts } from '../theme/theme';
+import { useTheme, fonts } from '../theme/theme';
 import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
 import { loadAllExamResultSummaries } from '../services/examResults';
 import { fetchCatalogIndex } from '../utils/examCatalog';
@@ -20,6 +20,7 @@ import { normalizeSubject, normalizeLevel, normalizeExamTitle, subjectDisplayNam
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { tapLight } from '../utils/haptics';
+import { BackLink, PageTitle } from '../components/bd';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
@@ -91,19 +92,9 @@ export default function ExamHistoryScreen() {
   );
 
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 12 }}>
-      <TouchableOpacity
-        onPress={() => { tapLight(); navigation.goBack(); }}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        accessibilityRole="button"
-        accessibilityLabel={t('Retour', 'Retounen')}
-      >
-        <ChevronLeft color={colors.ink} size={26} />
-      </TouchableOpacity>
-      <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flex: 1 }]} numberOfLines={1}>
-        {t('Mes résultats', 'Rezilta mwen yo')}
-      </Text>
+    <View style={{ paddingHorizontal: 8, paddingBottom: 12 }}>
+      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} style={{ marginLeft: 8 }} />
+      <PageTitle style={{ paddingHorizontal: 8 }}>{t('Mes résultats', 'Rezilta mwen yo')}</PageTitle>
     </View>
   );
 

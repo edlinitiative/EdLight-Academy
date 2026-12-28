@@ -28,14 +28,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import { View, Text, ScrollView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Share2, UserPlus, Trophy, ChevronRight } from 'lucide-react-native';
-import { GAMES, GAME_ICONS } from '../../data/games';
+import { Share2, ChevronRight } from 'lucide-react-native';
+import { GAMES } from '../../data/games';
 import { getGameRecords } from '../../services/leaderboardService';
 import { weeklyGameId, WEEKLY_GAME_XP_MULTIPLIER } from '../../utils/weeklyGame';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useStreak } from '../../hooks/useStreak';
-import { useLeaderboard } from '../../hooks/useLeaderboard';
 import DailyChallengeBanner from './DailyChallengeBanner';
 import DuelResults from './DuelResults';
 import SchoolRace from '../trivia/SchoolRace';
@@ -46,11 +45,25 @@ import ShareCardCapture, { type ShareCardCaptureHandle } from '../share/ShareCar
 import InviteSheet from '../InviteSheet';
 import { shareScore } from '../../services/scoreShare';
 import ArenaArcade from '../arena/ArenaArcade';
-import { Avatar } from '../arena/art';
-import { useMyAvatar } from '../../hooks/useMyAvatar';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts, useColorScheme } from '../../theme/theme';
-import { NightLink, NightRow, NightSection, groupDigits, nightType } from './night';
+import { NightLink, NightRow, groupDigits, nightType } from './night';
+import { LargeTitle, SectionHead, SECTION_GAP, BottomAction, BOTTOM_ACTION_HEIGHT_WITH_LINK } from '../bd';
+import Button from '../ui/Button';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../../navigation/tabBarSpace';
+
+/** One value line per game: what it is in numbers, then its length. */
+const GAME_VALUE: Record<string, [string, string]> = {
+  // Vrai ou Faux and Calcul éclair: the length alone ("2 min", round 6).
+  trivia: ['15 catégories', '15 kategori'],
+  memoire: ['Pays et capitales', 'Peyi ak kapital'],
+  'mo-kache': ['6 essais', '6 esè'],
+  suites: ['10 suites', '10 sekans'],
+};
+
+/** Games whose value line already says their length (Mo Kaché: 6 tries, not minutes). */
+const NO_MINUTES = new Set(['mo-kache']);
 
 const SIDE = 16;
 type HubTab = 'jouer' | 'arene' | 'records' | 'classement';
@@ -82,15 +95,10 @@ function GameRecords({
   return (
     <>
       <ShareCardCapture ref={shareRef} />
-      <NightSection
-        title={t('Records de la communauté', 'Rekò kominote a')}
-        meta={t('meilleur score par jeu', 'meyè nòt pa jwèt')}
-        style={{ marginTop: 20 }}
-      />
+      <SectionHead title={t('Records de la communauté', 'Rekò kominote a')} style={{ marginTop: 16 }} />
       <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }} accessibilityLiveRegion={loading ? 'polite' : 'none'}>
         {arcade.map((g) => {
           const rec = records[g.id];
-          const Icon = GAME_ICONS[g.id];
           const mine = highScores[g.id];
           // The signed-in student holds this record → offer to share the N°1 card.
           const isHolder = !!rec?.uid && !!user?.uid && rec.uid === user.uid;
@@ -106,7 +114,6 @@ function GameRecords({
               ].filter(Boolean).join(', ')}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.hairline }}
             >
-              <Icon color={C.signal} size={22} strokeWidth={2} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={1} style={[nightType.cardTitle, { color: C.ink }]}>{name}</Text>
                 <Text numberOfLines={1} style={[nightType.meta, { color: C.faint }]}>
@@ -141,34 +148,32 @@ function GameRecords({
   );
 }
 
-/* ─── One game: a hairline row (website /jeux "Mini-jeux") ─── */
+/* ─── One game: title + one value line, ~60pt, no icon ─── */
 function GameRow({
   id, isCreole, weekly, record, onPress,
 }: { id: string; isCreole: boolean; weekly: boolean; record: number | undefined; onPress: () => void }) {
   const g = GAMES.find((x) => x.id === id)!;
-  const Icon = GAME_ICONS[g.id];
   const name = isCreole ? g.nameHt : g.name;
+  const v = GAME_VALUE[g.id];
+  const value = [
+    v ? (isCreole ? v[1] : v[0]) : null,
+    NO_MINUTES.has(g.id) ? null : `${g.minutes} min`,
+    record != null ? (isCreole ? `rekò ${record}` : `record ${record}`) : null,
+    weekly ? `XP ×${WEEKLY_GAME_XP_MULTIPLIER}` : null,
+  ].filter(Boolean).join(' · ');
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}. ${isCreole ? g.descriptionHt : g.description}${weekly ? (isCreole ? ` Jwèt semèn nan, XP fwa ${WEEKLY_GAME_XP_MULTIPLIER}.` : ` Jeu de la semaine, XP fois ${WEEKLY_GAME_XP_MULTIPLIER}.`) : ''}`}
+      accessibilityLabel={`${name}. ${value}${weekly ? (isCreole ? '. Jwèt semèn nan' : '. Jeu de la semaine') : ''}`}
       pressedScale={1}
-      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.hairline }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.hairline }}
     >
-      <View style={{ width: 28, paddingTop: 1, alignItems: 'center' }}>
-        <Icon color={C.signal} size={22} strokeWidth={2} />
-      </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: C.ink }}>{name}</Text>
-        <Text numberOfLines={2} style={[nightType.meta, { lineHeight: 19, color: C.faint }]}>{isCreole ? g.descriptionHt : g.description}</Text>
-        <Text style={[nightType.meta, { fontSize: 13, color: C.faint, fontVariant: ['tabular-nums'] }]}>
-          {`~${g.minutes} min`}
-          {record != null ? <Text style={{ fontFamily: fonts.bold, color: C.signal }}>{isCreole ? ` · rekò ou ${record}` : ` · ton record ${record}`}</Text> : null}
-          {weekly ? <Text style={{ fontFamily: fonts.bold, color: C.gold }}>{isCreole ? ` · Jwèt semèn nan, XP ×${WEEKLY_GAME_XP_MULTIPLIER}` : ` · Jeu de la semaine, XP ×${WEEKLY_GAME_XP_MULTIPLIER}`}</Text> : null}
-        </Text>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{name}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
       </View>
-      <ChevronRight color={C.faint} size={18} style={{ marginTop: 2 }} />
+      <ChevronRight color={C.faint} size={20} />
     </PressableScale>
   );
 }
@@ -201,11 +206,10 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
 export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onRematch }: JeuxHubProps) {
   const { profile, level, isAuthed, daily } = useTrivia();
   const { streak } = useStreak();
-  const { myRank, myEntry } = useLeaderboard(25);
   const navigation = useNavigation<any>();
-  const user = useStore((s) => s.user);
-  const { avatar: myAvatar } = useMyAvatar();
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+  const openAuth = (tab: 'signin' | 'signup') => { setActiveTab(tab); toggleAuthModal(); };
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -250,19 +254,22 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   const segs: { key: HubTab; label: string }[] = [
     // The Arena's permanent home (audit #11), first — the website's tab is
     // "Arène" and lands on the hub.
-    { key: 'arene', label: t('Arène', 'Arèn') },
+    { key: 'arene', label: t('Jouer', 'Jwe') },
     { key: 'jouer', label: t('Jeux', 'Jwèt') },
     { key: 'classement', label: t('Classement', 'Klasman') },
     { key: 'records', label: t('Records', 'Rekò') },
   ];
 
-  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 20, paddingBottom: 120 };
+  // 16pt under the sticky tabs; the bottom clears the floating tab bar (+ the BottomAction when shown).
+  const insets = useSafeAreaInsets();
+  const barSpace = tabBarSpace(insets.bottom) + 16;
+  const scrollPad = { paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: barSpace };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header: the page title; XP and série as Boards stats. */}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: 10 }}>
-        <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('L’Arène', 'Arèn nan')}</Text>
+        <LargeTitle>{t('Arène', 'Arèn')}</LargeTitle>
         {isAuthed ? (
           <View style={{ flexDirection: 'row' }}>
             <HeadStat
@@ -280,32 +287,33 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
         ) : null}
       </View>
 
-      <HubSegments options={segs} value={tab} onChange={setTab} />
+      {/* Solid header band: content scrolls under a white bar; ONE hairline (the segments' own, round 6). */}
+      <View style={{ backgroundColor: C.bg, zIndex: 2 }}>
+        <HubSegments options={segs} value={tab} onChange={setTab} />
+      </View>
 
       {/* ── Arène — the hub ── */}
       {tab === 'arene' && (
-        // Full-bleed: the night band runs edge to edge, the arcade pads itself.
-        <ScrollView contentContainerStyle={{ paddingTop: 16, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-          <ArenaArcade
-            onPractice={() => onStartTrivia('practice')}
-            onDuel={() => onStartTrivia('challenge')}
-            onMiniGames={() => setTab('jouer')}
-          />
-        </ScrollView>
+        // The arcade owns its scroll view and pins "Jouer une partie" at the bottom (round 6).
+        <ArenaArcade
+          onPractice={() => onStartTrivia('practice')}
+          onDuel={() => onStartTrivia('challenge')}
+          onMiniGames={() => setTab('jouer')}
+          paddingTop={8}
+        />
       )}
 
       {/* ── Jeux ── */}
       {tab === 'jouer' && (
         <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false}>
-          {/* Défi du jour — first: the daily XP + streak protector, the one fill. */}
-          <DailyChallengeBanner daily={daily} isCreole={isCreole} onStart={onStartDaily} />
-
           {/* What came back from the duels you sent — nothing until an
               opponent has actually played one. */}
           <DuelResults isCreole={isCreole} onRematch={onRematch} />
 
-          <NightSection title={t('Tous les jeux', 'Tout jwèt yo')} meta={t(`${GAMES.length} disponibles`, `${GAMES.length} disponib`)} />
+          <SectionHead title={t('Tous les jeux', 'Tout jwèt yo')} />
           <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+            {/* The Défi du jour leads the list (round 6: no separate "Aujourd’hui" section). */}
+            <DailyChallengeBanner daily={daily} isCreole={isCreole} onStart={onStartDaily} variant="row" style={{ borderTopWidth: 0 }} />
             {GAMES.map((g) => (
               <GameRow
                 key={g.id}
@@ -318,60 +326,36 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             ))}
           </View>
 
-          <NightSection title={t('Avec tes amis', 'Ak zanmi ou')} />
-          <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
-            {/* A duel starts from a round: play, then send the same questions. */}
-            <NightRow
-              leading={<Avatar seed={user?.uid || 'toi'} config={myAvatar} size={36} />}
-              title={t('Défier un ami', 'Defye yon zanmi')}
-              meta={t('Joue une manche, puis envoie-lui les mêmes questions', 'Jwe yon manch, epi voye menm kesyon yo ba li')}
-              onPress={() => onStartTrivia('challenge')}
-            />
-
-            {isAuthed ? (
-              <NightRow
-                leading={<View style={{ width: 36, alignItems: 'center' }}><UserPlus color={C.signal} size={20} /></View>}
-                title={t('Inviter des amis', 'Envite zanmi')}
-                meta={t('Vous gagnez chacun +1 gel de série et des XP', 'Nou chak genyen +1 jèl seri ak XP')}
-                onPress={() => setInviteOpen(true)}
-              />
-            ) : null}
-
-            {isAuthed && bestPersonal ? (
-              <NightRow
-                leading={<View style={{ width: 36, alignItems: 'center' }}><Share2 color={C.signal} size={20} /></View>}
-                title={t('Partager mon meilleur score', 'Pataje pi bon nòt mwen')}
-                meta={`${isCreole ? bestPersonal.game.nameHt : bestPersonal.game.name} · ${bestPersonal.score}`}
-                onPress={() => {
-                  void shareScore({
-                    title: isCreole ? bestPersonal.game.nameHt : bestPersonal.game.name,
-                    score: bestPersonal.score,
-                    lang: isCreole ? 'ht' : 'fr',
-                  });
-                }}
-              />
-            ) : null}
-
-            {/* My rank — the tab's built-in door to the Classement. */}
-            <NightRow
-              leading={<View style={{ width: 36, alignItems: 'center' }}><Trophy color={C.signal} size={20} /></View>}
-              title={myRank ? t(`Tu es ${myRank}ᵉ cette semaine`, `Ou se ${myRank}yèm semèn sa a`) : t('Classement de la semaine', 'Klasman semèn nan')}
-              meta={myRank ? t('Voir le classement complet', 'Wè tout klasman an') : t('Joue pour y apparaître', 'Jwe pou w parèt ladan l')}
-              accessibilityLabel={myRank
-                ? t(`Tu es ${myRank}e cette semaine. Voir le classement`, `Ou se ${myRank}yèm semèn sa a. Wè klasman an`)
-                : t('Voir le classement de la semaine', 'Wè klasman semèn nan')}
-              trailing={myRank && myEntry ? (
-                <Text style={[arenaType.num, { fontSize: 15, color: C.ink }]}>{groupDigits((myEntry as any).xp ?? 0)} XP</Text>
-              ) : undefined}
-              onPress={() => setTab('classement')}
-            />
-          </View>
+          {/* Round 7: one place per feature — "Défier un ami" lives on Arène › Jouer,
+              the leaderboard on Home + Classement. What stays: invite and share (signed in). */}
+          {isAuthed ? (
+            <>
+              <SectionHead title={t('Avec tes amis', 'Ak zanmi ou')} style={{ marginTop: SECTION_GAP }} />
+              <View style={{ borderTopWidth: 1, borderTopColor: C.hairline }}>
+                <NightRow
+                  title={t('Inviter des amis', 'Envite zanmi')}
+                  meta={t('+1 gel de série chacun', '+1 jèl seri chak')}
+                  onPress={() => setInviteOpen(true)}
+                />
+                {bestPersonal ? (
+                  <NightRow
+                    title={t('Partager mon meilleur score', 'Pataje pi bon nòt mwen')}
+                    meta={`${isCreole ? bestPersonal.game.nameHt : bestPersonal.game.name} · ${bestPersonal.score}`}
+                    onPress={() => {
+                      void shareScore({
+                        title: isCreole ? bestPersonal.game.nameHt : bestPersonal.game.name,
+                        score: bestPersonal.score,
+                        lang: isCreole ? 'ht' : 'fr',
+                      });
+                    }}
+                  />
+                ) : null}
+              </View>
+            </>
+          ) : null}
 
           {!isAuthed ? (
-            <View style={{ marginTop: 28, gap: 8 }}>
-              <Text style={[nightType.meta, { color: C.muted, lineHeight: 20 }]}>
-                {t('Tu joues sans compte. Connecte-toi pour garder tes XP, ta série et tes records, et les faire compter pour ton école.', 'W ap jwe san kont. Konekte pou kenbe XP ou, seri ou ak rekò ou, epi fè yo konte pou lekòl ou.')}
-              </Text>
+            <View style={{ marginTop: 24, alignItems: 'flex-start' }}>
               <NightLink label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
             </View>
           ) : null}
@@ -387,13 +371,22 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
 
       {/* ── Classement — the race, then the shared board, embedded ── */}
       {tab === 'classement' && (
-        <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false}>
-          <View style={{ gap: 24 }}>
-            <SchoolRace isCreole={isCreole} />
-            <Leaderboard compact={false} maxRows={25} tone="night" />
-            <NightLink label={t('Tout le classement', 'Tout klasman an')} onPress={() => navigation.navigate('Leaderboard')} />
-          </View>
-        </ScrollView>
+        <>
+          <ScrollView contentContainerStyle={{ ...scrollPad, paddingBottom: barSpace + (isAuthed ? 0 : BOTTOM_ACTION_HEIGHT_WITH_LINK) }} showsVerticalScrollIndicator={false}>
+            <View style={{ gap: 24 }}>
+              <SchoolRace isCreole={isCreole} />
+              <Leaderboard compact={false} maxRows={25} tone="night" />
+              <NightLink label={t('Tout le classement', 'Tout klasman an')} onPress={() => navigation.navigate('Leaderboard')} />
+            </View>
+          </ScrollView>
+          {/* Guests may play a quick game; ranking needs an account — the ask lives at the bottom (round 6). */}
+          {!isAuthed ? (
+            <BottomAction>
+              <Button label={t('Créer un compte', 'Kreye yon kont')} onPress={() => openAuth('signup')} fullWidth />
+              <Button variant="text" size="sm" label={t('Se connecter', 'Konekte')} onPress={() => openAuth('signin')} fullWidth />
+            </BottomAction>
+          ) : null}
+        </>
       )}
 
       {/* Referral sheet (Modal) — mounted once at the root. */}

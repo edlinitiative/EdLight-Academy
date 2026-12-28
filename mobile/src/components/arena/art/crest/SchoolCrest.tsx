@@ -1,24 +1,24 @@
 import React from 'react';
 import Svg, {
-  Path, G, Rect, Circle, Defs, ClipPath, LinearGradient, Stop, Text as SvgText,
+  Path, G, Rect, Circle, Defs, ClipPath, Text as SvgText,
 } from 'react-native-svg';
 import { crestSpec, type CrestSpec } from './crestSpec';
 import { METALS } from './palette';
-import { SHIELDS, DIVISIONS, CHARGES, BANNERS, BANNER_DIVISIONS, chargeCentre } from './geometry';
+import { SHIELDS, DIVISIONS, CHARGES, BANNERS, BANNER_DIVISIONS, chargeCentre, type ShieldShape } from './geometry';
 
 /**
- * School crests — a generative enamel crest system.
+ * School crests — a generative, FLAT crest system.
  *
  * Every school gets a crest derived from its name alone: a shield silhouette,
- * a field division, an original charge (book, torch, star, palm, lambi, mòn,
- * quill, rising sun, lamp, tanbou) and a curated colour pair, rimmed in gold
- * or silver like a cloisonné pin. The name is normalised first, so spellings
+ * a field division, an original charge (book, torch, laurel, palm, lambi, mòn,
+ * quill, rising sun, lamp, tanbou — never a star) and a curated colour pair.
+ * Flat (premium pass, round 5): field, tone and charge only — no metal rim,
+ * no bevel gradient, no highlight. The name is normalised first, so spellings
  * of one school share one crest. Nothing here reproduces a real school's
  * crest or the national arms.
  *
- * Three levels of detail, chosen by size:
- *   < 32px  compact — silhouette, field, charge, heavy rim
- *   < 56px  standard — + cloisonné division lines
+ * Two levels of detail, chosen by size:
+ *   < 56px  silhouette, field, division, charge
  *   ≥ 56px  full — + ribbon with the school's initials, fine charge detail
  */
 export interface SchoolColors { primary: string; secondary: string }
@@ -45,18 +45,6 @@ function shade(hex: string, amount: number): string {
   return `#${ch.map((c, i) => Math.round(c + (target[i] - c) * a).toString(16).padStart(2, '0')).join('')}`;
 }
 
-function MetalGradient({ id, metal }: { id: string; metal: CrestSpec['palette']['metal'] }) {
-  const [light, mid, deep] = METALS[metal];
-  return (
-    <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-      <Stop offset="0" stopColor={light} />
-      <Stop offset="0.38" stopColor={mid} />
-      <Stop offset="0.55" stopColor={light} />
-      <Stop offset="1" stopColor={deep} />
-    </LinearGradient>
-  );
-}
-
 function ChargeMark({ spec, x, y, scale, detail }: {
   spec: CrestSpec; x: number; y: number; scale: number; detail: boolean;
 }) {
@@ -80,7 +68,6 @@ function CrestBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: Re
   const shield = SHIELDS[spec.shape];
   const division = DIVISIONS[spec.division];
   const c = chargeCentre(spec.division, spec.shape);
-  const metal = `url(#${ids.metal})`;
   const ribbonShade = shade(charge, -0.28);
   const letters = spec.monogram.length;
   const fontSize = letters >= 4 ? 9.5 : letters === 3 ? 10.5 : 11.5;
@@ -93,12 +80,8 @@ function CrestBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: Re
           {spec.division === 'bordure' ? (
             <Path d={shield} fill="none" stroke={tone} strokeWidth={compact ? 0 : 18} />
           ) : division ? (
-            <Path d={division} fill={tone} stroke={compact ? 'none' : metal} strokeWidth={1.6} />
+            <Path d={division} fill={tone} />
           ) : null}
-          {spec.division === 'bordure' && !compact && (
-            <Path d={shield} fill="none" stroke={metal} strokeWidth={1.4}
-              transform="translate(50 50) scale(0.82) translate(-50 -50)" />
-          )}
           <ChargeMark
             spec={spec}
             x={compact ? 50 : c.x}
@@ -106,21 +89,13 @@ function CrestBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: Re
             scale={compact ? 1.12 : 1}
             detail={full}
           />
-          {/* Enamel: one specular highlight, one soft base shadow. */}
-          <Path d="M6 4H64C46 12 30 28 21 54L6 64Z" fill="#FFFFFF" opacity={0.14} />
-          <Rect x="0" y="0" width="100" height="100" fill={`url(#${ids.depth})`} />
         </G>
-        <Path d={shield} fill="none" stroke={metal} strokeWidth={compact ? 8 : 5} strokeLinejoin="round" />
-        {!compact && (
-          <Path d={shield} fill="none" stroke="#0A1220" strokeOpacity={0.35} strokeWidth={0.8}
-            transform="translate(50 50) scale(0.93) translate(-50 -50)" />
-        )}
       </G>
       {full && (
         <G>
           <Path d="M15 79L3 81L8.5 87.5L3 94L15 92Z" fill={ribbonShade} />
           <Path d="M85 79L97 81L91.5 87.5L97 94L85 92Z" fill={ribbonShade} />
-          <Path d="M12 77Q50 70 88 77V91Q50 84 12 91Z" fill={charge} stroke={metal} strokeWidth={1.1} />
+          <Path d="M12 77Q50 70 88 77V91Q50 84 12 91Z" fill={charge} />
           <SvgText
             x="50" y={84.3 + fontSize * 0.36} textAnchor="middle" fontSize={fontSize}
             fontWeight="800" letterSpacing={0.4}
@@ -139,7 +114,7 @@ function BannerBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: R
   const { field, tone, charge } = spec.palette;
   const cloth = BANNERS[spec.bannerCut];
   const bannerDivision = BANNER_DIVISIONS[spec.division];
-  const metal = `url(#${ids.metal})`;
+  const metal = METALS[spec.palette.metal][1];
   const letters = spec.monogram.length;
   const fontSize = letters >= 4 ? 13 : 15;
   return (
@@ -149,7 +124,7 @@ function BannerBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: R
         {spec.division === 'bordure' ? (
           <Path d={cloth} fill="none" stroke={tone} strokeWidth={16} />
         ) : bannerDivision ? (
-          <Path d={bannerDivision} fill={tone} stroke={compact ? 'none' : metal} strokeWidth={1.4} />
+          <Path d={bannerDivision} fill={tone} />
         ) : null}
         <ChargeMark spec={spec} x={50} y={compact ? 64 : 54} scale={compact ? 1.4 : 1.12} detail={!compact} />
         {!compact && (
@@ -157,11 +132,8 @@ function BannerBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: R
             {spec.monogram}
           </SvgText>
         )}
-        {/* Cloth folds — matte, one light from the upper left. */}
-        <Rect x="0" y="0" width="100" height="140" fill={`url(#${ids.folds})`} />
       </G>
-      <Path d={cloth} fill="none" stroke={metal} strokeWidth={compact ? 4 : 2.4} strokeLinejoin="round" />
-      {/* The rod and its finials. */}
+      {/* The rod and its finials — one flat metal colour. */}
       <Rect x="6" y="6" width="88" height="6" rx="3" fill={metal} />
       <Circle cx="6" cy="9" r="4.5" fill={metal} />
       <Circle cx="94" cy="9" r="4.5" fill={metal} />
@@ -169,12 +141,15 @@ function BannerBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: R
   );
 }
 
-export default function SchoolCrest({ name, size = 48, variant = 'crest', title }: {
+export default function SchoolCrest({ name, size = 48, variant = 'crest', title, shape }: {
   name: string; size?: number; variant?: 'crest' | 'banner'; title?: string;
+  /** Force one silhouette (school lists use one shape so the column reads as one). */
+  shape?: ShieldShape;
 }) {
-  const spec = crestSpec(name);
+  const base0 = crestSpec(name);
+  const spec = shape ? { ...base0, shape } : base0;
   const base = useSvgId('crest');
-  const ids = { clip: `${base}c`, metal: `${base}m`, depth: `${base}d`, folds: `${base}f` };
+  const ids = { clip: `${base}c` };
   const banner = variant === 'banner';
   return (
     <Svg
@@ -188,19 +163,6 @@ export default function SchoolCrest({ name, size = 48, variant = 'crest', title 
     >
       <Defs>
         <ClipPath id={ids.clip}><Path d={banner ? BANNERS[spec.bannerCut] : SHIELDS[spec.shape]} /></ClipPath>
-        <MetalGradient id={ids.metal} metal={spec.palette.metal} />
-        <LinearGradient id={ids.depth} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0.55" stopColor="#0A1220" stopOpacity="0" />
-          <Stop offset="1" stopColor="#0A1220" stopOpacity="0.22" />
-        </LinearGradient>
-        <LinearGradient id={ids.folds} x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#0A1220" stopOpacity="0.22" />
-          <Stop offset="0.28" stopColor="#0A1220" stopOpacity="0" />
-          <Stop offset="0.42" stopColor="#FFFFFF" stopOpacity="0.08" />
-          <Stop offset="0.62" stopColor="#0A1220" stopOpacity="0.06" />
-          <Stop offset="0.8" stopColor="#FFFFFF" stopOpacity="0.04" />
-          <Stop offset="1" stopColor="#0A1220" stopOpacity="0.24" />
-        </LinearGradient>
       </Defs>
       {banner ? <BannerBody spec={spec} size={size} ids={ids} /> : <CrestBody spec={spec} size={size} ids={ids} />}
     </Svg>

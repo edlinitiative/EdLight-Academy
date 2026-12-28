@@ -287,7 +287,7 @@ export default function OfflinePacksScreen() {
                   onPress={() => setLevel(l.key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
+                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 0, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
                 >
                   <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{ht ? l.ht : l.fr}</Text>
                 </TouchableOpacity>

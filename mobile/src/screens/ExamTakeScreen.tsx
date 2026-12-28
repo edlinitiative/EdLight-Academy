@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, TextInput, Pressable,
+  View, Text, ScrollView, TouchableOpacity, TextInput,
   Alert, BackHandler, KeyboardAvoidingView, Platform, Dimensions, AppState,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { ChevronLeft, ChevronRight, Lightbulb, Check, LayoutGrid, X } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Check, X } from 'lucide-react-native';
 import { fetchSingleExam } from '../utils/examCatalog';
-import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
+import { examHeading } from '../../../shared/examNaming';
+import { flattenQuestions, normalizeLevel, normalizeSubject, normalizeExamTitle, normalizeYear, examTitleParts, subjectDisplayName, stripExamHallBoilerplate, subjectFromText, parseConsignes, gradeSingleQuestion } from '../utils/examUtils';
 import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
 import { startEssayGrading } from '../services/essayGrading';
 import { loadExamAttemptDraft, saveExamAttemptDraft, commitExamSubmission } from '../services/examAttempts';
@@ -22,10 +23,8 @@ import { hasPackedExam } from '../services/offlinePacks';
 import { recordReview } from '../services/reviewService';
 import useStore from '../contexts/store';
 import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
-import { useReduceMotion } from '../utils/motion';
 import PressableScale from '../components/ui/PressableScale';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import Button from '../components/ui/Button';
 import { tapMedium } from '../utils/haptics';
 import { normalizeOptions } from '../utils/examOptions';
 import { LoadingState, ErrorState } from '../components/StateViews';
@@ -36,6 +35,7 @@ import ScaffoldAnswer, { usesScaffold, scaffoldNeedsMath, MATH_SUBJECTS } from '
 import FillBlankAnswer, { InlineFillBlank, countBlanks, numberBlanks } from '../components/FillBlankAnswer';
 import ConditionBuilder from '../components/ConditionBuilder';
 import QuestionView from '../components/question/QuestionView';
+import SessionFooter from '../components/question/SessionFooter';
 import ExamOverview, { ExamSectionSummary } from '../components/ExamOverview';
 import ExamSectionContext from '../components/ExamSectionContext';
 import ExamQuestionGrid from '../components/ExamQuestionGrid';
@@ -56,25 +56,6 @@ type Route = RouteProp<ExamsParamList, 'ExamTake'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamTake'>;
 
 type Answer = string | string[] | null;
-
-/**
- * Live progress line under the top bar — a flat 3px rule, width animated
- * with reanimated withTiming so it glides instead of jumping between questions.
- */
-function ProgressStrip({ progress }: { progress: number }) {
-  const colors = useColors();
-  const reduce = useReduceMotion();
-  const w = useSharedValue(progress);
-  useEffect(() => {
-    w.value = reduce ? progress : withTiming(progress, { duration: 320 });
-  }, [progress, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fillStyle = useAnimatedStyle(() => ({ width: `${w.value}%` }));
-  return (
-    <View style={{ height: 3, backgroundColor: colors.border, overflow: 'hidden' }}>
-      <Animated.View style={[{ height: 3, backgroundColor: colors.azure }, fillStyle]} />
-    </View>
-  );
-}
 
 // Fixed item widths so the auto-scroll offset can be computed without
 // measuring: dot 36 + 8 gap, section chip 30 + 8 gap.
@@ -143,16 +124,18 @@ function QuestionNav({ current, total, answers, sections, onGoto }: {
         style={{
           width: 36,
           height: 36,
-          borderRadius: 6,
           alignItems: 'center',
           justifyContent: 'center',
           marginRight: 8,
-          // The web's grid: the open question in ink, answered ones on the
-          // blue tint, the rest on the fill. Numbers, never ticks or pills.
-          backgroundColor: active ? colors.ink : answered ? colors.azureSoft : colors.surface,
+          // The open question: ink number on a 2pt ink-blue underline.
+          // Answered: ink on a surface fill. Unanswered: muted.
+          borderBottomWidth: 2,
+          borderBottomColor: active ? colors.azure : 'transparent',
+          // Answered (and not open): a surface fill marks it done.
+          backgroundColor: answered && !active ? colors.surface : 'transparent',
         }}
       >
-        <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: active ? colors.bg : answered ? colors.azureInk : colors.muted, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: active ? fonts.heading : fonts.bold, fontSize: 15, color: active || answered ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>
           {i + 1}
         </Text>
       </PressableScale>,
@@ -160,15 +143,25 @@ function QuestionNav({ current, total, answers, sections, onGoto }: {
   }
 
   return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10 }}
-    >
-      {items}
-    </ScrollView>
+    <View>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4 }}
+      >
+        {items}
+      </ScrollView>
+      {/* Trailing fade: more questions continue past the edge. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[`${colors.bg}00`, colors.bg]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 40 }}
+      />
+    </View>
   );
 }
 
@@ -194,12 +187,6 @@ export function formatTime(total: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-/** 14:05 — the wall-clock time of the last save. */
-function clock(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 function MCQQuestion({ question, answer, onAnswer, isCreole }: {
   question: any;
   answer: Answer;
@@ -220,8 +207,8 @@ function MCQQuestion({ question, answer, onAnswer, isCreole }: {
     );
   }
 
-  // Quiet fill rows; the chosen one carries the ink-blue outline (the web's
-  // exam options). No letter circles, no shadows.
+  // Quiet fill rows; the chosen one takes the ink-blue tint. No outlines,
+  // no letter circles, no shadows.
   return (
     <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
       {entries.map(({ key, label, value }, idx) => {
@@ -253,25 +240,21 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
 }) {
   const colors = useColors();
   const { isDark } = useTheme();
-  const [focused, setFocused] = useState(false);
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const resolvedPlaceholder = placeholder ?? t('Votre réponse…', 'Repons ou…');
   const value = Array.isArray(answer) ? answer.join(', ') : String(answer ?? '');
   return (
     <TextInput
       style={{
+        // Filled field, no border (focus shows as the caret).
         backgroundColor: colors.surface,
-        borderWidth: 1.5,
-        borderColor: focused ? colors.azure : 'transparent',
-        borderRadius: 8,
+        borderRadius: 0,
         padding: 16,
         fontSize: 16,
         lineHeight: 23,
         color: colors.ink,
         minHeight,
       }}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
       keyboardAppearance={isDark ? 'dark' : 'light'}
       value={value}
       onChangeText={onAnswer}
@@ -323,42 +306,40 @@ function ExamHint({ hints, isCreole }: { hints?: any; isCreole: boolean }) {
   const [shown, setShown] = useState(0);
   if (clean.length === 0) return null;
 
-  // Folded: one quiet line, as on the web ("Besoin d'un coup de pouce ?").
+  // Folded: one quiet text button.
   if (shown === 0) {
     return (
-      <Pressable
-        onPress={() => setShown(1)}
-        accessibilityRole="button"
-        accessibilityLabel={t("Besoin d'un indice ?", 'Ou bezwen yon endis?')}
-        style={{ marginTop: 24, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}
-      >
-        <Lightbulb color={colors.muted} size={17} />
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>
-          {t("Besoin d'un coup de pouce ? ", 'Ou bezwen yon ti pouse? ')}
-          <Text style={{ fontFamily: fonts.bold, color: colors.azure }}>{t('Voir un indice', 'Wè yon endis')}</Text>
-        </Text>
-      </Pressable>
+      <View style={{ marginTop: 8, minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+        <TextLink
+          style={{ fontSize: 16 }}
+          label={t('Indice', 'Endis')}
+          accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
+          onPress={() => setShown(1)}
+        />
+      </View>
     );
   }
 
   return (
-    <Fill style={{ marginTop: 24, gap: 8, padding: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Lightbulb color={colors.azure} size={16} />
-        <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>
-          {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown} / ${clean.length}` : t('Indice', 'Endis')}
-        </Text>
-      </View>
+    <Fill style={{ marginTop: 20, gap: 8, padding: 16 }}>
+      <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.muted }}>
+        {clean.length > 1 ? `${t('Indice', 'Endis')} ${shown}/${clean.length}` : t('Indice', 'Endis')}
+      </Text>
       {clean.slice(0, shown).map((h, i) => (
         <MathText key={i} text={clean.length > 1 ? `${i + 1}. ${h}` : h} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
       ))}
       {shown < clean.length ? (
         <View style={{ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' }}>
-          <TextLink small label={`${t('Indice suivant', 'Endis swivan')} →`} onPress={() => setShown((s) => s + 1)} />
+          <TextLink small label={t('Indice suivant', 'Endis swivan')} onPress={() => setShown((s) => s + 1)} />
         </View>
       ) : null}
     </Fill>
   );
+}
+
+/** "est Df = ………" → keep "Df = ………" together (NBSP before and after "="). */
+function keepBlankTogether(text: string): string {
+  return String(text ?? '').replace(/(\S+) = ?(?=(?:\.{3,}|…|_{3,}))/g, '$1\u00A0=\u00A0');
 }
 
 export default function ExamTakeScreen() {
@@ -927,7 +908,7 @@ export default function ExamTakeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, gap: 6, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
         <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <X color={colors.ink} size={22} />
+          <X color={colors.azure} size={22} />
         </TouchableOpacity>
         <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: colors.ink, flex: 1 }} numberOfLines={1}>
           {exam ? normalizeExamTitle(exam) : t('Examen', 'Egzamen')}
@@ -954,6 +935,15 @@ export default function ExamTakeScreen() {
         answeredCount={answeredCount}
         onStart={handleStart}
         onBack={() => navigation.goBack()}
+        backLabel={(() => {
+          // Name the real parent: the subject's list, the paper's page, or Examens.
+          const routes = navigation.getState()?.routes ?? [];
+          const here = routes.findIndex((r) => r.key === route.key);
+          const prev: any = here > 0 ? routes[here - 1] : null;
+          if (prev?.name === 'ExamBrowser' && prev.params?.subject) return subjectDisplayName(prev.params.subject);
+          if (prev?.name === 'ExamOverview' && subject && subject !== 'Autre') return subjectDisplayName(subject);
+          return t('Examens', 'Egzamen');
+        })()}
       />
     );
   }
@@ -966,7 +956,6 @@ export default function ExamTakeScreen() {
   const qType = String(q?.type ?? '').toLowerCase();
   const isFirst = safeIdx === 0;
   const isLast = safeIdx === questions.length - 1;
-  const progress = Math.round((answeredCount / questions.length) * 100);
   const points = Number(q?.points) || 0;
   const rawQuestionText = String(q?._displayText ?? q?.question ?? '');
   // A question with several blanks gets each one numbered (①②③…) so the
@@ -989,7 +978,9 @@ export default function ExamTakeScreen() {
    * gone, correctly answered no, and faithfully rendered the degraded text.
    * The KaTeX path was unreachable for every delimited question in the app.
    */
-  const questionText = blankCount > 1 ? numberBlanks(rawQuestionText) : rawQuestionText;
+  // "Df = ………" stays on one line: non-breaking spaces around an "=" that
+  // leads into a blank (and before it), so the blank never wraps alone.
+  const questionText = keepBlankTogether(blankCount > 1 ? numberBlanks(rawQuestionText) : rawQuestionText);
   const rawAnswer = answers[safeIdx];
   const answerText = Array.isArray(rawAnswer) ? rawAnswer.join(', ') : String(rawAnswer ?? '');
 
@@ -1082,88 +1073,97 @@ export default function ExamTakeScreen() {
     setAnswer(safeIdx, responseToStored(compiled, { ...response, [id]: value }));
   };
 
-  // "Question 3 / 15" and the points, set straight on the page (no card).
-  const questionHeader = (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-      <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink }}>
-        {t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}
-        <Text style={{ fontFamily: fonts.regular, fontSize: 14, letterSpacing: 0, color: colors.faint }}> / {questions.length}</Text>
-      </Text>
-      {points > 0 ? (
-        <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>{points} pt{points > 1 ? 's' : ''}</Text>
-      ) : null}
-    </View>
-  );
+  // The points alone, muted: the rail already says which question this is.
+  // (Screen readers still hear "Question 3".) With a part line above, the
+  // points sit right-aligned on it instead.
+  const pointsLabel = points > 0 ? `${points} pt${points > 1 ? 's' : ''}` : '';
+  const pointsA11y = `${t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}, ${pointsLabel}`;
+  const pointsOnPartLine = points > 0 && !!String(sectionTitle ?? '').trim();
+  const questionHeader = points > 0 && !pointsOnPartLine ? (
+    <Text
+      accessibilityRole="header"
+      accessibilityLabel={`${t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}, ${points} pt${points > 1 ? 's' : ''}`}
+      style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}
+    >
+      {`${points} pt${points > 1 ? 's' : ''}`}
+    </Text>
+  ) : null;
 
   const lowTime = secondsLeft != null && secondsLeft < 300;
+  // Short header title: the paper's own name ("Graphe"), else the subject.
+  // The nickname lives in the paper's naming (examHeading, as on the list and
+  // the overview), not in the title's topic part — reading only the topic is
+  // why "Graphe" fell back to "Mathématiques".
+  const headerTitle = (() => {
+    // The overview passes the catalogue's paper name; the full exam doc often
+    // lacks it, which is why the header fell back to the subject.
+    const passed = String(route.params?.paperName ?? '').trim();
+    if (passed) return passed;
+    const parts = examTitleParts(exam) as { subject?: string; topic?: string; year?: string | number };
+    const subj = String(subjectDisplayName(normalizeSubject(String(exam?.subject ?? parts?.subject ?? ''))) || '').trim();
+    const lang = isCreole ? 'ht' : 'fr';
+    const withSubject = subj ? examHeading(exam, subj, lang).title : '';
+    const own = examHeading(exam, '', lang).title;
+    const named = subj && withSubject === subj ? '' : own;
+    const name = String(named || parts?.topic || subj || '').trim();
+    return name || normalizeExamTitle(exam);
+  })();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      {/* Top bar — flat, like the web's exam bar: close, the paper, a large
-          clear timer (red in the last five minutes) and a quiet "Remettre". */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, gap: 8, backgroundColor: colors.bg }}>
-        <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <X color={colors.ink} size={22} />
-        </TouchableOpacity>
+      {/* Top bar — flat: close, the paper (opens the question sheet, which
+          also holds "Remettre"), a quiet timer (red only in the last five
+          minutes). */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, backgroundColor: colors.bg }}>
+        {/* 6 + 82 on the left = 72 + 16 on the right, so the title is centred. */}
+        <View style={{ width: 82, alignItems: 'flex-start' }}>
+          <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
+            <X color={colors.azure} size={22} />
+          </TouchableOpacity>
+        </View>
+        {/* Title centred over the full width: the X and the timer sit in equal
+            side columns so it never drifts off-centre. */}
         <TouchableOpacity
-          style={{ flex: 1, minWidth: 0 }}
+          style={{ flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 8 }}
           onPress={() => setGridOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
-          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, color: colors.ink }} numberOfLines={1}>{normalizeExamTitle(exam)}</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: saveState?.kind === 'failed' ? colors.warnInk : colors.faint, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-            {answeredCount}/{questions.length} {t('répondues', 'reponn')}
-            {user?.uid && saveState
-              ? ` · ${saveState.kind === 'saved'
-                ? t(`enregistré ${clock(saveState.at)}`, `anrejistre ${clock(saveState.at)}`)
-                : t('non enregistré', 'pa anrejistre')}`
-              : ''}
-          </Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 16, lineHeight: 20, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
+          {/* Only a failed save is worth a line; a working autosave is silent. */}
+          {user?.uid && saveState?.kind === 'failed' ? (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.warnInk, textAlign: 'center' }} numberOfLines={1}>
+              {t('Non enregistré', 'Pa anrejistre')}
+            </Text>
+          ) : null}
         </TouchableOpacity>
-        {secondsLeft != null ? (
-          <Text
-            accessible
-            accessibilityRole="timer"
-            accessibilityLabel={`${t('Temps restant', 'Tan ki rete')} : ${formatTime(secondsLeft)}`}
-            accessibilityLiveRegion={lowTime ? 'polite' : 'none'}
-            style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: lowTime ? colors.dangerInk : colors.ink, fontVariant: ['tabular-nums'] }}
-          >
-            {formatTime(secondsLeft)}
-          </Text>
-        ) : null}
-        <QuietButton
-          small
-          onPress={() => { tapMedium(); handleSubmit(); }}
-          loading={submitting}
-          accessibilityLabel={t('Remettre', 'Remèt')}
-          label={t('Remettre', 'Remèt')}
-        />
+        <View style={{ width: 72, alignItems: 'flex-end' }}>
+          {secondsLeft != null ? (
+            <Text
+              accessible
+              accessibilityRole="timer"
+              accessibilityLabel={`${t('Temps restant', 'Tan ki rete')} : ${formatTime(secondsLeft)}`}
+              accessibilityLiveRegion={lowTime ? 'polite' : 'none'}
+              numberOfLines={1}
+              style={{ fontFamily: fonts.bold, fontSize: 15, color: lowTime ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}
+            >
+              {formatTime(secondsLeft)}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
-      {/* Progress */}
-      <ProgressStrip progress={progress} />
-
-      {/* Question rail — quiet numbered squares, hairline under it so the
-          content scrolls behind a clear edge. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-        <View style={{ flex: 1 }}>
-          <QuestionNav
-            current={safeIdx}
-            total={questions.length}
-            answers={answers}
-            sections={sectionMeta}
-            onGoto={setCurrentIdx}
-          />
-        </View>
-        <TouchableOpacity
-          onPress={() => setGridOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
-          style={{ width: 44, height: 44, marginRight: 8, alignItems: 'center', justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: colors.border }}
-        >
-          <LayoutGrid color={colors.muted} size={18} />
-        </TouchableOpacity>
+      {/* Question rail — numbered squares running edge to edge (the full grid
+          opens from the title and from the footer counter), hairline under it
+          so the content scrolls behind a clear edge. */}
+      <View style={{ backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <QuestionNav
+          current={safeIdx}
+          total={questions.length}
+          answers={answers}
+          sections={sectionMeta}
+          onGoto={setCurrentIdx}
+        />
       </View>
 
       <ExamQuestionGrid
@@ -1174,6 +1174,8 @@ export default function ExamTakeScreen() {
         current={safeIdx}
         filled={(i) => isAnswerFilled(answers[i])}
         onGoto={setCurrentIdx}
+        onSubmit={() => { setGridOpen(false); tapMedium(); handleSubmit(); }}
+        submitting={submitting}
       />
 
       {/* Question */}
@@ -1191,6 +1193,8 @@ export default function ExamTakeScreen() {
             instructions={sectionInstructions}
             passage={sectionPassage}
             isSectionStart={isSectionStart}
+            trailing={pointsOnPartLine ? pointsLabel : undefined}
+            trailingA11y={pointsOnPartLine ? pointsA11y : undefined}
           />
 
           {/* Question card: header row + stem in one card (the web's
@@ -1199,7 +1203,7 @@ export default function ExamTakeScreen() {
           {usesEngine || regexBlanks || qType === 'essay' ? null : (
             <View style={{ gap: 14, marginBottom: 20 }}>
               {questionHeader}
-              <MathText text={questionText} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
+              <MathText text={questionText} style={{ fontSize: 17, color: colors.ink, lineHeight: 30 }} />
               {q?.has_figure && q?.figure_description ? (
                 <ExamFigure description={String(q.figure_description)} />
               ) : null}
@@ -1315,13 +1319,7 @@ export default function ExamTakeScreen() {
             <ExamAnswerInput
               value={answerText}
               onChangeText={(v) => setAnswer(safeIdx, v)}
-              placeholder={
-                qType === 'fill_blank'
-                  ? t('Complétez le blanc…', 'Ranpli espas vid la…')
-                  : qType === 'calculation'
-                    ? t('Entrez votre résultat…', 'Antre rezilta ou…')
-                    : t('Votre réponse…', 'Repons ou…')
-              }
+              placeholder={t('Ta réponse', 'Repons ou')}
               mathy={
                 MATH_SUBJECTS.has(questionSubject) &&
                 looksMathy(typeof q?.correct === 'string' ? q.correct : undefined, questionText)
@@ -1338,19 +1336,16 @@ export default function ExamTakeScreen() {
                 <ImmediateFeedback result={immediateResult} question={q} />
               </View>
             ) : (
-              <View style={{ marginTop: 16, gap: 6 }}>
+              <View style={{ marginTop: 16 }}>
                 <QuietButton
                   onPress={() => checkAnswer(safeIdx, questionSubject, scaffolded)}
                   disabled={!isAnswerFilled(answers[safeIdx]) || checking != null}
                   loading={checking === safeIdx}
-                  icon={<Check color={colors.ink} size={16} />}
+                  icon={<Check color={colors.azure} size={16} />}
                   label={t('Vérifier ma réponse', 'Verifye repons mwen')}
                   accessibilityLabel={t('Vérifier ma réponse', 'Verifye repons mwen')}
                   style={{ alignSelf: 'flex-start' }}
                 />
-                <Text style={[typeScale.caption, { color: colors.muted }]}>
-                  {t('Une réponse vérifiée est verrouillée.', 'Yon repons ou verifye pa ka chanje ankò.')}
-                </Text>
               </View>
             )
           ) : null}
@@ -1362,50 +1357,27 @@ export default function ExamTakeScreen() {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Bottom bar — hairline above, one solid primary; "Précédente" and
-          the question grid stay quiet. */}
-      <View
-        style={{
-          flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 10), gap: 8,
-          backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border,
+      {/* Bottom bar — the r6 session footer: « Précédente » as ink-blue text
+          on the left margin (hidden on question 1), the primary
+          on the right half. */}
+      <SessionFooter
+        bottomInset={insets.bottom}
+        secondary={isFirst ? null : {
+          label: t('Précédente', 'Anvan'),
+          accessibilityLabel: t('Question précédente', 'Kesyon anvan'),
+          onPress: () => setCurrentIdx(Math.max(0, safeIdx - 1)),
         }}
-      >
-        <QuietButton
-          onPress={() => setCurrentIdx(Math.max(0, safeIdx - 1))}
-          disabled={isFirst}
-          accessibilityLabel={t('Question précédente', 'Kesyon anvan')}
-          label={t('Précédente', 'Anvan')}
-          icon={<ChevronLeft color={colors.ink} size={18} />}
-          style={{ paddingHorizontal: 12 }}
-        />
-        <Pressable
-          onPress={() => setGridOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
-          style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-            {safeIdx + 1} / {questions.length}
-          </Text>
-        </Pressable>
-        {isLast ? (
-          <Button
-            onPress={() => { tapMedium(); handleSubmit(); }}
-            loading={submitting}
-            accessibilityLabel={t('Remettre', 'Remèt')}
-            label={t('Remettre', 'Remèt')}
-            style={{ borderRadius: 10, minHeight: 44 }}
-          />
-        ) : (
-          <Button
-            onPress={() => setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1))}
-            accessibilityLabel={t('Question suivante', 'Kesyon pwochen')}
-            label={t('Suivante', 'Pwochen')}
-            trailingIcon={<ChevronRight color="#ffffff" size={18} />}
-            style={{ borderRadius: 10, minHeight: 44 }}
-          />
-        )}
-      </View>
+        primary={isLast ? {
+          label: t('Remettre', 'Remèt'),
+          accessibilityLabel: t('Remettre', 'Remèt'),
+          loading: submitting,
+          onPress: () => { tapMedium(); handleSubmit(); },
+        } : {
+          label: t('Suivante', 'Pwochen'),
+          accessibilityLabel: t('Question suivante', 'Kesyon pwochen'),
+          onPress: () => setCurrentIdx(Math.min(questions.length - 1, safeIdx + 1)),
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -145,7 +145,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
         label={t('Défier un ami', 'Defye yon zanmi')}
         accessibilityHint={t(`Joue ${CHALLENGE_ROUND} questions, puis envoie-les à un ami`, `Jwe ${CHALLENGE_ROUND} kesyon, epi voye yo bay yon zanmi`)}
         onPress={() => { arenaHaptics.choose(); onDuel(); }}
-        icon={<Swords color={C.ink} size={18} />}
+        icon={<Swords color={C.signal} size={18} />}
         // On the raised card the secondary step goes DOWN to read.
         style={{ minHeight: 48, backgroundColor: C.surface }}
       />
@@ -172,7 +172,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           {schoolName ? (
             <SchoolCrest name={schoolName} size={64} />
           ) : (
-            <View style={{ width: 64, height: 64, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
+            <View style={{ width: 64, height: 64, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
               <SchoolIcon color={C.muted} size={26} />
             </View>
           )}
@@ -216,7 +216,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
             variant="secondary"
             label={t('Choisir mon école', 'Chwazi lekòl mwen')}
             onPress={() => go('Leaderboard')}
-            icon={<SchoolIcon color={C.ink} size={16} />}
+            icon={<SchoolIcon color={C.signal} size={16} />}
             // On the raised card the secondary step must go DOWN to read.
             style={{ backgroundColor: C.surface }}
           />
@@ -246,12 +246,12 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
       {/* ── The one event action ──────────────────────────────────────── */}
       {hub.status === 'loading' ? (
-        <ArenaPanel style={{ padding: 16, borderRadius: 8 }}>
+        <ArenaPanel style={{ padding: 16, borderRadius: 0 }}>
           <Text style={[arenaType.status, { color: C.muted }]}>{t('Recherche des championnats…', 'N ap chèche chanpyona yo…')}</Text>
         </ArenaPanel>
       ) : fault ? (
         // A failed query is NEVER "nothing scheduled".
-        <ArenaPanel tone="warn" style={{ padding: 16, borderRadius: 8 }}>
+        <ArenaPanel tone="warn" style={{ padding: 16, borderRadius: 0 }}>
           <Text style={[arenaType.name, { color: C.ink }]}>{fault.title}</Text>
           <Text style={[arenaType.status, { color: C.inkSoft }]}>{fault.body}</Text>
           <ArenaButton label={t('Réessayer', 'Eseye ankò')} onPress={hub.retry} />
@@ -323,8 +323,8 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           tonal, because the event owns the screen's one coral action. */}
       {tour && copy && !arcade ? (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <ArenaButton variant="secondary" label={t('Jouer une partie', 'Jwe yon pati')} onPress={() => { arenaHaptics.choose(); onPractice(); }} icon={<Zap color={C.ink} size={16} />} style={{ flex: 1, minHeight: 48 }} />
-          <ArenaButton variant="secondary" label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => { arenaHaptics.choose(); onDuel(); }} icon={<Swords color={C.ink} size={16} />} style={{ flex: 1, minHeight: 48 }} />
+          <ArenaButton variant="secondary" label={t('Jouer une partie', 'Jwe yon pati')} onPress={() => { arenaHaptics.choose(); onPractice(); }} icon={<Zap color={C.signal} size={16} />} style={{ flex: 1, minHeight: 48 }} />
+          <ArenaButton variant="secondary" label={t('Défier un ami', 'Defye yon zanmi')} onPress={() => { arenaHaptics.choose(); onDuel(); }} icon={<Swords color={C.signal} size={16} />} style={{ flex: 1, minHeight: 48 }} />
         </View>
       ) : null}
 
@@ -367,11 +367,11 @@ function HubRow({ icon, title, sub, badge, onPress }: { icon: React.ReactNode; t
       accessibilityLabel={[title, badge, sub].filter(Boolean).join(' — ')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 8,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 0,
         backgroundColor: C.surface,
       }}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
+      <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
         {icon}
       </View>
       <View style={{ flex: 1, gap: 2 }}>

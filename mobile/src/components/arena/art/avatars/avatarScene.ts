@@ -374,9 +374,9 @@ function uniform(cfg: AvatarConfig, shirt: string, tie: string, skin: string, sh
       out.push(rect(48.2, 74.8, 3.6, 3.6, { rx: 1, fill: tie, ...outline }));
       break;
   }
-  // School pocket patch (a plain star, no logo).
+  // School pocket patch (a plain dot, no logo; stars are banned in EdLight UI).
   out.push(path('M61.2,86.4H67.2V90.4Q67.2,93.4 64.2,94.6Q61.2,93.4 61.2,90.4Z', { fill: tie, stroke: '#000', strokeOpacity: 0.15, strokeWidth: 0.5 }));
-  out.push(path('M64.2,88l.7,1.5 1.6.2-1.2 1 .3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1 1.6-.2Z', { fill: shirt }));
+  out.push(path('M64.2,88.6a1.5,1.5 0 1,0 0.001,0Z', { fill: shirt }));
   return out;
 }
 

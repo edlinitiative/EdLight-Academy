@@ -138,7 +138,7 @@ export function NightIconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
+      style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
     >
       {icon ?? <X color={C.ink} size={20} />}
     </PressableScale>

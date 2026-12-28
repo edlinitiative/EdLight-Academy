@@ -122,12 +122,11 @@ export function MatchingAnswer({ question, value, onChange }: {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${t("Correspondance pour l'élément", 'Korespondans pou eleman')} ${it.key} : ${o.key.toUpperCase()}`}
                   style={{
-                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-                    borderWidth: 1.5, borderColor: on ? colors.azure : 'transparent',
+                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 0, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                   }}
                 >
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: on ? colors.azure : colors.ink }}>{o.key.toUpperCase()}</Text>
+                  <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink }}>{o.key.toUpperCase()}</Text>
                 </PressableScale>
               );
             })}

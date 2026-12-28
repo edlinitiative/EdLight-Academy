@@ -123,7 +123,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         paddingHorizontal: 16,
         minHeight: 44,
         justifyContent: 'center',
-        borderRadius: 8,
+        borderRadius: 0,
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
       }}
     >

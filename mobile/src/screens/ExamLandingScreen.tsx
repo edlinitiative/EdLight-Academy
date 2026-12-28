@@ -4,14 +4,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronRight, ArrowRight, X, History, Zap } from 'lucide-react-native';
+import { ChevronRight, X, History, Zap } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { gradeProfile, examLandingLevel, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { useTheme, fonts } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import OfflinePacksEntry from '../components/OfflinePacksEntry';
-import PageTitle from '../components/ui/PageTitle';
-import { Sheet, Tabs } from '../components/bd';
+import { Sheet, Tabs, Press, LargeTitle, SectionHead, SECTION_GAP } from '../components/bd';
 import Button from '../components/ui/Button';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -248,7 +247,7 @@ export default function ExamLandingScreen() {
     return () => { active = false; };
   }, [catalogAttempt]);
 
-  const { subjects, total, recent, latestYear, span } = React.useMemo(() => {
+  const { subjects, recent, latestYear } = React.useMemo(() => {
     const bySubject = new Map<string, SubjectStat>();
     const newest = new Map<string, RecentPaper>();
     let n = 0;
@@ -287,8 +286,13 @@ export default function ExamLandingScreen() {
     return { subjects: list, total: n, recent: session, latestYear, span: minYear && latestYear ? [minYear, latestYear] as const : null };
   }, [catalog, level]);
 
+  // Filière: "Toutes" is a view choice only — it never clears the student's
+  // saved série (readiness weighting and the study plan read it).
+  const [trackView, setTrackView] = React.useState<string>(() => (track && TRACKS.some((tr) => tr.code === track) ? track : 'all'));
   function pickTrack(code: string) {
     tapLight();
+    setTrackView(code);
+    if (code === 'all') return;
     setTrack(code);
     setOnboardingCompleted(true);
   }
@@ -358,21 +362,16 @@ export default function ExamLandingScreen() {
       accessibilityRole="button"
       accessibilityLabel={t('Quiz rapides', 'Quiz rapid')}
       accessibilityHint={t('Ouvre les quiz par matière et chapitre', 'Louvri quiz pa matyè ak chapit')}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 64, borderTopWidth: 1, borderTopColor: colors.border }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 60, borderTopWidth: 1, borderTopColor: colors.border }}
     >
       <Zap color={colors.muted} size={20} strokeWidth={2} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>
           {t('Quiz rapides', 'Quiz rapid')}
         </Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
-          {offLevel
-            ? t(
-              `Pas encore d’examen national${gradeShort ? ` en ${gradeShort}` : ''} : entraîne-toi par chapitre.`,
-              `Poko gen egzamen nasyonal${gradeShort ? ` an ${gradeShort}` : ''} : antrene w pa chapit.`,
-            )
-            : t('Quelques questions par chapitre, dans toutes les matières.', 'Kèk kesyon pa chapit, nan tout matyè.')}
-        </Text>
+        {offLevel && gradeShort ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
+          {offLevel && gradeShort ? t(`Pas d’examen national en ${gradeShort}`, `Pa gen egzamen nasyonal an ${gradeShort}`) : ''}
+        </Text> : null}
       </View>
       <ChevronRight color={colors.faint} size={20} />
     </PressableScale>
@@ -383,15 +382,9 @@ export default function ExamLandingScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView ref={scrollRef} className="flex-1" contentContainerStyle={[{ paddingBottom: 110 }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <PageTitle
-          title={t('Examens', 'Egzamen yo')}
-          subtitle={total > 0
-            ? t(
-              `Les vrais sujets, en conditions réelles : ${total} sujets dans ${subjects.length} matières${span ? (span[0] === span[1] ? `, en ${span[1]}` : `, de ${span[0]} à ${span[1]}`) : ''}.`,
-              `Vrè sijè yo, nan kondisyon reyèl : ${total} sijè nan ${subjects.length} matyè${span ? (span[0] === span[1] ? `, an ${span[1]}` : `, soti ${span[0]} rive ${span[1]}`) : ''}.`,
-            )
-            : t('Les vrais sujets d’examen, en conditions réelles.', 'Vrè sijè egzamen yo, nan kondisyon reyèl.')}
-          right={(
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <LargeTitle style={{ flex: 1 }}>{t('Examens', 'Egzamen yo')}</LargeTitle>
+          {(
             <PressableScale
               onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }}
               haptic={false}
@@ -399,15 +392,13 @@ export default function ExamLandingScreen() {
               accessibilityRole="link"
               accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}
+              // 44pt target, glyph's right edge on the 16pt margin.
+              style={{ width: 44, height: 44, marginRight: -11, alignItems: 'center', justifyContent: 'center' }}
             >
-              <History color={colors.azureInk} size={18} strokeWidth={2.2} />
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azureInk }}>
-                {t('Mes résultats', 'Rezilta mwen yo')}
-              </Text>
+              <History color={colors.azure} size={22} strokeWidth={2} />
             </PressableScale>
           )}
-        />
+        </View>
 
         <View style={{ paddingHorizontal: 16 }}>
           {/* Examen en cours — the one thing the student already committed to.
@@ -447,8 +438,7 @@ export default function ExamLandingScreen() {
                 onPress={() => continueExam(resume)}
                 size="lg"
                 fullWidth
-                trailingIcon={<ArrowRight color="#ffffff" size={18} strokeWidth={2.4} />}
-                style={{ marginTop: 4, borderRadius: 10 }}
+                style={{ marginTop: 4 }}
               />
               {/* Dismiss — its own 44×44 corner. */}
               <TouchableOpacity
@@ -464,23 +454,24 @@ export default function ExamLandingScreen() {
 
           {offLevel ? <View style={{ marginTop: 16 }}>{practiceCard}</View> : null}
 
-          {/* Level switch — the student's own (or next) level preselected. */}
-          <View style={{ marginTop: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          {/* Level switch — the student's own (or next) level preselected,
+              with a content-width hairline under it like Cours. */}
+          <View accessibilityRole="tablist" style={{ marginTop: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <Tabs<LevelId>
               items={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt) }))}
               value={level}
               onChange={(k) => { levelTouched.current = true; tapLight(); setLevel(k); }}
-              style={{ marginBottom: -1 }}
             />
           </View>
 
-          {/* Filière (Bac only) — the web's subject-chip style. */}
+          {/* Filière (Bac only) — a lighter second row: 15pt text options,
+              "Toutes" first, the chosen one in ink bold with the same 2pt
+              ink-blue underline as the level row. No chips, no caption. */}
           {level === 'terminale' ? (
-            <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint }}>{t('Filière', 'Seri')}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {TRACKS.map((tr) => {
-                  const on = track === tr.code;
+            <View style={{ marginTop: 16 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18 }}>
+                {[{ code: 'all', shortLabel: t('Toutes', 'Tout') }, ...TRACKS].map((tr) => {
+                  const on = trackView === tr.code;
                   return (
                     <TouchableOpacity
                       key={tr.code}
@@ -488,12 +479,11 @@ export default function ExamLandingScreen() {
                       accessibilityRole="radio"
                       accessibilityState={{ checked: on }}
                       accessibilityLabel={tr.shortLabel}
-                      style={{
-                        minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center',
-                        backgroundColor: on ? colors.azureFill : colors.surface,
-                      }}
+                      hitSlop={{ left: 8, right: 8 }}
+                      style={{ minHeight: 44, justifyContent: 'center' }}
                     >
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{tr.shortLabel}</Text>
+                      <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 15, lineHeight: 19, color: on ? colors.ink : colors.muted }}>{tr.shortLabel}</Text>
+                      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: on ? colors.azure : 'transparent' }} />
                     </TouchableOpacity>
                   );
                 })}
@@ -501,18 +491,16 @@ export default function ExamLandingScreen() {
             </View>
           ) : null}
 
-          {/* Choisis une matière — numbers lead every tile, no icons. */}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 28, marginBottom: 10 }}>
-            <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
-              {t('Choisis une matière', 'Chwazi yon matyè')}
-            </Text>
-          </View>
+          {/* Subjects — one ruled list straight under the filters (the tabs
+              already say what it is), the count as quiet text on the right. */}
+          {/* Without the filière row the level hairline doubles as the list's
+              top rule (never two rules within 24pt). */}
+          <View style={{ height: level === 'terminale' ? 8 : 0 }} />
 
           {catalog == null ? (
-            <Sheet>
+            <Sheet style={level === 'terminale' ? undefined : { borderTopWidth: 0 }}>
               {Array.from({ length: 5 }).map((_, i) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                  <Skeleton width={52} height={46} radius={0} />
                   <View style={{ flex: 1, gap: 6 }}>
                     <Skeleton width="50%" height={16} />
                     <Skeleton width="30%" height={12} />
@@ -533,7 +521,7 @@ export default function ExamLandingScreen() {
             // One sheet, cells ruled by hairlines: the subject's name first,
             // then its real count. No per-tile "Commencer" — the cell is the
             // action, as on the web's index.
-            <Sheet>
+            <Sheet style={level === 'terminale' ? undefined : { borderTopWidth: 0 }}>
               {subjects.map((s) => {
                 const name = subjectDisplayName(s.subject);
                 const years = s.minYear && s.maxYear
@@ -548,20 +536,21 @@ export default function ExamLandingScreen() {
                   >
                     {({ pressed }) => (
                     <View style={{
-                      flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, minHeight: 68,
+                      flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64,
                       borderBottomWidth: 1, borderBottomColor: colors.border,
                       backgroundColor: pressed ? colors.surface : 'transparent',
                     }}>
-                    {/* The count leads, in a small square fill — the web's index. */}
-                    <View style={{ width: 52, paddingVertical: 6, alignItems: 'center', backgroundColor: colors.surface }}>
-                      <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, color: colors.ink, fontVariant: ['tabular-nums'] }}>{s.count}</Text>
-                      <Text style={{ fontFamily: fonts.regular, fontSize: 11, lineHeight: 13, color: colors.faint }}>{t(s.count > 1 ? 'sujets' : 'sujet', 'sijè')}</Text>
-                    </View>
+                    {/* The count sits on the title line; the years run under both. */}
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }}>{name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, color: colors.ink }}>{name}</Text>
+                        <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                          {t(`${s.count} sujet${s.count === 1 ? '' : 's'}`, `${s.count} sijè`)}
+                        </Text>
+                        <ChevronRight color={colors.faint} size={18} />
+                      </View>
                       {years ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, fontVariant: ['tabular-nums'] }}>{years}</Text> : null}
                     </View>
-                    <ChevronRight color={colors.faint} size={18} />
                     </View>
                     )}
                   </Pressable>
@@ -574,17 +563,12 @@ export default function ExamLandingScreen() {
               ruled list. The year is the heading, so rows carry none. */}
           {recent.length > 0 ? (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 32, marginBottom: 2 }}>
-                <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, flexShrink: 1 }]}>
-                  {t(`Session ${latestYear}`, `Sesyon ${latestYear}`)}
-                </Text>
-                <TouchableOpacity onPress={openAll} accessibilityRole="link" hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 }}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{t('Tous les sujets', 'Tout sijè yo')}</Text>
-                </TouchableOpacity>
-              </View>
-              <Text style={[typeScale.meta, { color: colors.faint, marginBottom: 10 }]}>
-                {t('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}
-              </Text>
+              <SectionHead
+                title={t(`Session ${latestYear}`, `Sesyon ${latestYear}`)}
+                action={t('Tous les sujets', 'Tout sijè yo')}
+                onAction={openAll}
+                style={{ marginTop: SECTION_GAP }}
+              />
               <Sheet>
                 {recent.map((p) => {
                   const name = subjectDisplayName(p.subject);
@@ -594,13 +578,13 @@ export default function ExamLandingScreen() {
                     p.questions ? t(`${p.questions} questions`, `${p.questions} kesyon`) : '',
                   ].filter(Boolean).join(' · ');
                   return (
-                    <Pressable
+                    <Press
                       key={p.examId}
                       onPress={() => { tapLight(); navigation.navigate('ExamOverview', { level, examId: p.examId }); }}
                       accessibilityRole="button"
                       accessibilityLabel={`${name} ${p.year}${meta ? `, ${meta}` : ''}`}
                       style={({ pressed }) => ({
-                        flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 64,
+                        flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 64,
                         backgroundColor: pressed ? colors.surface : 'transparent',
                         borderBottomWidth: 1, borderBottomColor: colors.border,
                       })}
@@ -610,17 +594,17 @@ export default function ExamLandingScreen() {
                         {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{meta}</Text> : null}
                       </View>
                       <ChevronRight color={colors.faint} size={18} />
-                    </Pressable>
+                    </Press>
                   );
                 })}
               </Sheet>
             </>
           ) : null}
 
-          {!offLevel ? <View style={{ marginTop: 32 }}>{practiceCard}</View> : null}
+          {!offLevel ? <View style={{ marginTop: SECTION_GAP }}>{practiceCard}</View> : null}
 
           {/* Hors ligne: revision packs kept on the phone (no video). */}
-          <View style={{ marginTop: offLevel ? 32 : 0 }}>
+          <View style={{ marginTop: offLevel ? SECTION_GAP : 0 }}>
             <OfflinePacksEntry
               onPress={() => navigation.navigate('OfflinePacks', {
                 kind: 'exam',

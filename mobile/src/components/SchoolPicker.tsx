@@ -151,7 +151,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('Fermer', 'Fèmen')}
-              style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
+              style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
               <X color={colors.muted} size={20} />
             </TouchableOpacity>
@@ -326,7 +326,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                         backgroundColor: colors.surfaceAlt,
                         paddingHorizontal: 8,
                         paddingVertical: 2,
-                        borderRadius: 6,
+                        borderRadius: 0,
                         overflow: 'hidden',
                       }]}>
                         {item.shortName}

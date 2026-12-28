@@ -1,8 +1,8 @@
 import { Press } from './bd';
 /**
  * Small Boards pieces shared by the exam screens (taking, overview, results).
- * They follow src/styles/boards.css: quiet fill controls, one ink-blue
- * outline for a selection, no pills, no shadows.
+ * They follow src/styles/boards.css: quiet fill controls, a tinted fill for
+ * a selection, no outlines, no pills, no shadows.
  */
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from 'react-native';
@@ -10,7 +10,7 @@ import { useTheme, fonts } from '../theme/theme';
 import { select } from '../utils/haptics';
 import MathText from './MathText';
 
-/** The web's .bd-btn--quiet: fill ground, ink label. Never the primary. */
+/** The secondary action: ink-blue text only (no fill). Never the primary. */
 export function QuietButton({
   label, onPress, icon, trailingIcon, disabled, loading, small, style, accessibilityLabel, testID,
 }: {
@@ -32,17 +32,17 @@ export function QuietButton({
       style={({ pressed }) => [
         {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-          minHeight: small ? 36 : 44, paddingHorizontal: small ? 14 : 18, borderRadius: small ? 8 : 10,
-          backgroundColor: pressed ? colors.border : colors.surface,
-          opacity: disabled ? 0.5 : 1,
+          minHeight: small ? 36 : 44, paddingHorizontal: 0, borderRadius: 0,
+          backgroundColor: 'transparent',
+          opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
         },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={colors.ink} /> : (
+      {loading ? <ActivityIndicator size="small" color={colors.azure} /> : (
         <>
           {icon}
-          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.ink }}>{label}</Text>
+          <Text maxFontSizeMultiplier={2} style={{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.azure }}>{label}</Text>
           {trailingIcon}
         </>
       )}
@@ -51,8 +51,9 @@ export function QuietButton({
 }
 
 /**
- * One answer option: a quiet fill row. Selected = ink-blue outline on the
- * blue tint, the letter turns blue. No circle, no shadow.
+ * One answer option: a quiet fill row, no outline. Selected = the ink-blue
+ * tint with ink text; after correction 'ok' = soft green + trailing ✓,
+ * 'bad' = soft red + trailing ✕. No circles, no shadows.
  */
 export function OptionRow({
   letter, label, labelNode, selected, onPress, role = 'radio', accessibilityLabel, center, tone,
@@ -61,12 +62,16 @@ export function OptionRow({
   /** Draw the label yourself (e.g. MathRunsText); `label` stays the a11y text. */
   labelNode?: React.ReactNode;
   role?: 'radio' | 'checkbox' | 'button'; accessibilityLabel?: string; center?: boolean;
-  /** After correction: 'ok' / 'bad' recolour the outline. */
+  /** After correction: 'ok' / 'bad' tint the row and add a trailing mark. */
   tone?: 'ok' | 'bad';
 }) {
   const { colors, isDark } = useTheme();
-  const ring = tone === 'ok' ? colors.successInk : tone === 'bad' ? colors.dangerInk : colors.azure;
-  const on = selected || !!tone;
+  const okFill = isDark ? colors.successSoft : '#E8F5EC';
+  const badFill = isDark ? colors.dangerSoft : '#FDECEC';
+  const fill = (pressed: boolean) => (tone === 'ok' ? okFill
+    : tone === 'bad' ? badFill
+    : selected ? colors.azureSoft
+    : pressed ? colors.border : colors.surface);
   return (
     <Press
       onPress={() => { select(); onPress(); }}
@@ -75,21 +80,25 @@ export function OptionRow({
       accessibilityLabel={accessibilityLabel ?? (letter ? `${letter}. ${label}` : label)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14,
-        minHeight: 52, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 8,
-        borderWidth: 1.5, borderColor: on ? ring : 'transparent',
-        backgroundColor: selected ? (isDark ? colors.azureSoft : '#E8EFFA') : pressed ? colors.border : colors.surface,
+        minHeight: 52, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 0,
+        backgroundColor: fill(pressed),
       })}
     >
       {letter ? (
-        <Text style={{ width: 18, fontFamily: fonts.heading, fontSize: 15, color: selected ? colors.azure : colors.faint }}>{letter}</Text>
+        <Text style={{ width: 18, fontFamily: fonts.heading, fontSize: 15, color: colors.muted }}>{letter}</Text>
       ) : null}
       {labelNode ? <View style={{ flex: 1 }}>{labelNode}</View> : center ? (
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: selected ? colors.azure : colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
           <MathText text={label} style={{ fontSize: 16, lineHeight: 23, color: colors.ink }} />
         </View>
       )}
+      {tone ? (
+        <Text accessibilityElementsHidden importantForAccessibility="no" style={{ fontFamily: fonts.bold, fontSize: 17, color: tone === 'ok' ? colors.successInk : colors.dangerInk }}>
+          {tone === 'ok' ? '✓' : '✕'}
+        </Text>
+      ) : null}
     </Press>
   );
 }

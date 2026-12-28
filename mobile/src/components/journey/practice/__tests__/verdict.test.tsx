@@ -23,7 +23,7 @@ function labelOf(tree: any): string {
 test('a wrong answer names the right letter in the bar', () => {
   let tree: any;
   act(() => { tree = renderer.create(<VerdictStrip item={q} entry={{ selected: 0 }} t={t} />); });
-  expect(labelOf(tree)).toBe('Pas tout à fait. La bonne réponse est B. L’explication est juste au-dessus.');
+  expect(labelOf(tree)).toBe('Pas tout à fait. La bonne réponse est B.');
 });
 
 test('a right answer says so', () => {
@@ -32,7 +32,7 @@ test('a right answer says so', () => {
   expect(labelOf(tree)).toMatch(/^Bonne réponse/);
 });
 
-test('once checked, only the untouched options fade', () => {
+test('once checked, only the untouched options fade (words only, the fill stays)', () => {
   const opacityOf = (index: number) => {
     let tree: any;
     act(() => {
@@ -40,11 +40,24 @@ test('once checked, only the untouched options fade', () => {
         <AnswerOption item={q} index={index} entry={{ selected: 0 }} selected={false} checked onPress={() => {}} t={t} />,
       );
     });
-    const styled = tree.root.findAll((n: any) => n.props?.accessibilityRole === 'radio')[0];
-    const flat = [].concat(styled.props.style).flat(Infinity).filter(Boolean);
-    return flat.reduce((o: number | undefined, s: any) => (s && s.opacity != null ? s.opacity : o), undefined);
+    // The lowest opacity set anywhere inside the option; undefined when none.
+    const opacities = tree.root
+      .findAll((n: any) => typeof n.type === 'string')
+      .map((n: any) => [].concat(n.props.style).flat(Infinity).filter(Boolean)
+        .reduce((o: number | undefined, s: any) => (s && s.opacity != null ? s.opacity : o), undefined))
+      .filter((o: number | undefined) => o != null && o < 1);
+    return opacities.length ? Math.min(...opacities) : undefined;
   };
   expect(opacityOf(0)).toBeUndefined(); // the pick
   expect(opacityOf(1)).toBeUndefined(); // the key
-  expect(opacityOf(2)).toBe(0.5); // neither
+  expect(opacityOf(2)).toBe(0.4); // neither
+});
+
+test('the explanation drops an authored "Vrai." / "Faux :" lead (the verdict line says it)', () => {
+  const { stripVerdictLead } = require('../Answer');
+  expect(stripVerdictLead('Faux. La corrosion est un processus indésirable.')).toBe('La corrosion est un processus indésirable.');
+  expect(stripVerdictLead('Vrai : le fer rouille.')).toBe('Le fer rouille.');
+  expect(stripVerdictLead('Faux positif : un cas rare.')).toBe('Faux positif : un cas rare.');
+  expect(stripVerdictLead('Vrai.')).toBe('Vrai.');
+  expect(stripVerdictLead(undefined)).toBe('');
 });

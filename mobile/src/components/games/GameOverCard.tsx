@@ -8,7 +8,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { Text } from 'react-native';
-import { Trophy, Star, Crown, RefreshCw, Share2 } from 'lucide-react-native';
+import { Trophy, Zap, Crown, RefreshCw, Share2 } from 'lucide-react-native';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { success } from '../../utils/haptics';
 import useStore from '../../contexts/store';
@@ -112,7 +112,7 @@ export default function GameOverCard({
           <>
             {isRecord ? <RewardChip earned icon={<Trophy color={C.gold} size={16} />} label={t('Nouveau record personnel', 'Nouvo rekò pèsonèl')} /> : null}
             {reward && reward.xpEarned > 0 ? (
-              <RewardChip earned icon={<Star color={C.gold} size={16} />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' · ×2 cette semaine', ' · ×2 semèn nan') : ''}`} />
+              <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' · ×2 cette semaine', ' · ×2 semèn nan') : ''}`} />
             ) : null}
             {reward?.leveledUp ? (
               <RewardChip

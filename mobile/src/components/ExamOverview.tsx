@@ -1,20 +1,21 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, ArrowRight } from 'lucide-react-native';
-import { normalizeExamTitle } from '../utils/examUtils';
+import { normalizeExamTitle, normalizeSubject, normalizeLevel, subjectDisplayName } from '../utils/examUtils';
+import { examHeading } from '../../../shared/examNaming';
 import useStore from '../contexts/store';
-import { useColors, typeScale, fonts } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 import Button from './ui/Button';
-import { Stats, Sheet, Row, Fill } from './bd';
-import { calmTitle } from './ExamSectionContext';
+import { Sheet, BackLink, PageTitle, SectionHead, SECTION_GAP } from './bd';
+import { partTitle } from './ExamSectionContext';
 
 export type ExamSectionSummary = { title: string; count: number };
 
 /**
- * The exam's intro step inside the take screen (when it is opened without the
- * overview page). Boards: the title, one stats row, the parts as one sheet of
- * rows, and one solid "Commencer". No cards, no icon tiles.
+ * The exam's intro step inside the take screen (shown when it is opened
+ * without the overview page, e.g. resuming). Same heading as the overview
+ * page (« Mathématiques · Graphe », the rest as one meta line), three stats,
+ * the parts as one sheet of rows, and the one solid button right after them.
  */
 export default function ExamOverview({
   exam,
@@ -24,6 +25,7 @@ export default function ExamOverview({
   answeredCount,
   onStart,
   onBack,
+  backLabel,
 }: {
   exam: any;
   sections: ExamSectionSummary[];
@@ -32,13 +34,30 @@ export default function ExamOverview({
   answeredCount: number;
   onStart: () => void;
   onBack: () => void;
+  /** The parent screen's name, for the back control. */
+  backLabel?: string;
 }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const title = normalizeExamTitle(exam);
+
+  const subject = normalizeSubject(String(exam?.subject ?? ''));
+  // The paper's own name as the title (« Graphe »), the subject leading the
+  // meta line; a paper without a nickname is titled by its subject.
+  const heading = (() => {
+    const subj = subject && subject !== 'Autre' ? subjectDisplayName(subject) : '';
+    const lang = isCreole ? 'ht' : 'fr';
+    const h = examHeading(exam, subj, lang);
+    if (!h.title) return { title: normalizeExamTitle(exam), subtitle: '' };
+    if (!subj || h.title === subj) return h;
+    const own = examHeading(exam, '', lang);
+    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' · ') };
+  })();
+  const levelLabel = normalizeLevel(String(exam?.level ?? ''));
+  const meta = [heading.subtitle, levelLabel].filter(Boolean).join(' · ');
+
   const durationMin = Number(exam?.duration_minutes) || 0;
   const totalPoints = Number(exam?.total_points) || 0;
   const duration = durationMin
@@ -49,76 +68,67 @@ export default function ExamOverview({
     duration ? { label: t('Durée', 'Dire'), value: duration } : null,
     { label: t(questionCount > 1 ? 'Questions' : 'Question', 'Kesyon'), value: String(questionCount) },
     totalPoints > 0 ? { label: t('Points', 'Pwen'), value: String(totalPoints) } : null,
-    sections.length > 1 ? { label: t('Parties', 'Pati'), value: String(sections.length) } : null,
   ].filter(Boolean) as { label: string; value: string }[];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4 }}>
-        <TouchableOpacity onPress={onBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <ChevronLeft color={colors.ink} size={26} />
-        </TouchableOpacity>
+      <View style={{ paddingHorizontal: 16 }}>
+        <BackLink label={backLabel || t('Examens', 'Egzamen')} onPress={onBack} />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: colors.ink }}>
-          {title}
-        </Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 16 }}>
+        <PageTitle sub={meta || undefined}>{heading.title}</PageTitle>
 
-        <Stats items={stats} style={{ marginTop: 20 }} />
+        {/* The paper in numbers: equal columns (1/3 width each), no rules. */}
+        <View accessible accessibilityLabel={stats.map((s) => `${s.value} ${s.label}`).join(', ')} style={{ flexDirection: 'row', marginTop: 24 }}>
+          {stats.map((it) => (
+            <View key={it.label} style={{ width: '33.333%' }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint }}>{it.label}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{it.value}</Text>
+            </View>
+          ))}
+        </View>
 
         {hasProgress ? (
-          <Fill style={{ marginTop: 24, padding: 16 }}>
-            <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
-              {t(
-                `Progression sauvegardée : ${answeredCount} réponse${answeredCount > 1 ? 's' : ''} enregistrée${answeredCount > 1 ? 's' : ''} sur ${questionCount}.`,
-                `Pwogrè konsève : ${answeredCount} repons anrejistre sou ${questionCount}.`,
-              )}
-            </Text>
-          </Fill>
+          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            {t(`${answeredCount}/${questionCount} répondues`, `${answeredCount}/${questionCount} reponn`)}
+          </Text>
         ) : null}
 
         {sections.length > 0 ? (
-          <View style={{ marginTop: 32 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 19, letterSpacing: -0.4, color: colors.ink, marginBottom: 10 }}>
-              {t('Structure', 'Estrikti')}
-            </Text>
+          <View style={{ marginTop: SECTION_GAP }}>
+            <SectionHead title={t('Structure', 'Estrikti')} />
             <Sheet>
               {sections.map((sec, i) => (
-                <Row
+                <View
                   key={i}
-                  left={<Text style={{ width: 22, fontFamily: fonts.heading, fontSize: 17, color: colors.azure }}>{String.fromCharCode(65 + (i % 26))}</Text>}
-                  title={calmTitle(sec.title)}
-                  right={
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, fontVariant: ['tabular-nums'] }}>
-                      {sec.count} {t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}
-                    </Text>
-                  }
-                />
+                  accessible
+                  accessibilityLabel={`${partTitle(sec.title)}, ${sec.count} ${t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.border }}
+                >
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 16, lineHeight: 21, color: colors.ink }}>{partTitle(sec.title)}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                    {/exercice/i.test(sec.title)
+                      ? t(`${sec.count} exercice${sec.count > 1 ? 's' : ''}`, `${sec.count} egzèsis`)
+                      : t(`${sec.count} question${sec.count > 1 ? 's' : ''}`, `${sec.count} kesyon`)}
+                  </Text>
+                </View>
               ))}
             </Sheet>
           </View>
         ) : null}
-      </ScrollView>
 
-      {/* Start CTA — safe-area aware so it always clears the home indicator /
-          Android gesture bar (the floating tab bar is hidden here via focus mode). */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
+        {/* The one primary, right after the content (no empty gap above it).
+            The tab bar is hidden here (focus mode), so nothing covers it. */}
         <Button
           onPress={onStart}
           variant="primary"
           size="lg"
           fullWidth
-          trailingIcon={<ArrowRight color="#ffffff" size={18} strokeWidth={2.4} />}
-          label={hasProgress ? t("Reprendre l'examen", 'Kontinye egzamen an') : t("Commencer l'examen", 'Kòmanse egzamen an')}
-          style={{ borderRadius: 10 }}
+          style={{ marginTop: 32 }}
+          label={hasProgress ? t('Reprendre l’examen', 'Kontinye egzamen an') : t('Commencer l’examen', 'Kòmanse egzamen an')}
         />
-        <Text style={[typeScale.caption, { textAlign: 'center', color: colors.faint, marginTop: 8 }]}>
-          {hasProgress
-            ? t('Tu reprendras là où tu t’étais arrêté.', 'W ap kontinye kote ou te rete a.')
-            : t('Ta progression est enregistrée automatiquement.', 'Pwogrè ou ap konsève otomatikman.')}
-        </Text>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

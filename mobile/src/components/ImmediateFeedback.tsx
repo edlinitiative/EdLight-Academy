@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Text, View, Pressable } from 'react-native';
-import { Check, CircleDashed, Lock, X } from 'lucide-react-native';
+import { Check, CircleDashed, X } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { usePq } from './journey/practice/bdPractice';
@@ -49,13 +49,15 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
   const explanation = String(question?.explanation || question?.model_answer || '').trim();
 
   const label = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint } as const;
+  // Nothing beyond the verdict: the verdict line alone, inline (no empty fill).
+  const hasBody = !!essay || !!correctText || blanks.length > 0 || !!explanation;
   return (
-    <View style={{ backgroundColor: c.bg, paddingVertical: 18, paddingHorizontal: 18, gap: 12 }}>
+    <View style={hasBody ? { backgroundColor: colors.surface, paddingVertical: 18, paddingHorizontal: 18, gap: 12 } : { gap: 12 }}>
       <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${c.label}${status !== 'ungraded' ? `, ${awarded} sur ${maxPts}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <c.Icon color={c.ink} size={17} strokeWidth={2.6} />
+        {/* The verdict in words and colour only: no icon in the panel. */}
         <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 16, color: c.ink }}>{c.label}</Text>
         {status !== 'ungraded' ? (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{` / ${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>{awarded}<Text style={{ color: colors.faint }}>{`/${maxPts} pt${maxPts > 1 ? 's' : ''}`}</Text></Text>
         ) : null}
       </View>
 
@@ -96,14 +98,10 @@ export default function ImmediateFeedback({ result, question }: { result: any; q
           <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ fontFamily: fonts.bold, fontSize: 14, color: colors.azure }}>{open ? t('Masquer l’explication', 'Kache eksplikasyon an') : t('Voir l’explication', 'Wè eksplikasyon an')}</Text>
           </Pressable>
-          {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 23, color: colors.ink }} /> : null}
+          {open ? <MathText text={explanation} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : null}
         </View>
       ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Lock color={colors.faint} size={13} />
-        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, flex: 1 }}>{t('Réponse vérifiée : elle ne peut plus être modifiée.', 'Repons verifye : ou pa ka chanje l ankò.')}</Text>
-      </View>
     </View>
   );
 }

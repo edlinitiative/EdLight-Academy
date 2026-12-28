@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { fonts, useColors } from '../theme/theme';
@@ -17,6 +17,10 @@ import { proseSegments, stripProseMarks } from '../utils/proseMarks';
  * (the old code fed the entire sentence to katex.render, which painted it in
  * KaTeX's red error style and clipped it at a fixed height).
  *
+ * Prose inside the WebView uses the system sans. Embedding Source Sans here
+ * (2026-12-27) made the page heavy enough that the WebView sometimes never
+ * painted on a cold start, leaving the question blank. Reliability first.
+ *
  * TRUE OFFLINE: the KaTeX CSS (with every woff2 font inlined as a base64
  * data: URI), engine, and auto-render helper are all bundled via `katexAssets`
  * (snapshotted from the installed katex package by scripts/genKatexAssets.mjs).
@@ -28,17 +32,19 @@ import { proseSegments, stripProseMarks } from '../utils/proseMarks';
  * The WebView reports its rendered height back through postMessage so long,
  * wrapping questions are never cut off.
  */
-const KATEX_HTML = (text: string, display: boolean, ink: string) => `
+const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, lineHeight?: number) => `
 <!DOCTYPE html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${KATEX_CSS}</style>
 <style>
-  body {
-    margin: 0; padding: 2px;
+  /* Flush with the native 16pt margin; only the $…$ segments use KaTeX's glyphs. */
+  html, body {
+    margin: 0; padding: 0;
     font-family: -apple-system, system-ui, sans-serif;
-    font-size: 16px; line-height: 1.5; color: ${ink};
+    font-size: ${size}px; line-height: ${lineHeight ? `${lineHeight}px` : 1.45}; color: ${ink};
+    -webkit-text-size-adjust: 100%;
     background: transparent;
   }
   /* The text's own line breaks ("a) …\nb) …") are kept; HTML would run the
@@ -70,7 +76,8 @@ const KATEX_HTML = (text: string, display: boolean, ink: string) => `
             { left: '\\\\[', right: '\\\\]', display: true },
           ],
           throwOnError: false,
-          // Inline \\frac is set at ~70%; keep fractions at text size.
+          // Inline \\frac would be set at ~70% (illegible on a phone); keep fractions
+          // at text size, as before (r7 tried text style: too small).
           macros: { '\\\\frac': '\\\\dfrac' },
         });
       } else {
@@ -85,6 +92,8 @@ const KATEX_HTML = (text: string, display: boolean, ink: string) => `
     postHeight();
     setTimeout(postHeight, 150);
     setTimeout(postHeight, 500);
+    setTimeout(postHeight, 1200);
+    setTimeout(postHeight, 2400);
   });
 </script>
 </body>
@@ -128,7 +137,7 @@ function CodeBlock({ text }: { text: string }) {
   const colors = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}
-      style={{ borderRadius: 8, backgroundColor: colors.surfaceAlt }}
+      style={{ borderRadius: 0, backgroundColor: colors.surfaceAlt }}
       contentContainerStyle={{ padding: 14 }}>
       <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13, lineHeight: 17, color: colors.ink }}>{text}</Text>
     </ScrollView>
@@ -149,26 +158,46 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   const useKatex = katex != null;
   const safeText = useKatex ? katex : rawText;
   const [height, setHeight] = useState(display ? 44 : 28);
-  const html = useMemo(() => KATEX_HTML(safeText, display, colors.ink), [safeText, display, colors.ink]);
+  // Cold-start safety (2026-12-27): the WebView can take seconds to load, or
+  // not load at all, which left exam questions blank. Until it reports its
+  // height, the readable native version shows in its place; the typeset one
+  // swaps in when ready. A WebView that hasn't loaded after 4 s is remounted once.
+  const [loaded, setLoaded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const flatStyle = StyleSheet.flatten(style) ?? {};
+  const size = typeof flatStyle.fontSize === 'number' ? flatStyle.fontSize : 16;
+  const lh = typeof flatStyle.lineHeight === 'number' ? flatStyle.lineHeight : undefined;
+  const html = useMemo(() => KATEX_HTML(safeText, display, colors.ink, size, lh), [safeText, display, colors.ink, size, lh]);
+
+  useEffect(() => {
+    if (!useKatex || loaded || attempt >= 1) return;
+    const id = setTimeout(() => setAttempt((a) => a + 1), 4000);
+    return () => clearTimeout(id);
+  }, [useKatex, loaded, attempt, html]);
 
   if (!safeText) return null;
   // Plain path: prose with its bold runs, and every bit of LaTeX-ish markup
   // turned into text with real exponents and indices (MathRunsText).
-  if (!useKatex) {
+  const plain = (src: string) => {
     const flat = StyleSheet.flatten(style) ?? {};
     const fontSize = typeof flat.fontSize === 'number' ? flat.fontSize : 16;
-    const inner = { color: flat.color ?? colors.ink, fontFamily: flat.fontFamily };
+    // Source Sans unless the caller names a face: a bare <Text> falls back to
+    // the system font, which is how question text ended up in SF.
+    const family = flat.fontFamily ?? fonts.regular;
+    const inner = { color: flat.color ?? colors.ink, fontFamily: family };
     return (
-      <Text style={[{ color: colors.ink }, style]}>
-        {proseSegments(safeText).map((r, i) => (r.bold
+      <Text style={[{ color: colors.ink, fontFamily: fonts.regular }, style]}>
+        {proseSegments(src).map((r, i) => (r.bold
           ? <Text key={i} style={{ fontFamily: fonts.bold }}>{renderRuns(mathToRuns(r.text), fontSize, { ...inner, fontFamily: fonts.bold }, `b${i}-`)}</Text>
           : <React.Fragment key={i}>{renderRuns(mathToRuns(r.text), fontSize, inner, `p${i}-`)}</React.Fragment>))}
       </Text>
     );
-  }
+  };
+  if (!useKatex) return plain(safeText);
 
-  return (
+  const web = (
     <WebView
+      key={attempt}
       source={{ html }}
       // `backgroundColor: 'transparent'` alone only clears the surface on iOS —
       // on Android the native WebView still paints white, which hid every
@@ -178,12 +207,21 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
       style={{ height, backgroundColor: 'transparent', ...StyleSheet.flatten(style) }}
       onMessage={(e) => {
         const h = Number(e.nativeEvent?.data);
-        if (Number.isFinite(h) && h > 0) setHeight(Math.min(Math.max(h, 24), 800));
+        if (Number.isFinite(h) && h > 0) { setHeight(Math.min(Math.max(h, 24), 800)); setLoaded(true); }
       }}
       scrollEnabled={false}
       showsVerticalScrollIndicator={false}
       originWhitelist={['*']}
     />
+  );
+  if (loaded) return web;
+  // Not loaded yet: the native version holds the place; the WebView loads
+  // invisibly on top and takes over on its first height message.
+  return (
+    <View>
+      {plain(rawText)}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 }}>{web}</View>
+    </View>
   );
 }
 

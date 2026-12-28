@@ -242,7 +242,7 @@ export default function AuthScreen() {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     minHeight: 50,
-    borderRadius: 8,
+    borderRadius: 0,
     paddingHorizontal: 14,
     borderWidth: focused === key ? 2 : 1,
     backgroundColor: colors.bg,
@@ -305,7 +305,7 @@ export default function AuthScreen() {
               accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
               accessibilityState={{ disabled: loading }}
               style={({ pressed }) => ({
-                minHeight: 50, borderRadius: 8, borderWidth: 1, borderColor: colors.border,
+                minHeight: 50, borderRadius: 0, borderWidth: 1, borderColor: colors.border,
                 backgroundColor: pressed ? colors.surface : colors.bg,
                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
                 opacity: loading ? 0.6 : 1,

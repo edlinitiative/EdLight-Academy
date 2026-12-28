@@ -75,9 +75,6 @@ export default function FillBlankAnswer({
 
   return (
     <View>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 6 }}>
-        {t(`Complète les ${count} blancs`, `Ranpli ${count} espas vid yo`)}
-      </Text>
       <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
 
       {Array.from({ length: count }, (_, i) => (
@@ -94,7 +91,7 @@ export default function FillBlankAnswer({
           <TextInput
             value={values[i]}
             onChangeText={(v) => setBlank(i, v)}
-            placeholder={t('Ta réponse…', 'Repons ou…')}
+            placeholder={t('Ta réponse', 'Repons ou')}
             placeholderTextColor={colors.faint}
             accessibilityLabel={
               hints[i]
@@ -103,11 +100,10 @@ export default function FillBlankAnswer({
             }
             style={{
               backgroundColor: colors.surface,
-              borderRadius: 8,
-              borderWidth: 1.5,
-              borderColor: values[i] ? colors.azure : 'transparent',
+              borderRadius: 0,
               paddingHorizontal: 14,
               minHeight: 48,
+              fontFamily: fonts.regular,
               fontSize: 16,
               color: colors.ink,
             }}
@@ -157,7 +153,7 @@ export function InlineFillBlank({ text, value, onChange, header }: {
     next[i] = v;
     onChange(next.every((x) => !x.trim()) ? '' : next.join('|'));
   };
-  const word = { fontSize: 17, lineHeight: 32, color: colors.ink } as const;
+  const word = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: colors.ink } as const;
 
   return (
     <View style={{ gap: 14 }}>
@@ -173,26 +169,27 @@ export function InlineFillBlank({ text, value, onChange, header }: {
           return (
             <React.Fragment key={i}>
               {i > 0 ? (
+                // A full-width field on its own line where the blank sits:
+                // filled surface, no border.
                 <TextInput
                   value={values[i - 1]}
                   onChangeText={(v) => set(i - 1, v)}
-                  placeholder={hint || '…'}
+                  placeholder={hint || t('Ta réponse', 'Repons ou')}
                   placeholderTextColor={colors.faint}
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardAppearance={isDark ? 'dark' : 'light'}
                   accessibilityLabel={blankCount > 1 ? t(`Blanc ${i}`, `Espas vid ${i}`) : t('Blanc à compléter', 'Espas pou ranpli')}
                   style={{
-                    minWidth: hint ? Math.max(96, hint.length * 10 + 24) : 96, minHeight: 44, marginHorizontal: 2,
-                    paddingHorizontal: 12, paddingVertical: 8, textAlign: 'center', fontSize: 16, color: colors.ink,
-                    backgroundColor: colors.surface, borderRadius: 8,
-                    borderWidth: 1.5, borderColor: values[i - 1] ? colors.azure : 'transparent',
+                    width: '100%', minHeight: 48, marginVertical: 8,
+                    paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 16, color: colors.ink,
+                    backgroundColor: colors.surface, borderRadius: 0,
                   }}
                 />
               ) : null}
               {flowPieces(clean).map((p, j) => (p.kind === 'break'
                 ? <View key={`${i}-${j}`} style={{ width: '100%', height: 0 }} />
-                : <Text key={`${i}-${j}`} style={word}>{renderRuns(p.runs, word.fontSize, { color: word.color })}</Text>))}
+                : <Text key={`${i}-${j}`} style={word}>{renderRuns(p.runs, word.fontSize, { color: word.color, fontFamily: word.fontFamily })}</Text>))}
             </React.Fragment>
           );
         })}

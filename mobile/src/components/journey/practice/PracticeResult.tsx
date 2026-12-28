@@ -9,9 +9,9 @@
  */
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
-import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp, ChevronLeft } from 'lucide-react-native';
+import { Check, Clock, AlertCircle, Smartphone, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { Stats, Sheet, Fill, SectionHead, TextLink } from '../../bd';
+import { Stats, Sheet, Fill, SectionHead, TextLink, BackLink, PageTitle } from '../../bd';
 import { usePq } from './bdPractice';
 import Button from '../../ui/Button';
 import { AnswerStatus, Correction } from './Answer';
@@ -137,21 +137,13 @@ export default function PracticeResult({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 28 }}>
         {onClose ? (
-          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' }}>
-            {({ pressed }) => (
-              <>
-                <ChevronLeft color={pressed ? colors.ink : colors.muted} size={18} />
-                <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: pressed ? colors.ink : colors.muted }}>{t('Fermer', 'Fèmen')}</Text>
-              </>
-            )}
-          </Pressable>
+          <BackLink label={t('Fermer', 'Fèmen')} onPress={onClose} />
         ) : null}
 
         {/* Score (quiz) or what happened (practice) */}
         <View style={{ marginTop: 10 }}>
           {context ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.faint, marginBottom: 4 }}>{context}</Text> : null}
-          <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: 24, lineHeight: 29, letterSpacing: -0.6, color: colors.ink }}>{headerTitle}</Text>
+          <PageTitle>{headerTitle}</PageTitle>
           {mode === 'quiz' ? (
             <>
               <Text
@@ -159,7 +151,7 @@ export default function PracticeResult({
                 style={{ marginTop: 20, fontFamily: fonts.heading, fontSize: 44, lineHeight: 50, letterSpacing: -1.6, color: colors.ink, fontVariant: ['tabular-nums'] }}
               >
                 {tl.correct}
-                <Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{` / ${tl.scored}`}</Text>
+                <Text style={{ fontSize: 22, letterSpacing: -0.4, color: colors.faint }}>{`/${tl.scored}`}</Text>
               </Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
                 {tl.scored > 0 ? t(`bonnes réponses · ${pct} %`, `bon repons · ${pct} %`) : t('aucune question notée', 'pa gen kesyon ki gen nòt')}
@@ -168,25 +160,17 @@ export default function PracticeResult({
           ) : (
             <Text style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink, marginTop: 16 }}>
               {t(`${questionsLabel(seen, t)} vue${seen > 1 ? 's' : ''}`, `${seen} kesyon ou wè`)}
-              <Text style={{ fontFamily: fonts.medium, color: colors.muted }}>{t(' · l’entraînement libre n’a pas de score', ' · pratik lib pa gen nòt')}</Text>
             </Text>
           )}
           {verdict ? <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: colors.ink, marginTop: 12 }}>{verdict}</Text> : null}
 
           <Stats items={stats} style={{ marginTop: 22, flexWrap: 'wrap', rowGap: 12 }} />
-          {tl.unanswered > 0 || tl.ungraded > 0 ? (
-            <Text style={[meta, { marginTop: 12 }]}>
-              {t('Les questions sans réponse ou non corrigées ne comptent pas comme des erreurs et ne vont pas dans Révision.',
-                'Kesyon san repons oswa ki pa korije yo pa konte kòm erè e yo pa ale nan Revizyon.')}
-            </Text>
-          ) : null}
 
           {/* What was saved */}
           <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16 }}>
             <SavedIcon color={kind === 'unconfirmed' ? pq.warn : kind === 'confirmed' ? pq.ok : colors.faint} size={16} style={{ marginTop: 3 }} />
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={meta}>
-                {mode === 'quiz' ? t('Ton score est gardé sur ce téléphone. ', 'Nòt ou kenbe sou telefòn sa a. ') : ''}
                 {savedText}
               </Text>
               {kind === 'unconfirmed' ? <TextLink small label={t('Réessayer maintenant', 'Eseye ankò kounye a')} onPress={onRecheck} /> : null}

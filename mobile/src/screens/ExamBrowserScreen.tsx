@@ -1,14 +1,14 @@
-import { Press } from '../components/bd';
+import { Press, Tabs, BackLink, PageTitle, SectionHead, SECTION_GAP } from '../components/bd';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, Pressable, RefreshControl, Modal, FlatList,
+  View, Text, ScrollView, TouchableOpacity, RefreshControl, Modal, FlatList,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  ChevronLeft, ChevronRight, CheckCircle2, SlidersHorizontal, X,
+  ChevronRight, CheckCircle2, SlidersHorizontal, X,
 } from 'lucide-react-native';
 import { fetchFullCatalog } from '../utils/examCatalog';
 import { normalizeSubject, normalizeExamTitle, examTitleParts, subjectDisplayName, isListedExam } from '../utils/examUtils';
@@ -30,7 +30,7 @@ type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamBrowser'>;
 
 // Screen title per level — [fr, ht], resolved through the screen's `t` helper.
 const LEVEL_LABEL: Record<string, [string, string]> = {
-  terminale: ['Terminale (Bac)', 'Tèminal (Bak)'],
+  terminale: ['Terminale', 'Tèminal'],
   '9e': ['9ème Année', '9yèm Ane'],
   university: ['Université', 'Inivèsite'],
 };
@@ -63,6 +63,20 @@ const CURATED_LEVEL_LABEL: Record<string, [string, string]> = {
  * the web's naming); the year is the section heading, so it only leads the
  * row when years are mixed (search, "sorted for your level").
  */
+/** What a row says after its title: the parts that tell papers apart. */
+function examRowMeta(exam: any, isCreole: boolean, showSubject: boolean): string {
+  const parts = examTitleParts(exam);
+  const named = sessionRowName({ ...exam, _topic: parts.topic, _session: parts.session, _examType: parts.examType }, isCreole ? 'ht' : 'fr');
+  return [showSubject ? named.title : '', named.subtitle].filter(Boolean).join(' · ');
+}
+
+/** "3 h", "2 h 30", "45 min" — or '' when the paper has no duration. */
+function formatDuration(exam: any): string {
+  const durationMin = Number(exam?.duration_minutes) || 0;
+  if (!durationMin) return '';
+  return durationMin >= 60 ? `${Math.floor(durationMin / 60)} h${durationMin % 60 ? ` ${String(durationMin % 60).padStart(2, '0')}` : ''}` : `${durationMin} min`;
+}
+
 function ExamRow({
   exam,
   attemptInfo,
@@ -71,6 +85,9 @@ function ExamRow({
   showYear,
   first,
   last: _last,
+  hideMeta,
+  showDuration = true,
+  groupYear,
 }: {
   exam: any;
   attemptInfo?: { percentage: number | null; attempted: boolean } | null;
@@ -79,6 +96,12 @@ function ExamRow({
   showYear: boolean;
   first: boolean;
   last: boolean;
+  /** The meta every row of its year shares: said once, not on each row. */
+  hideMeta?: boolean;
+  /** False when this paper's duration is the one the header carries. */
+  showDuration?: boolean;
+  /** The year heading the row sits under: its session isn't repeated. */
+  groupYear?: string;
 }) {
   const language = useStore((s) => s.language);
   const { colors } = useTheme();
@@ -91,12 +114,22 @@ function ExamRow({
   const named = sessionRowName({ ...exam, _topic: parts.topic, _session: parts.session, _examType: parts.examType }, isCreole ? 'ht' : 'fr');
   const yearNum = parts.year ? Number(parts.year) : 0;
 
-  const durationMin = Number(exam.duration_minutes) || 0;
-  const duration = durationMin
-    ? (durationMin >= 60 ? `${Math.floor(durationMin / 60)} h${durationMin % 60 ? ` ${String(durationMin % 60).padStart(2, '0')}` : ''}` : `${durationMin} min`)
-    : '';
+  const duration = formatDuration(exam);
   const title = showSubject ? subjectLabel : named.title;
-  const meta = [showSubject ? named.title : '', named.subtitle, duration].filter(Boolean).join(' · ');
+  // Every row carries the same two-line shape: what the paper is and where it
+  // comes from ("Session de juillet 2025", "Épreuve officielle 2025"). The
+  // duration is said once in the page header when every paper shares it.
+  void hideMeta;
+  const rawKind = named.subtitle || `${t('Épreuve officielle', 'Egzamen ofisyèl')}${yearNum ? ` ${yearNum}` : ''}`;
+  // Under a year heading the row doesn't repeat it: "Session de juillet 2025"
+  // under "2025" says nothing new (dropped); "Épreuve officielle 2025" keeps
+  // only "Épreuve officielle".
+  const kind = groupYear && rawKind.endsWith(` ${groupYear}`)
+    ? (/^(Session|Sesyon)\b/i.test(rawKind) ? '' : rawKind.slice(0, -(groupYear.length + 1)))
+    : rawKind;
+  // Every row keeps a subtitle (r7: constant heights) — when the trimmed kind
+  // leaves nothing, fall back to the full provenance ("Session de juillet 2025").
+  const meta = [showSubject ? named.title : '', kind, showDuration ? duration : ''].filter(Boolean).join(' · ') || rawKind;
 
   const done = !!attemptInfo?.attempted;
   const pct = typeof attemptInfo?.percentage === 'number' ? Math.round(attemptInfo.percentage) : null;
@@ -110,7 +143,8 @@ function ExamRow({
       accessibilityLabel={a11y}
       style={({ pressed }) => ({
         // Boards: one sheet of hairline rows on the white page (no fill card).
-        flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 68,
+        // Single-line rows 52pt, two-line 64pt (r6), content centred.
+        flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: meta ? 64 : 52,
         backgroundColor: pressed ? colors.surface : 'transparent',
         borderTopWidth: first ? 1 : 0, borderBottomWidth: 1, borderColor: colors.border,
       })}
@@ -124,7 +158,7 @@ function ExamRow({
         </Text>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 16, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
         {meta ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }} numberOfLines={2}>{meta}</Text> : null}
       </View>
       {/* A finished paper shows its score: the number is the reason to come back. */}
@@ -145,7 +179,7 @@ function ExamRow({
 
 type ListItem =
   | { kind: 'year'; key: string; label: string; count: number }
-  | { kind: 'exam'; key: string; exam: any; first: boolean; last: boolean };
+  | { kind: 'exam'; key: string; exam: any; first: boolean; last: boolean; hideMeta?: boolean };
 
 export default function ExamBrowserScreen() {
   const insets = useSafeAreaInsets();
@@ -330,15 +364,29 @@ export default function ExamBrowserScreen() {
       groups.get(y)!.push(e);
     }
     const keys = [...groups.keys()].sort((a, b) => (b ? parseInt(b, 10) : 0) - (a ? parseInt(a, 10) : 0));
+    const showSubject = subject === 'Tout';
     for (const y of keys) {
       const list = groups.get(y)!;
+      // The meta most rows of this year share ("Session de juillet 2025 · 3 h")
+      // is dropped from those rows: only what differs is said.
+      const metas = list.map((e) => examRowMeta(e, isCreole, false));
+      const freq = new Map<string, number>();
+      metas.forEach((m) => { if (m) freq.set(m, (freq.get(m) ?? 0) + 1); });
+      let common = '';
+      freq.forEach((n, m) => { if (n >= 2 && n > (freq.get(common) ?? 0)) common = m; });
       out.push({ kind: 'year', key: `y-${y || 'type'}`, label: y || t('Sujets types', 'Sijè tip'), count: list.length });
-      list.forEach((exam, i) => out.push({ kind: 'exam', key: String(exam.exam_id ?? exam.id ?? `${y}-${i}`), exam, first: i === 0, last: i === list.length - 1 }));
+      list.forEach((exam, i) => out.push({
+        kind: 'exam', key: String(exam.exam_id ?? exam.id ?? `${y}-${i}`), exam, first: i === 0, last: i === list.length - 1,
+        hideMeta: !!common && metas[i] === common && !showSubject,
+      }));
     }
     return out;
-  }, [displayed, grouped, isCreole]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [displayed, grouped, isCreole, subject]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const activeFilterCount = [subject !== 'Tout', yearFilter !== 'Tout', statusFilter !== 'all'].filter(Boolean).length;
+  // The sheet's own filters (year, status); the subject is the page itself.
+  const activeFilterCount = [yearFilter !== 'Tout', statusFilter !== 'all'].filter(Boolean).length;
+  // Opened on one subject: no cross-subject switcher on its page.
+  const singleSubject = !!initialSubject;
   const levelLabelPair = LEVEL_LABEL[activeLevel] ?? LEVEL_LABEL[level];
   const levelTitle = activeLevel === 'all'
     ? t('Tous les examens', 'Tout egzamen')
@@ -346,6 +394,15 @@ export default function ExamBrowserScreen() {
   const screenTitle = subject !== 'Tout' ? subjectDisplayName(subject) : levelTitle;
   const inSubject = subject !== 'Tout' ? exams.filter((e) => normalizeSubject(e.subject ?? '') === subject) : exams;
   const inSubjectDone = inSubject.filter((e) => !!results[String(e.exam_id ?? e.id ?? '')]).length;
+  // The page’s usual duration ("3 h"): left to the paper page (r6); a row only
+  // states its own duration when it differs.
+  const sharedDuration = (() => {
+    const freq = new Map<string, number>();
+    inSubject.forEach((e) => { const d = formatDuration(e); if (d) freq.set(d, (freq.get(d) ?? 0) + 1); });
+    let best = '';
+    freq.forEach((n, d) => { if (n > (freq.get(best) ?? 0)) best = d; });
+    return best;
+  })();
   const curatedChipLabel = activeLevel === 'all'
     ? t('Tous les niveaux', 'Tout nivo')
     : (CURATED_LEVEL_LABEL[activeLevel]
@@ -373,43 +430,37 @@ export default function ExamBrowserScreen() {
     setActiveLevel((cur) => (cur === curatedLevel ? 'all' : (curatedLevel ?? level)));
   }
 
-  // One header for the loading, error and loaded states, so nothing shifts.
+  // One header for the loading, error and loaded states, so nothing shifts:
+  // the app's back row (ink-blue chevron + parent label, filters on the
+  // right), then the large title and its meta.
   const headerRow = (withFilters: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 8, backgroundColor: colors.bg }}>
-      <TouchableOpacity
-        onPress={goBackToExams}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={t('Retour', 'Retounen')}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <ChevronLeft color={colors.ink} size={26} />
-      </TouchableOpacity>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.section, { color: colors.ink }]}>{screenTitle}</Text>
-        {withFilters && exams.length > 0 ? (
-          <Text style={[typeScale.meta, { color: colors.muted }]}>
-            {[subject !== 'Tout' ? levelTitle : '', `${inSubject.length} ${t('sujets', 'sijè')}`, inSubjectDone > 0 ? `${inSubjectDone} ${t(inSubjectDone > 1 ? 'terminés' : 'terminé', 'fini')}` : ''].filter(Boolean).join(' · ')}
-          </Text>
+    <View style={{ backgroundColor: colors.bg, paddingBottom: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 8, minHeight: 44 }}>
+        <BackLink label={t('Examens', 'Egzamen')} onPress={goBackToExams} style={{ marginLeft: 16 }} />
+        {withFilters ? (
+          <TouchableOpacity
+            onPress={() => setShowFilters(true)}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, minHeight: 44, justifyContent: 'center' }}
+          >
+            <SlidersHorizontal color={colors.azure} size={20} />
+            {activeFilterCount > 0 ? (
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>{activeFilterCount}</Text>
+            ) : null}
+          </TouchableOpacity>
         ) : null}
       </View>
-      {withFilters ? (
-        <TouchableOpacity
-          onPress={() => setShowFilters(true)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={activeFilterCount > 0 ? t(`Filtres, ${activeFilterCount} actifs`, `Filt, ${activeFilterCount} aktif`) : t('Filtres', 'Filt')}
-          style={{
-            flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, marginRight: 6,
-            borderRadius: 8, backgroundColor: colors.surface,
-          }}
+      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
+        <PageTitle
+          sub={withFilters && exams.length > 0
+            ? [subject !== 'Tout' ? levelTitle : '', `${inSubject.length} ${t('sujets', 'sijè')}`, inSubjectDone > 0 ? `${inSubjectDone} ${t(inSubjectDone > 1 ? 'terminés' : 'terminé', 'fini')}` : ''].filter(Boolean).join(' · ')
+            : undefined}
         >
-          <SlidersHorizontal color={activeFilterCount > 0 ? colors.azure : colors.ink} size={17} />
-          <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: activeFilterCount > 0 ? colors.azure : colors.ink }}>
-            {activeFilterCount > 0 ? String(activeFilterCount) : t('Filtres', 'Filt')}
-          </Text>
-        </TouchableOpacity>
-      ) : null}
+          {screenTitle}
+        </PageTitle>
+      </View>
     </View>
   );
 
@@ -418,7 +469,7 @@ export default function ExamBrowserScreen() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
         {headerRow(false)}
         <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
-          <Skeleton height={44} radius={10} />
+          <Skeleton height={44} radius={8} />
         </View>
         {/* Card skeletons match the real ExamCard so nothing resizes on load. */}
         <View style={{ marginHorizontal: 16, marginTop: 16, borderTopWidth: 1, borderTopColor: colors.border }}>
@@ -454,18 +505,13 @@ export default function ExamBrowserScreen() {
           <View
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 12,
-              paddingLeft: 16, paddingRight: 8, paddingVertical: 8,
-              backgroundColor: colors.surface,
+              paddingVertical: 4,
+              borderBottomWidth: 1, borderBottomColor: colors.border,
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }} numberOfLines={1}>
                 {curatedChipLabel}
-              </Text>
-              <Text style={[typeScale.label, { color: colors.muted }]} numberOfLines={1}>
-                {activeLevel === curatedLevel
-                  ? t('Adapté à ton profil', 'Adapte pou pwofil ou')
-                  : t('Affichage de tous les examens', 'N ap montre tout egzamen')}
               </Text>
             </View>
             <TouchableOpacity
@@ -487,38 +533,26 @@ export default function ExamBrowserScreen() {
       ) : null}
 
       {/* Search */}
-      <View style={{ paddingTop: 10, paddingBottom: 6, backgroundColor: colors.bg }}>
+      <View style={{ paddingTop: 12, paddingBottom: 4, backgroundColor: colors.bg }}>
         <SearchField
           value={search}
           onChangeText={setSearch}
           placeholder={t('Rechercher un examen…', 'Chèche yon egzamen…')}
           clearLabel={t('Effacer', 'Efase')}
           keyboardAppearance={isDark ? 'dark' : 'light'}
-          style={{ marginHorizontal: 16, marginBottom: 12 }}
+          style={{ marginHorizontal: 16, height: 44, borderRadius: 0, borderWidth: 0 }}
         />
-        {/* Matière chips — ink-filled when active, grey otherwise. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-          {subjects.map((s) => {
-            const active = subject === s;
-            return (
-              <TouchableOpacity
-                key={s}
-                onPress={() => setSubject(s)}
-                activeOpacity={0.8}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={{
-                  minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center',
-                  backgroundColor: active ? colors.azureFill : colors.surface,
-                }}
-              >
-                <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: active ? '#ffffff' : colors.ink }}>
-                  {s === 'Tout' ? t('Toutes', 'Tout') : subjectDisplayName(s)}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        {/* Matières — underline tabs, only when browsing every subject. */}
+        {!singleSubject ? (
+          <View style={{ marginHorizontal: 16, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+            <Tabs<string>
+              items={subjects.map((s) => ({ key: s, label: s === 'Tout' ? t('Toutes', 'Tout') : subjectDisplayName(s) }))}
+              value={subject}
+              onChange={setSubject}
+              style={{ marginBottom: -1 }}
+            />
+          </View>
+        ) : null}
       </View>
 
       {/* Active filters row */}
@@ -529,7 +563,7 @@ export default function ExamBrowserScreen() {
               onPress={() => setYearFilter('Tout')}
               accessibilityRole="button"
               accessibilityLabel={t(`Retirer le filtre ${yearFilter}`, `Retire filt ${yearFilter}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 0, backgroundColor: colors.surface }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{yearFilter}</Text>
               <X color={colors.muted} size={14} />
@@ -539,7 +573,7 @@ export default function ExamBrowserScreen() {
             <TouchableOpacity
               onPress={() => setStatusFilter('all')}
               accessibilityRole="button"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 0, backgroundColor: colors.surface }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: colors.ink }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
               <X color={colors.muted} size={14} />
@@ -583,12 +617,14 @@ export default function ExamBrowserScreen() {
             onCta={() => { setSubject('Tout'); setYearFilter('Tout'); setStatusFilter('all'); setSearch(''); }}
           />
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           if (item.kind === 'year') {
             return (
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 24, marginBottom: 8 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{item.label}</Text>
-                <Text style={[typeScale.meta, { color: colors.muted }]}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
+              // The first heading sits 32pt under the search field (its 4pt
+              // bottom padding + the list's 4pt top padding + 24).
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginTop: index === 0 ? SECTION_GAP - 8 : SECTION_GAP, marginBottom: 8 }}>
+                <SectionHead title={item.label} style={{ flex: 1, marginBottom: 0 }} />
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${item.count} sujet${item.count > 1 ? 's' : ''}`, `${item.count} sijè`)}</Text>
               </View>
             );
           }
@@ -601,6 +637,9 @@ export default function ExamBrowserScreen() {
               showYear={!grouped}
               first={item.first}
               last={item.last}
+              hideMeta={item.hideMeta}
+              showDuration={!sharedDuration || formatDuration(item.exam) !== sharedDuration}
+              groupYear={grouped ? String(item.exam.year ?? '') : undefined}
               onPress={() => navigation.navigate('ExamOverview', { level: activeLevel !== 'all' ? activeLevel : level, examId })}
             />
           );
@@ -618,7 +657,7 @@ export default function ExamBrowserScreen() {
         />
         <View
           accessibilityViewIsModal
-          style={{ backgroundColor: colors.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
+          style={{ backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(36, insets.bottom + 12) }}
         >
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 14 }} />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
@@ -635,7 +674,7 @@ export default function ExamBrowserScreen() {
 
           {/* Year filter */}
           <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]}>{t('Année', 'Ane')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginBottom: 16 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18 }} style={{ marginBottom: 16 }}>
             {years.map((y) => {
               const on = yearFilter === y;
               return (
@@ -644,9 +683,9 @@ export default function ExamBrowserScreen() {
                   onPress={() => setYearFilter(y)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
+                  style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
                 >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{y === 'Tout' ? t('Toutes', 'Tout') : y}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: on ? colors.azure : colors.muted }}>{y === 'Tout' ? t('Toutes', 'Tout') : y}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -654,7 +693,7 @@ export default function ExamBrowserScreen() {
 
           {/* Status filter */}
           <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]}>{t('Statut', 'Eta')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 24 }}>
+          <View style={{ flexDirection: 'row', gap: 18, marginBottom: 24 }}>
             {([
               { key: 'all', label: t('Tous', 'Tout') },
               { key: 'todo', label: t('À faire', 'Pou fè') },
@@ -667,15 +706,15 @@ export default function ExamBrowserScreen() {
                   onPress={() => setStatusFilter(o.key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', backgroundColor: on ? colors.azureFill : colors.surface }}
+                  style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}
                 >
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 18, color: on ? '#ffffff' : colors.ink }}>{o.label}</Text>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: on ? colors.azure : colors.muted }}>{o.label}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
-          <Button label={t('Appliquer', 'Aplike')} onPress={() => setShowFilters(false)} size="lg" fullWidth style={{ borderRadius: 10 }} />
+          <Button label={t('Appliquer', 'Aplike')} onPress={() => setShowFilters(false)} size="lg" fullWidth />
         </View>
       </Modal>
     </SafeAreaView>

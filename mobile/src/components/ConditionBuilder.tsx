@@ -1,6 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react-native';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import MathText from './MathText';
+import MathRunsText from './MathRunsText';
+import { mathToRuns } from '../utils/mathText';
+
+/** Layout-heavy LaTeX still goes to KaTeX; simple expressions render natively. */
+const NEEDS_KATEX = /\\(frac|dfrac|sqrt|int|sum|lim|binom|over|begin)/;
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 
@@ -32,6 +38,8 @@ export default function ConditionBuilder({
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const conditions: any[] = question?.conditions || [];
+  // The one condition whose operator list is open (null: none).
+  const [openRow, setOpenRow] = useState<number | null>(null);
 
   const rows: Row[] = useMemo(() => {
     let parsed: any[] = [];
@@ -53,70 +61,92 @@ export default function ConditionBuilder({
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.muted }}>
-        {t('Complétez chaque condition :', 'Konplete chak kondisyon :')}
-      </Text>
-      {conditions.map((cond, i) => (
-        // One block per condition, stacked (Boards, 2026-12-27): the maths on
-        // its own line, the operators as one full-width segmented control,
-        // then a full-width value field. The old single wrapping row let the
-        // maths renderer's late height push the lines on top of each other.
-        <View key={i} style={{ backgroundColor: colors.surface, padding: 14, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {conditions.length > 1 ? (
-              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.faint }}>
-                {t(`Condition ${i + 1}`, `Kondisyon ${i + 1}`)}
-              </Text>
-            ) : null}
-            <View style={{ flex: 1, minHeight: 24, justifyContent: 'center' }}>
-              <MathText text={`$${cond.left}$`} style={{ fontSize: 17, color: colors.ink }} />
+      {conditions.map((cond, i) => {
+        const open = openRow === i;
+        const op = rows[i].operator;
+        // A raised run ("e^x") lifts the label's visual centre above the 48pt
+        // field's: nudge such labels down so the base letter sits centred.
+        const raised = !NEEDS_KATEX.test(cond.left) && mathToRuns(String(cond.left ?? '')).some((r) => r.script === 'sup');
+        const label = conditions.length > 1 ? t(`Condition ${i + 1}`, `Kondisyon ${i + 1}`) : t('Condition', 'Kondisyon');
+        return (
+          // One line per condition that reads like the inequality itself:
+          // the expression, a compact operator picker, the value. The six
+          // operators only appear (as one 36pt row) while picking.
+          <View key={i} style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View
+                accessible
+                accessibilityLabel={`${label} : ${cond.left}`}
+                style={{ minWidth: 40, maxWidth: '40%', flexShrink: 1, justifyContent: 'center', height: 48, paddingTop: raised ? 6 : 0 }}
+              >
+                {/* Short labels ("x", "e^x") render natively: a WebView per label made the
+                    screen's maths race on a cold start (premium pass, 2026-12-27). */}
+                {NEEDS_KATEX.test(cond.left)
+                  ? <MathText text={`$${cond.left}$`} style={{ fontSize: 17, color: colors.ink }} />
+                  : <MathRunsText text={`$${cond.left}$`} style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink, fontStyle: 'italic' }} />}
+              </View>
+              <TouchableOpacity
+                onPress={() => setOpenRow(open ? null : i)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: open }}
+                accessibilityLabel={op ? `${t('Opérateur', 'Operatè')} ${op}` : t('Choisir l’opérateur', 'Chwazi operatè a')}
+                style={{
+                  width: 112, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: 14,
+                  borderRadius: 0, backgroundColor: open ? colors.azureSoft : colors.surface,
+                }}
+              >
+                {/* Placeholder reads like the value field's: left-aligned, 16 regular, faint. */}
+                {op
+                  ? <Text style={{ fontFamily: fonts.medium, fontSize: 18, color: colors.ink }}>{op}</Text>
+                  : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 16, color: colors.faint }}>{t('Choisir', 'Chwazi')}</Text>}
+                <ChevronDown color={colors.faint} size={14} />
+              </TouchableOpacity>
+              <TextInput
+                value={rows[i].value}
+                onChangeText={(v) => update(i, { value: v })}
+                placeholder={t('Valeur', 'Valè')}
+                placeholderTextColor={colors.faint}
+                autoCapitalize="none"
+                autoCorrect={false}
+                accessibilityLabel={`${label}, ${t('valeur', 'valè')}`}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: 48,
+                  borderRadius: 0,
+                  paddingHorizontal: 14,
+                  fontFamily: fonts.regular,
+                  fontSize: 16,
+                  color: colors.ink,
+                  backgroundColor: colors.surface,
+                }}
+              />
             </View>
+            {open ? (
+              <View style={{ flexDirection: 'row', gap: 4 }}>
+                {OPS.map((o) => {
+                  const selected = op === o;
+                  return (
+                    <TouchableOpacity
+                      key={o}
+                      onPress={() => { update(i, { operator: o }); setOpenRow(null); }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      accessibilityLabel={`${t('Opérateur', 'Operatè')} ${o}`}
+                      style={{
+                        flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 0,
+                        backgroundColor: selected ? colors.azureFill : colors.surface,
+                      }}
+                    >
+                      <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: selected ? '#fff' : colors.ink }}>{o}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
-          <View style={{ flexDirection: 'row', backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }}>
-            {OPS.map((op, k) => {
-              const selected = rows[i].operator === op;
-              return (
-                <TouchableOpacity
-                  key={op}
-                  onPress={() => update(i, { operator: op })}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={`${t('Opérateur', 'Operatè')} ${op}`}
-                  style={{
-                    flex: 1,
-                    height: 46,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: selected ? colors.azureFill : 'transparent',
-                    borderLeftWidth: k ? 1 : 0,
-                    borderLeftColor: colors.border,
-                  }}
-                >
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 18, color: selected ? '#fff' : colors.ink }}>{op}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <TextInput
-            value={rows[i].value}
-            onChangeText={(v) => update(i, { value: v })}
-            placeholder={t('Valeur', 'Valè')}
-            placeholderTextColor={colors.faint}
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={{
-              height: 48,
-              borderWidth: 1,
-              borderColor: rows[i].value ? colors.azure : colors.border,
-              paddingHorizontal: 14,
-              fontFamily: fonts.regular,
-              fontSize: 16,
-              color: colors.ink,
-              backgroundColor: colors.bg,
-            }}
-          />
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

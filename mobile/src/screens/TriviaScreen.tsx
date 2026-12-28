@@ -5,7 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { SvgUri } from 'react-native-svg';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, withSpring, Easing } from 'react-native-reanimated';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Star, Clock, Shuffle } from 'lucide-react-native';
+import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Zap, Clock, Shuffle } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
 import { getDailyChallengeQuestions } from '../utils/dailyChallenge';
@@ -194,13 +194,13 @@ function CategoryArt({ image, name, size }: { image?: string; name: string; size
   const [failed, setFailed] = useState(false);
   if (!image || failed) {
     return (
-      <View style={{ width: size, height: size, borderRadius: 6, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size, height: size, borderRadius: 0, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ fontFamily: fonts.heading, fontSize: Math.round(size * 0.45), color: C.signal }}>{(name || '?').charAt(0).toUpperCase()}</Text>
       </View>
     );
   }
   return (
-    <View style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden', backgroundColor: C.surface }}>
+    <View style={{ width: size, height: size, borderRadius: 0, overflow: 'hidden', backgroundColor: C.surface }}>
       <SvgUri
         uri={`${ASSET_BASE_URL}${image}`}
         width={size}
@@ -442,12 +442,12 @@ function AnswerOption({
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60,
-          paddingHorizontal: 12, paddingVertical: 12, borderRadius: 8, backgroundColor: bg,
+          paddingHorizontal: 12, paddingVertical: 12, borderRadius: 0, backgroundColor: bg,
           borderWidth: 1, borderColor: edge,
           opacity: quiet ? 0.6 : 1,
         }}
       >
-        <View style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 36, height: 36, borderRadius: 0, backgroundColor: squareBg, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: squareInk }}>{label}</Text>
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 22, color: C.ink }}>{opt}</Text>
@@ -807,7 +807,7 @@ function TriviaResults({
         scoreLine={t(`${pct} % de bonnes réponses`, `${pct} % bon repons`)}
         chips={(
           <>
-            {xpEarned > 0 ? <RewardChip earned icon={<Star color={C.gold} size={16} />} label={`+${xpEarned} XP`} /> : null}
+            {xpEarned > 0 ? <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${xpEarned} XP`} /> : null}
             {breakdown.perfect > 0 ? <RewardChip earned label={t(`+${breakdown.perfect} sans faute`, `+${breakdown.perfect} san fot`)} /> : null}
             {breakdown.dailyBonus > 0 ? <RewardChip earned label={t(`+${breakdown.dailyBonus} défi du jour`, `+${breakdown.dailyBonus} defi jodi a`)} /> : null}
             {reward?.leveledUp ? <RewardChip earned icon={<Crown color={C.gold} size={16} />} label={t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)} /> : null}
@@ -871,7 +871,7 @@ function TriviaResults({
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
             <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
           </View>
-          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 8, overflow: 'hidden' }}>
+          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 0, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
           </View>
         </View>
@@ -1190,7 +1190,7 @@ export default function TriviaScreen() {
           {/* Transient ack for the home deep-link when the daily is done. */}
           {dailyDoneNote && (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 20, right: 20, zIndex: 10, alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 6, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 0, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <Check color={C.success} size={16} />
                 <Text style={[arenaType.status, { color: C.ink }]} numberOfLines={1}>
                   {t(

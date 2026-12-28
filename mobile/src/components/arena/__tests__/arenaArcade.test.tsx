@@ -89,6 +89,7 @@ jest.mock('../../../services/notificationService', () => ({
 }));
 
 import ArenaArcade from '../ArenaArcade';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { __resetReduceMotionForTests } from '../../../utils/motion';
 import { __resetStoryProgressForTests } from '../../../hooks/useStoryProgress';
 
@@ -102,7 +103,11 @@ async function render(props: Partial<React.ComponentProps<typeof ArenaArcade>> =
   const handlers = { onPractice: jest.fn(), onDuel: jest.fn(), onMiniGames: jest.fn(), ...props };
   let tree: any;
   await act(async () => {
-    tree = renderer.create(<ArenaArcade {...(handlers as any)} />);
+    tree = renderer.create(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
+        <ArenaArcade {...(handlers as any)} />
+      </SafeAreaProvider>,
+    );
   });
   await act(async () => { await Promise.resolve(); });
   return { tree, root: tree.root as TestNode, handlers };
@@ -119,20 +124,41 @@ beforeEach(() => {
 });
 
 describe('ArenaArcade', () => {
-  it('renders the city, every cabinet and the podium for a guest', async () => {
+  it('renders the ranking strip, every cabinet and the forming schools for a guest', async () => {
     const { root, tree } = await render();
     const text = textOf(root);
     // Boards (2026-12-27): the website's lanes and practice rows.
-    for (const label of ['Mode Histoire', 'Défier un ami', 'Partie rapide', 'Tournoi privé', 'Mini-jeux', 'Dans mon école', 'Représenter mon école', 'Jouer une partie', 'Trois façons de gagner']) {
+    for (const label of ['Mode Histoire', 'Défier un ami', 'Tournoi privé', 'Choisir mon école', 'Mon activité', 'Jouer une partie']) {
       expect(text).toContain(label);
     }
-    expect(text).toContain('Connecte-toi pour que tes points comptent');
+    // Round 7: no "Modes" header; signed out, ONE school row replaces the board + championship lanes.
+    expect(text).not.toContain('Modes');
+    expect(text).not.toContain('Dans mon école');
+    expect(text).not.toContain('Représenter mon école');
+    // Round 4: "Mini-jeux" duplicated the Jeux tab; "Jouer" duplicated the tab name.
+    expect(text).not.toContain('Mini-jeux');
+    expect(byTestId(root, 'cabinet-mini')).toHaveLength(0);
+    // Signed out: the school lane is its title alone (sign-in is offered once), never a contradicting count.
+    expect(text).not.toContain('Choisis ton école');
+    expect(text).not.toContain('écoles classées cette semaine');
+    // Tournoi privé carries "Code".
+    expect(text).toContain('Code');
+    // Premium pass: no tagline, no helper captions, full school names.
+    expect(text).not.toContain('Ton école. Ton rival.');
+    expect(text).not.toContain('sans compte');
+    expect(text).toContain('Institution Saint-Louis');
     expect(text).toContain('Les écoles en tête');
     // Real board: four qualified schools → podium + one more, Espoir still forming.
-    expect(text).toContain('En formation');
-    expect(text).toContain('École Espoir');
+    expect(text).toContain('Écoles en formation');
+    // Unranked schools only under "Écoles en formation" (once), value "2/5 joueurs" (round 6).
+    expect(text.split('École Espoir').length - 1).toBe(1);
+    expect(text).toContain('2/5 joueurs');
+    // Round 6: guests get the primary + "Se connecter" in the bottom bar.
+    expect(text).toContain('Se connecter');
+    expect(text).not.toContain('Non classée');
+    expect(text).toMatch(/0\/\d+ étapes/);
     // Every cabinet is a labelled button.
-    for (const key of ['story', 'duel', 'quick', 'room', 'mini', 'board', 'champ']) {
+    for (const key of ['story', 'duel', 'room', 'school', 'activity']) {
       const [cab] = byTestId(root, `cabinet-${key}`);
       expect(cab).toBeTruthy();
       expect(cab.props.accessibilityRole).toBe('button');
@@ -149,8 +175,12 @@ describe('ArenaArcade', () => {
     expect(text).toContain('Moi');
     expect(text).toContain('2/5 joueurs · il en manque 3');
     expect(text).toContain('Rival : Ana, 280 XP devant');
-    // The school joins the street even though it is not in the top.
-    expect(byTestId(root, 'city-beacon').length).toBeGreaterThan(0);
+    // Signed in: the school board + the championship lanes (correct plural on the latter).
+    expect(text).toContain('Dans mon école');
+    expect(text).toContain('Représenter mon école');
+    expect(text).not.toContain('Choisir mon école');
+    // The student's (unranked) school is marked where it is listed: under "En formation".
+    expect(root.findAll((n) => String(n.props?.accessibilityLabel || '').startsWith('Ton école')).length).toBeGreaterThan(0);
     tree.unmount();
   });
 
@@ -161,37 +191,14 @@ describe('ArenaArcade', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('ArenaStory', undefined);
     await press('room');
     expect(mockNavigate).toHaveBeenLastCalledWith('Tournois', undefined);
-    await press('board');
-    expect(mockNavigate).toHaveBeenLastCalledWith('Leaderboard', undefined);
+    await press('school');
+    expect(mockState.toggleAuthModal).toHaveBeenCalled();
     await press('duel');
     expect(handlers.onDuel).toHaveBeenCalledTimes(1);
     // Quick play stays in the Arena — never the Jeux tab's Trivia page.
-    await press('quick');
+    await act(() => { root.findAll((n) => n.props?.accessibilityLabel === 'Jouer une partie' && typeof n.type !== 'string')[0].props.onPress(); });
     expect(mockNavigate).toHaveBeenLastCalledWith('ArenaQuick', undefined);
     expect(handlers.onPractice).not.toHaveBeenCalled();
-    await press('mini');
-    expect(handlers.onMiniGames).toHaveBeenCalledTimes(1);
     tree.unmount();
-  });
-
-  it('animates the city when motion is allowed', async () => {
-    const { tree } = await render();
-    expect(mockWithRepeat).toHaveBeenCalled();
-    tree.unmount();
-  });
-
-  it('holds the city completely still under Reduce Motion', async () => {
-    (AccessibilityInfo.isReduceMotionEnabled as jest.Mock).mockResolvedValue(true);
-    const { tree } = await render();
-    await act(async () => { await Promise.resolve(); });
-    mockWithRepeat.mockClear();
-    // Re-render with the settled value: nothing loops.
-    tree.unmount();
-    const again = await render();
-    expect(mockWithRepeat).not.toHaveBeenCalled();
-    const stars = byTestId(again.root, 'city-stars')[0];
-    const style = ([] as any[]).concat(stars.props.style).filter(Boolean);
-    expect(style.every((s) => !('opacity' in s))).toBe(true);
-    again.tree.unmount();
   });
 });

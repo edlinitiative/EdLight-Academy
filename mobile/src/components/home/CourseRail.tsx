@@ -6,10 +6,12 @@ import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
-import BoardCover, { Bar, boardCropFor, withBoardCover } from '../courses/BoardCover';
+import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
 import { railMeta, type RailCourse } from './homeLayout';
 
-const THUMB_W = 96;
+/** The one list thumbnail frame (BoardCover's shared 16:9, 96×54). */
+export const THUMB_W = LIST_THUMB_W;
+export const THUMB_H = LIST_THUMB_H;
 
 /**
  * "Mes cours" (Boards, web dashboard): one sheet of rows, each the course's
@@ -41,8 +43,10 @@ export default function CourseRail({
             onPress={() => onOpenCourse(course)}
             accessibilityLabel={started ? `${name}. ${evidenceLine(summary, isCreole)}` : `${name}${meta ? `. ${meta}` : ''}`}
             left={(
-              <View style={{ width: THUMB_W }}>
-                <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} />
+              // A fixed 16:9 96×54 frame on the surface tone; the still aspect-fills
+              // it (centred), so every row's thumbnail has the same shape.
+              <View style={{ width: THUMB_W, height: THUMB_H, backgroundColor: colors.surface, overflow: 'hidden' }}>
+                <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} style={{ width: THUMB_W, height: THUMB_H, aspectRatio: undefined }} />
               </View>
             )}
             title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
@@ -72,7 +76,7 @@ export function CourseRailSkeleton() {
     <Sheet>
       {[0, 1, 2].map((i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-          <View style={{ width: THUMB_W, aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
+          <View style={{ width: THUMB_W, height: THUMB_H, backgroundColor: colors.surface }} />
           <View style={{ flex: 1, gap: 8 }}>
             <View style={{ height: 14, width: '60%', backgroundColor: colors.surface }} />
             <View style={{ height: 10, width: '35%', backgroundColor: colors.surface }} />

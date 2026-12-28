@@ -168,7 +168,7 @@ export default function VraiFauxGame({
       <View
         className="px-4 py-5 mt-4 items-center"
         style={{
-          borderRadius: 8,
+          borderRadius: 0,
           backgroundColor: cardBg,
         }}
       >
@@ -177,7 +177,7 @@ export default function VraiFauxGame({
             {item.flagIso ? (
               <Image
                 source={{ uri: `https://flagcdn.com/w320/${item.flagIso}.png` }}
-                style={{ width: 150, height: 95, borderRadius: 8 }}
+                style={{ width: 150, height: 95, borderRadius: 0 }}
                 resizeMode="contain"
               />
             ) : (
@@ -208,20 +208,21 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 8, backgroundColor: C.dangerSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
-          <X color={C.danger} size={20} />
-          <Text style={[typeScale.title, { color: C.danger }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
+          {/* Neutral answer fills: red/green only carry the verdict (round 5). */}
+          <X color={C.ink} size={20} />
+          <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
         </PressableScale>
         <PressableScale
           onPress={() => answer(true)}
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 8, backgroundColor: C.successSoft, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
-          <Check color={C.success} size={20} />
-          <Text style={[typeScale.title, { color: C.success }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>
+          <Check color={C.ink} size={20} />
+          <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>
         </PressableScale>
       </View>
 

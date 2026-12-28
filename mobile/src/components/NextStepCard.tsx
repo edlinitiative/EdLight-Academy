@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
 import Button from './ui/Button';
-import { Fill, TextLink } from './bd';
+import { TextLink, Press, Row } from './bd';
 import BoardCover, { boardCropFor } from './courses/BoardCover';
 import { videoPositionsKey } from '../utils/videoPositions';
 import { displayCourseName } from '../utils/courseName';
@@ -34,10 +34,27 @@ type Nav = BottomTabNavigationProp<TabParamList>;
  * destination is always named before the tap: the lesson title, its course and
  * chapter, and what the lesson still asks for.
  */
+/**
+ * Whether the card leads with the lesson board (a hero above the sections) or
+ * is a plain row — Home puts the row inside "Pour aujourd’hui" (r7). Mirrors
+ * `showImagery && thumbs` below.
+ */
+export function nextStepHasImagery(step: NonNullable<NextStep>, thumbs?: string[]): boolean {
+  if ((thumbs?.length ?? 0) === 0) return false;
+  switch (step.kind) {
+    case 'welcome-back': return !!step.target;
+    case 'lesson': return !step.fromSaved;
+    case 'choose-class': return !!step.suggestion;
+    default: return false;
+  }
+}
+
 export default function NextStepCard({
-  step, onOpenReview, thumbs, reviewDue = 0,
+  step, onOpenReview, thumbs, reviewDue = 0, inline = false,
 }: {
   step: NonNullable<NextStep>;
+  /** Render the imagery-less row as a bd Row of the enclosing Sheet (no own hairline box). */
+  inline?: boolean;
   onOpenReview: () => void;
   /** Missed questions waiting; shown as the card's "↺ N à revoir" link. */
   reviewDue?: number;
@@ -144,7 +161,7 @@ export default function NextStepCard({
     return parts.join(', ');
   };
   const lessonCta = (s: LessonStep) => {
-    if (s.action === 'practice' || s.action === 'perfect') return t("S'entraîner sur cette leçon", 'Antrene w sou leson sa a');
+    if (s.action === 'practice' || s.action === 'perfect') return t('S’entraîner sur cette leçon', 'Antrene w sou leson sa a');
     if (s.action === 'test') return t('Ouvrir le test du chapitre', 'Louvri tès chapit la');
     switch (s.reason) {
       case 'resume': return t('Reprendre la leçon', 'Kontinye leson an');
@@ -168,6 +185,8 @@ export default function NextStepCard({
   let note: string | null = null;
   let tag: string | null = null;
   let cta = '';
+  /** The compact row's text action (no imagery): one or two words. */
+  let short = '';
   let onPress: () => void = () => {};
   let secondary: { label: string; onPress: () => void; review?: boolean }[] = [];
   let lessonDuration: number | null = null;
@@ -189,7 +208,8 @@ export default function NextStepCard({
       } else {
         title = step.resume.type === 'exam' ? subjectDisplayName(step.resume.title) : step.resume.title;
         meta = step.resume.subtitle ?? null;
-        cta = t("Reprendre où tu t'étais arrêté", 'Kontinye kote ou te rete a');
+        cta = t('Reprendre où tu t’étais arrêté', 'Kontinye kote ou te rete a');
+        short = t('Reprendre', 'Kontinye');
         onPress = () => {
           trackJourney('learning_next_action_selected', { kind: 'welcome-back', type: step.resume.type });
           resumeActivity(step.resume);
@@ -198,14 +218,19 @@ export default function NextStepCard({
       break;
     }
     case 'resume-exam': {
-      eyebrow = t('Examen en cours', 'Egzamen ou an ap tann ou');
-      title = subjectDisplayName(step.resume.title);
+      // "Mathématiques · 2025" — the paper in one line; where the student is
+      // ("Question 3/15") is the value line. The caption only stands in when
+      // the draft can't be read.
+      title = [subjectDisplayName(step.resume.title), step.resume.subtitle].filter(Boolean).join(' · ');
       meta = examProgress
         ? (examProgress.total > 0
-            ? `${examProgress.done}/${examProgress.total} ${t('réponses enregistrées', 'repons anrejistre')}`
-            : `${examProgress.done} ${t('réponses enregistrées', 'repons anrejistre')}`)
-        : (step.resume.subtitle ?? null);
-      cta = t("Reprendre l'examen", 'Kontinye egzamen an');
+            ? `${t('Question', 'Kesyon')} ${Math.min(examProgress.done + 1, examProgress.total)}/${examProgress.total}`
+            : `${examProgress.done} ${t('réponses', 'repons')}`)
+        : null;
+      // "Examen en cours · Question 3/15" (r7): the status, then where.
+      eyebrow = t('Examen en cours', 'Egzamen ou an ap tann ou');
+      cta = t('Reprendre l’examen', 'Kontinye egzamen an');
+      short = t('Reprendre', 'Kontinye');
       onPress = () => {
         trackJourney('learning_next_action_selected', { kind: 'resume-exam' });
         resumeActivity(step.resume);
@@ -217,6 +242,7 @@ export default function NextStepCard({
       title = t('Revois tes erreurs', 'Revize erè ou yo');
       meta = `${step.dueCount} ${t('questions manquées à revoir', 'kesyon rate pou revize')}`;
       cta = t('Commencer la révision', 'Kòmanse revizyon an');
+      short = t('Commencer', 'Kòmanse');
       onPress = () => {
         trackJourney('learning_next_action_selected', { kind: 'review', due: step.dueCount });
         onOpenReview();
@@ -251,11 +277,7 @@ export default function NextStepCard({
         `Pas encore de cours vidéo pour ${gradeName}`,
         `Poko gen kou videyo pou ${gradeName}`,
       );
-      note = t(
-        'Les cours vidéo couvrent NS I à NS IV. Tu peux déjà t\'entraîner, ou regarder un cours d\'un autre niveau.',
-        'Kou videyo yo kouvri NS I rive NS IV. Ou ka deja antrene w, oswa gade yon kou nan yon lòt nivo.',
-      );
-      cta = t("S'entraîner", 'Antrene w');
+      cta = t('S’entraîner', 'Antrene w');
       onPress = () => {
         trackJourney('learning_next_action_selected', { kind: 'uncovered', grade: step.grade });
         openPracticeTab();
@@ -282,11 +304,11 @@ export default function NextStepCard({
         onPress = () => openLesson(s, 'choose-class');
         lessonDuration = s.duration ?? null;
         showImagery = true;
-        secondary = [{ label: t('Choisir ma classe d\'abord', 'Chwazi klas mwen anvan'), onPress: chooseClass }];
+        secondary = [{ label: t('Choisir ma classe d’abord', 'Chwazi klas mwen anvan'), onPress: chooseClass }];
       } else {
         title = t('Choisis ta classe', 'Chwazi klas ou');
-        note = t('On te proposera les bons cours.', 'N ap pwopoze w bon kou yo.');
         cta = t('Choisir ma classe', 'Chwazi klas mwen');
+        short = t('Choisir', 'Chwazi');
         onPress = chooseClass;
       }
       break;
@@ -294,25 +316,18 @@ export default function NextStepCard({
     case 'level-empty':
       eyebrow = LEVEL_LABEL[step.level] ?? step.level;
       title = t('Les cours de ta classe arrivent bientôt', 'Kou klas ou yo ap vini talè');
-      note = t(
-        'En attendant, entraîne-toi ou explore les autres niveaux.',
-        'Pandan n ap tann, antrene w oswa gade lòt nivo yo.',
-      );
       cta = t('Voir tous les cours', 'Wè tout kou yo');
+      short = t('Voir', 'Wè');
       onPress = () => {
         trackJourney('learning_next_action_selected', { kind: 'level-empty', level: step.level });
         openCatalogue();
       };
-      secondary = [{ label: t("S'entraîner", 'Antrene w'), onPress: openPracticeTab }];
+      secondary = [{ label: t('S’entraîner', 'Antrene w'), onPress: openPracticeTab }];
       break;
     case 'caught-up':
       eyebrow = step.level ? (LEVEL_LABEL[step.level] ?? step.level) : t('Tes cours', 'Kou ou yo');
       title = t('Toutes tes leçons sont maîtrisées', 'Tout leson ou yo metrize');
-      note = t(
-        'Garde le rythme avec une séance d\'entraînement.',
-        'Kenbe ritm lan ak yon seyans antrènman.',
-      );
-      cta = t("S'entraîner", 'Antrene w');
+      cta = t('S’entraîner', 'Antrene w');
       onPress = () => {
         trackJourney('learning_next_action_selected', { kind: 'caught-up' });
         openPracticeTab();
@@ -407,7 +422,81 @@ export default function NextStepCard({
   );
 
   if (!showThumb) {
-    return <Fill style={{ marginHorizontal: 16 }}>{text}</Fill>;
+    // No imagery: one compact row on the fill — title, one meta line, and a
+    // text action on the right. A full-width button for one action was a
+    // 175pt block (premium pass).
+    const metaLine = [eyebrow, where, meta, tag].filter(Boolean).join(' · ');
+    if (inline) {
+      // A row of the enclosing "Pour aujourd’hui" sheet: title + value line,
+      // the text action trailing (r7).
+      return (
+        <View>
+          <Row
+            onPress={press}
+            accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+            title={<Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>}
+            subtitle={metaLine ? (
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{metaLine}</Text>
+            ) : undefined}
+            right={<Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{short || cta}</Text>}
+            style={note || secondary.length > 0 ? { borderBottomWidth: 0 } : undefined}
+          />
+          {note || secondary.length > 0 ? (
+            <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 4 }}>
+              {note ? (
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{note}</Text>
+              ) : null}
+              {secondary.length > 0 ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
+                  {secondary.map((s) => (
+                    <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
+                      <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      );
+    }
+    // A normal row on the 16pt content inset (no band, no fill): hairlines
+    // above and below like the list rows; the title and the action share one
+    // baseline.
+    return (
+      <View style={{ marginHorizontal: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: 9 }}>
+        <Press
+          onPress={press}
+          accessibilityRole="button"
+          accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+          style={({ pressed }) => ({ minHeight: 42, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
+            <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, color: colors.ink }} numberOfLines={1}>
+              {title}
+            </Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.azure }}>{short || cta}</Text>
+          </View>
+          {metaLine ? (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+              {metaLine}
+            </Text>
+          ) : null}
+        </Press>
+        {note ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 }}>{note}</Text>
+        ) : null}
+        {secondary.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: 4 }}>
+            {secondary.map((s) => (
+              <View key={s.label} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <TextLink label={s.label} small onPress={() => { tapLight(); s.onPress(); }} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
   }
   return (
     <View>
@@ -415,7 +504,7 @@ export default function NextStepCard({
       <BoardCover
         uris={thumbs ?? []}
         play
-        level={levelTab}
+       
         progress={watchPct}
         crop={lessonTarget ? boardCropFor({ id: lessonTarget.courseId }) : 0}
         onPress={press}

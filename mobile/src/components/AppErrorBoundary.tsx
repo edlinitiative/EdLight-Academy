@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     minWidth: 180,
     paddingHorizontal: 24,
-    borderRadius: 8,
+    borderRadius: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
