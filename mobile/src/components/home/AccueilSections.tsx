@@ -37,7 +37,7 @@ import { Press } from '../bd';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { IllustrationTile, SubjectTile, IllustrationCover, type IllustrationName, type TileSize } from '../illustrations';
-import BoardCover from '../courses/BoardCover';
+import LessonStill from '../ui/LessonStill';
 import Icon from '../ui/Icon';
 import StatusTag, { type StatusState } from '../ui/StatusTag';
 
@@ -110,12 +110,6 @@ export function RowArt({ name, subject, topic }: { name?: IllustrationName; subj
   return subject != null && !name ? <SubjectTile subject={subject} topic={topic} size={size} /> : <IllustrationTile name={name ?? 'generic'} size={size} />;
 }
 
-/** Dark mode: a curated still is a white board; dim it so it sits in the page. */
-function DarkDim() {
-  const { isDark } = useTheme();
-  return isDark ? <View pointerEvents="none" style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(14,26,51,0.28)' }} /> : null;
-}
-
 /* ── Reprendre: the lesson ─────────────────────────────────────────────── */
 export type ResumeLessonProps = {
   /** A curated course cover only (never an auto frame); empty → IllustrationCover. */
@@ -140,17 +134,12 @@ export function ResumeLesson(p: ResumeLessonProps) {
   const { colors } = useTheme();
   const accentOf = useSubjectAccentFn();
   const W = 128;
-  const badge = p.duration ? (
-    <View style={{ position: 'absolute', right: 5, bottom: 5, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(14,26,51,0.78)' }}>
-      <Text style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, fontVariant: ['tabular-nums'] }}>{p.duration}</Text>
-    </View>
-  ) : null;
   return (
     <Press onPress={p.onPress} accessibilityRole="button" accessibilityLabel={p.accessibilityLabel}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.75 : 1 })}>
       <View style={{ width: W }}>
         {p.uris.length ? (
-          <BoardCover uris={p.uris} crop={p.crop ?? 0} play playSize={30} style={{ width: W, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface }}><DarkDim />{badge}</BoardCover>
+          <LessonStill uris={p.uris} crop={p.crop ?? 0} width={W} subject={p.subject} topic={p.topic} duration={p.duration} />
         ) : (
           <IllustrationCover subject={p.subject} topic={p.topic} width={W} aspect="wide" play duration={p.duration ?? undefined} />
         )}
@@ -281,7 +270,8 @@ export function RecommendedGrid({ items }: { items: RecommendedCell[] }) {
         <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={[it.title, it.meta].filter(Boolean).join('. ')}
           style={({ pressed }) => ({ width: w, opacity: pressed ? 0.75 : 1 })}>
           {curated ? (
-            <BoardCover uris={it.uris} crop={it.crop ?? 0} style={{ width: w, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface }}><DarkDim /></BoardCover>
+            // P4-R3: the one still frame (LessonStill).
+            <LessonStill uris={it.uris} crop={it.crop ?? 0} width={w} subject={it.subject} topic={it.topic} />
           ) : (
             <IllustrationCover subject={it.subject} topic={it.topic} seed={it.key} width={w} aspect="wide" />
           )}

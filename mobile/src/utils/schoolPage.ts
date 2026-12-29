@@ -5,8 +5,8 @@
  * week's school collectives (members, team rank, XP, top members) and the
  * public weekly entries of the school's top few students, this week and last
  * week. Nothing is estimated except the shared goal, which is derived from
- * last week's school total (same entries, same aggregation as the board) and
- * says so in code.
+ * last week's school collectives (same endpoint, same aggregation as this
+ * week's) and says so in code.
  *
  * Below SCHOOL_PAGE_MIN_ACTIVE active students the page is 'locked': the
  * count, how many are missing, and the invite. Nothing else.
@@ -15,7 +15,7 @@
  * and is visible (valid alias, not `hidden`), the leaderboard's opt-out rule.
  * The collectives payload alone is not trusted for names.
  */
-import { rankTeams, teamStandingFor, normalizeName, aggregateBy, type GroupRanking, type LeaderboardEntry } from '../../../shared/leaderboardAgg';
+import { rankTeams, teamStandingFor, normalizeName, type GroupRanking } from '../../../shared/leaderboardAgg';
 import { schoolKey, seedSchoolByKey } from '../../../shared/schools';
 import { displaySchoolName } from '../components/arena/schoolName';
 import { SCHOOL_PAGE_MIN_ACTIVE, SCHOOL_PAGE_CANDIDATES } from '../config/schoolPage';
@@ -33,10 +33,10 @@ export type SchoolPageInput = {
   /** Last week's XP of the checked students, by uid (0 = no entry last week). */
   lastWeekXp?: Record<string, number>;
   /**
-   * Last week's total XP of the whole school, aggregated from last week's
-   * board entries exactly as the collectives endpoint aggregates this week's
-   * (schoolLastWeekTotal). Same scope as `group.totalXp`, and the same number
-   * on every phone. null/0 = no base: the goal is hidden.
+   * Last week's total XP of the whole school: schoolTotalIn() over last
+   * week's collectives, the same endpoint and function as this week's
+   * `group.totalXp`, and the same number on every phone (a closed week).
+   * null/0 = no base: the goal is hidden.
    */
   lastWeekTotal?: number | null;
   minActive?: number;
@@ -108,7 +108,7 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
   const standings = rankTeams(groups);
   const mine = teamStandingFor(standings, raw);
   const of = standings.filter((s) => s.qualified).length;
-  const weekXp = Math.max(0, Number(group!.totalXp) || 0);
+  const weekXp = schoolTotalIn(groups, raw);
 
   const visible = input.visible ?? {};
   const last = input.lastWeekXp ?? {};
@@ -166,16 +166,16 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
 }
 
 /**
- * Last week's total XP of one school, from last week's board entries,
- * aggregated with the same function the collectives endpoint uses for this
- * week's `totalXp` (entries without a valid alias are dropped by the caller,
- * as the endpoint does). Last week is closed, so every phone that reads the
- * same entries gets the same number. 0 when the school was not on the board.
+ * One school's total XP in a collectives payload (GET
+ * /api/leaderboard/collectives). The goal reads this week's total and last
+ * week's total through this one function, from the same endpoint, so target
+ * and progress share one source and one scope (the endpoint's entry cap,
+ * alias filter and aggregation). 0 when the school is not in the payload.
  */
-export function schoolLastWeekTotal(entries: LeaderboardEntry[] | null | undefined, school: string | null | undefined): number {
+export function schoolTotalIn(groups: GroupRanking[] | null | undefined, school: string | null | undefined): number {
   const key = normalizeName(String(school ?? ''));
   if (!key) return 0;
-  const g = aggregateBy(entries ?? [], 'school', 0).find((x) => x.key === key);
+  const g = (groups ?? []).find((x) => x.key === key);
   return g ? Math.max(0, Number(g.totalXp) || 0) : 0;
 }
 

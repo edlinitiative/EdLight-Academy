@@ -1,7 +1,9 @@
 import {
   chapterCount, chapterProgress, heroLesson, expressLessons, isOriginalSeries, lessonRowMeta, durationBadge, videoCount, EXPRESS_MAX_MIN,
-  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt, chapterLessonsLabel, isBadStill, courseStills, lessonStills,
+  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt, chapterLessonsLabel, isBadStill, courseStills, lessonStills, lessonShortTitle,
 } from '../coursData';
+import { isBlankStill, usableStills } from '../../../utils/blankStill';
+import { BLANK_STILL_IDS } from '../../../data/lessonStillBlank';
 import { LESSON_STILL_FRAME } from '../../../data/lessonStillFrames';
 
 const SEP = ' / ';
@@ -158,5 +160,39 @@ describe('real stills (owner direction: thumbnails as main showed them)', () => 
     const c = { id: 'x-ns9', modules: [{ lessons: [bad, good] }] };
     expect(courseStills(c)[0]).toBe('https://i.ytimg.com/vi/abcDEF12345/sd2.jpg');
     expect(lessonStills({ id: 'q', type: 'quiz' }, c)).toEqual([]);
+  });
+});
+
+describe('lessonShortTitle (R3: no chapter name repeated on every row)', () => {
+  const parts = [1, 2, 3].map((n) => ({ id: `p${n}`, title: `Nombres complexes (partie ${n})` }));
+  it('says "Partie n" when the title is the chapter name plus a part number', () => {
+    expect(lessonShortTitle(parts[1], parts, 'Les nombres complexes')).toBe('Partie 2');
+    expect(lessonShortTitle(parts[1], parts, 'Les nombres complexes', true)).toBe('Pati 2');
+  });
+  it('says "Partie n" when several lessons share the stem, whatever the chapter title', () => {
+    expect(lessonShortTitle(parts[2], parts, 'Chapitre 4')).toBe('Partie 3');
+  });
+  it('keeps a lone part of another topic, and every ordinary title', () => {
+    const mixed = [{ id: 'x', title: 'Dérivées - partie 1' }, { id: 'y', title: 'Les approches' }];
+    expect(lessonShortTitle(mixed[0], mixed, 'Suites')).toBe('Dérivées - partie 1');
+    expect(lessonShortTitle(mixed[1], mixed, 'Suites')).toBe('Les approches');
+  });
+});
+
+describe('blank stills (R3: near-blank boards fall back to the pastel cover)', () => {
+  const blank = [...BLANK_STILL_IDS][0];
+  it('flags a scanned blank board, never a hand-picked maxres cover or a non-YouTube URL', () => {
+    expect(BLANK_STILL_IDS.size).toBeGreaterThan(0);
+    expect(isBlankStill(`https://i.ytimg.com/vi/${blank}/sd2.jpg`)).toBe(true);
+    expect(isBlankStill(`https://i.ytimg.com/vi/${blank}/maxresdefault.jpg`)).toBe(false);
+    expect(isBlankStill('https://example.com/a.jpg')).toBe(false);
+    expect(isBlankStill(null)).toBe(false);
+  });
+  it('drops blank boards from the candidates', () => {
+    expect(usableStills([`https://i.ytimg.com/vi/${blank}/sd2.jpg`, 'https://i.ytimg.com/vi/ok/sd2.jpg', null])).toEqual(['https://i.ytimg.com/vi/ok/sd2.jpg']);
+  });
+  it('never picks a blank lesson board as a course still', () => {
+    const c = { id: 'econ-ns4', modules: [{ lessons: [{ id: 'l1', videoUrl: `https://youtu.be/${blank}` }] }] };
+    expect(courseStills(c).some((u) => u.includes(blank) && !/maxres/.test(u))).toBe(false);
   });
 });

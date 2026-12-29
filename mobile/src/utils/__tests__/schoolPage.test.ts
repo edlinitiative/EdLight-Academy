@@ -1,6 +1,6 @@
-import { buildSchoolPage, schoolGoalTarget, schoolLastWeekTotal, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
+import { buildSchoolPage, schoolGoalTarget, schoolTotalIn, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../../config/schoolPage';
-import type { GroupRanking } from '../../../../shared/leaderboardAgg';
+import { aggregateBy, type GroupRanking, type LeaderboardEntry } from '../../../../shared/leaderboardAgg';
 
 const member = (uid: string, xp: number) => ({ uid, displayName: `${uid.toUpperCase()} X.`, xp });
 const group = (label: string, members: number, top: { uid: string; displayName: string; xp: number }[], totalXp?: number): GroupRanking => ({
@@ -104,23 +104,44 @@ describe('open page', () => {
   });
 });
 
-describe('schoolLastWeekTotal (same aggregation as the board)', () => {
-  const e = (uid: string, school: string, xp: number, displayName = 'Ana B.') => ({ uid, school, xp, displayName });
-  it('sums every spelling of the school, by the board\'s key', () => {
-    const rows = [e('a', 'Lycée Test', 500), e('b', 'LYCEE TEST', 300), e('c', 'Lycée-Test', 200), e('d', 'Autre', 900)];
-    expect(schoolLastWeekTotal(rows, 'lycée test')).toBe(1000);
+describe('schoolTotalIn: target and progress read one source, one scope', () => {
+  // What the collectives endpoint does to a week's entries (aggregate-snapshot / live scan).
+  const e = (uid: string, school: string, xp: number, displayName = 'Ana B.') => ({ uid, school, xp, displayName }) as LeaderboardEntry;
+  const endpoint = (rows: LeaderboardEntry[]) => aggregateBy(rows.filter((r) => /\p{L}/u.test(String(r.displayName ?? ''))), 'school', 50);
+
+  it('every spelling of the school counts, by the board\'s key', () => {
+    const groups = endpoint([e('a', 'Lycée Test', 500), e('b', 'LYCEE TEST', 300), e('c', 'Lycée-Test', 200), e('d', 'Autre', 900)]);
+    expect(schoolTotalIn(groups, 'lycée test')).toBe(1000);
   });
-  it('entries without an alias do not count (as on the board)', () => {
-    expect(schoolLastWeekTotal([e('a', 'Lycée Test', 500, ''), e('b', 'Lycée Test', 300)], 'Lycée Test')).toBe(300);
+
+  it('same entries in both weeks → target base equals progress (same scope, nothing dropped)', () => {
+    // R3 bug: the base came from the national top 500 while progress came from the
+    // endpoint's top 5000, so a school's students ranked 501+ counted only in progress.
+    const rows = [e('a', 'Lycée Test', 900), ...Array.from({ length: 40 }, (_, k) => e(`m${k}`, 'Lycée Test', 10)), e('z', 'Autre', 5000)];
+    const lastWeek = endpoint(rows);
+    const thisWeek = endpoint(rows);
+    const page: any = buildSchoolPage({ school: 'Lycée Test', groups: thisWeek, lastWeekTotal: schoolTotalIn(lastWeek, 'Lycée Test'), minActive: 1 });
+    expect(schoolTotalIn(lastWeek, 'Lycée Test')).toBe(1300);
+    expect(page.goal.done).toBe(schoolTotalIn(thisWeek, 'Lycée Test'));
+    expect(page.goal.target).toBe(schoolGoalTarget(page.goal.done));
   });
-  it('0 when the school was not on last week\'s board or no school', () => {
-    expect(schoolLastWeekTotal([e('a', 'Autre', 500)], 'Lycée Test')).toBe(0);
-    expect(schoolLastWeekTotal(null, 'Lycée Test')).toBe(0);
-    expect(schoolLastWeekTotal([e('a', 'Autre', 500)], '')).toBe(0);
+
+  it('progress shown = the school\'s total in this week\'s payload', () => {
+    const groups = endpoint([e('a', 'Lycée Test', 700), e('b', 'Lycée Test', 300)]);
+    const page: any = buildSchoolPage({ school: 'Lycée Test', groups, lastWeekTotal: 100, minActive: 1 });
+    expect(page.weekXp).toBe(schoolTotalIn(groups, 'Lycée Test'));
+    expect(page.goal.done).toBe(1000);
   });
-  it('order of the rows does not change the total (every phone agrees)', () => {
-    const rows = [e('a', 'Lycée Test', 500), e('b', 'Lycée Test', 300), e('c', 'X', 1)];
-    expect(schoolLastWeekTotal([...rows].reverse(), 'Lycée Test')).toBe(schoolLastWeekTotal(rows, 'Lycée Test'));
+
+  it('0 when the school is not in the payload, no payload, or no school (goal then hidden)', () => {
+    expect(schoolTotalIn(endpoint([e('a', 'Autre', 500)]), 'Lycée Test')).toBe(0);
+    expect(schoolTotalIn(null, 'Lycée Test')).toBe(0);
+    expect(schoolTotalIn(endpoint([e('a', 'Autre', 500)]), '')).toBe(0);
+  });
+
+  it('order of the groups does not change the total (every phone agrees)', () => {
+    const groups = endpoint([e('a', 'Lycée Test', 500), e('b', 'Lycée Test', 300), e('c', 'X', 1)]);
+    expect(schoolTotalIn([...groups].reverse(), 'Lycée Test')).toBe(schoolTotalIn(groups, 'Lycée Test'));
   });
 });
 

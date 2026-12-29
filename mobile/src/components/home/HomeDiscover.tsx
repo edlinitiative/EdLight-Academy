@@ -16,7 +16,7 @@ import { Press } from '../bd';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { IllustrationTile, SubjectTile, ILLUSTRATIONS } from '../illustrations';
-import BoardCover from '../courses/BoardCover';
+import LessonStill from '../ui/LessonStill';
 import { QuietSectionTitle, HOME_SECTION, HOME_GUTTER } from './HomeSections';
 import Icon from '../ui/Icon';
 
@@ -133,7 +133,8 @@ export function RecommendedPair({ items, t }: { items: RecommendedItem[]; t: T }
             accessibilityLabel={[it.title, it.meta].filter(Boolean).join('. ')}
             style={({ pressed }) => ({ width: w, opacity: pressed ? 0.75 : 1 })}>
             {/* 16:9 at half the column (~ 97pt): the real still of the lesson. */}
-            <BoardCover uris={it.uris} crop={it.crop ?? 0} style={{ width: w }} />
+            {/* P4-R3: the one still frame (LessonStill: radius 10, light hairline, dark dim). */}
+            <LessonStill uris={it.uris} crop={it.crop ?? 0} width={w} topic={it.title} />
             <Text numberOfLines={2} style={{ marginTop: 8, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{it.title}</Text>
             {it.meta ? (
               <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text>

@@ -39,7 +39,7 @@ export const TrueFalseArt = defineIllustration('game-truefalse', 'health', (k) =
 });
 
 /** Mémoire: two cards, one face down behind, one turned up with its gold mark. */
-export const CardsArt = defineIllustration('game-cards', 'physics', (k) => {
+export const MemoryCardsArt = defineIllustration('game-cards', 'physics', (k) => {
   const { p } = k;
   return (
     <>
@@ -135,30 +135,30 @@ export const CoinsArt = defineIllustration('game-coins', 'economics', (k) => {
   );
 });
 
-/** Drapeaux: a two-band flag waving on its pole. */
-export const FlagArt = defineIllustration('game-flag', 'health', (k) => {
+/** Drapeaux: a plain pennant on its pole, a gold disc at the hoist (no real country's colours). */
+export const FlagArt = defineIllustration('game-flag', 'general', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa('M16 110Q34 98 52 110Z', { fill: p.mid })}
-    {k.pa('M38 22C54 16 66 30 82 24C92 21 100 22 108 26V66C98 60 90 62 82 66C66 72 54 58 38 64Z', { hero: true })}
-    {k.pa('M38 44C54 38 66 52 82 46C92 43 100 44 108 47V66C98 60 90 62 82 66C66 72 54 58 38 64Z', { fill: p.deep })}
-    {k.ln('M38 22C54 16 66 30 82 24C92 21 100 22 108 26V66C98 60 90 62 82 66C66 72 54 58 38 64Z')}
+    {k.pa('M16 110Q36 96 56 110Z', { fill: p.mid })}
+    {k.pa('M38 24Q70 26 108 42Q70 54 38 64Z', { fill: p.strong, hero: true })}
+    {k.ci(54, 44, 7, { fill: p.gold, line: true })}
     {k.ln('M36 18V108', { w: 1.6 })}
+    {k.ci(36, 16, 4, { fill: p.deep, line: true })}
     </>
   );
 });
 
-/** Personnalités: a gold medal on its terracotta ribbon. */
-export const MedalArt = defineIllustration('game-medal', 'gold', (k) => {
+/** Personnalités: an oval portrait frame in gold, a bust silhouette inside (no face). */
+export const PortraitArt = defineIllustration('game-portrait', 'gold', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa('M44 14H60L76 52H60Z', { fill: p.warm, line: true })}
-    {k.pa('M86 14H70L54 52H70Z', { fill: p.strong, line: true })}
-    {k.ci(65, 78, 26, { fill: p.gold, hero: true })}
-    {k.ci(65, 78, 15, { line: true })}
-    {k.ci(65, 78, 6, { fill: p.deep })}
+    {k.el(65, 62, 36, 44, { fill: p.gold, hero: true })}
+    {k.el(65, 62, 27, 35, { fill: p.paper, line: true })}
+    {k.ci(65, 50, 11, { fill: p.deep })}
+    {k.pa('M43 88Q45 66 65 66Q85 66 87 88Q78 96 65 96Q52 96 43 88Z', { fill: p.deep })}
+    {k.el(65, 62, 27, 35, { fill: 'none', line: true })}
     </>
   );
 });
@@ -168,7 +168,7 @@ export const PalmArt = defineIllustration('game-palm', 'forest', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 110Q65 84 ${k.x1} 110V${k.y1}H${k.x0}Z`, { fill: p.mid })}
+    {k.pa(`M${k.x0} 110Q65 84 ${k.x1} 110V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.pa('M61 100Q67 74 62 48L69 48Q74 74 69 100Z', { fill: p.warm, line: true })}
     {k.pa('M65 46Q40 26 16 42Q42 36 65 46ZM65 46Q54 20 34 16Q56 28 65 46ZM65 46Q78 20 100 18Q78 30 65 46ZM65 46Q92 30 114 44Q88 38 65 46ZM65 46Q36 46 26 70Q44 52 65 46ZM65 46Q94 48 106 72Q86 52 65 46Z', { fill: p.deep, line: true })}
     {k.ci(60, 53, 4.5, { fill: p.gold, line: true })}
@@ -209,7 +209,7 @@ export const BroadcastArt = defineIllustration('game-broadcast', 'health', (k) =
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 108Q65 98 ${k.x1} 108V${k.y1}H${k.x0}Z`, { fill: p.mid })}
+    {k.pa(`M${k.x0} 108Q65 98 ${k.x1} 108V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.pa('M65 56L50 106H58L65 84L72 106H80Z', { fill: p.deep, line: true })}
     {k.ln('M76.3 36.7A16 16 0 0 1 76.3 59.3M53.7 36.7A16 16 0 0 0 53.7 59.3M86.2 26.8A30 30 0 0 1 86.2 69.2M43.8 26.8A30 30 0 0 0 43.8 69.2', { c: p.deep, w: 1.6 })}
     {k.ci(65, 48, 8, { fill: p.gold, hero: true })}
@@ -220,14 +220,14 @@ export const BroadcastArt = defineIllustration('game-broadcast', 'health', (k) =
 export const GAME_MOTIFS = {
   bulb: BulbArt,
   truefalse: TrueFalseArt,
-  cards: CardsArt,
+  memoryCards: MemoryCardsArt,
   wordtiles: WordTilesArt,
   calculator: CalculatorArt,
   sequence: SequenceArt,
   target: TargetArt,
   coins: CoinsArt,
   flag: FlagArt,
-  medal: MedalArt,
+  portrait: PortraitArt,
   palm: PalmArt,
   ball: BallArt,
   key: KeyArt,

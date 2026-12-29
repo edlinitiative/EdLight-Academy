@@ -6,7 +6,7 @@ const GoalArt = defineIllustration('goal', 'forest', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 104Q65 92 ${k.x1} 104V${k.y1}H${k.x0}Z`, { fill: p.mid })}
+    {k.pa(`M${k.x0} 104Q65 92 ${k.x1} 104V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.rr(14, 58, 82, 22, { hero: true, r: 11 })}
     {k.rr(14, 58, 58, 22, { fill: p.deep, line: true, r: 11 })}
     {k.ci(28, 69, 4, { fill: p.paper })}

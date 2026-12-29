@@ -43,6 +43,11 @@ import LadderArt from './LadderArt';
 import GaugeArt from './GaugeArt';
 import GoalArt from './GoalArt';
 import MapHaitiArt from './MapHaitiArt';
+import TimedPaperArt from './TimedPaperArt';
+import MedalArt from './MedalArt';
+import ControllerArt from './ControllerArt';
+import KeyChaptersArt from './KeyChaptersArt';
+import AllExamsArt from './AllExamsArt';
 
 export const SUBJECT_ILLUSTRATIONS = {
   math: MathArt,
@@ -96,6 +101,11 @@ export const SECTION_ILLUSTRATIONS = {
   gauge: GaugeArt,
   goal: GoalArt,
   mapHaiti: MapHaitiArt,
+  timedPaper: TimedPaperArt,
+  medal: MedalArt,
+  controller: ControllerArt,
+  keyChapters: KeyChaptersArt,
+  allExams: AllExamsArt,
 } as const;
 
 export type SubjectIllustrationName = keyof typeof SUBJECT_ILLUSTRATIONS;
@@ -133,12 +143,12 @@ export const ILLUSTRATION_MEANING: Record<IllustrationName, string> = {
   philosophy: 'Philosophie',
   informatics: 'Informatique',
   art: 'Art et musique / culture',
-  generic: 'Any other subject or course (fallback)',
+  generic: 'Cours: courses in general (Explorer), and the fallback for any other subject',
   // Sections.
   bac: 'Baccalauréat: the bac goal, Au Bac exercises, bac exams',
   prefac: 'Préfac / concours d\'entrée à l\'université',
   progress: 'Ta progression: stats and chapter tests (staircase)',
-  arena: 'Arène / championnat (trophy)',
+  arena: 'Arène: the Arène itself and its Défi du jour (trophy). Not a champion, not a school ranking',
   school: 'Mon école / ton établissement',
   revision: 'Révision: mes points faibles, cartes à revoir',
   saved: 'Enregistré: leçons et questions sauvegardées',
@@ -150,9 +160,9 @@ export const ILLUSTRATION_MEANING: Record<IllustrationName, string> = {
   citadel: 'Histoire d\'Haïti (game, covers)',
   mountain: 'Objectif « Progresser »: your own climb (Accueil goal tile, Progression honour)',
   duel: 'Duel 1 contre 1',
-  quiz: 'Quiz express / partie rapide (stopwatch)',
+  quiz: 'Quiz express / quiz rapides: a short quick round (stopwatch). Not a bac blanc, not the games hub',
   survival: 'Mode survie',
-  interschool: 'Inter-écoles: classement des écoles (podium)',
+  interschool: 'Inter-écoles: competition and ranking between schools (podium)',
   cards: 'Banque de questions',
   streak: 'Régularité: série de jours',
   signpost: 'Filière / orientation (choisir ta filière)',
@@ -161,6 +171,11 @@ export const ILLUSTRATION_MEANING: Record<IllustrationName, string> = {
   gauge: 'Niveau / diagnostic (mesurer mon niveau, niveau estimé)',
   goal: 'Objectif collectif (school goal)',
   mapHaiti: 'Géographie d\'Haïti',
+  timedPaper: 'Bac blanc / examen blanc: a full timed mock paper',
+  medal: 'Champion: the top student of a period (Mon école honours)',
+  controller: 'Jeux: the games hub (Explorer)',
+  keyChapters: 'Chapitres clés: the chapters most asked at the exam',
+  allExams: 'Autres examens: every class and exam to choose from',
 };
 
 export {
@@ -170,4 +185,5 @@ export {
   OfflineArt, EmptyArt, DoneArt, PlanArt,
   CitadelArt, MountainArt, DuelArt, QuizArt, SurvivalArt, InterschoolArt, CardsArt, StreakArt,
   MathCurveArt, MathCompassArt, MathFractionArt, SignpostArt, AnnalesArt, LadderArt, GaugeArt, GoalArt, MapHaitiArt,
+  TimedPaperArt, MedalArt, ControllerArt, KeyChaptersArt, AllExamsArt,
 };

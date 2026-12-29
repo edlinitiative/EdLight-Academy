@@ -330,7 +330,8 @@ const styles = StyleSheet.create({
     // on a 360pt Android phone without truncating.
     paddingHorizontal: 4,
     paddingVertical: 4,
-    borderRadius: 6,
+    // P4-R3: one corner (10) for every rect; equal 64pt slots.
+    borderRadius: 10,
     minWidth: 64,
   },
 });

@@ -23,18 +23,18 @@ import { View, Text, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowRight, Timer } from 'lucide-react-native';
 import useStore from '../../contexts/store';
-import { useTheme, fonts } from '../../theme/theme';
+import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useArenaHub, useNow } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
-import { rankTeams, teamStandingFor } from '../../../../shared/leaderboardAgg';
+import { rankTeams, teamStandingFor, TEAM_SIZE } from '../../../../shared/leaderboardAgg';
 import { groupDigits } from '../games/night';
 import { hubEventCopy, formatEventDate } from './arenaHubCopy';
 import { displaySchoolName } from './schoolName';
 import { PackSectionTitle, PackRow, PackCard, Initials, PACK_HERO_RADIUS, PACK_CARD_RADIUS } from '../pack/PackKit';
 import { metaLine } from '../bd';
 import { QUICK_ROUND_SIZE } from '../../screens/arena/ArenaQuickScreen';
-import { IllustrationTile, illustrationPalette, useIllustrationPalette, type IllustrationName, type IllustrationTone } from '../illustrations';
+import { IllustrationTile, ILLUSTRATIONS, artFor, illustrationPalette, useIllustrationPalette, type IllustrationName, type IllustrationTone } from '../illustrations';
 import { GameArt } from '../games/gameArt';
 import arenaHaptics from './arenaHaptics';
 import type { TriviaIntent } from '../../utils/triviaIntent';
@@ -99,16 +99,23 @@ function FocalCard({ testID, kicker, title, meta, action, art, onPress, accessib
   onPress?: () => void; accessibilityLabel: string; footer?: React.ReactNode;
 }) {
   const body = (pressed: boolean) => (
-    <View style={{ minHeight: 132, padding: 18, borderRadius: PACK_HERO_RADIUS, backgroundColor: HERO.ground, overflow: 'hidden', opacity: pressed ? 0.85 : 1 }}>
+    // R4 (Ted: the top cards are too big): ≤ 112pt. Title on one line, the
+    // kicker folded into the single meta line (gold), trophy 60.
+    <View style={{ paddingHorizontal: 16, paddingVertical: 14, borderRadius: PACK_HERO_RADIUS, backgroundColor: HERO.ground, overflow: 'hidden', opacity: pressed ? 0.85 : 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: HERO.gold }}>{kicker}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: HERO.text, marginTop: 4 }}>{title}</Text>
-          {meta ? (typeof meta === 'string'
-            ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: HERO.text }}>{title}</Text>
+          {meta || kicker ? (typeof meta === 'string' || !meta
+            ? (
+              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+                {kicker ? <Text style={{ fontFamily: fonts.medium, color: HERO.gold }}>{kicker}</Text> : null}
+                {kicker && meta ? <Text style={{ opacity: 0.6 }}>{' / '}</Text> : null}
+                {meta}
+              </Text>
+            )
             : meta) : null}
           {action ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: HERO.text }}>{action}</Text>
               <Icon as={ArrowRight} color={HERO.text} size="sm" />
             </View>
@@ -125,6 +132,12 @@ function FocalCard({ testID, kicker, title, meta, action, art, onPress, accessib
       {({ pressed }) => body(pressed)}
     </Pressable>
   );
+}
+
+/** The Défi / championship trophy on the navy card: the motif alone at 60pt (no disc, R4). */
+function HeroTrophy() {
+  const Art = ILLUSTRATIONS[artFor('arene.defiDuJour')];
+  return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Art size={60} scheme="dark" bare /></View>;
 }
 
 const ordinal = (n: number, t: T) => t(n === 1 ? '1er' : `${n}e`, n === 1 ? '1ye' : `${n}yèm`);
@@ -176,6 +189,12 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
     : t(`Défi du jour. ${DAILY_ROUND} questions, plus ${DAILY_XP} XP. Encore ${dLeft}.`, `Defi jodi a. ${DAILY_ROUND} kesyon, plis ${DAILY_XP} XP. Rete ${dLeft}.`);
   const dailyMeta = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      {dXp > 0 ? (
+        <>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: HERO.gold, fontVariant: ['tabular-nums'] }}>{`+${dXp} XP`}</Text>
+          <Text style={{ fontSize: 13, color: HERO.soft, opacity: 0.6 }}>/</Text>
+        </>
+      ) : null}
       <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, fontVariant: ['tabular-nums'] }}>
         {dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`)}
       </Text>
@@ -187,17 +206,18 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
   const dailyCard = daily !== undefined ? (
     <FocalCard
       testID="daily-hero"
-      kicker={dXp > 0 ? `+${dXp} XP` : t('Défi du jour', 'Defi jodi a')}
+      // The +XP sits at the head of the one meta line (R4); none when done with no XP.
+      kicker=""
       title={dDone ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
       meta={dailyMeta}
       action={dDone ? undefined : t('Jouer', 'Jwe')}
-      // The pack's gold trophy on navy (the night tile), same as the championship card.
-      art={<IllustrationTile name="arena" size={96} scheme="dark" style={{ backgroundColor: "transparent" }} />}
+      // The gold trophy straight on navy at 72pt, no disc behind it (R3).
+      art={<HeroTrophy />}
       onPress={dDone || !onStartDaily ? undefined : onStartDaily}
       accessibilityLabel={dailyA11y}
       // Segments only once the round has a score (R2: no empty 0/10 stripe).
       footer={dDone && dScore > 0 ? (
-        <View style={{ flexDirection: 'row', gap: 4, marginTop: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
           {Array.from({ length: dTotal }, (_, i) => (
             <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < dScore ? HERO.gold : HERO.track }} />
           ))}
@@ -223,7 +243,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
           <PackSectionTitle title={t('À la une', 'Alaune')} first />
           <FocalCard testID="arena-hero" kicker={t('Compétition nationale', 'Konpetisyon nasyonal')} title={tour.title}
             meta={heroMeta || undefined} action={copy.action} onPress={openEvent}
-            art={<IllustrationTile name="arena" size={96} scheme="dark" style={{ backgroundColor: "transparent" }} />}
+            art={<HeroTrophy />}
             accessibilityLabel={[tour.title, heroMeta, copy.action].filter(Boolean).join(', ')} />
         </>
       ) : dailyCard ? (
@@ -236,12 +256,12 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
       <PackSectionTitle title={t('Choisis ton défi', 'Chwazi defi ou')} first={!hero && !dailyCard} />
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ModeTile testID="mode-duel" art="duel" tone="physics" title="Duel" meta={t('1 contre 1', '1 kont 1')} onPress={() => onStartTrivia('challenge')} />
-          <ModeTile testID="mode-quick" art="quiz" tone="physics" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
+          <ModeTile testID="mode-duel" art={artFor('arene.duel')} tone="physics" title="Duel" meta={t('1 contre 1', '1 kont 1')} onPress={() => onStartTrivia('challenge')} />
+          <ModeTile testID="mode-quick" art={artFor('arene.quizExpress')} tone="physics" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ModeTile testID="mode-story" art="ladder" tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
-          <ModeTile testID="mode-schools" art="interschool" tone="gold" title={t('Inter-écoles', 'Ant lekòl')} meta={t('Joue en équipe', 'Jwe an ekip')} onPress={onCompetitions} />
+          <ModeTile testID="mode-story" art={artFor('arene.modeHistoire')} tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
+          <ModeTile testID="mode-schools" art={artFor('arene.interEcoles')} tone="gold" title={t('Inter-écoles', 'Ant lekòl')} meta={t('Joue en équipe', 'Jwe an ekip')} onPress={onCompetitions} />
         </View>
       </View>
       {dailyRow ? <View style={{ marginTop: 8 }}>{dailyRow}</View> : null}
@@ -251,11 +271,12 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
           <PackSectionTitle title={t('Ton école dans l’Arène', 'Lekòl ou nan Arèn nan')} />
           <PackRow
             testID="arena-school-row"
-            art="school"
+            art={artFor('arene.ecole')}
             title={displaySchoolName(schoolName)}
-            subtitle={mine?.qualified ? t('Classement interscolaire', 'Klasman ant lekòl')
-              : mine && mine.needed > 0 ? t(`Encore ${mine.needed} joueur${mine.needed > 1 ? 's' : ''} pour être classée`, `Ankò ${mine.needed} jwè pou l klase`)
-                : t('Classement interscolaire', 'Klasman ant lekòl')}
+            // Real counts only (R3): players this week, or how many it still needs.
+            subtitle={mine?.qualified
+              ? t(`${mine.members} joueur${mine.members > 1 ? 's' : ''} cette semaine`, `${mine.members} jwè semèn sa a`)
+              : t(`${mine?.members ?? 0}/${TEAM_SIZE} joueurs pour être classée`, `${mine?.members ?? 0}/${TEAM_SIZE} jwè pou l klase`)}
             value={mine?.qualified && mine.rank > 0 ? (
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{ordinal(mine.rank, t)}</Text>
@@ -263,7 +284,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
               </View>
             ) : undefined}
             onPress={() => onBoard('school')}
-            accessibilityLabel={[displaySchoolName(schoolName), mine?.qualified && mine.rank > 0 ? t(`${ordinal(mine.rank, t)} sur ${qualified}`, `${ordinal(mine.rank, t)} sou ${qualified}`) : ''].filter(Boolean).join(', ')}
+            accessibilityLabel={[displaySchoolName(schoolName), mine?.qualified ? '' : t(`${mine?.members ?? 0} joueurs sur ${TEAM_SIZE} pour être classée`, `${mine?.members ?? 0} jwè sou ${TEAM_SIZE} pou l klase`), mine?.qualified && mine.rank > 0 ? t(`${ordinal(mine.rank, t)} sur ${qualified}`, `${ordinal(mine.rank, t)} sou ${qualified}`) : ''].filter(Boolean).join(', ')}
             last
           />
         </>
@@ -284,7 +305,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
                   <Initials name={alias} size={place === 1 ? 40 : 34} tint={pal.tile} ink={pal.deep} />
                   <Text numberOfLines={1} style={{ marginTop: 6, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{alias}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${groupDigits(Number(e?.xp) || 0)} XP`}</Text>
-                  <View style={{ alignSelf: 'stretch', height: place === 1 ? 64 : place === 2 ? 44 : 30, marginTop: 6, borderRadius: 12, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ alignSelf: 'stretch', height: place === 1 ? 64 : place === 2 ? 44 : 30, marginTop: 6, borderRadius: CORNER, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.ink }}>{place}</Text>
                   </View>
                 </View>
@@ -304,7 +325,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
       {upcoming && tour ? (
         <>
           <PackSectionTitle title={t('Prochainement', 'Byento')} action={t('Calendrier', 'Kalandriye')} onAction={onCompetitions} />
-          <PackRow testID="arena-upcoming" art="interschool" title={tour.title}
+          <PackRow testID="arena-upcoming" art={artFor('arene.tournoi')} title={tour.title}
             subtitle={metaLine(formatEventDate(tour.startsAt, isCreole), copy?.countdown ?? '') || undefined}
             onPress={openEvent} last />
         </>

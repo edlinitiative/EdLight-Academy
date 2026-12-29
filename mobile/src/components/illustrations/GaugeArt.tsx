@@ -6,7 +6,7 @@ const GaugeArt = defineIllustration('gauge', 'informatics', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 96H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.mid })}
+    {k.pa(`M${k.x0} 96H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.pa('M16 90A49 49 0 0 1 114 90Z', { hero: true })}
     {k.pa('M41.1 87.5L25.2 85.8A40 40 0 0 1 43.8 56.1L52.3 69.6A24 24 0 0 0 41.1 87.5Z', { fill: p.mid })}
     {k.pa('M54.5 68.4L47.5 54A40 40 0 0 1 82.5 54L75.5 68.4A24 24 0 0 0 54.5 68.4Z', { fill: p.strong })}

@@ -1,9 +1,9 @@
 /**
  * The Cours tab's pieces (Boards, web /courses):
  *
- *  - CourseTile       a course in the two-up grid: its hand-picked board
- *                     (sharp, on a surface backing), the name in bold
- *                     and a real lesson count; a thin bar once started.
+ *  - CourseTile       a course in the two-up grid: its hand-picked board in
+ *                     the one LessonStill frame, the name in bold and a real
+ *                     lesson count ("12/33 leçons" once started, no bar).
  *  - CourseListRow    a course as a full-width row (a class with ≤ 2
  *                     courses): 96×54 board, name, count, chevron.
  *  - CourseResultRow  a search result: small board, name, level and
@@ -19,7 +19,8 @@ import { useTheme } from '../../theme/theme';
 import { displayCourseName } from '../../utils/courseName';
 import { useSubjectLikeAccent } from '../ui/SubjectIcon';
 import { courseStills } from './coursData';
-import BoardCover, { Bar, boardCropFor, LIST_THUMB_W, LIST_THUMB_H } from './BoardCover';
+import { Bar, boardCropFor } from './BoardCover';
+import LessonStill, { LESSON_STILL_SIZES } from '../ui/LessonStill';
 import Icon from '../ui/Icon';
 
 export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width, title, status }: {
@@ -46,9 +47,6 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
   const meta = done > 0
     ? (isCreole ? `${done} leson sou ${lessons}` : `${done} ${done > 1 ? 'leçons' : 'leçon'} sur ${lessons}`)
     : mine ? (isCreole ? 'Klas mwen' : 'Ma classe') : `${lessons} ${unit}`;
-  const pct = lessons > 0 ? Math.round((done / lessons) * 100) : 0;
-  // The progress line takes the subject's quiet accent (Ted 12-28; bar only).
-  const accent = useSubjectLikeAccent(course);
   return (
     <Press
       onPress={onPress}
@@ -56,12 +54,15 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       accessibilityLabel={`${name}. ${showLevel ? `${levelLabel}, ` : ''}${meta}`}
       style={({ pressed }) => ({ width, opacity: pressed ? 0.85 : 1 })}
     >
-      <BoardCover uris={uris} level={showLevel ? levelLabel : null} crop={boardCropFor(course)} />
-      {/* R2: mastery on the still itself: a 2pt line flush under the board
-          (6pt under the rounded still) and "12/33" as the meta, so the grid shows where the student is
-          without adding a single element (Ted: Cours root stays #160). */}
-      {done > 0 ? <Bar pct={pct} color={accent} style={{ height: 2, marginTop: 6 }} /> : null}
-      <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
+      {/* R3: the one LessonStill frame (2-up card size when no width is
+          given). No progress underline: "12/33 leçons" in the meta says it,
+          and every card's title sits on the same baseline. */}
+      <LessonStill uris={uris} width={typeof width === 'number' ? width : LESSON_STILL_SIZES.card.width} subject={course}
+        crop={boardCropFor(course)} />
+      {showLevel ? (
+        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 8 }}>{levelLabel}</Text>
+      ) : null}
+      <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: showLevel ? 0 : 10 }}>
         {title ?? name}
       </Text>
       {status ? <View style={{ marginTop: 2 }}>{status}</View> : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
@@ -76,15 +77,10 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
   );
 }
 
-/** The one list thumbnail: the shared 16:9 96×54 frame, the still filling it. */
+/** The one list thumbnail: the shared LessonStill row frame (96 × 54). */
 function ListThumb({ course }: { course: any }) {
-  const { colors } = useTheme();
   const uris = React.useMemo(() => courseStills(course), [course]);
-  return (
-    <View style={{ width: LIST_THUMB_W, height: LIST_THUMB_H, backgroundColor: colors.surface, overflow: 'hidden' }}>
-      <BoardCover uris={uris} crop={boardCropFor(course)} style={{ width: LIST_THUMB_W, height: LIST_THUMB_H, aspectRatio: undefined }} />
-    </View>
-  );
+  return <LessonStill size="row" uris={uris} subject={course} crop={boardCropFor(course)} />;
 }
 
 export function CourseListRow({ course, title, lessons, done, isCreole, onPress }: {

@@ -18,7 +18,7 @@ import useStore from '../contexts/store';
 import { ErrorState, EmptyState, SkeletonGrid, SkeletonRows } from '../components/StateViews';
 import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '../utils/mastery';
 import { CoursesParamList } from '../navigation/CoursesNavigator';
-import { useTheme, fonts } from '../theme/theme';
+import { useTheme, fonts, CORNER } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { displayCourseName } from '../utils/courseName';
@@ -27,7 +27,10 @@ import { compareCourseNames, courseSubjectName } from '../components/home/homeLa
 import { trackCoefficients, bankQuestionCount, chapterTestCount } from '../components/courses/subjectOrder';
 import { locateLesson } from '../components/journey/home/homeJourney';
 import { IllustrationTile, SubjectTile } from '../components/illustrations';
-import { CoursTabs, ClassChips, SectionHead, Still, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { artFor } from '../components/illustrations/slots';
+import LessonStill from '../components/ui/LessonStill';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CoursTabs, ClassChips, SectionHead, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
 import { CourseTile } from '../components/courses/CourseCards';
 import { boardCropFor } from '../components/courses/BoardCover';
 import {
@@ -47,13 +50,15 @@ type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
  * Header (title, "Ton programme / NS IV", avatar → Profil), the search bar
  * (opens the app-wide search, which finds courses AND lessons), then four
  * segments:
- *   Mes cours    Mes matières (utils/studentSubjects: the one subject list, 2 × 2 + Tout voir),
- *                Continuer à apprendre (the real last lesson), Les séries
- *                originales (EdLight's story series), Révision express (short
- *                videos), S'entraîner (+ the Révision hub).
- * Imagery: the pastel covers; a real image only when the catalogue carries a
- * designed cover (never a frame auto-picked from a recording).
- *   Séries       the original series, then every class's courses (NS I–IV).
+ *   Mes cours    Continuer à apprendre first (the real last lesson), Mes
+ *                matières (the class courses: the one still grid, the
+ *                screen's focal element), Questions du Bac (subjects with Bac
+ *                questions but no course), Les séries originales and
+ *                Révision express as rows, S'entraîner.
+ * Imagery: every real still goes through ui/LessonStill (radius 10, hairline
+ * / dark dim, blank boards fall back to the pastel cover); section art comes
+ * from illustrations/slots.
+ *   Séries       the original series (banner / posters), then every class's courses.
  *   Express      every short video of the class (hidden when there are none).
  *   Téléchargés  the offline packs on this phone.
  * Everything the old page reached (other classes, question bank, chapter
@@ -278,7 +283,7 @@ export default function CoursesScreen() {
         accessibilityRole="search"
         accessibilityLabel={t('Rechercher dans EdLight', 'Chèche nan EdLight')}
         style={({ pressed }) => ({
-          marginTop: 16, minHeight: 44, borderRadius: 10, backgroundColor: colors.surface,
+          marginTop: 16, minHeight: 44, borderRadius: CORNER, backgroundColor: colors.surface,
           flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1,
         })}
       >
@@ -394,24 +399,57 @@ export default function CoursesScreen() {
   };
 
   /**
-   * One series alone (R2): a full-width 16:9 banner, title and meta below,
-   * never a half-width poster beside an empty half. Posters (3:4) from two up.
+   * One series alone: a 3:1 cinematic banner (R4, Ted: the top cards are too
+   * big; ≤ 120pt), the 16:9 still cropped to its middle band, the title and
+   * meta overlaid bottom-left on a dark scrim. Posters (3:4) from two up.
    */
   const seriesBanner = (course: any) => {
     const level = levelLabelOf(course.level);
     const title = withoutLevel(displayCourseName(course.name), level);
     const n = videoCount(course) || countLessons(course);
     const meta = [level, t(`${n} ${n > 1 ? 'épisodes' : 'épisode'}`, `${n} epizòd`)].filter(Boolean).join(META_SEP);
+    const bannerH = Math.min(120, Math.round(innerW / 3));
+    const stillH = Math.round((innerW * 9) / 16);
     return (
       <Press key={course.id} onPress={() => openCourse(course)} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`}
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-        <Still uris={courseStills(course)} subject={course} width={innerW} aspect="wide" crop={boardCropFor(course)} />
-        <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink, marginTop: 10 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+        style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+        <View testID="series-banner" style={{ width: innerW, height: bannerH, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface }}>
+          <View style={{ position: 'absolute', left: 0, top: -Math.round((stillH - bannerH) * 0.42) }}>
+            <LessonStill uris={courseStills(course)} subject={course} size="hero" width={innerW} crop={boardCropFor(course)} style={{ borderRadius: 0, borderWidth: 0 }} />
+          </View>
+          <LinearGradient pointerEvents="none" colors={['rgba(10,18,36,0)', 'rgba(10,18,36,0.78)']} locations={[0.25, 1]}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <View style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.3, color: '#FFFFFF' }}>{title}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.86)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+          </View>
+        </View>
       </Press>
     );
   };
   const seriesShelf = (list: any[]) => (list.length === 1 ? seriesBanner(list[0]) : grid(list.map(seriesCard)));
+
+  /**
+   * A series as a list row (Mes cours, R3): one focal element per screen, and
+   * on Mes cours that is Mes matières, so the series stop competing as a
+   * second big picture. The Séries segment keeps the banner / posters.
+   */
+  const seriesRow = (course: any, last: boolean) => {
+    const level = levelLabelOf(course.level);
+    const title = withoutLevel(displayCourseName(course.name), level);
+    const n = videoCount(course) || countLessons(course);
+    const meta = [level, t(`${n} ${n > 1 ? 'épisodes' : 'épisode'}`, `${n} epizòd`)].filter(Boolean).join(META_SEP);
+    return (
+      <MediaRow
+        key={course.id}
+        leading={<RowStill uris={courseStills(course)} subject={course} crop={boardCropFor(course)} />}
+        title={title}
+        meta={meta}
+        onPress={() => openCourse(course)}
+        last={last}
+      />
+    );
+  };
 
   const expressRow = (it: ExpressItem, last: boolean) => (
     <MediaRow
@@ -426,7 +464,7 @@ export default function CoursesScreen() {
 
   const revisionRow = (last: boolean) => (
     <MediaRow
-      leading={<IllustrationTile name="revision" size={ROW_ART} />}
+      leading={<IllustrationTile name={artFor('cours.revision')} size={ROW_ART} />}
       title={t('Révision', 'Revizyon')}
       meta={revisionMeta || t('Tes questions à revoir', 'Kesyon pou revize')}
       onPress={openRevision}
@@ -436,60 +474,74 @@ export default function CoursesScreen() {
 
   const empty = (
     <View style={{ marginTop: 24 }}>
-      <EmptyState inline illustration="empty" title={t('Pas encore de cours ici', 'Poko gen kou la a')} />
+      <EmptyState inline illustration={artFor('cours.vide')} title={t('Pas encore de cours ici', 'Poko gen kou la a')} />
     </View>
   );
 
   /* ── Segments ──────────────────────────────────────────────────────── */
-  const mine = openCourses.length === 0 && mySubjects.length === 0 ? empty : (
+  // Continuer à apprendre (R3: first, right under the segmented control, the
+  // same "resume first" logic as Accueil): the real last lesson in the one
+  // LessonStill row frame (duration chip, no play glyph on a row), its
+  // chapter's progress labelled in the meta.
+  const resumeBlock = resume?.course && resume.ref ? (() => {
+    const { course, ref } = resume;
+    const cp = chapterProgress(ref.unit, progress as ProgressMap);
+    const subj = subjectName(course.subject, isCreole);
+    const meta = [subj, `${t('Chapitre', 'Chapit')} ${ref.unitIndex + 1}`, cp.done > 0 ? `${cp.done}/${cp.total} ${t('leçons', 'leson')}` : '']
+      .filter(Boolean).join(META_SEP);
+    return (
+      <>
+        <SectionHead title={t('Continuer à apprendre', 'Kontinye aprann')} style={{ marginTop: 24 }} />
+        <Press onPress={() => openLesson(course, ref.lesson.id)} accessibilityRole="button"
+          accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${ref.lesson.title}, ${meta}`}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
+          <LessonStill size="row" uris={lessonStills(ref.lesson, course)} subject={course} topic={ref.unit?.title} crop={boardCropFor(course)}
+            duration={durationBadge(lessonMinutes(ref.lesson))} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{ref.lesson.title}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            {cp.done > 0 ? <ThinBar pct={cp.pct} style={{ marginTop: 8 }} /> : null}
+          </View>
+        </Press>
+      </>
+    );
+  })() : null;
+
+  const mine = openCourses.length === 0 && mySubjects.length === 0 && !resumeBlock ? empty : (
     <>
-      {/* One subject source (utils/studentSubjects): the class courses as
-          boards, then the Bac-only subjects as quiet rows, same order. */}
-      <SectionHead title={t('Mes matières', 'Matyè mwen')} style={{ marginTop: 24 }} />
-      {courseSubjects.length > 0 ? grid(courseSubjects.map(subjectCard)) : null}
+      {resumeBlock}
+
+      {/* One subject source (utils/studentSubjects), split by what a tap
+          opens (R3): "Mes matières" = the class courses (their lessons, one
+          still grid); "Questions du Bac" = subjects with Bac questions but no
+          class course yet (quiet rows to the subject's Bac page). */}
+      {courseSubjects.length > 0 ? (
+        <>
+          <SectionHead title={t('Mes matières', 'Matyè mwen')} style={resumeBlock ? undefined : { marginTop: 24 }} />
+          {grid(courseSubjects.map(subjectCard))}
+        </>
+      ) : null}
       {bacOnlySubjects.length > 0 ? (
-        <View style={{ marginTop: courseSubjects.length > 0 ? 18 : 0 }}>
+        <>
+          <SectionHead title={t('Questions du Bac', 'Kesyon Bak')} style={resumeBlock || courseSubjects.length > 0 ? undefined : { marginTop: 24 }} />
           {(subjectsAll ? bacOnlySubjects : bacOnlySubjects.slice(0, BAC_ROWS)).map((s, i, arr) =>
             bacSubjectRow(s, i === arr.length - 1 && (subjectsAll || bacOnlySubjects.length <= BAC_ROWS)))}
           {!subjectsAll && bacOnlySubjects.length > BAC_ROWS ? (
             <MediaRow
-              leading={<IllustrationTile name="bac" size={ROW_ART} />}
+              leading={<IllustrationTile name={artFor('cours.auBac')} size={ROW_ART} />}
               title={t('Toutes les matières du Bac', 'Tout matyè Bak yo')}
               meta={t(`${bacOnlySubjects.length - BAC_ROWS} de plus`, `${bacOnlySubjects.length - BAC_ROWS} anplis`)}
               onPress={() => setSubjectsAll(true)}
               last
             />
           ) : null}
-        </View>
+        </>
       ) : null}
-
-      {resume?.course && resume.ref ? (() => {
-        const { course, ref } = resume;
-        const cp = chapterProgress(ref.unit, progress as ProgressMap);
-        const subj = subjectName(course.subject, isCreole);
-        const meta = `${subj}${META_SEP}${t('Chapitre', 'Chapit')} ${ref.unitIndex + 1}`;
-        return (
-          <>
-            <SectionHead title={t('Continuer à apprendre', 'Kontinye aprann')} />
-            <Press onPress={() => openLesson(course, ref.lesson.id)} accessibilityRole="button"
-              accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${ref.lesson.title}, ${meta}`}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
-              <Still uris={lessonStills(ref.lesson, course)} subject={course} topic={ref.unit?.title} crop={boardCropFor(course)}
-                width={128} aspect="wide" play playSize={30} duration={durationBadge(lessonMinutes(ref.lesson))} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{ref.lesson.title}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
-                <ThinBar pct={cp.pct} style={{ marginTop: 8 }} />
-              </View>
-            </Press>
-          </>
-        );
-      })() : null}
 
       {originals.length > 0 ? (
         <>
           <SectionHead title={t('Les séries originales', 'Seri orijinal yo')} action={t('Tout voir', 'Wè tout')} onAction={() => setSegment('series')} />
-          {seriesShelf(originals.slice(0, 2))}
+          {originals.slice(0, 2).map((c, i, arr) => seriesRow(c, i === arr.length - 1))}
         </>
       ) : null}
 
@@ -506,7 +558,7 @@ export default function CoursesScreen() {
       <SectionHead title={t('S’entraîner', 'Egzèse w')} />
       {revisionRow(false)}
       <MediaRow
-        leading={<IllustrationTile name="cards" size={ROW_ART} />}
+        leading={<IllustrationTile name={artFor('cours.banqueQuestions')} size={ROW_ART} />}
         title={t('Banque de questions', 'Bank kesyon')}
         meta={bankMeta || undefined}
         onPress={() => navigation.navigate('Quizzes', (classLevel ? { level: classLevel } : {}) as any)}
@@ -514,7 +566,7 @@ export default function CoursesScreen() {
       />
       {chapterTestTarget ? (
         <MediaRow
-          leading={<IllustrationTile name="progress" size={ROW_ART} />}
+          leading={<IllustrationTile name={artFor('cours.tests')} size={ROW_ART} />}
           title={t('Tests de chapitre', 'Tès chapit')}
           meta={testsMeta || undefined}
           onPress={() => openCourse(chapterTestTarget.course, chapterTestTarget.chapterIndex)}
@@ -559,7 +611,7 @@ export default function CoursesScreen() {
       {stored.length === 0 ? (
         <EmptyState
           inline
-          illustration="offline"
+          illustration={artFor('cours.horsLigne')}
           title={t('Aucun téléchargement', 'Pa gen telechajman')}
           ctaLabel={t('Télécharger des examens', 'Telechaje egzamen')}
           onCta={() => openPacks('exam', classLevel ?? undefined)}
@@ -574,7 +626,7 @@ export default function CoursesScreen() {
             return (
               <MediaRow
                 key={p.id}
-                leading={<IllustrationTile name={p.kind === 'exam' ? 'bac' : 'offline'} size={ROW_ART} />}
+                leading={<IllustrationTile name={p.kind === 'exam' ? artFor('cours.auBac') : artFor('cours.horsLigne')} size={ROW_ART} />}
                 title={p.title}
                 meta={meta}
                 onPress={() => openPacks(p.kind as 'exam' | 'practice', p.level || undefined)}
@@ -582,7 +634,7 @@ export default function CoursesScreen() {
             );
           })}
           <MediaRow
-            leading={<IllustrationTile name="offline" size={ROW_ART} />}
+            leading={<IllustrationTile name={artFor('cours.horsLigne')} size={ROW_ART} />}
             title={t('Gérer les téléchargements', 'Jere telechajman yo')}
             onPress={() => openPacks()}
             last

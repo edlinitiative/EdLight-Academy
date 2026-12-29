@@ -26,8 +26,8 @@
  *  5. One idea per name, readable at 40pt, no two motifs share a silhouette.
  *
  * Covers are RECOMPOSED, not cropped: the motif is scaled into the box and the
- * width is filled with Code's backing vocabulary (a half-disc on the bottom
- * edge, a dot field, the soft disc), varied per name.
+ * width is filled by the soft disc and a low ground band only (no dot field,
+ * no corner half-disc, no "+" marks: R3). The seed picks the motif's side.
  */
 import React from 'react';
 import { View } from 'react-native';
@@ -173,8 +173,9 @@ export function defineIllustration(
     } else {
       // Cover: 130 units tall, as wide as the box. Wide boxes are RECOMPOSED:
       // the motif at ~72% of the height, offset to 58% (or 42%, by seed) of
-      // the width, its soft disc behind it, a ground band across the whole
-      // width and a half-disc + dot field on the open side. Near-square boxes
+      // the width, its soft disc behind it and a ground band across the whole
+      // width; nothing else (R3: the dot field and the corner half-disc were
+      // ornament with no meaning, like the old "+" marks). Near-square boxes
       // keep the motif centred.
       const CW = r2((MOTIF * w) / h);
       const ratio = w / h;
@@ -188,21 +189,13 @@ export function defineIllustration(
       const upp = MOTIF / (h * sc); // motif units per point
       const o = r2(outlinePt(h * sc) * upp);
       const k = makeKit(p, o, { x0: -tx / sc, x1: (CW - tx) / sc, y1: (MOTIF - ty) / sc }, true);
-      const openX = right ? CW * 0.16 : CW * 0.84; // the side the motif leaves open
-      const dots: React.ReactNode[] = [];
-      if (wide) {
-        const dx0 = right ? 16 : CW - 16 - 3 * 9;
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) dots.push(<Circle key={`${i}-${j}`} cx={r2(dx0 + i * 9)} cy={18 + j * 9} r={1.8} fill={p.half} />);
-      }
       viewBox = `0 0 ${CW} ${MOTIF}`;
       body = (
         <>
           {bare ? null : (
             <G>
               {wide ? <Path d={`M0 ${116}Q${r2(CW / 2)} ${104} ${CW} 116V130H0Z`} fill={p.halo} /> : null}
-              {wide ? <Path d={`M${r2(openX - 34)} 130A34 34 0 0 1 ${r2(openX + 34)} 130Z`} fill={p.soft} /> : null}
               <Circle cx={r2(cx)} cy={68} r={56} fill={p.halo} />
-              {dots}
             </G>
           )}
           <G transform={`translate(${r2(tx)} ${r2(ty)}) scale(${sc})`}>{draw(k)}</G>

@@ -20,9 +20,10 @@ import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
 import SubjectIcon from '../ui/SubjectIcon';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
-import { IllustrationTile, type IllustrationName } from '../illustrations';
+import { IllustrationTile, SchoolHouseGlyph, artFor, type IllustrationName } from '../illustrations';
 import { formatPercent } from '../../utils/percent';
 import AppIcon from '../ui/Icon';
+import LessonStill from '../ui/LessonStill';
 
 type T = (fr: string, ht: string) => string;
 /** Section rhythm on Home (redesign 2026-12-28): 24 above, 12 below, no rules. */
@@ -31,10 +32,12 @@ export const HOME_SECTION = { marginTop: 24, marginBottom: 12 } as const;
 export const HOME_GUTTER = 16;
 
 /**
- * Home's type ladder (R10): the hero's title is the page's one 28 (the same
- * size as every other tab's page title), sections 20, rows 17, meta 15.
+ * Home's hero (owner, P4-R3): still the one focal element, but compact:
+ * ≤ 96pt tall, padding 12/16, title 22, the meta on one line, no empty area.
+ * Sections 20, rows 17, meta 15.
  */
-const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 } as const;
+const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 } as const;
+export const HERO_PAD = { paddingVertical: 12, paddingHorizontal: 16 } as const;
 
 /** The hero's meta line: a small line icon (the action's app-wide icon) + grey text. */
 function HeroMeta({ icon: Icon, text, lines, color }: { icon: typeof Target; text: string; lines?: number; color?: string }) {
@@ -42,7 +45,7 @@ function HeroMeta({ icon: Icon, text, lines, color }: { icon: typeof Target; tex
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
       <AppIcon as={Icon} color={color ?? colors.azure} size="sm" />
-      <Text numberOfLines={lines} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{text}</Text>
+      <Text numberOfLines={lines ?? 1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{text}</Text>
     </View>
   );
 }
@@ -64,6 +67,31 @@ export function QuietSectionTitle({ title, action, onAction }: { title: string; 
  *  One constant so the exam worker's final route name is a one-line rename. */
 export const READINESS_ROUTE = 'ExamPreparation';
 
+/* ── Lesson / course in progress: the compact still hero ─────────────── */
+/**
+ * Owner (P4-R3): the continue hero keeps the REAL lesson still, but as a
+ * compact tonal block (≤ 96pt): the 96×54 LessonStill (radius 10, hairline,
+ * dark dim, watched line), the title (17, two lines max), "course / time".
+ */
+export function StillHero({ uris, crop, subject, topic, title, meta, pct, onPress, accessibilityLabel }: {
+  uris: readonly string[]; crop?: number; subject?: unknown; topic?: string | null;
+  title: string; meta?: string | null; pct?: number | null; onPress: () => void; accessibilityLabel: string;
+}) {
+  const { colors, isDark } = useTheme();
+  return (
+    <HeroBlock onPress={onPress} accessibilityLabel={accessibilityLabel} style={HERO_PAD}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <LessonStill size="row" uris={uris} crop={crop} subject={subject} topic={topic ?? title} progress={pct ?? null} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+          {meta ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+        </View>
+        <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
+      </View>
+    </HeroBlock>
+  );
+}
+
 /* ── Exam in progress: the tonal hero (A: one #F2F5FA block, no gradient) ── */
 /**
  * A paper left mid-run. A real paper reads "Examen en cours / Q 4/20"; a
@@ -84,14 +112,14 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
   const q = done != null && total ? `Q ${Math.min(done + 1, total)}/${total}` : null;
   const meta = practice ? (q ?? t('Reprendre', 'Kontinye')) : [t('Examen en cours', 'Egzamen an kou'), q].filter(Boolean).join(' / ');
   return (
-    <HeroBlock onPress={onPress}
+    <HeroBlock onPress={onPress} style={HERO_PAD}
       accessibilityLabel={[practice ? t('Reprendre', 'Kontinye') : t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          <Text numberOfLines={1} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
           <HeroMeta icon={Icon} text={meta} color={!icon && !practice ? accentOf(subject) : colors.azure} />
         </View>
-        {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={48} /> : null}
+        {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={44} /> : null}
       </View>
     </HeroBlock>
   );
@@ -142,7 +170,7 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
   const Icon = doneLine ? Calendar : kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
   const line = busy ? t('Préparation…', 'N ap prepare…') : (doneLine ?? meta);
   return (
-    <HeroBlock onPress={busy ? undefined : onPress}
+    <HeroBlock onPress={busy ? undefined : onPress} style={HERO_PAD}
       accessibilityLabel={[title, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null,
         result && level?.change ? level.spoken : null, line].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -159,12 +187,12 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
               </Text>
             </>
           ) : (
-            <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
           )}
           {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
         </View>
         {result ? (
-          <DoneRing size={48} />
+          <DoneRing size={44} />
         ) : busy || !onPress ? null : (
           // R8: a start the hero opens reads as tappable.
           <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
@@ -181,7 +209,7 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
  * travailler list's job, so no count line here unless nothing is listed. Under 100pt; the whole block is one
  * tap target (it opens the weakest chapter's set, which the bar button names).
  */
-export function DiagnosticResultHero({ score, spoken, meta, without, weakestTitle, busy, onPress, t }: {
+export function DiagnosticResultHero({ score, spoken, meta, label, without, weakestTitle, busy, onPress, t }: {
   /** components/profile/levelValue: "≈ 51 %", else "≈ 11/20" / "11/20 justes". */
   score: string | null;
   /** What a screen reader says for the score ("prêt à 51 pour cent"). */
@@ -191,35 +219,39 @@ export function DiagnosticResultHero({ score, spoken, meta, without, weakestTitl
    * ("Tout juste"); '' when the list carries the chapters.
    */
   meta: string;
-  /** MB4 (3): "sans Français" when the /20 leaves a subject out (utils/monBac excludedNote). */
+  /** P4-R3: Examens' label ("Mon niveau estimé"), from accueil homeLevelLabel. */
+  label?: string;
+  /** "hors français" when the /20 leaves a subject out (accueil homeLevelLabel). */
   without?: string | null;
   /** The chapter the tap opens (for the screen reader; the bar shows it). */
   weakestTitle: string | null;
   busy?: boolean; onPress?: () => void; t: T;
 }) {
   const { colors, isDark } = useTheme();
+  const name = label ?? t('Mon niveau estimé', 'Nivo mwen estime');
   // MB4 (3): every level % is an estimate too ("≈ 51 %").
   const shown = score && /%\s*$/.test(score) && !score.trim().startsWith('≈') ? `≈ ${score}` : score;
   const title = shown ?? t('Niveau mesuré', 'Nivo mezire');
   const tappable = !busy && !!weakestTitle && !!onPress;
   const line = busy ? t('Préparation…', 'N ap prepare…') : meta;
   return (
-    <HeroBlock onPress={tappable ? onPress : undefined}
-      accessibilityLabel={[t('Mon niveau', 'Nivo mwen'), without || null, spoken || (shown ? shown.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), line || null,
+    <HeroBlock onPress={tappable ? onPress : undefined} style={HERO_PAD}
+      accessibilityLabel={[name, without || null, spoken || (shown ? shown.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), line || null,
         weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* R20: the number is named, the same label as Profil's row; the
               honest limit of the /20 rides on it, as on Mon Bac. */}
           {shown ? (
-            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>
-              {without ? `${t('Mon niveau', 'Nivo mwen')}${META_SEP}${without}` : t('Mon niveau', 'Nivo mwen')}
+            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>
+              {name}
+              {without ? <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{`${META_SEP}${without}`}</Text> : null}
             </Text>
           ) : null}
           <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
           {/* No Gauge here (Gauge = the diagnostic itself, R10) and no count
               the list below repeats: a plain line only when it adds something. */}
-          {line ? <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{line}</Text> : null}
+          {line ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{line}</Text> : null}
         </View>
         {tappable ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
       </View>
@@ -314,18 +346,19 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
             subtitle={busyKey === r.key
               ? t('Préparation…', 'N ap prepare…')
               : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
                   {/* The shared StatusTag (dot + word, then the evidence): one status look app-wide. */}
                   <StatusTag size={15} isCreole={isCreole}
                     state={r.mark === 'verify' ? 'verify' : r.mark === 'progress' ? 'learning' : r.state}
                     detail={!r.mark && r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : null}
                     style={{ flexShrink: 1 }} />
                   {r.today ? (
-                    // The daily's app-wide icon: this row IS today's set.
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 }}>
-                      <AppIcon as={Target} color={colors.azure} size="xs" />
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Aujourd’hui', 'Jodi a')}</Text>
-                    </View>
+                    // P4-R3, one meta grammar: "… / 0/3 justes / Aujourd'hui", the
+                    // last part in azure (this row IS today's set), no glyph.
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
+                      {META_SEP.trimStart()}
+                      <Text style={{ fontFamily: fonts.medium, color: colors.azure }}>{t('Aujourd’hui', 'Jodi a')}</Text>
+                    </Text>
                   ) : null}
                 </View>
               )}
@@ -339,11 +372,18 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
   );
 }
 
-/* ── Explorer: five quiet shortcuts (bare line icons over labels) ──────── */
-export type ExploreKey = 'cours' | 'quiz' | 'revision' | 'examens' | 'arene' | 'jeux';
-/** One meaning per picture (illustrations ILLUSTRATION_MEANING): Questions = the bank, Jeux = partie rapide. */
+/* ── Explorer: quiet shortcuts to places no tab opens ─────────────────── */
+/**
+ * P4-R3: Explorer never repeats the tab bar (Cours / Examens / Arène are tabs)
+ * nor the Jeux rail below it: only destinations without a tab of their own.
+ * Art from the screen-slot table (illustrations/slots artFor): one meaning per picture.
+ */
+export type ExploreKey = 'questions' | 'revision' | 'plan' | 'horsLigne';
 export const EXPLORE_ART: Record<ExploreKey, IllustrationName> = {
-  cours: 'generic', quiz: 'cards', revision: 'revision', examens: 'bac', arene: 'arena', jeux: 'quiz',
+  questions: artFor('explorer.questions'),
+  revision: artFor('explorer.revision'),
+  plan: artFor('explorer.plan'),
+  horsLigne: artFor('explorer.horsLigne'),
 };
 
 export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: string; onPress: () => void }[]; t: T }) {
@@ -448,14 +488,28 @@ export function schoolInitials(name: string) {
   return (pick || name.slice(0, 2)).toUpperCase();
 }
 
-/** No school yet (Ted, 2026-12-28): one compact row in MySchoolRow's style; it opens the school picker. */
+/**
+ * Home's one row grammar (P4-R3): the to-do rows' line glyph (20pt, azure) at
+ * the gutter, text at x = 54, no hairline. The school rows use it too, so a
+ * scroll has one left edge; illustrations belong to Explorer and Jeux only.
+ */
+const SCHOOL_ROW = { borderBottomWidth: 0, paddingVertical: 10 } as const;
+function SchoolGlyph() {
+  const { colors } = useTheme();
+  // The Mon école tab's own glyph (the art's school-house), at the rows' 20pt.
+  return <AppIcon as={SchoolHouseGlyph} color={colors.azure} size="md" />;
+}
+
+/** No school yet (Ted, 2026-12-28): one row like Mon école's; it opens the school picker. */
 export function AddSchoolRow({ onPress, t }: { onPress: () => void; t: T }) {
   const title = t('Ajoute ton école', 'Ajoute lekòl ou');
   const meta = t('Classement des écoles', 'Klasman lekòl yo');
   return (
-    <View style={{ marginTop: HOME_SECTION.marginTop }}>
-      <ValueRow iconNode={<IllustrationTile name="school" size={48} />} title={title} subtitle={meta} onPress={onPress} last
-        style={{ paddingVertical: 0, borderBottomWidth: 0 }} accessibilityLabel={`${title}, ${meta}`} />
+    <View>
+      {/* The same section as a set school (MySchoolRow): one place for "Mon école". */}
+      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
+      <ValueRow iconNode={<SchoolGlyph />} title={title} subtitle={meta} onPress={onPress} last
+        style={SCHOOL_ROW} accessibilityLabel={`${title}, ${meta}`} />
     </View>
   );
 }
@@ -492,12 +546,12 @@ export function MySchoolRow({ name, rank, members, onPress, t }: {
     <View>
       <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
       <ValueRow
-        iconNode={<IllustrationTile name="school" size={48} />}
+        iconNode={<SchoolGlyph />}
         title={name}
         subtitle={meta}
         onPress={onPress}
         last
-        style={{ paddingVertical: 0, borderBottomWidth: 0 }}
+        style={SCHOOL_ROW}
         accessibilityLabel={[t('Mon école', 'Lekòl mwen'), name, rankText, activeText].filter(Boolean).join(', ')}
       />
     </View>

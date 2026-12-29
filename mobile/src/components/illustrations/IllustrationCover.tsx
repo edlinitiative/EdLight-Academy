@@ -1,6 +1,6 @@
 /**
  * A pastel cover: the illustration's motif recomposed for the box (scaled in,
- * the width filled with a half-disc, a dot field and the soft disc; see
+ * the width filled by the soft disc and a low ground band; see
  * ./base), on its ground. The pack's 'Recommandé' / 'Les séries' cards.
  * Used where real artwork is missing (subject grid cards, recommended / series
  * cards, video thumbnails, objective tiles).
@@ -13,7 +13,7 @@
 import React from 'react';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { radius, type ColorScheme } from '../../theme/theme';
+import { radius, fonts, type ColorScheme } from '../../theme/theme';
 import { subjectAccentKey } from '../../theme/subjectAccent';
 import { ILLUSTRATIONS, type IllustrationName } from './registry';
 import { subjectArtFor } from './subjectIllustration';
@@ -70,8 +70,9 @@ export default function IllustrationCover({
         </View>
       ) : null}
       {duration ? (
-        <View style={{ position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(14,26,51,0.72)' }}>
-          <Text style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{duration}</Text>
+        // Same chip as ui/LessonStill: the type scale's 13, one small radius.
+        <View style={{ position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(14,26,51,0.78)' }}>
+          <Text maxFontSizeMultiplier={1.1} style={{ color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, fontVariant: ['tabular-nums'] }}>{duration}</Text>
         </View>
       ) : null}
     </View>

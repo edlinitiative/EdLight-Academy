@@ -52,13 +52,15 @@ import { useBacCounts, prepareChapterBac, BAC_MIN } from '../components/courses/
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { ArrowLeft } from 'lucide-react-native';
 import { IllustrationTile } from '../components/illustrations';
-import { CoursTabs, SectionHead, Still, MediaRow, ThinBar, LessonTile, MetaStatus, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { CoursTabs, SectionHead, MediaRow, ThinBar, LessonTile, MetaStatus, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
 import StatusTag from '../components/ui/StatusTag';
 import { subjectAccentKey } from '../theme/subjectAccent';
 import {
   chapterProgress, heroLesson, lessonKind, lessonRowMeta, expressLessons, durationBadge, videoCount,
-  chapterCrumb, lessonArt, isLessonDone, chapterLessonsLabel, lessonStills, courseStills,
+  chapterCrumb, lessonArt, isLessonDone, chapterLessonsLabel, lessonStills, courseStills, lessonShortTitle,
 } from '../components/courses/coursData';
+import LessonStill from '../components/ui/LessonStill';
+import { artFor } from '../components/illustrations/slots';
 import Icon from '../components/ui/Icon';
 
 type Route = RouteProp<CoursesParamList, 'CourseDetail'>;
@@ -941,6 +943,8 @@ export default function CourseDetailScreen() {
       && Array.isArray(c.modules) && c.modules.length > 0);
     return same.find((c: any) => order.indexOf(c.level) === at - 1) ?? same.find((c: any) => order.indexOf(c.level) === at + 1) ?? null;
   })();
+  // Below the student's class it is a review of the bases, not "further".
+  const furtherIsReview = !!furtherCourse && ['NSI', 'NSII', 'NSIII', 'NSIV'].indexOf(furtherCourse.level) < ['NSI', 'NSII', 'NSIII', 'NSIV'].indexOf(course.level);
   const openRevisionHub = () => (navigation as any).navigate('Exams', { screen: 'Revision', params: { backLabel: name }, initial: false });
   const showChapter = (i: number) => {
     setFocusChapter(i);
@@ -986,14 +990,28 @@ export default function CourseDetailScreen() {
     if (lessonArt(lesson) === 'progress') return <LessonTile name="progress" tone={subjectTone} done={done} />;
     return <RowStill uris={lessonStills(lesson, course)} subject={course} topic={unit?.title} done={done} crop={boardCropFor(course)} />;
   };
-  const lessonMeta = (lesson: any) => (
-    <MetaStatus
-      text={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP, false)}
-      state={isLessonDone(lesson.id, progress as ProgressMap) ? 'done' : null}
-      isCreole={isCreole}
-    />
-  );
-  const lessonLabel = (lesson: any) => [lesson.title, lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)].filter(Boolean).join(', ');
+  // One status per row (R3): a watched lesson is dimmed and says "● Terminé"
+  // once (no corner badge); the lesson the hero plays is marked (En cours / À suivre);
+  // the rest carry plain meta. The tag leads, its detail after " / ".
+  // The hero's lesson: "En cours" when it is the one the student last opened, else "À suivre".
+  const currentWord = hero && lastLessonHere === hero.id ? t('En cours', 'An kou') : t('À suivre', 'Pwochen');
+  const lessonMeta = (lesson: any) => {
+    const text = lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP, false);
+    const done = isLessonDone(lesson.id, progress as ProgressMap);
+    const current = !done && hero?.id === lesson.id;
+    if (!done && !current) return text;
+    return (
+      <View style={{ marginTop: 2 }}>
+        <StatusTag state={done ? 'done' : 'learning'} label={current ? currentWord : undefined} detail={text || null} isCreole={isCreole} />
+      </View>
+    );
+  };
+  const rowTitle = (lesson: any) => lessonShortTitle(lesson, unitLessons, unit?.title, isCreole);
+  const lessonLabel = (lesson: any) => [
+    lesson.title,
+    lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP),
+    !isLessonDone(lesson.id, progress as ProgressMap) && hero?.id === lesson.id ? currentWord : '',
+  ].filter(Boolean).join(', ');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -1029,11 +1047,13 @@ export default function CourseDetailScreen() {
           <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2 }}>
             {unit?.title || name}
           </Text>
-          {/* One status rendering everywhere (R2): dot + word after the size. */}
+          {/* R3: once begun, the length only (the count is in the progress line below); before, "7 leçons / 1 h 06" and no 0 % bar. */}
           <View style={{ marginTop: 1 }}>
-            <MetaStatus text={chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)} state={unitSkill?.state ?? null} isCreole={isCreole} />
+            <MetaStatus text={cp.done > 0 ? formatMinutes(unitMinutes) : chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)} state={unitSkill?.state ?? null} isCreole={isCreole} />
           </View>
 
+          {cp.done > 0 ? (
+            <>
           {/* "3 leçons sur 8 terminées" + bar + % */}
           <View accessible accessibilityLabel={t(`${cp.done} leçons sur ${cp.total} terminées, ${cp.pct} %`, `${cp.done} leson sou ${cp.total} fini, ${cp.pct} %`)}
             style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 16 }}>
@@ -1043,26 +1063,31 @@ export default function CourseDetailScreen() {
             <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.azure, fontVariant: ['tabular-nums'] }}>{cp.pct} %</Text>
           </View>
           <ThinBar pct={cp.pct} style={{ marginTop: 8 }} />
-
-          {/* The chapter's video: the next lesson to watch, real still, play. */}
-          {hero ? (
-            <>
-              <Press onPress={playHero} accessibilityRole="button" accessibilityLabel={`${t('Lire', 'Jwe')} : ${hero.title}`}
-                style={({ pressed }) => ({ marginTop: 16, opacity: pressed ? 0.92 : 1 })}>
-                {/* The pastel cover (or a designed course cover), never a frame
-                    auto-picked from the recording (it showed the recorder's UI). */}
-                <Still uris={lessonStills(hero, course)} subject={course} topic={unit?.title} crop={boardCropFor(course)}
-                  width={innerW} aspect="wide" play={!!hero.videoUrl} playSize={48} duration={durationBadge(lessonMinutes(hero))} />
-              </Press>
-              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginTop: 16 }}>{hero.title}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-                {[
-                  heroPos ? t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`) : null,
-                  lessonRowMeta(hero, progress as ProgressMap, isCreole, META_SEP),
-                ].filter(Boolean).join(META_SEP)}
-              </Text>
             </>
           ) : null}
+
+          {/* The chapter's video: the next lesson to watch, its real still in
+              the one LessonStill frame at true 16:9, play over a scrim, the
+              duration on the still. One caption, never the title again. */}
+          {hero ? (() => {
+            const short = rowTitle(hero);
+            // "Leçon 4" alone when the rows say "Partie 4"; else "Leçon 4 / <title>".
+            const line = heroPos
+              ? (short !== hero.title ? t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`) : `${t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`)}${META_SEP}${hero.title}`)
+              : hero.title;
+            return (
+              <>
+                <Press onPress={playHero} accessibilityRole="button" accessibilityLabel={`${t('Lire', 'Jwe')} : ${hero.title}`}
+                  style={({ pressed }) => ({ marginTop: 16, opacity: pressed ? 0.92 : 1 })}>
+                  <LessonStill size="hero" width={innerW} uris={lessonStills(hero, course)} subject={course} topic={unit?.title}
+                    crop={boardCropFor(course)} play={!!hero.videoUrl} duration={durationBadge(lessonMinutes(hero))} />
+                </Press>
+                {line ? (
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 10, fontVariant: ['tabular-nums'] }}>{line}</Text>
+                ) : null}
+              </>
+            );
+          })() : null}
 
           <CoursTabs options={tabs} value={tab} onChange={setChapterTab} style={{ marginTop: 18, marginBottom: 4 }} />
 
@@ -1070,7 +1095,7 @@ export default function CourseDetailScreen() {
             <MediaRow
               key={lesson.id}
               leading={lessonTile(lesson)}
-              title={lesson.title}
+              title={rowTitle(lesson)}
               meta={lessonMeta(lesson)}
               accessibilityLabel={lessonLabel(lesson)}
               onPress={() => onLessonPress(lesson)}
@@ -1081,7 +1106,7 @@ export default function CourseDetailScreen() {
           {tab === 'exercises' ? (
             <>
               <MediaRow
-                leading={<IllustrationTile name="progress" size={ROW_ART} />}
+                leading={<IllustrationTile name={artFor('cours.tests')} size={ROW_ART} />}
                 title={t('Test du chapitre', 'Tès chapit la')}
                 meta={unitTestReady && unitSkill
                   ? <View style={{ marginTop: 1 }}><StatusTag state={unitSkill.state} detail={unitSkill.pct != null ? `${unitSkill.pct} %` : null} isCreole={isCreole} /></View>
@@ -1093,7 +1118,7 @@ export default function CourseDetailScreen() {
               />
               {unitBac ? (
                 <MediaRow
-                  leading={<IllustrationTile name="bac" size={ROW_ART} />}
+                  leading={<IllustrationTile name={artFor('cours.auBac')} size={ROW_ART} />}
                   title={t('Au Bac', 'Nan Bak')}
                   meta={t(`${unitBac.count} questions du Bac`, `${unitBac.count} kesyon Bak`)}
                   onPress={unitBac.busy ? undefined : unitBac.onPress}
@@ -1104,20 +1129,20 @@ export default function CourseDetailScreen() {
                 <MediaRow
                   key={lesson.id}
                   leading={lessonTile(lesson)}
-                  title={lesson.title}
+                  title={rowTitle(lesson)}
                   meta={lessonMeta(lesson)}
                   accessibilityLabel={lessonLabel(lesson)}
                   onPress={() => onLessonPress(lesson)}
                 />
               ))}
               <MediaRow
-                leading={<IllustrationTile name="cards" size={ROW_ART} />}
+                leading={<IllustrationTile name={artFor('cours.banqueQuestions')} size={ROW_ART} />}
                 title={t('S’entraîner sur ce cours', 'Antrene w sou kou sa a')}
                 meta={t('Questions de la banque', 'Kesyon bank lan')}
                 onPress={() => navigation.navigate('Quizzes', { courseId: course.code || course.id, ...(course.level ? { level: course.level } : {}) } as any)}
               />
               <MediaRow
-                leading={<IllustrationTile name="revision" size={ROW_ART} />}
+                leading={<IllustrationTile name={artFor('cours.revision')} size={ROW_ART} />}
                 title={t('Révision', 'Revizyon')}
                 meta={t('Tes questions à revoir', 'Kesyon pou revize')}
                 onPress={openRevisionHub}
@@ -1129,8 +1154,8 @@ export default function CourseDetailScreen() {
           {tab === 'cards' ? videoLessons.map((lesson, i) => (
             <MediaRow
               key={lesson.id}
-              leading={<IllustrationTile name="saved" size={ROW_ART} />}
-              title={lesson.title}
+              leading={<IllustrationTile name={artFor('cours.enregistre')} size={ROW_ART} />}
+              title={rowTitle(lesson)}
               meta={t('Flashcards', 'Kat etid')}
               onPress={() => setCardsLesson(lesson)}
               accessibilityLabel={t(`Flashcards : ${lesson.title}`, `Kat etid : ${lesson.title}`)}
@@ -1172,7 +1197,7 @@ export default function CourseDetailScreen() {
 
           {furtherCourse ? (
             <>
-              <SectionHead title={t('Pour aller plus loin', 'Pou ale pi lwen')} />
+              <SectionHead title={furtherIsReview ? t('Revoir les bases', 'Revize baz yo') : t('Pour aller plus loin', 'Pou ale pi lwen')} />
               <MediaRow
                 leading={<RowStill uris={courseStills(furtherCourse)} subject={furtherCourse} crop={boardCropFor(furtherCourse)} />}
                 title={displayCourseName(furtherCourse.name)}

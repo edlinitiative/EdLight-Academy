@@ -7,7 +7,7 @@ const LadderArt = defineIllustration('ladder', 'history', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 104H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.half })}
+    {k.pa(`M${k.x0} 104H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.pa('M74 104V34Q74 26 82 26H116V104Z', { fill: p.warm })}
     {k.pa('M88 104V84A10 10 0 0 1 108 84V104Z', { fill: p.mid })}
     {k.ln('M80 46H116M80 66H116', { c: p.mid, w: 0.9 })}

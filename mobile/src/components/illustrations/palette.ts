@@ -55,6 +55,10 @@ export type IllustrationPalette = {
   /** Terracotta (handoff palette #D47756): Haitian architecture roofs and
    *  ochre maps, Mon école's warm note. Coral mixed with the bronze accent. */
   warm: string;
+  /** Ground planes that run the full width of a tile or cover (hills, the
+   *  floor under a wall). Dark mode keeps them low (~L 25 %) so a warm ground
+   *  never outshines the motif (R3: ochre grounds were too loud in dark). */
+  ground: string;
 };
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -104,8 +108,9 @@ export function illustrationPalette(tone: IllustrationTone, scheme: ColorScheme 
     shadow: dark ? darkColors.bg : mix(accent, lightColors.ink, 0.3),
     gold: mix(darkColors.warn, SUBJECT_ACCENTS.history[scheme], 0.8),
     warm: dark
-      ? mix(mix(darkColors.coral, SUBJECT_ACCENTS.history.dark, 0.5), darkColors.surface, 0.82)
+      ? mix(mix(darkColors.coral, SUBJECT_ACCENTS.history.dark, 0.5), darkColors.surface, 0.66)
       : mix(mix(lightColors.coral, SUBJECT_ACCENTS.history.light, 0.6), lightColors.bg, 0.82),
+    ground: dark ? over(0.26) : over(0.42),
   };
 }
 

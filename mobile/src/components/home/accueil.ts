@@ -151,3 +151,30 @@ export function mySubjectsRail<R extends { course: any; summary: { completed: nu
     .sort((a, b) => Number(b.summary.completed > 0) - Number(a.summary.completed > 0)
       || (rank.get(String(a.course.id)) as number) - (rank.get(String(b.course.id)) as number));
 }
+
+/**
+ * P4-R3: Accueil names its level exactly as Examens (StandingBlock), for a
+ * guest and a signed-in student alike: "Mon niveau estimé", plus the muted
+ * "hors français" only when the /20 actually leaves a subject out (estimate
+ * mode with excluded subjects). Never "sans Français" (read like an error).
+ */
+export function homeLevelLabel(
+  standing: { mode: string; excluded?: readonly string[] | null } | null | undefined,
+  t: T,
+  nameOf: (s: string) => string,
+): { label: string; without: string | null } {
+  const label = t('Mon niveau estimé', 'Nivo mwen estime');
+  const ex = (standing?.excluded ?? []).filter(Boolean);
+  if (standing?.mode !== 'estimate' || !ex.length) return { label, without: null };
+  const ht = t('fr', 'ht') === 'ht';
+  const names = ex.map((x) => (ht && x === 'Français' ? 'Fransè' : nameOf(x)).toLowerCase()).join(', ');
+  return { label, without: t(`hors ${names}`, `san ${names}`) };
+}
+
+/** P4-R3: the level block shows only from Examens' source (useMonBac standing), with a number. */
+export function homeLevelShown(standing: { mode: string; estimate20?: number | null; pct?: number | null } | null | undefined): boolean {
+  if (!standing) return false;
+  if (standing.mode === 'estimate') return typeof standing.estimate20 === 'number';
+  if (standing.mode === 'readiness') return typeof standing.pct === 'number';
+  return false;
+}

@@ -19,15 +19,17 @@
  *
  * Mon école (2026-12-28, Ted: "the premium floating bar we shipped"): the
  * shipped set restored as-is, plus the 5th tab drawn in the SAME outline
- * family: SF `building.columns` on iOS, Lucide `Landmark` (the same pediment +
- * columns shape) elsewhere. `profile` stays for the NavTour miniature.
+ * family. P4-R3: the school-house of the illustration set (house + flag): SF
+ * `house.and.flag` on iOS, SchoolHouseGlyph (Lucide grid) elsewhere; the bank
+ * columns read as a bank. `profile` stays for the NavTour miniature.
  */
 import React from 'react';
 import { Platform } from 'react-native';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import {
-  House, BookOpen, FileText, ListChecks, Swords, UserRound, Landmark,
+  House, BookOpen, FileText, ListChecks, Swords, UserRound,
 } from 'lucide-react-native';
+import SchoolHouseGlyph from '../components/illustrations/SchoolHouseGlyph';
 
 export type TabIconName = 'dashboard' | 'courses' | 'exams' | 'quiz' | 'games' | 'school' | 'profile';
 
@@ -43,7 +45,8 @@ const SF: Record<TabIconName, SymbolViewProps['name']> = {
   exams: 'doc.text',
   quiz: 'checklist',
   games: 'gamecontroller',
-  school: 'building.columns',
+  // P4-R3: the school-house of the illustration set (house + flag), iOS 16+.
+  school: 'house.and.flag',
   profile: 'person',
 };
 
@@ -53,7 +56,8 @@ const LUCIDE: Record<TabIconName, typeof House> = {
   exams: FileText,
   quiz: ListChecks,
   games: Swords,
-  school: Landmark,
+  // Same props as a Lucide icon (color / size / strokeWidth).
+  school: SchoolHouseGlyph as unknown as typeof House,
   profile: UserRound,
 };
 

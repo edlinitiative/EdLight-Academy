@@ -19,6 +19,7 @@
  * Everything the JS bar did is preserved: bilingual labels,
  * focus-mode hiding, pop-to-root on tab press, and double-tap-to-refresh.
  */
+import { Platform } from 'react-native';
 import React, { useRef } from 'react';
 import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,7 +44,9 @@ const SF = {
   courses: 'book',
   games: 'gamecontroller',
   exams: 'doc.text',
-  school: 'building.columns',
+  // P4-R3: the school-house of the art (house + flag), not the bank columns.
+  // 'house.and.flag' is iOS 16+; older systems get 'building.2' (never blank).
+  school: parseInt(String(Platform.Version), 10) >= 16 ? 'house.and.flag' : 'building.2',
 } as const;
 
 const icon = (sfSymbol: string) => () => ({ sfSymbol } as any);

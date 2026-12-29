@@ -66,6 +66,11 @@ const LABELS: Record<IllustrationName, string> = {
   gauge: 'Niveau',
   goal: 'Objectif collectif',
   mapHaiti: "Géographie d'Haïti",
+  timedPaper: 'Bac blanc',
+  medal: 'Champion',
+  controller: 'Jeux',
+  keyChapters: 'Chapitres clés',
+  allExams: 'Autres examens',
 };
 
 const SUBJECTS = [...Object.keys(SUBJECT_ILLUSTRATIONS), ...Object.keys(MATH_VARIANTS)] as IllustrationName[];

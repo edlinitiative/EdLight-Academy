@@ -36,12 +36,13 @@ import React, { useEffect, useState } from 'react';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import { View, Text, ScrollView } from 'react-native';
 import { Share2, UserPlus } from 'lucide-react-native';
-import { IconGrid, IconTile } from './IconGrid';
+import { IconGrid, IconTile, IconRail, RAIL_TILE_W } from './IconGrid';
 import { GAMES } from '../../data/games';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../../data/triviaData';
 import { weeklyGameId, WEEKLY_GAME_XP_MULTIPLIER } from '../../utils/weeklyGame';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
+import { useLeaderboard } from '../../hooks/useLeaderboard';
 import DuelResults from './DuelResults';
 import SchoolRace from '../trivia/SchoolRace';
 import Leaderboard, { MyRankRow, type BoardScope, type BoardPeriod } from '../Leaderboard';
@@ -55,7 +56,7 @@ import { fonts, useColorScheme, useTheme, CORNER } from '../../theme/theme';
 import { PackHeader, PackSectionTitle } from '../pack/PackKit';
 import ArenaPlaySections from '../arena/ArenaPlaySections';
 import { groupDigits } from './night';
-import { SectionTitle, ValueRow, metaLine } from '../bd';
+import { ValueRow, metaLine } from '../bd';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../../navigation/tabBarSpace';
 
@@ -79,7 +80,7 @@ interface JeuxHubProps {
    Re-exported for Home's Arène row. */
 export { DAILY_ROUND, DAILY_XP, untilMidnight } from '../arena/ArenaPlaySections';
 
-/** Quiz à thème, grouped into shelves (R2: no 15-tile wall, ≤ 6 shown each). */
+/** Quiz à thème, grouped into shelves (R3: horizontal rails; the games grid shows ≤ SHELF_MAX). */
 const THEME_SHELVES: { key: string; fr: string; ht: string; ids: string[] }[] = [
   { key: 'matieres', fr: 'Matières', ht: 'Matyè', ids: ['maths_eclair', 'chimie_symboles', 'bio_corps', 'sciences', 'anglais_vocab'] },
   { key: 'haiti', fr: 'Haïti', ht: 'Ayiti', ids: ['histoire_haiti', 'geo_haiti', 'culture_haiti', 'personnalites_haiti', 'proverbes_haiti', 'symboles_haiti', 'sport_haiti'] },
@@ -119,6 +120,12 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  // Header XP (R3): the profile total, else this week's board XP (the same
+  // shared query the sections below read); nothing when neither is known.
+  const { myEntry } = useLeaderboard(25, 'week');
+  const totalXp = Number(level.xp) || 0;
+  const weekXp = Number((myEntry as any)?.xp) || 0;
+  const headerXp = !isAuthed ? null : totalXp > 0 ? `${groupDigits(totalXp)} XP` : weekXp > 0 ? t(`${groupDigits(weekXp)} XP cette semaine`, `${groupDigits(weekXp)} XP semèn sa a`) : null;
 
   const [tab, setTab] = useState<HubTab>('jouer');
   // Whether the open segment's content has scrolled under the sticky tabs (r11).
@@ -136,8 +143,6 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     if (past !== scrolled) setScrolled(past);
   };
   useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
-  // Shelves opened with "Tout voir".
-  const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({});
   // Invite/referral sheet — the SAME component ProfileScreen opens.
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -183,9 +188,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
       {/* Header (design pack): the title, "À toi de jouer / 1 250 XP", the avatar. */}
       <PackHeader
         title={t('Arène', 'Arèn')}
-        subtitle={isAuthed && Number(level.xp) > 0
-          ? metaLine(t('À toi de jouer', 'Se tou pa w'), `${groupDigits(level.xp)} XP`)
-          : t('À toi de jouer', 'Se tou pa w')}
+        subtitle={headerXp ? metaLine(t('À toi de jouer', 'Se tou pa w'), headerXp) : t('À toi de jouer', 'Se tou pa w')}
         style={{ paddingBottom: 14 }}
       />
 
@@ -230,8 +233,8 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
           {/* Below the pack's sections: the games, then the themes as left-aligned
               shelves (R2 / Ted: ≤ 6 per shelf, "Tout voir" for the rest). */}
           <PackSectionTitle title={t('Jeux', 'Jwèt')} />
-          <IconGrid testID="games-grid" style={{ marginTop: 4 }}>
-            {GAMES.map((g) => {
+          <IconGrid testID="games-grid" compact style={{ marginTop: 4 }}>
+            {GAMES.slice(0, SHELF_MAX).map((g) => {
               const name = isCreole ? g.nameHt : g.name;
               const weekly = g.id === featuredId;
               const record = highScores[g.id];
@@ -254,20 +257,17 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             })}
           </IconGrid>
 
-          {/* Every trivia theme is a game of its own (Ted: "we have way more games than is shown"). */}
+          {/* Every trivia theme is a game of its own (Ted: "we have way more games than is shown").
+              R3: each shelf is a horizontal rail (64pt tiles, 12pt apart), so the
+              screen stays short and every theme is one swipe away. */}
           {THEME_SHELVES.map((shelf) => {
             const cats = shelf.ids.map((id) => (TRIVIA_CATEGORIES as any[]).find((c) => c.id === id)).filter(Boolean);
             if (!cats.length) return null;
-            const opened = !!openShelves[shelf.key];
-            const shown = opened ? cats : cats.slice(0, SHELF_MAX);
             return (
               <View key={shelf.key} testID={`themes-${shelf.key}`}>
-                <PackSectionTitle title={t(shelf.fr, shelf.ht)}
-                  action={cats.length > SHELF_MAX ? (opened ? t('Moins', 'Mwens') : t('Tout voir', 'Wè tout')) : undefined}
-                  actionLabel={opened ? t('Afficher moins', 'Montre mwens') : t(`Tout voir, ${cats.length} quiz`, `Wè tout, ${cats.length} quiz`)}
-                  onAction={() => setOpenShelves((o) => ({ ...o, [shelf.key]: !opened }))} />
-                <IconGrid style={{ marginTop: 4 }}>
-                  {shown.map((c: any) => {
+                <PackSectionTitle title={t(shelf.fr, shelf.ht)} />
+                <IconRail testID={`themes-rail-${shelf.key}`} style={{ marginTop: 4 }}>
+                  {cats.map((c: any) => {
                     const name = isCreole ? (c.nameHt ?? c.name) : c.name;
                     const best = Number(byCategory[c.id]?.bestPct) || 0;
                     const count = (TRIVIA_QUESTIONS as Record<string, unknown[]>)[c.id]?.length ?? 0;
@@ -280,12 +280,13 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                         name={name}
                         line={line}
                         align="left"
+                        width={RAIL_TILE_W}
                         a11y={`${name}. ${line}`}
                         onPress={() => (onStartTheme ? onStartTheme(c.id) : onStartTrivia('practice'))}
                       />
                     );
                   })}
-                </IconGrid>
+                </IconRail>
               </View>
             );
           })}
@@ -294,13 +295,12 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
           {/* Round 7: one place per feature. What stays here: invite and share (signed in). */}
           {isAuthed ? (
             <>
-              <SectionTitle title={t('Avec tes amis', 'Ak zanmi ou')} style={{ marginTop: 32 }} />
+              <PackSectionTitle title={t('Avec tes amis', 'Ak zanmi ou')} />
               <ValueRow
                 icon={UserPlus}
                 title={t('Inviter des amis', 'Envite zanmi')}
-                subtitle={t('+1 gel de série chacun', '+1 jèl seri chak')}
                 onPress={() => setInviteOpen(true)}
-                accessibilityLabel={t('Inviter des amis. +1 gel de série chacun', 'Envite zanmi. +1 jèl seri chak')}
+                accessibilityLabel={t('Inviter des amis', 'Envite zanmi')}
                 last={!bestPersonal}
               />
               {bestPersonal ? (

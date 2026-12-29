@@ -12,6 +12,7 @@ import { extractYouTubeId } from '../../utils/videoThumb';
 import { courseCoverFor } from '../../utils/courseCovers';
 import { LESSON_STILL_FRAME } from '../../data/lessonStillFrames';
 import type { ProgressMap } from '../../utils/mastery';
+import { isBlankStill } from '../../utils/blankStill';
 
 /** A lesson this short is a "Révision express" video (catalogue: ~50 of 508). */
 export const EXPRESS_MAX_MIN = 5;
@@ -114,6 +115,30 @@ export function nearDuplicateTitles(a: string, b: string): boolean {
   const [small, big] = A.size <= B.size ? [A, B] : [B, A];
   for (const w of small) if (!big.has(w)) return false;
   return true;
+}
+
+const PART_RE = /^(.*?)[\s\-–—:,(]*\b(?:partie|part|pati)\s*(\d+)\s*\)?\s*$/i;
+const plainStem = (t: string) => [...titleWords(t)].join(' ');
+
+/**
+ * A lesson row's short title (R3): when a lesson title is just the chapter's
+ * name plus a part number ("Nombres complexes (partie 4)" in "Les nombres
+ * complexes"), or several lessons share that stem, the row says "Partie 4"
+ * instead of repeating the chapter name on every row. Anything else keeps its
+ * own title. The full title stays for accessibility and the player. Pure.
+ */
+export function lessonShortTitle(lesson: any, siblings: readonly any[], chapterTitle: string | null | undefined, isCreole = false): string {
+  const title = String(lesson?.title ?? '').trim();
+  const m = title.match(PART_RE);
+  if (!m || !m[1].trim()) return title;
+  const stem = plainStem(m[1]);
+  const chapter = String(chapterTitle ?? '');
+  const sameAsChapter = !!stem && (stem === plainStem(chapter) || nearDuplicateTitles(m[1], chapter));
+  const shared = !sameAsChapter && siblings.filter((l) => {
+    const mm = String(l?.title ?? '').match(PART_RE);
+    return !!mm && plainStem(mm[1]) === stem;
+  }).length >= 2;
+  return sameAsChapter || shared ? `${isCreole ? 'Pati' : 'Partie'} ${Number(m[2])}` : title;
 }
 
 /**
@@ -256,7 +281,7 @@ export function courseStills(course: any): string[] {
   const cover = pickedCover(course);
   for (const unit of Array.isArray(course?.modules) ? course.modules : []) {
     for (const l of Array.isArray(unit?.lessons) ? unit.lessons : []) {
-      const own = l?.videoUrl ? ownStills(l) : [];
+      const own = l?.videoUrl ? ownStills(l).filter((u) => !isBlankStill(u)) : [];
       if (own.length > 0) return cover ? [cover, ...own.filter((u) => u !== cover)] : own;
     }
   }

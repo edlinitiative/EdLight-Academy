@@ -1,8 +1,8 @@
 /**
  * Mon Bac (b): this week of the plan as a tappable Monday → Sunday strip
  * (Ted, 2026-12-29). Markers under each letter that differ in SHAPE, not
- * only colour (R2): done = filled disc with a check, today = ring and an
- * underlined letter, planned = small dot, missed = hollow ring, rest = none;
+ * only colour (R3): done = filled disc with a check, planned = ring (ink
+ * blue today), missed = small quiet dot, rest = none; today = bold letter;
  * each day's state is also in its accessibility label. The selected day (today by default)
  * gets a quiet fill, and ONE line under the strip says that day's item from
  * the study calendar: Entraînement / Examen blanc / Bac blanc / Repos, or
@@ -46,8 +46,11 @@ function Dot({ state }: { state: DayState }) {
       </View>
     );
   }
-  const ring = state === 'today' || state === 'missed';
-  const size = state === 'today' ? 10 : 6;
+  // R3: one cue per state. Planned (and today, in ink blue) = a ring; missed
+  // = a small quiet dot; done = the check; rest = nothing. Today itself is
+  // marked by its tinted cell and bold letter only.
+  const ring = state === 'today' || state === 'planned';
+  const size = ring ? 8 : 6;
   return (
     <View style={{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{
@@ -193,11 +196,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
                 backgroundColor: on ? colors.surface : 'transparent', opacity: pressed ? 0.6 : 1,
               })}
             >
-              <View style={{ alignItems: 'center' }}>
-                <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: isToday || on ? fonts.heading : fonts.medium, fontSize: 15, lineHeight: 20, color: isToday || on ? colors.ink : colors.muted }}>{LETTERS[i]}</Text>
-                {/* Today: a 2pt underline under the letter (a second cue next to its ring). */}
-                <View style={{ width: 12, height: 2, borderRadius: 1, marginTop: 1, backgroundColor: isToday ? colors.azure : 'transparent' }} />
-              </View>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: isToday || on ? fonts.heading : fonts.medium, fontSize: 15, lineHeight: 20, color: isToday || on ? colors.ink : colors.muted }}>{LETTERS[i]}</Text>
               <Dot state={d.state} />
             </Press>
           );

@@ -111,7 +111,12 @@ describe('tab bar: Accueil / Cours / Arène / Examens / Mon école', () => {
 
   it('native bar keeps the shipped SF Symbols, Mon école in the same outline family', () => {
     const tabs = tabsFor('NS4', 'native');
-    expect(tabs.map((s) => s.options.tabBarIcon().sfSymbol)).toEqual(['house', 'book', 'gamecontroller', 'doc.text', 'building.columns']);
+    const symbols = tabs.map((s) => s.options.tabBarIcon().sfSymbol);
+    expect(symbols.slice(0, 4)).toEqual(['house', 'book', 'gamecontroller', 'doc.text']);
+    // P4-R3: Mon école is the art's school-house (house.and.flag, iOS 16+;
+    // building.2 below), never the bank columns.
+    expect(['house.and.flag', 'building.2']).toContain(symbols[4]);
+    expect(symbols[4]).not.toBe('building.columns');
   });
 });
 

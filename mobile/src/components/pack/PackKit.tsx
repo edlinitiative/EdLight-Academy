@@ -18,7 +18,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import ScreenHeader from '../ui/ScreenHeader';
-import { useTheme, fonts } from '../../theme/theme';
+import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { quietGrey } from '../bd';
 import { IllustrationTile, type IllustrationName, type IllustrationTone, type TileSize } from '../illustrations';
 import { tapLight } from '../../utils/haptics';
@@ -29,14 +29,14 @@ export { initialsOf };
 
 export const PACK_GUTTER = 20;
 /**
- * The shipped app's visual language (main, Direction A; Ted 2026-12-28:
- * "I like the style of the one we shipped"): the one focal block per screen
- * rounds at 20, quiet fills and tiles at 16, buttons at 14; rows are flat
- * hairlines with a 17pt title and a 15pt grey line.
+ * One corner everywhere (lead R3): the focal block, quiet fills, tiles and
+ * buttons all round at CORNER (10). The three names stay as aliases so every
+ * caller follows the one radius; rows are flat hairlines with a 17pt title
+ * and a 15pt grey line.
  */
-export const PACK_HERO_RADIUS = 20;
-export const PACK_CARD_RADIUS = 16;
-export const PACK_BUTTON_RADIUS = 14;
+export const PACK_HERO_RADIUS = CORNER;
+export const PACK_CARD_RADIUS = CORNER;
+export const PACK_BUTTON_RADIUS = CORNER;
 /** The one list-row art size (pack .mini 44): restrained art, text at x=78 (main's 14pt gap). */
 export const PACK_ROW_ART: TileSize = 44;
 const ROW_GAP = 14;

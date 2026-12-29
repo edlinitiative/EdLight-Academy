@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, Animated } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw, Dumbbell } from 'lucide-react-native';
-import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
+import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, ACTION_BAR_HEIGHT, type StreakDay } from '../components/bd';
+import { useHideOnScroll } from '../components/home/useHideOnScroll';
 import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
-import { withBoardCover } from '../components/courses/BoardCover';
+import { withBoardCover, boardCropFor } from '../components/courses/BoardCover';
 import useStore from '../contexts/store';
 import { useCourses } from '../hooks/useData';
 import { useStreak } from '../hooks/useStreak';
@@ -43,7 +44,6 @@ import {
 } from '../components/journey/home/homeJourney';
 import TodayPair from '../components/home/TodayPair';
 import CourseRail, { CourseRailSkeleton } from '../components/home/CourseRail';
-import CourseHero from '../components/home/CourseHero';
 import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerCard';
 import { railCourses, reviewPlaces, tomorrowLine } from '../components/home/homeLayout';
 import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
@@ -51,7 +51,7 @@ import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMonBac } from '../hooks/useMonBac';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { compositionMeta } from '../utils/bacBlanc';
-import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchoolRow, AddSchoolRow, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import { ExamHero, PlanHero, StillHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchoolRow, AddSchoolRow, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import FinalWeek from '../components/home/FinalWeek';
 import SchoolPicker from '../components/SchoolPicker';
 import { useChangeSchool } from '../hooks/useChangeSchool';
@@ -75,10 +75,10 @@ import { useToday } from '../hooks/useToday';
 import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
 import { useDayStart } from '../hooks/useDayStart';
 import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts, shownLevelChange, doneDayFacts, moreLabel } from '../utils/homeDay';
-import { levelLabel, excludedNote } from '../utils/monBac';
+import { levelLabel } from '../utils/monBac';
 import { useExamScope } from '../hooks/useAskedChapters';
 import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
-import { planDayTitle, durationLabel as planDuration, mySubjectsRail } from '../components/home/accueil';
+import { planDayTitle, durationLabel as planDuration, mySubjectsRail, homeLevelLabel, homeLevelShown } from '../components/home/accueil';
 import { AvatarButton } from '../components/ui/ScreenHeader';
 import { useStudentSubjects } from '../hooks/useStudentSubjects';
 
@@ -159,6 +159,8 @@ export default function DashboardScreen() {
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
+  // P4-R3: the bottom bar steps aside on a scroll down, back on a scroll up.
+  const bottomBar = useHideOnScroll();
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -327,6 +329,12 @@ export default function DashboardScreen() {
   const monBac = useMonBac();
   const homeStanding = monBac.standing;
   const home20 = homeStanding.mode === 'estimate' && typeof homeStanding.estimate20 === 'number' ? homeStanding.estimate20 : null;
+  // P4-R3: one level label for guest and signed-in, Examens' words.
+  const homeLevel = homeLevelLabel(homeStanding, t, subjectDisplayName);
+  // P4-R3: "Mesurer mon niveau" is for a learner without a level yet. A
+  // learner Examens already measures never gets the fresh diagnostic as the
+  // hero / bar (a started one, 'diagnostic-resume', still resumes).
+  const hasLevel = homeLevelShown(homeStanding);
   const openMockExam = () => {
     const level = mockExam === '9e' ? '9e' : 'terminale';
     const nav = navigation as any;
@@ -436,6 +444,9 @@ export default function DashboardScreen() {
   // student is back on Home: asking while a results screen is on top opens a
   // modal that swallows its taps.
   const homeFocused = useIsFocused();
+  // Back on Home: the bar is there again (never a hidden primary after a return).
+  const showBar = bottomBar.show;
+  useEffect(() => { if (homeFocused) showBar(); }, [homeFocused, showBar]);
   useEffect(() => {
     if (!homeFocused || !cal.daily.done) return undefined;
     const id = setTimeout(() => { maybeAskAfterFirstSession().catch(() => {}); }, 600);
@@ -466,7 +477,13 @@ export default function DashboardScreen() {
   // resolver the Examens tab reads: Mesurer mon niveau → Reprendre (Q 7/20)
   // → the weakest chapter on the diagnostic's day → the daily → Mon plan.
   const today = useToday(cal);
-  const tk = today.today?.kind ?? null;
+  // P4-R3: a fresh diagnostic is not today's thing once a level exists
+  // (hasLevel): the hero and the bar fall through to the lesson / sign-in.
+  // useToday offers a signed-in student the diagnostic only to reopen a paper
+  // they opened (an unanswered draft), so the gate is the guest's fresh one.
+  const freshDiagnosticGated = !isAuthenticated && today.today?.kind === 'diagnostic' && hasLevel;
+  const todayShown = freshDiagnosticGated ? null : today.today;
+  const tk = todayShown?.kind ?? null;
   // Adaptive Home (Ted, 2026-12-29): the same sections, ordered by the
   // student's moment (utils/homeDay homeMoment).
   const momentDays = homeStanding.daysLeft ?? cal.daysLeft;
@@ -526,7 +543,7 @@ export default function DashboardScreen() {
   // MB2 (5): a mixed daily says so ("Économie + 2 matières").
   // MB4 (2): ONE today (hooks/useTodayFocus): the hero meta, Mon Bac's today
   // line and the "Aujourd'hui" tags below all read this focus.
-  const focus = useTodayFocus(today.today, planKind === 'practice' ? todayItem?.subject ?? null : null);
+  const focus = useTodayFocus(todayShown, planKind === 'practice' ? todayItem?.subject ?? null : null);
   // Titled exactly as Mon plan's day row (accueil planDayTitle): the subject,
   // never the focus chapter (bug 2026-12-28: Home "Nombres complexes" vs Mon
   // plan "Aujourd'hui: Économie"). The focus shows on the rows below.
@@ -550,7 +567,7 @@ export default function DashboardScreen() {
     const name = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF') : t('Examen', 'Egzamen');
     return t(`${name} dans ${cal.daysLeft} j`, `${name} nan ${cal.daysLeft} j`);
   })() : null;
-  const planMeta = diagnosticToday ? [today.today?.meta ?? null, examIn].filter(Boolean).join(' / ') || null : [
+  const planMeta = diagnosticToday ? [todayShown?.meta ?? null, examIn].filter(Boolean).join(' / ') || null : [
     planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
     planKind === 'practice' ? t(`${todayDailySize(cal.daily).count} questions`, `${todayDailySize(cal.daily).count} kesyon`) : null,
     duration,
@@ -758,8 +775,12 @@ export default function DashboardScreen() {
         // MB4 (4): the À travailler list below names the chapters; the hero
         // keeps a line only when there is nothing to list ("Tout juste").
         meta={work.work.length || work.verify.length ? '' : diagMeta}
-        // MB4 (3): "Mon niveau / sans Français" beside the /20, as on Mon Bac.
-        without={diagLevel?.source === 'estimate' && homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
+        // P4-R3: Examens' label rule ("Mon niveau estimé" / "hors français")
+        // only for Examens' own number (standing / readiness). The diagnostic's
+        // raw result is named as what it is, so Home never shows a level that
+        // Examens calls "pas encore mesuré".
+        label={diagLevel?.source === 'diagnostic' ? t('Test de niveau', 'Tès nivo') : homeLevel.label}
+        without={diagLevel?.source === 'estimate' ? homeLevel.without : null}
         weakestTitle={weakStart?.title ?? null}
         busy={today.busy}
         onPress={heroIsStatus ? undefined : startToday}
@@ -767,8 +788,41 @@ export default function DashboardScreen() {
       />
     </View>
   ) : heroKind === 'plan' ? planHero
-    : heroKind === 'lesson' ? nextStepBlock
-      : heroKind === 'course' && heroCourse ? <CourseHero row={heroCourse} isCreole={isCreole} onOpen={() => { tapLight(); goCourse(heroCourse.course); }} />
+    // Owner (P4-R3): the lesson / course hero is the compact still block (≤ 96pt).
+    : heroKind === 'lesson' ? (
+      <View style={{ paddingHorizontal: GUTTER }}>
+        <StillHero
+          uris={nextStepThumb}
+          crop={nextModel.lessonTarget ? boardCropFor({ id: nextModel.lessonTarget.courseId }) : 0}
+          title={nextModel.title}
+          meta={[nextModel.course ? displayCourseName(nextModel.course) : null,
+            nextModel.remainingMin != null ? t(`${nextModel.remainingMin} min restantes`, `${nextModel.remainingMin} min ki rete`)
+              : nextModel.lessonDuration ? `${nextModel.lessonDuration} min` : nextModel.place].filter(Boolean).join(' / ') || null}
+          pct={nextModel.watchPct ?? null}
+          onPress={nextModel.press}
+          accessibilityLabel={[nextModel.cta, nextModel.title].filter(Boolean).join('. ')}
+        />
+      </View>
+    )
+      : heroKind === 'course' && heroCourse ? (() => {
+        const { course, summary } = heroCourse;
+        const started = summary.completed > 0;
+        const unit = summary.total > 1 ? t('leçons', 'leson') : t('leçon', 'leson');
+        const sub = summary.total > 0 ? (started ? `${summary.completed}/${summary.total} ${unit}` : `${summary.total} ${unit}`) : null;
+        const cover = courseCoverFor(course);
+        const name = displayCourseName(course.name);
+        return (
+          <View style={{ paddingHorizontal: GUTTER }}>
+            <StillHero
+              uris={withBoardCover(course, [...(cover ? [cover] : []), ...courseVideoThumbs(course).filter((u) => u !== cover)])}
+              crop={boardCropFor(course)} subject={course.subject} title={name} meta={sub}
+              pct={started && summary.total > 0 ? Math.round((summary.completed / summary.total) * 100) : null}
+              onPress={() => { tapLight(); goCourse(course); }}
+              accessibilityLabel={`${started ? t('Continuer', 'Kontinye') : t('Commencer', 'Kòmanse')}. ${name}${sub ? `. ${sub}` : ''}`}
+            />
+          </View>
+        );
+      })()
         : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
   // The resume / next-lesson row leads "Pour aujourd’hui" unless the hero is
   // it. Under the plan hero, a lesson with a still becomes a plain row too.
@@ -859,12 +913,13 @@ export default function DashboardScreen() {
   const heroShowsReadiness = heroKind === 'diagResult' && (diagLevel?.source === 'readiness' || diagLevel?.source === 'estimate');
   // The plan line already says "182 j" when it is shown.
   const planLineShown = (isAuthenticated || guestPlan) && cal.items.length > 0;
-  const readinessStrip = readinessExam && readinessScored && !readinessLoading && !heroShowsReadiness ? (
+  // P4-R3: the same source and words as Examens' "Mon niveau estimé" block
+  // (useMonBac standing): shown only when Examens shows a number too.
+  const readinessStrip = readinessExam && homeLevelShown(homeStanding) && !readinessLoading && !heroShowsReadiness ? (
     <ReadinessStrip
-      // MB2 (3): one name for this number everywhere, "Mon niveau".
-      label={levelLabel(t)}
-      without={homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
-      overall={Number(readinessOverall) || 0}
+      label={homeLevel.label}
+      without={homeLevel.without}
+      overall={Number(homeStanding.pct ?? readinessOverall) || 0}
       estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
       target20={homeStanding.target20}
       target={readinessTarget}
@@ -877,14 +932,13 @@ export default function DashboardScreen() {
   const readinessSoon = !!readinessStrip && examDays != null && examDays < 60;
   const openTrivia = (params?: Record<string, unknown>) => (navigation as any).navigate('Trivia', params);
   const openJeux = () => openTrivia({ hub: 'jouer', nonce: Date.now() });
+  // P4-R3: only places no tab (and not the Jeux rail) already opens.
   const explore = [
-    { key: 'cours' as const, label: t('Cours', 'Kou'), onPress: () => { tapLight(); goCourseList(); } },
-    // The question bank for every class (for NS IV / 9e openPractice lands on
-    // Examens, which the next tile already opens).
-    { key: 'quiz' as const, label: t('Questions', 'Kesyon'), onPress: () => { tapLight(); resetTabToStack(navigation, 'Exams', [{ name: 'ExamLanding' }, { name: 'Quizzes' }]); } },
-    { key: 'examens' as const, label: t('Examens', 'Egzamen'), onPress: () => { tapLight(); resetTabToRoot(navigation, 'Exams', 'ExamLanding'); } },
-    { key: 'arene' as const, label: t('Arène', 'Arèn'), onPress: () => { tapLight(); openTrivia(); } },
-    { key: 'jeux' as const, label: t('Jeux', 'Jwèt'), onPress: () => { tapLight(); openJeux(); } },
+    // The question bank for every class.
+    { key: 'questions' as const, label: t('Questions', 'Kesyon'), onPress: () => { tapLight(); resetTabToStack(navigation, 'Exams', [{ name: 'ExamLanding' }, { name: 'Quizzes' }]); } },
+    { key: 'revision' as const, label: t('Révision', 'Revizyon'), onPress: () => { tapLight(); (navigation as any).navigate('Exams', { screen: 'Revision', params: { backLabel: t('Accueil', 'Akèy') }, initial: false }); } },
+    { key: 'plan' as const, label: t('Mon plan', 'Plan mwen'), onPress: openPlan },
+    { key: 'horsLigne' as const, label: t('Hors ligne', 'San entènèt'), onPress: () => { tapLight(); (navigation as any).navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'exam', level: monBac.exam.catalogLevel }, initial: false }); } },
   ];
 
   // Mon école (signed in, Ted 2026-12-29): one row, only with a school set
@@ -913,7 +967,7 @@ export default function DashboardScreen() {
   // The bar's primary is useToday's action (the same words, icon and start
   // as Examens), except under a paper left mid-run or once today is done,
   // where the next step (Reprendre / the lesson) leads.
-  const todayAction = today.today;
+  const todayAction = todayShown;
   // R22: once today is done the bar says what it resumes ("Reprendre la
   // leçon"), or, with nothing in progress, offers "3 de plus" on the chapter
   // practised today (else the first "à travailler").
@@ -961,10 +1015,12 @@ export default function DashboardScreen() {
         ref={scrollRef}
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
-        // The last row (the Jeux rail) clears the bottom fade at rest (WCAG 1.4.3).
-        // R26: + HOME_FADE, so the last row also clears the taller fade.
-        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 + HOME_FADE }, centerColumn]}
+        // P4-R3: the end of the list clears the bar by 16 (bar height + 16):
+        // a scroll down hides the bar, so the last row never sits under it.
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + ACTION_BAR_HEIGHT + 16 }, centerColumn]}
         showsVerticalScrollIndicator={false}
+        onScroll={bottomBar.onScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
         }
@@ -983,12 +1039,15 @@ export default function DashboardScreen() {
           {showStreakRow ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
               <StreakDots days={week} />
-              {user?.uid ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-                <IconStat
-                  icon={Flame}
-                  value={streakDays}
-                  accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)}
-                />
+              {user?.uid && (streakDays >= 1 || rank) ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+                {/* Real data only (P4-R3): no flame for a 0-day streak, as Arène hides 0 XP. */}
+                {streakDays >= 1 ? (
+                  <IconStat
+                    icon={Flame}
+                    value={streakDays}
+                    accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)}
+                  />
+                ) : null}
                 {rank ? (
                   <IconStat
                     icon={Trophy}
@@ -1087,7 +1146,9 @@ export default function DashboardScreen() {
 
       {/* R8: the hero's start is the primary. Guests: "Se connecter" beside
           it (alone when there is nothing to start). Signed in: "Mon plan". */}
-      {firstRunDialog && !isAuthenticated ? null : !isAuthenticated && !barPrimary ? (
+      {firstRunDialog && !isAuthenticated ? null : (
+      <Animated.View pointerEvents={bottomBar.hidden ? 'none' : 'box-none'} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, bottomBar.style]}>
+      {!isAuthenticated && !barPrimary ? (
         <GuestBar />
       ) : (
         <ActionBar
@@ -1100,6 +1161,8 @@ export default function DashboardScreen() {
             : { label: t('Connexion', 'Koneksyon'), icon: LogIn, onPress: openSignIn, accessibilityLabel: t('Se connecter', 'Konekte') }}
           primary={barPrimary}
         />
+      )}
+      </Animated.View>
       )}
     </SafeAreaView>
   );

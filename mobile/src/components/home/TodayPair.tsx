@@ -114,7 +114,8 @@ function ArenaRow({ school, open, active, myRegistration }: {
     navigation.navigate(screen, Object.keys(params).length ? params : undefined);
   };
   const title = tile.title || t('Arène', 'Arèn');
-  const line = [tile.line, school].filter(Boolean).join(', ');
+  // P4-R3: one separator on Home (' / ').
+  const line = [tile.line, school].filter(Boolean).join(' / ');
 
   return (
     <ValueRow style={HOME_ROW}

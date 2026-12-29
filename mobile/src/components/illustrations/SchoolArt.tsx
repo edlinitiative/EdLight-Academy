@@ -6,8 +6,8 @@ const SchoolArt = defineIllustration('school', 'forest', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 96Q30 78 60 88T${k.x1} 80V${k.y1}H${k.x0}Z`, { fill: p.mid })}
-    {k.pa(`M${k.x0} 104H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.half })}
+    {k.pa(`M${k.x0} 96Q30 78 60 88T${k.x1} 80V${k.y1}H${k.x0}Z`, { fill: p.ground })}
+    {k.pa(`M${k.x0} 104H${k.x1}V${k.y1}H${k.x0}Z`, { fill: p.ground })}
     {k.ln('M28 104Q32 82 26 60', { c: p.deep, w: 1.8 })}
     {k.pa('M26 60Q14 52 15 66Q19 58 26 60ZM26 60Q24 44 36 46Q28 52 26 60ZM26 60Q38 52 42 64Q34 58 26 60Z', { fill: p.deep })}
     {k.rr(46, 60, 62, 44, { hero: true, r: 2 })}

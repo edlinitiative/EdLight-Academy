@@ -18,7 +18,7 @@ import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle, TextStyle, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, fonts, radiusA } from '../../theme/theme';
 import { ChevronLeft, ChevronRight, LogIn } from 'lucide-react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import useStore from '../../contexts/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -496,9 +496,18 @@ export type StreakDay = 'done' | 'off' | 'today' | 'todayDone';
 /** Week dots, Monday first: filled = active day, dashed ring = today still open.
  *  R20: done = success green everywhere (successInk keeps 3:1, WCAG 1.4.11);
  *  ink blue only marks today, still open. */
+/* P4-R3: not colour alone. Done = the filled disc WITH a check; today = the
+ * dashed ring and an ink 13/600 letter; other days = a hollow muted ring. Each
+ * day is spoken ("lundi, fait"). */
+const DAY_NAMES_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const DAY_NAMES_HT = ['lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi', 'dimanch'];
 export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?: string[]; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
+  const ht = useStore((s) => s.language) === 'ht';
   const L = labels ?? ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const names = ht ? DAY_NAMES_HT : DAY_NAMES_FR;
+  const doneWord = ht ? 'fèt' : 'fait';
+  const todayWord = ht ? 'jodi a' : 'aujourd’hui';
   return (
     <View style={[{ flexDirection: 'row', gap: 14 }, style]} accessibilityRole="summary"
       accessibilityLabel={`${days.filter((d) => d === 'done' || d === 'todayDone').length}/7`}>
@@ -506,14 +515,22 @@ export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?
         const filled = d === 'done' || d === 'todayDone';
         const today = d === 'today' || d === 'todayDone';
         return (
-          <View key={i} style={{ alignItems: 'center', gap: 5 }}>
+          <View key={i} style={{ alignItems: 'center', gap: 5 }} accessible
+            accessibilityLabel={[names[i], today ? todayWord : null, filled ? doneWord : null].filter(Boolean).join(', ')}>
             <View style={{
               width: 14, height: 14, borderRadius: 7, borderWidth: 1.5,
               borderStyle: d === 'today' ? 'dashed' : 'solid',
               borderColor: filled ? colors.successInk : today ? colors.azure : colors.border,
               backgroundColor: filled ? colors.successInk : 'transparent',
-            }} />
-            <Text style={{ fontFamily: today ? fonts.medium : fonts.regular, fontSize: 13, color: today ? colors.azure : colors.muted }}>{L[i]}</Text>
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              {filled ? (
+                <Svg width={9} height={9} viewBox="0 0 12 12">
+                  <Path d="M2.5 6.3l2.3 2.2 4.7-5" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </Svg>
+              ) : null}
+            </View>
+            <Text style={{ fontFamily: today ? fonts.medium : fonts.regular, fontSize: 13, color: today ? colors.ink : colors.muted }}>{L[i]}</Text>
           </View>
         );
       })}

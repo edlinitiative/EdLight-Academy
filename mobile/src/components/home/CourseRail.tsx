@@ -6,7 +6,8 @@ import { useTheme } from '../../theme/theme';
 import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
-import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
+import { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
+import LessonStill from '../ui/LessonStill';
 import { railMeta, courseTitleWithoutLevel, type RailCourse } from './homeLayout';
 import { CORNER } from '../../theme/theme';
 import Icon from '../ui/Icon';
@@ -46,11 +47,11 @@ export default function CourseRail({
             onPress={() => onOpenCourse(course)}
             accessibilityLabel={started ? `${name}. ${evidenceLine(summary, isCreole)}` : `${name}${meta ? `. ${meta}` : ''}`}
             left={(
-              // A fixed 16:9 96×54 frame on the surface tone; the still aspect-fills
-              // it (centred), so every row's thumbnail has the same shape.
-              <View style={{ width: THUMB_W, height: THUMB_H, borderRadius: CORNER, backgroundColor: colors.surface, overflow: 'hidden' }}>
-                <BoardCover uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)} style={{ width: THUMB_W, height: THUMB_H, aspectRatio: undefined }} />
-              </View>
+              // P4-R3: the ONE still frame (LessonStill 'row', 96×54): radius 10,
+              // a hairline in light so a white board keeps its edge, dimmed in
+              // dark; a near-blank board falls back to the subject's art.
+              <LessonStill size="row" uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)}
+                subject={course.subject} topic={name} />
             )}
             title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
             subtitle={(

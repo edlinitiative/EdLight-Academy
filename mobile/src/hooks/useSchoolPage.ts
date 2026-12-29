@@ -7,11 +7,11 @@
  * week (the same leaderboards/{week}/entries docs Classement lists), to check
  * that a name may be shown and to measure progress.
  *
- * The shared goal: last week's board entries (top SCHOOL_GOAL_SCAN by XP),
- * aggregated exactly as the collectives endpoint aggregates this week, give
- * the school's last-week total. Last week is closed, so every classmate's
- * phone reads the same entries and shows the same goal: no per-device
- * storage, no server write.
+ * The shared goal: last week's school collectives, from the same endpoint
+ * that gives this week's progress (?week=<prevWeekId>: the closed week's
+ * snapshot, one doc server-side), give the school's last-week total. Same
+ * source, same scope as the progress, and the same number on every phone.
+ * If the endpoint cannot answer for last week, the goal is hidden.
  *
  * `preview` (dev only, see schoolPagePreviewOn) swaps in the obviously fake
  * sample for screenshots.
@@ -21,17 +21,10 @@ import { useQuery } from '@tanstack/react-query';
 import useStore from '../contexts/store';
 import { useTrivia } from './useTrivia';
 import { useLeaderboard, useCollectives } from './useLeaderboard';
-import { getUserWeeklyEntry, getWeeklyTop, isValidAlias, weekId, prevWeekId } from '../services/leaderboardService';
-import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolInput, schoolLastWeekTotal, type SchoolPage, type VisibleEntry } from '../utils/schoolPage';
+import { getUserWeeklyEntry, getClosedWeekCollectives, isValidAlias, weekId, prevWeekId } from '../services/leaderboardService';
+import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolInput, schoolTotalIn, type SchoolPage, type VisibleEntry } from '../utils/schoolPage';
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../config/schoolPage';
-
-/**
- * How many of last week's entries (by XP) are read for the goal's base. A
- * closed week ranked by XP: every phone reads the same docs, so the goal is
- * identical everywhere; a student below this rank adds little to the total.
- */
-const SCHOOL_GOAL_SCAN = 500;
 
 export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean } {
   const dev = typeof __DEV__ !== 'undefined' && __DEV__;
@@ -77,16 +70,15 @@ export function useSchoolPage(params: { preview?: unknown; school?: unknown } = 
     },
   });
 
-  // Last week's school total: same entries, same aggregation as the board.
-  const { data: lastWeekTotal, isLoading: lastLoading } = useQuery({
-    queryKey: ['school-page-last-week-total', lastWeek, normalizeName(school ?? '')],
+  // Last week's school collectives: one request, same endpoint and scope as
+  // `groups`. A closed week never changes, so it is read once per session.
+  const { data: lastWeekGroups, isLoading: lastLoading } = useQuery({
+    queryKey: ['leaderboard-collectives-closed', 'school', lastWeek],
     enabled: !preview && open,
     staleTime: Infinity,
-    queryFn: async () => {
-      const rows = await getWeeklyTop(SCHOOL_GOAL_SCAN, lastWeek);
-      return schoolLastWeekTotal(rows.filter((e: any) => isValidAlias(e.displayName)), school);
-    },
+    queryFn: () => getClosedWeekCollectives('school', lastWeek),
   });
+  const lastWeekTotal = lastWeekGroups ? schoolTotalIn(lastWeekGroups, school) : null;
 
   const page = useMemo<SchoolPage>(() => {
     if (preview) return buildSchoolPage(previewSchoolInput());

@@ -20,8 +20,12 @@ import {
   TILE_SIZES,
   illustrationPalette,
   subjectIllustrationName,
+  ART_SLOTS,
+  artFor,
+  SchoolHouseGlyph,
   type IllustrationName,
 } from '..';
+import { GAME_MOTIFS } from '../GameArts';
 
 interface TestNode { type: any; props: Record<string, any>; findAll(p: (n: TestNode) => boolean): TestNode[] }
 const renderer: { create(e: React.ReactElement): { root: TestNode; toJSON(): any; update(e: React.ReactElement): void; unmount(): void } } = require('react-test-renderer');
@@ -50,11 +54,11 @@ const names = Object.keys(ILLUSTRATIONS) as IllustrationName[];
 afterEach(() => { act(() => { useStore.setState({ theme: 'light' } as any); }); });
 
 describe('illustration set', () => {
-  it('covers the 14 subjects, 3 maths variants and 26 sections', () => {
+  it('covers the 14 subjects, 3 maths variants and 31 sections', () => {
     expect(Object.keys(SUBJECT_ILLUSTRATIONS)).toHaveLength(14);
     expect(Object.keys(MATH_VARIANTS)).toHaveLength(3);
-    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(26);
-    for (const n of ['citadel', 'mountain', 'duel', 'quiz', 'survival', 'interschool', 'cards', 'streak', 'signpost', 'annales', 'ladder', 'gauge', 'goal', 'mapHaiti']) expect(ILLUSTRATIONS[n as IllustrationName]).toBeDefined();
+    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(31);
+    for (const n of ['citadel', 'mountain', 'duel', 'quiz', 'survival', 'interschool', 'cards', 'streak', 'signpost', 'annales', 'ladder', 'gauge', 'goal', 'mapHaiti', 'timedPaper', 'medal', 'controller', 'keyChapters', 'allExams']) expect(ILLUSTRATIONS[n as IllustrationName]).toBeDefined();
   });
 
   it('gives every name exactly one meaning, and no meaning to two names', () => {
@@ -241,5 +245,59 @@ describe('frame marks', () => {
       for (const size of TILE_SIZES) { const r = render(<IllustrationTile name={name} size={size} />); expect(plusCount(r)).toBe(0); r.unmount(); }
       for (const aspect of ['square', 'wide', 'card'] as const) { const c = render(<IllustrationCover name={name} width={240} aspect={aspect} />); expect(plusCount(c)).toBe(0); c.unmount(); }
     }
+  });
+});
+
+describe('slots (one meaning per picture, as screens wire it)', () => {
+  const slots = Object.entries(ART_SLOTS) as [string, { art: IllustrationName; concept: string }][];
+  it('names only real illustrations', () => {
+    for (const [, v] of slots) expect(ILLUSTRATIONS[v.art]).toBeDefined();
+    expect(artFor('examens.bacBlanc')).toBe('timedPaper');
+  });
+  it('never uses one picture for two concepts, nor two pictures for one concept', () => {
+    const byArt = new Map<string, Set<string>>();
+    const byConcept = new Map<string, Set<string>>();
+    for (const [, { art, concept }] of slots) {
+      byArt.set(art, (byArt.get(art) ?? new Set()).add(concept));
+      byConcept.set(concept, (byConcept.get(concept) ?? new Set()).add(art));
+    }
+    const clash = (m: Map<string, Set<string>>) => [...m].filter(([, v]) => v.size > 1).map(([k, v]) => `${k}: ${[...v].join(' / ')}`);
+    expect(clash(byArt)).toEqual([]);
+    expect(clash(byConcept)).toEqual([]);
+  });
+  it('wires the R3 decisions: bac blanc, champion, school ranking, Explorer Jeux each have their own picture', () => {
+    expect(artFor('examens.bacBlanc')).not.toBe(artFor('arene.quizExpress'));
+    expect(artFor('explorer.jeux')).not.toBe(artFor('arene.quizExpress'));
+    expect(artFor('ecole.champion')).toBe('medal');
+    expect(artFor('ecole.classement')).toBe('interschool');
+    expect(artFor('arene.defiDuJour')).toBe('arena');
+  });
+  it('keeps the game identities off the section pictures (no game motif shares a name)', () => {
+    for (const k of Object.keys(GAME_MOTIFS)) expect((ILLUSTRATIONS as Record<string, unknown>)[k]).toBeUndefined();
+  });
+});
+
+describe('cover backing (R3)', () => {
+  it('draws no dot field and no corner half-disc: only the soft disc and the ground band', () => {
+    for (const name of names) {
+      const c = render(<IllustrationCover name={name} width={320} aspect="wide" />);
+      const smallDots = c.root.findAll((n) => n.props.r !== undefined && Number(n.props.r) < 2.5 && n.type !== 'View');
+      expect(smallDots.length).toBe(0);
+      const halfDisc = c.root.findAll((n) => typeof n.props.d === 'string' && /A34 34 0 0 1/.test(n.props.d));
+      expect(halfDisc.length).toBe(0);
+      c.unmount();
+    }
+  });
+});
+
+describe('SchoolHouseGlyph', () => {
+  it('is a 24-grid line icon in the given colour', () => {
+    const r = render(<SchoolHouseGlyph color="#123456" size={26} strokeWidth={1.75} />);
+    const svg = r.root.findAll((n) => n.props.testID === 'school-house-glyph')[0];
+    expect(svg.props.viewBox).toBe('0 0 24 24');
+    expect(svg.props.stroke).toBe('#123456');
+    expect(svg.props.fill).toBe('none');
+    expect(svg.props.width).toBe(26);
+    r.unmount();
   });
 });
