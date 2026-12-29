@@ -23,6 +23,7 @@
  *            aggregation as the current week. Mon école reads last week's
  *            school total with it, so the shared goal's target and progress
  *            have one source and one scope. A future or current id is ignored.
+ *            Closed weeks return totals only (topMembers emptied).
  *
  * Response:
  *   200 → { ok: true, period, field, weekId, count, groups: GroupRanking[] }
@@ -76,6 +77,14 @@ function firstParam(v: string | string[] | undefined): string {
   return Array.isArray(v) ? v[0] : v || '';
 }
 
+/**
+ * A closed week only serves totals: member names are dropped, so a snapshot
+ * written before an account was erased can never surface that student.
+ */
+function totalsOnly(groups: unknown[]): unknown[] {
+  return groups.map((g) => (g && typeof g === 'object' ? { ...(g as Record<string, unknown>), topMembers: [] } : g));
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'method_not_allowed' });
@@ -108,7 +117,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         res.setHeader('Cache-Control', closed ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=120, stale-while-revalidate=600');
         res.status(200).json({
           ok: true, period, field, weekId: id,
-          count: data.count ?? 0, groups: data.groups, source: 'snapshot',
+          count: data.count ?? 0, groups: closed ? totalsOnly(data.groups) : data.groups, source: 'snapshot',
         });
         return;
       }
@@ -134,7 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // Identical for every viewer → cache hard at the edge. Fresh enough for a
     // board that the client itself only refetches every 2 min.
     res.setHeader('Cache-Control', closed ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'public, s-maxage=120, stale-while-revalidate=600');
-    res.status(200).json({ ok: true, period, field, weekId: id, count: entries.length, groups, source: 'live' });
+    res.status(200).json({ ok: true, period, field, weekId: id, count: entries.length, groups: closed ? totalsOnly(groups) : groups, source: 'live' });
   } catch (err) {
     console.error('[leaderboard/collectives] read error:', err);
     res.status(500).json({ error: 'read_failed' });
