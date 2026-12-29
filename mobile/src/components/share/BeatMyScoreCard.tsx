@@ -8,6 +8,7 @@ import PressableScale from '../ui/PressableScale';
 import { tapMedium } from '../../utils/haptics';
 import useStore from '../../contexts/store';
 import { arenaColors as N } from '../../theme/arenaTheme';
+import Icon from '../ui/Icon';
 
 /**
  * "Défie un ami de battre ton score" — the duel prompt, offered at the moment a
@@ -80,7 +81,7 @@ export default function BeatMyScoreCard({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Swords color={glass ? N.coral : colors.azure} size={20} />
+        <Icon as={Swords} color={glass ? N.coral : colors.azure} size="md" />
         <View style={{ flex: 1 }}>
           <Text style={[typeScale.label, { color: ink }]}>
             {t('Défie un ami', 'Defye yon zanmi')}
@@ -106,7 +107,7 @@ export default function BeatMyScoreCard({
             <ActivityIndicator size="small" color={glass ? N.ink : colors.azure} />
           ) : (
             <>
-              <Send color={glass ? N.ink : colors.azure} size={16} />
+              <Icon as={Send} color={glass ? N.ink : colors.azure} size="sm" />
               <Text style={[typeScale.label, { fontFamily: typeScale.titleSm.fontFamily, color: glass ? N.ink : colors.azure }]}>WhatsApp</Text>
             </>
           )}

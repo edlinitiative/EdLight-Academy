@@ -7,6 +7,11 @@ import { pickWarmUpQuestions, type WarmUpQuestion } from '../../utils/warmUpQues
 import { useTheme, typeScale } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { select, success, warn } from '../../utils/haptics';
+import Icon from '../ui/Icon';
+import { CORNER, fonts } from '../../theme/theme';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 /**
  * The warm-up — the wait, made into practice.
@@ -92,7 +97,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
       backgroundColor: colors.surface,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Zap color={colors.azure} size={14} />
+        <Icon as={Zap} color={colors.azure} size="xs" />
         <Text style={[arenaType.label, { color: colors.muted, flex: 1 }]}>
           {t('Échauffement', 'Chofe kò w')}
         </Text>
@@ -139,11 +144,11 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
                   : colors.bg,
               }}
             >
-              <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{opt}</Text>
+              <Text style={[BODY, { color: colors.ink, flex: 1 }]}>{opt}</Text>
               {show ? (
                 isAnswer
-                  ? <Check color={colors.success} size={16} />
-                  : <X color={colors.danger} size={16} />
+                  ? <Icon as={Check} color={colors.success} size="sm" />
+                  : <Icon as={X} color={colors.danger} size="sm" />
               ) : null}
             </PressableScale>
           );
@@ -158,7 +163,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
               pressedScale={0.98}
               accessibilityRole="button"
               style={{
-                minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 0,
+                minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: CORNER,
                 backgroundColor: colors.surfaceAlt,
               }}
             >
@@ -170,7 +175,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
             pressedScale={0.98}
             accessibilityRole="button"
             style={{
-              flex: 1, paddingVertical: 14, borderRadius: 0,
+              flex: 1, paddingVertical: 14, borderRadius: CORNER,
               backgroundColor: colors.coral, alignItems: 'center',
             }}
           >

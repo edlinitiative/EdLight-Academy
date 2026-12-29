@@ -57,6 +57,12 @@ service cloud.firestore {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
 
+      // Saved questions ("À revoir"): one document ("questions") holding the
+      // key -> saved-question map, mirrored from the device. Owner-only.
+      match /saved/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
       // Quiz attempts: immutable per-attempt documents (score history)
       match /quizAttempts/{attemptId} {
         allow read: if request.auth != null && request.auth.uid == userId;

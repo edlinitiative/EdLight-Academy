@@ -6,6 +6,8 @@ import { useColors, typeScale, radius, touch } from '../../theme/theme';
 import { useReduceMotion, modalAnimation } from '../../utils/motion';
 import { usePromptState, registerPromptHost } from '../../settings/notificationPrompt';
 import { prePromptCopy } from '../../settings/notificationPermission';
+import { CORNER } from '../../theme/theme';
+import AppIcon from './Icon';
 
 /**
  * The short explanation shown BEFORE the system notification dialog, or the
@@ -38,7 +40,7 @@ export default function NotificationPrePromptSheet() {
 
   if (!primary) return null;
 
-  const copy = request ? prePromptCopy(request.reason, request.mode, isCreole) : null;
+  const copy = request ? { ...prePromptCopy(request.reason, request.mode, isCreole), ...(request.body ? { body: request.body } : {}) } : null;
   const Icon = request?.mode === 'settings' ? BellOff : Bell;
 
   return (
@@ -54,7 +56,7 @@ export default function NotificationPrePromptSheet() {
           {copy ? (
             <View accessibilityViewIsModal style={[styles.card, { backgroundColor: colors.surface }]}>
               <View style={[styles.icon, { backgroundColor: colors.azureSoft }]}>
-                <Icon color={colors.azure} size={26} />
+                <AppIcon as={Icon} color={colors.azure} size="lg" />
               </View>
               <Text accessibilityRole="header" style={[typeScale.h2, styles.center, { color: colors.ink }]}>
                 {copy.title}
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' },
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: { width: '100%', maxWidth: 420, borderRadius: radius.hero, padding: 20, alignItems: 'center' },
-  icon: { width: 56, height: 56, borderRadius: 0, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  icon: { width: 56, height: 56, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   center: { textAlign: 'center' },
   primary: {
     alignSelf: 'stretch', borderRadius: radius.pill, minHeight: touch.min + 4,

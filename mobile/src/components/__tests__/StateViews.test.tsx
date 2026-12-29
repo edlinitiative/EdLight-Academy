@@ -5,7 +5,12 @@
 import React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import useStore from '../../contexts/store';
-import { LoadingState, ListSkeleton, ErrorState, EmptyState, InlineError, Skeleton } from '../StateViews';
+import { LoadingState, ListSkeleton, ErrorState, EmptyState, InlineError, SkeletonRows, SkeletonGrid, OfflineBar } from '../StateViews';
+import { pulsePlan, Skeleton } from '../states/Skeleton';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+const METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+import { errorCopy } from '../states/ErrorState';
+import { offlineBarIcon } from '../states/OfflineBar';
 import { __resetReduceMotionForTests } from '../../utils/motion';
 
 jest.mock('@react-native-community/netinfo', () => {
@@ -118,22 +123,63 @@ describe('InlineError', () => {
   });
 });
 
-describe('Skeleton under Reduce Motion', () => {
-  async function sweeps(reduce: boolean) {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduce);
-    const root = await render(<Skeleton width={100} height={10} />);
-    // Fire a layout so the sweep would otherwise mount.
-    const block = root.findAll((n) => typeof n.props?.onLayout === 'function')[0];
-    await act(async () => { block.props.onLayout({ nativeEvent: { layout: { width: 100, height: 10 } } }); });
-    // The sweep is the only element carrying a `colors` gradient prop.
-    return root.findAll((n) => Array.isArray(n.props?.colors) && typeof n.type !== 'string').length;
-  }
-
-  it('sweeps normally', async () => {
-    expect(await sweeps(false)).toBeGreaterThan(0);
+describe('Skeleton pulse', () => {
+  it('pulses opacity 1 → 0.5 normally and holds still under Reduce Motion', () => {
+    expect(pulsePlan(false)).toEqual({ from: 1, to: 0.5, halfPeriodMs: 900 });
+    expect(pulsePlan(true)).toBeNull();
   });
 
-  it('renders a static block (no sweep) when the OS asks for less motion', async () => {
-    expect(await sweeps(true)).toBe(0);
+  it('renders decorative blocks inside one announced group, no gradient sweep', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const root = await render(<SkeletonRows rows={3} value />);
+    expect(byRole(root, 'progressbar')).toHaveLength(1);
+    expect(root.findAll((n) => n.props?.testID === 'skeleton-block' && typeof n.type !== 'string').length).toBeGreaterThan(6);
+    expect(root.findAll((n) => Array.isArray(n.props?.colors)).length).toBe(0);
+  });
+
+  it('the Cours grid skeleton draws one still per tile', async () => {
+    const root = await render(<SkeletonGrid tiles={4} />);
+    const stills = root.findAll((n) => n.type === Skeleton && n.props.aspectRatio === 16 / 9);
+    expect(stills).toHaveLength(4);
+  });
+});
+
+describe('errorCopy', () => {
+  it('offline wins over the screen title', () => {
+    expect(errorCopy({ offline: true, lang: 'fr', title: 'X' }).heading).toBe('Tu es hors ligne');
+    expect(errorCopy({ offline: true, lang: 'ht' }).heading).toBe('Ou pa sou entènèt');
+  });
+  it('online: the title, one line, no default paragraph', () => {
+    expect(errorCopy({ offline: false, lang: 'fr', title: 'Cours indisponible' })).toEqual({ heading: 'Cours indisponible', sub: null });
+    expect(errorCopy({ offline: false, lang: 'ht' }).heading).toBe('Chajman an pa mache');
+  });
+});
+
+describe('OfflineBar', () => {
+  it('maps tones to glyphs', () => {
+    expect(offlineBarIcon('offline')).toBe('offline');
+    expect(offlineBarIcon('synced')).toBe('done');
+    expect(offlineBarIcon('syncing')).toBe('sync');
+    expect(offlineBarIcon('refreshing')).toBe('sync');
+  });
+
+  it('shows the shared copy and drops the trailing check character', async () => {
+    const root = await render(<SafeAreaProvider initialMetrics={METRICS}><OfflineBar message={{ tone: 'synced', text: 'Tout est synchronisé ✓' }} /></SafeAreaProvider>);
+    expect(texts(root)).toContain('Tout est synchronisé');
+  });
+
+  it('says "Hors ligne" when offline and renders nothing without a message', async () => {
+    const on = await render(<SafeAreaProvider initialMetrics={METRICS}><OfflineBar message={{ tone: 'offline', text: 'Hors ligne' }} /></SafeAreaProvider>);
+    expect(texts(on)).toContain('Hors ligne');
+    const off = await render(<SafeAreaProvider initialMetrics={METRICS}><OfflineBar message={null} /></SafeAreaProvider>);
+    expect(off.findAll((n) => n.props?.testID === 'offline-bar')).toHaveLength(0);
+  });
+});
+
+describe('EmptyState inline', () => {
+  it('takes a Lucide component and keeps to one line', async () => {
+    const { Search } = require('lucide-react-native');
+    const root = await render(<EmptyState inline Icon={Search} title="Aucun résultat" />);
+    expect([...new Set(texts(root))]).toEqual(['Aucun résultat']);
   });
 });

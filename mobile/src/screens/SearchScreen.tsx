@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, AlertCircle, CalendarCheck, MessageCircle,
+  BookOpen, PlayCircle, ClipboardList, Gamepad2, Zap, ChevronRight, SearchX, CalendarCheck, MessageCircle,
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, touch } from '../theme/theme';
@@ -34,17 +34,20 @@ import {
 import { getCachedCourses } from '../services/dataService';
 import SearchField from '../components/ui/SearchField';
 import PressableScale from '../components/ui/PressableScale';
-import Button from '../components/ui/Button';
-import { Tabs, SectionTitle, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
-import { ListSkeleton } from '../components/StateViews';
+import { Tabs, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
+import SectionTitle from '../components/ui/SectionTitle';
+import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
 import VideoCover from '../components/ui/VideoCover';
 import { useThumbCandidates } from '../hooks/useCourseThumb';
 import { lessonVideoThumbs, courseVideoThumbs } from '../utils/videoThumb';
 import { courseCover } from '../utils/courseCovers';
 import { displayCourseName, displayLevel } from '../utils/courseName';
 import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
+import { CORNER } from '../theme/theme';
+import AppIcon from '../components/ui/Icon';
 
-const GUTTER = 16;
+const GUTTER = 20;
 
 const TYPE_ICONS: Record<SearchItemType, any> = {
   course: BookOpen,
@@ -72,7 +75,7 @@ function Thumb({ uris }: { uris: string[] }) {
   const { uri, onError } = useThumbCandidates(uris);
   return (
     <View style={{ width: 96, height: 54, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-      {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <PlayCircle color={colors.faint} size={24} />}
+      {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <AppIcon as={PlayCircle} color={colors.faint} size="lg" />}
     </View>
   );
 }
@@ -258,7 +261,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
   const metaFor = (item: SearchItem): string => {
     const context = displayCourseName(rowContext(item, isCreole));
     const d = mediaFor(item)?.duration;
-    return [context, d ? `${d} min` : null].filter(Boolean).join(' · ');
+    return [context, d ? `${d} min` : null].filter(Boolean).join(' / ');
   };
 
   // ── rows ─────────────────────────────────────────────────────────────────
@@ -282,11 +285,11 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             radiusBottom={0}
           />
         </View>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink, marginTop: 10 }}>
           {displayCourseName(item.title)}
         </Text>
         {metaFor(item) ? (
-          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{metaFor(item)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>{metaFor(item)}</Text>
         ) : null}
       </PressableScale>
     );
@@ -313,18 +316,21 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
       >
         {visual ? (
           <Thumb uris={m!.thumbs} />
+        ) : subjectCode ? (
+          // Design pass 12-28: a subject result wears its quiet accent.
+          <SubjectIcon subject={{ code: subjectCode, name: item.title }} />
         ) : (
-          <Icon size={20} color={colors.azure} strokeWidth={1.75} />
+          <AppIcon as={Icon} size="md" color={colors.azure} />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={2}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }} numberOfLines={2}>
             {displayCourseName(item.title)}
           </Text>
           {meta ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
           ) : null}
         </View>
-        <ChevronRight size={18} color={colors.faint} strokeWidth={2} />
+        <AppIcon as={ChevronRight} size="md" color={colors.faint} />
       </PressableScale>
     );
   };
@@ -333,7 +339,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
     if (row.kind === 'header') {
       return (
         <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingBottom: 8 }}>
-          <SectionTitle title={row.label} meta={row.count ? String(row.count) : undefined} style={{ marginTop: i === 0 ? 16 : 28 }} />
+          <SectionTitle title={row.label} note={row.count ? String(row.count) : undefined} style={{ marginTop: i === 0 ? 16 : 28, marginBottom: 0 }} />
         </View>
       );
     }
@@ -370,7 +376,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           clearLabel={t('Effacer', 'Efase')}
           autoCapitalize="none"
           onSubmitEditing={askSandra}
-          style={{ flex: 1, height: 48, borderRadius: 0, backgroundColor: colors.bg }}
+          style={{ flex: 1, height: 48, borderRadius: CORNER, backgroundColor: colors.bg }}
         />
         {onClose ? (
           <PressableScale
@@ -380,13 +386,13 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             accessibilityLabel={t('Annuler', 'Anile')}
             style={{ minHeight: touch.min, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Annuler', 'Anile')}</Text>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.azure }}>{t('Annuler', 'Anile')}</Text>
           </PressableScale>
         ) : null}
       </View>
 
       {hasQuery && ranked.length > 0 ? (
-        <View style={{ paddingHorizontal: GUTTER, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ paddingHorizontal: GUTTER, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <Tabs
             items={visibleFilters}
             value={activeFilter}
@@ -398,30 +404,23 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
 
       {!hasQuery ? (
         <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Suggestions', 'Sijesyon')} style={{ marginTop: 12 }} />
+          <SectionTitle title={t('Suggestions', 'Sijesyon')} first style={{ marginBottom: 4 }} />
           <View>
             {suggestions.map((s) => (
-              <ValueRow key={s.label} icon={s.icon} title={s.label} onPress={s.run} accessibilityLabel={s.label} />
+              <ValueRow key={s.label} compact icon={s.icon} title={s.label} onPress={s.run} accessibilityLabel={s.label} />
             ))}
           </View>
         </View>
       ) : status === 'loading' && index.length === 0 ? (
         // Result-row skeleton (tile + two lines), not a lone spinner, so the
         // list doesn't jump when the index is ready.
-        <ListSkeleton rows={4} showHeader={false} label={t('Préparation de la recherche…', 'N ap prepare rechèch la…')} />
+        <ListSkeleton rows={4} showHeader={false} thumb label={t('Préparation de la recherche…', 'N ap prepare rechèch la…')} />
       ) : status === 'failed' ? (
-        <View accessibilityRole="alert" style={{ paddingHorizontal: GUTTER, paddingTop: 16 }}>
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <AlertCircle size={20} color={colors.warnInk} style={{ marginTop: 1 }} />
-              <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>
-                {t('Les cours n’ont pas pu être chargés, la recherche est incomplète. Vérifie ta connexion.',
-                  'Kou yo pa t ka chaje, rechèch la pa konplè. Verifye koneksyon ou.')}
-              </Text>
-            </View>
-            <Button size="sm" variant="ghost" label={t('Réessayer', 'Eseye ankò')} onPress={retry} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
-          </View>
-        </View>
+        <ErrorState
+          inline
+          title={t('La recherche n’a pas pu se préparer', 'Rechèch la pa t ka prepare')}
+          onRetry={retry}
+        />
       ) : (
         <FlatList
           data={rows}
@@ -438,15 +437,17 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             </PressableScale>
           ) : null}
           ListEmptyComponent={
-            <View style={{ marginTop: 16, gap: 8 }} accessibilityLiveRegion="polite">
-              <Text style={[typeScale.body, { color: colors.ink }]}>
-                {t('Aucun résultat pour', 'Pa gen rezilta pou')} « {query.trim()} »
-              </Text>
+            <View style={{ marginTop: 8 }} accessibilityLiveRegion="polite">
+              <EmptyState
+                inline
+                Icon={SearchX}
+                title={`${t('Aucun résultat pour', 'Pa gen rezilta pou')} « ${query.trim()} »`}
+              />
               {noResultSuggestions.length > 0 ? (
                 <>
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    {t('Peut-être', 'Petèt')}
-                  </Text>
+                  <View style={{ paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+                    <SectionTitle title={t('Peut-être', 'Petèt')} style={{ marginTop: 16, marginBottom: 0 }} />
+                  </View>
                   {noResultSuggestions.map((it) => resultRow(it, itemKey(it)))}
                 </>
               ) : null}

@@ -18,16 +18,19 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, CheckCircle2 } from 'lucide-react-native';
+import { CheckCircle2 } from 'lucide-react-native';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import useStore from '../contexts/store';
 import { useTheme, radius, typeScale } from '../theme/theme';
 import Button from '../components/ui/Button';
+import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 const APPLY_URL = 'https://academy.edlight.org/api/instructor-apply';
-const GUTTER = 16;
+const GUTTER = 20;
 
 const SUBJECTS = [
-  { value: 'math', fr: 'Mathématiques', ht: 'Matematik' },
+  { value: 'math', fr: 'Maths', ht: 'Matematik' },
   { value: 'physics', fr: 'Physique', ht: 'Fizik' },
   { value: 'chemistry', fr: 'Chimie', ht: 'Chimi' },
   { value: 'economics', fr: 'Économie', ht: 'Ekonomi' },
@@ -103,7 +106,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
     paddingHorizontal: 16,
     minHeight: 52,
     fontFamily: fonts.regular,
-    fontSize: 17,
+    fontSize: 15,
     color: colors.ink,
   } as const);
   const focus = (key: string) => ({ onFocus: () => setFocused(key), onBlur: () => setFocused(null) });
@@ -123,41 +126,17 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         paddingHorizontal: 16,
         minHeight: 44,
         justifyContent: 'center',
-        borderRadius: 0,
+        borderRadius: CORNER,
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
       }}
     >
-      <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: on ? '#ffffff' : colors.ink }}>{label}</Text>
     </TouchableOpacity>
   );
 
+  // Sweep 12-29: the pushed-screen header (back arrow + compact title 22).
   const header = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        paddingLeft: onClose ? 8 : GUTTER,
-        paddingRight: GUTTER,
-        paddingTop: 8,
-        paddingBottom: 12,
-      }}
-    >
-      {onClose && (
-        <TouchableOpacity
-          onPress={onClose}
-          activeOpacity={0.7}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-        >
-          <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
-        </TouchableOpacity>
-      )}
-      <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 22, lineHeight: 30 }]}>
-        {t('Devenir enseignant', 'Vin yon pwofesè')}
-      </Text>
-    </View>
+    <SubpageHeader title={t('Devenir enseignant', 'Vin yon pwofesè')} back={!!onClose} onBack={onClose} />
   );
 
   if (status === 'sent') {
@@ -166,7 +145,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         {header}
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
           <View style={[featureSurface, { padding: 20, alignItems: 'center', gap: 12 }]}>
-          <CheckCircle2 size={48} color={colors.successFill} />
+          <Icon as={CheckCircle2} size={48} color={colors.successFill} />
           <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
             {t('Candidature envoyée !', 'Aplikasyon ou an ale !')}
           </Text>
@@ -191,7 +170,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={[typeScale.body, { color: colors.muted }]}>
+          <Text style={[typeScale.body, { color: colors.muted, fontSize: 15, lineHeight: 22 }]}>
             {t(
               'EdLight recrute des enseignants bénévoles pour créer des leçons et des exercices dans leur matière. Ta salle de classe devient tout le pays.',
               'EdLight ap chèche pwofesè volontè pou kreye leson ak egzèsis nan matyè yo. Klas ou a vin tout peyi a.',

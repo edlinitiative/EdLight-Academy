@@ -52,6 +52,8 @@ import Avatar from '../components/arena/art/avatars/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, type TriviaIntent } from '../utils/triviaIntent';
+import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -307,7 +309,7 @@ function RoundPicker({
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
       <PhaseHeader
         title={name}
-        subtitle={t(`Combien de questions ? ${totalQuestions} disponibles · 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib · 15 s chak`)}
+        subtitle={t(`Combien de questions ? ${totalQuestions} disponibles / 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib / 15 s chak`)}
         onBack={onBack}
         backLabel={t('Retour aux thèmes', 'Tounen nan tèm yo')}
         backText={backText ?? t('Thèmes', 'Tèm')}
@@ -320,7 +322,7 @@ function RoundPicker({
             <NightRow
               key={opt.count}
               title={opt.count === 0 ? `${t('Tout', 'Tout')} (${totalQuestions})` : (isCreole ? opt.labelHt : opt.label)}
-              meta={`${isCreole ? opt.descHt : opt.desc} · ${isCreole ? opt.timeHt : opt.time}`}
+              meta={`${isCreole ? opt.descHt : opt.desc} / ${isCreole ? opt.timeHt : opt.time}`}
               onPress={() => onPick(opt.count)}
             />
           );
@@ -387,14 +389,14 @@ function AnswerOption({
         accessibilityLabel={`${label}. ${opt}${right ? t(', bonne réponse', ', bon repons') : wrong ? t(', ta réponse, incorrecte', ', repons ou, li pa bon') : ''}`}
         style={({ pressed }) => ({
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56,
-          paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderCurve: 'continuous', backgroundColor: bg,
+          paddingHorizontal: 14, paddingVertical: 12, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: bg,
           borderWidth: 1.5, borderColor: pressed && !confirmed ? C.signal : 'transparent',
           opacity: quiet ? 0.6 : 1,
         })}
       >
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
-          {right ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
-            : wrong ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+          {right ? <Icon as={Check} color="#FFFFFF" size="sm" />
+            : wrong ? <Icon as={X} color="#FFFFFF" size="sm" />
               : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: C.ink }}>{label}</Text>}
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink }}>{opt}</Text>
@@ -537,13 +539,13 @@ export function QuizPlayer({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8, minHeight: 44 }}>
         {onQuit ? (
           <Press onPress={onQuit} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Quitter la partie', 'Kite pati a')} style={({ pressed }) => ({ width: 32, height: 44, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
-            <X color={C.ink} size={24} strokeWidth={2} />
+            <Icon as={X} color={C.ink} size="lg" />
           </Press>
         ) : null}
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${title ?? `Trivia · ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
+          accessibilityLabel={`${title ?? `Trivia / ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
           style={{ flex: 1, flexDirection: 'row', gap: 4 }}
         >
           {questions.map((_, i) => {
@@ -559,7 +561,7 @@ export function QuizPlayer({
           accessibilityLiveRegion={urgent ? 'polite' : 'none'}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, justifyContent: 'flex-end' }}
         >
-          <Clock color={urgent ? C.danger : C.muted} size={16} strokeWidth={2} />
+          <Icon as={Clock} color={urgent ? C.danger : C.muted} size="sm" />
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: urgent ? C.danger : C.ink, fontVariant: ['tabular-nums'], minWidth: 20, textAlign: 'right' }}>{timeLeft}</Text>
         </View>
       </View>
@@ -579,7 +581,7 @@ export function QuizPlayer({
             </View>
           ) : (
             <View accessible accessibilityLabel={t(`Série ${run}`, `Seri ${run}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Flame color={run > 1 ? '#F97316' : C.muted} size={18} strokeWidth={2} />
+              <Icon as={Flame} color={run > 1 ? '#F97316' : C.muted} size="md" />
               <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: run > 1 ? C.ink : C.muted, fontVariant: ['tabular-nums'] }}>{run}</Text>
             </View>
           )}
@@ -597,8 +599,8 @@ export function QuizPlayer({
         <StageEnter playKey={idx} index={0} springy>
           <View style={{ paddingVertical: 8, gap: 10 }}>
             {/* No category eyebrow here: every caller's header title already
-                names the round ("Défi du jour", "Trivia · Sciences",
-                "Défi · Sciences"), so a dot-label repeated it. */}
+                names the round ("Défi du jour", "Trivia / Sciences",
+                "Défi / Sciences"), so a dot-label repeated it. */}
             <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 31, letterSpacing: -0.4, color: C.ink }}>
               {questionText}
             </Text>
@@ -629,7 +631,7 @@ export function QuizPlayer({
         {confirmed ? (
           <PopIn from={0.96} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {isCorrect ? <Check color={C.success} size={20} strokeWidth={2.5} /> : picked === null ? <Clock color={C.danger} size={20} strokeWidth={2} /> : <X color={C.danger} size={20} strokeWidth={2.5} />}
+              {isCorrect ? <Icon as={Check} color={C.success} size="md" /> : picked === null ? <Icon as={Clock} color={C.danger} size="md" /> : <Icon as={X} color={C.danger} size="md" />}
               <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, fontSize: 17, color: isCorrect ? C.success : C.danger }}>
                 {isCorrect ? t('Bravo !', 'Bravo !') : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
               </Text>
@@ -645,12 +647,12 @@ export function QuizPlayer({
             onPress={handleNext}
             accessibilityRole="button"
             accessibilityLabel={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
-            style={({ pressed }) => ({ height: 52, borderRadius: 14, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+            style={({ pressed }) => ({ height: 52, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>
               {idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
             </Text>
-            <ArrowRight color={C.onCoral} size={20} strokeWidth={2.25} />
+            <Icon as={ArrowRight} color={C.onCoral} size="md" />
           </Press>
         </View>
       ) : null}
@@ -696,7 +698,7 @@ function TriviaResults({
   const shareRef = useRef<ShareCardCaptureHandle>(null);
   // Share by the canonical (FR) category name so the same card reads
   // consistently; the card localizes its own chrome via `lang`.
-  const shareSubject = `Trivia · ${category.name ?? categoryName}`;
+  const shareSubject = `Trivia / ${category.name ?? categoryName}`;
   const days = streak?.currentStreak ?? 0;
 
   useEffect(() => {
@@ -717,14 +719,14 @@ function TriviaResults({
   const leadChallenge = resultPrimary(intent, !!onChallenge) === 'challenge';
   const shareAction = {
     label: t('Partager', 'Pataje'),
-    icon: <Share2 color={C.onCoral} size={18} />,
+    icon: <Icon as={Share2} color={C.onCoral} size="md" />,
     onPress: () => shareRef.current?.share({ mode: 'score', subject: shareSubject, score, total }),
   };
   const challengeAction = onChallenge ? {
     label: challenging
       ? t('Préparation du défi…', 'N ap prepare defi a…')
       : leadChallenge ? t('Envoyer le défi', 'Voye defi a') : t('Défier un ami', 'Defye yon zanmi'),
-    icon: <Swords color={leadChallenge ? C.onCoral : C.ink} size={18} />,
+    icon: <Icon as={Swords} color={leadChallenge ? C.onCoral : C.ink} size="md" />,
     busy: challenging,
     accessibilityHint: t('Envoie ces mêmes questions à un ami', 'Voye menm kesyon sa yo bay yon zanmi'),
     onPress: async () => {
@@ -739,7 +741,7 @@ function TriviaResults({
       <ShareCardCapture ref={shareRef} />
       <NightResult
         title={t('Résultat', 'Rezilta')}
-        subtitle={isDaily ? categoryName : `Trivia · ${categoryName}`}
+        subtitle={isDaily ? categoryName : `Trivia / ${categoryName}`}
         onClose={onChooseCategory}
         closeLabel={t('Fermer', 'Fèmen')}
         me={{ seed: user?.uid || 'toi', label: t('Toi', 'Ou') }}
@@ -751,18 +753,18 @@ function TriviaResults({
         scoreLine={t(`${pct} % de bonnes réponses`, `${pct} % bon repons`)}
         chips={(
           <>
-            {xpEarned > 0 ? <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${xpEarned} XP`} /> : null}
+            {xpEarned > 0 ? <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${xpEarned} XP`} /> : null}
             {breakdown.perfect > 0 ? <RewardChip earned label={t(`+${breakdown.perfect} sans faute`, `+${breakdown.perfect} san fot`)} /> : null}
             {breakdown.dailyBonus > 0 ? <RewardChip earned label={t(`+${breakdown.dailyBonus} défi du jour`, `+${breakdown.dailyBonus} defi jodi a`)} /> : null}
-            {reward?.leveledUp ? <RewardChip earned icon={<Crown color={C.gold} size={16} />} label={t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)} /> : null}
-            {freezeEarned ? <RewardChip earned icon={<Snowflake color={C.gold} size={16} />} label={t('Gel de série gagné', 'Jèl seri genyen')} /> : null}
-            {days > 0 ? <RewardChip icon={<Flame color={C.coral} size={16} />} label={t(`Série ${days} jours`, `Seri ${days} jou`)} /> : null}
+            {reward?.leveledUp ? <RewardChip earned icon={<Icon as={Crown} color={C.gold} size="sm" />} label={t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)} /> : null}
+            {freezeEarned ? <RewardChip earned icon={<Icon as={Snowflake} color={C.gold} size="sm" />} label={t('Gel de série gagné', 'Jèl seri genyen')} /> : null}
+            {days > 0 ? <RewardChip icon={<Icon as={Flame} color={C.coral} size="sm" />} label={t(`Série ${days} jours`, `Seri ${days} jou`)} /> : null}
           </>
         )}
         primary={leadChallenge && challengeAction ? challengeAction : shareAction}
         secondary={[
-          ...(leadChallenge ? [{ ...shareAction, icon: <Share2 color={C.ink} size={18} /> }] : []),
-          { label: t('Rejouer', 'Rejwe'), icon: <RefreshCw color={C.ink} size={18} />, onPress: onRetry },
+          ...(leadChallenge ? [{ ...shareAction, icon: <Icon as={Share2} color={C.ink} size="md" /> }] : []),
+          { label: t('Rejouer', 'Rejwe'), icon: <Icon as={RefreshCw} color={C.ink} size="md" />, onPress: onRetry },
           ...(!leadChallenge && challengeAction ? [challengeAction] : []),
         ]}
         link={mistakes.length > 0
@@ -813,9 +815,9 @@ function TriviaResults({
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
-            <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
+            <Text style={[arenaType.status, { color: C.muted }]}>Story / 9:16</Text>
           </View>
-          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: 0, overflow: 'hidden' }}>
+          <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: CORNER, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
           </View>
         </View>
@@ -1039,7 +1041,7 @@ export default function TriviaScreen() {
       setPhase('results');
       incrementGuestInteraction();
 
-      recordActivity().catch(console.warn);
+      recordActivity('game').catch(console.warn);
 
       // Weekly-goal bookkeeping: a trivia round is a quiz. Crossing the weekly
       // goal earns a streak freeze (service caps the stash at 2).
@@ -1153,7 +1155,7 @@ export default function TriviaScreen() {
   }, [isDailyRound, selectedCategory, exitToHub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const playTitle = selectedCategory
-    ? (isDailyRound ? t('Défi du jour', 'Defi jodi a') : `Trivia · ${isCreole ? (selectedCategory.nameHt ?? selectedCategory.name) : selectedCategory.name}`)
+    ? (isDailyRound ? t('Défi du jour', 'Defi jodi a') : `Trivia / ${isCreole ? (selectedCategory.nameHt ?? selectedCategory.name) : selectedCategory.name}`)
     : 'Trivia';
 
   return (
@@ -1171,8 +1173,8 @@ export default function TriviaScreen() {
           {/* Transient ack for the home deep-link when the daily is done. */}
           {dailyDoneNote && (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 20, right: 20, zIndex: 10, alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: 0, paddingHorizontal: 16, paddingVertical: 10 }}>
-                <Check color={C.success} size={16} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 10 }}>
+                <Icon as={Check} color={C.success} size="sm" />
                 <Text style={[arenaType.status, { color: C.ink }]} numberOfLines={1}>
                   {t(
                     `Défi du jour déjà terminé : ${daily?.score ?? ''}/${daily?.total ?? ''}. Reviens demain.`,

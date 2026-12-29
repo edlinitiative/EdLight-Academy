@@ -16,6 +16,8 @@ import { isValidAlias } from '../services/leaderboardService';
 import { HAITI_DEPARTMENTS, OTHER_CITY, citiesOf, findCity } from '../data/haitiGeo';
 import { useColors, typeScale, radius } from '../theme/theme';
 import { modalAnimation, isReduceMotionOn } from '../utils/motion';
+import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 function defaultAlias(name?: string | null) {
   const first = String(name || '').trim().split(/\s+/)[0] || '';
@@ -41,7 +43,7 @@ function OptionSheet({ visible, title, options, onPick, onClose }: {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderColor: colors.border }}>
           <Text style={[typeScale.title, { color: colors.ink }]}>{title}</Text>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}>
-            <X size={20} color={colors.muted} />
+            <Icon as={X} size="md" color={colors.muted} />
           </TouchableOpacity>
         </View>
         <ScrollView>
@@ -69,10 +71,10 @@ function SelectField({ label, value, placeholder, onPress }: { label: string; va
       <TouchableOpacity accessibilityRole="button"
         onPress={onPress}
         activeOpacity={0.7}
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: colors.border, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, backgroundColor: colors.surfaceAlt }}
       >
         <Text style={{ fontSize: 15, color: value ? colors.ink : colors.faint }}>{value || placeholder}</Text>
-        <ChevronDown size={16} color={colors.faint} />
+        <Icon as={ChevronDown} size="sm" color={colors.faint} />
       </TouchableOpacity>
     </View>
   );
@@ -155,17 +157,17 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
             style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: -4, marginBottom: 2 }}
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} color={colors.successInk} />
+            <Icon as={ShieldCheck} size="md" color={colors.successInk} />
             <Text style={[typeScale.title, { flex: 1, color: colors.ink }]}>
               {t('Mon profil de classement', 'Pwofil klasman mwen')}
             </Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}>
-              <X size={20} color={colors.muted} />
+              <Icon as={X} size="md" color={colors.muted} />
             </TouchableOpacity>
           </View>
           <Text style={[typeScale.caption, { color: colors.muted, marginTop: -6 }]}>
             {t(
-              'Vous apparaissez avec un pseudo. Vous restez anonyme.',
+              'Tu apparais avec un pseudo. Tu restes anonyme.',
               'Ou parèt ak yon ti non. Ou rete anonim.',
             )}
           </Text>
@@ -176,14 +178,14 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               value={alias}
               onChangeText={setAlias}
               maxLength={24}
-              placeholder={t('Votre pseudo', 'Ti non ou')}
+              placeholder={t('Ton pseudo', 'Ti non ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
             {!aliasOk && (
               <Text style={[typeScale.micro, { color: colors.warnInk }]}>
                 {t(
-                  'Choisissez un pseudo (au moins une lettre) pour apparaître dans le classement.',
+                  'Choisis un pseudo (au moins une lettre) pour apparaître dans le classement.',
                   'Chwazi yon ti non (omwen yon lèt) pou parèt nan klasman an.',
                 )}
               </Text>
@@ -196,7 +198,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
           <SelectField
             label={t('École (optionnel)', 'Lekòl (opsyonèl)')}
             value={school}
-            placeholder={t('Chercher votre école…', 'Chèche lekòl ou…')}
+            placeholder={t('Chercher ton école…', 'Chèche lekòl ou…')}
             onPress={() => setSchoolPicker(true)}
           />
 
@@ -221,9 +223,9 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               value={customCity}
               onChangeText={setCustomCity}
               maxLength={60}
-              placeholder={t('Nom de votre ville', 'Non vil ou')}
+              placeholder={t('Nom de ta ville', 'Non vil ou')}
               placeholderTextColor={colors.faint}
-              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 0, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
           )}
 
@@ -234,9 +236,9 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
             accessibilityRole="button"
             accessibilityLabel={t('Confirmer', 'Konfime')}
             accessibilityState={{ disabled: saving || !aliasOk }}
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azureFill, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: 0, paddingVertical: 14, marginTop: 4 }}
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.azureFill, opacity: saving || !aliasOk ? 0.5 : 1, borderRadius: CORNER, paddingVertical: 14, marginTop: 4 }}
           >
-            <Check size={17} color="#fff" />
+            <Icon as={Check} size="sm" color="#fff" />
             <Text style={[typeScale.titleSm, { color: '#fff' }]}>
               {saving ? '…' : t('Confirmer', 'Konfime')}
             </Text>

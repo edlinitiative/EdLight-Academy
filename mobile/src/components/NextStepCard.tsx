@@ -6,7 +6,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { TextLink, ValueRow, Tile, useTileWidth } from './bd';
+import { TextLink, ValueRow } from './bd';
 import BoardHero from './home/BoardHero';
 import { boardCropFor } from './courses/BoardCover';
 import { videoPositionsKey } from '../utils/videoPositions';
@@ -22,6 +22,7 @@ import { LEVEL_LABEL } from './journey/home/homeJourney';
 import { GRADES } from '../config/trackConfig';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { readLocalExamDraft, pickResumeDraft } from '../../../shared/examDraft';
+import { GUEST_DRAFT_OWNER } from '../hooks/usePracticeSessions';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -75,7 +76,8 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       // Same rule as ExamOverview/ExamTake: newest wins, own account only.
       let local: any = null;
       try {
-        local = readLocalExamDraft(await AsyncStorage.getItem(`edlight-exam-draft-${examPath}`), user?.uid);
+        // A guest's diagnostic keeps a device mirror under GUEST_DRAFT_OWNER (R12).
+        local = readLocalExamDraft(await AsyncStorage.getItem(`edlight-exam-draft-${examPath}`), user?.uid || GUEST_DRAFT_OWNER);
       } catch { /* storage unavailable */ }
       draft = pickResumeDraft(draft, local);
       if (!active) return;
@@ -149,7 +151,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
     parts.push(evidenceLabel(s.evidence, isCreole));
     const ask = masteryNextStep(s.level, isCreole);
     if (ask) parts.push(ask);
-    return parts.join(' · ');
+    return parts.join(' / ');
   };
   const lessonCta = (s: LessonStep) => {
     if (s.action === 'practice' || s.action === 'perfect') return t('S’entraîner sur cette leçon', 'Antrene w sou leson sa a');
@@ -226,7 +228,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       // "Mathématiques · 2025" — the paper in one line; where the student is
       // ("Question 3/15") is the value line. The caption only stands in when
       // the draft can't be read.
-      title = [subjectDisplayName(step.resume.title), step.resume.subtitle].filter(Boolean).join(' · ');
+      title = [subjectDisplayName(step.resume.title), step.resume.subtitle].filter(Boolean).join(' / ');
       meta = examProgress
         ? (examProgress.total > 0
             ? `${t('Question', 'Kesyon')} ${Math.min(examProgress.done + 1, examProgress.total)}/${examProgress.total}`
@@ -243,9 +245,10 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       break;
     }
     case 'review':
-      eyebrow = t('Révision', 'Revizyon');
-      title = t('Revois tes erreurs', 'Revize erè ou yo');
-      meta = `${step.dueCount} ${t('questions manquées à revoir', 'kesyon rate pou revize')}`;
+      // R8: one name for the review everywhere ("Mes erreurs"), the size and time as the meta.
+      eyebrow = '';
+      title = t('Mes erreurs', 'Erè mwen yo');
+      meta = `${Math.min(step.dueCount, 10)} questions / 5 min`;
       cta = t('Commencer la révision', 'Kòmanse revizyon an');
       short = t('Commencer', 'Kòmanse');
       onPress = () => {
@@ -255,12 +258,12 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       break;
     case 'lesson': {
       eyebrow = lessonEyebrow(step);
-      title = step.lessonTitle || step.unitTitle || step.courseName;
+      title = step.lessonTitle || step.unitTitle || (step.courseName ? displayCourseName(step.courseName) : step.courseName);
       course = step.courseName || null;
       place = placeOf(step) || null;
       meta = statusOf(step) || null;
       if (step.otherLevel && step.courseLevel) {
-        tag = `${t('Autre niveau', 'Lòt nivo')} · ${LEVEL_LABEL[step.courseLevel] ?? step.courseLevel}`;
+        tag = `${t('Autre niveau', 'Lòt nivo')} / ${LEVEL_LABEL[step.courseLevel] ?? step.courseLevel}`;
       }
       if (step.staleLink) {
         note = t(
@@ -291,7 +294,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       const s = step.suggestion;
       if (s) {
         secondary.push({
-          label: `${t('Voir', 'Gade')} ${s.courseName}${s.courseLevel ? ` (${t('autre niveau', 'lòt nivo')})` : ''}`,
+          label: `${t('Voir', 'Gade')} ${displayCourseName(s.courseName)}${s.courseLevel ? ` (${t('autre niveau', 'lòt nivo')})` : ''}`,
           onPress: () => openLesson(s, 'uncovered-suggestion'),
         });
       }
@@ -354,9 +357,9 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
   const remainingMin = watch && watch.d > 0 ? Math.max(1, Math.ceil((watch.d - watch.t) / 60)) : null;
   const watchPct = watch && watch.d > 0 ? Math.round((watch.t / watch.d) * 100) : null;
   if (remainingMin != null) {
-    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(' · ');
+    meta = [meta, t(`il te reste ${remainingMin} min`, `rete ${remainingMin} min`)].filter(Boolean).join(' / ');
   } else if (lessonDuration) {
-    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' · ');
+    meta = [meta, `${lessonDuration} min`].filter(Boolean).join(' / ');
   }
   // Missed questions live in "Pour aujourd'hui" on Home; elsewhere (no list)
   // they fold into this block as a quiet link, unless the block IS the review.
@@ -377,7 +380,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
   }
   const press = () => { tapLight(); onPress(); };
 
-  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' · ');
+  const where = [course ? displayCourseName(course) : null, place].filter(Boolean).join(' / ');
   return {
     none: !stepIn, eyebrow, title, course, place, meta, note, tag, cta, short, heroAction, press,
     secondary, showThumb, lessonTarget, remainingMin, watchPct, lessonDuration, where, isCreole, t, examProgress,
@@ -385,6 +388,12 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
     actionLabel: heroAction || short || cta,
   };
 }
+
+// Moved to utils/sentenceCase (the catalogue adapter applies it once); kept
+// exported here for existing importers.
+import { sentenceCaseTitle } from '../utils/sentenceCase';
+
+export { sentenceCaseTitle };
 
 export default function NextStepCard({
   step, onOpenReview, thumbs, reviewDue = 0, inline = false,
@@ -404,7 +413,6 @@ export default function NextStepCard({
 }) {
   const { colors, fonts } = useTheme();
   const m = useNextStepModel(step, { onOpenReview, reviewDue });
-  const tileW = useTileWidth();
   const { eyebrow, title, course, place, meta, note, tag, cta, press, secondary, lessonTarget, remainingMin, watchPct, lessonDuration, where, t } = m;
   const showThumb = m.showThumb && (thumbs?.length ?? 0) > 0;
 
@@ -450,17 +458,23 @@ export default function NextStepCard({
         {linkRow(secondary)}
       </View>
     ) : null;
-    // Home's "Pour aujourd’hui" strip (A): a quiet tile, not a hairline row.
+    // Home's "Pour aujourd’hui" (A): a plain row, no hairline (Home uses spacing).
     if (inline) {
+      // MB4 (7): a first lesson says what it is (course / real minutes), not
+      // a caption ("Ta première leçon"); the caption stays only without data.
+      const startData = lessonTarget?.reason === 'start'
+        ? [course ? displayCourseName(course) : null, timeBit].filter(Boolean).join(' / ')
+        : '';
       return (
-        <Tile
-          width={tileW}
+        <ValueRow
           icon={LeadIcon}
-          title={title}
-          meta={eyebrow || where || meta || null}
-          value={value ?? null}
+          title={sentenceCaseTitle(title)}
+          subtitle={startData || eyebrow || where || meta || undefined}
+          value={value}
           onPress={press}
           accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
+          style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+          compact
         />
       );
     }

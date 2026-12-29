@@ -12,6 +12,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert, BackHandler, Pressable } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { X, Check, ArrowRight, Flag, BarChart3 } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import SessionFooter from '../../question/SessionFooter';
@@ -21,6 +22,7 @@ import { AnswerOption, Correction, Rich } from './Answer';
 import type { Tx } from './copy';
 import { reviewOutcomeOf, statusOf, type LogEntry, type SessionItem, type SessionMode } from './session';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
+import Icon from '../../ui/Icon';
 
 export type FinishReason = 'done' | 'stopped';
 
@@ -35,7 +37,16 @@ export default function PracticeRunner({
   chrome = 'full',
   explainSurface,
   liveExplain = false,
+  afterCorrection,
+  compact = false,
 }: {
+  /**
+   * P4-R5 (a lesson's practice sheet, handoff 03-quiz / 04-feedback): the
+   * question 17 semibold, options 15 in 52pt rows with the kit's 10pt corner,
+   * the verdict « Bonne réponse ! », and a 200ms fade between questions
+   * (none under Reduce Motion). Off = the original sizes for other hosts.
+   */
+  compact?: boolean;
   items: SessionItem[];
   mode: SessionMode;
   t: Tx;
@@ -62,6 +73,8 @@ export default function PracticeRunner({
    * result list.
    */
   liveExplain?: boolean;
+  /** A quiet extra under the live correction (e.g. "3 de plus comme celle-ci"). */
+  afterCorrection?: (item: SessionItem, entry: LogEntry) => React.ReactNode;
 }) {
   const { colors } = useTheme();
   const [idx, setIdx] = useState(0);
@@ -129,7 +142,7 @@ export default function PracticeRunner({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* Top: close (X, as in an exam) · title · the "1/10" counter. The place
+      {/* Top: close (X, as in an exam) / title / the "1/10" counter. The place
           is said once (no progress line under it). */}
       {chrome === 'full' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 6, backgroundColor: colors.bg }}>
@@ -141,7 +154,7 @@ export default function PracticeRunner({
               accessibilityLabel={mode === 'quiz' ? t('Quitter le quiz', 'Kite kwiz la') : t('Quitter', 'Kite')}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <X color={colors.azure} size={22} />
+              <Icon as={X} color={colors.azure} size="lg" />
             </Pressable>
           </View>
           <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: colors.ink, textAlign: 'center' }}>
@@ -164,8 +177,14 @@ export default function PracticeRunner({
           </Text>
         ) : null}
         {/* r8 rhythm: 24pt header → question, 24pt question → options. */}
-        <View accessibilityRole="header" style={{ marginBottom: 24 }}>
-          <Rich text={item.question} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }} />
+        <Animated.View key={`q-${idx}`} entering={compact && !reduceMotion ? FadeIn.duration(200) : undefined} exiting={compact && !reduceMotion ? FadeOut.duration(120) : undefined}>
+        <View accessibilityRole="header" style={{ marginBottom: compact ? 16 : 24 }}>
+          <Rich
+            text={item.question}
+            style={compact
+              ? { fontFamily: fonts.heading, fontSize: 17, lineHeight: 25, letterSpacing: -0.2, color: colors.ink }
+              : { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}
+          />
         </View>
 
         <View accessibilityRole="radiogroup">
@@ -179,9 +198,11 @@ export default function PracticeRunner({
               checked={checked}
               onPress={() => { if (!checked) { select(); setPending(i); } }}
               t={t}
+              compact={compact}
             />
           ))}
         </View>
+        </Animated.View>
 
         {checked ? (
           <View
@@ -199,11 +220,13 @@ export default function PracticeRunner({
           >
             <Correction
               live
+              compact={compact}
               item={item}
               entry={entry}
               t={t}
               explainSurface={explainSurface && (mode === 'practice' || liveExplain) ? explainSurface : undefined}
             />
+            {afterCorrection && entry ? afterCorrection(item, entry) : null}
           </View>
         ) : null}
       </ScrollView>

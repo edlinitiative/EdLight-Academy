@@ -8,6 +8,7 @@ import { select } from '../utils/haptics';
 import MathText from './MathText';
 import PressableScale from './ui/PressableScale';
 import { OptionRow } from './ExamBits';
+import { CORNER } from '../theme/theme';
 
 /**
  * The two exam inputs the web had and the phone did not (src/pages/ExamTake.tsx
@@ -44,7 +45,7 @@ export function MultiSelectAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
       {entries.map(({ key, label }) => (
         <OptionRow
           key={key}
@@ -92,7 +93,7 @@ export function MatchingAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 14 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
         {matched}/{leftItems.length} {t('associés', 'asosye')}
       </Text>
       {showLegend ? (
@@ -122,7 +123,7 @@ export function MatchingAnswer({ question, value, onChange }: {
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={`${t("Correspondance pour l'élément", 'Korespondans pou eleman')} ${it.key} : ${o.key.toUpperCase()}`}
                   style={{
-                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: 0, alignItems: 'center', justifyContent: 'center',
+                    minWidth: 44, height: 44, paddingHorizontal: 12, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
                     backgroundColor: on ? colors.azureSoft : colors.surface,
                   }}
                 >

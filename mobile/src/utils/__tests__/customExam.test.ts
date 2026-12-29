@@ -77,7 +77,10 @@ describe('isStandaloneQuestion', () => {
     expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?', { number: 'B.2' }))).toBe(false);
     expect(isStandaloneQuestion(mc(1, 'D’après le texte, que pense l’auteur ?'))).toBe(false);
     expect(isStandaloneQuestion({ number: 1, type: 'calculation', question: 'Soit f.\na) Calculer f(0).\nb) Étudier f.', correct: 'x' })).toBe(false);
-    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…' })).toBe(false);
+    // A section's reading text now travels with the question (utils/questionContext),
+    // unless the paper flags it as rebuilt or partial.
+    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…' })).toBe(true);
+    expect(isStandaloneQuestion(mc(1, 'Quelle est la dérivée de x² ?'), { passage: 'Un long texte…', passage_partial: true })).toBe(false);
     expect(isStandaloneQuestion({ number: 1, type: 'essay', question: 'Disserter longuement.' })).toBe(false);
   });
 });
@@ -91,7 +94,7 @@ describe('buildCustomExam', () => {
     expect(exam.duration_minutes).toBe(60);
     expect(exam.level).toBe('baccalaureat');
     expect(exam.subject).toBe('Mathématiques, Chimie'); // ExamTake's multi-subject form
-    expect(exam.sections.map((s: any) => s.section_title)).toEqual(['Mathématiques', 'Chimie']);
+    expect(exam.sections.map((s: any) => s.section_title)).toEqual(['Maths', 'Chimie']); // display label; key stays in exam.subject
     // Balanced: 3 + 3 (Chemistry has only 2 drawable → 2, the rest from maths).
     expect(customExamSize(exam)).toBe(6);
     expect(exam.sections[1].questions).toHaveLength(2);

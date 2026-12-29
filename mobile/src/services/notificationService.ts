@@ -8,6 +8,14 @@ import {
 } from '../settings/notificationPermission';
 import { hasPromptHost, showPrePrompt } from '../settings/notificationPrompt';
 import { registerForPushNotifications } from './pushService';
+import {
+  buildPlanReminders, reviewDueByDay, planReminderId, DEFAULT_REMINDER_HOUR, clampHour, PLAN_REMINDER_TYPES, REMINDER_SEP,
+  type PlannedReminder,
+} from '../utils/planReminders';
+import type { CalendarItem, PlanExamKind } from '../utils/studyCalendar';
+import { localDateKey, dailyMinutesFor, COMEBACK_COUNT, todayDailySize, dailySizeKey, parseDailySize, type DailySize } from '../utils/dailyPractice';
+import { skillsOf } from './skillStore';
+import { weakestChapterTitle } from '../utils/reminderFocus';
 
 export type { NotificationAskReason, NotificationAskResult } from '../settings/notificationPermission';
 
@@ -93,12 +101,12 @@ async function ensureChannels(): Promise<void> {
       Notifications.setNotificationChannelAsync('reminders', {
         name: t("Rappels d'étude", 'Rapèl pou etidye'),
         importance: Notifications.AndroidImportance.DEFAULT,
-        description: t('Rappels quotidiens pour vos révisions', 'Rapèl chak jou pou revizyon ou'),
+        description: t('Rappels quotidiens pour tes révisions', 'Rapèl chak jou pou revizyon ou'),
       }),
       Notifications.setNotificationChannelAsync('achievements', {
         name: t('Succès et badges', 'Siksè ak badj'),
         importance: Notifications.AndroidImportance.HIGH,
-        description: t('Notifications pour vos accomplissements', 'Notifikasyon pou siksè ou yo'),
+        description: t('Notifications pour tes accomplissements', 'Notifikasyon pou siksè ou yo'),
       }),
     ]);
   } catch {
@@ -149,10 +157,11 @@ export async function openNotificationSettings(): Promise<void> {
   try { await Linking.openSettings(); } catch { /* nothing else to try */ }
 }
 
-async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | 'settings'): Promise<boolean> {
-  if (hasPromptHost()) return showPrePrompt(reason, mode);
+async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | 'settings', body?: string): Promise<boolean> {
+  if (hasPromptHost()) return showPrePrompt(reason, mode, body);
   // No sheet mounted (e.g. very early in launch) — a native alert carries the same copy.
-  const copy = prePromptCopy(reason, mode, useStore.getState().language === 'ht');
+  const base = prePromptCopy(reason, mode, useStore.getState().language === 'ht');
+  const copy = body && mode === 'ask' ? { ...base, body } : base;
   return new Promise((resolve) => {
     Alert.alert(copy.title, copy.body, [
       { text: copy.cancel, style: 'cancel', onPress: () => resolve(false) },
@@ -180,10 +189,12 @@ async function confirmWithStudent(reason: NotificationAskReason, mode: 'ask' | '
  *
  * @param options.offerSettings  default true. Pass false to get 'blocked'
  *   back silently (no sheet) when permission was refused before.
+ * @param options.body  replaces the explanation's body with something
+ *   concrete ("Demain 18 h : Électricité", reminderPreview).
  */
 export async function askForNotifications(
   reason: NotificationAskReason,
-  options: { offerSettings?: boolean } = {},
+  options: { offerSettings?: boolean; body?: string } = {},
 ): Promise<NotificationAskResult> {
   await ensureChannels();
   const action = await getNotificationPermissionAction();
@@ -200,7 +211,7 @@ export async function askForNotifications(
     return 'blocked';
   }
 
-  const yes = await confirmWithStudent(reason, 'ask');
+  const yes = await confirmWithStudent(reason, 'ask', options.body);
   if (!yes) return 'declined';
 
   try { await AsyncStorage.setItem(OS_PROMPT_SHOWN_KEY, '1'); } catch { /* still never re-asked this session */ }
@@ -234,12 +245,15 @@ export async function getStudyReminderHour(): Promise<number | null | undefined>
   try { return parseStudyReminder(await AsyncStorage.getItem(STUDY_REMINDER_KEY)); } catch { return undefined; }
 }
 
-async function cancelStudyReminders(): Promise<void> {
+/** Every reminder Mon plan owns, plus the legacy generic study reminder. */
+const PLAN_TYPES = new Set<string>([...PLAN_REMINDER_TYPES, 'study-reminder']);
+
+async function cancelPlanReminders(): Promise<void> {
   try {
     const all = await Notifications.getAllScheduledNotificationsAsync();
     await Promise.all(
       all
-        .filter((n) => (n.content.data as any)?.type === 'study-reminder')
+        .filter((n) => PLAN_TYPES.has((n.content.data as any)?.type))
         .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)),
     );
     await AsyncStorage.removeItem(DAILY_REMINDER_KEY);
@@ -248,40 +262,329 @@ async function cancelStudyReminders(): Promise<void> {
   }
 }
 
-async function scheduleStudyReminderAt(hour: number): Promise<void> {
-  const id = await Notifications.scheduleNotificationAsync({
-    content: {
-      title: t("C'est l'heure de réviser", 'Li lè pou revize'),
-      body: t(
-        'Ton plan du jour t’attend. Quelques minutes suffisent pour garder ta série.',
-        'Plan jodi a ap tann ou. Kèk minit ase pou kenbe seri ou.',
-      ),
-      sound: true,
-      data: { type: 'study-reminder' },
-      ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
-    },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0 } as any,
+// ─── Mon plan reminders ──────────────────────────────────────────────────────
+
+/**
+ * What the reminders need from Mon plan, saved by hooks/useStudyCalendar so
+ * the plan can be rescheduled outside React (Réglages hour change, sign-in,
+ * a finished session) from the last plan the student saw.
+ */
+export type PlanReminderSnapshot = {
+  /** The calendar from today; only the first weeks are used. */
+  items: CalendarItem[];
+  subjectNames: Record<string, string>;
+  examKind: PlanExamKind;
+  examDate: string | null;
+  schoolShort?: string | null;
+  doneDates: string[];
+  readiness?: number | null;
+};
+
+const PLAN_SNAPSHOT_KEY = '@edlight:plan_reminder_snapshot';
+let lastSignature: string | null = null;
+let chain: Promise<unknown> = Promise.resolve();
+
+/** Run scheduling jobs one at a time (several screens can ask at once). */
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const next = chain.then(job, job);
+  chain = next.catch(() => {});
+  return next;
+}
+
+async function readSnapshot(): Promise<PlanReminderSnapshot | null> {
+  try {
+    const raw = await AsyncStorage.getItem(PLAN_SNAPSHOT_KEY);
+    return raw ? (JSON.parse(raw) as PlanReminderSnapshot) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The reminders the snapshot asks for, at `hour` (pure apart from the store's review map). */
+export function plannedFromSnapshot(snap: PlanReminderSnapshot, hour: number, now: Date = new Date()): PlannedReminder[] {
+  const done = new Set(snap.doneDates ?? []);
+  const state = useStore.getState() as any;
+  return buildPlanReminders({
+    now,
+    hour,
+    items: (snap.items ?? []).slice(0, 15),
+    isDone: (d) => done.has(d),
+    subjectName: (x) => snap.subjectNames?.[x] ?? x,
+    examKind: snap.examKind ?? null,
+    examDate: snap.examDate ?? null,
+    schoolShort: snap.schoolShort ?? null,
+    reviewsByDay: reviewDueByDay(state.review ?? {}, now),
+    // The weakest tagged chapter of the day's subject, from the skill model
+    // as it stands now (rescheduled on every app open, so it stays fresh).
+    focusChapter: (subject) => weakestChapterTitle(skillsOf(state.isAuthenticated ? state.user?.uid : null), subject, { ht: state.language === 'ht', now: now.getTime() }),
+    readiness: snap.readiness ?? null,
+    ht: state.language === 'ht',
   });
-  await AsyncStorage.setItem(DAILY_REMINDER_KEY, id);
 }
 
 /**
- * Save the student's study-reminder choice and (re)schedule it.
- * `hour` null = off. Asks for permission through askForNotifications when
- * needed; returns that outcome ('granted' when the reminder is now scheduled).
- * The choice is saved even when permission is not granted, so it applies the
- * moment notifications are enabled later.
+ * The student's usual set size as useDailyPractice last saw it ("Temps par
+ * jour"), else 10 / 15: the reminders sent without a plan say the real size.
+ */
+async function storedDailySize(): Promise<DailySize> {
+  const uid = (useStore.getState() as any).user?.uid ?? null;
+  try {
+    return parseDailySize(await AsyncStorage.getItem(dailySizeKey(uid)));
+  } catch {
+    return todayDailySize(null);
+  }
+}
+
+/** Without any plan yet (Examens never opened): one daily reminder, no emoji. */
+async function scheduleFallbackDaily(hour: number, size: DailySize): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'plan:today:daily',
+    content: {
+      title: t('Entraînement du jour', 'Antrènman jodi a'),
+      body: t(`${size.count} questions${REMINDER_SEP}${size.minutes} min`, `${size.count} kesyon${REMINDER_SEP}${size.minutes} min`),
+      sound: true,
+      data: { type: 'plan-today' },
+      ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute: 0 } as any,
+  } as any);
+}
+
+// ─── "On reprend": the one reminder that survives a long absence ─────────────
+
+/** Days without opening the app before the "On reprend" reminder fires. */
+export const COMEBACK_REMINDER_DAYS = 13;
+export const COMEBACK_REMINDER_ID = 'plan:comeback';
+
+/**
+ * The "On reprend" reminder: COMEBACK_REMINDER_DAYS after `now` at the
+ * student's hour. Plan reminders cover 14 days and are rescheduled only when
+ * the app opens, so every open pushes this one back: it fires only after 13
+ * days away, the last word before the plan's reminders run out. Data type
+ * 'plan-today' (opens today's set, the short comeback set after missed days).
+ */
+export function comebackReminder(now: Date, hour: number, ht: boolean, usual?: DailySize | null): { id: string; at: Date; title: string; body: string; data: Record<string, unknown> } {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + COMEBACK_REMINDER_DAYS, hour, 0, 0, 0);
+  // The set that opens after missed days: the usual one, capped at
+  // COMEBACK_COUNT (useDailyPractice todayCount), so the body is its real size.
+  const count = Math.min(todayDailySize(usual).count, COMEBACK_COUNT);
+  const minutes = dailyMinutesFor(count);
+  return {
+    id: COMEBACK_REMINDER_ID,
+    at,
+    title: ht ? 'Nou rekòmanse' : 'On reprend',
+    body: ht ? `${count} kesyon${REMINDER_SEP}${minutes} min` : `${count} questions${REMINDER_SEP}${minutes} min`,
+    data: { type: 'plan-today', comeback: true },
+  };
+}
+
+/**
+ * Record server-side that this phone sends the daily study reminder itself,
+ * so the morning push (api/daily-nudge.ts) can skip it. Written only when it
+ * changes, and only for a signed-in student.
+ */
+async function reportLocalReminder(hour: number | null): Promise<void> {
+  const uid = useStore.getState().user?.uid;
+  if (!uid) return;
+  const key = `@edlight:local_reminder_reported:${uid}`;
+  try {
+    const value = hour == null ? 'off' : String(hour);
+    if ((await AsyncStorage.getItem(key)) === value) return;
+    // Lazy: keeps Firebase out of this module's load (and out of unit tests).
+    const { saveNotificationPrefs } = require('./firebase');
+    await saveNotificationPrefs(uid, { localStudyReminderHour: hour });
+    await AsyncStorage.setItem(key, value);
+  } catch {
+    // retried on the next sync
+  }
+}
+
+/**
+ * (Re)schedule Mon plan's reminders: the next 14 days of plan-today /
+ * plan-review / plan-mock plus the J-100 / J-30 / J-7 milestones, at the
+ * student's hour (Réglages, 18h by default), nothing when the reminder is
+ * off or notifications are not allowed. `snapshot` replaces the saved one;
+ * without it the saved plan is reused. Skips the work when nothing changed.
+ */
+export function syncPlanReminders(snapshot?: PlanReminderSnapshot, opts: { force?: boolean } = {}): Promise<void> {
+  return serial(async () => {
+    if (snapshot) {
+      try { await AsyncStorage.setItem(PLAN_SNAPSHOT_KEY, JSON.stringify(snapshot)); } catch { /* keep going */ }
+    }
+    const chosen = await getStudyReminderHour();
+    if (chosen === null || !(await canNotify())) {
+      if (lastSignature !== 'off') { await cancelPlanReminders(); lastSignature = 'off'; }
+      if (chosen === null) await reportLocalReminder(null);
+      return;
+    }
+    const hour = clampHour(chosen ?? DEFAULT_REMINDER_HOUR);
+    const snap = snapshot ?? (await readSnapshot());
+    const planned = snap ? plannedFromSnapshot(snap, hour) : null;
+    const size = await storedDailySize();
+    const comeback = comebackReminder(new Date(), hour, useStore.getState().language === 'ht', size);
+    const signature = JSON.stringify({ hour, lang: useStore.getState().language, comeback: [comeback.at.getTime(), comeback.body], planned: planned?.map((p) => [p.id, p.at.getTime(), p.body]) ?? ['fallback', size.count, size.minutes] });
+    if (!opts.force && signature === lastSignature) return;
+    await cancelPlanReminders();
+    try {
+      if (!planned) {
+        await scheduleFallbackDaily(hour, size);
+      } else {
+        for (const p of planned) {
+          await Notifications.scheduleNotificationAsync({
+            identifier: p.id,
+            content: {
+              title: p.title,
+              body: p.body,
+              sound: true,
+              data: p.data,
+              ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+            },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at } as any,
+          } as any);
+        }
+      }
+      await Notifications.scheduleNotificationAsync({
+        identifier: comeback.id,
+        content: {
+          title: comeback.title,
+          body: comeback.body,
+          sound: true,
+          data: comeback.data,
+          ...(Platform.OS === 'android' ? { channelId: 'reminders' } : {}),
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: comeback.at } as any,
+      } as any);
+      lastSignature = signature;
+    } catch {
+      lastSignature = null; // try again next time
+    }
+    await reportLocalReminder(hour);
+  });
+}
+
+/**
+ * Today's plan item is done: silence its reminder right away (and keep it
+ * silent on the next resync from the saved plan).
+ */
+export function markPlanDayDone(date: string = localDateKey()): Promise<void> {
+  return serial(async () => {
+    const snap = await readSnapshot();
+    if (snap && !snap.doneDates?.includes(date)) {
+      snap.doneDates = [...(snap.doneDates ?? []), date].slice(-60);
+      try { await AsyncStorage.setItem(PLAN_SNAPSHOT_KEY, JSON.stringify(snap)); } catch { /* best-effort */ }
+    }
+    try {
+      await Promise.all([
+        Notifications.cancelScheduledNotificationAsync(planReminderId('plan-today', date)),
+        Notifications.cancelScheduledNotificationAsync(planReminderId('plan-review', date)),
+      ]);
+    } catch { /* best-effort */ }
+    lastSignature = null;
+  });
+}
+
+const SESSION_ASK_KEY = '@edlight:notif_after_first_session';
+
+/**
+ * The permission moment (Ted, 2026-12-28): after the student's FIRST finished
+ * session, never at launch. Once in the app's life; the usual explanation
+ * sheet comes first (askForNotifications). Skipped when the reminder was
+ * switched off on purpose or permission was refused before.
+ */
+export async function maybeAskAfterFirstSession(opts: { preview?: string } = {}): Promise<void> {
+  try {
+    if ((await AsyncStorage.getItem(SESSION_ASK_KEY)) === '1') return;
+    await AsyncStorage.setItem(SESSION_ASK_KEY, '1');
+    if ((await getStudyReminderHour()) === null) return;
+    const action = await getNotificationPermissionAction();
+    if (action === 'settings') return;
+    const result = action === 'granted'
+      ? 'granted'
+      : await askForNotifications('study-reminder', { offerSettings: false, ...(opts.preview ? { body: opts.preview } : {}) });
+    if (result === 'granted') await syncPlanReminders(undefined, { force: true });
+  } catch {
+    // best-effort
+  }
+}
+
+/**
+ * The reminder as the student will get it: "Demain 18 h : Électricité"
+ * (Kreyòl "Demen 18 è : …"); without a chapter, "Demain 18 h : Entraînement
+ * du jour". Pure. `chapter` should come from tomorrowReminderTopic (the
+ * same source as the real notification).
+ */
+export function reminderPreview({ hour, chapter, ht }: { hour?: number | null; chapter?: string | null; ht?: boolean }): string {
+  const h = clampHour(hour ?? DEFAULT_REMINDER_HOUR);
+  const what = (chapter ?? '').trim() || (ht ? 'Antrènman jodi a' : 'Entraînement du jour');
+  return ht ? `Demen ${h} è : ${what}` : `Demain ${h} h : ${what}`;
+}
+
+/**
+ * What tomorrow's real reminder names (R16 decision 4): the `topic` of
+ * tomorrow's plan-today / plan-review reminder as plannedFromSnapshot builds
+ * it at `hour` (the weakest chapter of tomorrow's subject, else the subject,
+ * "Bac blanc", …). Without a plan, or nothing planned tomorrow, the
+ * fallback reminder's title "Entraînement du jour". Pure apart from the
+ * store (plannedFromSnapshot).
+ */
+export function tomorrowReminderTopic(snap: PlanReminderSnapshot | null | undefined, hour: number | null | undefined, now: Date = new Date()): string {
+  const ht = (useStore.getState() as any).language === 'ht';
+  const fallback = ht ? 'Antrènman jodi a' : 'Entraînement du jour';
+  if (!snap) return fallback;
+  const tomorrow = localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  const planned = plannedFromSnapshot(snap, clampHour(hour ?? DEFAULT_REMINDER_HOUR), now);
+  const p = planned.find((x) => x.data.date === tomorrow && (x.data.type === 'plan-today' || x.data.type === 'plan-review'));
+  return (p?.topic ?? '').trim() || fallback;
+}
+
+/** Profil's "Rappel" value: "18 h" (never chosen = the 18 h default), "Désactivé" when off. Pure. */
+export function reminderHourLabel(hour: number | null | undefined, ht?: boolean): string {
+  if (hour === null) return ht ? 'Dezaktive' : 'Désactivé';
+  const h = clampHour(hour ?? DEFAULT_REMINDER_HOUR);
+  return ht ? `${h} è` : `${h} h`;
+}
+
+/**
+ * R14 decision 5: the permission moment on the diagnostic's result day, with
+ * the concrete reminder ("Demain 18 h : <chapitre>", at the student's hour).
+ * R16 decision 4: the chapter is tomorrowReminderTopic, from the saved plan
+ * exactly as the notification will be built (`chapter` is ignored; kept so
+ * older callers compile).
+ * The same once-in-the-app's-life ask as maybeAskAfterFirstSession (it IS
+ * that ask, earlier); nothing when the reminder was switched off on purpose.
+ * Call it from Home once the result is on screen (not over a modal).
+ */
+export async function maybeAskOnDiagnosticDay(_opts: { chapter?: string | null } = {}): Promise<void> {
+  try {
+    const hour = await getStudyReminderHour();
+    if (hour === null) return;
+    const ht = useStore.getState().language === 'ht';
+    const chapter = tomorrowReminderTopic(await readSnapshot(), hour);
+    await maybeAskAfterFirstSession({ preview: reminderPreview({ hour, chapter, ht }) });
+  } catch {
+    // best-effort
+  }
+}
+
+/**
+ * Save the student's study-reminder choice and (re)schedule Mon plan's
+ * reminders. `hour` null = off. Asks for permission through
+ * askForNotifications when needed; returns that outcome ('granted' when the
+ * reminders are now scheduled). The choice is saved even when permission is
+ * not granted, so it applies the moment notifications are enabled later.
  */
 export async function setStudyReminder(hour: number | null): Promise<NotificationAskResult | 'off'> {
   try { await AsyncStorage.setItem(STUDY_REMINDER_KEY, hour == null ? 'off' : String(hour)); } catch { /* keep going */ }
-  await cancelStudyReminders();
-  if (hour == null) return 'off';
+  if (hour == null) {
+    await syncPlanReminders(undefined, { force: true });
+    return 'off';
+  }
   const result = await askForNotifications('study-reminder');
   if (result !== 'granted') return result;
   // The student explicitly asked for this reminder — it is an opt-in even if
-  // the Profile switch had been off.
+  // the notifications switch had been off.
   try { await AsyncStorage.setItem(NOTIF_ENABLED_KEY, 'true'); } catch { /* best-effort */ }
-  await scheduleStudyReminderAt(hour);
+  await syncPlanReminders(undefined, { force: true });
   return 'granted';
 }
 
@@ -292,11 +595,8 @@ export async function notifyAchievement(_userId: string, achievement: any): Prom
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Nouveau succès ! 🎉', 'Nouvo siksè ! 🎉'),
-      body: t(
-        `Tu as gagné le badge « ${achievement.name} » ! ${achievement.icon || ''}`,
-        `Ou genyen badj « ${achievement.name} » ! ${achievement.icon || ''}`,
-      ).trim(),
+      title: t('Nouveau succès', 'Nouvo siksè'),
+      body: t(`Tu as gagné le badge « ${achievement.name} ».`, `Ou genyen badj « ${achievement.name} ».`),
       sound: true,
       data: { type: 'achievement', badgeId: achievement.badgeId },
       ...(Platform.OS === 'android' ? { channelId: 'achievements' } : {}),
@@ -309,16 +609,16 @@ export async function notifyStreak(_userId: string, streakDays: number): Promise
   if (!(await canNotify())) return;
 
   const messages: Record<number, string> = {
-    7: t("🔥 Incroyable ! Tu as une série de 7 jours d'étude !", '🔥 Enkwayab ! Ou gen yon seri 7 jou etid !'),
-    30: t('⚡ Légendaire ! 30 jours de révision consécutifs !', '⚡ Lejandè ! 30 jou revizyon youn apre lòt !'),
-    100: t('👑 Héros ! 100 jours de série atteints !', '👑 Ewo ! Ou rive nan yon seri 100 jou !'),
+    7: t("7 jours d'étude d'affilée.", '7 jou etid youn apre lòt.'),
+    30: t('30 jours de révision d’affilée.', '30 jou revizyon youn apre lòt.'),
+    100: t('100 jours de série.', '100 jou seri.'),
   };
   const body = messages[streakDays]
-    ?? t(`🔥 Tu es sur une série de ${streakDays} jours !`, `🔥 Ou sou yon seri ${streakDays} jou !`);
+    ?? t(`${streakDays} jours de série.`, `${streakDays} jou seri.`);
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Série en cours ! 🔥', 'Seri ou an mach ! 🔥'),
+      title: t('Série en cours', 'Seri ou an mach'),
       body,
       sound: true,
       data: { type: 'streak', streakDays },
@@ -336,43 +636,10 @@ export async function notifyStreak(_userId: string, streakDays: number): Promise
 const android = (channelId: string) =>
   Platform.OS === 'android' ? ({ channelId } as const) : ({} as const);
 
-/** Data.type values owned by the engagement bundle — cleared before rescheduling. */
+/** Data.type values owned by the engagement bundle — cleared before rescheduling.
+ *  'daily-quiz' / 'trivia-reminder' / 'study-reminder' are the retired weekday
+ *  nudges and generic reminder: still cleared from phones that have them. */
 const ENGAGEMENT_TYPES = new Set(['study-reminder', 'daily-quiz', 'leaderboard', 'trivia-reminder']);
-
-/** A rotating daily-quiz message for each weekday (expo weekday: 1=Sun … 7=Sat). */
-function quizCopyForWeekday(weekday: number): { title: string; body: string } {
-  const copy: { title: string; body: string }[] = [
-    { // 1 · Sunday
-      title: t('🎯 Quiz du dimanche', '🎯 Quiz dimanch'),
-      body: t('Commence la journée avec le défi du jour. +50 XP !', 'Kòmanse jounen an ak defi jodi a. +50 XP !'),
-    },
-    { // 2 · Monday
-      title: t('🚀 Nouvelle semaine, nouveau défi !', '🚀 Nouvo semèn, nouvo defi !'),
-      body: t('Attaque le quiz du jour et prends de l’avance.', 'Atake quiz jodi a epi pran devan.'),
-    },
-    { // 3 · Tuesday
-      title: t('🧠 Prêt pour le défi du jour ?', '🧠 Ou pare pou defi jodi a ?'),
-      body: t('Teste tes connaissances en 2 minutes.', 'Teste konesans ou nan 2 minit.'),
-    },
-    { // 4 · Wednesday
-      title: t('🔥 Garde ta série !', '🔥 Kenbe seri ou !'),
-      body: t('Un quiz rapide aujourd’hui pour ne pas la perdre.', 'Yon quiz rapid jodi a pou ou pa pèdi l.'),
-    },
-    { // 5 · Thursday
-      title: t('⚡ +50 XP t’attendent', '⚡ +50 XP ap tann ou'),
-      body: t('Fais le défi du jour et grimpe dans le classement.', 'Fè defi jodi a epi monte nan klasman an.'),
-    },
-    { // 6 · Friday
-      title: t('🎉 Quiz du vendredi !', '🎉 Quiz vandredi !'),
-      body: t('Termine la semaine en tête. Joue maintenant.', 'Fini semèn nan an tèt. Jwe kounye a.'),
-    },
-    { // 7 · Saturday
-      title: t('🎯 Le défi du jour est prêt', '🎯 Defi jodi a pare'),
-      body: t('Quelques questions pour rester au top ce week-end.', 'Kèk kesyon pou rete an tèt wikenn sa a.'),
-    },
-  ];
-  return copy[(weekday - 1) % 7];
-}
 
 /** Cancel every reminder owned by the engagement bundle. */
 export async function cancelEngagementReminders(): Promise<void> {
@@ -390,15 +657,17 @@ export async function cancelEngagementReminders(): Promise<void> {
 }
 
 /**
- * Schedule the full recurring re-engagement set. Idempotent — cancels the
- * previous bundle first, so it's safe to call on sign-in, on toggling
- * notifications on, and on a language change (to refresh the copy).
+ * Schedule the recurring set. Idempotent — cancels the previous bundle first,
+ * so it's safe to call on sign-in, on toggling notifications on, and on a
+ * language change (to refresh the copy).
  *
- * Cadence (kept deliberately light to avoid notification fatigue):
- *   • Daily quiz/défi nudge — 06:00, copy rotates by weekday → Jeux (daily-quiz)
- *   • Daily study reminder — 18:00 → Cours (study-reminder)
- *   • Weekly leaderboard kickoff — Monday 09:00 → Jeux (leaderboard)
- *   • Weekly last-chance — Sunday 19:00 → Jeux (leaderboard)
+ * Cadence (Ted, 2026-12-28: one specific daily reminder, not generic nudges):
+ *   • Mon plan — ONE reminder a day at the student's hour with today's item
+ *     ("10 questions de Physique / 15 min"), silent once it is done, plus the
+ *     mock-eve and J-100 / J-30 / J-7 alerts (syncPlanReminders)
+ *   • Weekly leaderboard kickoff — Monday 09:00 → Classement (leaderboard)
+ *   • Weekly last-chance — Sunday 19:00 → Classement (leaderboard)
+ * The 06:00 weekday défi nudges are gone (the défi lives in Jeux).
  */
 export async function scheduleEngagementReminders(): Promise<void> {
   if (!(await canNotify())) return;
@@ -406,30 +675,14 @@ export async function scheduleEngagementReminders(): Promise<void> {
 
   const WEEKLY = Notifications.SchedulableTriggerInputTypes.WEEKLY;
 
-  // 1 · Daily quiz/défi — one weekly trigger per day so the copy can rotate.
-  //     Fires early (06:00) so students see it first thing, per user request.
-  for (let weekday = 1; weekday <= 7; weekday++) {
-    const c = quizCopyForWeekday(weekday);
-    await Notifications.scheduleNotificationAsync({
-      content: { title: c.title, body: c.body, sound: true, data: { type: 'daily-quiz' }, ...android('reminders') },
-      trigger: { type: WEEKLY, weekday, hour: 6, minute: 0 } as any,
-    });
-  }
+  await syncPlanReminders(undefined, { force: true });
 
-  // 2 · Daily study reminder — at the student's chosen hour (StudyPlan), 18:00
-  //     by default, or not at all when they switched it off.
-  const chosen = await getStudyReminderHour();
-  if (chosen !== null) {
-    await scheduleStudyReminderAt(chosen ?? 18);
-  }
-
-  // 3 · Weekly leaderboard hooks — Monday kickoff + Sunday last-chance.
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Nouveau classement ! 🏆', 'Nouvo klasman ! 🏆'),
+      title: t('Nouveau classement', 'Nouvo klasman'),
       body: t(
-        'Nouvelle semaine, nouvelle chance de grimper. Joue un quiz !',
-        'Nouvo semèn, nouvo chans pou monte. Jwe yon quiz !',
+        'Nouvelle semaine, nouvelle chance de grimper.',
+        'Nouvo semèn, nouvo chans pou monte.',
       ),
       sound: true,
       data: { type: 'leaderboard' },
@@ -439,10 +692,10 @@ export async function scheduleEngagementReminders(): Promise<void> {
   });
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t('Dernière chance ! ⏰', 'Dènye chans ! ⏰'),
+      title: t('Dernière chance', 'Dènye chans'),
       body: t(
-        'Le classement se termine ce soir. Gagne des points maintenant !',
-        'Klasman an fini aswè a. Genyen pwen kounye a !',
+        'Le classement se termine ce soir.',
+        'Klasman an fini aswè a.',
       ),
       sound: true,
       data: { type: 'leaderboard' },
@@ -457,11 +710,10 @@ export async function notifyLeaderboardRank(rank: number): Promise<void> {
   if (!(await canNotify())) return;
   if (rank > 10) return; // only notify for top 10
 
-  const icon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏆';
   const top = rank <= 3 ? '3' : '10';
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: t(`${icon} Tu es #${rank} du classement !`, `${icon} Ou #${rank} nan klasman an !`),
+      title: t(`Tu es #${rank} du classement`, `Ou #${rank} nan klasman an`),
       body: t(
         `Continue ainsi pour rester dans le top ${top} cette semaine.`,
         `Kontinye konsa pou rete nan top ${top} semèn sa a.`,
@@ -472,4 +724,55 @@ export async function notifyLeaderboardRank(rank: number): Promise<void> {
     },
     trigger: null,
   });
+}
+
+// ─── Bac blanc sitting (Mon Bac phase 2) ─────────────────────────────────────
+
+/** Notification `data.type` of the Bac blanc sitting alerts (T−15 min, T−0). */
+export const SITTING_ALERT_TYPE = 'bac-blanc-sitting';
+export const SITTING_ALERT_IDS = ['bacblanc:t-15', 'bacblanc:t-0'] as const;
+
+/**
+ * The two alerts of a timed Bac blanc paper: 15 minutes left, then time up.
+ * Scheduled at the start of the sitting, only if notifications are allowed
+ * (never asks from here); a time already past is skipped. Tapping opens the
+ * Examens tab. One sitting at a time: scheduling replaces the previous pair.
+ */
+export async function scheduleSittingAlerts(deadlineMs: number, opts: { paper?: string; now?: number } = {}): Promise<void> {
+  await cancelSittingAlerts();
+  if (!Number.isFinite(deadlineMs) || !(await canNotify())) return;
+  const now = opts.now ?? Date.now();
+  const paper = opts.paper ? `${opts.paper} : ` : '';
+  const plan: Array<{ id: string; at: number; title: string; body: string }> = [
+    { id: SITTING_ALERT_IDS[0], at: deadlineMs - 15 * 60_000, title: t('Bac blanc', 'Bak blan'), body: `${paper}${t('il reste 15 min', 'rete 15 min')}` },
+    { id: SITTING_ALERT_IDS[1], at: deadlineMs, title: t('Bac blanc', 'Bak blan'), body: `${paper}${t('temps écoulé, copie remise', 'tan an fini, kopi a remèt')}` },
+  ];
+  try {
+    await ensureChannels();
+    for (const p of plan) {
+      if (p.at <= now + 1000) continue;
+      await Notifications.scheduleNotificationAsync({
+        identifier: p.id,
+        content: {
+          title: p.title,
+          body: p.body,
+          sound: true,
+          data: { type: SITTING_ALERT_TYPE, tab: 'exams' },
+          ...(Platform.OS === 'android' ? { channelId: 'default' } : {}),
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(p.at) } as any,
+      } as any);
+    }
+  } catch {
+    // best-effort
+  }
+}
+
+/** The paper was handed in or abandoned: drop its alerts. */
+export async function cancelSittingAlerts(): Promise<void> {
+  try {
+    await Promise.all(SITTING_ALERT_IDS.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
+  } catch {
+    // best-effort
+  }
 }

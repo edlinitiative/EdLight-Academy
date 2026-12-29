@@ -19,15 +19,18 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { View, Text, ScrollView, RefreshControl, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronRight, RotateCcw } from 'lucide-react-native';
+import { ChevronRight, RotateCcw, ListChecks } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePracticeQuizzes, useCourses } from '../hooks/useData';
 import { logAnswerEvent } from '../services/answerEventsService';
 import { useCrowdOrderedQuestions } from '../hooks/useCrowdOrderedQuestions';
 import useStore from '../contexts/store';
-import { ListSkeleton, ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonRows } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { useSubjectAccent } from '../theme/subjectAccent';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { LargeTitle, PageTitle, Tabs, Sheet, BackLink, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import { Tabs, Sheet, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Bar } from '../components/journey/practice/bdPractice';
 import { summarize, type ProgressMap } from '../utils/mastery';
 import { OfflinePacksHeaderButton } from '../components/OfflinePacksEntry';
@@ -36,6 +39,7 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import BeatMyScoreCard from '../components/share/BeatMyScoreCard';
 import DefiHandoffCard from '../components/DefiHandoffCard';
 import ReviewSession from '../components/ReviewSession';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { resolveCorrectIndex, normKey } from '../utils/practiceCards';
 import { dueQuestionIds } from '../utils/review';
 import { readPracticeHandoff, trackJourney, type PracticeHandoff } from '../utils/learningJourney';
@@ -60,6 +64,7 @@ import {
   COURSE_WIDE, chaptersFor, countQuizzable, courseWideScope, findCourse, itemsForScope, normalizeCourseCode,
   resolvePracticeScope, scopeForChapter, type BrowseChapter, type ResolvedScope,
 } from '../components/journey/practice/practiceScope';
+import Icon from '../components/ui/Icon';
 
 type Translate = (fr: string, ht: string) => string;
 
@@ -209,6 +214,8 @@ export default function QuizzesScreen() {
     () => subjectGroups.find((b) => b.baseName.toLowerCase() === selectedSubject?.toLowerCase()) ?? null,
     [subjectGroups, selectedSubject],
   );
+  // The subject's quiet accent: chapter progress bars only (Ted 12-28).
+  const subjectAccentColor = useSubjectAccent(activeBase?.baseName);
   const activeLevel = useMemo(
     () => activeBase?.levels.find((l) => l.code === selectedLevel) ?? null,
     [activeBase, selectedLevel],
@@ -354,17 +361,17 @@ export default function QuizzesScreen() {
   // ── Labels ─────────────────────────────────────────────────────────────────
   const subjectLabelOf = useCallback((scope: ResolvedScope): string => {
     const c = scope.course;
-    if (c?.subject && c?.level) return displayCourseName(readableCourseMeta(`${c.subject} · ${c.level}`, isCreole));
+    if (c?.subject && c?.level) return displayCourseName(readableCourseMeta(`${c.subject} / ${c.level}`, isCreole));
     const code = String(scope.courseCode || '');
     const [subj, lvl] = code.split('-');
-    return displayCourseName(readableCourseMeta([subj, lvl].filter(Boolean).join(' · '), isCreole));
+    return displayCourseName(readableCourseMeta([subj, lvl].filter(Boolean).join(' / '), isCreole));
   }, [isCreole]);
   const contextOf = useCallback((scope: ResolvedScope) => {
     // Whole-course scope: the header title IS the course name ("Quiz ·
     // Mathématiques NS I"), so a "Mathématiques · NS I" line would repeat it.
     if (scope.unit?.value === COURSE_WIDE) return '';
     const chapter = scope.unitIndex ? t(`Chapitre ${scope.unitIndex}`, `Chapit ${scope.unitIndex}`) : '';
-    return [subjectLabelOf(scope), chapter].filter(Boolean).join(' · ');
+    return [subjectLabelOf(scope), chapter].filter(Boolean).join(' / ');
   }, [subjectLabelOf, t]);
 
   // ── Starting, answering, finishing ─────────────────────────────────────────
@@ -392,6 +399,7 @@ export default function QuizzesScreen() {
     if (outcome == null) return; // ungraded: nothing learned, nothing stored
     logAnswerEvent(item.question, outcome);
     recordReviewOutcome(item.id, outcome, { subjectCode: item.subjectCode, unitNo: item.unitNo });
+    recordQuizBankAnswer(item.id, outcome, { subjectCode: item.subjectCode, unitNo: item.unitNo }, 'quiz');
   }, [recordReviewOutcome]);
 
   const onFinish = useCallback((log: Array<LogEntry | null>, reason: FinishReason) => {
@@ -435,7 +443,7 @@ export default function QuizzesScreen() {
       subjectCode: entry.scope.courseCode,
       unitNo: wide ? null : entry.scope.unit?.no ?? null,
       ids: Array.from(scopeIds),
-      label: [subjectLabelOf(entry.scope), entry.scope.unit?.label].filter(Boolean).join(' · '),
+      label: [subjectLabelOf(entry.scope), entry.scope.unit?.label].filter(Boolean).join(' / '),
       source: 'result',
     };
   }, [entry, scopeIds, subjectLabelOf]);
@@ -529,7 +537,7 @@ export default function QuizzesScreen() {
         >
           {session.mode === 'quiz' && tl.scored > 0 && tl.total - tl.unanswered > 0 ? (
             <View style={{ gap: 12, marginTop: 8 }}>
-              <BeatMyScoreCard title={`${subjectLabelOf(entry.scope)} · ${entry.scope.unit?.label || ''}`} score={tl.correct} total={tl.scored} variant="surface" source="quiz" />
+              <BeatMyScoreCard title={`${subjectLabelOf(entry.scope)} / ${entry.scope.unit?.label || ''}`} score={tl.correct} total={tl.scored} variant="surface" source="quiz" />
               <DefiHandoffCard />
             </View>
           ) : null}
@@ -566,16 +574,25 @@ export default function QuizzesScreen() {
   if (quizzesQ.isLoading || (pendingHandoff && !dataReady)) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-        <ListSkeleton rows={6} label={t('Chargement des questions…', 'N ap chaje kesyon yo…')} />
+        {/* Design pass 12-28: title, the two switches, then chapter rows. */}
+        <SkeletonGroup label={t('Chargement des questions…', 'N ap chaje kesyon yo…')} style={{ paddingHorizontal: 20, paddingTop: 20 }}>
+          <Skeleton width={180} height={28} radius={4} />
+          <View style={{ flexDirection: 'row', gap: 24, marginTop: 20 }}>
+            <Skeleton width={44} height={17} radius={4} />
+            <Skeleton width={40} height={17} radius={4} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 16, marginTop: 20, marginBottom: 8 }}>
+            {[96, 72, 64, 80].map((w, i) => <Skeleton key={i} width={w} height={15} radius={4} />)}
+          </View>
+          <SkeletonRows rows={6} icon={false} value />
+        </SkeletonGroup>
       </SafeAreaView>
     );
   }
   if (quizzesQ.isError && quizzes.length === 0) {
     return (
       <ErrorState
-        title={t('Questions indisponibles', 'Kesyon yo pa disponib')}
-        message={t('Les questions n’ont pas pu être chargées. Vérifie ta connexion : une fois chargées, elles restent sur ton téléphone.',
-          'Kesyon yo pa t ka chaje. Verifye koneksyon ou : depi yo chaje, yo rete sou telefòn ou.')}
+        title={t('Les questions n’ont pas pu être chargées', 'Kesyon yo pa t ka chaje')}
         onRetry={() => quizzesQ.refetch()}
       />
     );
@@ -618,7 +635,7 @@ export default function QuizzesScreen() {
     .filter((x) => x.due > 0)
     .sort((a, b) => b.due - a.due)[0] ?? null;
   const courseName = activeLevel
-    ? displayCourseName(readableCourseMeta(`${activeBase?.baseName ?? ''} · ${activeLevel.levelLabel ?? ''}`, isCreole))
+    ? displayCourseName(readableCourseMeta(`${activeBase?.baseName ?? ''} / ${activeLevel.levelLabel ?? ''}`, isCreole))
     : '';
 
   const openChapter = (ch: BrowseChapter) => {
@@ -659,7 +676,7 @@ export default function QuizzesScreen() {
     return t('Cours', 'Kou');
   })();
 
-  const chevron = <ChevronRight color={colors.faint} size={18} />;
+  const chevron = <Icon as={ChevronRight} color={colors.faint} size="md" />;
   const fadeFrom = /^#[0-9a-f]{6}$/i.test(colors.bg) ? `${colors.bg}00` : 'transparent';
   // The row's number is Home's number: every due error (dueQuestionIds), so
   // the two screens never disagree. It opens this course's errors when they
@@ -697,24 +714,22 @@ export default function QuizzesScreen() {
             of the header (on the back row when there is one, else on the
             title row) — no longer a row in the topic list. */}
         {stackDepth > 1 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 10 }}>
-            <BackLink label={backLabel} onPress={() => navigation.goBack()} />
-            {offlineButton}
-          </View>
+          <SubpageHeader crumb={backLabel} onBack={() => { tapLight(); navigation.goBack(); }} right={offlineButton} title={t('S’entraîner', 'Antrene')} />
         ) : null}
 
         {/* The title alone (r10: no level menu — the level comes from the
             caller or the student's grade). */}
-        <View style={{ paddingHorizontal: 20, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          {stackDepth > 1
-            ? <PageTitle>{t('S’entraîner', 'Antrene')}</PageTitle>
-            : <LargeTitle>{t('S’entraîner', 'Antrene')}</LargeTitle>}
-          {stackDepth > 1 ? null : <View style={{ marginRight: -10 }}>{offlineButton}</View>}
-        </View>
+        {stackDepth > 1 ? null : (
+          // Tab root (Quiz-primary students): the 28pt tab-root title.
+          <View style={{ paddingHorizontal: 20, paddingTop: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text accessibilityRole="header" style={[typeScale.pageTitle, { color: colors.ink }]}>{t('S’entraîner', 'Antrene')}</Text>
+            <View style={{ marginRight: -10 }}>{offlineButton}</View>
+          </View>
+        )}
 
         {/* r10: the mode is the first-level switch (17, bd Tabs) with the
             content-width hairline under it, like Cours and Examens. */}
-        <View accessibilityRole="tablist" style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View accessibilityRole="tablist" style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <Tabs<SessionMode>
             items={[
               { key: 'practice', label: t('Libre', 'Lib') },
@@ -723,6 +738,7 @@ export default function QuizzesScreen() {
             value={mode}
             onChange={(k) => { if (k !== mode) { tapLight(); setMode(k); } }}
             style={{ marginBottom: -1 }}
+            size={15}
           />
         </View>
         {mode === 'quiz' ? (
@@ -747,7 +763,9 @@ export default function QuizzesScreen() {
           <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
             {noticeView}
             <EmptyState
-              message={t('Aucune question disponible pour le moment.', 'Pa gen kesyon disponib pou kounye a.')}
+              inline
+              Icon={ListChecks}
+              title={t('Aucune question pour le moment', 'Pa gen kesyon pou kounye a')}
               ctaLabel={t('Actualiser', 'Aktyalize')}
               onCta={() => quizzesQ.refetch()}
             />
@@ -787,9 +805,11 @@ export default function QuizzesScreen() {
               {offlineLine ? <View style={{ marginTop: 14 }}>{offlineLine}</View> : null}
 
               {activeLevel && levelChapters.length === 0 ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 4 }}>
-                  {t('Pas encore de questions.', 'Poko gen kesyon.')}
-                </Text>
+                <EmptyState
+                  inline
+                  icon={<SubjectIcon subject={activeBase?.baseName} size={28} />}
+                  title={t('Pas encore de questions ici', 'Poko gen kesyon la a')}
+                />
               ) : null}
 
               {/* Errors to review — the screen's one tonal block (direction A):
@@ -804,14 +824,14 @@ export default function QuizzesScreen() {
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Label size={15}>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
-                      <StatNumber value={dueAll} size={34} style={{ marginTop: 2 }} />
+                      <Label>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
+                      <StatNumber value={dueAll} size={28} style={{ marginTop: 2 }} />
                       {reviewSubline || (reviewIsCourse && weakest) ? (
                         <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
                       ) : null}
                     </View>
-                    <RotateCcw color={colors.azure} size={22} strokeWidth={2} />
-                    <ChevronRight color={colors.faint} size={18} />
+                    <Icon as={RotateCcw} color={colors.azure} size="lg" />
+                    <Icon as={ChevronRight} color={colors.faint} size="md" />
                   </View>
                 </HeroBlock>
               ) : null}
@@ -834,23 +854,23 @@ export default function QuizzesScreen() {
                     // r8: for guests a bare "10 questions" carries no progress —
                     // drop it (single-line 52pt row); keep the line when it
                     // says something about the student.
-                    const meta = !isAuthenticated && n > 0 && !dueLabel && !started ? '' : metaParts.join(' · ');
+                    const meta = !isAuthenticated && n > 0 && !dueLabel && !started ? '' : metaParts.join(' / ');
                     return (
                       <Pressable
                         key={ch.key}
                         onPress={n > 0 && !blockedQuiz ? () => openChapter(ch) : undefined}
                         disabled={n === 0 || blockedQuiz}
                         accessibilityRole="button"
-                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' · ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
+                        accessibilityLabel={`${act} / ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' / ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
                       >
                         {({ pressed }) => (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 56, paddingVertical: meta ? 12 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>
-                            <Text style={{ width: 32, fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 60 : 52, paddingVertical: meta ? 10 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>
+                            <Text style={{ width: 28, fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
+                              <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
                               {/* "1 à revoir" muted like the rest of the line (r6): red is only for a wrong answer. */}
                               {meta ? (
-                                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+                                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
                                   {meta}
                                 </Text>
                               ) : null}
@@ -858,8 +878,8 @@ export default function QuizzesScreen() {
                             {/* Mastery as data on the right: % in ink over a 3pt bar. */}
                             {started && n > 0 ? (
                               <View style={{ alignItems: 'flex-end' }}>
-                                <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
-                                <MiniBar value={mastery!.points} width={56} style={{ marginTop: 5 }} />
+                                <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
+                                <MiniBar value={mastery!.points} width={56} color={subjectAccentColor} style={{ marginTop: 5 }} />
                               </View>
                             ) : null}
                             {n > 0 ? (

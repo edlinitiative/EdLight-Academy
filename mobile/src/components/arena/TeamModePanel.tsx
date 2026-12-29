@@ -115,7 +115,7 @@ export default function TeamModePanel({
   if (!team)
     return (
       <ArenaPanel>
-        {body(error ? service.errorMessage(error, ht) : t('Chargement de votre équipe…', 'Ap chaje ekip ou…'), true)}
+        {body(error ? service.errorMessage(error, ht) : t('Chargement de ton équipe…', 'Ap chaje ekip ou…'), true)}
       </ArenaPanel>
     );
   const model = teamPanelModel(team, uid, now, name, tournament.questionCount);
@@ -130,7 +130,7 @@ export default function TeamModePanel({
     <View style={{ gap: 16 }}>
       <ArenaPanel tone="raised">
         <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink }]}>
-          {mode === 'shared' ? t('Réponse commune', 'Repons komen') : t('Relais', 'Relè')} · {team.label}
+          {mode === 'shared' ? t('Réponse commune', 'Repons komen') : t('Relais', 'Relè')} / {team.label}
         </Text>
         <Text accessibilityLiveRegion="polite" style={[arenaType.status, { color: C.ink }]}>
           {cp(model.status)}
@@ -149,7 +149,7 @@ export default function TeamModePanel({
         ) : null}
         {model.claimIn !== null && !over
           ? body(t(
-              `Si le porte-parole ne répond plus, vous pourrez reprendre la main dans ${Math.ceil(model.claimIn / 1000)} s.`,
+              `Si le porte-parole ne répond plus, tu pourras reprendre la main dans ${Math.ceil(model.claimIn / 1000)} s.`,
               `Si pòtpawòl la pa reponn ankò, ou ka pran men an nan ${Math.ceil(model.claimIn / 1000)} s.`,
             ), true)
           : null}

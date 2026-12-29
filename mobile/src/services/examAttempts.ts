@@ -7,7 +7,7 @@ import {
   writeBatch,
   runTransaction,
 } from 'firebase/firestore';
-import { recordActivity as recordStreakActivity } from './streakService';
+import { recordActivity as recordStreakActivity, streakSourceOfExam } from './streakService';
 import { replaceFieldsOptions } from '../../../shared/examDraft';
 import { isQueuedExamSubmission, runExamReplay } from '../../../shared/offlineExamSync';
 
@@ -75,8 +75,8 @@ export async function markExamAttemptSubmitted(userId: string, examId: string, e
   const payload = submittedAttemptPayload(extra);
   await setDoc(ref, payload, replaceFieldsOptions(payload));
 
-  // Record global cross-course streak
-  recordStreakActivity(userId).catch(() => {});
+  // Record global cross-course streak (a submitted paper is plan work)
+  recordStreakActivity(userId, streakSourceOfExam(examId)).catch(() => {});
 }
 
 /**
@@ -106,7 +106,7 @@ export async function commitExamSubmission(userId: string, examId: string, resul
   if (auth.currentUser?.uid === userId) {
     void import('./classService').then(({ classRequest }) => classRequest('sync-exam', { examId })).catch(() => {});
   }
-  recordStreakActivity(userId).catch(() => {});
+  recordStreakActivity(userId, streakSourceOfExam(examId)).catch(() => {});
   return true;
 }
 
@@ -130,6 +130,6 @@ export async function replayQueuedExamSubmission(userId: string, opId: string, p
     tx.set(attemptRef, attempt, replaceFieldsOptions(attempt));
     return decision;
   }));
-  if (outcome === 'written') recordStreakActivity(userId).catch(() => {});
+  if (outcome === 'written') recordStreakActivity(userId, streakSourceOfExam(payload.examId)).catch(() => {});
   return outcome;
 }

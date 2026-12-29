@@ -10,6 +10,8 @@ import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from '
 import { useTheme, fonts } from '../theme/theme';
 import { select } from '../utils/haptics';
 import MathText from './MathText';
+import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /** The secondary action: ink-blue text only (no fill). Never the primary. */
 export function QuietButton({
@@ -33,7 +35,7 @@ export function QuietButton({
       style={({ pressed }) => [
         {
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-          minHeight: small ? 36 : 44, paddingHorizontal: 0, borderRadius: 0,
+          minHeight: small ? 36 : 44, paddingHorizontal: 0, borderRadius: CORNER,
           backgroundColor: 'transparent',
           opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
         },
@@ -82,23 +84,23 @@ export function OptionRow({
       accessibilityLabel={accessibilityLabel ?? (letter ? `${letter}. ${label}` : label)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14,
-        minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14,
+        minHeight: 52, paddingVertical: 12, paddingHorizontal: 14, borderRadius: CORNER,
         backgroundColor: fill,
         borderWidth: 1.5, borderColor: !tone && (selected || pressed) ? colors.azure : 'transparent',
       })}
     >
       {letter || tone ? (
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
-          {tone === 'ok' ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
-            : tone === 'bad' ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+          {tone === 'ok' ? <Icon as={Check} color="#FFFFFF" size="sm" />
+            : tone === 'bad' ? <Icon as={X} color="#FFFFFF" size="sm" />
               : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink }}>{letter}</Text>}
         </View>
       ) : null}
       {labelNode ? <View style={{ flex: 1 }}>{labelNode}</View> : center ? (
-        <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
-          <MathText text={label} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
+          <MathText text={label} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
         </View>
       )}
     </Press>
@@ -110,7 +112,7 @@ export function CheckSquare({ on }: { on: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{
-      width: 20, height: 20, borderRadius: 4, alignItems: 'center', justifyContent: 'center',
+      width: 20, height: 20, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
       borderWidth: on ? 0 : 1.5, borderColor: colors.faint, backgroundColor: on ? colors.azureFill : 'transparent',
     }}>
       {on ? <View style={{ width: 9, height: 5, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#fff', transform: [{ rotate: '-45deg' }], marginTop: -2 }} /> : null}

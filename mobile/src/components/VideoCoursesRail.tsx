@@ -7,6 +7,9 @@ import { useTheme, courseTint, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
 import { courseVideoThumbs } from '../utils/videoThumb';
 import { courseSubjectIcon } from '../utils/subjectMeta';
+import { CORNER } from '../theme/theme';
+import { displaySubjectText } from '../utils/subjectName';
+import Icon from './ui/Icon';
 
 const CARD_W = 200;
 const THUMB_H = 112;
@@ -30,7 +33,7 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
     <PressableScale
       onPress={() => { tapLight(); onPress(); }}
       accessibilityRole="button"
-      accessibilityLabel={`${course.name}, ${t('cours en vidéo', 'kou an videyo')}`}
+      accessibilityLabel={`${displaySubjectText(course.name)}, ${t('cours en vidéo', 'kou an videyo')}`}
       style={{ ...cardSurface, width: CARD_W, padding: 0, overflow: 'hidden' }}
     >
       {/* Video still with a play chip — the "this is video" signal. */}
@@ -53,11 +56,11 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
           style={{
             position: 'absolute', left: 8, bottom: 8,
             flexDirection: 'row', alignItems: 'center', gap: 4,
-            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: 0,
+            backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: CORNER,
             paddingHorizontal: 8, paddingVertical: 4,
           }}
         >
-          <Play color="#fff" size={10} fill="#fff" />
+          <Icon as={Play} color="#fff" size="xs" fill="#fff" />
           <Text style={[typeScale.micro, { color: '#fff' }]} maxFontSizeMultiplier={1.2}>
             {course.videoCount > 0
               ? `${course.videoCount} ${t('leçons', 'leson')}`
@@ -67,7 +70,7 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
       </View>
       <View style={{ padding: 10 }}>
         <Text style={[typeScale.bodyMd, { color: colors.ink }]} numberOfLines={2}>
-          {course.name}
+          {displaySubjectText(course.name)}
         </Text>
         {course.description ? (
           <Text style={[typeScale.caption, { color: colors.faint, marginTop: 2 }]} numberOfLines={1}>
@@ -125,7 +128,7 @@ export default function VideoCoursesRail({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
         >
           <Text style={[typeScale.bodyMd, { color: colors.azure }]}>{t('Voir tout', 'Wè tout')}</Text>
-          <ChevronRight color={colors.azure} size={14} />
+          <Icon as={ChevronRight} color={colors.azure} size="xs" />
         </PressableScale>
       </View>
       <FlatList

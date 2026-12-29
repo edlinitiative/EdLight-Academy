@@ -32,8 +32,10 @@ const MAX_STACK = 5;
 const ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 const SLUG_RE = /^[a-z0-9_-]{1,40}$/i;
 
-export type TabName = 'Dashboard' | 'Courses' | 'Exams' | 'Trivia' | 'Profile';
-const TABS: readonly TabName[] = ['Dashboard', 'Courses', 'Exams', 'Trivia', 'Profile'];
+// P4 (2026-12-28): Mon école ('School') replaced Profil in the tab bar. A record
+// saved on 'Profile' by an older build no longer validates and is ignored.
+export type TabName = 'Dashboard' | 'Courses' | 'Exams' | 'Trivia' | 'School';
+const TABS: readonly TabName[] = ['Dashboard', 'Courses', 'Exams', 'Trivia', 'School'];
 
 export interface SavedRoute { name: string; params?: Record<string, string | number> }
 export interface SavedLearningState {
@@ -89,6 +91,7 @@ function cleanRoute(tab: TabName, name: string, params: any): SavedRoute | null 
       return level && examId ? { name, params: { level, examId } } : 'stop';
     }
     if (name === 'ExamHistory') return { name };
+    if (name === 'SavedQuestions') return { name };
     // ExamTake / ExamResults / anything unknown: stop here (see header).
     return 'stop';
   }

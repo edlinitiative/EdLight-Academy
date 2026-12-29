@@ -1,5 +1,4 @@
 /** Native user-tournament journey, using the existing authoritative engine. */
-import { BackLink, PageTitle } from '../../components/bd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -16,6 +15,8 @@ import {
   ArenaScreen,
   ArenaPanel,
   ArenaButton,
+  ArenaHeader,
+  ARENA_GUTTER,
 } from '../../components/arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import * as service from '../../services/tournoisService';
@@ -41,6 +42,7 @@ import TournoisBoard, { TournoisPhaseBar } from '../../components/arena/Tournois
 import { arenaCue, arenaMotion } from '../../components/arena/arenaMotion';
 import { useReduceMotion } from '../../utils/motion';
 import { answerCue } from '../../../../shared/competition/presentation';
+import { CORNER } from '../../theme/theme';
 
 export default function TournoisScreen() {
   const navigation = useNavigation<any>(),
@@ -307,16 +309,18 @@ export default function TournoisScreen() {
     );
   return (
     <ArenaScreen world={false}>
+      {/* The shared pushed-screen header: back arrow + crumb, then a compact 22 title. */}
+      <ArenaHeader
+        onBack={() => navigation.goBack()}
+        backLabel={t('Arène', 'Arèn')}
+        crumb={tournament ? t('Arène / Tournois entre amis', 'Arèn / Tounwa ant zanmi') : t('Arène', 'Arèn')}
+        title={tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}
+      />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 60, gap: 16 }}
       >
-        {/* The app's pushed-screen header: "‹ Arène", then the 28 title. */}
-        <View>
-          <BackLink label={t('Arène', 'Arèn')} onPress={() => navigation.goBack()} />
-          <PageTitle style={{ marginTop: 4 }}>{tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}</PageTitle>
-        </View>
         {error ? (
           <ArenaPanel tone="warn">
             <Text
@@ -422,7 +426,7 @@ export default function TournoisScreen() {
             </Text>
             {!events.length
               ? label(
-                  'Aucun tournoi disponible. Vous pouvez jouer une partie dans Jeux ou créer un tournoi.',
+                  'Aucun tournoi disponible. Tu peux jouer une partie dans Jeux ou créer un tournoi.',
                   'Pa gen tounwa disponib. Ou ka jwe yon pati nan Jwèt oswa kreye yon tounwa.',
                 )
               : null}
@@ -430,7 +434,7 @@ export default function TournoisScreen() {
               <ArenaButton
                 key={row.id}
                 variant="secondary"
-                label={`${row.title} · ${service.formatLabel(row.format, ht)}`}
+                label={`${row.title} / ${service.formatLabel(row.format, ht)}`}
                 onPress={() => setTid(row.id)}
               />
             ))}
@@ -456,7 +460,7 @@ export default function TournoisScreen() {
                   style={[arenaType.status, { color: C.ink }]}
                 >
                   {t(
-                    'Tournoi créé, mais votre inscription comme joueur a échoué :',
+                    'Tournoi créé, mais ton inscription comme joueur a échoué :',
                     'Tounwa a kreye, men enskripsyon ou kòm jwè pa pase :',
                   )}{' '}
                   {service.errorMessage(created.joinError, ht)}
@@ -470,8 +474,8 @@ export default function TournoisScreen() {
                   service.formatLabel(tournament.format, ht),
                 )}
                 <Text style={[arenaType.status, { color: C.muted }]}>
-                  {haitiDate(tournament.startsAt)[ht ? 1 : 0]} ·{' '}
-                  {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} ·{' '}
+                  {haitiDate(tournament.startsAt)[ht ? 1 : 0]} /{' '}
+                  {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} /{' '}
                   {roster.length}/{tournament.maxPlayers}
                 </Text>
                 {tournament.teamRule === 'class'
@@ -656,7 +660,7 @@ export default function TournoisScreen() {
                         accessible
                         accessibilityLiveRegion="polite"
                         style={{
-                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 0,
+                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
                           backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
                             : accepted ? C.dangerSoft : C.surfaceRaised,
                         }}
@@ -735,7 +739,7 @@ export default function TournoisScreen() {
                         {m.a ? nameText(m.a.displayName) : '—'} /{' '}
                         {m.b ? nameText(m.b.displayName) : '—'}
                         {winner
-                          ? ` · ${t('Gagnant', 'Ganyan')} : ${nameText(winner.displayName)}`
+                          ? ` / ${t('Gagnant', 'Ganyan')} : ${nameText(winner.displayName)}`
                           : ''}
                       </Text>
                     </View>
@@ -787,7 +791,7 @@ export default function TournoisScreen() {
                       {ht ? item.qHt || item.q : item.q}
                     </Text>
                     <Text style={[arenaType.body, { color: C.inkSoft }]}>
-                      {item.options[item.answer]} ·{' '}
+                      {item.options[item.answer]} /{' '}
                       {ht
                         ? item.explanationHt || item.explanation
                         : item.explanation}

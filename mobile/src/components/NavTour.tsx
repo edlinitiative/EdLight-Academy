@@ -11,6 +11,7 @@ import { useReduceMotion, modalAnimation } from '../utils/motion';
 import { tapLight } from '../utils/haptics';
 import { useOnboardingSurface } from '../onboarding/onboardingState';
 import { chooseTourMode, pointerLayout } from '../onboarding/tourGeometry';
+import { CORNER } from '../theme/theme';
 
 type L = { fr: string; ht: string };
 type Step = { tab: number; icon: TabIconName; title: L; body: L };
@@ -47,8 +48,15 @@ export function resetWelcomeSessionForTests() { welcomeShownThisSession = false;
  */
 export function useFirstRunDialogVisible(): boolean {
   const surface = useOnboardingSurface();
-  return surface === 'welcome' || surface === 'mission' || (surface === 'navHelp' && !welcomeShownThisSession);
+  return surface === 'welcome' || surface === 'mission' || (NAV_HELP_OFFERED && surface === 'navHelp' && !welcomeShownThisSession);
 }
+
+/**
+ * Off (Ted, 2026-12-28): the "Un tour rapide de l'app ?" sheet is explainer
+ * UI. The code path stays (the coordinator still ranks navHelp lowest, and
+ * its tests cover the ordering), but nothing is shown.
+ */
+export const NAV_HELP_OFFERED = false;
 
 export default function NavTour() {
   const insets = useSafeAreaInsets();
@@ -75,24 +83,25 @@ export default function NavTour() {
       title: { fr: 'Cours', ht: 'Kou' },
       body: { fr: 'Tes cours en vidéo, par matière et chapitre.', ht: 'Kou videyo w yo, pa matyè ak chapit.' },
     },
-    // The 3rd tab is "Examens" for every grade; quiz-primary grades
-    // (7e–8e, NS1–NS3) are told quick practice lives there too.
+    // P4 bar order: Accueil / Cours / Arène / Examens / Mon école. Profil
+    // left the bar (header avatar). Quiz-primary grades (7e–8e, NS1–NS3) are
+    // told quick practice lives in Examens too.
     {
-      tab: 2, icon: 'exams',
+      tab: 2, icon: 'games',
+      title: { fr: 'Arène', ht: 'Arèn' },
+      body: { fr: 'Le défi du jour, les duels et des jeux pour gagner des XP.', ht: 'Defi jodi a, defi ak zanmi ak jwèt pou genyen XP.' },
+    },
+    {
+      tab: 3, icon: 'exams',
       title: { fr: 'Examens', ht: 'Egzamen' },
       body: quizPrimary
         ? { fr: 'Les vrais sujets d’examen, et des quiz rapides pour t’entraîner.', ht: 'Vrè sijè egzamen yo, ak ti quiz rapid pou w antrene.' }
         : { fr: 'Entraîne-toi sur les vrais sujets du Bac.', ht: 'Antrene w sou vrè sijè Bak yo.' },
     },
     {
-      tab: 3, icon: 'games',
-      title: { fr: 'Jeux', ht: 'Jwèt' },
-      body: { fr: 'Le défi du jour, les duels et des jeux pour gagner des XP.', ht: 'Defi jodi a, defi ak zanmi ak jwèt pou genyen XP.' },
-    },
-    {
-      tab: 4, icon: 'profile',
-      title: { fr: 'Profil', ht: 'Pwofil' },
-      body: { fr: 'Ta progression, ta série et tes réglages.', ht: 'Pwogrè w, seri w ak paramèt yo.' },
+      tab: 4, icon: 'school',
+      title: { fr: 'Mon école', ht: 'Lekòl mwen' },
+      body: { fr: 'La semaine de ton école, et ton profil depuis ta photo en haut.', ht: 'Semèn lekòl ou, ak pwofil ou nan foto w anwo a.' },
     },
   ];
 
@@ -102,7 +111,7 @@ export default function NavTour() {
 
   // navHelp is the coordinator's lowest-priority surface, so holding it back
   // for this session never blocks anything else.
-  const visible = surface === 'navHelp' && !welcomeShownThisSession;
+  const visible = NAV_HELP_OFFERED && surface === 'navHelp' && !welcomeShownThisSession;
   const offering = index < 0;
   const step = offering ? null : steps[Math.min(index, steps.length - 1)];
   const isLast = index >= steps.length - 1;
@@ -260,22 +269,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  card: { borderRadius: 0, padding: 20 },
+  card: { borderRadius: CORNER, padding: 20 },
   center: { ...StyleSheet.absoluteFillObject, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 16 },
   centerCard: { width: '100%', maxWidth: 420 },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 20, gap: 12 },
   // Same anatomy as the Button primitive: square, 48 tall, right half.
   primaryBtn: {
-    flex: 1, borderRadius: 0, paddingHorizontal: 16, minHeight: 48,
+    flex: 1, borderRadius: CORNER, paddingHorizontal: 16, minHeight: 48,
     alignItems: 'center', justifyContent: 'center',
   },
   ghostBtn: { minHeight: touch.min, alignItems: 'center', justifyContent: 'center' },
   miniBar: {
-    flexDirection: 'row', marginTop: 16, borderRadius: 0,
+    flexDirection: 'row', marginTop: 16, borderRadius: CORNER,
     padding: 4, justifyContent: 'space-between',
   },
-  miniSlot: { flex: 1, height: 40, borderRadius: 0, alignItems: 'center', justifyContent: 'center' },
+  miniSlot: { flex: 1, height: 40, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center' },
   arrow: {
     position: 'absolute', bottom: -9, width: 0, height: 0,
     borderLeftWidth: 9, borderRightWidth: 9, borderTopWidth: 10,

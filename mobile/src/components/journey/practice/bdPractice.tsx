@@ -13,6 +13,7 @@ import { View, Text, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { Check, X, AlertCircle, Circle, HelpCircle, RotateCcw } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import { tapLight } from '../../../utils/haptics';
+import AppIcon from '../../ui/Icon';
 
 export function usePq() {
   const { isDark } = useTheme();
@@ -93,7 +94,7 @@ export function Status({ kind, words, size = 15, icon = true, semibold = false }
   const Icon = ICONS[kind];
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={words} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {icon ? <Icon color={fg} size={size + 1} strokeWidth={2.6} /> : null}
+      {icon ? <AppIcon as={Icon} color={fg} size={size + 1} /> : null}
       <Text style={{ fontFamily: semibold ? fonts.medium : fonts.bold, fontSize: size, lineHeight: size + 5, color: fg }}>{words}</Text>
     </View>
   );

@@ -43,9 +43,7 @@ export default function ClassPickerCard() {
 
   return (
     <View>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>
-        {t('Quelle classe ?', 'Ki klas ou ?')}
-      </Text>
+      <SectionTitle title={t('Quelle classe ?', 'Ki klas ou ?')} style={{ marginTop: 0, marginBottom: 0 }} />
       {/* Four classes in one row of quiet segments; the chosen one is ink blue. */}
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
         {COVERED.map((g) => {

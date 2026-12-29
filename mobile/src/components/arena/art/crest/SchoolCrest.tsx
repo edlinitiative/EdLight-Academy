@@ -1,4 +1,5 @@
 import React from 'react';
+import { fonts } from '../../../../theme/theme';
 import Svg, {
   Path, G, Rect, Circle, Defs, ClipPath, Text as SvgText,
 } from 'react-native-svg';
@@ -98,7 +99,7 @@ function CrestBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: Re
           <Path d="M12 77Q50 70 88 77V91Q50 84 12 91Z" fill={charge} />
           <SvgText
             x="50" y={84.3 + fontSize * 0.36} textAnchor="middle" fontSize={fontSize}
-            fontWeight="800" letterSpacing={0.4}
+            fontFamily={fonts.headingBold} letterSpacing={0.4}
             fill={field}
           >
             {spec.monogram}
@@ -128,7 +129,7 @@ function BannerBody({ spec, size, ids }: { spec: CrestSpec; size: number; ids: R
         ) : null}
         <ChargeMark spec={spec} x={50} y={compact ? 64 : 54} scale={compact ? 1.4 : 1.12} detail={!compact} />
         {!compact && (
-          <SvgText x="50" y="100" textAnchor="middle" fontSize={fontSize} fontWeight="800" letterSpacing={0.4} fill={charge}>
+          <SvgText x="50" y="100" textAnchor="middle" fontSize={fontSize} fontFamily={fonts.headingBold} letterSpacing={0.4} fill={charge}>
             {spec.monogram}
           </SvgText>
         )}

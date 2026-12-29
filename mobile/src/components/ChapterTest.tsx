@@ -5,15 +5,18 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { X, Check, ArrowRight } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { useTheme } from '../theme/theme';
 import { selectCards, buildChapterTest, chapterTestVerdicts, toInt, type PracticeCard } from '../utils/practiceCards';
-import { lessonMastery, masteryLabel, type MasteryLevel } from '../utils/mastery';
+import { lessonMastery, masteryLabel, chapterTestWaitMs, type MasteryLevel } from '../utils/mastery';
 import { success as hapticSuccess } from '../utils/haptics';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
 import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
 import SessionFooter from './question/SessionFooter';
 import { chapterDraftKey, restoreChapterDraft, serializeChapterDraft } from '../utils/chapterTestDraft';
+import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 const QUESTION_COUNT = 12;
 
@@ -32,6 +35,8 @@ type Outcome = {
   verdicts: Record<string, boolean>;
   before: Record<string, MasteryLevel>;
   score: number;
+  /** A perfect lesson that could not reach "maîtrisé" yet (48 h rule): the longest wait, ms. */
+  waitMs: number;
 };
 
 /**
@@ -153,15 +158,21 @@ export default function ChapterTest({
         unitNo: toInt(unitNo) ?? undefined,
         lessonId: card.lessonNo != null ? lessonIdByNo[card.lessonNo] : undefined,
       });
+      // Skill model: a chapter test is a mixed set (it counts toward mastery
+      // only 48 h after the chapter was first practised, utils/skills).
+      recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'chapterTest');
     }
     const verdicts = chapterTestVerdicts(cards, correctByCardId, lessonIdByNo);
     // Snapshot levels BEFORE the store mutates, so the result screen can show
     // the actual promotion rather than just the new state.
     const before: Record<string, MasteryLevel> = {};
     for (const lessonId of Object.keys(verdicts)) before[lessonId] = lessonMastery(progress[lessonId]);
+    // The "days later" rule: a perfect lesson still inside its 48 h does not count yet.
+    const now = Date.now();
+    const waitMs = Math.max(0, ...Object.keys(verdicts).filter((id) => verdicts[id]).map((id) => chapterTestWaitMs(progress[id], now)));
     applyChapterTest(verdicts);
     AsyncStorage.removeItem(draftKey).catch(() => {});
-    setOutcome({ cards, answers: finalAnswers, verdicts, before, score });
+    setOutcome({ cards, answers: finalAnswers, verdicts, before, score, waitMs });
     setPhase('done');
   }
 
@@ -183,7 +194,7 @@ export default function ChapterTest({
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
       >
         {/* Close X in ink blue, like every session header (r7). */}
-        <X color={colors.azure} size={24} strokeWidth={2.2} />
+        <Icon as={X} color={colors.azure} size="lg" />
       </PressableScale>
       {/* Session header (same as quiz/exam): X left, title centred, value right. */}
       <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
@@ -231,12 +242,20 @@ export default function ChapterTest({
           </View>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
             {pct} %{promoted.length > 0
-              ? ` · ${isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`}`
+              ? ` / ${isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`}`
               : ''}
           </Text>
           <View style={{ height: 4, backgroundColor: colors.border, marginTop: 12 }}>
             <View style={{ width: `${pct}%`, height: 4, backgroundColor: colors.azureFill }} />
           </View>
+          {outcome.waitMs > 0 ? (() => {
+            const h = Math.max(1, Math.ceil(outcome.waitMs / 3_600_000));
+            return (
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 10, fontVariant: ['tabular-nums'] }}>
+                {t(`Compte dans ${h} h`, `Ap konte nan ${h} è`)}
+              </Text>
+            );
+          })() : null}
         </View>
 
         {promoted.length > 0 ? (
@@ -248,12 +267,12 @@ export default function ChapterTest({
                 const after = lessonMastery(progress[lessonId]);
                 return (
                   <View key={lessonId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    <Check color={colors.successInk} size={17} strokeWidth={2.6} />
+                    <Icon as={Check} color={colors.successInk} size="sm" />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{lesson?.title ?? t('Leçon', 'Leson')}</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{masteryLabel(outcome.before[lessonId], isCreole)}</Text>
-                        <ArrowRight color={colors.faint} size={14} />
+                        <Icon as={ArrowRight} color={colors.faint} size="xs" />
                         <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
                       </View>
                     </View>
@@ -280,8 +299,8 @@ export default function ChapterTest({
                 >
                   <View style={{ width: 18, paddingTop: 2 }}>
                     {ok
-                      ? <Check color={colors.successInk} size={17} strokeWidth={2.6} />
-                      : <X color={colors.dangerInk} size={17} strokeWidth={2.6} />}
+                      ? <Icon as={Check} color={colors.successInk} size="sm" />
+                      : <Icon as={X} color={colors.dangerInk} size="sm" />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
@@ -326,7 +345,7 @@ export default function ChapterTest({
           {unitTitle || t('Test du chapitre', 'Tès chapit la')}
         </Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>
-          {t(`${cards.length} questions · correction à la fin`, `${cards.length} kesyon · koreksyon alafen`)}
+          {t(`${cards.length} questions / correction à la fin`, `${cards.length} kesyon / koreksyon alafen`)}
         </Text>
       </ScrollView>,
       resumable ? (
@@ -375,13 +394,13 @@ export default function ChapterTest({
                 accessibilityState={{ selected: isSel }}
                 accessibilityLabel={`${String.fromCharCode(65 + i)}. ${opt}`}
                 style={{
-                  borderRadius: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
+                  borderRadius: CORNER, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12,
                   backgroundColor: isSel ? colors.azureSoft : colors.surface,
                 }}
               >
                 <View style={{ width: 18, alignItems: 'center' }}>
                   {isSel
-                    ? <Check color={colors.azure} size={17} strokeWidth={2.6} />
+                    ? <Icon as={Check} color={colors.azure} size="sm" />
                     : <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.faint }}>{String.fromCharCode(65 + i)}</Text>}
                 </View>
                 <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink }}>{opt}</Text>

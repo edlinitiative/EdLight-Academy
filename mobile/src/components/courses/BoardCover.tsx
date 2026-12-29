@@ -13,10 +13,12 @@
  * The backing is colors.surface so a white board keeps its shape on the white page.
  */
 import React from 'react';
+import { CORNER } from '../../theme/theme';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
 import { Presentation } from 'lucide-react-native';
+import Icon from '../ui/Icon';
 
 /** Web parity (src/utils/courseCovers.ts): the cover frames the mobile table
  *  does not carry yet, and the crop the physics frames need. */
@@ -79,7 +81,7 @@ export default function BoardCover({
   const hasRule = progress != null;
   const tri = Math.round(playSize * 0.29);
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: colors.surface }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: CORNER, backgroundColor: colors.surface }, style]}>
       {uri ? (
         <Image
           source={{ uri }}
@@ -91,7 +93,7 @@ export default function BoardCover({
         // No still (none known, or every candidate failed): a quiet board
         // glyph instead of an empty white box (TestFlight Dec 27).
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Presentation color={colors.muted} size={28} strokeWidth={1.5} />
+          <Icon as={Presentation} color={colors.muted} size="xl" />
         </View>
       )}
       {children}
@@ -123,11 +125,11 @@ export default function BoardCover({
 }
 
 /** A thin progress bar (web .bd-bar): 3px, square, blue on the rule colour. */
-export function Bar({ pct, style }: { pct: number; style?: StyleProp<ViewStyle> }) {
+export function Bar({ pct, style, color }: { pct: number; style?: StyleProp<ViewStyle>; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={[{ height: 3, backgroundColor: colors.border }, style]}>
-      <View style={{ height: 3, width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: colors.azureFill }} />
+      <View style={{ height: '100%', width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: color ?? colors.azureFill }} />
     </View>
   );
 }

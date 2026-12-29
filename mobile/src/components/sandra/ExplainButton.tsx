@@ -9,6 +9,7 @@ import useStore from '../../contexts/store';
 import { useColors } from '../../theme/theme';
 import { EXPLAIN_DISCLOSURE, EXPLAIN_LABEL, type QuestionContext } from '../../../../shared/explainContext';
 import { useExplain } from './explainContext';
+import Icon from '../ui/Icon';
 
 export default function ExplainButton({ context, style }: { context: QuestionContext | undefined | null; style?: any }) {
   const explain = useExplain();
@@ -22,7 +23,7 @@ export default function ExplainButton({ context, style }: { context: QuestionCon
       onPress={() => explain(context)}
       variant="secondary"
       size="sm"
-      icon={<MessageCircle color={colors.azureInk} size={16} />}
+      icon={<Icon as={MessageCircle} color={colors.azureInk} size="sm" />}
       accessibilityLabel={`${label}. ${isCreole ? EXPLAIN_DISCLOSURE.ht : EXPLAIN_DISCLOSURE.fr}`}
       style={[{ alignSelf: 'flex-start' }, style]}
     />

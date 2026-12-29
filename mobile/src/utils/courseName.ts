@@ -1,3 +1,5 @@
+import { displaySubjectText } from './subjectName';
+
 const ROMAN = ['I', 'II', 'III', 'IV'];
 
 /**
@@ -9,7 +11,8 @@ const ROMAN = ['I', 'II', 'III', 'IV'];
  *   displayLevel('NS4') / ('ns4')    → 'NS IV'
  */
 export function displayCourseName(name?: string | null): string {
-  return String(name || '').replace(/\bNS\s?([1-4])\b/gi, (_, d) => `NS ${ROMAN[Number(d) - 1]}`);
+  // "Mathématiques NS4" → "Maths NS IV" (app-only label, see subjectName.ts).
+  return displaySubjectText(name || '').replace(/\bNS\s?([1-4])\b/gi, (_, d) => `NS ${ROMAN[Number(d) - 1]}`);
 }
 
 /** A bare level code ("NS1", "ns 2", "NSIII") → its badge label ("NS I"). */

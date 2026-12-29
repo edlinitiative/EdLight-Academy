@@ -15,6 +15,11 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER, fonts } from '../../theme/theme';
+import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const PAIRS = 6;
 // The night has one accent (coral); the cards speak in tonal steps.
@@ -133,8 +138,8 @@ export default function MemoireGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen pè kat' : 'Aucune paire disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
-          {isCreole ? 'Tounen pita, n ap ajoute kontni.' : 'Revenez plus tard, du contenu arrive.'}
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+          {isCreole ? 'Tounen pita, n ap ajoute kontni.' : 'Reviens plus tard, du contenu arrive.'}
         </Text>
         <ArenaButton
           variant="secondary"
@@ -150,7 +155,7 @@ export default function MemoireGame({
       {/* HUD */}
       <View className="flex-row items-center justify-between px-4 mb-3">
         <View className="flex-row items-center gap-1.5">
-          <MousePointerClick color={colors.muted} size={15} />
+          <Icon as={MousePointerClick} color={colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: colors.muted }]}>
             {moves} {isCreole ? 'mouvman' : 'coups'}
           </Text>
@@ -159,7 +164,7 @@ export default function MemoireGame({
           {isCreole ? 'Peyi ↔ Kapital' : 'Pays ↔ Capitale'}
         </Text>
         <View className="flex-row items-center gap-1.5">
-          <Timer color={colors.muted} size={15} />
+          <Icon as={Timer} color={colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: colors.muted }]}>{seconds}s</Text>
         </View>
       </View>
@@ -186,7 +191,7 @@ export default function MemoireGame({
               style={{
                 width: CARD_W,
                 height: CARD_H,
-                borderRadius: 0,
+                borderRadius: CORNER,
                 alignItems: 'center',
                 justifyContent: 'center',
                 paddingHorizontal: 6,

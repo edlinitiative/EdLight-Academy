@@ -15,6 +15,8 @@ import { ChevronRight, ChevronDown, ChevronUp } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { Segmented } from '../bd';
 import { useTheme } from '../../theme/theme';
+import AppIcon from '../ui/Icon';
+import SectionTitle from '../ui/SectionTitle';
 
 export function SettingsCard({
   title,
@@ -25,16 +27,11 @@ export function SettingsCard({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, fonts } = useTheme();
   return (
     <View style={style}>
       {title ? (
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginBottom: 8 }}
-        >
-          {title}
-        </Text>
+        // Sweep 12-29: the app's one section title (17 SemiBold).
+        <SectionTitle title={title} style={{ marginTop: 0, marginBottom: 4 }} />
       ) : null}
       <View>{children}</View>
     </View>
@@ -46,6 +43,7 @@ export function SettingsRow({
   label,
   sublabel,
   value,
+  valueNode,
   accessory,
   onPress,
   tone,
@@ -54,6 +52,7 @@ export function SettingsRow({
   expanded,
   valueTone,
   accessibilityLabel,
+  chevronInset,
 }: {
   /** r12: the small leading line icon (20pt, muted; danger rows in their ink). */
   icon?: React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
@@ -61,6 +60,9 @@ export function SettingsRow({
   sublabel?: string | null;
   /** Right-aligned muted value ("Activées", "Français"). */
   value?: string | null;
+  /** A visual value (e.g. Matières as subject icons) shown instead of `value`;
+   *  keep `value` / `accessibilityLabel` for the words. */
+  valueNode?: React.ReactNode;
   /** Right-aligned control (Switch, choice). Replaces value/chevron. */
   accessory?: React.ReactNode;
   onPress?: () => void;
@@ -72,9 +74,13 @@ export function SettingsRow({
   /** A disclosure row ("Autres notifications"): a down / up chevron, and the
    *  expanded state for screen readers. */
   expanded?: boolean;
-  /** 'ink' = the value is the row's content (Profil's "À propos de moi"), not a muted aside. */
-  valueTone?: 'ink';
+  /** 'ink' = the value is the row's content (Profil's "À propos de moi"), not a muted aside;
+   *  'accent' = the value is an action ("Activer"). */
+  valueTone?: 'ink' | 'accent';
   accessibilityLabel?: string;
+  /** A row without a chevron among rows with one: keep the value on the
+   *  same right edge (the chevron's 18pt, after the same 14pt gap). */
+  chevronInset?: boolean;
 }) {
   const { colors, fonts, isDark } = useTheme();
   const dangerInk = isDark ? colors.danger : '#B91C1C';
@@ -87,9 +93,10 @@ export function SettingsRow({
         flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 10, gap: 14,
       }}
     >
-      {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.azure} strokeWidth={1.75} /> : null}
+      {Icon ? <AppIcon as={Icon} size="md" color={tone === 'danger' ? dangerInk : colors.azure} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: ink }}>{label}</Text>
+        {/* Sweep 12-29: row titles 15 Medium (the lighter scale). */}
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
             style={{
@@ -102,16 +109,19 @@ export function SettingsRow({
         ) : null}
       </View>
       {accessory}
-      {!accessory && value ? (
-        <Text numberOfLines={1} style={{ fontFamily: valueTone === 'ink' ? fonts.medium : fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
+      {!accessory && valueNode ? valueNode : null}
+      {!accessory && !valueNode && value ? (
+        // R26: one weight for every value; only the colour says default (muted) or set (ink).
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: valueTone === 'ink' ? colors.ink : valueTone === 'accent' ? colors.azure : colors.muted, flexShrink: 1, maxWidth: '55%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}
       {expanded != null ? (
         expanded
-          ? <ChevronUp color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-          : <ChevronDown color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-      ) : showChevron ? <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} /> : null}
+          ? <AppIcon as={ChevronUp} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
+          : <AppIcon as={ChevronDown} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
+      ) : showChevron ? <AppIcon as={ChevronRight} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
+        : chevronInset ? <View style={{ width: 18 }} /> : null}
     </View>
   );
 

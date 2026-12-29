@@ -10,6 +10,8 @@ import PressableScale from './ui/PressableScale';
 import { arenaColors as N } from '../theme/arenaTheme';
 import { useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
+import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /**
  * Post-content handoff into the XP loop. The 2026-08 activation analysis found
@@ -48,7 +50,7 @@ export default function DefiHandoffCard({
   // It follows a result that already has its primary, so its "Jouer" is tonal.
   // Boards (card variant): a row between hairlines, no box, a text action.
   const ground = glassLook
-    ? { backgroundColor: N.surface, borderRadius: 0 }
+    ? { backgroundColor: N.surface, borderRadius: CORNER }
     : { borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingHorizontal: 0 };
   const ink = glassLook ? N.ink : colors.ink;
   const sub = glassLook ? N.muted : colors.muted;
@@ -68,13 +70,13 @@ export default function DefiHandoffCard({
         )}
         style={{ ...ground, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: glassLook ? 14 : 0, minHeight: 48 }}
       >
-        <Check color={glassLook ? N.success : colors.success} size={16} />
+        <Icon as={Check} color={glassLook ? N.success : colors.success} size="sm" />
         <Text style={[typeScale.caption, { color: sub, flex: 1 }]} numberOfLines={2}>
           {t('Défi du jour fait. Essaie ', 'Defi jodi a fini. Eseye ')}
           <Text style={{ color: ink, fontFamily: typeScale.label.fontFamily }}>{gameName}</Text>
           {t(' (×2 XP cette semaine)', ' (×2 XP semèn sa a)')}
         </Text>
-        <ChevronRight color={sub} size={16} />
+        <Icon as={ChevronRight} color={sub} size="sm" />
       </PressableScale>
     );
   }
@@ -107,14 +109,14 @@ export default function DefiHandoffCard({
           backgroundColor: glassLook ? N.surfaceRaised : colors.surface,
         }}
       >
-        <Zap color={accent} size={compact ? 16 : 19} />
+        <Icon as={Zap} color={accent} size={compact ? 'sm' : 'md'} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[compact ? typeScale.label : typeScale.titleSm, { color: ink }]} numberOfLines={1}>
           {t('Continue sur ta lancée', 'Kontinye sou elan ou')}
         </Text>
         <Text style={[typeScale.caption, { color: sub, marginTop: 1 }]} numberOfLines={1}>
-          {t('Défi du jour · 10 questions · +50 XP', 'Defi jodi a · 10 kesyon · +50 XP')}
+          {t('Défi du jour / 10 questions / +50 XP', 'Defi jodi a / 10 kesyon / +50 XP')}
         </Text>
       </View>
       <View
@@ -132,7 +134,7 @@ export default function DefiHandoffCard({
         <Text style={[typeScale.label, { fontFamily: typeScale.action.fontFamily, fontSize: 15, color: glassLook ? N.ink : colors.azure }]}>
           {t('Jouer', 'Jwe')}
         </Text>
-        <ChevronRight color={glassLook ? N.ink : colors.azure} size={16} />
+        <Icon as={ChevronRight} color={glassLook ? N.ink : colors.azure} size="sm" />
       </View>
     </PressableScale>
   );

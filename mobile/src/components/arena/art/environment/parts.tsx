@@ -1,4 +1,5 @@
 import React from 'react';
+import { fonts } from '../../../../theme/theme';
 import {
   Path, G, Rect, Circle, Ellipse, Defs as SvgDefs, LinearGradient, RadialGradient, Stop, Text as SvgText,
 } from 'react-native-svg';
@@ -515,7 +516,7 @@ export function TapTap({ x, y, s, p, lit }: { x: number; y: number; s: number; p
       <Path d="M0 -46h118v4H0z" fill={C.win} />
       <Path d="M0 -42h118v6H0z" fill="#2FB3A0" />
       <Path d="M0 -36h118v18H0z" fill={C.coral} />
-      <SvgText x="59" y="-22.5" textAnchor="middle" fontSize="12" fontWeight="800" letterSpacing="3" fill="#FFF3DC" fontFamily="system-ui, sans-serif">KOURAJ</SvgText>
+      <SvgText x="59" y="-22.5" textAnchor="middle" fontSize="12" letterSpacing="3" fill="#FFF3DC" fontFamily={fonts.headingBold}>KOURAJ</SvgText>
       <Path d="M4 -80l6-6 6 6M108 -80l6-6 6 6" fill={C.win} opacity="0.9" />
       <Path d="M118 -16V-64h32l18 24 18 4v20z" fill={C.coral} />
       <Path d="M150 -60l14 18h-14z" fill="#0A1636" />

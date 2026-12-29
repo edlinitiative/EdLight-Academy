@@ -12,6 +12,8 @@ export interface PromptRequest {
   id: number;
   reason: NotificationAskReason;
   mode: 'ask' | 'settings';
+  /** Replaces the reason's body ("Demain 18 h : Électricité"), 'ask' mode only. */
+  body?: string;
   resolve: (confirmed: boolean) => void;
 }
 
@@ -30,7 +32,7 @@ export function hasPromptHost(): boolean {
 }
 
 /** Show the sheet; resolves true on the confirm button, false otherwise. */
-export function showPrePrompt(reason: NotificationAskReason, mode: 'ask' | 'settings'): Promise<boolean> {
+export function showPrePrompt(reason: NotificationAskReason, mode: 'ask' | 'settings', body?: string): Promise<boolean> {
   return new Promise((resolve) => {
     const prev = usePromptState.getState().request;
     prev?.resolve(false); // a newer request replaces an unanswered one
@@ -40,6 +42,7 @@ export function showPrePrompt(reason: NotificationAskReason, mode: 'ask' | 'sett
         id,
         reason,
         mode,
+        ...(body && mode === 'ask' ? { body } : {}),
         resolve: (ok) => {
           if (usePromptState.getState().request?.id === id) usePromptState.setState({ request: null });
           resolve(ok);

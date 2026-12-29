@@ -5,7 +5,7 @@
 // label ("Chimie NS1", "Matematik"); BookOpen when nothing matches.
 import {
   BookOpen, Calculator, Atom, FlaskConical, Leaf, TrendingUp, Landmark,
-  Brain, Languages, BookText, Monitor, Music,
+  Brain, Languages, MessagesSquare, BookText, Monitor, Music,
 } from 'lucide-react-native';
 
 const EXACT: Record<string, any> = {
@@ -17,7 +17,8 @@ const EXACT: Record<string, any> = {
   'Histoire-Géo': Landmark,
   'Philosophie': Brain,
   'Anglais': Languages,
-  'Espagnol': Languages,
+  // Distinct from Anglais: the two often sit on adjacent rows (R12).
+  'Espagnol': MessagesSquare,
   'Français': BookText,
   'Kreyòl': BookText,
   'Informatique': Monitor,
@@ -32,7 +33,8 @@ const HINTS: Array<[RegExp, any]> = [
   [/[ée]cono|ekono/i, TrendingUp],
   [/histoire|istwa|g[ée]ograph|jewograf/i, Landmark],
   [/philo|filozofi|[ée]thique/i, Brain],
-  [/anglais|angle|english|espagnol|panyòl|langue/i, Languages],
+  [/espagnol|panyòl|spanish/i, MessagesSquare],
+  [/anglais|angle|english|langue/i, Languages],
   [/fran[çc]ais|franse|krey[òo]l|litt[ée]rature/i, BookText],
   [/informatique|enfòmatik|computer/i, Monitor],
   [/\bart\b|musique|mizik/i, Music],

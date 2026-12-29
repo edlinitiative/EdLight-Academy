@@ -6,6 +6,7 @@ import { gradeProfile } from '../config/trackConfig';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import PressableScale from './ui/PressableScale';
 import { useColors, useTheme, typeScale } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /** Append an 8-bit alpha to a 6-digit hex color (e.g. "#004AAD" + 0.12). */
 function tint(hex: string, alpha: number): string {
@@ -125,7 +126,7 @@ export default function HomeWidgets({
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <Tile
-        icon={practiceMode === 'quiz' ? <ListChecks color={blue} size={ICON} /> : <ClipboardList color={blue} size={ICON} />}
+        icon={practiceMode === 'quiz' ? <Icon as={ListChecks} color={blue} size={ICON} /> : <Icon as={ClipboardList} color={blue} size={ICON} />}
         accent={blue}
         label={t("S'entraîner", 'Antrene')}
         sublabel={practiceMode === 'quiz' ? t('Quiz', 'Quiz') : examsLabel}
@@ -137,7 +138,7 @@ export default function HomeWidgets({
         onPress={onNavigateExams}
       />
       <Tile
-        icon={<Trophy color={amber} size={ICON} />}
+        icon={<Icon as={Trophy} color={amber} size={ICON} />}
         accent={amber}
         label={t('Classement', 'Klasman')}
         sublabel={myRank ? `#${myRank}` : t('Nouveau', 'Nouvo')}
@@ -149,7 +150,7 @@ export default function HomeWidgets({
         onPress={onNavigateLeaderboard ?? onNavigateTrivia}
       />
       <Tile
-        icon={<Gamepad2 color={violet} size={ICON} />}
+        icon={<Icon as={Gamepad2} color={violet} size={ICON} />}
         accent={violet}
         label={t('Jeux', 'Jwèt')}
         sublabel={t('Arcade', 'Akad')}
@@ -157,7 +158,7 @@ export default function HomeWidgets({
         onPress={onNavigateTrivia}
       />
       <Tile
-        icon={<Compass color={green} size={ICON} />}
+        icon={<Icon as={Compass} color={green} size={ICON} />}
         accent={green}
         label={enrolledCount > 0 ? t('Mes cours', 'Kou mwen') : t('Explorer', 'Eksplore')}
         sublabel={t('Catalogue', 'Katalòg')}

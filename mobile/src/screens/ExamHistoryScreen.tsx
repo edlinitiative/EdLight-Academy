@@ -7,10 +7,11 @@
 
 import React, { useCallback, useState } from 'react';
 import { View, FlatList } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BarChart3, FilePlus2 } from 'lucide-react-native';
+import { BarChart3, FilePlus2, GraduationCap } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
 import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
@@ -20,9 +21,14 @@ import { normalizeSubject, normalizeLevel, normalizeExamTitle, subjectDisplayNam
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { tapLight } from '../utils/haptics';
-import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, MiniBar } from '../components/bd';
-import { subjectIcon } from '../utils/subjectIcon';
+import { HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import { ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { isCustomExamId } from '../utils/customExam';
+import { useBacBlanc } from '../hooks/useBacBlanc';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
@@ -52,6 +58,8 @@ export default function ExamHistoryScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const accentOf = useSubjectAccentFn();
 
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -80,7 +88,7 @@ export default function ExamHistoryScreen() {
               // Raw catalog titles are the ministry's PDF header: compose a readable one.
               title: (entry ? normalizeExamTitle(entry) : '') || subjectDisplayName(subject)
                 || (custom ? t('Examen personnalisé', 'Egzamen pèsonalize') : t('Examen', 'Egzamen')),
-              meta: [lvl, entry?.year].filter(Boolean).join('  /  '),
+              meta: [lvl, entry?.year].filter(Boolean).join(' / '),
               levelSlug: RAW_LEVEL_TO_SLUG[entry?.level ?? ''] || 'terminale',
               percentage: typeof s?.percentage === 'number' ? s.percentage : null,
               submittedAtMs: s?.submittedAtMs ?? null,
@@ -98,11 +106,31 @@ export default function ExamHistoryScreen() {
   );
 
   const header = (
-    <View style={{ paddingHorizontal: GUTTER, paddingBottom: 8 }}>
-      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} />
-      <PageTitle>{t('Mes résultats', 'Rezilta mwen yo')}</PageTitle>
-    </View>
+    <SubpageHeader style={{ paddingBottom: 8 }} crumb={t('Examens', 'Egzamen')} onBack={() => { tapLight(); navigation.goBack(); }} title={t('Mes résultats', 'Rezilta mwen yo')} />
   );
+
+  // Closed Bac blancs, newest first: "Bac blanc / SMP / 14 juin   ≈ 12 /20".
+  // Only the newest is reopened (the hub shows the open or newest session).
+  const bb = useBacBlanc();
+  const sessionRows = bb.history.map((sx, i) => {
+    const when = new Date(sx.closedAtMs ?? sx.windowEndsMs).toLocaleDateString(isCreole ? 'fr-HT' : 'fr-FR', { day: 'numeric', month: 'long' });
+    const value = sx.moyenne != null ? `≈ ${sx.moyenne}` : '';
+    const reopen = sx.id === bb.session?.id;
+    return (
+      <ValueRow
+        key={sx.id}
+        icon={GraduationCap}
+        title={t('Bac blanc', 'Bak blan')}
+        subtitle={[sx.track, when].filter(Boolean).join(' / ')}
+        value={value || undefined}
+        valueSuffix={value ? ' /20' : undefined}
+        onPress={reopen ? () => { tapLight(); navigation.navigate('BacBlanc', { sessionId: sx.id }); } : undefined}
+        chevron={reopen}
+        accessibilityLabel={[t('Bac blanc', 'Bak blan'), sx.track, when, sx.moyenne != null ? t(`environ ${sx.moyenne} sur 20`, `anviwon ${sx.moyenne} sou 20`) : ''].filter(Boolean).join(', ')}
+        last={i === bb.history.length - 1}
+      />
+    );
+  });
 
   // The hero: the average and the count, straight from the saved results.
   const scored = (rows ?? []).filter((r) => r.percentage != null);
@@ -113,9 +141,8 @@ export default function ExamHistoryScreen() {
     if (!user?.uid) {
       return (
         <EmptyState
-          icon={<BarChart3 color={colors.azure} size={34} strokeWidth={1.75} />}
-          title={t('Connectez-vous pour voir vos résultats', 'Konekte pou wè rezilta ou yo')}
-          description={t('Vos scores d’examens sont enregistrés sur votre compte.', 'Nòt egzamen ou yo anrejistre sou kont ou.')}
+          Icon={BarChart3}
+          title={t('Connecte-toi pour voir tes résultats', 'Konekte pou wè rezilta ou yo')}
           ctaLabel={t('Se connecter', 'Konekte')}
           onCta={() => toggleAuthModal()}
         />
@@ -124,7 +151,7 @@ export default function ExamHistoryScreen() {
     if (error) {
       return (
         <ErrorState
-          title={t('Impossible de charger vos résultats.', 'Nou pa ka chaje rezilta ou yo.')}
+          title={t('Impossible de charger tes résultats.', 'Nou pa ka chaje rezilta ou yo.')}
           onRetry={() => setRetryCount((n) => n + 1)}
           secondaryLabel={t('Retour', 'Retounen')}
           onSecondary={() => navigation.goBack()}
@@ -135,9 +162,8 @@ export default function ExamHistoryScreen() {
     if (rows.length === 0) {
       return (
         <EmptyState
-          icon={<BarChart3 color={colors.azure} size={34} strokeWidth={1.75} />}
+          Icon={BarChart3}
           title={t('Aucun examen terminé pour l’instant', 'Ou poko fini okenn egzamen')}
-          description={t('Passez un examen blanc. Votre score apparaîtra ici.', 'Fè yon egzamen blan. Nòt ou ap parèt la.')}
           ctaLabel={t('Voir les examens', 'Gade egzamen yo')}
           onCta={() => navigation.navigate(examStackRoot(navigation) as 'ExamLanding')}
         />
@@ -147,29 +173,34 @@ export default function ExamHistoryScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.examId}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
-        ListHeaderComponent={average != null ? (
-          <HeroBlock style={{ marginTop: 8, marginBottom: 8 }}>
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: tabBarSpace(insets.bottom) + 24 }}
+        ListHeaderComponent={average != null || sessionRows.length ? (
+          <View>
+          {average != null ? (
+          <HeroBlock style={{ marginTop: 8, marginBottom: 8, paddingVertical: 14, paddingHorizontal: 16 }}>
             <View accessible accessibilityLabel={t(`Moyenne ${average} %, ${rows.length} examens`, `Mwayèn ${average} %, ${rows.length} egzamen`)}
               style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
-                <Label size={15}>{t('Moyenne', 'Mwayèn')}</Label>
-                <StatNumber value={average} unit="%" size={44} style={{ marginTop: 4 }} />
+                <Label>{t('Moyenne', 'Mwayèn')}</Label>
+                <StatNumber value={average} unit="%" size={28} style={{ marginTop: 2 }} />
               </View>
               <View style={{ flexDirection: 'row', gap: 24 }}>
                 {best != null ? (
                   <View style={{ alignItems: 'flex-end' }}>
-                    <StatNumber value={best} unit="%" size={20} />
+                    <StatNumber value={best} unit="%" size={17} />
                     <Label>{t('Meilleur', 'Pi bon')}</Label>
                   </View>
                 ) : null}
                 <View style={{ alignItems: 'flex-end' }}>
-                  <StatNumber value={rows.length} size={20} />
+                  <StatNumber value={rows.length} size={17} />
                   <Label>{t(rows.length > 1 ? 'examens' : 'examen', 'egzamen')}</Label>
                 </View>
               </View>
             </View>
           </HeroBlock>
+          ) : null}
+          {sessionRows}
+          </View>
         ) : null}
         renderItem={({ item, index }) => {
           const pct = item.percentage == null ? null : Math.round(item.percentage);
@@ -178,11 +209,11 @@ export default function ExamHistoryScreen() {
             : '';
           return (
             <ValueRow
-              icon={isCustomExamId(item.examId) && !item.subject ? FilePlus2 : subjectIcon(item.subject || item.title)}
+              iconNode={isCustomExamId(item.examId) && !item.subject ? <Icon as={FilePlus2} color={colors.azure} size="md" /> : <SubjectIcon subject={item.subject || item.title} />}
               title={item.title}
-              subtitle={[item.meta, when].filter(Boolean).join('  /  ') || undefined}
+              subtitle={[item.meta, when].filter(Boolean).join(' / ') || undefined}
               value={pct != null ? `${pct} %` : '—'}
-              valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 5 }} /> : undefined}
+              valueBelow={pct != null ? <MiniBar value={pct} width={56} color={accentOf(item.subject || item.title)} style={{ marginTop: 5 }} /> : undefined}
               onPress={() => {
                 tapLight();
                 navigation.navigate('ExamResults', { level: item.levelSlug, examId: item.examId });

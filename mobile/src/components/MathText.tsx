@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { fonts, useColors } from '../theme/theme';
 import { KATEX_CSS, KATEX_JS } from './katexAssets';
+import { APP_FONT_WOFF } from './appFontAsset';
+import { groupInlineMath } from '../utils/mathBreaks';
+import { autoMath as autoMathPass, typesetOption, plainMath } from '../utils/autoMath';
 import { katexSource } from '../utils/mathRouting';
 import { mathToRuns } from '../utils/mathText';
 import { renderRuns } from './MathRunsText';
 import ExamTable from './ExamTable';
 import { hasTable, splitTables } from '../utils/tables';
 import { proseSegments, stripProseMarks } from '../utils/proseMarks';
+import { CORNER } from '../theme/theme';
 
 /**
  * Render mixed prose + LaTeX. The whole string is NOT LaTeX — only the
@@ -17,9 +21,12 @@ import { proseSegments, stripProseMarks } from '../utils/proseMarks';
  * (the old code fed the entire sentence to katex.render, which painted it in
  * KaTeX's red error style and clipped it at a fixed height).
  *
- * Prose inside the WebView uses the system sans. Embedding Source Sans here
- * (2026-12-27) made the page heavy enough that the WebView sometimes never
- * painted on a cold start, leaving the question blank. Reliability first.
+ * Prose inside the WebView is set in the app's face (R18): a ~17 KB subset of
+ * Plus Jakarta Sans (appFontAsset), at the caller's size and line height scaled by
+ * the system text size (Dynamic Type), so a question with a formula reads in
+ * the same type as one without. (The full 381 KB TTF, tried 2026-12-27, made
+ * the page too heavy to paint reliably on a cold start.) Inline formulas wrap
+ * only after a relation ("=", "≤"…): utils/mathBreaks.
  *
  * TRUE OFFLINE: the KaTeX CSS (with every woff2 font inlined as a base64
  * data: URI), engine, and auto-render helper are all bundled via `katexAssets`
@@ -32,26 +39,34 @@ import { proseSegments, stripProseMarks } from '../utils/proseMarks';
  * The WebView reports its rendered height back through postMessage so long,
  * wrapping questions are never cut off.
  */
-const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, lineHeight?: number) => `
+const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, lineHeight?: number, fit = false) => `
 <!DOCTYPE html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${KATEX_CSS}</style>
 <style>
+  @font-face { font-family: 'AppSans'; src: url(data:font/woff;base64,${APP_FONT_WOFF}) format('woff'); font-weight: 400; font-style: normal; }
   /* Flush with the native 16pt margin; only the $…$ segments use KaTeX's glyphs. */
   html, body {
     margin: 0; padding: 0;
-    font-family: -apple-system, system-ui, sans-serif;
+    font-family: 'AppSans', -apple-system, system-ui, sans-serif;
     font-size: ${size}px; line-height: ${lineHeight ? `${lineHeight}px` : 1.45}; color: ${ink};
     -webkit-text-size-adjust: 100%;
     background: transparent;
   }
   /* The text's own line breaks ("a) …\nb) …") are kept; HTML would run the
      sub-questions of a paper into one paragraph. */
-  #math { white-space: pre-line; }
+  #math { white-space: pre-line; }${fit ? `
+  /* fit (R26): one line, as wide as its content; the width is reported. */
+  #math { display: inline-block; white-space: nowrap; vertical-align: top; }
+  body { line-height: 0; } #math { line-height: ${lineHeight ? `${lineHeight}px` : 1.45}; }` : ''}
   /* KaTeX inherits currentColor, so themed body color carries into the math. */
   .katex { font-size: ${display ? '1.15em' : '1.05em'}; color: ${ink}; }
+  /* A little air above / below inline math, so a tall inline fraction does
+     not touch the line above (its .base boxes then grow the line box). */
+  #math .katex .base { margin: 3px 0; }
+  #math .katex .mfrac { padding: 0.12em 0; }
 </style>
 <script>${KATEX_JS}</script>
 </head>
@@ -60,7 +75,9 @@ const KATEX_HTML = (text: string, display: boolean, ink: string, size = 16, line
 <script>
   function postHeight() {
     if (window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(String(document.body.scrollHeight));
+      ${fit
+        ? 'var r = document.getElementById("math").getBoundingClientRect(); window.ReactNativeWebView.postMessage(String(document.body.scrollHeight) + "|" + String(Math.ceil(r.width) + 2));'
+        : 'window.ReactNativeWebView.postMessage(String(document.body.scrollHeight));'}
     }
   }
   document.addEventListener("DOMContentLoaded", function() {
@@ -109,6 +126,10 @@ interface MathTextProps {
   text: string;
   display?: boolean;
   style?: any;
+  /** Typeset unmarked math ("z = x + iy", "|z - 1|"): utils/autoMath. Maths / physics prompts only. */
+  autoMath?: boolean;
+  /** R26: one line, as wide as its content (a label in a row: "a =" before its field). */
+  fit?: boolean;
 }
 
 /**
@@ -137,16 +158,16 @@ function CodeBlock({ text }: { text: string }) {
   const colors = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}
-      style={{ borderRadius: 0, backgroundColor: colors.surfaceAlt }}
+      style={{ borderRadius: CORNER, backgroundColor: colors.surfaceAlt }}
       contentContainerStyle={{ padding: 14 }}>
       <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13, lineHeight: 17, color: colors.ink }}>{text}</Text>
     </ScrollView>
   );
 }
 
-function MathTextBody({ text, display = false, style }: MathTextProps) {
+function MathTextBody({ text, display = false, style, autoMath = false, fit = false }: MathTextProps) {
   const colors = useColors();
-  const rawText = String(text ?? '');
+  const rawText = autoMath ? autoMathPass(String(text ?? '')) : String(text ?? '');
   // KaTeX only typesets DELIMITED segments. Undelimited LaTeX — which exam
   // content ships constantly ("36\sqrt{\frac{2}{7}}") — used to reach the
   // WebView, match no delimiters, and leave raw source on screen. Route it
@@ -158,6 +179,8 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   const useKatex = katex != null;
   const safeText = useKatex ? katex : rawText;
   const [height, setHeight] = useState(display ? 44 : 28);
+  // fit: the content's own width (reported by the page), first an estimate.
+  const [fitWidth, setFitWidth] = useState<number | null>(null);
   // Cold-start safety (2026-12-27): the WebView can take seconds to load, or
   // not load at all, which left exam questions blank. Until it reports its
   // height, the readable native version shows in its place; the typeset one
@@ -167,7 +190,15 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   const flatStyle = StyleSheet.flatten(style) ?? {};
   const size = typeof flatStyle.fontSize === 'number' ? flatStyle.fontSize : 16;
   const lh = typeof flatStyle.lineHeight === 'number' ? flatStyle.lineHeight : undefined;
-  const html = useMemo(() => KATEX_HTML(safeText, display, colors.ink, size, lh), [safeText, display, colors.ink, size, lh]);
+  // R26: the caller's colour on the typeset path too (it was always ink, so a
+  // muted line read in ink once its math loaded; the native path took it).
+  const ink = typeof flatStyle.color === 'string' ? flatStyle.color : colors.ink;
+  // Native Text scales with the system text size; the WebView must too.
+  const scale = PixelRatio.getFontScale() || 1;
+  const html = useMemo(
+    () => KATEX_HTML(groupInlineMath(safeText), display, ink, size * scale, lh ? lh * scale : undefined, fit),
+    [safeText, display, ink, size, lh, scale, fit],
+  );
 
   useEffect(() => {
     if (!useKatex || loaded || attempt >= 1) return;
@@ -181,7 +212,7 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   const plain = (src: string) => {
     const flat = StyleSheet.flatten(style) ?? {};
     const fontSize = typeof flat.fontSize === 'number' ? flat.fontSize : 16;
-    // Source Sans unless the caller names a face: a bare <Text> falls back to
+    // Plus Jakarta Regular unless the caller names a face: a bare <Text> falls back to
     // the system font, which is how question text ended up in SF.
     const family = flat.fontFamily ?? fonts.regular;
     const inner = { color: flat.color ?? colors.ink, fontFamily: family };
@@ -204,9 +235,17 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
       // formula in dark mode (near-white ink on white). `opaque={false}` makes
       // the Android surface genuinely transparent; it's a no-op on iOS.
       opaque={false}
-      style={{ height, backgroundColor: 'transparent', ...StyleSheet.flatten(style) }}
+      style={{
+        height,
+        backgroundColor: 'transparent',
+        ...StyleSheet.flatten(style),
+        ...(fit ? { width: fitWidth ?? Math.ceil(String(rawText).replace(/\$/g, '').length * size * scale * 0.62) + 8 } : null),
+      }}
       onMessage={(e) => {
-        const h = Number(e.nativeEvent?.data);
+        const [hs, ws] = String(e.nativeEvent?.data ?? '').split('|');
+        const h = Number(hs);
+        const w = Number(ws);
+        if (fit && Number.isFinite(w) && w > 0) setFitWidth(Math.min(w, 400));
         if (Number.isFinite(h) && h > 0) { setHeight(Math.min(Math.max(h, 24), 800)); setLoaded(true); }
       }}
       scrollEnabled={false}
@@ -219,8 +258,23 @@ function MathTextBody({ text, display = false, style }: MathTextProps) {
   // invisibly on top and takes over on its first height message.
   return (
     <View>
-      {plain(rawText)}
+      {/* R26: the stand-in in the math voice too (italic letters, true minus). */}
+      {plain(plainMath(rawText))}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0 }}>{web}</View>
+    </View>
+  );
+}
+
+/**
+ * An answer option of a typeset group (R26, utils/autoMath optionGroupTypeset:
+ * one voice per question; R24: the sans √ read as a slanted slash). Numbers
+ * of the group are typeset too (typesetOption). Touches pass through to the
+ * row it sits in.
+ */
+export function OptionMath({ label, style }: { label: string; style?: any }) {
+  return (
+    <View pointerEvents="none">
+      <MathText text={typesetOption(label)} style={style} />
     </View>
   );
 }

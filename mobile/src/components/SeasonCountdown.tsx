@@ -5,6 +5,7 @@ import useStore from '../contexts/store';
 import { gradeProfile, seasonAnchorYear } from '../config/trackConfig';
 import { useTheme, radius, typeScale } from '../theme/theme';
 import { useReduceMotion } from '../utils/motion';
+import AppIcon from './ui/Icon';
 
 /**
  * SeasonCountdown — a compact, grade-aware card that gives the student the one
@@ -128,7 +129,7 @@ export default function SeasonCountdown() {
             justifyContent: 'center',
           }}
         >
-          <Icon color={colors.azure} size={19} />
+          <AppIcon as={Icon} color={colors.azure} size="md" />
         </View>
 
         <View style={{ flex: 1 }}>

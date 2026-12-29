@@ -48,8 +48,8 @@ describe('emblemForLevel', () => {
   });
 
   it('states the meaning in text in both languages', () => {
-    expect(emblemLabel(12)).toBe('Or · niveau 12');
-    expect(emblemLabel(12, true)).toBe('Lò · nivo 12');
+    expect(emblemLabel(12)).toBe('Or / niveau 12');
+    expect(emblemLabel(12, true)).toBe('Lò / nivo 12');
     expect(EMBLEM_TIERS).toHaveLength(5);
   });
 });

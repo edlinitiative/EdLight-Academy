@@ -217,7 +217,7 @@ export async function recordTriviaResult(uid: string, { category, score = 0, tot
     const newLevelInfo = levelInfo(updated.xp);
 
     // Trivia is platform activity → keep the streak alive.
-    try { await recordStreakActivity(uid); } catch {}
+    try { await recordStreakActivity(uid, 'game'); } catch {} // games keep no streak
 
     // Accrue weekly + all-time XP on EVERY game. A learner who hasn't opted in
     // (or hasn't picked a pseudo) still accumulates XP — the entry is stored
@@ -401,7 +401,7 @@ export async function recordGameResult(uid: string, { gameId, score = 0, maxScor
     );
 
     const newLevelInfo = levelInfo(updated.xp);
-    try { await recordStreakActivity(uid); } catch {}
+    try { await recordStreakActivity(uid, 'game'); } catch {} // games keep no streak
 
     // A single server-authoritative award increments the weekly + all-time
     // entries by the earned delta AND claims the per-game record (passed via

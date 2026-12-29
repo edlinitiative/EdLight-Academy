@@ -7,6 +7,7 @@ import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { duration, easing, spring, stagger } from '../../theme/motion';
 import { useReduceMotion } from '../../utils/motion';
 import type { QualificationState } from '../../services/arenaService';
+import Icon from '../ui/Icon';
 
 /**
  * `CODOSA · 3/5` — the one number a student can act on tonight.
@@ -19,10 +20,10 @@ import type { QualificationState } from '../../services/arenaService';
  *
  * Two states the design is emphatic about:
  *
- *  - Qualifying changes the card ONCE and permanently. `CODOSA EST QUALIFIÉ`
+ *  - Qualifying changes the card ONCE and permanently. `CODOSA est qualifié`
  *    is an event, and a card that oscillates between qualified and short as
  *    counts settle turns the biggest moment in the lobby into a flicker.
- *  - From doors open, BOTH numbers show — `5 inscrits · 3 présents` — with the
+ *  - From doors open, BOTH numbers show — `5 inscrits / 3 présents` — with the
  *    present count as the one that fills the segments. Qualification is judged
  *    at doors close on who actually turned up, so a school can be qualified on
  *    paper and short on the night, and finding that out at kick-off is a bad
@@ -60,11 +61,11 @@ export default function QualificationBar({
       backgroundColor: qualified ? colors.successSoft : colors.surface,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {qualified ? <Check color={colors.successFill} size={15} /> : null}
+        {qualified ? <Icon as={Check} color={colors.successFill} size="sm" /> : null}
         <Text numberOfLines={1} style={[typeScale.title, { color: colors.ink, flexShrink: 1 }]}>
           {schoolName}
         </Text>
-        <Text style={[typeScale.label, { color: colors.faint }]}>·</Text>
+        <Text style={[typeScale.label, { color: colors.faint }]}>/</Text>
         <Text
           style={[typeScale.label, { color: accent, fontVariant: ['tabular-nums'] }]}
           // Read out as a fraction rather than as two stray numbers.
@@ -90,7 +91,7 @@ export default function QualificationBar({
 
       {qualified ? (
         <Text style={[typeScale.label, { color: colors.successFill }]}>
-          {t(`${schoolName} EST QUALIFIÉ`, `${schoolName} KALIFYE`)}
+          {t(`${schoolName} est qualifié`, `${schoolName} kalifye`)}
         </Text>
       ) : (
         <Text style={[typeScale.label, { color: shortOnTheNight ? colors.warn : colors.muted }]}>
@@ -111,8 +112,8 @@ export default function QualificationBar({
       {showBoth ? (
         <Text style={[arenaType.status, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>
           {t(
-            `${registered} inscrit${registered > 1 ? 's' : ''} · ${present} présent${present > 1 ? 's' : ''}`,
-            `${registered} enskri · ${present} prezan`,
+            `${registered} inscrit${registered > 1 ? 's' : ''} / ${present} présent${present > 1 ? 's' : ''}`,
+            `${registered} enskri / ${present} prezan`,
           )}
           {'  '}
           <Text style={[arenaType.status, { color: colors.faint }]}>
@@ -147,7 +148,7 @@ function Segment({ index, filled, color }: { index: number; filled: boolean; col
   }));
 
   return (
-    <View style={{ flex: 1, height: 10, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+    <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
       <Animated.View style={[{ flex: 1, backgroundColor: filled ? color : colors.border }, animated]} />
     </View>
   );

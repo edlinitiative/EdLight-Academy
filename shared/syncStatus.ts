@@ -8,7 +8,7 @@
  * before anything had actually been sent. This module decides, from facts
  * only, what may be said:
  *
- *   offline, nothing queued   → "Hors ligne — le contenu enregistré reste disponible"
+ *   offline, nothing queued   → "Hors ligne" (saved content keeps working; no explainer, no dash)
  *   offline, N queued         → "… · N action(s) en attente d'envoi"
  *   back online, N queued     → "Connexion rétablie · envoi de N action(s)…"
  *   back online, 0 queued     → "Connexion rétablie · mise à jour"
@@ -50,9 +50,9 @@ export function syncMessage({ phase, pending, drained = false, lang }: SyncInput
 
   if (phase === 'offline') {
     const base = L(
-      'Hors ligne — le contenu enregistré reste disponible',
-      'Ou pa sou entènèt — sa ki anrejistre rete disponib',
-      'Offline — saved content is still available',
+      'Hors ligne',
+      'San entènèt',
+      'Offline',
     );
     if (!n) return { tone: 'offline', text: base };
     return {

@@ -11,6 +11,7 @@
 import { getCachedCourses, loadCoursesData } from './dataService';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { GAMES } from '../data/games';
+import { displaySubjectText, subjectLabel } from '../utils/subjectName';
 
 export type SearchItemType = 'course' | 'lesson' | 'exam' | 'game' | 'action';
 
@@ -126,8 +127,9 @@ async function courseItems(): Promise<SearchItem[]> {
       type: 'course',
       title: c.name || c.id,
       // Raw codes ("CHEM · NSI"); SearchScreen shows them readable.
-      subtitle: [c.subject, level].filter(Boolean).join(' · '),
-      keywords: `${c.subject || ''} ${level} cours kou`,
+      subtitle: [c.subject, level].filter(Boolean).join(' / '),
+      // The app's label too ("Maths"), so a student can search what they read.
+      keywords: `${c.subject || ''} ${level} ${displaySubjectText(c.name)} cours kou`,
       nav: { kind: 'course', courseId: c.id, courseName: c.name },
     });
     for (const m of c.modules || []) {
@@ -140,7 +142,7 @@ async function courseItems(): Promise<SearchItem[]> {
         items.push({
           type: 'lesson',
           title: l.title,
-          subtitle: `${c.name || c.id}${m.title ? ` · ${m.title}` : ''}`,
+          subtitle: `${c.name || c.id}${m.title ? ` / ${m.title}` : ''}`,
           keywords: `${c.subject || ''} ${level} ${m.title || ''} leson leçon`,
           nav: { kind: 'lesson', courseId: c.id, courseName: c.name, lessonId: String(lessonId) },
         });
@@ -161,7 +163,7 @@ async function examItems(lang: Lang): Promise<SearchItem[]> {
           type: 'exam' as const,
           title: `${e.subject || e.exam_title || 'Examen'} — ${levelLabel} ${e.year || ''}`.trim(),
           subtitle: e.exam_title && e.exam_title !== e.subject ? e.exam_title : undefined,
-          keywords: `examen egzamen ${e.subject || ''} ${e.year || ''} ${levelLabel}`,
+          keywords: `examen egzamen ${e.subject || ''} ${subjectLabel(e.subject)} ${e.year || ''} ${levelLabel}`,
           nav: { kind: 'exam' as const, level: String(e.level), examId: String(e.exam_id) },
         };
       });
@@ -259,7 +261,7 @@ export function rankResults(index: SearchItem[], query: string): RankedGroup[] {
 const SUBJECTS: Record<string, [string, string]> = {
   CHEM: ['Chimie', 'Chimi'],
   PHYS: ['Physique', 'Fizik'],
-  MATH: ['Mathématiques', 'Matematik'],
+  MATH: ['Maths', 'Matematik'],
   ECON: ['Économie', 'Ekonomi'],
   BIO: ['SVT', 'SVT'],
   SVT: ['SVT', 'SVT'],
@@ -275,7 +277,7 @@ const LEVELS: Record<string, string> = { NSI: 'NS1', NSII: 'NS2', NSIII: 'NS3', 
 export function readableCourseMeta(subtitle: string | undefined, ht: boolean): string {
   if (!subtitle) return '';
   return subtitle
-    .split(' · ')
+    .split(/ [·/] /)
     .map((part) => {
       const key = part.trim().toUpperCase();
       if (SUBJECTS[key]) return SUBJECTS[key][ht ? 1 : 0];
@@ -283,7 +285,7 @@ export function readableCourseMeta(subtitle: string | undefined, ht: boolean): s
       return part.trim();
     })
     .filter(Boolean)
-    .join(' · ');
+    .join(' / ');
 }
 
 /** Subject + class context under a row's title. */

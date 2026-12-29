@@ -13,6 +13,7 @@ import { fetchCatalogIndex } from '../../utils/examCatalog';
 import { CLASS_PRIVACY, FIXTURE_LIMITS, HOUSE_COLORS, HOUSE_LIMITS, classErrorMessage, houseHex, type ClassAnalytics, type ClassDetail, type FixturePreview } from '../../../../shared/classes';
 import { LEVELS, LEVEL_HEX, aggregateHelp, aggregateLabel, defaultHouses, fixturePhaseLabel, haitiTime, levelLabel, teamScoreLine, type Tr } from '../../../../shared/classViews';
 import { operationId } from '../../../../shared/competition/client';
+import { CORNER } from '../../theme/theme';
 
 type Act = (action: string, values?: Record<string, unknown>) => Promise<boolean>;
 export type PanelProps = { detail: ClassDetail; busy: boolean; act: Act; t: Tr; ht: boolean };
@@ -27,10 +28,10 @@ function useStyles() {
   return {
     colors, text,
     muted: { ...text, color: colors.muted } as TextStyle,
-    heading: { color: colors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 } as TextStyle,
-    sub: { ...text, fontFamily: fonts.bold } as TextStyle,
+    heading: { color: colors.ink, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 } as TextStyle,
+    sub: { ...text, fontFamily: fonts.medium } as TextStyle,
     card: { gap: 12, paddingTop: 20, borderTopWidth: 1, borderColor: colors.hairline } as ViewStyle,
-    input: { ...text, backgroundColor: colors.surface, borderRadius: 0, padding: 14 } as TextStyle,
+    input: { ...text, backgroundColor: colors.surface, borderRadius: CORNER, padding: 14 } as TextStyle,
     row: { gap: 4, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border } as ViewStyle,
     wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as ViewStyle,
   };
@@ -41,7 +42,7 @@ export function Chip({ label, selected, onPress, disabled, radio }: { label: str
   const { colors } = useTheme();
   return <PressableScale accessibilityRole={radio ? 'radio' : 'button'} accessibilityLabel={label}
     accessibilityState={radio ? { checked: selected, disabled } : { selected, disabled }} disabled={disabled} onPress={onPress}
-    style={{ minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 0, borderWidth: 1, borderColor: selected ? colors.azureFill : colors.border, backgroundColor: selected ? colors.azureFill : 'transparent', opacity: disabled ? 0.5 : 1 }}>
+    style={{ minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: CORNER, borderWidth: 1, borderColor: selected ? colors.azureFill : colors.border, backgroundColor: selected ? colors.azureFill : 'transparent', opacity: disabled ? 0.5 : 1 }}>
     <Text maxFontSizeMultiplier={1.6} style={{ color: selected ? '#fff' : colors.ink, fontSize: 15, fontFamily: fonts.bold }}>{label}</Text>
   </PressableScale>;
 }
@@ -99,7 +100,7 @@ export function AssignExamForm({ detail, busy, act, t }: PanelProps) {
   if (!detail.teacher || c.archived) return null;
   const q = query.trim().toLowerCase();
   const matches = q.length < 2 ? [] : (catalog || []).filter((r) => `${r.subject} ${r.year} ${r.exam_title || r.title || ''}`.toLowerCase().includes(q)).slice(0, 12);
-  const label = (r: any) => `${r.subject || ''} · ${r.year || ''} · ${r.exam_title || r.title || r.exam_id}`.slice(0, 100);
+  const label = (r: any) => `${r.subject || ''} / ${r.year || ''} / ${r.exam_title || r.title || r.exam_id}`.slice(0, 100);
   return <View style={s.card}><Text accessibilityRole="header" style={s.heading}>{t('Publier un devoir', 'Pibliye yon devwa')}</Text>
     {failed && <><Text accessibilityRole="alert" style={s.text}>{t('Catalogue indisponible.', 'Katalòg la pa disponib.')}</Text><Button size="sm" variant="secondary" label={t('Réessayer', 'Eseye ankò')} onPress={() => setVersion((v) => v + 1)} /></>}
     {exam ? <View style={s.wrap}><Text style={[s.sub, { flex: 1 }]}>{label(exam)}</Text><Button size="sm" variant="ghost" label={t('Changer', 'Chanje')} onPress={() => { setExam(null); requestId.current = operationId(); }} /></View>
@@ -133,8 +134,8 @@ export function HousesPanel({ detail, busy, act, t, ht }: PanelProps) {
     {!detail.teacher && detail.myHouse && <Text style={s.text}>{t('Ta maison', 'Kay ou')} : <Text style={{ fontFamily: fonts.bold }}>{houses.find((h) => h.id === detail.myHouse)?.name}</Text></Text>}
     {houses.length > 0 && <Text style={s.muted}>{t('Total des XP de pratique de la semaine, par maison.', 'Total XP pratik semèn nan, pou chak kay.')}</Text>}
     {houses.map((h) => <View key={h.id} style={s.row} accessible accessibilityLabel={`${h.rank}. ${h.name}, ${h.xp} XP, ${h.members} ${t('élèves', 'elèv')}`}>
-      <View style={[s.wrap, { alignItems: 'center' }]}><Dot color={h.color} /><Text style={s.sub}>{h.rank}. {h.name}{detail.myHouse === h.id ? ` · ${t('Ta maison', 'Kay ou')}` : ''}</Text></View>
-      <Text style={s.text}>{h.xp} XP · {h.members} {t('élèves', 'elèv')} · {h.completed} {t('devoirs', 'devwa')}</Text></View>)}
+      <View style={[s.wrap, { alignItems: 'center' }]}><Dot color={h.color} /><Text style={s.sub}>{h.rank}. {h.name}{detail.myHouse === h.id ? ` / ${t('Ta maison', 'Kay ou')}` : ''}</Text></View>
+      <Text style={s.text}>{h.xp} XP / {h.members} {t('élèves', 'elèv')} / {h.completed} {t('devoirs', 'devwa')}</Text></View>)}
     {detail.teacher && !c.archived && (!editing ? <View style={s.wrap}>
       <Button size="sm" variant="secondary" label={houses.length ? t('Modifier les maisons', 'Modifye kay yo') : t('Créer des maisons', 'Kreye kay')} disabled={busy} onPress={() => setEditing(true)} />
       {houses.length > 0 && <Button size="sm" variant="ghost" label={t('Rééquilibrer', 'Reekilibre')} disabled={busy} onPress={() => act('houses-balance', { id: c.id })} />}
@@ -176,9 +177,9 @@ export function FixturesPanel({ detail, busy, act, t, ht, onOpen }: PanelProps &
     {!fixtures.length && <Text style={s.text}>{detail.teacher ? t('Aucun défi pour l’instant.', 'Poko gen defi.') : t('Ton professeur n’a pas encore organisé de défi.', 'Pwofesè ou poko òganize defi.')}</Text>}
     {fixtures.map((f) => <View key={f.id} style={s.row}>
       <Text style={s.sub}>{f.title}</Text>
-      <Text style={s.text}>{f.opponent ? `${t('Contre', 'Kont')} ${f.opponent.title}${f.opponent.school ? ` · ${f.opponent.school}` : ''}` : t('Adversaire à confirmer', 'Advèsè pou konfime')}</Text>
+      <Text style={s.text}>{f.opponent ? `${t('Contre', 'Kont')} ${f.opponent.title}${f.opponent.school ? ` / ${f.opponent.school}` : ''}` : t('Adversaire à confirmer', 'Advèsè pou konfime')}</Text>
       <Text style={{ ...s.text, color: s.colors.azureInk, fontFamily: fonts.bold }}>{fixturePhaseLabel(f, t)}</Text>
-      <Text style={s.muted}>{aggregateLabel(f.aggregate, f.teamSize, t)} · {haitiTime(f.startsAt, ht)}</Text>
+      <Text style={s.muted}>{aggregateLabel(f.aggregate, f.teamSize, t)} / {haitiTime(f.startsAt, ht)}</Text>
       {f.code && <Text style={s.text}>{t('Code pour l’autre professeur', 'Kòd pou lòt pwofesè a')} : <Text style={{ fontFamily: fonts.heading, letterSpacing: 2 }}>{f.code}</Text></Text>}
       {f.state === 'accepted' && <><Text style={s.text}>{t('Ta classe', 'Klas ou')} : {teamScoreLine(f.mine, f.teamSize, t)}</Text><Text style={s.text}>{f.opponent?.title} : {teamScoreLine(f.theirs, f.teamSize, t)}</Text></>}
       <View style={s.wrap}>
@@ -210,8 +211,8 @@ export function FixturesPanel({ detail, busy, act, t, ht, onOpen }: PanelProps &
       <TextInput accessibilityLabel={t('Code du défi', 'Kòd defi a')} placeholder={t('Code du défi', 'Kòd defi a')} placeholderTextColor={s.colors.muted} autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={(v) => { setCode(v.toUpperCase()); setPreview(null); }} style={s.input} />
       <Button variant="secondary" label={t('Voir le défi', 'Wè defi a')} disabled={busy || code.length !== 6} onPress={async () => { setPreview(null); setPreviewError(null); try { setPreview(await classRequest<FixturePreview>('fixture-preview', { code })); } catch (error) { setPreviewError(error); } }} />
       {previewError != null && <Text accessibilityRole="alert" style={{ ...s.text, color: s.colors.dangerInk }}>{classErrorMessage(previewError, ht ? 'ht' : 'fr')}</Text>}
-      {preview && <View style={{ gap: 8 }} accessibilityLiveRegion="polite"><Text style={s.sub}>{preview.title} · {preview.home.title} · {preview.home.school}</Text>
-        <Text style={s.text}>{haitiTime(preview.startsAt, ht)} · {preview.windowHours} h · {aggregateLabel(preview.aggregate, preview.teamSize, t)}</Text>
+      {preview && <View style={{ gap: 8 }} accessibilityLiveRegion="polite"><Text style={s.sub}>{preview.title} / {preview.home.title} / {preview.home.school}</Text>
+        <Text style={s.text}>{haitiTime(preview.startsAt, ht)} / {preview.windowHours} h / {aggregateLabel(preview.aggregate, preview.teamSize, t)}</Text>
         <View style={s.wrap}><Button label={t(`Accepter pour ${c.title}`, `Aksepte pou ${c.title}`)} disabled={busy} onPress={async () => { if (await act('fixture-accept', { id: c.id, code })) { setCode(''); setPreview(null); } }} />
           <Button variant="ghost" label={t('Refuser', 'Refize')} disabled={busy} onPress={async () => { if (await act('fixture-decline', { code })) { setCode(''); setPreview(null); } }} /></View></View>}
     </>}
@@ -240,22 +241,22 @@ export function AnalyticsPanel({ detail, t, ht }: { detail: ClassDetail; t: Tr; 
     {state.error != null && <><Text accessibilityRole="alert" style={{ ...s.text, color: s.colors.dangerInk }}>{classErrorMessage(state.error, ht ? 'ht' : 'fr')}</Text><Button size="sm" variant="secondary" label={t('Réessayer', 'Eseye ankò')} onPress={() => setVersion((v) => v + 1)} /></>}
     {a && <>
       <View style={s.wrap}>{a.courses.map((x) => <Chip radio key={x.id} label={x.name} selected={a.courseId === x.id} onPress={() => setCourseId(x.id)} />)}</View>
-      <Text style={s.text}>{t(`${a.shared} élève(s) inclus`, `${a.shared} elèv ladan`)}{a.notShared > 0 ? ` · ${t(`${a.notShared} n’ont pas encore accepté le partage`, `${a.notShared} poko aksepte pataj la`)}` : ''}</Text>
+      <Text style={s.text}>{t(`${a.shared} élève(s) inclus`, `${a.shared} elèv ladan`)}{a.notShared > 0 ? ` / ${t(`${a.notShared} n’ont pas encore accepté le partage`, `${a.notShared} poko aksepte pataj la`)}` : ''}</Text>
       {a.weakest.length > 0 && <><Text accessibilityRole="header" style={s.sub}>{t('Chapitres à retravailler', 'Chapit pou travay ankò')}</Text>
         {a.weakest.map((cid, i) => <Text key={cid} style={s.text}>{i + 1}. {a.chapters.find((ch) => ch.id === cid)?.title}</Text>)}</>}
       <Text accessibilityRole="header" style={s.sub}>{t('Répartition par chapitre', 'Repatisyon pa chapit')}</Text>
       {a.shared === 0 ? <Text style={s.text}>{t('Aucune donnée partagée pour l’instant.', 'Poko gen done pataje.')}</Text> : a.chapters.map((ch) => <View key={ch.id} style={s.row}>
         <PressableScale accessibilityRole="button" accessibilityLabel={`${ch.title}, ${ch.avgPoints}/100`} accessibilityState={{ expanded: open === ch.id }} onPress={() => setOpen(open === ch.id ? null : ch.id)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={s.sub}>{ch.title} · {ch.avgPoints}/100</Text></PressableScale>
+          <Text style={s.sub}>{ch.title} / {ch.avgPoints}/100</Text></PressableScale>
         <View accessible={false} style={{ flexDirection: 'row', height: 8, overflow: 'hidden', backgroundColor: s.colors.surfaceAlt }}>{LEVELS.map((l) => ch.percent[l] > 0 ? <View key={l} style={{ width: `${ch.percent[l]}%`, backgroundColor: LEVEL_HEX[l] }} /> : null)}</View>
-        <Text style={s.text}>{LEVELS.filter((l) => ch.counts[l]).map((l) => `${levelLabel(l, ht)} ${ch.counts[l]} (${ch.percent[l]} %)`).join(' · ')}</Text>
-        {open === ch.id && ch.lessonRows.map((l) => <Text key={l.id} style={s.muted}>{l.title} : {LEVELS.filter((x) => l.counts[x]).map((x) => `${levelLabel(x, ht)} ${l.counts[x]}`).join(' · ')}</Text>)}
+        <Text style={s.text}>{LEVELS.filter((l) => ch.counts[l]).map((l) => `${levelLabel(l, ht)} ${ch.counts[l]} (${ch.percent[l]} %)`).join(' / ')}</Text>
+        {open === ch.id && ch.lessonRows.map((l) => <Text key={l.id} style={s.muted}>{l.title} : {LEVELS.filter((x) => l.counts[x]).map((x) => `${levelLabel(x, ht)} ${l.counts[x]}`).join(' / ')}</Text>)}
       </View>)}
       {a.students.length > 0 && <><Text accessibilityRole="header" style={s.sub}>{t('Par élève', 'Pa elèv')}</Text>
-        {a.students.map((st) => <View key={st.uid} style={s.row}><Text style={s.sub}>{st.name} · {st.points}/100</Text>
-          <Text style={s.text}>{a.chapters.map((ch) => `${ch.title} : ${levelLabel(st.levels[ch.id] || 'none', ht)}`).join(' · ')}</Text></View>)}</>}
+        {a.students.map((st) => <View key={st.uid} style={s.row}><Text style={s.sub}>{st.name} / {st.points}/100</Text>
+          <Text style={s.text}>{a.chapters.map((ch) => `${ch.title} : ${levelLabel(st.levels[ch.id] || 'none', ht)}`).join(' / ')}</Text></View>)}</>}
       <Text accessibilityRole="header" style={s.sub}>{t('Devoirs', 'Devwa yo')}</Text>
-      {!a.assignments.length ? <Text style={s.text}>{t('Aucun devoir publié.', 'Pa gen devwa pibliye.')}</Text> : a.assignments.map((x) => <Text key={x.id} style={s.text}>{x.title} : {x.completed} {t('terminés', 'fini')} ({x.rate} %) · {x.late} {t('en retard', 'anreta')}</Text>)}
+      {!a.assignments.length ? <Text style={s.text}>{t('Aucun devoir publié.', 'Pa gen devwa pibliye.')}</Text> : a.assignments.map((x) => <Text key={x.id} style={s.text}>{x.title} : {x.completed} {t('terminés', 'fini')} ({x.rate} %) / {x.late} {t('en retard', 'anreta')}</Text>)}
     </>}
   </View>;
 }

@@ -20,6 +20,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Flame } from 'lucide-react-native';
 import { useReduceMotion } from '../../utils/motion';
+import Icon from './Icon';
 
 interface Props {
   size?: number;
@@ -56,7 +57,7 @@ export default function StreakFlame({ size = 14, color = '#fecaca', count }: Pro
 
   return (
     <Animated.View style={style}>
-      <Flame color={color} size={size} />
+      <Icon as={Flame} color={color} size={size} />
     </Animated.View>
   );
 }

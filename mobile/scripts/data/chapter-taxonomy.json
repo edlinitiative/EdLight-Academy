@@ -1,0 +1,3750 @@
+{
+ "version": 1,
+ "notes": [
+  "Chapter ids are global; a taxonomy lists the ids a question of that (level, subject) may take.",
+  "courseUnits link a chapter to EdLight course units (live /api/catalog, = Firestore courses). Empty = no course yet (source \"curriculum\").",
+  "Bac science/economics chapters draw on NS IV and NS III units (bac is cumulative), plus NS I-II units where the bac still examines that content.",
+  "math-ns4 is stored with level_id \"ns3\" in Firestore; courseLevel here is taken from the course id.",
+  "chem-ns2 lessons have no titles in the catalog (\":\"), and chem-ns2/3/4 are hidden courses."
+ ],
+ "taxonomyOf": {
+  "baccalaureat|Mathématiques": "math",
+  "universite|Mathématiques": "math",
+  "9eme_af|Mathématiques": "math9",
+  "baccalaureat|Physique": "phys",
+  "universite|Physique": "phys",
+  "baccalaureat|Chimie": "chem",
+  "universite|Chimie": "chem",
+  "baccalaureat|SVT": "svt",
+  "universite|SVT": "svt",
+  "9eme_af|SVT": "sci9",
+  "baccalaureat|Économie": "econ",
+  "baccalaureat|Philosophie": "philo",
+  "universite|Philosophie": "philo",
+  "baccalaureat|Histoire-Géo": "hg",
+  "9eme_af|Histoire-Géo": "hg",
+  "baccalaureat|Anglais": "ang",
+  "9eme_af|Anglais": "ang",
+  "universite|Anglais": "ang",
+  "baccalaureat|Espagnol": "esp",
+  "9eme_af|Espagnol": "esp",
+  "universite|Espagnol": "esp",
+  "baccalaureat|Kreyòl": "kr",
+  "9eme_af|Kreyòl": "kr",
+  "universite|Kreyòl": "kr",
+  "9eme_af|Français": "fr",
+  "universite|Français": "fr",
+  "baccalaureat|Art & Musique": "art",
+  "9eme_af|Art & Musique": "art",
+  "baccalaureat|Informatique": "info",
+  "universite|Culture Générale": "cg",
+  "9eme_af|Culture Générale": "cg",
+  "universite|Santé": "sante",
+  "universite|Mixed": "mixte"
+ },
+ "taxonomies": {
+  "math": {
+   "id": "math",
+   "title": "Mathématiques (bac, université)",
+   "chapters": [
+    "math.complexes",
+    "math.limites",
+    "math.derivees",
+    "math.etude-fonctions",
+    "math.log-exp",
+    "math.integrales",
+    "math.suites",
+    "math.probabilites",
+    "math.statistiques",
+    "math.barycentre",
+    "math.geometrie",
+    "math.equations",
+    "math.trigonometrie",
+    "math.transformations",
+    "math.financieres",
+    "math.autre",
+    "math.arithmetique",
+    "math.logique-ensembles",
+    "math.calcul-raisonnement"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Mathématiques"
+    },
+    {
+     "level": "universite",
+     "subject": "Mathématiques"
+    }
+   ]
+  },
+  "math9": {
+   "id": "math9",
+   "title": "Mathématiques 9e AF",
+   "chapters": [
+    "math9.nombres",
+    "math9.equations",
+    "math9.fonctions",
+    "math9.proportionnalite",
+    "math9.geometrie-plane",
+    "math9.espace",
+    "math9.trigonometrie",
+    "math9.transformations",
+    "math9.statistiques",
+    "math9.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "9eme_af",
+     "subject": "Mathématiques"
+    }
+   ]
+  },
+  "phys": {
+   "id": "phys",
+   "title": "Physique (bac, université)",
+   "chapters": [
+    "phys.circuits",
+    "phys.condensateurs",
+    "phys.champ-electrique",
+    "phys.magnetisme",
+    "phys.induction",
+    "phys.alternatif",
+    "phys.mecanique",
+    "phys.gravitation",
+    "phys.energie",
+    "phys.oscillations",
+    "phys.ondes",
+    "phys.optique",
+    "phys.thermo",
+    "phys.moderne",
+    "phys.fluides",
+    "phys.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Physique"
+    },
+    {
+     "level": "universite",
+     "subject": "Physique"
+    }
+   ]
+  },
+  "chem": {
+   "id": "chem",
+   "title": "Chimie (bac, université)",
+   "chapters": [
+    "chem.structure",
+    "chem.stoechiometrie",
+    "chem.gaz",
+    "chem.solutions",
+    "chem.acides-bases",
+    "chem.redox",
+    "chem.precipitation",
+    "chem.metaux",
+    "chem.hydrocarbures",
+    "chem.fonctions-organiques",
+    "chem.macromolecules",
+    "chem.thermochimie",
+    "chem.cinetique-equilibre",
+    "chem.autre",
+    "chem.isomerie",
+    "chem.lipides-savons"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Chimie"
+    },
+    {
+     "level": "universite",
+     "subject": "Chimie"
+    }
+   ]
+  },
+  "svt": {
+   "id": "svt",
+   "title": "SVT / biologie (bac, université)",
+   "chapters": [
+    "svt.cellule",
+    "svt.genetique",
+    "svt.reproduction",
+    "svt.nerveux-hormonal",
+    "svt.cardiovasculaire",
+    "svt.respiration",
+    "svt.digestion",
+    "svt.excretion-locomotion",
+    "svt.microbio-immunite",
+    "svt.vegetale",
+    "svt.animale",
+    "svt.ecologie",
+    "svt.paleontologie",
+    "svt.geologie",
+    "svt.autre",
+    "svt.planetologie",
+    "svt.origine-vie-evolution",
+    "svt.ressources-minerales",
+    "svt.anatomie"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "SVT"
+    },
+    {
+     "level": "universite",
+     "subject": "SVT"
+    }
+   ]
+  },
+  "sci9": {
+   "id": "sci9",
+   "title": "Sciences expérimentales 9e AF",
+   "chapters": [
+    "sci9.corps-humain",
+    "sci9.sante",
+    "sci9.vivant",
+    "sci9.environnement",
+    "sci9.terre",
+    "sci9.physique",
+    "sci9.chimie",
+    "sci9.technologie",
+    "sci9.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "9eme_af",
+     "subject": "SVT"
+    }
+   ]
+  },
+  "econ": {
+   "id": "econ",
+   "title": "Économie (bac)",
+   "chapters": [
+    "econ.offre-demande",
+    "econ.consommateur",
+    "econ.marches",
+    "econ.consommation-epargne",
+    "econ.pib",
+    "econ.croissance-developpement",
+    "econ.monnaie",
+    "econ.finances-publiques",
+    "econ.international",
+    "econ.pensee",
+    "econ.entreprise",
+    "econ.outils",
+    "econ.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Économie"
+    }
+   ]
+  },
+  "philo": {
+   "id": "philo",
+   "title": "Philosophie (bac, université)",
+   "chapters": [
+    "philo.existence",
+    "philo.connaissance",
+    "philo.morale",
+    "philo.politique",
+    "philo.religion",
+    "philo.logique",
+    "philo.esthetique",
+    "philo.methode",
+    "philo.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Philosophie"
+    },
+    {
+     "level": "universite",
+     "subject": "Philosophie"
+    }
+   ]
+  },
+  "hg": {
+   "id": "hg",
+   "title": "Histoire-Géographie (bac, 9e)",
+   "chapters": [
+    "hg.haiti-coloniale",
+    "hg.haiti-nationale",
+    "hg.monde-moderne",
+    "hg.monde-contemporain",
+    "hg.civique",
+    "hg.geo-haiti",
+    "hg.geo-physique",
+    "hg.geo-mondiale",
+    "hg.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Histoire-Géo"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Histoire-Géo"
+    }
+   ]
+  },
+  "ang": {
+   "id": "ang",
+   "title": "Anglais",
+   "chapters": [
+    "ang.comprehension",
+    "ang.grammaire",
+    "ang.vocabulaire",
+    "ang.expression-ecrite",
+    "ang.traduction",
+    "ang.communication",
+    "ang.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Anglais"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Anglais"
+    },
+    {
+     "level": "universite",
+     "subject": "Anglais"
+    }
+   ]
+  },
+  "esp": {
+   "id": "esp",
+   "title": "Espagnol",
+   "chapters": [
+    "esp.comprehension",
+    "esp.grammaire",
+    "esp.vocabulaire",
+    "esp.expression-ecrite",
+    "esp.traduction",
+    "esp.communication",
+    "esp.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Espagnol"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Espagnol"
+    },
+    {
+     "level": "universite",
+     "subject": "Espagnol"
+    }
+   ]
+  },
+  "kr": {
+   "id": "kr",
+   "title": "Kreyòl",
+   "chapters": [
+    "kr.comprehension",
+    "kr.grammaire",
+    "kr.vocabulaire",
+    "kr.expression-ecrite",
+    "kr.traduction",
+    "kr.literati",
+    "kr.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Kreyòl"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Kreyòl"
+    },
+    {
+     "level": "universite",
+     "subject": "Kreyòl"
+    }
+   ]
+  },
+  "fr": {
+   "id": "fr",
+   "title": "Français",
+   "chapters": [
+    "fr.comprehension",
+    "fr.grammaire",
+    "fr.vocabulaire",
+    "fr.expression-ecrite",
+    "fr.traduction",
+    "fr.orthographe",
+    "fr.litterature",
+    "fr.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "9eme_af",
+     "subject": "Français"
+    },
+    {
+     "level": "universite",
+     "subject": "Français"
+    }
+   ]
+  },
+  "art": {
+   "id": "art",
+   "title": "Art & Musique",
+   "chapters": [
+    "art.histoire-art",
+    "art.patrimoine",
+    "art.plastiques",
+    "art.musique",
+    "art.spectacle",
+    "art.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Art & Musique"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Art & Musique"
+    }
+   ]
+  },
+  "info": {
+   "id": "info",
+   "title": "Informatique",
+   "chapters": [
+    "info.materiel",
+    "info.logiciels",
+    "info.reseaux",
+    "info.algo",
+    "info.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "baccalaureat",
+     "subject": "Informatique"
+    }
+   ]
+  },
+  "cg": {
+   "id": "cg",
+   "title": "Culture générale (université, 9e)",
+   "chapters": [
+    "cg.histoire-haiti",
+    "cg.histoire-monde",
+    "cg.geographie",
+    "cg.actualite-politique",
+    "cg.economie",
+    "cg.sciences",
+    "cg.lettres-arts",
+    "cg.langue",
+    "cg.logique",
+    "cg.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "universite",
+     "subject": "Culture Générale"
+    },
+    {
+     "level": "9eme_af",
+     "subject": "Culture Générale"
+    }
+   ]
+  },
+  "sante": {
+   "id": "sante",
+   "title": "Santé — examen d’État des infirmières",
+   "chapters": [
+    "sante.materno-infantile",
+    "sante.medico-chirurgical",
+    "sante.mentale",
+    "sante.communautaire",
+    "sante.pharmaco-doses",
+    "sante.fondamentaux",
+    "sante.anatomie-physio",
+    "sante.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "universite",
+     "subject": "Santé"
+    }
+   ]
+  },
+  "mixte": {
+   "id": "mixte",
+   "title": "Épreuve mixte sciences + français (université)",
+   "chapters": [
+    "math.complexes",
+    "math.limites",
+    "math.derivees",
+    "math.etude-fonctions",
+    "math.log-exp",
+    "math.integrales",
+    "math.suites",
+    "math.probabilites",
+    "math.statistiques",
+    "math.barycentre",
+    "math.geometrie",
+    "math.equations",
+    "math.trigonometrie",
+    "math.transformations",
+    "math.financieres",
+    "phys.circuits",
+    "phys.condensateurs",
+    "phys.champ-electrique",
+    "phys.magnetisme",
+    "phys.induction",
+    "phys.alternatif",
+    "phys.mecanique",
+    "phys.gravitation",
+    "phys.energie",
+    "phys.oscillations",
+    "phys.ondes",
+    "phys.optique",
+    "phys.thermo",
+    "phys.moderne",
+    "phys.fluides",
+    "chem.structure",
+    "chem.stoechiometrie",
+    "chem.gaz",
+    "chem.solutions",
+    "chem.acides-bases",
+    "chem.redox",
+    "chem.precipitation",
+    "chem.metaux",
+    "chem.hydrocarbures",
+    "chem.fonctions-organiques",
+    "chem.macromolecules",
+    "chem.thermochimie",
+    "chem.cinetique-equilibre",
+    "fr.comprehension",
+    "fr.grammaire",
+    "fr.vocabulaire",
+    "fr.expression-ecrite",
+    "fr.traduction",
+    "fr.orthographe",
+    "fr.litterature",
+    "mixte.autre"
+   ],
+   "appliesTo": [
+    {
+     "level": "universite",
+     "subject": "Mixed"
+    }
+   ]
+  }
+ },
+ "chapters": {
+  "math.complexes": {
+   "id": "math.complexes",
+   "title": "Nombres complexes",
+   "scope": "forme algébrique/trigonométrique/exponentielle, module, argument, équations dans C, racines n-ièmes, interprétation géométrique (rotations, similitudes via complexes)",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U1",
+     "unitTitle": "Les Nombres Complexes",
+     "lessons": [
+      "Nombres Complexes (Partie 1)",
+      "Nombres Complexes (Partie 2)",
+      "Nombres Complexes (Partie 3)",
+      "Nombres Complexes (Partie 4)",
+      "Nombres Complexes (Partie 5)",
+      "Nombres Complexes (Partie 6)",
+      "Nombres Complexes (Partie 7)"
+     ]
+    }
+   ]
+  },
+  "math.limites": {
+   "id": "math.limites",
+   "title": "Limites et continuité",
+   "scope": "calcul de limites, formes indéterminées, asymptotes, continuité, théorème des valeurs intermédiaires",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U2",
+     "unitTitle": "Les Limites",
+     "lessons": [
+      "Limites et Fonctions",
+      "Limites (Partie 2)",
+      "Limites et Théories",
+      "Limites : Exercices (Partie 1)",
+      "Limites : Exercices (Partie 2)",
+      "Limites des Fonctions Trigonométriques"
+     ]
+    },
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U3",
+     "unitTitle": "Continuité et Dérivées",
+     "lessons": [
+      "Continuité des Fonctions"
+     ]
+    }
+   ]
+  },
+  "math.derivees": {
+   "id": "math.derivees",
+   "title": "Dérivées",
+   "scope": "calcul de dérivées, nombre dérivé, tangente, dérivabilité, dérivée de fonctions composées",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U3",
+     "unitTitle": "Continuité et Dérivées",
+     "lessons": [
+      "Continuité des Fonctions",
+      "Dérivées et Fonctions",
+      "Dérivées des Fonctions Usuelles (Partie 1)",
+      "Dérivées des Fonctions Usuelles (Partie 2)",
+      "Dérivées et Propriétés",
+      "Dérivée et Équation de la Tangente",
+      "Dérivée de la Tangente",
+      "Dérivée et Interprétation Cinématique"
+     ]
+    }
+   ]
+  },
+  "math.etude-fonctions": {
+   "id": "math.etude-fonctions",
+   "title": "Étude de fonctions",
+   "scope": "étude complète d'une fonction (domaine, variations, tableau, extremums, courbe, position relative), fonctions polynômes/rationnelles, bijection réciproque",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns2",
+     "courseName": "Mathématiques NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "MATH-NSII-U2",
+     "unitTitle": "Étude des Fonctions",
+     "lessons": [
+      "Étude d'une Fonction (Partie 1)",
+      "Fonctions et Applications (Partie 1)",
+      "Fonctions et Applications (Partie 2)",
+      "Fonctions Polynomiales et Extremums",
+      "Fonctions Polynomiales : Exercices",
+      "Fonctions Composées",
+      "Fonctions Trigonométriques",
+      "Étude des Fonctions Trigonométriques"
+     ]
+    },
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U2",
+     "unitTitle": "Inéquations et Bijection",
+     "lessons": [
+      "Bijection Réciproque"
+     ]
+    }
+   ]
+  },
+  "math.log-exp": {
+   "id": "math.log-exp",
+   "title": "Fonctions logarithme et exponentielle",
+   "scope": "ln, log, exp, e^x, équations et inéquations avec ln/exp, croissances comparées, études de fonctions où ln ou exp est central",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "math.integrales": {
+   "id": "math.integrales",
+   "title": "Primitives, intégrales et équations différentielles",
+   "scope": "primitives, calcul intégral, aire sous une courbe, intégration par parties, équations différentielles",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "math.suites": {
+   "id": "math.suites",
+   "title": "Suites numériques",
+   "scope": "suites arithmétiques/géométriques, récurrence, convergence, sommes de termes, suites majorées/minorées",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U3",
+     "unitTitle": "Les Suites",
+     "lessons": [
+      "Suites (Partie 1)",
+      "Suites (Partie 2)",
+      "Suites Arithmétiques et Géométriques",
+      "Suites Majorées et Minorées",
+      "Suites Récurrentes",
+      "Suites Récurrentes et Méthodes Graphiques"
+     ]
+    }
+   ]
+  },
+  "math.probabilites": {
+   "id": "math.probabilites",
+   "title": "Probabilités et dénombrement",
+   "scope": "probabilités, événements, équiprobabilité, conditionnelles, variables aléatoires, loi binomiale, combinaisons/arrangements, tirages",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U4",
+     "unitTitle": "Probabilités",
+     "lessons": [
+      "Probabilité",
+      "Probabilités et Propriétés",
+      "Cas d'Équiprobabilité",
+      "Probabilité : Exercices (Partie 1)",
+      "Probabilité : Exercices (Partie 2)",
+      "Probabilité : Exercices (Partie 3)"
+     ]
+    }
+   ]
+  },
+  "math.statistiques": {
+   "id": "math.statistiques",
+   "title": "Statistiques",
+   "scope": "statistiques à une variable (moyenne, médiane, écart-type) et à deux variables (nuage de points, covariance, corrélation, droite d'ajustement)",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U5",
+     "unitTitle": "Statistiques",
+     "lessons": [
+      "Statistiques",
+      "Statistique à une Variable",
+      "Statistiques à Deux Variables (Partie 1)",
+      "Statistiques à Deux Variables (Partie 2)",
+      "Nuage, Points et Corrélation"
+     ]
+    },
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U5",
+     "unitTitle": "Statistique",
+     "lessons": [
+      "Statistique à une Variable"
+     ]
+    }
+   ]
+  },
+  "math.barycentre": {
+   "id": "math.barycentre",
+   "title": "Barycentre",
+   "scope": "barycentre de points pondérés, lignes de niveau, réduction de sommes vectorielles",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns4",
+     "courseName": "Mathématiques NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "MATH-NSIV-U6",
+     "unitTitle": "Le Barycentre",
+     "lessons": [
+      "Barycentre"
+     ]
+    }
+   ]
+  },
+  "math.geometrie": {
+   "id": "math.geometrie",
+   "title": "Vecteurs et géométrie (plan et espace)",
+   "scope": "vecteurs, produit scalaire, produit vectoriel, droites et plans, distances, sphère, orthogonalité, géométrie analytique",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U1",
+     "unitTitle": "Vecteurs et Produit Scalaire",
+     "lessons": [
+      "Produit de Vecteurs (Partie 1)",
+      "Produit de Vecteurs (Partie 2)",
+      "Produit de Vecteurs (Partie 3)",
+      "Produit Scalaire de Dimension 3 (Partie 1)",
+      "Produit Scalaire de Dimension 3 (Partie 2)"
+     ]
+    },
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U4",
+     "unitTitle": "Géométrie dans l'Espace",
+     "lessons": [
+      "Sphère et Plan",
+      "Sphère et Boule",
+      "Distance (Partie 1)",
+      "Distance (Partie 2)",
+      "Orthogonalité et Parallélisme",
+      "Vecteurs Dimension 3",
+      "Plan Médiateur",
+      "Position de l'Espace"
+     ]
+    },
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U4",
+     "unitTitle": "Repères et Cercle",
+     "lessons": [
+      "Repère et Projection",
+      "Repère Cartésien Dimension 3",
+      "Cercle"
+     ]
+    },
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U6",
+     "unitTitle": "Distance dans l'Espace",
+     "lessons": [
+      "Distance Dimension 3"
+     ]
+    }
+   ]
+  },
+  "math.equations": {
+   "id": "math.equations",
+   "title": "Équations, inéquations et systèmes",
+   "scope": "équations/inéquations du 1er et 2nd degré, valeur absolue, systèmes linéaires, matrices et déterminants, programmation linéaire",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns2",
+     "courseName": "Mathématiques NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "MATH-NSII-U1",
+     "unitTitle": "Équations et Inéquations",
+     "lessons": [
+      "Résolution d'Équations et d'Inéquations du Second Degré",
+      "Système d'Équations",
+      "Système d'Équations à Trois Inconnus",
+      "Relation d'Ordre dans R",
+      "Valeur Absolue"
+     ]
+    },
+    {
+     "courseId": "math-ns3",
+     "courseName": "Mathématiques NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "MATH-NSIII-U2",
+     "unitTitle": "Inéquations et Bijection",
+     "lessons": [
+      "Inéquation du Premier Degré",
+      "Inéquation à Deux Inconnus",
+      "Interprétation Géométrique des Équations et Inéquations"
+     ]
+    }
+   ]
+  },
+  "math.trigonometrie": {
+   "id": "math.trigonometrie",
+   "title": "Trigonométrie",
+   "scope": "cercle trigonométrique, formules, équations trigonométriques, triangle rectangle",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U5",
+     "unitTitle": "Trigonométrie",
+     "lessons": [
+      "Cercle Trigonométrique (Partie 1)",
+      "Cercle Trigonométrique (Partie 2)",
+      "Trigonométrie",
+      "Trigonométrie du Triangle Rectangle"
+     ]
+    },
+    {
+     "courseId": "math-ns2",
+     "courseName": "Mathématiques NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "MATH-NSII-U3",
+     "unitTitle": "Droites et Angles",
+     "lessons": [
+      "Droites Parallèles et Perpendiculaires",
+      "Angles ou Arcs Associés (Partie 1)",
+      "Angles ou Arcs Associés (Partie 2)",
+      "Angles ou Arcs Associés (Partie 3)",
+      "Arcs Remarquables et Associés"
+     ]
+    },
+    {
+     "courseId": "math-ns2",
+     "courseName": "Mathématiques NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "MATH-NSII-U4",
+     "unitTitle": "Formules et Équations Trigonométriques",
+     "lessons": [
+      "Formules d'Addition et de Soustraction",
+      "Identités Trigonométriques",
+      "Équations Trigonométriques"
+     ]
+    }
+   ]
+  },
+  "math.transformations": {
+   "id": "math.transformations",
+   "title": "Transformations du plan",
+   "scope": "translations, rotations, homothéties, symétries, similitudes (hors complexes)",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U2",
+     "unitTitle": "Applications et Vecteurs",
+     "lessons": [
+      "Applications Affines",
+      "Applications Linéaires",
+      "Symétrie, Translation et Rotation",
+      "Coordonnées Vecteurs"
+     ]
+    },
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U3",
+     "unitTitle": "Homothéties",
+     "lessons": [
+      "Homothéties",
+      "Homothéties Exercices"
+     ]
+    }
+   ]
+  },
+  "math.financieres": {
+   "id": "math.financieres",
+   "title": "Mathématiques financières",
+   "scope": "pourcentages, intérêts simples et composés, annuités, capitalisation",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U2",
+     "unitTitle": "L'Intérêt Simple",
+     "lessons": [
+      "Intérêt Simple",
+      "Intérêt Simple : Exercices 1",
+      "Intérêt Simple : Exercices 2"
+     ]
+    }
+   ]
+  },
+  "math.autre": {
+   "id": "math.autre",
+   "title": "Autre (mathématiques)",
+   "scope": "rien ne correspond, ou question non mathématique",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "math9.nombres": {
+   "id": "math9.nombres",
+   "title": "Nombres et calculs",
+   "scope": "opérations, fractions, puissances, racines carrées, PGCD/PPCM, écriture scientifique, calcul littéral, identités remarquables",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U1",
+     "unitTitle": "Nombres, Calcul et Proportionnalité",
+     "lessons": [
+      "Règles de Calcul",
+      "Puissance d'un Nombre",
+      "Fractions et Nombres Fractionnaires (Partie 1)",
+      "Fractions et Nombres Fractionnaires (Partie 2)",
+      "Proportionnalité"
+     ]
+    }
+   ]
+  },
+  "math9.equations": {
+   "id": "math9.equations",
+   "title": "Équations, inéquations et systèmes",
+   "scope": "équations/inéquations du 1er degré, systèmes de deux équations, mise en équation de problèmes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "math9.fonctions": {
+   "id": "math9.fonctions",
+   "title": "Fonctions affines et linéaires",
+   "scope": "applications linéaires et affines, représentation graphique, lecture de graphique",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U2",
+     "unitTitle": "Applications et Vecteurs",
+     "lessons": [
+      "Applications Affines",
+      "Applications Linéaires"
+     ]
+    }
+   ]
+  },
+  "math9.proportionnalite": {
+   "id": "math9.proportionnalite",
+   "title": "Proportionnalité et pourcentages",
+   "scope": "proportionnalité, règle de trois, pourcentages, échelles, vitesse moyenne, intérêts",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U1",
+     "unitTitle": "Nombres, Calcul et Proportionnalité",
+     "lessons": [
+      "Proportionnalité"
+     ]
+    }
+   ]
+  },
+  "math9.geometrie-plane": {
+   "id": "math9.geometrie-plane",
+   "title": "Géométrie plane",
+   "scope": "Pythagore, Thalès, angles, triangles, quadrilatères, cercle, périmètres et aires, constructions",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U4",
+     "unitTitle": "Repères et Cercle",
+     "lessons": [
+      "Cercle"
+     ]
+    }
+   ]
+  },
+  "math9.espace": {
+   "id": "math9.espace",
+   "title": "Géométrie dans l’espace",
+   "scope": "solides, volumes, aires latérales, patrons",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "math9.trigonometrie": {
+   "id": "math9.trigonometrie",
+   "title": "Trigonométrie du triangle rectangle",
+   "scope": "sinus, cosinus, tangente dans le triangle rectangle",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U5",
+     "unitTitle": "Trigonométrie",
+     "lessons": [
+      "Trigonométrie du Triangle Rectangle"
+     ]
+    }
+   ]
+  },
+  "math9.transformations": {
+   "id": "math9.transformations",
+   "title": "Transformations et vecteurs",
+   "scope": "symétries, translations, rotations, homothéties, vecteurs, coordonnées",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U2",
+     "unitTitle": "Applications et Vecteurs",
+     "lessons": [
+      "Applications Affines",
+      "Applications Linéaires",
+      "Symétrie, Translation et Rotation",
+      "Coordonnées Vecteurs"
+     ]
+    },
+    {
+     "courseId": "math-ns1",
+     "courseName": "Mathématiques NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "MATH-NSI-U3",
+     "unitTitle": "Homothéties",
+     "lessons": [
+      "Homothéties",
+      "Homothéties Exercices"
+     ]
+    }
+   ]
+  },
+  "math9.statistiques": {
+   "id": "math9.statistiques",
+   "title": "Statistiques",
+   "scope": "tableaux, effectifs, fréquences, moyenne, médiane, diagrammes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "math9.autre": {
+   "id": "math9.autre",
+   "title": "Autre (mathématiques 9e)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "phys.circuits": {
+   "id": "phys.circuits",
+   "title": "Courant continu et circuits",
+   "scope": "intensité, tension, résistance, loi d'Ohm, générateurs et récepteurs (f.é.m., f.c.é.m.), puissance, effet Joule, associations",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns3",
+     "courseName": "Physique NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "PHYS-NSIII-U1",
+     "unitTitle": "Résistance et courant électrique",
+     "lessons": [
+      "Résistance électrique",
+      "Résistance d'un fil homogène",
+      "Densité du courant électrique"
+     ]
+    },
+    {
+     "courseId": "phys-ns3",
+     "courseName": "Physique NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "PHYS-NSIII-U2",
+     "unitTitle": "Générateurs et récepteurs",
+     "lessons": [
+      "Générateurs",
+      "Principe de la conservation de l'énergie",
+      "Puissances électriques d'un générateur",
+      "Récepteurs",
+      "Récepteurs (Partie 2)",
+      "Puissances électriques d'un récepteur"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U1",
+     "unitTitle": "Le courant électrique et ses effets",
+     "lessons": [
+      "Courant électrique",
+      "Effets du courant électrique",
+      "Intensité du courant électrique",
+      "Effets chimiques du courant électrique"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U3",
+     "unitTitle": "L'effet Joule",
+     "lessons": [
+      "Effets calorifiques du courant électrique",
+      "Loi de Joule",
+      "Applications de l'effet Joule"
+     ]
+    }
+   ]
+  },
+  "phys.condensateurs": {
+   "id": "phys.condensateurs",
+   "title": "Condensateurs",
+   "scope": "capacité, charge, énergie, groupements, charge/décharge (RC)",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns3",
+     "courseName": "Physique NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "PHYS-NSIII-U3",
+     "unitTitle": "Les condensateurs",
+     "lessons": [
+      "Condensateurs",
+      "Charge et énergie d'un condensateur",
+      "Groupement des condensateurs",
+      "Groupement des condensateurs (Partie 2)",
+      "Condensateurs et perte d'énergie"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap13",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Condensateurs et inducteurs dans les circuits"
+     ]
+    }
+   ]
+  },
+  "phys.champ-electrique": {
+   "id": "phys.champ-electrique",
+   "title": "Électrostatique et champ électrique",
+   "scope": "loi de Coulomb, champ et potentiel électriques, particule chargée dans un champ électrique uniforme",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "phys.magnetisme": {
+   "id": "phys.magnetisme",
+   "title": "Champ magnétique et force de Laplace",
+   "scope": "champ magnétique (aimants, solénoïde, fil), force de Laplace, force de Lorentz, particule dans un champ magnétique, spectrographe",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap12",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Laplace’s Law & Magnetic Force"
+     ]
+    }
+   ]
+  },
+  "phys.induction": {
+   "id": "phys.induction",
+   "title": "Induction et auto-induction",
+   "scope": "flux magnétique, loi de Faraday/Lenz, f.é.m. induite, bobines, inductance, énergie magnétique, circuit RL",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap11",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Induction électromagnétique"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap13",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Condensateurs et inducteurs dans les circuits"
+     ]
+    }
+   ]
+  },
+  "phys.alternatif": {
+   "id": "phys.alternatif",
+   "title": "Courant alternatif et circuits RLC",
+   "scope": "tension alternative, impédance, déphasage, résonance, puissance en alternatif, oscillations électriques LC, transformateur",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap14",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Circuits AC et résonance"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap15",
+     "unitTitle": "Unité Overview: This unit delves into electromagnetism, focusing on advanced topi",
+     "lessons": [
+      "Transformer & Ruhmkorff Coil"
+     ]
+    }
+   ]
+  },
+  "phys.mecanique": {
+   "id": "phys.mecanique",
+   "title": "Mouvement et lois de Newton",
+   "scope": "cinématique, lois de Newton, chute libre, projectile, plan incliné, frottements, quantité de mouvement, mouvement circulaire",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap2",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Mouvement de projectile",
+      "Mouvement orbital et circulaire"
+     ]
+    },
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U1",
+     "unitTitle": "Mécanique : le mouvement",
+     "lessons": [
+      "Introduction à la mécanique",
+      "Mouvement et référentiel",
+      "Types de trajectoire",
+      "Types de mouvement",
+      "Mécanique : exercices (Partie 1)",
+      "Mécanique : exercices (Partie 2)",
+      "Mécanique : exercices (Partie 3)"
+     ]
+    },
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U4",
+     "unitTitle": "Forces et machines simples",
+     "lessons": [
+      "Notion de force",
+      "Notion de résultante",
+      "Les machines simples",
+      "Le palan",
+      "Plan incliné",
+      "Levier"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U7",
+     "unitTitle": "Force et mouvement",
+     "lessons": [
+      "Force et mouvement"
+     ]
+    }
+   ]
+  },
+  "phys.gravitation": {
+   "id": "phys.gravitation",
+   "title": "Gravitation et satellites",
+   "scope": "loi de gravitation universelle, champ de gravitation, satellites, lois de Kepler",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap2",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Mouvement orbital et circulaire"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U4",
+     "unitTitle": "L'Univers et la gravitation",
+     "lessons": [
+      "Système solaire et planètes",
+      "Galaxie et gravitation"
+     ]
+    }
+   ]
+  },
+  "phys.energie": {
+   "id": "phys.energie",
+   "title": "Travail, énergie et puissance",
+   "scope": "travail d’une force, énergie cinétique/potentielle/mécanique, conservation, puissance mécanique",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns3",
+     "courseName": "Physique NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "PHYS-NSIII-U5",
+     "unitTitle": "Travail et énergie",
+     "lessons": [
+      "Travail",
+      "Énergie"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap2",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Travail, énergie et puissance"
+     ]
+    }
+   ]
+  },
+  "phys.oscillations": {
+   "id": "phys.oscillations",
+   "title": "Oscillations mécaniques",
+   "scope": "pendule simple, pendule élastique (ressort), période, oscillateur harmonique, résonance mécanique",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap6",
+     "unitTitle": "Aperçu de l'unité : Cette unité couvre le mouvement périodique et les phénomènes ondulatoires, en reliant le concept d'oscillation aux ondes",
+     "lessons": [
+      "Oscillation du pendule simple"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap7",
+     "unitTitle": "Aperçu de l'Unité: Cette unité couvre le mouvement périodique et les phénomènes ondulatoires, en reliant le ",
+     "lessons": [
+      "Résonance et ressorts"
+     ]
+    }
+   ]
+  },
+  "phys.ondes": {
+   "id": "phys.ondes",
+   "title": "Ondes",
+   "scope": "ondes mécaniques et sonores, propagation, longueur d’onde, fréquence, interférences, ondes stationnaires, cordes vibrantes, lumière comme onde",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap5",
+     "unitTitle": "Unité Vue d'ensemble : Cette unité couvre le mouvement périodique et les phénomènes ondulatoires, en reliant la notion d'oscillation aux ondes",
+     "lessons": [
+      "Ondes mécaniques"
+     ]
+    }
+   ]
+  },
+  "phys.optique": {
+   "id": "phys.optique",
+   "title": "Optique",
+   "scope": "réflexion, réfraction, miroirs, lentilles, instruments optiques, œil",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap8",
+     "unitTitle": "Unité Overview: This unit covers the behavior of light, including reflection, ref",
+     "lessons": [
+      "Instruments optiques et vision"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap9",
+     "unitTitle": "Unité Overview: This unit covers the behavior of light, including reflection, ref",
+     "lessons": [
+      "Réflexion et miroirs"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap10",
+     "unitTitle": "Unité Overview: This unit covers the behavior of light, including reflection, ref",
+     "lessons": [
+      "Réfraction et lentilles"
+     ]
+    }
+   ]
+  },
+  "phys.thermo": {
+   "id": "phys.thermo",
+   "title": "Chaleur, température et thermodynamique",
+   "scope": "calorimétrie, chaleur massique, changements d’état, dilatation, gaz, premier principe",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns3",
+     "courseName": "Physique NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "PHYS-NSIII-U4",
+     "unitTitle": "Chaleur et température",
+     "lessons": [
+      "Calorimétrie",
+      "Mesure de la quantité de chaleur",
+      "Chaleur",
+      "Température",
+      "Échelles de température"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap16",
+     "unitTitle": "Unité Overview: This unit revisits and deepens understanding of heat, temperature",
+     "lessons": [
+      "Chaleur vs température"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap17",
+     "unitTitle": "Unité Overview: This unit revisits and deepens understanding of heat, temperature",
+     "lessons": [
+      "Expansion thermique"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap18",
+     "unitTitle": "Unité Overview: This unit revisits and deepens understanding of heat, temperature",
+     "lessons": [
+      "First Law of Thermodynamique"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U5",
+     "unitTitle": "Les gaz et la pression",
+     "lessons": [
+      "Dilatation des gaz",
+      "Loi de Charles",
+      "Compressibilité des gaz",
+      "Loi de Dalton",
+      "Pression",
+      "Manomètre"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U6",
+     "unitTitle": "La dilatation des liquides et des solides",
+     "lessons": [
+      "Dilatation des liquides",
+      "Dilatation apparente",
+      "Dilatation des solides",
+      "Dilatation cubique"
+     ]
+    }
+   ]
+  },
+  "phys.moderne": {
+   "id": "phys.moderne",
+   "title": "Physique moderne et nucléaire",
+   "scope": "radioactivité, noyau, demi-vie, réactions nucléaires, effet photoélectrique, photon, modèle atomique, relativité",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap1",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Énergie nucléaire et sécurité"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap3",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Modèle atomique quantique"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap4",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Noyau atomique et radioactivité"
+     ]
+    },
+    {
+     "courseId": "phys-ns4",
+     "courseName": "Physique - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "chap2",
+     "unitTitle": "Unité Overview: This capstone unit introduces 20th-century physics breakthroughs:",
+     "lessons": [
+      "Limite mekanik Newton – Entwodiksyon Relativite"
+     ]
+    }
+   ]
+  },
+  "phys.fluides": {
+   "id": "phys.fluides",
+   "title": "Pression et fluides",
+   "scope": "pression, hydrostatique, poussée d’Archimède, Bernoulli",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U5",
+     "unitTitle": "Pression et hydrostatique",
+     "lessons": [
+      "Notion de pression",
+      "Principe de l'hydrostatique",
+      "Poussée d'Archimède",
+      "Énoncé de la poussée d'Archimède"
+     ]
+    }
+   ]
+  },
+  "phys.autre": {
+   "id": "phys.autre",
+   "title": "Autre (physique)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "chem.structure": {
+   "id": "chem.structure",
+   "title": "Structure de la matière",
+   "scope": "atome, configuration électronique, tableau périodique, liaisons, ions, structure moléculaire (Lewis), polarité",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U2",
+     "unitTitle": "L'Atome",
+     "lessons": [
+      "L'Atome (Partie 1)",
+      "L'Atome (Partie 2)",
+      "Les Unités de Base",
+      "Masse Atomique"
+     ]
+    },
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U4",
+     "unitTitle": "Structure Atomique et Tableau Périodique",
+     "lessons": [
+      "Matière et Atome",
+      "Électrons et Représentation Symbolique",
+      "Tableau Périodique : Électrons et Protons",
+      "Nombre Atomique : Exercices",
+      "Calculer la Charge d'un Atome",
+      "Structure Électronique d'un Atome",
+      "Règle de l'Octet (Duet)",
+      "Ionisation",
+      "Symbole des Atomes"
+     ]
+    },
+    {
+     "courseId": "chem-ns2",
+     "courseName": "Chimie - NSII",
+     "courseLevel": "NS2",
+     "courseHidden": true,
+     "unitId": "chap1",
+     "unitTitle": "Structure de la matière",
+     "lessons": []
+    },
+    {
+     "courseId": "chem-ns2",
+     "courseName": "Chimie - NSII",
+     "courseLevel": "NS2",
+     "courseHidden": true,
+     "unitId": "chap2",
+     "unitTitle": "Structure atomique",
+     "lessons": []
+    },
+    {
+     "courseId": "chem-ns2",
+     "courseName": "Chimie - NSII",
+     "courseLevel": "NS2",
+     "courseHidden": true,
+     "unitId": "chap3",
+     "unitTitle": "Tableau périodique",
+     "lessons": []
+    },
+    {
+     "courseId": "chem-ns2",
+     "courseName": "Chimie - NSII",
+     "courseLevel": "NS2",
+     "courseHidden": true,
+     "unitId": "chap4",
+     "unitTitle": "Liaisons chimiques",
+     "lessons": []
+    }
+   ]
+  },
+  "chem.stoechiometrie": {
+   "id": "chem.stoechiometrie",
+   "title": "Réactions chimiques et stœchiométrie",
+   "scope": "équilibrer une équation, mole, masse molaire, réactif limitant, rendement, calculs de masses/quantités, nomenclature minérale",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U1",
+     "unitTitle": "Grandeurs et Mesures",
+     "lessons": [
+      "Masse et Poids",
+      "Volume et Mole (Quantité de matière)",
+      "Masse Volumique et Molaire",
+      "Densité, Température, Pression",
+      "Pression et Gaz (Exercices)",
+      "Différentes Expressions de la Pression",
+      "Exercices Significatifs"
+     ]
+    },
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U5",
+     "unitTitle": "Molécules, Nomenclature et Réactions Chimiques",
+     "lessons": [
+      "Molécules et Atomes",
+      "Nomenclature : Composés Binaires",
+      "Nomenclature des Halogènes et Sulfures",
+      "Mole : Quantité de Matière",
+      "Les Réactions Chimiques",
+      "Les Réactions Chimiques : Équations"
+     ]
+    }
+   ]
+  },
+  "chem.gaz": {
+   "id": "chem.gaz",
+   "title": "Les gaz",
+   "scope": "lois de Boyle, Charles, gaz parfaits (PV=nRT), volume molaire, pressions partielles",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap1",
+     "unitTitle": "Chapitre 1: Lois des gaz et propriétés des gaz",
+     "lessons": [
+      "Introduction aux propriétés et comportement des gaz"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap2",
+     "unitTitle": "Chapitre 1: Lois des gaz et propriétés des gaz",
+     "lessons": [
+      "Boyle’s and Charles’ Gas Laws"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap3",
+     "unitTitle": "Chapitre 1: Lois des gaz et propriétés des gaz",
+     "lessons": [
+      "Loi des gaz parfaits et calculs"
+     ]
+    }
+   ]
+  },
+  "chem.solutions": {
+   "id": "chem.solutions",
+   "title": "Solutions et concentrations",
+   "scope": "concentration molaire/massique, dilution, préparation, solubilité",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap4",
+     "unitTitle": "Chapitre 2: Solutions et solubilité",
+     "lessons": [
+      "L'eau comme solvant universel et traitement de l'eau"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap5",
+     "unitTitle": "Chapitre 2: Solutions et solubilité",
+     "lessons": [
+      "Concentration des solutions"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap6",
+     "unitTitle": "Chapitre 2: Solutions et solubilité",
+     "lessons": [
+      "Le concept de mole et la quantité de matière"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap7",
+     "unitTitle": "Chapitre 2: Solutions et solubilité",
+     "lessons": [
+      "Techniques de préparation et de dilution de solutions"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap8",
+     "unitTitle": "Chapitre 2: Solutions et solubilité",
+     "lessons": [
+      "Solubilité et facteurs qui l'affectent"
+     ]
+    },
+    {
+     "courseId": "chem-ns2",
+     "courseName": "Chimie - NSII",
+     "courseLevel": "NS2",
+     "courseHidden": true,
+     "unitId": "chap5",
+     "unitTitle": "Solutions et mélanges",
+     "lessons": []
+    }
+   ]
+  },
+  "chem.acides-bases": {
+   "id": "chem.acides-bases",
+   "title": "Acides et bases",
+   "scope": "pH, acides/bases forts et faibles, Ka/pKa, neutralisation, dosage, solutions tampons, indicateurs",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap9",
+     "unitTitle": "Chapitre 3: Acides et bases",
+     "lessons": [
+      "Acides forts, bases fortes et calculs de pH"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap10",
+     "unitTitle": "Chapitre 3: Acides et bases",
+     "lessons": [
+      "L'échelle de pH et l'auto-ionisation de l'eau"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap11",
+     "unitTitle": "Chapitre 3: Acides et bases",
+     "lessons": [
+      "Introduction aux acides et bases"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap12",
+     "unitTitle": "Chapitre 3: Acides et bases",
+     "lessons": [
+      "Réactions acide-base et neutralisation"
+     ]
+    },
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap4",
+     "unitTitle": "Acides et bases",
+     "lessons": [
+      "Definisyon Asid ak Baz – Arrhenius ak Brønsted-Lowry",
+      "Fos Asid ak Baz – Asid Fò vs Fèb, Baz Fò vs Fèb, ak Echèl pH",
+      "Reyaksyon Netralizasyon – Asid + Baz = Sèl + Dlo",
+      "Solisyon Tampon – Ki jan yo Estabilize pH"
+     ]
+    }
+   ]
+  },
+  "chem.redox": {
+   "id": "chem.redox",
+   "title": "Oxydoréduction et électrochimie",
+   "scope": "oxydant/réducteur, nombres d’oxydation, équilibrage redox, piles, électrolyse, corrosion",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap13",
+     "unitTitle": "Chapitre 4: Réactions redox",
+     "lessons": [
+      "Bases de l'oxydation et de la réduction"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap14",
+     "unitTitle": "Chapitre 4: Réactions redox",
+     "lessons": [
+      "Réactions redox dans la vie quotidienne"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap15",
+     "unitTitle": "Chapitre 4: Réactions redox",
+     "lessons": [
+      "Nombres d'oxydation et équilibrage des équations redox"
+     ]
+    },
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap5",
+     "unitTitle": "Électrochimie",
+     "lessons": [
+      "Aplikasyon Elektwochimi – Batri, Kowozyon, ak Pwoteksyon",
+      "Balansman Ekwasyon Redox – Metòd Half-Reaction",
+      "Batri Chajabl & Endistriyèl",
+      "Oksidasyon ak Rediksyon – Konsèp Debaz Redox",
+      "Pile galvanique"
+     ]
+    },
+    {
+     "courseId": "phys-ns2",
+     "courseName": "Physique NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "PHYS-NSII-U2",
+     "unitTitle": "L'électrolyse",
+     "lessons": [
+      "Électrolyse simple",
+      "Électrolyse complexe",
+      "Électrolyse complexe (Partie 2)",
+      "Lois qualitatives de l'électrolyse",
+      "Lois quantitatives de l'électrolyse"
+     ]
+    }
+   ]
+  },
+  "chem.precipitation": {
+   "id": "chem.precipitation",
+   "title": "Réactions de précipitation",
+   "scope": "précipités, ions spectateurs, tests d’identification des ions",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap16",
+     "unitTitle": "Chapitre 5: Réactions de précipitation",
+     "lessons": [
+      "Applications des réactions de précipitation"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap17",
+     "unitTitle": "Chapitre 5: Réactions de précipitation",
+     "lessons": [
+      "Introduction aux réactions de précipitation"
+     ]
+    }
+   ]
+  },
+  "chem.metaux": {
+   "id": "chem.metaux",
+   "title": "Métaux et réactivité",
+   "scope": "série de réactivité, extraction et purification des métaux, propriétés métalliques",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap18",
+     "unitTitle": "Chapitre 6: Réactivité et extraction des métaux",
+     "lessons": [
+      "Extraction des minerais et méthodes d'extraction des métaux"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap19",
+     "unitTitle": "Chapitre 6: Réactivité et extraction des métaux",
+     "lessons": [
+      "Électrolyse pour la purification et la protection des métaux"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap20",
+     "unitTitle": "Chapitre 6: Réactivité et extraction des métaux",
+     "lessons": [
+      "Structure et propriétés métalliques"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap21",
+     "unitTitle": "Chapitre 6: Réactivité et extraction des métaux",
+     "lessons": [
+      "Pèfòmans ak Pwopriyete"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap22",
+     "unitTitle": "Chapitre 6: Réactivité et extraction des métaux",
+     "lessons": [
+      "Série de réactivité des métaux et caractère métallique"
+     ]
+    }
+   ]
+  },
+  "chem.hydrocarbures": {
+   "id": "chem.hydrocarbures",
+   "title": "Hydrocarbures",
+   "scope": "alcanes, alcènes, alcynes, benzène/aromatiques, nomenclature UICPA, isomérie, réactions de substitution/addition, combustion",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap23",
+     "unitTitle": "Chapitre 7: Chimie organique - carbone et hydrocarbures",
+     "lessons": [
+      "L'atome de carbone et ses propriétés"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap24",
+     "unitTitle": "Chapitre 7: Chimie organique - carbone et hydrocarbures",
+     "lessons": [
+      "Chaînes de carbone et types d'hydrocarbures"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap25",
+     "unitTitle": "Chapitre 7: Chimie organique - carbone et hydrocarbures",
+     "lessons": [
+      "Nomenclature UIPAC de base"
+     ]
+    },
+    {
+     "courseId": "chem-ns3",
+     "courseName": "Chimie - NSIII",
+     "courseLevel": "NS3",
+     "courseHidden": true,
+     "unitId": "chap26",
+     "unitTitle": "Chapitre 7: Chimie organique - carbone et hydrocarbures",
+     "lessons": [
+      "Propriétés et utilisations des hydrocarbures"
+     ]
+    },
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap6",
+     "unitTitle": "Chimie organique",
+     "lessons": [
+      "Entwodiksyon a Chimi Òganik – Enpòtans Kabòn",
+      "Estrikti ak Izomeri – Fòmil Estriktirèl, Izomè Konstitisyonèl ak Espasyal",
+      "Fanmi Idrokarbur – Alkan, Alkèn, Alkyn, ak Aromatik",
+      "Eg: Alkan + Klò",
+      "Reaktivite Alkèn ak Alkin – Adisyon sou Liyzon Doub/Trèb",
+      "Eg: Benzèn"
+     ]
+    }
+   ]
+  },
+  "chem.fonctions-organiques": {
+   "id": "chem.fonctions-organiques",
+   "title": "Fonctions organiques oxygénées et azotées",
+   "scope": "alcools (classes, oxydation), aldéhydes, cétones, acides carboxyliques, esters et estérification, amines, amides, savons",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "chem.macromolecules": {
+   "id": "chem.macromolecules",
+   "title": "Macromolécules et polymères",
+   "scope": "polymérisation, polymères, protéines, sucres, macromolécules naturelles et synthétiques",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "chem.thermochimie": {
+   "id": "chem.thermochimie",
+   "title": "Thermochimie",
+   "scope": "chaleur de réaction, enthalpie, réactions exo/endothermiques, calorimétrie",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap1",
+     "unitTitle": "Thermochimie",
+     "lessons": [
+      "Aplikasyon Tèrmochimi nan Lavi Toulejou",
+      "Entwodiksyon a Tèrmochimi – Chalè nan Reyaksyon Chimik",
+      "Mezire Chalè nan Reyaksyon – Kalorimetri Senp",
+      "Reyaksyon Egzotèrmik ak Endotèrmik – Egzanp ak Dyagram Enèji"
+     ]
+    }
+   ]
+  },
+  "chem.cinetique-equilibre": {
+   "id": "chem.cinetique-equilibre",
+   "title": "Cinétique et équilibre chimique",
+   "scope": "vitesse de réaction, catalyseurs, équilibre, constante d’équilibre, Le Châtelier",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap2",
+     "unitTitle": "Vitesses de réaction",
+     "lessons": [
+      "Entwodiksyon a Vitès Reyaksyon – Ki jan vit Reaksyon Chimik yo ye?",
+      "Faktè ki Enfliyanse Vitès Reyaksyon – Teori Kolizyon",
+      "Katalisè ak Reyaksyon – Wòl Katalis nan Vitès Reyaksyon"
+     ]
+    },
+    {
+     "courseId": "chem-ns4",
+     "courseName": "Chimie - NSIV",
+     "courseLevel": "NS4",
+     "courseHidden": true,
+     "unitId": "chap3",
+     "unitTitle": "Équilibre chimique",
+     "lessons": [
+      "Entwodiksyon ak Ekilib Chimik – Reaksyon Reyèsib",
+      "Eksprèsyon Matematik Ekilib",
+      "Prensip Le Châtelier – Kijan Ekilib Reyaji a Chanjman"
+     ]
+    }
+   ]
+  },
+  "chem.autre": {
+   "id": "chem.autre",
+   "title": "Autre (chimie)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "svt.cellule": {
+   "id": "svt.cellule",
+   "title": "Cytologie et histologie",
+   "scope": "cellule, organites, membrane, mitose/méiose, tissus, biologie cellulaire",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.genetique": {
+   "id": "svt.genetique",
+   "title": "Génétique et hérédité",
+   "scope": "ADN, gènes, chromosomes, lois de Mendel, croisements, mutations, hérédité humaine, groupes sanguins (transmission), synthèse des protéines",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.reproduction": {
+   "id": "svt.reproduction",
+   "title": "Reproduction",
+   "scope": "appareils reproducteurs, gamétogenèse, fécondation, cycle menstruel, grossesse, contraception, reproduction des plantes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.nerveux-hormonal": {
+   "id": "svt.nerveux-hormonal",
+   "title": "Système nerveux et hormonal",
+   "scope": "neurone, influx nerveux, réflexes, encéphale, organes des sens, glandes endocrines, hypophyse, hormones",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.cardiovasculaire": {
+   "id": "svt.cardiovasculaire",
+   "title": "Sang et système cardiovasculaire",
+   "scope": "cœur, vaisseaux, circulation, sang et ses éléments, groupes sanguins, lymphe",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.respiration": {
+   "id": "svt.respiration",
+   "title": "Respiration",
+   "scope": "appareil respiratoire, échanges gazeux, respiration cellulaire, fermentation",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.digestion": {
+   "id": "svt.digestion",
+   "title": "Digestion et nutrition",
+   "scope": "appareil digestif, enzymes, absorption, aliments, métabolisme, vitamines",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.excretion-locomotion": {
+   "id": "svt.excretion-locomotion",
+   "title": "Excrétion, squelette et autres systèmes",
+   "scope": "rein et appareil urinaire, peau, squelette, muscles, articulations, anatomie générale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.microbio-immunite": {
+   "id": "svt.microbio-immunite",
+   "title": "Microbiologie et immunologie",
+   "scope": "bactéries, virus, parasites, maladies infectieuses, immunité, vaccins, anticorps, hygiène",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.vegetale": {
+   "id": "svt.vegetale",
+   "title": "Biologie végétale",
+   "scope": "morphologie et anatomie des plantes, photosynthèse, nutrition végétale, classification des plantes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.animale": {
+   "id": "svt.animale",
+   "title": "Biologie animale et classification",
+   "scope": "zoologie, classification des êtres vivants, anatomie comparée",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.ecologie": {
+   "id": "svt.ecologie",
+   "title": "Écologie et environnement",
+   "scope": "écosystèmes, chaînes alimentaires, pollution, sol, ressources, environnement",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.paleontologie": {
+   "id": "svt.paleontologie",
+   "title": "Paléontologie et évolution",
+   "scope": "fossiles, ères géologiques, stratigraphie, évolution, lignée humaine, crises biologiques",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.geologie": {
+   "id": "svt.geologie",
+   "title": "Géologie",
+   "scope": "structure du globe, roches, minéraux et minerais, tectonique, volcans, séismes, atmosphère",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "svt.autre": {
+   "id": "svt.autre",
+   "title": "Autre (SVT)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "sci9.corps-humain": {
+   "id": "sci9.corps-humain",
+   "title": "Le corps humain",
+   "scope": "appareils digestif, respiratoire, circulatoire, urinaire, reproducteur, nerveux, squelette, organes des sens",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.sante": {
+   "id": "sci9.sante",
+   "title": "Santé et hygiène",
+   "scope": "maladies, microbes, vaccins, hygiène, nutrition, drogues, IST",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.vivant": {
+   "id": "sci9.vivant",
+   "title": "Êtres vivants et plantes",
+   "scope": "classification, plantes, photosynthèse, reproduction des végétaux et animaux, cellule",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.environnement": {
+   "id": "sci9.environnement",
+   "title": "Environnement et écologie",
+   "scope": "sol, érosion, pollution, écosystèmes, ressources naturelles, déforestation",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.terre": {
+   "id": "sci9.terre",
+   "title": "La Terre et l’univers",
+   "scope": "structure de la Terre, roches, séismes, atmosphère, système solaire",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.physique": {
+   "id": "sci9.physique",
+   "title": "Physique (forces, pression, énergie, électricité)",
+   "scope": "masse, poids, pression, travail, énergie, machines simples, électricité, chaleur",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U3",
+     "unitTitle": "Masse, volume et poids",
+     "lessons": [
+      "Masse et volume",
+      "Solides à formes géométriques",
+      "Masse volumique et densité",
+      "Poids et masse",
+      "Représentation du poids",
+      "Poids volumique"
+     ]
+    },
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U4",
+     "unitTitle": "Forces et machines simples",
+     "lessons": [
+      "Notion de force",
+      "Notion de résultante",
+      "Les machines simples",
+      "Le palan",
+      "Plan incliné",
+      "Levier"
+     ]
+    },
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U5",
+     "unitTitle": "Pression et hydrostatique",
+     "lessons": [
+      "Notion de pression",
+      "Principe de l'hydrostatique",
+      "Poussée d'Archimède",
+      "Énoncé de la poussée d'Archimède"
+     ]
+    }
+   ]
+  },
+  "sci9.chimie": {
+   "id": "sci9.chimie",
+   "title": "Chimie (matière et transformations)",
+   "scope": "états de la matière, mélanges, atome, réactions chimiques, acides/bases simples",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U2",
+     "unitTitle": "L'Atome",
+     "lessons": [
+      "L'Atome (Partie 1)",
+      "L'Atome (Partie 2)",
+      "Les Unités de Base",
+      "Masse Atomique"
+     ]
+    },
+    {
+     "courseId": "chem-ns1",
+     "courseName": "Chimie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "CHEM-NSI-U5",
+     "unitTitle": "Molécules, Nomenclature et Réactions Chimiques",
+     "lessons": [
+      "Molécules et Atomes",
+      "Nomenclature : Composés Binaires",
+      "Nomenclature des Halogènes et Sulfures",
+      "Mole : Quantité de Matière",
+      "Les Réactions Chimiques",
+      "Les Réactions Chimiques : Équations"
+     ]
+    },
+    {
+     "courseId": "phys-ns1",
+     "courseName": "Physique NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "PHYS-NSI-U2",
+     "unitTitle": "L'atome et les états de la matière",
+     "lessons": [
+      "Atome : définition et historicité",
+      "Structure et représentation de l'atome",
+      "États de la matière",
+      "Propriétés des états de la matière",
+      "Changements d'état"
+     ]
+    }
+   ]
+  },
+  "sci9.technologie": {
+   "id": "sci9.technologie",
+   "title": "Technologie",
+   "scope": "objets techniques, outils, processus de fabrication",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sci9.autre": {
+   "id": "sci9.autre",
+   "title": "Autre (sciences 9e)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "econ.offre-demande": {
+   "id": "econ.offre-demande",
+   "title": "Offre, demande et équilibre du marché",
+   "scope": "fonctions et courbes d’offre et de demande, déplacements, équilibre, élasticité, prix plafond/plancher, offre et demande agrégées, courbe de Laffer",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U2",
+     "unitTitle": "La Demande",
+     "lessons": [
+      "Fonction de la Demande",
+      "Déplacement de la Courbe de Demande",
+      "Courbe de la Demande Agrégée",
+      "Déplacement de la Demande Agrégée",
+      "Demande Agrégée des Acteurs Économiques"
+     ]
+    },
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U3",
+     "unitTitle": "L'Offre Agrégée et la Courbe de Laffer",
+     "lessons": [
+      "Offre Agrégée",
+      "Déplacement de l'Offre Agrégée",
+      "Courbe de Laffer"
+     ]
+    },
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U6",
+     "unitTitle": "Production, Demande et Offre",
+     "lessons": [
+      "Chômage Volontaire et Involontaire",
+      "Circuit Économique",
+      "Équilibre de Production et de Prix QA et DA",
+      "Facteurs Affectant la Demande",
+      "Notion de Demande",
+      "Notion de l'Offre"
+     ]
+    },
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U1",
+     "unitTitle": "Notions Fondamentales",
+     "lessons": [
+      "Notion de Demande",
+      "Notion d'Offre",
+      "Notion de Budget",
+      "Notion d'Équilibre",
+      "Notion de Biens",
+      "Notion de Besoins",
+      "Notion d'Élasticité",
+      "Chômage"
+     ]
+    }
+   ]
+  },
+  "econ.consommateur": {
+   "id": "econ.consommateur",
+   "title": "Théorie du consommateur",
+   "scope": "utilité totale et marginale, maximisation, contrainte budgétaire, TMS",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U4",
+     "unitTitle": "La Théorie de l'Utilité",
+     "lessons": [
+      "Utilité Totale et Marginale",
+      "Fonction d'Utilité",
+      "Maximisation de la Fonction d'Utilité",
+      "Maximisation d'Utilité"
+     ]
+    },
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U6",
+     "unitTitle": "Notions Complémentaires",
+     "lessons": [
+      "Taux Marginal de Substitution"
+     ]
+    }
+   ]
+  },
+  "econ.marches": {
+   "id": "econ.marches",
+   "title": "Structures de marché et producteur",
+   "scope": "concurrence pure et parfaite, monopole, oligopole, cartel, trust, coûts, recettes, profit",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns4",
+     "courseName": "Économie NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "ECON-NSIV-U4",
+     "unitTitle": "Les Structures de Marché",
+     "lessons": [
+      "Structure de Marché",
+      "Marché de Concurrence Pure et Parfaite",
+      "Cartel et Trust"
+     ]
+    },
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U6",
+     "unitTitle": "Notions Complémentaires",
+     "lessons": [
+      "Profit"
+     ]
+    }
+   ]
+  },
+  "econ.consommation-epargne": {
+   "id": "econ.consommation-epargne",
+   "title": "Consommation, épargne et investissement (modèle keynésien)",
+   "scope": "fonction de consommation, propensions (PMC, PMS), épargne, investissement, multiplicateur, revenu disponible",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U1",
+     "unitTitle": "Consommation et Épargne",
+     "lessons": [
+      "Propension à Épargner",
+      "Relation entre Épargne et Investissement",
+      "Consommation et Épargne",
+      "La Fonction de Consommation",
+      "Représentation Graphique de l'Épargne",
+      "Représentation Graphique de la Fonction de Consommation",
+      "Les Trois Équilibres"
+     ]
+    },
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U3",
+     "unitTitle": "Fondements et Investissement",
+     "lessons": [
+      "Fondements de l'Économie",
+      "Investissement",
+      "Formes d'Investissement"
+     ]
+    }
+   ]
+  },
+  "econ.pib": {
+   "id": "econ.pib",
+   "title": "PIB et comptabilité nationale",
+   "scope": "PIB nominal/réel, PNB, agrégats, circuit économique, indicateurs macroéconomiques, chômage, inflation (mesure)",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns4",
+     "courseName": "Économie NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "ECON-NSIV-U2",
+     "unitTitle": "Le Produit Intérieur Brut (PIB)",
+     "lessons": [
+      "Produit Intérieur Brut (PIB)",
+      "PIB (Exercices)"
+     ]
+    },
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U7",
+     "unitTitle": "Croissance et Indicateurs Économiques",
+     "lessons": [
+      "PIB Nominal et Réel",
+      "PMS en Fonction du PIB Réel"
+     ]
+    },
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U4",
+     "unitTitle": "Macroéconomie et Économie Internationale",
+     "lessons": [
+      "Indicateurs Macroéconomiques"
+     ]
+    }
+   ]
+  },
+  "econ.croissance-developpement": {
+   "id": "econ.croissance-developpement",
+   "title": "Croissance et développement",
+   "scope": "croissance économique, développement, IDH, pauvreté, dette, développement durable, obstacles",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns4",
+     "courseName": "Économie NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "ECON-NSIV-U5",
+     "unitTitle": "La Croissance Économique",
+     "lessons": [
+      "Croissance Économique"
+     ]
+    },
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U7",
+     "unitTitle": "Croissance et Indicateurs Économiques",
+     "lessons": [
+      "Obstacles à la Croissance Économique",
+      "La Dette",
+      "Développement"
+     ]
+    }
+   ]
+  },
+  "econ.monnaie": {
+   "id": "econ.monnaie",
+   "title": "Monnaie, banque et crédit",
+   "scope": "fonctions de la monnaie, masse monétaire, système bancaire, BRH, crédit, taux d’intérêt, inflation, politique monétaire",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U4",
+     "unitTitle": "La Monnaie et le Système Bancaire",
+     "lessons": [
+      "La Monnaie",
+      "Offre de Monnaie",
+      "Fonctions de la Monnaie",
+      "Motif de Détention de la Monnaie",
+      "Masse Monétaire Partie 1",
+      "Masse Monétaire Partie 2",
+      "Système Bancaire",
+      "Instruments de la Politique Monétaire"
+     ]
+    }
+   ]
+  },
+  "econ.finances-publiques": {
+   "id": "econ.finances-publiques",
+   "title": "Finances publiques et politique budgétaire",
+   "scope": "budget de l’État, impôts, politique fiscale et budgétaire, entreprise publique",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U5",
+     "unitTitle": "Politiques Budgétaire et Fiscale",
+     "lessons": [
+      "Politique Fiscale",
+      "Budget et Politique Budgétaire"
+     ]
+    }
+   ]
+  },
+  "econ.international": {
+   "id": "econ.international",
+   "title": "Commerce international",
+   "scope": "avantage absolu/comparatif, balance commerciale et des paiements, intégration régionale (CARICOM, MERCOSUR), taux de change",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U8",
+     "unitTitle": "Économie Rurale et Internationale",
+     "lessons": [
+      "Économie Internationale Partie 1",
+      "Économie Internationale Partie 2",
+      "Économie Internationale Partie 3",
+      "MERCOSUR"
+     ]
+    },
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U4",
+     "unitTitle": "Macroéconomie et Économie Internationale",
+     "lessons": [
+      "Économie Internationale",
+      "Avantage Absolu"
+     ]
+    }
+   ]
+  },
+  "econ.pensee": {
+   "id": "econ.pensee",
+   "title": "Courants de pensée économique",
+   "scope": "mercantilisme, physiocrates, classiques, marxisme, keynésianisme, monétarisme, nouveaux classiques",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns4",
+     "courseName": "Économie NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "ECON-NSIV-U1",
+     "unitTitle": "Le Mercantilisme",
+     "lessons": [
+      "Le Mercantilisme",
+      "Le Mercantilisme (Partie 2)",
+      "Mercantilisme Français",
+      "Mercantilisme Anglais",
+      "Mercantilisme Espagnol"
+     ]
+    },
+    {
+     "courseId": "econ-ns4",
+     "courseName": "Économie NS4",
+     "courseLevel": "NS4",
+     "courseHidden": false,
+     "unitId": "ECON-NSIV-U3",
+     "unitTitle": "Écoles et Théories Économiques",
+     "lessons": [
+      "Les Nouvelles Économies Classiques",
+      "Théorie Quantitative de la Monnaie",
+      "Marxisme et Caractéristiques",
+      "Le Monétarisme",
+      "Théorie Classique",
+      "Théorie Keynésienne",
+      "Théories Traditionnelles"
+     ]
+    }
+   ]
+  },
+  "econ.entreprise": {
+   "id": "econ.entreprise",
+   "title": "Entreprise, projet et économie rurale",
+   "scope": "formes et types d’entreprises, sociétés, intégration, projet et planification, économie rurale",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U2",
+     "unitTitle": "L'Entreprise",
+     "lessons": [
+      "Notion d'Entreprise",
+      "Formes d'Entreprise",
+      "Types d'Entreprises",
+      "Société par Actions",
+      "Avantages Accordés par les Entreprises",
+      "Formes d'Intégration"
+     ]
+    },
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U3",
+     "unitTitle": "Frontière des Possibilités et Méthodes",
+     "lessons": [
+      "Frontière des Possibilités",
+      "Méthodes de l'Économie"
+     ]
+    },
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U5",
+     "unitTitle": "Projet et Planification",
+     "lessons": [
+      "Notion de Projet",
+      "La Planification"
+     ]
+    },
+    {
+     "courseId": "econ-ns2",
+     "courseName": "Économie NS2",
+     "courseLevel": "NS2",
+     "courseHidden": false,
+     "unitId": "ECON-NSII-U8",
+     "unitTitle": "Économie Rurale et Internationale",
+     "lessons": [
+      "Économie Rurale"
+     ]
+    }
+   ]
+  },
+  "econ.outils": {
+   "id": "econ.outils",
+   "title": "Outils mathématiques de l’économiste",
+   "scope": "pentes, fonctions, systèmes, intérêt simple/composé appliqués à l’économie",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "econ-ns3",
+     "courseName": "Économie NS3",
+     "courseLevel": "NS3",
+     "courseHidden": false,
+     "unitId": "ECON-NSIII-U1",
+     "unitTitle": "Outils Mathématiques",
+     "lessons": [
+      "Notion de Base en Math",
+      "Inéquation",
+      "Fonction Polynomiale",
+      "Représentation Graphique d'une Pente",
+      "Représentation Graphique de Polynôme du Second Degré",
+      "Système d'Équations"
+     ]
+    },
+    {
+     "courseId": "econ-ns1",
+     "courseName": "Économie NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "ECON-NSI-U2",
+     "unitTitle": "L'Intérêt Simple",
+     "lessons": [
+      "Intérêt Simple",
+      "Intérêt Simple : Exercices 1",
+      "Intérêt Simple : Exercices 2"
+     ]
+    }
+   ]
+  },
+  "econ.autre": {
+   "id": "econ.autre",
+   "title": "Autre (économie)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "philo.existence": {
+   "id": "philo.existence",
+   "title": "L'homme, la conscience et la liberté (existentialisme)",
+   "scope": "existence, liberté, conscience, inconscient, autrui, désir, existentialisme",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.connaissance": {
+   "id": "philo.connaissance",
+   "title": "Connaissance et science (épistémologie)",
+   "scope": "vérité, raison, expérience, science, méthode, théorie de la connaissance",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.morale": {
+   "id": "philo.morale",
+   "title": "Morale et éthique",
+   "scope": "devoir, bien, bonheur, valeurs, responsabilité, bioéthique",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.politique": {
+   "id": "philo.politique",
+   "title": "Philosophie politique et droit",
+   "scope": "État, pouvoir, justice, droit, démocratie, société, travail",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.religion": {
+   "id": "philo.religion",
+   "title": "Religion",
+   "scope": "foi, Dieu, religion et raison, sacré",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.logique": {
+   "id": "philo.logique",
+   "title": "Logique",
+   "scope": "raisonnement, syllogisme, propositions, sophismes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.esthetique": {
+   "id": "philo.esthetique",
+   "title": "Esthétique et art",
+   "scope": "beau, art, création, goût",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.methode": {
+   "id": "philo.methode",
+   "title": "Méthode (dissertation, étude de texte)",
+   "scope": "consignes de méthode pure : plan de dissertation, analyse d'un texte sans thème identifiable",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "philo.autre": {
+   "id": "philo.autre",
+   "title": "Autre (philosophie)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "hg.haiti-coloniale": {
+   "id": "hg.haiti-coloniale",
+   "title": "Histoire d'Haïti : période coloniale et révolution (1492-1804)",
+   "scope": "Taïnos, colonisation, Saint-Domingue, esclavage, révolution, indépendance",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U1",
+     "unitTitle": "Saint-Domingue, une colonie (1492-1789)",
+     "lessons": [
+      "D'Ayiti à Saint-Domingue (1492-1789)",
+      "Le système colonial de Saint-Domingue"
+     ]
+    },
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U2",
+     "unitTitle": "Les trois mouvements de Saint-Domingue (1788-1792)",
+     "lessons": [
+      "La révolte des grands planteurs blancs (1788-1791)",
+      "Le mouvement des affranchis (1789-1792)",
+      "Le soulèvement des esclaves : Bois-Caïman (1791)"
+     ]
+    },
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U3",
+     "unitTitle": "Des commissions civiles à la liberté générale (1791-1794)",
+     "lessons": [
+      "Les commissions civiles (1791-1793)",
+      "29 août 1793 : Sonthonax proclame la liberté générale"
+     ]
+    }
+   ]
+  },
+  "hg.haiti-nationale": {
+   "id": "hg.haiti-nationale",
+   "title": "Histoire d'Haïti : de 1804 à nos jours",
+   "scope": "chefs d’État, occupation américaine, Duvalier, mouvements paysans, histoire politique et sociale récente",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.monde-moderne": {
+   "id": "hg.monde-moderne",
+   "title": "Histoire mondiale (XVe-XIXe siècles)",
+   "scope": "grandes découvertes, révolutions (américaine, française), révolution industrielle, colonisation, indépendances américaines",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.monde-contemporain": {
+   "id": "hg.monde-contemporain",
+   "title": "Histoire mondiale contemporaine (XXe-XXIe siècles)",
+   "scope": "guerres mondiales, entre-deux-guerres, guerre froide, décolonisation, révolutions (russe, cubaine), Caraïbe et Amérique latine",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.civique": {
+   "id": "hg.civique",
+   "title": "Sciences politiques et éducation civique",
+   "scope": "État, constitution, pouvoirs, élections, citoyenneté, droits de l’homme, organisations internationales (ONU, OEA, CARICOM)",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.geo-haiti": {
+   "id": "hg.geo-haiti",
+   "title": "Géographie d'Haïti",
+   "scope": "relief, climat, départements, population, économie, ressources d’Haïti",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.geo-physique": {
+   "id": "hg.geo-physique",
+   "title": "Géographie physique et générale",
+   "scope": "Terre, climats, relief, hydrographie, cartes, coordonnées, environnement",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.geo-mondiale": {
+   "id": "hg.geo-mondiale",
+   "title": "Géographie humaine et économique mondiale",
+   "scope": "population, développement, pays industrialisés, échanges, régions et continents, mondialisation",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "hg.autre": {
+   "id": "hg.autre",
+   "title": "Autre (histoire-géographie)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "ang.comprehension": {
+   "id": "ang.comprehension",
+   "title": "Compréhension de texte (anglais)",
+   "scope": "questions sur un texte lu : idée principale, vrai/faux, détails, inférence, sens d’un mot en contexte",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.grammaire": {
+   "id": "ang.grammaire",
+   "title": "Grammaire et conjugaison (anglais)",
+   "scope": "temps et modes, accords, pronoms, prépositions, transformation de phrases, voix passive, discours indirect, analyse grammaticale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.vocabulaire": {
+   "id": "ang.vocabulaire",
+   "title": "Vocabulaire (anglais)",
+   "scope": "synonymes, antonymes, définitions, familles de mots, expressions, compléter avec le bon mot",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.expression-ecrite": {
+   "id": "ang.expression-ecrite",
+   "title": "Production écrite (anglais)",
+   "scope": "rédaction, lettre, essai, dissertation, résumé, construire des phrases",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.traduction": {
+   "id": "ang.traduction",
+   "title": "Traduction (anglais)",
+   "scope": "traduire vers ou depuis une autre langue",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.communication": {
+   "id": "ang.communication",
+   "title": "Communication et dialogue (anglais)",
+   "scope": "dialogues, fonctions langagières, réponses appropriées en situation, prononciation, listening/speaking",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "ang.autre": {
+   "id": "ang.autre",
+   "title": "Autre (anglais)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "esp.comprehension": {
+   "id": "esp.comprehension",
+   "title": "Compréhension de texte (espagnol)",
+   "scope": "questions sur un texte lu : idée principale, vrai/faux, détails, inférence, sens d’un mot en contexte",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.grammaire": {
+   "id": "esp.grammaire",
+   "title": "Grammaire et conjugaison (espagnol)",
+   "scope": "temps et modes, accords, pronoms, prépositions, transformation de phrases, voix passive, discours indirect, analyse grammaticale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.vocabulaire": {
+   "id": "esp.vocabulaire",
+   "title": "Vocabulaire (espagnol)",
+   "scope": "synonymes, antonymes, définitions, familles de mots, expressions, compléter avec le bon mot",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.expression-ecrite": {
+   "id": "esp.expression-ecrite",
+   "title": "Production écrite (espagnol)",
+   "scope": "rédaction, lettre, essai, dissertation, résumé, construire des phrases",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.traduction": {
+   "id": "esp.traduction",
+   "title": "Traduction (espagnol)",
+   "scope": "traduire vers ou depuis une autre langue",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.communication": {
+   "id": "esp.communication",
+   "title": "Communication et dialogue (espagnol)",
+   "scope": "dialogues, fonctions langagières, réponses appropriées en situation, prononciation, listening/speaking",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "esp.autre": {
+   "id": "esp.autre",
+   "title": "Autre (espagnol)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "kr.comprehension": {
+   "id": "kr.comprehension",
+   "title": "Compréhension de texte (kreyòl)",
+   "scope": "questions sur un texte lu : idée principale, vrai/faux, détails, inférence, sens d’un mot en contexte",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.grammaire": {
+   "id": "kr.grammaire",
+   "title": "Grammaire et conjugaison (kreyòl)",
+   "scope": "temps et modes, accords, pronoms, prépositions, transformation de phrases, voix passive, discours indirect, analyse grammaticale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.vocabulaire": {
+   "id": "kr.vocabulaire",
+   "title": "Vocabulaire (kreyòl)",
+   "scope": "synonymes, antonymes, définitions, familles de mots, expressions, compléter avec le bon mot",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.expression-ecrite": {
+   "id": "kr.expression-ecrite",
+   "title": "Production écrite (kreyòl)",
+   "scope": "rédaction, lettre, essai, dissertation, résumé, construire des phrases",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.traduction": {
+   "id": "kr.traduction",
+   "title": "Traduction (kreyòl)",
+   "scope": "traduire vers ou depuis une autre langue",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.literati": {
+   "id": "kr.literati",
+   "title": "Literati ak kilti (kreyòl)",
+   "scope": "otè, pwezi, pwovèb, kont, figi de stil, istwa lang kreyòl",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "kr.autre": {
+   "id": "kr.autre",
+   "title": "Autre (kreyòl)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "fr.comprehension": {
+   "id": "fr.comprehension",
+   "title": "Compréhension de texte (français)",
+   "scope": "questions sur un texte lu : idée principale, vrai/faux, détails, inférence, sens d’un mot en contexte",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.grammaire": {
+   "id": "fr.grammaire",
+   "title": "Grammaire et conjugaison (français)",
+   "scope": "temps et modes, accords, pronoms, prépositions, transformation de phrases, voix passive, discours indirect, analyse grammaticale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.vocabulaire": {
+   "id": "fr.vocabulaire",
+   "title": "Vocabulaire (français)",
+   "scope": "synonymes, antonymes, définitions, familles de mots, expressions, compléter avec le bon mot",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.expression-ecrite": {
+   "id": "fr.expression-ecrite",
+   "title": "Production écrite (français)",
+   "scope": "rédaction, lettre, essai, dissertation, résumé, construire des phrases",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.traduction": {
+   "id": "fr.traduction",
+   "title": "Traduction (français)",
+   "scope": "traduire vers ou depuis une autre langue",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.orthographe": {
+   "id": "fr.orthographe",
+   "title": "Orthographe (français)",
+   "scope": "orthographe d’usage et grammaticale, homophones, dictée, accords du participe (quand la question vise l’orthographe)",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.litterature": {
+   "id": "fr.litterature",
+   "title": "Littérature (français)",
+   "scope": "auteurs, œuvres, genres, figures de style, versification, mouvements littéraires",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "fr.autre": {
+   "id": "fr.autre",
+   "title": "Autre (français)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "art.histoire-art": {
+   "id": "art.histoire-art",
+   "title": "Histoire de l'art haïtien et universel",
+   "scope": "Centre d’Art, peintres et écoles, mouvements artistiques, œuvres célèbres",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "art.patrimoine": {
+   "id": "art.patrimoine",
+   "title": "Patrimoine et culture haïtienne",
+   "scope": "monuments, sites historiques, artisanat, fêtes et traditions",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "art.plastiques": {
+   "id": "art.plastiques",
+   "title": "Arts plastiques et techniques",
+   "scope": "peinture, sculpture, dessin, couleurs, techniques, lecture d’œuvre",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "art.musique": {
+   "id": "art.musique",
+   "title": "Musique",
+   "scope": "théorie musicale (gammes, notes, intervalles), instruments, musiciens et genres haïtiens et universels",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "art.spectacle": {
+   "id": "art.spectacle",
+   "title": "Théâtre, danse et cinéma",
+   "scope": "arts du spectacle",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "art.autre": {
+   "id": "art.autre",
+   "title": "Autre (art)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "info.materiel": {
+   "id": "info.materiel",
+   "title": "Matériel et architecture",
+   "scope": "composants, périphériques, mémoire, processeur",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "info.logiciels": {
+   "id": "info.logiciels",
+   "title": "Logiciels et bureautique",
+   "scope": "système d’exploitation, traitement de texte, tableur, fichiers",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "info.reseaux": {
+   "id": "info.reseaux",
+   "title": "Réseaux et Internet",
+   "scope": "réseaux, Internet, web, messagerie, sécurité",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "info.algo": {
+   "id": "info.algo",
+   "title": "Algorithmique et programmation",
+   "scope": "algorithmes, programmation, logique, numération binaire",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "info.autre": {
+   "id": "info.autre",
+   "title": "Autre (informatique)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "cg.histoire-haiti": {
+   "id": "cg.histoire-haiti",
+   "title": "Histoire d'Haïti",
+   "scope": "faits, dates et personnages de l’histoire d’Haïti",
+   "source": "course",
+   "courseUnits": [
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U1",
+     "unitTitle": "Saint-Domingue, une colonie (1492-1789)",
+     "lessons": [
+      "D'Ayiti à Saint-Domingue (1492-1789)",
+      "Le système colonial de Saint-Domingue"
+     ]
+    },
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U2",
+     "unitTitle": "Les trois mouvements de Saint-Domingue (1788-1792)",
+     "lessons": [
+      "La révolte des grands planteurs blancs (1788-1791)",
+      "Le mouvement des affranchis (1789-1792)",
+      "Le soulèvement des esclaves : Bois-Caïman (1791)"
+     ]
+    },
+    {
+     "courseId": "hist-ns1",
+     "courseName": "Histoire d'Haïti NS1",
+     "courseLevel": "NS1",
+     "courseHidden": false,
+     "unitId": "HIST-NSI-U3",
+     "unitTitle": "Des commissions civiles à la liberté générale (1791-1794)",
+     "lessons": [
+      "Les commissions civiles (1791-1793)",
+      "29 août 1793 : Sonthonax proclame la liberté générale"
+     ]
+    }
+   ]
+  },
+  "cg.histoire-monde": {
+   "id": "cg.histoire-monde",
+   "title": "Histoire mondiale",
+   "scope": "événements et personnages de l’histoire mondiale",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.geographie": {
+   "id": "cg.geographie",
+   "title": "Géographie",
+   "scope": "capitales, pays, monnaies, continents, relief, fleuves",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.actualite-politique": {
+   "id": "cg.actualite-politique",
+   "title": "Actualité, politique et institutions",
+   "scope": "actualité haïtienne et internationale, dirigeants, élections, institutions, organisations internationales, droit",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.economie": {
+   "id": "cg.economie",
+   "title": "Économie et société",
+   "scope": "notions économiques, entreprises, développement, entrepreneuriat",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.sciences": {
+   "id": "cg.sciences",
+   "title": "Sciences, santé et environnement",
+   "scope": "faits scientifiques, corps humain, santé, environnement, technologie",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.lettres-arts": {
+   "id": "cg.lettres-arts",
+   "title": "Littérature, arts et culture",
+   "scope": "auteurs et œuvres, musique, peinture, religion, sport, culture haïtienne",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.langue": {
+   "id": "cg.langue",
+   "title": "Langue (français, créole, espagnol, anglais)",
+   "scope": "vocabulaire, grammaire, traduction et expression dans les épreuves de culture générale ou de linguistique",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.logique": {
+   "id": "cg.logique",
+   "title": "Raisonnement et psychotechnique",
+   "scope": "suites logiques, intrus, calcul mental, problèmes, tests psychotechniques",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "cg.autre": {
+   "id": "cg.autre",
+   "title": "Autre (culture générale)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "sante.materno-infantile": {
+   "id": "sante.materno-infantile",
+   "title": "Santé materno-infantile",
+   "scope": "grossesse, accouchement, post-partum, nouveau-né, pédiatrie, allaitement",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.medico-chirurgical": {
+   "id": "sante.medico-chirurgical",
+   "title": "Soins médico-chirurgicaux",
+   "scope": "pathologies adultes, chirurgie, soins pré/post-opératoires, urgences, traumatologie",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.mentale": {
+   "id": "sante.mentale",
+   "title": "Santé mentale",
+   "scope": "psychiatrie, troubles mentaux, mécanismes de défense, psychotropes",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.communautaire": {
+   "id": "sante.communautaire",
+   "title": "Santé communautaire et publique",
+   "scope": "épidémiologie, diagnostic communautaire, prévention, vaccination, planification familiale, programmes de santé publique",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.pharmaco-doses": {
+   "id": "sante.pharmaco-doses",
+   "title": "Pharmacologie et calculs de doses",
+   "scope": "médicaments, posologie, calculs de doses et de débits",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.fondamentaux": {
+   "id": "sante.fondamentaux",
+   "title": "Soins infirmiers fondamentaux",
+   "scope": "hygiène, asepsie, signes vitaux, démarche de soins, éthique et législation infirmière",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.anatomie-physio": {
+   "id": "sante.anatomie-physio",
+   "title": "Anatomie et physiologie",
+   "scope": "structure et fonction du corps humain",
+   "source": "curriculum",
+   "courseUnits": []
+  },
+  "sante.autre": {
+   "id": "sante.autre",
+   "title": "Autre (santé)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "mixte.autre": {
+   "id": "mixte.autre",
+   "title": "Autre (épreuve mixte)",
+   "scope": "rien ne correspond",
+   "source": "fallback",
+   "courseUnits": []
+  },
+  "chem.isomerie": {
+   "id": "chem.isomerie",
+   "title": "Isomérie et stéréochimie",
+   "scope": "carbone asymétrique, énantiomérie, isomérie cis/trans, tautomérie, chiralité",
+   "courseUnits": [],
+   "taxonomy": "chem"
+  },
+  "chem.lipides-savons": {
+   "id": "chem.lipides-savons",
+   "title": "Lipides et savons",
+   "scope": "acides gras, triglycérides, saponification, savons, caractère hydrophile/lipophile, détergents",
+   "courseUnits": [],
+   "taxonomy": "chem"
+  },
+  "math.arithmetique": {
+   "id": "math.arithmetique",
+   "title": "Arithmétique",
+   "scope": "PGCD, PPCM, Bézout, congruences, divisibilité, nombres premiers, bases de numération",
+   "courseUnits": [],
+   "taxonomy": "math"
+  },
+  "math.logique-ensembles": {
+   "id": "math.logique-ensembles",
+   "title": "Logique et ensembles",
+   "scope": "propositions, négation, quantificateurs, tables de vérité, ensembles, opérations sur les ensembles",
+   "courseUnits": [],
+   "taxonomy": "math"
+  },
+  "math.calcul-raisonnement": {
+   "id": "math.calcul-raisonnement",
+   "title": "Calcul et raisonnement",
+   "scope": "calcul numérique élémentaire, problèmes de raisonnement et énigmes (style concours d'admission), proportions, pourcentages",
+   "courseUnits": [],
+   "taxonomy": "math"
+  },
+  "svt.planetologie": {
+   "id": "svt.planetologie",
+   "title": "Planétologie et origine de la Terre",
+   "scope": "Big Bang, système solaire, planètes, formation de la Terre, composition de l'atmosphère, couche d'ozone",
+   "courseUnits": [],
+   "taxonomy": "svt"
+  },
+  "svt.origine-vie-evolution": {
+   "id": "svt.origine-vie-evolution",
+   "title": "Origine de la vie et théories de l'évolution",
+   "scope": "génération spontanée, panspermie, Darwin, Lamarck, sélection naturelle, stromatolites, preuves de l'évolution",
+   "courseUnits": [],
+   "taxonomy": "svt"
+  },
+  "svt.ressources-minerales": {
+   "id": "svt.ressources-minerales",
+   "title": "Ressources minérales et minières",
+   "scope": "minerais, gisements, prospection et exploitation minière, ressources du sous-sol en Haïti",
+   "courseUnits": [],
+   "taxonomy": "svt"
+  },
+  "svt.anatomie": {
+   "id": "svt.anatomie",
+   "title": "Anatomie générale",
+   "scope": "squelette, os, articulations, muscles, peau, position des organes, anatomie descriptive",
+   "courseUnits": [],
+   "taxonomy": "svt"
+  }
+ }
+}

@@ -296,6 +296,25 @@ export async function getCollectives(
   }
 }
 
+/**
+ * A CLOSED week's collectives (GET /api/leaderboard/collectives?week=<id>):
+ * the same endpoint, aggregation and entry cap as the current week, so a
+ * total read here has the same scope as useCollectives' totalXp. Returns null
+ * unless the server answered for exactly that week (an endpoint that ignores
+ * `week` answers with the current week: never used as last week's).
+ */
+export async function getClosedWeekCollectives(field: GroupField, week: string): Promise<GroupRanking[] | null> {
+  try {
+    const res = await fetch(`${COLLECTIVES_URL}?field=${field}&period=week&week=${encodeURIComponent(week)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.weekId === week && Array.isArray(data?.groups) ? (data.groups as GroupRanking[]) : null;
+  } catch (err) {
+    console.error('[Leaderboard] getClosedWeekCollectives error:', err);
+    return null;
+  }
+}
+
 /** A single learner's entry for the current week (or null). */
 export async function getUserWeeklyEntry(uid: string, id = weekId()) {
   if (!uid) return null;

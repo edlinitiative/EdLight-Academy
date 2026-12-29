@@ -3,11 +3,13 @@ import { queryKeys } from '../lifecycle/queryKeys';
 import { setMyLocation } from '../services/triviaService';
 import { useQueryClient } from '@tanstack/react-query';
 import { useScrollToTop, useNavigation } from '@react-navigation/native';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, Bell,
+  Download,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -17,8 +19,11 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, Meter, ValueRow, SectionTitle } from '../components/bd';
-import AuthBrandBand from '../components/auth/AuthBrandBand';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, META_SEP } from '../components/bd';
+import SectionTitle from '../components/ui/SectionTitle';
+import SubpageHeader, { HeaderIconButton } from '../components/ui/SubpageHeader';
+import IllustrationTile from '../components/illustrations/IllustrationTile';
+import { artFor } from '../components/illustrations/slots';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
@@ -27,48 +32,64 @@ import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
 import { useProfileDetails } from '../hooks/useProfileDetails';
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { getFirstName } from '../utils/shared';
-import ReadinessCard from '../components/ReadinessCard';
-import GradeProgress from '../components/GradeProgress';
 import SchoolPicker from '../components/SchoolPicker';
 import EditProfileSheet, { type ProfileField, type ProfileFieldRow } from '../components/profile/EditProfileSheet';
 import ProfileOptionSheet from '../components/profile/ProfileOptionSheet';
 import ArenaNameSheet from '../components/arena/ArenaNameSheet';
 import { useChangeSchool } from '../hooks/useChangeSchool';
 import { useSaveFullName } from '../hooks/useSaveFullName';
-import { gradeProfile, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
+import { TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { HAITI_DEPARTMENTS, citiesOf } from '../data/haitiGeo';
 import { SUBJECT_META } from '../utils/subjectMeta';
+import { subjectLabel } from '../utils/subjectName';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { Skeleton } from '../components/StateViews';
 import { knownSchools, schoolShortName } from '../utils/examSchools';
-import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
-import { useTheme, touch } from '../theme/theme';
+import { resetTabToRoot } from '../navigation/navHelpers';
+import { useTheme, CORNER } from '../theme/theme';
 import { countLessonEvidence } from '../settings/profileEvidence';
 import { evidenceLabel } from '../utils/learningJourney';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import { TARGET_SCORES, DAILY_MINUTE_CHOICES } from '../hooks/useProfileDetails';
+import { useStudyCalendar } from '../hooks/useStudyCalendar';
+import { useMasteryScope } from '../hooks/useMasteryScope';
+import { READINESS_ROUTE } from '../components/home/HomeSections';
+import { DAILY_MINUTES } from '../utils/dailyPractice';
+import { useDiagnosticSummary } from '../hooks/useDiagnosticSummary';
+import { profileLevel } from '../components/profile/levelValue';
+import { useMonBacCore } from '../hooks/useMonBac';
+import { useExamPreparation } from '../hooks/useExamPreparation';
+import { readinessExamForGrade } from '../utils/examReadiness';
+import { reminderHourLabel } from '../services/notificationService';
+import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
+import { masteryLabel } from '../utils/masteryScope';
+import Icon from '../components/ui/Icon';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
  * different from settings"). Everything about how the app behaves moved to
  * Réglages (SettingsScreen), behind the gear at the top right.
  *
- *   signed in  a centred identity (104pt face with an edit badge, name in 28,
- *              class and school as one grey line), one row of numbers with a
- *              thin level line, "À propos de moi" (nom, classe, école, ville,
- *              filière du Bac, matières, université visée; "Ajouter" when
- *              empty, each row opens its own editor), then ton école, leçons,
- *              readiness and succès.
- *   guest      a compact brand invite (the sign-in chalkboard, 100pt), the
- *              class, and the GuestBar's one "Se connecter".
+ *   signed in  a centred identity (104pt face with an edit badge, name in 22,
+ *              the school as one grey line), one row of numbers led by
+ *              Chapitres N/M and ≈ n/20, "À propos de moi" (each row opens its
+ *              own editor), ton école, Mon objectif, leçons and succès.
+ *   guest      one compact row (empty face + Invité, opens sign-in), Classe and
+ *              Filière, Mon objectif (Examen, Temps par jour), and progress from
+ *              the skills kept on the phone. The GuestBar's one "Se connecter".
+ *   type       title 28, name 22, section 20, rows 17 in the body font (R10).
  */
 
-const GUTTER = 16;
-const GAP = 32;
-const AVATAR = 104;
+const GUTTER = 20;
+const GAP = 28;
+const AVATAR = 72;
+const GUEST_AVATAR = 48;
 
 // Bac séries only (PREFAC is a university track).
 const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
 export default function ProfileScreen() {
-  const { colors, fonts, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const { user, isAuthenticated, language, quizAttempts, progress, grade, track, setGradeChosen, toggleAuthModal, setActiveTab } = useStore();
 
@@ -79,7 +100,7 @@ export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
 
-  const { level, profile } = useTrivia();
+  const { profile } = useTrivia();
   const queryClient = useQueryClient();
   const { avatar: myAvatar } = useMyAvatar();
   const { streak } = useStreak();
@@ -107,9 +128,10 @@ export default function ProfileScreen() {
 
   // Identity editors.
   const [editOpen, setEditOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
-  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target'>(null);
+  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes' | 'reminder'>(null);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
   const [scrolled, setScrolled] = useState(false);
@@ -118,38 +140,46 @@ export default function ProfileScreen() {
     if (next !== scrolled) setScrolled(next);
   };
 
+  // Mon objectif: the plan's anchor (exam + date); Mes progrès: chapters
+  // mastered by the skill model (guests' skills are kept on the phone).
+  const cal = useStudyCalendar();
+  // ≈ n/20 from the diagnostic, when the student has taken it.
+  const diag = useDiagnosticSummary();
+  const score20: number | null = diag.summary?.estimate20 ?? null;
+  // R14: "≈ 11/20" only when weighted by coefficients, else "11/20 justes".
+  const weighted = !!diag.summary?.weighted;
+  // R18: one level. The estimate on the diagnostic's day, then the live
+  // readiness % (Examens' number), else the estimate dated (levelValue).
+  // The same source as Examens' "Prêt pour le Bac" strip (useExamPreparation).
+  const prep = useExamPreparation(readinessExamForGrade(grade));
+  // Mon Bac's hero decides the unit: "≈ 12/20" in estimate mode, else the %.
+  const monBacStanding = useMonBacCore().standing;
+  const level = profileLevel({ summary: diag.summary, readiness: { hasData: prep.overall != null && !prep.isLoading, overall: prep.overall }, standing: prep.isLoading ? null : monBacStanding, ht: isCreole });
+  // R12: M = the filière's tagged Bac chapters (useMasteryScope), the same
+  // scope as Examens readiness, for the row and the signed-in stat alike.
+  const chapters = useMasteryScope();
+
   function openAuth(tab: 'signin' | 'signup') {
     setActiveTab(tab);
     toggleAuthModal();
   }
 
-  // A solid sticky header: the page title and the gear to Réglages, a hairline
-  // once content scrolls beneath it.
+  // Sweep 12-29: the pushed-screen header (back arrow + compact title 22),
+  // share and the gear to Réglages on the right; a hairline once content scrolls.
   const header = (
-    <View
-      style={{
-        backgroundColor: colors.bg, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12,
-        borderBottomWidth: 1, borderBottomColor: scrolled ? colors.border : 'transparent',
-      }}
-    >
-      {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink }}>
-        {t('Profil', 'Pwofil')}
-      </Text>
-      <PressableScale
-        onPress={() => navigation.navigate('Settings')}
-        accessibilityRole="button"
-        accessibilityLabel={t('Réglages', 'Paramèt')}
-        pressedScale={0.92}
-        haptic={false}
-        testID="profile-settings"
-        style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
-      >
-        <SettingsIcon size={24} color={colors.ink} strokeWidth={1.75} />
-      </PressableScale>
-      </View>
-    </View>
+    <SubpageHeader
+      title={t('Profil', 'Pwofil')}
+      back={!!navigation.canGoBack?.()}
+      rule={scrolled}
+      right={(
+        <>
+          {isAuthenticated && user ? (
+            <HeaderIconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
+          ) : null}
+          <HeaderIconButton icon={SettingsIcon} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
+        </>
+      )}
+    />
   );
 
   const gradeLabel = gradeShortLabel(grade, isCreole);
@@ -163,39 +193,218 @@ export default function ProfileScreen() {
     />
   );
 
+  // Mon objectif's exam (the plan's anchor), for guests and accounts alike.
+  const MONTHS = isCreole
+    ? ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.']
+    : ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const examName = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF')
+    : cal.anchor.kind === 'school' && cal.anchor.school ? schoolShortName(cal.anchor.school) : null;
+  const examDate = cal.anchor.date ? (() => { const [, m, d] = cal.anchor.date!.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; })() : null;
+  const examValue = examName ? [examName, examDate].filter(Boolean).join(', ') : null;
+  // "Temps par jour": the saved value, else the plan's default shown muted.
+  const minutesSet = details.dailyMinutes != null;
+  const minutesShown = `${details.dailyMinutes ?? DAILY_MINUTES} min`;
+  // Filière: the same value as Examens' "SMP ⌄" (the store's track).
+  const trackLabel = track ? (BAC_TRACKS.find((x) => x.code === track)?.shortLabel ?? track) : null;
+  const showTrack = grade === 'NS3' || grade === 'NS4' || !!track;
+  const trackRow = showTrack ? (
+    <SettingsRow
+      icon={BookMarked}
+      label={t('Filière', 'Filyè')}
+      value={trackLabel || t('Ajouter', 'Ajoute')}
+      valueTone={trackLabel ? 'ink' : undefined}
+      onPress={() => setSheet('track')}
+      accessibilityLabel={`${t('Filière', 'Filyè')}, ${trackLabel || t('Ajouter', 'Ajoute')}`}
+    />
+  ) : null;
+  const trackSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'track'}
+      isCreole={isCreole}
+      title={t('Filière du Bac', 'Filyè Bak la')}
+      // The long name only where it explains an acronym (SVT, SMP, SES):
+      // never "Arts / Arts" or "Lettres / Lettres / Langues".
+      options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label.toLowerCase().startsWith(tr.shortLabel.toLowerCase()) ? undefined : tr.label }))}
+      value={track ? [track] : []}
+      onSave={([code]) => { if (code) details.saveTrack(code); }}
+      onClose={() => setSheet(null)}
+    />
+  );
+  // Chapitres maîtrisés (skill model), guests and accounts alike. R24: the
+  // meaningful value first: "9 en cours" while none is mastered, with the
+  // "0/21" as the caption; once one is mastered the value is "2/21" and the
+  // caption the chapters still in progress.
+  const inProgress = chapters.inProgress ?? 0;
+  const ratio = `${chapters.mastered}/${chapters.total}`;
+  const chaptersValue = masteryLabel({ mastered: chapters.mastered, total: chapters.total, inProgress }, isCreole);
+  const valueIsProgress = chaptersValue !== ratio;
+  // R26: the label says "Chapitres", the value the movement ("9 en cours"),
+  // the caption what is mastered ("0/21 maîtrisés"); once one is mastered,
+  // the value is "2/21" and the caption "maîtrisés / 9 en cours".
+  const masteredWord = t('maîtrisés', 'metrize');
+  const chaptersSub = valueIsProgress
+    ? `${ratio} ${masteredWord}`
+    : [masteredWord, inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null].filter(Boolean).join(META_SEP);
+  const chaptersSpoken = [
+    t(`${chapters.mastered} sur ${chapters.total}`, `${chapters.mastered} sou ${chapters.total}`),
+    inProgress > 0 ? t(`${inProgress} en cours`, `${inProgress} an kou`) : null,
+  ].filter(Boolean).join(', ');
+  const chaptersRow = chapters.total > 0 ? (
+    <SettingsRow
+      icon={Layers}
+      label={t('Chapitres', 'Chapit')}
+      sublabel={chaptersSub}
+      value={chaptersValue}
+      // R16: a bare 0/N with nothing started is a default (muted); real work is ink.
+      valueTone={chapters.mastered > 0 || inProgress > 0 ? 'ink' : undefined}
+      onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
+      accessibilityLabel={`${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}. ${t('Ma préparation', 'Preparasyon mwen')}`}
+    />
+  ) : null;
+  // Rappel (R14/R16): the study reminder, truthful about the permission.
+  // Granted: the hour (the same setting as Réglages and Mon plan), a chosen
+  // hour in ink, the 18 h default muted. Never asked: "Activer" in the
+  // accent, tap asks. Denied: "Bloqué" (R18), tap opens the system settings;
+  // turned off by choice: "Désactivé", tap opens the hour picker.
+  const reminder = useStudyReminderHour();
+  const reminderValue = reminder.loaded ? reminder.rowLabel : null;
+  const reminderTone = !reminder.loaded ? undefined
+    : reminder.permission === 'undetermined' ? 'accent' as const
+      : reminder.permission === 'granted' && reminder.chosen && reminder.hour != null ? 'ink' as const : undefined;
+  const onReminder = () => {
+    if (reminder.permission === 'undetermined') reminder.ask().catch(() => {});
+    else if (reminder.permission === 'denied') Promise.resolve(reminder.openSettings()).catch(() => {});
+    else setSheet('reminder');
+  };
+  const reminderRow = (
+    <SettingsRow
+      icon={Bell}
+      label={t('Rappel', 'Rapèl')}
+      value={reminderValue}
+      valueTone={reminderTone}
+      onPress={onReminder}
+      accessibilityLabel={[t('Rappel', 'Rapèl'), reminderValue,
+        reminder.loaded && reminder.permission === 'denied' ? t('Ouvre les réglages', 'Louvri paramèt yo') : null].filter(Boolean).join(', ')}
+    />
+  );
+  const reminderSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'reminder'}
+      isCreole={isCreole}
+      title={t('Heure du rappel', 'Lè rapèl la')}
+      options={[
+        ...reminder.options.map((h) => ({ key: String(h), label: reminderHourLabel(h, isCreole) })),
+        ...(reminder.hour != null ? [{ key: 'off', label: t('Pas de rappel', 'Pa gen rapèl') }] : []),
+      ]}
+      value={reminder.hour != null ? [String(reminder.hour)] : []}
+      onSave={([k]) => {
+        if (!k) return;
+        // The permission explanation is its own dialog: let the sheet close first.
+        setTimeout(() => { reminder.set(k === 'off' ? null : Number(k)).catch(() => {}); }, 400);
+      }}
+      onClose={() => setSheet(null)}
+    />
+  );
+  const minutesSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'minutes'}
+      isCreole={isCreole}
+      title={t('Temps par jour', 'Tan pa jou')}
+      options={DAILY_MINUTE_CHOICES.map((n) => ({ key: String(n), label: `${n} min` }))}
+      value={details.dailyMinutes != null ? [String(details.dailyMinutes)] : []}
+      onSave={([k]) => details.saveDailyMinutes(k ? Number(k) : null)}
+      onClose={() => setSheet(null)}
+    />
+  );
+
   // ── Guest state ─────────────────────────────────────────────────────────────
+  // Mes progrès from the skills kept on this phone; hidden until there are any.
+  const guestProgress = chaptersRow || level ? (
+    <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+      <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
+        {chaptersRow}
+        {level ? (
+          // R18: opens Ma préparation, where the same readiness lives.
+          <SettingsRow icon={Gauge} label={t('Mon niveau', 'Nivo mwen')} value={level.value} valueTone="ink"
+            onPress={() => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false })}
+            accessibilityLabel={`${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}. ${t('Ma préparation', 'Preparasyon mwen')}`} />
+        ) : null}
+      </SettingsCard>
+    </View>
+  ) : null;
+  // Returning (a level, or chapters started): progress leads. A fresh guest
+  // keeps the setup order (a bare 0/21 is not worth the top).
+  const progressFirst = !!guestProgress && (!!level || chapters.mastered > 0 || inProgress > 0);
   if (!isAuthenticated || !user) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        <ScrollView
+        <View style={centerColumn}>{header}</View>
+        <ScrollView alwaysBounceVertical={false}
           ref={scrollRef}
-          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 8 }, centerColumn]}
+          // The last row (Mon niveau) clears the bar's fade at rest (R18).
+          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
           showsVerticalScrollIndicator={false}
-          stickyHeaderIndices={[0]}
           onScroll={onScroll}
           scrollEventThrottle={16}
         >
-          {header}
 
-          <PressableScale
-            onPress={() => openAuth('signin')}
-            pressedScale={0.98}
-            accessibilityRole="button"
-            accessibilityLabel={t('Invité. Se connecter', 'Envite. Konekte')}
-            testID="profile-guest-row"
-            style={{ marginHorizontal: GUTTER, marginTop: 8 }}
-          >
-            <AuthBrandBand height={100} isDark={isDark} style={{ borderRadius: 20 }} />
-          </PressableScale>
-
-          {/* r8: the class the onboarding asked for, changeable here (as it promises). */}
-          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>{classRow}</SettingsCard>
+          {/* R10: the guest identity is one compact row (empty face + "Invité").
+              R16: a plain status row, not pressable: the bar below is the one sign-in. */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 4 }}>
+            <View
+              accessible
+              accessibilityLabel={t('Invité', 'Envite')}
+              testID="profile-guest-row"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
+            >
+              <View style={{ width: GUEST_AVATAR, height: GUEST_AVATAR, borderRadius: GUEST_AVATAR / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon as={UserIcon} size="lg" color={colors.faint} />
+              </View>
+              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
+                {t('Invité', 'Envite')}
+              </Text>
+            </View>
           </View>
+
+          {/* R20: a returning student opens Profil for progress: Mes progrès
+              first, above the settings (set once). */}
+          {progressFirst ? guestProgress : null}
+
+          {/* What a guest can set on the phone: the class and the filière
+              (the same value as Examens' filière). Name, school and ville
+              come with an account. */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+            <SettingsCard title={t('À propos de moi', 'Konsènan mwen')}>
+              {classRow}
+              {trackRow}
+            </SettingsCard>
+          </View>
+
+          {/* Mon objectif: the plan runs on the phone for guests too. */}
+          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+            <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
+              {examValue ? (
+                // R16: the exam follows from the class (never picked here), so it reads as a default: muted.
+                <SettingsRow icon={Calendar} label={t('Examen', 'Egzamen')} value={examValue}
+                  onPress={() => navigation.navigate('StudyPlan')} accessibilityLabel={`${t('Examen', 'Egzamen')}, ${examValue}`} />
+              ) : null}
+              <SettingsRow icon={Clock} label={t('Temps par jour', 'Tan pa jou')}
+                value={minutesShown}
+                valueTone={minutesSet ? 'ink' : undefined}
+                onPress={() => setSheet('minutes')}
+                accessibilityLabel={`${t('Temps par jour', 'Tan pa jou')}, ${minutesShown}`} />
+              {reminderRow}
+            </SettingsCard>
+          </View>
+
+          {progressFirst ? null : guestProgress}
         </ScrollView>
 
         {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
         <GuestBar onPress={() => openAuth('signin')} />
+        {minutesSheet}
+        {reminderSheet}
+        {trackSheet}
       </SafeAreaView>
     );
   }
@@ -203,7 +412,9 @@ export default function ProfileScreen() {
   // ── Authenticated state ──────────────────────────────────────────────────────
   const displayName = user.name || user.displayName || firstName || t('Élève', 'Elèv');
   const photo: string | null = (user as any).picture || (user as any).photoURL || null;
-  const identityMeta = [gradeLabel, school].filter(Boolean).join(' · ');
+  // R8: the class is the Classe row's; under the name only the school.
+  // Sweep 12-29 (pack 26): identity = name, then class / school on one muted line.
+  const identityMeta = [gradeShortLabel(grade, isCreole), school].filter(Boolean).join(META_SEP) || null;
   const fullName: string | null = user.name || user.displayName || null;
 
   // Lessons by EVIDENCE (learningJourney): a finished video is "Terminée",
@@ -229,12 +440,10 @@ export default function ProfileScreen() {
 
   // À propos de moi: real values only; a field that does not apply to the
   // class is not shown (filière from NS3, université visée from NS4).
-  const showTrack = grade === 'NS3' || grade === 'NS4';
   const showTarget = grade === 'NS4' || grade === 'POSTBAC' || !!details.targetSchool;
-  const trackLabel = track ? (BAC_TRACKS.find((x) => x.code === track)?.shortLabel ?? track) : null;
   const placeLabel = [city, department && department !== city ? department : null].filter(Boolean).join(', ') || null;
   const subjectsLabel = details.subjects.length
-    ? details.subjects.map((c) => (SUBJECT_META[c] ? (isCreole ? SUBJECT_META[c].nameHt : SUBJECT_META[c].name) : c)).join(', ')
+    ? details.subjects.map((c) => (SUBJECT_META[c] ? (isCreole ? SUBJECT_META[c].nameHt : subjectLabel(SUBJECT_META[c].name)) : c)).join(', ')
     : null;
   const targetLabel = details.targetSchool ? schoolShortName(details.targetSchool) : null;
   const aboutRows: ProfileFieldRow[] = [
@@ -242,46 +451,99 @@ export default function ProfileScreen() {
     { field: 'grade', icon: GraduationCap, label: t('Classe', 'Klas'), value: gradeLabel },
     { field: 'school', icon: School, label: t('École', 'Lekòl'), value: school },
     { field: 'place', icon: MapPin, label: t('Ville', 'Vil'), value: placeLabel },
-    ...(showTrack ? [{ field: 'track' as const, icon: BookMarked, label: t('Filière du Bac', 'Filyè Bak la'), value: trackLabel }] : []),
     { field: 'subjects', icon: Library, label: t('Matières', 'Matyè'), value: subjectsLabel },
+  ];
+  // Design pass 12-28: Matières reads as the subjects' own icons in their
+  // quiet accents (up to 6, then "+n"), the names stay in the spoken label.
+  const SUBJECT_ICONS_MAX = 6;
+  const subjectsNode = details.subjects.length ? (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {details.subjects.slice(0, SUBJECT_ICONS_MAX).map((c) => (
+        <SubjectIcon key={c} subject={{ code: c, name: SUBJECT_META[c]?.name ?? c }} size={18} />
+      ))}
+      {details.subjects.length > SUBJECT_ICONS_MAX ? (
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`+${details.subjects.length - SUBJECT_ICONS_MAX}`}</Text>
+      ) : null}
+    </View>
+  ) : null;
+  // Mon objectif (R4): the plan's inputs in one place. Filière and Université
+  // visée moved here from À propos (still editable from "Modifier mon profil").
+  const goalRows: ProfileFieldRow[] = [
+    ...(showTrack ? [{ field: 'track' as const, icon: BookMarked, label: t('Filière du Bac', 'Filyè Bak la'), value: trackLabel }] : []),
     ...(showTarget ? [{ field: 'target' as const, icon: Landmark, label: t('Université visée', 'Inivèsite ou vize'), value: targetLabel }] : []),
+  ];
+  const editRows: ProfileFieldRow[] = [...aboutRows, ...goalRows];
+  const scoreValue = details.targetScore != null ? `${details.targetScore}/20` : null;
+  const minutesValue = details.dailyMinutes != null ? t(`${details.dailyMinutes} min par jour`, `${details.dailyMinutes} min pa jou`) : null;
+  const goalSummary = [examName ? [examName, examDate].filter(Boolean).join(' ') : null, scoreValue, minutesValue].filter(Boolean).join(', ');
+  const goalSheetRows: ProfileFieldRow[] = [
+    ...(examValue ? [{ field: 'exam' as const, icon: Calendar, label: t('Examen', 'Egzamen'), value: examValue }] : []),
+    ...goalRows,
+    { field: 'score', icon: Gauge, label: t('Note visée', 'Nòt ou vize'), value: scoreValue },
+    { field: 'minutes', icon: Clock, label: t('Temps par jour', 'Tan pa jou'), value: minutesShown },
   ];
   const editField = (f: ProfileField) => {
     if (f === 'name') setNameSheetOpen(true);
     else if (f === 'grade') setGradeChosen(false);
     else if (f === 'school') openSchoolPicker();
     else if (f === 'avatar') goAvatar();
+    else if (f === 'exam') navigation.navigate('StudyPlan');
     else setSheet(f);
   };
 
-  const xp = Number((profile as any)?.xp) || 0;
-  const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void }[] = [
-    ...(level ? [{ key: 'level', value: level.level, label: t('Niveau', 'Nivo'), a11y: `${t('Niveau', 'Nivo')} ${level.level}`, onPress: () => openPractice(navigation, grade) }] : []),
-    { key: 'xp', value: profile ? xp.toLocaleString('fr-FR') : '—', label: 'XP', a11y: `${xp.toLocaleString('fr-FR')} XP`, onPress: () => openPractice(navigation, grade) },
+  // R10: the numbers lead with what the student knows (chapters mastered,
+  // the estimated /20), then the streak and the rank. Niveau / XP live in Arène.
+  const bodyRow = { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink } as const;
+  const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
+  // While readiness loads, the level stat holds its slot with a pulsing
+  // block instead of popping in later (never a premature number).
+  const levelPending = !level && score20 == null && prep.isLoading;
+  const stats: { key: string; value: string | number; unit?: string; label: string; a11y: string; onPress?: () => void; loading?: boolean }[] = [
+    ...(chapters.total > 0 ? [{
+      // R24: the meaningful value first, as the row: "9 en cours" while none is mastered.
+      key: 'chapters', value: valueIsProgress ? inProgress : chapters.mastered,
+      unit: valueIsProgress ? t(' en cours', ' an kou') : `/${chapters.total}`, label: t('Chapitres', 'Chapit'),
+      a11y: `${t('Chapitres maîtrisés', 'Chapit metrize')} : ${chaptersSpoken}`, onPress: goPrep,
+    }] : []),
+    // R18: the same level as the guest row (levelValue): readiness once it
+    // exists after the diagnostic's day, else the estimate.
+    ...(level?.source === 'estimate' ? [{
+      key: 'score', value: `≈ ${level.estimate20}`, unit: '/20', label: t('Mon niveau', 'Nivo mwen'),
+      a11y: `${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}`, onPress: goPrep,
+    }] : level?.source === 'readiness' ? [{
+      key: 'score', value: level.value.replace(/\s*%$/, ''), unit: '%', label: t('Mon niveau', 'Nivo mwen'),
+      a11y: `${t('Mon niveau', 'Nivo mwen')} : ${level.spoken}`, onPress: goPrep,
+    }] : score20 != null ? [{
+      key: 'score', value: weighted ? `≈ ${score20}` : score20, unit: '/20', label: weighted ? t('Mon niveau', 'Nivo mwen') : t('Justes', 'Bon'),
+      a11y: weighted ? t(`Mon niveau : environ ${score20} sur 20`, `Nivo mwen : anviwon ${score20} sou 20`) : t(`${score20} sur 20 justes`, `${score20} sou 20 bon`), onPress: goPrep,
+    }] : levelPending ? [{
+      key: 'score', value: '', label: t('Mon niveau', 'Nivo mwen'), a11y: t('Mon niveau : chargement', 'Nivo mwen : ap chaje'), loading: true,
+    }] : []),
     { key: 'streak', value: currentStreak, label: t('Série', 'Seri'), a11y: t(`Série : ${currentStreak} jours`, `Seri : ${currentStreak} jou`) },
     ...(myRank ? [{
       key: 'rank', value: myRank, unit: isCreole ? (myRank === 1 ? 'ye' : 'yèm') : (myRank === 1 ? 'er' : 'e'),
       label: t('Rang', 'Ran'), a11y: `${t('Rang', 'Ran')} ${ordinal(myRank, isCreole)}`, onPress: goLeaderboard,
-    }] : [{ key: 'lessons', value: evidence.completed, label: t('Leçons', 'Leson'), a11y: `${evidenceLabel('completed', isCreole)} ${evidence.completed}` }]),
-  ];
+    }] : []),
+    ...(chapters.total > 0 && (score20 != null || !!level) && myRank ? [] : [{ key: 'lessons', value: evidence.completed, label: t('Leçons', 'Leson'), a11y: `${evidenceLabel('completed', isCreole)} ${evidence.completed}` }]),
+  ].slice(0, 4);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView
+      <View style={centerColumn}>{header}</View>
+      <ScrollView alwaysBounceVertical={false}
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
-        contentContainerStyle={[{ paddingBottom: 120 }, centerColumn]}
+        // Clears the floating tab bar with one 16pt step, no more (R14: no dead band).
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 16 }, centerColumn]}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        {header}
 
-        {/* Identity: a large centred face with an edit badge, the name in 28,
-            class and school as one grey line. The face opens the avatar
-            editor; the badge and the name open "Modifier mon profil". */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 4, alignItems: 'center' }}>
+        {/* Identity (sweep 12-29, pack 26): the face at the left (opens the
+            avatar editor, the small badge opens "Modifier mon profil"), the name
+            in 22 and class / school as one muted 13 line. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={{ width: AVATAR, height: AVATAR }}>
             <PressableScale
               onPress={goAvatar}
@@ -300,42 +562,45 @@ export default function ProfileScreen() {
               onPress={() => setEditOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t('Modifier mon profil', 'Modifye pwofil mwen')}
-              hitSlop={8}
+              hitSlop={12}
               pressedScale={0.92}
               style={{
-                position: 'absolute', right: 0, bottom: 0, width: 34, height: 34, borderRadius: 17,
-                backgroundColor: colors.azureFill, borderWidth: 3, borderColor: colors.bg,
+                position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14,
+                backgroundColor: colors.azureFill, borderWidth: 2, borderColor: colors.bg,
                 alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <Pencil size={15} color="#FFFFFF" strokeWidth={2.25} />
+              <Icon as={Pencil} size="xs" color="#FFFFFF" />
             </PressableScale>
           </View>
 
-          <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')} style={{ marginTop: 14 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, textAlign: 'center' }}>
-              {displayName}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')}>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
+                {displayName}
+              </Text>
+            </Pressable>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>
+              {identityMeta || user.email}
             </Text>
-          </Pressable>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2, textAlign: 'center' }}>
-            {identityMeta || user.email}
-          </Text>
-          {isAmbassador ? (
-            <View style={{ minHeight: 32, justifyContent: 'center', marginTop: 2 }}>
-              <TextLink small label={isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr} onPress={() => navigation.navigate('Ambassador')} />
-            </View>
-          ) : null}
+            {isAmbassador ? (
+              <View style={{ minHeight: 32, justifyContent: 'center', alignItems: 'flex-start' }}>
+                <TextLink small label={isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr} onPress={() => navigation.navigate('Ambassador')} />
+              </View>
+            ) : null}
+          </View>
         </View>
 
         {/* Stats: one row of numbers, no card. Niveau and XP open practice,
-            Rang opens the leaderboard (only when there is one). The thin
-            level line says how far to the next level. */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
-          <View style={{ flexDirection: 'row' }}>
+            Rang opens the leaderboard (only when there is one). */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: CORNER, paddingVertical: 14 }}>
             {stats.map((s) => {
               const body = (
                 <View style={{ alignItems: 'center' }}>
-                  <StatNumber value={s.value} unit={s.unit} size={22} />
+                  {s.loading
+                    ? <Skeleton width={44} height={22} radius={4} style={{ marginVertical: 3 }} />
+                    : <StatNumber value={s.value} unit={s.unit} size={22} />}
                   <Label style={{ marginTop: 2 }}>{s.label}</Label>
                 </View>
               );
@@ -348,18 +613,6 @@ export default function ProfileScreen() {
               );
             })}
           </View>
-          {profile && level ? (
-            <View
-              accessible
-              accessibilityLabel={`${t('Niveau', 'Nivo')} ${level.level + 1} : ${level.xpIntoLevel} / ${level.xpForNext} XP`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20 }}
-            >
-              <Meter value={level.progressPct ?? 0} height={4} onSurface={false} style={{ flex: 1 }} />
-              <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                {level.xpIntoLevel.toLocaleString('fr-FR')} / {level.xpForNext.toLocaleString('fr-FR')} XP
-              </Text>
-            </View>
-          ) : null}
         </View>
 
         {/* À propos de moi: the facts, each one its own editor. */}
@@ -371,6 +624,7 @@ export default function ProfileScreen() {
                 icon={r.icon}
                 label={r.label}
                 value={r.value || t('Ajouter', 'Ajoute')}
+                valueNode={r.field === 'subjects' ? subjectsNode : undefined}
                 valueTone={r.value ? 'ink' : undefined}
                 onPress={() => editField(r.field)}
                 accessibilityLabel={`${r.label}, ${r.value || t('Ajouter', 'Ajoute')}`}
@@ -389,34 +643,27 @@ export default function ProfileScreen() {
               : changeSchoolLabel}
             iconNode={school ? <SchoolCrest name={schoolRank?.label || school} size={32} /> : undefined}
             icon={school ? undefined : School}
-            title={school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}
+            title={<Text numberOfLines={1} style={bodyRow}>{school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}</Text>}
             value={school && schoolRank ? ordinal(schoolRank.rank, isCreole) : undefined}
             valueSuffix={school && schoolRank ? `/${schoolRank.of}` : undefined}
             last
           />
         </View>
 
-        {/* Leçons by evidence: three numbers, the same words as the course screens. */}
+        {/* Mes progrès (R4; R20: above Mon objectif, progress changes and
+            settings don't): lessons finished. Nothing started: the page's one solid action. */}
         <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Leçons', 'Leson')} />
+          <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} style={{ marginBottom: 0 }} />
           {hasEvidence ? (
-            <View
-              accessible
-              accessibilityLabel={[
-                t('Leçons', 'Leson'),
-                `${evidenceLabel('completed', isCreole)} ${evidence.completed}`,
-                `${evidenceLabel('practised', isCreole)} ${evidence.practised}`,
-                `${evidenceLabel('mastered', isCreole)} ${evidence.mastered}`,
-              ].join(', ')}
-              style={{ flexDirection: 'row', gap: 28, marginTop: 8 }}
-            >
-              {(['completed', 'practised', 'mastered'] as const).map((e) => (
-                <View key={e}>
-                  <StatNumber value={evidence[e]} size={28} />
-                  <Label size={15}>{evidenceLabel(e, isCreole)}</Label>
-                </View>
-              ))}
-            </View>
+            <ValueRow
+              compact
+              iconNode={<IllustrationTile name={artFor('profil.progression')} size={40} />}
+              title={<Text numberOfLines={1} style={bodyRow}>{evidenceLabel('completed', isCreole)}</Text>}
+              value={String(evidence.completed)}
+              onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+              accessibilityLabel={`${evidenceLabel('completed', isCreole)} ${evidence.completed}`}
+              last
+            />
           ) : (
             // The page's one solid action, only while nothing has started.
             <Button
@@ -427,46 +674,65 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Readiness (Bac track) or grade progress for everyone else. */}
+        {/* Mon objectif (R6): one summary row ("Bac 28 juin, 14/20, 15 min
+            par jour"); the five inputs live in its sheet. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-          {gradeProfile(grade).examLevel === 'baccalaureat' ? (
-            <ReadinessCard
-              onFocusPress={(subject) =>
-                navigation.navigate('Exams', {
-                  screen: 'ExamBrowser',
-                  params: { level: 'terminale', subject },
-                  // initial:false keeps ExamLanding mounted beneath ExamBrowser.
-                  initial: false,
-                })
-              }
+          <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
+            <SettingsRow
+              icon={Target}
+              label={goalSummary || t('Ajouter mon objectif', 'Ajoute objektif mwen')}
+              onPress={() => setGoalOpen(true)}
+              accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
             />
-          ) : (
-            <GradeProgress />
-          )}
+            {reminderRow}
+          </SettingsCard>
         </View>
 
-        {/* Succès: earned only; hidden until the first one. */}
+        {/* Succès: earned only; hidden until the first one. Sweep 12-29: each
+            one a 40pt picture (streak / quiz) with its label, two across. */}
         {earned.length > 0 ? (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <SectionTitle title={t('Succès', 'Siksè')} style={{ marginTop: 0, marginBottom: 12 }} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }}>
+          <View style={{ paddingHorizontal: GUTTER }}>
+            <SectionTitle title={t('Succès', 'Siksè')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
               {earned.map((a) => (
-                <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={a.label}>
-                  <a.Icon color={colors.azure} size={20} strokeWidth={2} />
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{a.label}</Text>
+                <View key={a.key} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 8 }} accessible accessibilityLabel={a.label}>
+                  <IllustrationTile name={artFor(a.isQuiz ? 'profil.succesQuiz' : 'profil.succesSerie')} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{a.label}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{a.isQuiz ? 'Quiz' : t('Série', 'Seri')}</Text>
+                  </View>
                 </View>
               ))}
             </View>
           </View>
         ) : null}
+
+        {/* Mon espace (pack 26): the downloads and Réglages, one row each. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SettingsCard title={t('Mon espace', 'Espas mwen')}>
+            <SettingsRow icon={Download} label={t('Téléchargements', 'Telechajman')} sublabel={t('Hors ligne', 'San entènèt')}
+              onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'exam' }, initial: false })} />
+            <SettingsRow icon={SettingsIcon} label={t('Réglages', 'Paramèt')} sublabel={t('Langue, thème, compte, confidentialité', 'Lang, tèm, kont, konfidansyalite')}
+              onPress={() => navigation.navigate('Settings')} />
+          </SettingsCard>
+        </View>
       </ScrollView>
 
       <EditProfileSheet
         visible={editOpen}
         isCreole={isCreole}
-        rows={aboutRows}
+        rows={editRows}
         onChoose={editField}
         onClose={() => setEditOpen(false)}
+      />
+      <EditProfileSheet
+        visible={goalOpen}
+        isCreole={isCreole}
+        title={t('Mon objectif', 'Objektif mwen')}
+        avatarRow={false}
+        rows={goalSheetRows}
+        onChoose={editField}
+        onClose={() => setGoalOpen(false)}
       />
       {/* The student's ville narrows the list, as in the leaderboard sheet. It
           ranks the search only — a school's location is never inferred from it. */}
@@ -509,7 +775,9 @@ export default function ProfileScreen() {
         visible={sheet === 'track'}
         isCreole={isCreole}
         title={t('Filière du Bac', 'Filyè Bak la')}
-        options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label !== tr.shortLabel ? tr.label : undefined }))}
+        // The long name only where it explains an acronym (SVT, SMP, SES):
+        // never "Arts / Arts" or "Lettres / Lettres / Langues".
+        options={BAC_TRACKS.map((tr) => ({ key: tr.code, label: tr.shortLabel, sub: tr.label.toLowerCase().startsWith(tr.shortLabel.toLowerCase()) ? undefined : tr.label }))}
         value={track ? [track] : []}
         onSave={([code]) => { if (code) details.saveTrack(code); }}
         onClose={() => setSheet(null)}
@@ -524,6 +792,17 @@ export default function ProfileScreen() {
         onSave={(codes) => details.saveSubjects(codes)}
         onClose={() => setSheet(null)}
       />
+      <ProfileOptionSheet
+        visible={sheet === 'score'}
+        isCreole={isCreole}
+        title={t('Note visée', 'Nòt ou vize')}
+        options={TARGET_SCORES.map((n) => ({ key: String(n), label: `${n}/20` }))}
+        value={details.targetScore != null ? [String(details.targetScore)] : []}
+        onSave={([k]) => details.saveTargetScore(k ? Number(k) : null)}
+        onClose={() => setSheet(null)}
+      />
+      {minutesSheet}
+      {reminderSheet}
       <ProfileOptionSheet
         visible={sheet === 'target'}
         isCreole={isCreole}

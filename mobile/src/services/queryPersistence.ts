@@ -29,6 +29,8 @@ const PERSISTED_KEYS = new Set([
   'leaderboard-weekly',
   'exam-subject-index',
   'exam-results-by-subject',
+  // Top X % aggregate (siteStats/percentiles): public, ~1 KB, read once per 12 h.
+  'percentiles',
 ]);
 
 type PersistedEntry = { key: unknown[]; data: unknown; updatedAt: number };

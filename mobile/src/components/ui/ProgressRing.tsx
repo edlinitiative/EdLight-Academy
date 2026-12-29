@@ -91,9 +91,9 @@ export default function ProgressRing({
         </View>
       ) : showLabel && (
         <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
-          <Text maxFontSizeMultiplier={1.1} style={{ fontSize: size * 0.26, fontWeight: '800', color: clamped > 0 ? fill : colors.faint, letterSpacing: -0.3 }}>
+          <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.numeral, fontSize: size * 0.26, fontVariant: ['tabular-nums'], color: clamped > 0 ? fill : colors.faint, letterSpacing: -0.3 }}>
             {clamped}
-            <Text style={{ fontSize: size * 0.17, fontWeight: '700' }}>%</Text>
+            <Text style={{ fontFamily: fonts.numeral, fontSize: size * 0.17 }}>%</Text>
           </Text>
         </View>
       )}

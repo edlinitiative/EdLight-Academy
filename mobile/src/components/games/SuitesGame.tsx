@@ -13,6 +13,8 @@ import { typeScale } from '../../theme/theme';
 import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 const ROUNDS = 10;
 // The night has one accent; the score and the blank speak in tonal steps.
@@ -114,16 +116,16 @@ export default function SuitesGame({
           <View
             key={i}
             className="items-center justify-center"
-            style={{ minWidth: 56, height: 52, paddingHorizontal: 10, borderRadius: 0, backgroundColor: C.surfaceRaised }}
+            style={{ minWidth: 56, height: 52, paddingHorizontal: 10, borderRadius: CORNER, backgroundColor: C.surfaceRaised }}
           >
             <Text style={[typeScale.h2, { color: colors.ink }]}>{n}</Text>
           </View>
         ))}
         <View
           className="items-center justify-center"
-          style={{ minWidth: 56, height: 52, borderRadius: 0, backgroundColor: C.secondary }}
+          style={{ minWidth: 56, height: 52, borderRadius: CORNER, backgroundColor: C.secondary }}
         >
-          <HelpCircle color={C.coral} size={22} />
+          <Icon as={HelpCircle} color={C.coral} size="lg" />
         </View>
       </View>
 
@@ -152,7 +154,7 @@ export default function SuitesGame({
                 justifyContent: 'center',
                 width: '46%',
                 height: 64,
-                borderRadius: 0,
+                borderRadius: CORNER,
                 backgroundColor: bg,
                 opacity,
               }}

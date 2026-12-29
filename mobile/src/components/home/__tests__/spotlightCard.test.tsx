@@ -67,7 +67,7 @@ describe('SpotlightCard — Arène states', () => {
     expect(all).toContain('Inscriptions ouvertes');
     expect(all).toContain('heure d’Haïti');
     expect(all).toContain('Fin des inscriptions dans');
-    expect(all).toContain('12 écoles inscrites · 48 joueurs');
+    expect(all).toContain('12 écoles inscrites / 48 joueurs');
     expect(all).toContain('5 qualifiées');
     expect(all).toContain('Inscris ton école');
     expect(byTestId(root, 'spotlight-countdown').length).toBeGreaterThan(0);

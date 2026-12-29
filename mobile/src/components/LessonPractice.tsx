@@ -6,12 +6,16 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { X, RotateCcw, Check } from 'lucide-react-native';
 import { useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
+import { recordQuizBankAnswer } from '../services/skillStore';
+import { FLASHCARD_WEIGHT } from '../utils/skills';
 import { useColors, fonts, radiusA, type Palette } from '../theme/theme';
-import { Tabs, StatNumber } from './bd';
+import { Tabs, StatNumber, TextLink } from './bd';
 import { selectCardsScoped, toInt, type PracticeCard as Card } from '../utils/practiceCards';
 import PracticeRunner from './journey/practice/PracticeRunner';
 import { AnswerStatus, Rich } from './journey/practice/Answer';
-import { itemFromCard, tally, type Tally } from './journey/practice/session';
+import { itemFromCard, tally, statusOf, type Tally } from './journey/practice/session';
+import { pickQuizSiblings } from '../utils/similarQuestions';
+import { toPracticeCard } from '../utils/practiceCards';
 import { trackJourney } from '../utils/learningJourney';
 import Button from './ui/Button';
 import {
@@ -20,6 +24,7 @@ import {
 import { success } from '../utils/haptics';
 import { MasteryMeter } from './MasteryMeter';
 import { modalAnimation, isReduceMotionOn, useReduceMotion } from '../utils/motion';
+import Icon from './ui/Icon';
 
 // Cards come from the shared quiz bank (Firestore `quizzes`), keyed by
 // subject_code + unit_no + lesson_no — the same source the web flashcards /
@@ -36,7 +41,13 @@ function useLessonCards(subjectCode?: string, unitNo?: any, lessonNo?: any): { c
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────
 
-function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole: boolean; onExercices?: () => void }) {
+function Flashcards({ cards, isCreole, onExercices, onRate }: {
+  cards: Card[];
+  isCreole: boolean;
+  onExercices?: () => void;
+  /** « À revoir » (false) / « Je sais » (true): the first rating of each card feeds Révision and the skill model. */
+  onRate?: (card: Card, knows: boolean) => void;
+}) {
   const colors = useColors();
   const styles = makeStyles(colors);
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -66,9 +77,14 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
     if (n >= deck.length) { setDone(true); return; }
     show(n);
   };
+  // One signal per card per opening: a second pass on « Revoir les cartes »
+  // is practice, like a second try.
+  const rated = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => { rated.current = new Set(); }, [cards]);
   const grade = (knows: boolean) => {
     if (!card) return;
     const id = card.id;
+    if (!rated.current.has(String(id))) { rated.current.add(String(id)); onRate?.(card, knows); }
     setKnown((k) => { const x = new Set(k); if (knows) x.add(id); else x.delete(id); return x; });
     setReview((r) => { const x = new Set(r); if (knows) x.delete(id); else x.add(id); return x; });
     go(1);
@@ -101,7 +117,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
           {toReview.length > 0 ? (
             <Button
               label={t(`Revoir les ${toReview.length} cartes`, `Revize ${toReview.length} kat yo`)}
-              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              icon={<Icon as={RotateCcw} color="#FFFFFF" size="md" />}
               onPress={() => { setDeck(toReview); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
               size="lg"
               fullWidth
@@ -109,7 +125,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
           ) : (
             <Button
               label={t('Recommencer', 'Rekòmanse')}
-              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              icon={<Icon as={RotateCcw} color="#FFFFFF" size="md" />}
               onPress={() => { setDeck(cards); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
               size="lg"
               fullWidth
@@ -140,7 +156,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
           onPress={() => turnTo(!flipped)}
           accessibilityRole="button"
           accessibilityLabel={flipped ? `${t('Réponse', 'Repons')} : ${card.answer}` : `Question : ${card.question}`}
-          accessibilityHint={flipped ? t('Touchez pour revoir la question', 'Touche pou wè kesyon an') : t('Touchez pour voir la réponse', 'Touche pou wè repons lan')}
+          accessibilityHint={flipped ? t('Touche pour revoir la question', 'Touche pou wè kesyon an') : t('Touche pour voir la réponse', 'Touche pou wè repons lan')}
           style={{ height: cardH }}
         >
           <Animated.View style={[styles.face, frontStyle]}>
@@ -148,7 +164,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} showsVerticalScrollIndicator={false}>
               <Rich text={card.question} style={styles.cardText} />
             </ScrollView>
-            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+            <View style={styles.flipCorner}><Icon as={RotateCcw} color={colors.muted} size="md" /></View>
           </Animated.View>
           <Animated.View style={[styles.face, styles.faceBack, backStyle]}>
             <Rich text={card.question} style={styles.backQuestion} />
@@ -157,7 +173,7 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
               <Rich text={card.answer} style={styles.cardText} />
               {card.explanation ? <Rich text={card.explanation} style={styles.cardExpl} /> : null}
             </ScrollView>
-            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+            <View style={styles.flipCorner}><Icon as={RotateCcw} color={colors.muted} size="md" /></View>
           </Animated.View>
         </Pressable>
       </View>
@@ -167,17 +183,17 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
         {flipped ? (
           <>
             <TouchableOpacity onPress={() => grade(false)} style={[styles.bigBtn, { backgroundColor: colors.azureSoft }]} accessibilityRole="button" accessibilityLabel={t('À revoir', 'Pou revize')}>
-              <RotateCcw color={colors.azure} size={20} strokeWidth={2.25} />
+              <Icon as={RotateCcw} color={colors.azure} size="md" />
               <Text style={[styles.bigBtnLabel, { color: colors.azure }]}>{t('À revoir', 'Pou revize')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => grade(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Je sais', 'Mwen konnen')}>
-              <Check color="#FFFFFF" size={20} strokeWidth={2.5} />
+              <Icon as={Check} color="#FFFFFF" size="md" />
               <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Je sais', 'Mwen konnen')}</Text>
             </TouchableOpacity>
           </>
         ) : (
           <TouchableOpacity onPress={() => turnTo(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Retourner la carte', 'Vire kat la')}>
-            <RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />
+            <Icon as={RotateCcw} color="#FFFFFF" size="md" />
             <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Retourner', 'Vire')}</Text>
           </TouchableOpacity>
         )}
@@ -195,8 +211,10 @@ function Flashcards({ cards, isCreole, onExercices }: { cards: Card[]; isCreole:
 // never marked wrong, never sent to Révision, never counted in the score.
 
 export function Exercices({
-  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface,
+  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface, moreLikeThis, compact = false,
 }: {
+  /** P4-R5: the lesson sheet's compact question type (PracticeRunner `compact`). */
+  compact?: boolean;
   cards: Card[];
   isCreole: boolean;
   /** Percent right among the GRADED cards; not called when none could be graded. */
@@ -213,6 +231,11 @@ export function Exercices({
    * (needs an ExplainProvider above). A lesson's scored exercises omit it.
    */
   explainSurface?: ExplainSurface;
+  /**
+   * "3 de plus comme celle-ci" under a wrong answer: returns false (no link)
+   * when the chapter has no sibling, else opens the side run when tapped.
+   */
+  moreLikeThis?: { has: (card: Card) => boolean; open: (card: Card) => void };
 }) {
   const colors = useColors();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -228,7 +251,7 @@ export function Exercices({
     if (renderDone) return <>{renderDone({ tally: done, restart })}</>;
     const nextStep = resultLevel ? masteryNextStep(resultLevel, isCreole) : null;
     return (
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }}>
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ padding: 20, gap: 14 }}>
         {done.scored > 0 ? (
           <View style={{ alignItems: 'center', gap: 2 }}>
             <Text style={{ fontFamily: fonts.numeral, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
@@ -238,8 +261,8 @@ export function Exercices({
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{t('bonnes réponses', 'bon repons')}</Text>
           </View>
         ) : (
-          <Text style={{ fontSize: 15, color: colors.ink, textAlign: 'center' }}>
-            {t('Aucune de ces questions ne se corrige automatiquement : pas de score ici.', 'Okenn nan kesyon sa yo pa korije otomatikman : pa gen nòt isit la.')}
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+            {t('Pas de correction automatique', 'Pa gen koreksyon otomatik')}
           </Text>
         )}
         <View style={{ gap: 6 }}>
@@ -247,23 +270,18 @@ export function Exercices({
           <TallyRow kind="incorrect" n={done.incorrect} label={t('Ratées', 'Rate')} t={t} />
           {done.ungraded > 0 ? <TallyRow kind="ungraded" n={done.ungraded} label={t('Non corrigées automatiquement', 'Pa korije otomatikman')} t={t} /> : null}
         </View>
-        {done.incorrect > 0 ? (
-          <Text style={{ fontSize: 13, color: colors.muted, lineHeight: 18 }}>
-            {t('Les questions ratées sont dans ta Révision.', 'Kesyon ou rate yo nan Revizyon ou.')}
-          </Text>
-        ) : null}
         {/* The score alone says nothing lasting — the level is what was earned. */}
         {resultLevel ? (
           <View style={{ alignItems: 'center', marginTop: 4, gap: 8 }}>
             <MasteryMeter level={resultLevel} />
-            <Text style={{ fontSize: 13, color: masteryColor(resultLevel, colors), fontWeight: '600' }}>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: masteryColor(resultLevel, colors) }}>
               {masteryLabel(resultLevel, isCreole)}
             </Text>
           </View>
         ) : null}
         {nextStep ? (
-          <Text style={{ fontSize: 13, color: colors.ink, textAlign: 'center' }}>
-            {t('Prochaine étape', 'Pwochen etap')} : {nextStep}
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, textAlign: 'center' }}>
+            {t('Prochaine étape', 'Pwochen etap')} : <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{nextStep}</Text>
           </Text>
         ) : null}
         <Button label={t('Recommencer ces questions', 'Rekòmanse kesyon sa yo')} onPress={restart} variant="secondary" size="lg" fullWidth />
@@ -278,10 +296,20 @@ export function Exercices({
       items={items}
       mode="quiz"
       chrome="minimal"
+      compact={compact}
       title=""
       t={t}
       explainSurface={explainSurface}
       liveExplain={!!explainSurface}
+      afterCorrection={moreLikeThis ? (item, entry) => {
+        const card = byId.get(item.id);
+        if (!card || statusOf(item, entry) !== 'incorrect' || !moreLikeThis.has(card)) return null;
+        return (
+          <View style={{ marginTop: 12, alignItems: 'flex-start' }}>
+            <TextLink small label={t('3 de plus comme celle-ci', '3 lòt tankou sa a')} onPress={() => moreLikeThis.open(card)} />
+          </View>
+        );
+      } : undefined}
       onAnswer={(item, _entry, outcome) => {
         const card = byId.get(item.id);
         if (card && outcome != null) onAnswer?.(card, outcome);
@@ -338,6 +366,43 @@ export default function LessonPractice({
   // Keep the tab in sync with whichever button opened the sheet.
   React.useEffect(() => { if (visible) setMode(initialMode); }, [visible, initialMode]);
 
+  // "3 de plus comme celle-ci": up to 3 gradable questions of the same chapter
+  // as a missed one, run on top of the exercises (which stay mounted so the
+  // student comes back to where they were). Answers feed Révision and the
+  // skill model; the side run does not change the lesson's score.
+  const { data: appData } = useAppData();
+  const raw: any[] = appData?.quizBank?.raw ?? [];
+  const [side, setSide] = useState<Card[] | null>(null);
+  React.useEffect(() => { if (!visible) setSide(null); }, [visible]);
+  const deckIds = useMemo(() => new Set(cards.map((c) => String(c.id))), [cards]);
+  const siblingsOf = React.useCallback((card: Card, n: number) => {
+    const row = raw.find((r) => String(r?.id) === String(card.id));
+    if (!row) return [];
+    const usable = (r: any) => { const c = toPracticeCard(r, 0); return !!c && c.gradable !== false; };
+    return pickQuizSiblings(row, raw, n, { exclude: deckIds, seed: new Date().toDateString(), usable })
+      .map((r, i) => toPracticeCard(r, i))
+      .filter((c): c is Card => !!c);
+  }, [raw, deckIds]);
+  const moreLikeThis = useMemo(() => ({
+    has: (card: Card) => siblingsOf(card, 1).length > 0,
+    open: (card: Card) => { const got = siblingsOf(card, 3); if (got.length) setSide(got); },
+  }), [siblingsOf]);
+  const recordAnswer = (card: Card, ok: boolean) => {
+    recordReviewOutcome(card.id, ok, {
+      subjectCode,
+      unitNo: toInt(unitNo) ?? undefined,
+      lessonId,
+    });
+    recordQuizBankAnswer(card.id, ok, { subjectCode, unitNo }, 'lesson');
+  };
+  // Flashcards are self-rated: « À revoir » puts the card in Révision and
+  // « Je sais » climbs its ladder; the skill model hears both at low weight
+  // and never counts them toward "Maîtrisé" (utils/skills FLASHCARD_WEIGHT).
+  const rateFlashcard = (card: Card, knows: boolean) => {
+    recordReviewOutcome(card.id, knows, { subjectCode, unitNo: toInt(unitNo) ?? undefined, lessonId });
+    recordQuizBankAnswer(card.id, knows, { subjectCode, unitNo }, 'flashcard', FLASHCARD_WEIGHT);
+  };
+
   return (
     <Modal visible={visible} animationType={modalAnimation(isReduceMotionOn(), 'slide')} onRequestClose={onClose}>
       {/* Own provider so safe-area insets resolve inside the RN Modal window. */}
@@ -355,39 +420,58 @@ export default function LessonPractice({
             style={{ flex: 1, marginBottom: -1 }}
           />
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}>
-            <X color={colors.ink} size={24} />
+            <Icon as={X} color={colors.ink} size="lg" />
           </TouchableOpacity>
         </View>
 
         {cards.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-            <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
               {isLoading
                 ? t('Chargement des questions…', 'N ap chaje kesyon yo…')
-                : t('Aucun exercice disponible pour ce chapitre pour le moment.', 'Pa gen egzèsis pou chapit sa a pou kounye a.')}
+                : t('Aucun exercice pour ce chapitre.', 'Pa gen egzèsis pou chapit sa a.')}
             </Text>
           </View>
         ) : mode === 'flashcards' ? (
-          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} /> : (
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
-              <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
-                {t('Pas de flashcards : ces questions n’ont pas de corrigé enregistré. Essaie les Exercices.', 'Pa gen kat etid : kesyon sa yo pa gen koreksyon anrejistre. Eseye Egzèsis yo.')}
+          flashCards.length > 0 ? <Flashcards cards={flashCards} isCreole={isCreole} onExercices={() => setMode('exercices')} onRate={lessonId ? rateFlashcard : undefined} /> : (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }}>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+                {t('Pas de flashcards pour cette leçon.', 'Pa gen kat etid pou leson sa a.')}
               </Text>
+              <TextLink label={t('Faire les exercices', 'Fè egzèsis yo')} onPress={() => setMode('exercices')} />
             </View>
           )
         ) : (
+          <View style={{ flex: 1 }}>
+          {side ? (
+            <Exercices
+              key={side.map((c) => c.id).join(',')}
+              compact
+              cards={side}
+              isCreole={isCreole}
+              onAnswer={recordAnswer}
+              renderDone={({ tally: tl }) => (
+                <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 }}>
+                  {tl.scored > 0 ? (
+                    <Text style={{ fontFamily: fonts.numeral, fontSize: 44, lineHeight: 50, letterSpacing: -1, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+                      {tl.correct}
+                      <Text style={{ fontFamily: fonts.headingBold, fontSize: 20, letterSpacing: 0, color: colors.muted }}>{`  / ${tl.scored}`}</Text>
+                    </Text>
+                  ) : null}
+                  <Button label={t('Reprendre les exercices', 'Retounen nan egzèsis yo')} onPress={() => setSide(null)} variant="secondary" size="lg" fullWidth />
+                </View>
+              )}
+            />
+          ) : null}
+          <View style={{ flex: 1, display: side ? 'none' : 'flex' }}>
           <Exercices
+            compact
             cards={cards}
             isCreole={isCreole}
             resultLevel={lessonId ? level : undefined}
+            moreLikeThis={moreLikeThis}
             onStart={() => trackJourney('practice_started', { source: 'lesson_sheet', mode: 'exercices', count: cards.length, scope })}
-            onAnswer={(card, ok) =>
-              recordReviewOutcome(card.id, ok, {
-                subjectCode,
-                unitNo: toInt(unitNo) ?? undefined,
-                lessonId,
-              })
-            }
+            onAnswer={recordAnswer}
             onFinish={(pct) => {
               if (!lessonId) return;
               const before = lessonMastery(lessonProgress);
@@ -401,6 +485,8 @@ export default function LessonPractice({
               trackJourney('practice_completed', { source: 'lesson_sheet', mode: 'exercices', pct: Math.round(pct) });
             }}
           />
+          </View>
+          </View>
         )}
       </SafeAreaView>
       </SafeAreaProvider>
@@ -416,17 +502,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   face: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: colors.bg, borderRadius: radiusA.hero, padding: 22, paddingTop: 20,
+    // R2: flat (no shadows in the kit): the card is the screen's one tonal block.
+    backgroundColor: colors.surface, borderRadius: radiusA.hero, padding: 22, paddingTop: 20,
     backfaceVisibility: 'hidden',
-    shadowColor: '#0E1A33', shadowOpacity: 0.1, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 6,
   },
   faceBack: {},
   faceLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
-  cardText: { fontFamily: fonts.heading, fontSize: 22, color: colors.ink, textAlign: 'center', lineHeight: 30, letterSpacing: -0.3 },
+  // P4-R5 (owner: "sizes way too big"): the card's text 20/28, not 22.
+  cardText: { fontFamily: fonts.heading, fontSize: 20, color: colors.ink, textAlign: 'center', lineHeight: 28, letterSpacing: -0.3 },
   backQuestion: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, lineHeight: 20 },
-  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 21 },
+  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 22 },
   flipCorner: { position: 'absolute', right: 16, bottom: 16 },
-  bigBtn: { flex: 1, height: 52, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  bigBtnLabel: { fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2 },
+  bigBtn: { flex: 1, height: 48, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bigBtnLabel: { fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.1 },
   disabled: { opacity: 0.4 },
 });

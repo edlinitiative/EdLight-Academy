@@ -86,8 +86,8 @@ export async function trackVideoProgress(userId: string, courseId: string, video
     // Update streak using the PREVIOUS date (before we overwrote it)
     await updateStreak(userId, courseId, previousLastStudyDate);
 
-    // Record global cross-course streak
-    recordStreakActivity(userId).catch(() => {});
+    // Lessons do not count for the streak (plan work only: streakService).
+    recordStreakActivity(userId, 'lesson').catch(() => {});
     
   } catch (error) {
     console.error('[Progress] Error tracking video:', error);
@@ -283,8 +283,8 @@ export async function trackQuizAttempt(userId: string, courseId: string, quizId:
     // Check for achievements
     await checkAchievements(userId, courseId);
 
-    // Record global cross-course streak
-    recordStreakActivity(userId).catch(() => {});
+    // Course quizzes do not count for the streak (plan work only: streakService).
+    recordStreakActivity(userId, 'course-quiz').catch(() => {});
     
   } catch (error) {
     console.error('[Progress] Error tracking quiz attempt:', error);

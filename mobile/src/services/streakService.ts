@@ -99,14 +99,40 @@ export async function loadStreak(uid: string) {
 }
 
 /**
- * Record that the user did *something* today.
- * Call this from any activity handler (quiz, video, exam, study-plan task).
+ * What earned the day (Dec 2026, R8): the streak counts STUDY: the
+ * Entraînement du jour, practice and review sets, examens blancs / past
+ * papers, lessons watched and course quizzes. Games (trivia, Arène, duels)
+ * do not keep a streak alive on the phone.
+ */
+export type StreakSource = 'daily' | 'review' | 'practice' | 'mock' | 'lesson' | 'course-quiz' | 'game';
+const STREAK_SOURCES: ReadonlySet<StreakSource> = new Set(['daily', 'review', 'practice', 'mock', 'lesson', 'course-quiz']);
+
+/** True when an activity of this kind counts for the streak. */
+export function countsForStreak(source: StreakSource | null | undefined): boolean {
+  return !!source && STREAK_SOURCES.has(source);
+}
+
+/** The streak source of a submitted paper, from its id (all of them are plan work). */
+export function streakSourceOfExam(examId: unknown): StreakSource {
+  const id = String(examId ?? '');
+  if (id.startsWith('custom-daily-')) return 'daily';
+  if (/^custom-(review|mistakes)-/.test(id)) return 'review';
+  if (id.startsWith('custom-')) return 'practice';
+  return 'mock';
+}
+
+/**
+ * Record that the user did plan work today (`source`: countsForStreak). Any
+ * other source returns the streak unchanged, with nothing written.
  *
  * Returns { streak, newMilestones } where newMilestones is an array of
  * milestone objects the user *just* unlocked (empty if none).
  */
-export async function recordActivity(uid: string) {
+export async function recordActivity(uid: string, source: StreakSource) {
   if (!uid) return { streak: defaultStreak(), newMilestones: [] };
+  if (!countsForStreak(source)) {
+    try { return { streak: await loadStreak(uid), newMilestones: [] }; } catch { return { streak: defaultStreak(), newMilestones: [] }; }
+  }
 
   const today = todayStr();
 

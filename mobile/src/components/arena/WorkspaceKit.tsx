@@ -38,6 +38,8 @@ import {
   type Task,
 } from '../../../../shared/competition/workspace';
 import { isDeletedAccount } from '../../../../shared/competition/deletedAccount';
+import Icon from '../ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 /** Text inputs on the night: an opaque raised well, UI sans, 16pt. */
 export const arenaInputStyle: TextStyle = {
@@ -48,7 +50,7 @@ export const arenaInputStyle: TextStyle = {
   minHeight: 48,
   paddingHorizontal: 14,
   paddingVertical: 12,
-  borderRadius: 0,
+  borderRadius: CORNER,
 };
 
 /**
@@ -81,7 +83,7 @@ export function PersonFace({
             justifyContent: 'center',
           }}
         >
-          <UserRound color={C.muted} size={Math.round(size * 0.5)} />
+          <Icon as={UserRound} color={C.muted} size={Math.round(size * 0.5)} />
         </View>
       ) : (
         <Avatar seed={person.uid} config={person.avatar} size={size} still />
@@ -381,7 +383,7 @@ export function TaskForm({
                 <Text style={[arenaType.status, { color: C.muted }]}>
                   {ht
                     ? 'Dat ak lè lokal aparèy ou.'
-                    : 'Date et heure locales de votre appareil.'}
+                    : 'Date et heure locales de ton appareil.'}
                 </Text>
               ) : null}
             </View>
@@ -407,7 +409,7 @@ export function TaskForm({
         <View
           style={{
             backgroundColor: C.warnSoft,
-            borderRadius: 0,
+            borderRadius: CORNER,
             padding: 12,
           }}
         >

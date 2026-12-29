@@ -20,7 +20,7 @@ import {
   View, Text, ScrollView, Pressable, Alert, AccessibilityInfo, useWindowDimensions, StyleProp, ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, ChevronLeft, Shuffle } from 'lucide-react-native';
+import { Check, Shuffle } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import Avatar from '../components/arena/art/avatars/Avatar';
 import type { AvatarMood } from '../components/arena/art/avatars/traits';
@@ -33,13 +33,16 @@ import {
 } from '../components/arena/art/avatars/avatarConfig';
 import Button from '../components/ui/Button';
 import PressableScale from '../components/ui/PressableScale';
-import { Fill, Tabs, Title } from '../components/bd';
+import { Fill, Tabs } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { useTheme, touch } from '../theme/theme';
 import { useTrivia } from '../hooks/useTrivia';
 import { setMyAvatarCache, useMyAvatar } from '../hooks/useMyAvatar';
 import { saveAvatar } from '../services/avatarService';
 import { select as hapticSelect, success as hapticSuccess } from '../utils/haptics';
+import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 export type AvatarSection = 'presentation' | 'skin' | 'hair' | 'face' | 'glasses' | 'uniform';
@@ -97,7 +100,7 @@ const MOODS: Array<[AvatarMood, string, string]> = [
   ['recovering', 'On repart', 'Nou rekòmanse'],
 ];
 
-const GUTTER = 16;
+const GUTTER = 20;
 const PREVIEW_UID = 'u-preview-eleve';
 const PREVIEW_SCHOOL = 'Lycée Toussaint Louverture';
 
@@ -141,14 +144,14 @@ function Choice<V extends string | number | boolean>({
               <PressableScale
                 key={String(o.value)} onPress={press} haptic={false} pressedScale={0.97} {...a11y}
                 style={{
-                  minHeight: touch.min, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 0,
+                  minHeight: touch.min, paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
                   justifyContent: 'center', backgroundColor: colors.bg,
                   borderWidth: on ? 2 : 1, borderColor: on ? colors.azure : colors.border,
                   flexDirection: 'row', alignItems: 'center', gap: 6,
                 }}
               >
-                {on ? <Check size={15} color={colors.azure} strokeWidth={2.6} /> : null}
-                <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
+                {on ? <Icon as={Check} size="sm" color={colors.azure} /> : null}
+                <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
               </PressableScale>
             );
           }
@@ -172,7 +175,7 @@ function Choice<V extends string | number | boolean>({
                 {showLabels ? (
                   <Text
                     numberOfLines={2}
-                    style={{ fontFamily: on ? fonts.bold : fonts.regular, fontSize: 13, lineHeight: 17, textAlign: 'center', color: on ? colors.ink : colors.muted }}
+                    style={{ fontFamily: on ? fonts.medium : fonts.regular, fontSize: 13, lineHeight: 17, textAlign: 'center', color: on ? colors.ink : colors.muted }}
                   >
                     {o.label}
                   </Text>
@@ -191,7 +194,7 @@ function Choice<V extends string | number | boolean>({
             >
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{o.visual}</View>
               <Text
-                style={{ fontFamily: on ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', color: on ? colors.ink : colors.muted }}
+                style={{ fontFamily: on ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', color: on ? colors.ink : colors.muted }}
               >
                 {o.label}
               </Text>
@@ -288,30 +291,20 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
   // The iOS swipe-back can't be interrupted by beforeRemove: turn it off while dirty.
   React.useEffect(() => { navigation.setOptions?.({ gestureEnabled: !dirty }); }, [navigation, dirty]);
 
-  const goBack = () => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Main', { screen: 'Profile' }));
+  const goBack = () => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Profile'));
 
-  const header = (
-    <View style={{ paddingHorizontal: 8, paddingTop: 4, flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable
-        onPress={goBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('Retour au profil', 'Retounen nan pwofil')}
-        hitSlop={8}
-        style={{ minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' }}
-      >
-        <ChevronLeft size={28} color={colors.ink} strokeWidth={2.2} />
-      </Pressable>
-    </View>
+  // Sweep 12-29: the pushed-screen header (back arrow + compact title 22).
+  const header = (title: string) => (
+    <SubpageHeader title={title} onBack={goBack} backLabel={t('Retour au profil', 'Retounen nan pwofil')} />
   );
 
   /* ── guest ── */
   if (!uid) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-        {header}
+        {header(t('Crée ton avatar', 'Kreye avatar ou'))}
         <ScrollView contentContainerStyle={[{ paddingBottom: 40 }, column]}>
-          <Title style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}>{t('Crée ton avatar', 'Kreye avatar ou')}</Title>
-          <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+          <View style={{ paddingHorizontal: GUTTER, marginTop: 8 }}>
             <Fill style={{ padding: 20, alignItems: 'center', gap: 16 }}>
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
                 <Avatar seed="invite-eleve" size={160} mood="ready" still />
@@ -338,9 +331,8 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
   if (!cfg || !origin || loading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {header}
-        <Title style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}>{t('Mon avatar', 'Avatar mwen')}</Title>
-        <Text accessibilityRole="text" style={[typeScale.meta, { color: colors.muted, paddingHorizontal: GUTTER, marginTop: 12 }]}>
+        {header(t('Mon avatar', 'Avatar mwen'))}
+        <Text accessibilityRole="text" style={[typeScale.meta, { color: colors.muted, paddingHorizontal: GUTTER, marginTop: 8 }]}>
           {t('Chargement…', 'Chajman…')}
         </Text>
       </SafeAreaView>
@@ -546,22 +538,19 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
     : status === 'failed'
       ? t('Échec de l’enregistrement. Réessaie.', 'Anrejistreman an echwe. Eseye ankò.')
       : dirty ? t('Modifications non enregistrées', 'Chanjman pa anrejistre') : t('Aucune modification', 'Pa gen chanjman');
-  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: 0, justifyContent: 'center' };
+  const chip: StyleProp<ViewStyle> = { minHeight: touch.min, paddingHorizontal: 14, borderRadius: CORNER, justifyContent: 'center' };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      {header}
+      {header(t('Mon avatar', 'Avatar mwen'))}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[{ paddingBottom: 28 }, column]}
         showsVerticalScrollIndicator={false}
       >
-        <Title
-          style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}
-          sub={t('Ton visage dans l’Arène, les classements et les défis.', 'Figi ou nan Arèn nan, klasman yo ak defi yo.')}
-        >
-          {t('Mon avatar', 'Avatar mwen')}
-        </Title>
+        <Text style={[typeScale.meta, { color: colors.muted, paddingHorizontal: GUTTER }]}>
+          {t('Ton visage dans l’Arène, les classements et les défis.', 'Figi ou nan Arèn nan, klasman yo ak defi yo.')}
+        </Text>
         {preview ? (
           <Text style={[typeScale.status, { color: colors.coralInk, paddingHorizontal: GUTTER, marginTop: 8 }]}>
             {t('Aperçu de développement — rien n’est enregistré', 'Apèsi devlopman — anyen pa anrejistre')}
@@ -569,7 +558,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
         ) : null}
 
         {/* Live preview */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 16 }}>
           <Fill style={{ padding: 16, alignItems: 'center', gap: 14 }}>
             <Avatar
               seed={uid} config={cfg} colors={schoolTint} mood={mood} size={Math.min(168, colWidth - 140)} still
@@ -592,7 +581,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
                     accessibilityLabel={t(fr, ht)}
                     style={chip}
                   >
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, paddingVertical: 4, color: on ? colors.ink : colors.muted, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>{t(fr, ht)}</Text>
+                    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, paddingVertical: 4, color: on ? colors.ink : colors.muted, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>{t(fr, ht)}</Text>
                   </Pressable>
                 );
               })}
@@ -604,7 +593,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
                 size="sm"
                 label={t('Aléatoire', 'O aza')}
                 onPress={onRandom}
-                icon={<Shuffle size={17} color={colors.azure} strokeWidth={2.2} />}
+                icon={<Icon as={Shuffle} size="sm" color={colors.azure} />}
               />
               <Button
                 variant="ghost"

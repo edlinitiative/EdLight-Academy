@@ -7,7 +7,9 @@ import { useColors, typeScale, fonts } from '../theme/theme';
 import { Stats, PageTitle } from './bd';
 import { Status } from './journey/practice/bdPractice';
 import { toPracticeCard, type PracticeCard } from '../utils/practiceCards';
-import type { ReviewMap } from '../utils/review';
+import { reviewStep, type ReviewMap } from '../utils/review';
+import { pickQuizSibling } from '../utils/similarQuestions';
+import { recordQuizBankAnswer } from '../services/skillStore';
 import { trackJourney } from '../utils/learningJourney';
 import { Exercices } from './LessonPractice';
 import Button from './ui/Button';
@@ -39,7 +41,23 @@ export function useDueReviewCards(limit: number = SESSION_LIMIT, scope?: ReviewS
   return React.useMemo(() => {
     const rows = dueRowsInScope(review as ReviewMap, raw, scope);
     const cards: PracticeCard[] = [];
+    // From the 3-day return on (rung 2+), a sibling from the same chapter
+    // stands in for the missed question: the ladder then checks that the
+    // student can do the thing, not that they remember one answer. Its
+    // outcome is credited to the missed question (`reviewFor`).
+    const pending = new Set(Object.keys(review ?? {}));
+    const usable = (r: any) => { const c = toPracticeCard(r, 0); return !!c && c.gradable !== false; };
     for (const row of rows) {
+      const sib = reviewStep((review as ReviewMap)[String(row?.id)]) >= 2
+        ? pickQuizSibling(row, raw, { exclude: pending, seed: new Date().toDateString(), usable })
+        : null;
+      if (sib) {
+        pending.add(String(sib.id));
+        const c = toPracticeCard(sib, cards.length);
+        if (c) cards.push({ ...c, reviewFor: String(row.id) } as PracticeCard);
+        if (cards.length >= limit) break;
+        continue;
+      }
       const card = toPracticeCard(row, cards.length);
       // A question with no usable key cannot be "fixed" — leave it out.
       if (card && card.gradable !== false) cards.push(card);
@@ -96,7 +114,7 @@ export default function ReviewSession({
   );
 
   const scopeLine = activeScope?.label
-    ? t(`Tes erreurs · ${activeScope.label}`, `Erè ou yo · ${activeScope.label}`)
+    ? t(`Tes erreurs / ${activeScope.label}`, `Erè ou yo / ${activeScope.label}`)
     : t('Les questions que tu as ratées', 'Kesyon ou te rate yo');
 
   return (
@@ -151,12 +169,14 @@ export default function ReviewSession({
               onStart={onStart}
               explainSurface="revision"
               onAnswer={(card, ok) => {
-                const meta = review[card.id];
-                recordReviewOutcome(card.id, ok, {
+                const target = (card as any).reviewFor ?? card.id;
+                const meta = review[target];
+                recordReviewOutcome(target, ok, {
                   subjectCode: meta?.subjectCode,
                   unitNo: meta?.unitNo,
                   lessonId: meta?.lessonId,
                 });
+                recordQuizBankAnswer(card.id, ok, { subjectCode: meta?.subjectCode, unitNo: meta?.unitNo }, 'review');
               }}
               renderDone={({ tally }) => {
                 return (
@@ -197,7 +217,7 @@ function CaughtUp({ t, scoped, otherDue, onWide, onClose }: {
       <View style={{ marginTop: 24 }}>
         {scoped && otherDue > 0 ? (
           <>
-            <Button label={t(`Réviser mes autres erreurs · ${otherDue}`, `Revize lòt erè m yo · ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
+            <Button label={t(`Réviser mes autres erreurs / ${otherDue}`, `Revize lòt erè m yo / ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
           </>
         ) : (
           <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />

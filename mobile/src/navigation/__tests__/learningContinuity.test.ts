@@ -149,3 +149,21 @@ describe('learning continuity: only an untouched launch is restored', () => {
     expect(isPristineLaunch({ index: 0, routes: [{ name: 'Loading' }] })).toBe(false);
   });
 });
+
+// P4 (2026-12-28): Mon école ('School') is a tab; Profil is a root screen.
+describe('learning continuity: the P4 tab list', () => {
+  it('saves and restores the Mon école tab', () => {
+    const snap = snapshotLearningState(rootWith('School'), 'u1', NOW)!;
+    expect(snap.tab).toBe('School');
+    const rec = readLearningState(JSON.stringify(snap), ctx)!;
+    expect(learningStateToNavState(rec, ctx)).toEqual({ routes: [{ name: 'Main', state: { routes: [{ name: 'School' }], index: 0 } }], index: 0 });
+  });
+
+  it('ignores a record saved on the old Profil tab', () => {
+    expect(readLearningState(JSON.stringify({ v: 1, uid: 'u1', savedAt: NOW, tab: 'Profile', stack: [] }), ctx)).toBeNull();
+  });
+
+  it('the Profil root screen keeps the place underneath (not a learning tab)', () => {
+    expect(snapshotLearningState({ index: 1, routes: [{ name: 'Main' }, { name: 'Profile' }] }, 'u1', NOW)).toBeNull();
+  });
+});

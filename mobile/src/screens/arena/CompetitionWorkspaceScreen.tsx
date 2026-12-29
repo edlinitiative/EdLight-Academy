@@ -10,12 +10,13 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import {
   ArenaScreen,
   ArenaPanel,
   ArenaButton,
+  ArenaHeader,
+  ARENA_GUTTER,
 } from '../../components/arena/ArenaKit';
 import {
   TaskForm,
@@ -36,6 +37,7 @@ import {
   type WorkspaceTarget,
 } from '../../../../shared/competition/workspace';
 import { resolveAppPath } from '../../navigation/arenaLinks';
+import { CORNER } from '../../theme/theme';
 
 export default function CompetitionWorkspaceScreen() {
   const navigation = useNavigation<any>(),
@@ -147,27 +149,17 @@ export default function CompetitionWorkspaceScreen() {
     : null;
   return (
     <ArenaScreen world={false}>
+      <ArenaHeader
+        onBack={() => navigation.goBack()}
+        backLabel={ht ? 'Retounen' : 'Retour'}
+        crumb={kind === 'home' ? (ht ? 'Arèn' : 'Arène') : ht ? 'Arèn / Konpetisyon' : 'Arène / Compétitions'}
+        title={page ? copyFor(page.title, ht) : ht ? 'Konpetisyon' : 'Compétitions'}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ padding: 14, gap: 16, paddingBottom: 64 }}
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 16, paddingBottom: 64 }}
       >
-        <ArenaButton
-          variant="secondary"
-          label={ht ? 'Retounen' : 'Retour'}
-          icon={<ChevronLeft color={C.ink} size={18} />}
-          onPress={() => navigation.goBack()}
-          style={{ alignSelf: 'flex-start' }}
-        />
-        <Text
-          accessibilityRole="header"
-          // A 60-character team name at 30pt × accessibility sizes broke
-          // mid-word; past 1.5× the hero stops growing (body text still does).
-          maxFontSizeMultiplier={1.5}
-          style={[arenaType.hero, { color: C.ink }]}
-        >
-          {page ? copyFor(page.title, ht) : ht ? 'Konpetisyon' : 'Compétitions'}
-        </Text>
         {/* Two shortcuts side by side; they wrap onto two lines with large text. */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           <ArenaButton
@@ -266,7 +258,7 @@ export default function CompetitionWorkspaceScreen() {
           <View
             style={{
               backgroundColor: C.successSoft,
-              borderRadius: 0,
+              borderRadius: CORNER,
               padding: 12,
             }}
           >

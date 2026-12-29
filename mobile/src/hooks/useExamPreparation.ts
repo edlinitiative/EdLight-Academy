@@ -15,6 +15,7 @@ import { queryKeys } from '../lifecycle/queryKeys';
 import { buildPreparation, subjectAttempts, mockExamTarget, levelPaperCounts, type ReadinessExam, type Preparation, type SubjectAttempt, type MockExamTarget } from '../utils/examReadiness';
 import { paperInTrack } from '../utils/examTracks';
 import { buildReadinessHistory, type ReadinessHistory } from '../utils/examReadinessHistory';
+import { useSkills } from '../services/skillStore';
 
 export type ExamPreparationData = Preparation & {
   isLoading: boolean;
@@ -31,6 +32,9 @@ export type ExamPreparationData = Preparation & {
 export function useExamPreparation(exam: ReadinessExam | null): ExamPreparationData {
   const uid = useStore((s) => s.user?.uid ?? null);
   const track = useStore((s) => s.track);
+  // Skills are local-first, so a guest's diagnostic and dailies give a
+  // readiness too, and every practice answer moves it (utils/examReadiness).
+  const skills = useSkills(uid);
 
   const { data: index, isLoading: indexLoading } = useQuery({
     queryKey: ['exam-catalog-index-raw'],
@@ -64,7 +68,7 @@ export function useExamPreparation(exam: ReadinessExam | null): ExamPreparationD
     return { exam, results: (results ?? []) as any[], index: (index ?? []) as any[], subjects, coefficients, normalize: (x: string) => normalizeSubject(x), hideWithoutPapers: true };
   }, [exam, results, index, track]);
 
-  const prep = useMemo<Preparation>(() => (inputs ? buildPreparation(inputs) : { overall: null, rows: [], exams: 0 }), [inputs]);
+  const prep = useMemo<Preparation>(() => (inputs ? buildPreparation({ ...inputs, skills }) : { overall: null, rows: [], exams: 0 }), [inputs, skills]);
   const history = useMemo<ReadinessHistory>(() => (inputs ? buildReadinessHistory(inputs) : { overall: [], bySubject: {} }), [inputs]);
   const attemptsFor = useCallback(
     (subject: string) => (inputs ? subjectAttempts({ ...inputs, subject }) : []),

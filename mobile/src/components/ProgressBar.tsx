@@ -7,7 +7,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { useReduceMotion } from '../utils/motion';
-import { useColors } from '../theme/theme';
+import { useColors, fonts } from '../theme/theme';
 
 interface ProgressBarProps {
   value: number; // 0–100
@@ -45,7 +45,7 @@ export default function ProgressBar({
       {(showLabel || label) && (
         <View className="flex-row justify-between mb-1">
           {label && <Text className="text-xs text-gray-500 dark:text-slate-400">{label}</Text>}
-          {showLabel && <Text className="text-xs font-semibold text-gray-700 dark:text-slate-300">{clamped}%</Text>}
+          {showLabel && <Text className="text-xs text-gray-700 dark:text-slate-300" style={{ fontFamily: fonts.semibold }}>{clamped}%</Text>}
         </View>
       )}
       <View className="bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden" style={{ height }}>

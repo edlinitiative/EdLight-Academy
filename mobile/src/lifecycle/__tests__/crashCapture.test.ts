@@ -108,7 +108,7 @@ it('dedupes a loop of identical errors per session', () => {
 
 it('release label names the binary and the OTA update', () => {
   expect(releaseLabel('fr', { appVersion: '1.2.0', buildNumber: '61', updateId: '1a2b3c4d5e6f', embeddedLaunch: false, runtimeVersion: '1.2.0', channel: 'production' }))
-    .toBe('1.2.0 (61) · mise à jour 1a2b3c4d · runtime 1.2.0');
+    .toBe('1.2.0 (61) / mise à jour 1a2b3c4d / runtime 1.2.0');
   expect(releaseLabel('ht', { appVersion: '1.2.0', buildNumber: '61', embeddedLaunch: true, channel: 'preview' }))
-    .toBe('1.2.0 (61) · vèsyon entegre · preview');
+    .toBe('1.2.0 (61) / vèsyon entegre / preview');
 });

@@ -6,6 +6,7 @@ import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import { dueQuestionIds } from '../utils/review';
 import { tapLight } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 /**
  * The quiet "Revizyon" entry point — a compact row that appears as soon as the
@@ -45,7 +46,7 @@ export default function ReviewCard({ onOpen }: { onOpen: () => void }) {
             {dueCount === 1 ? t(' que tu as ratée', ' ou te rate') : t(' que tu as ratées', ' ou te rate')}
           </Text>
         </View>
-        <ChevronRight color={colors.faint} size={18} />
+        <Icon as={ChevronRight} color={colors.faint} size="md" />
       </Press>
     </View>
   );

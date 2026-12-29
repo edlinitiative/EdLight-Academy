@@ -10,10 +10,11 @@ import {
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { BackLink } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import InviteSheet from '../components/InviteSheet';
+import StudyReminderRow from '../components/plan/StudyReminderRow';
 import { openInstagram } from '../components/FollowInstagram';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { useTrivia } from '../hooks/useTrivia';
@@ -21,6 +22,7 @@ import { logoutUser, deleteAccount } from '../services/authService';
 import { saveNotificationPrefs, getNotificationPrefs } from '../services/firebase';
 import { setLeaderboardOptIn } from '../services/triviaService';
 import { setBoardVisibility } from '../services/leaderboardService';
+import { onBoardVisibilityChanged } from '../services/standingPublisher';
 import { queryKeys } from '../lifecycle/queryKeys';
 import { usePreference } from '../settings/preferences';
 import { select as hapticSelect } from '../utils/haptics';
@@ -34,8 +36,8 @@ import {
   scheduleEngagementReminders,
 } from '../services/notificationService';
 
-const GUTTER = 16;
-const GAP = 32;
+const GUTTER = 20;
+const GAP = 28;
 const ABOUT_URL = 'https://edlight.org';
 
 /**
@@ -47,7 +49,8 @@ const ABOUT_URL = 'https://edlight.org';
  *              "Autres notifications", langue, thème, vibrations), Compte
  *              (classement visibility, classes, sharing), EdLight, then sign
  *              out / delete as quiet text and the version.
- *   guest      Préférences (langue, thème, vibrations) and À propos.
+ *   guest      Préférences (notifications + rappel d'étude, langue, thème,
+ *              vibrations) and À propos.
  */
 export default function SettingsScreen() {
   const { colors, fonts, isDark } = useTheme();
@@ -71,6 +74,7 @@ export default function SettingsScreen() {
   const [arenaAnnouncementsEnabled, setArenaAnnouncementsEnabled] = useState(true);
   const [moreNotifs, setMoreNotifs] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   // Public-board visibility. Everyone appears by default (auto-alias); this
   // switch is the opt-out. Local override for instant feedback.
@@ -82,6 +86,7 @@ export default function SettingsScreen() {
     await Promise.all([
       setLeaderboardOptIn(user.uid, { optedIn: next }),
       setBoardVisibility(user.uid, next),
+      onBoardVisibilityChanged(user.uid, next), // off: no longer counted in Top X % either
     ]);
     queryClient.invalidateQueries({ queryKey: ['leaderboard-weekly'] });
     queryClient.invalidateQueries({ queryKey: queryKeys.triviaProfile(user.uid) });
@@ -90,7 +95,6 @@ export default function SettingsScreen() {
   // Read on mount and every time the app comes back to the foreground — the
   // student may have just changed the permission in the system settings.
   useEffect(() => {
-    if (!signedIn) return;
     const refresh = () => {
       areNotificationsEnabled().then(setNotificationsEnabled).catch(() => {});
       getNotificationPermissionAction()
@@ -100,7 +104,7 @@ export default function SettingsScreen() {
     refresh();
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(); });
     return () => sub.remove();
-  }, [signedIn]);
+  }, []);
 
   // Server-side prefs: the backend crons read only Firestore.
   useEffect(() => {
@@ -252,18 +256,15 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}>
-          <BackLink label={t('Profil', 'Pwofil')} onPress={() => navigation.goBack()} />
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink, marginTop: 8 }}>
-            {t('Réglages', 'Paramèt')}
-          </Text>
-        </View>
-
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
+      {/* Sweep 12-29: the pushed-screen header (back arrow + compact title 22). */}
+      <SubpageHeader title={t('Réglages', 'Paramèt')} backLabel={t('Profil', 'Pwofil')} rule={scrolled} />
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}
+        onScroll={(e) => { const next = e.nativeEvent.contentOffset.y > 4; if (next !== scrolled) setScrolled(next); }} scrollEventThrottle={16}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 8 }}>
           <SettingsCard title={t('Préférences', 'Preferans')}>
-            {signedIn ? (
-              notificationsBlocked ? (
+            {/* Notifications + the daily study reminder's hour: for guests
+                too (Mon plan's reminders are scheduled on the phone). */}
+            {notificationsBlocked ? (
                 // Refused at the OS level: offer the system settings, never re-prompt.
                 <SettingsRow
                   icon={Bell}
@@ -279,8 +280,8 @@ export default function SettingsScreen() {
                   label={t('Notifications', 'Notifikasyon')}
                   accessory={<SettingsSwitch value={notificationsEnabled} onValueChange={handleNotificationToggle} accessibilityLabel={t('Notifications', 'Notifikasyon')} />}
                 />
-              )
-            ) : null}
+              )}
+            {notificationsEnabled && !notificationsBlocked ? <StudyReminderRow /> : null}
             {signedIn ? (
               <SettingsRow
                 icon={SlidersHorizontal}
@@ -322,7 +323,8 @@ export default function SettingsScreen() {
               <SettingsRow
                 icon={Eye}
                 label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
-                accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement', 'Parèt nan klasman an')} />}
+                sublabel={t('Classement et Top %', 'Klasman ak Top %')}
+                accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement et le Top %', 'Parèt nan klasman an ak Top %')} />}
               />
               <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
               <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
@@ -337,9 +339,10 @@ export default function SettingsScreen() {
                 <SettingsRow icon={UserPlus} label={t('Inviter des amis', 'Envite zanmi')} onPress={() => setInviteOpen(true)} />
                 <SettingsRow icon={HandHeart} label={t('Devenir enseignant bénévole', 'Vin yon pwofesè volontè')} onPress={() => navigation.navigate('Teach')} />
                 <SettingsRow icon={Megaphone} label={isAmbassador ? t('Tableau ambassadeur', 'Tablo anbasadè') : t('Devenir ambassadeur', 'Vin anbasadè')} onPress={() => navigation.navigate('Ambassador')} />
-                <SettingsRow icon={AtSign} label="Instagram" value="@edlightacademy" onPress={openInstagram} />
               </>
             ) : null}
+            {/* Following EdLight: a quiet row for everyone (no Home prompt). */}
+            <SettingsRow icon={AtSign} label="Instagram" value="@edlightacademy" onPress={openInstagram} />
             {aboutRow}
           </SettingsCard>
         </View>
@@ -348,7 +351,7 @@ export default function SettingsScreen() {
         {signedIn ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP, alignItems: 'flex-start' }}>
             <Pressable onPress={handleLogout} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Se déconnecter', 'Dekonekte')}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Se déconnecter', 'Dekonekte')}</Text>
             </Pressable>
             <Pressable onPress={handleDeleteAccount} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: dangerInk }}>{t('Supprimer mon compte', 'Efase kont mwen')}</Text>

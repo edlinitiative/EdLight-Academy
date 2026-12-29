@@ -4,6 +4,8 @@ import useStore from '../contexts/store';
 import type { ProgressMap } from '../utils/mastery';
 import { mergeProgress, sameProgress, toWireFormat, MASTERY_PATH } from '../utils/masteryMerge';
 import { mergeReview, sameReview, toReviewWire, type ReviewMap } from '../utils/review';
+import { syncSkillsOnLogin, startSkillSync, stopSkillSync, flushSkillSync } from './skillStore';
+import { syncSavedOnLogin, startSavedSync, stopSavedSync, flushSavedSync } from './savedQuestionStore';
 
 /**
  * Mastery sync.
@@ -175,6 +177,11 @@ export async function syncMasteryOnLogin(uid: string): Promise<void> {
   const mergedReview = mergeReview(localReview, remoteReview);
   if (!sameReview(localReview, mergedReview)) useStore.getState().mergeRemoteReview(mergedReview);
   if (!sameReview(remoteReview, mergedReview)) await pushReview(uid, mergedReview);
+
+  // Skill records (utils/skills): their own doc, same discipline.
+  await syncSkillsOnLogin(uid).catch(() => {});
+  // Saved questions ("À revoir"): their own doc, same discipline.
+  await syncSavedOnLogin(uid).catch(() => {});
 }
 
 // ── Debounced background push ────────────────────────────────────────────────
@@ -192,6 +199,8 @@ let lastPushedReview: ReviewMap | null = null;
  */
 export function startMasterySync(): () => void {
   if (unsubscribe) return unsubscribe;
+  startSkillSync();
+  startSavedSync();
 
   unsubscribe = useStore.subscribe((state, prev) => {
     const uid = state.user?.uid;
@@ -258,6 +267,8 @@ export async function flushMasterySync(uid: string): Promise<void> {
     lastPushedReview = review;
     tasks.push(pushReview(uid, review));
   }
+  tasks.push(flushSkillSync().catch(() => {}));
+  tasks.push(flushSavedSync().catch(() => {}));
   await Promise.all(tasks);
 }
 
@@ -278,6 +289,8 @@ export function stopMasterySync(): void {
   lastPushed = null;
   lastPushedReview = null;
   pushPending = false;
+  stopSkillSync();
+  stopSavedSync();
 }
 
 /** Full teardown — for tests and hot-reload, not for sign-out. */

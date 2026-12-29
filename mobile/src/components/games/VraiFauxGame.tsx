@@ -16,6 +16,11 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER, fonts } from '../../theme/theme';
+import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const ROUND_SECONDS = 60;
 // Volume guard: fewer than this many answers can't reach 100% XP accuracy.
@@ -104,8 +109,8 @@ export default function VraiFauxGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen kesyon' : 'Aucune question disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
-          {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Revenez plus tard, des questions arrivent.'}
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+          {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Reviens plus tard, des questions arrivent.'}
         </Text>
         <ArenaButton
           variant="secondary"
@@ -146,7 +151,7 @@ export default function VraiFauxGame({
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-1.5">
-          <Timer color={urgent ? colors.danger : colors.muted} size={15} />
+          <Icon as={Timer} color={urgent ? colors.danger : colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: urgent ? colors.danger : colors.muted }]}>
             {timeLeft}s
           </Text>
@@ -155,7 +160,7 @@ export default function VraiFauxGame({
           {correct}/{answered}
         </Text>
         <View className="flex-row items-center gap-1">
-          <Flame color={streak >= 3 ? colors.warn : colors.faint} size={15} />
+          <Icon as={Flame} color={streak >= 3 ? colors.warn : colors.faint} size="sm" />
           <Text style={[typeScale.bodyMd, { color: streak >= 3 ? colors.warn : colors.muted }]}>
             {streak}
           </Text>
@@ -169,7 +174,7 @@ export default function VraiFauxGame({
       <View
         className="px-4 py-5 mt-4 items-center"
         style={{
-          borderRadius: 0,
+          borderRadius: CORNER,
           backgroundColor: cardBg,
         }}
       >
@@ -188,7 +193,7 @@ export default function VraiFauxGame({
           {item.proposed}
         </Text>
         {feedback === 'wrong' && (
-          <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
+          <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
             {isCreole ? 'Repons kòrèk la:' : 'La bonne réponse :'}{' '}
             <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{item.correctAnswer}</Text>
           </Text>
@@ -202,10 +207,10 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           {/* Neutral answer fills: red/green only carry the verdict (round 5). */}
-          <X color={C.ink} size={20} />
+          <Icon as={X} color={C.ink} size="md" />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
         </PressableScale>
         <PressableScale
@@ -213,9 +218,9 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 0, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
-          <Check color={C.ink} size={20} />
+          <Icon as={Check} color={C.ink} size="md" />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>
         </PressableScale>
       </View>

@@ -10,6 +10,7 @@ import PressableScale from './ui/PressableScale';
 import { resetTabToRoot, openPractice } from '../navigation/navHelpers';
 import { radius, useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 /** The fields any Home suggestion card needs to render. */
 type CardConfig = {
@@ -91,7 +92,7 @@ export default function SmartSuggestion() {
         <LinearGradient colors={c.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 15 }}>
           {/* Eyebrow + dismiss */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-            <Lightbulb color="#fde68a" size={13} />
+            <Icon as={Lightbulb} color="#fde68a" size="xs" />
             <Text style={[typeScale.overline, { marginLeft: 5, flex: 1, color: 'rgba(255,255,255,0.9)' }]}>
               {c.eyebrow}
             </Text>
@@ -101,13 +102,13 @@ export default function SmartSuggestion() {
               accessibilityRole="button"
               accessibilityLabel={t('Ignorer', 'Inyore')}
             >
-              <X color="rgba(255,255,255,0.75)" size={16} />
+              <Icon as={X} color="rgba(255,255,255,0.75)" size="sm" />
             </TouchableOpacity>
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 44, height: 44, borderRadius: radius.tile, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
-              <c.Icon color="#ffffff" size={22} />
+              <Icon as={c.Icon} color="#ffffff" size="lg" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[typeScale.titleSm, { color: '#ffffff' }]}>{c.title}</Text>
@@ -118,7 +119,7 @@ export default function SmartSuggestion() {
           {/* CTA chip */}
           <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: radius.chip, paddingLeft: 13, paddingRight: 9, paddingVertical: 7 }}>
             <Text style={[typeScale.bodyMd, { color: '#ffffff' }]}>{c.cta}</Text>
-            <ChevronRight color="#ffffff" size={16} />
+            <Icon as={ChevronRight} color="#ffffff" size="sm" />
           </View>
         </LinearGradient>
       </PressableScale>

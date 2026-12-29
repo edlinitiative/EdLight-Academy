@@ -2,6 +2,8 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { Image } from 'lucide-react-native';
 import { useColors } from '../theme/theme';
+import { CORNER, fonts } from '../theme/theme';
+import Icon from './ui/Icon';
 
 interface FigureRendererProps {
   description: string;
@@ -13,8 +15,8 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
     <View style={{ marginTop: 12, marginBottom: 4 }}>
       {/* Label */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 }}>
-        <Image color={colors.muted} size={12} />
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.faint, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+        <Icon as={Image} color={colors.muted} size="xs" />
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.faint }}>
           Figure
         </Text>
       </View>
@@ -23,7 +25,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       <View
         style={{
           backgroundColor: colors.azureSoft,
-          borderRadius: 0,
+          borderRadius: CORNER,
           padding: 12,
           borderWidth: 1,
           borderColor: colors.azureBorder,

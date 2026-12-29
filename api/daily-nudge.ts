@@ -51,6 +51,7 @@ import {
   classifyNudge,
   nudgeCopy,
   alreadyNudgedToday,
+  nudgeChannels,
   type NudgeKind,
 } from './_lib/dailyNudge';
 import { pickTeaser, teaserCopy } from './_lib/teaserQuestion';
@@ -176,11 +177,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // Preferences: same doc and same opt-out defaults as send-reminders.ts.
       const prefSnap = await db.collection('users').doc(uid).collection('settings').doc('notifications').get();
       const prefs = prefSnap.exists ? prefSnap.data() || {} : {};
-      if (prefs.studyReminders === false) {
+      // Reminders off (here or in the app) → no nudge; the app sending its own
+      // daily reminder → no push (email unchanged). See nudgeChannels.
+      const channels = nudgeChannels(prefs);
+      if (channels.skip) {
         summary.skippedOptedOut += 1;
         continue;
       }
-      const wantsEmail = prefs.emailNotifications !== false;
+      const wantsEmail = channels.email;
       const lang: ReminderEmailLang = (prefs.language || u.language) === 'ht' ? 'ht' : 'fr';
 
       // Resolve the address from Auth when the user doc has none.
@@ -248,17 +252,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         summary.skippedOptedOut += 1;
       }
 
-      // Push is a bonus channel — only 8 users have a token today.
-      const p = await sendExpoPushToUser(uid, {
-        title: copy.title,
-        body: copy.message,
-        data: {
-          type: 'daily-quiz',
-          kind: 'daily-nudge',
-          ...(teaser && kind !== 'streak-at-risk' ? { categoryId: teaser.categoryId } : {}),
-        },
-      });
-      summary.pushed += p.sent;
+      // Push is a bonus channel — only 8 users have a token today — and is
+      // skipped when the phone already schedules its own study reminder.
+      if (channels.push) {
+        const p = await sendExpoPushToUser(uid, {
+          title: copy.title,
+          body: copy.message,
+          data: {
+            type: 'daily-quiz',
+            kind: 'daily-nudge',
+            ...(teaser && kind !== 'streak-at-risk' ? { categoryId: teaser.categoryId } : {}),
+          },
+        });
+        summary.pushed += p.sent;
+      }
 
       await doc.ref.set(
         { dailyNudge: { lastSentAt: new Date().toISOString(), lastKind: kind } },

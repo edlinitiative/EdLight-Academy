@@ -70,7 +70,7 @@ function Lane({ team, leader, mine, index, isCreole }: {
         ) : (
           // Unranked: the value says why its XP doesn't count yet.
           <Text style={[arenaType.num, { fontSize: 15, color: C.muted }]}>
-            {isCreole ? 'Pa klase' : 'Non classée'} · {Math.min(team.members, TEAM_SIZE)}/{TEAM_SIZE}
+            {isCreole ? 'Pa klase' : 'Non classée'} / {Math.min(team.members, TEAM_SIZE)}/{TEAM_SIZE}
           </Text>
         )}
       </View>

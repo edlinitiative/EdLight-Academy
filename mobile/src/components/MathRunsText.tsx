@@ -34,7 +34,8 @@ export default function MathRunsText({ text, style, numberOfLines }: { text: str
   const runs = mathToRuns(String(text ?? ''));
   const flat = StyleSheet.flatten(style) ?? {};
   const fontSize = typeof flat.fontSize === 'number' ? flat.fontSize : 16;
-  const inner = { color: flat.color, fontFamily: flat.fontFamily, fontWeight: flat.fontWeight } as TextStyle;
+  // Family only: the weight lives in the Plus Jakarta family name (no fontWeight).
+  const inner = { color: flat.color, fontFamily: flat.fontFamily } as TextStyle;
   if (!runs.some((r) => r.script)) return <Text style={style} numberOfLines={numberOfLines}>{runs.map((r) => r.text).join('')}</Text>;
   return (
     <Text style={style} numberOfLines={numberOfLines} accessibilityLabel={runsToText(runs)}>

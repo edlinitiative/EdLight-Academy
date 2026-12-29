@@ -14,6 +14,8 @@ import { typeScale } from '../../theme/theme';
 import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
+import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 const ROUND_SECONDS = 60;
 const MIN_DENOMINATOR = 15;
@@ -141,14 +143,14 @@ export default function CalculGame({
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-1.5">
-          <Timer color={urgent ? colors.danger : colors.muted} size={15} />
+          <Icon as={Timer} color={urgent ? colors.danger : colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: urgent ? colors.danger : colors.muted }]}>
             {timeLeft}s
           </Text>
         </View>
         <Text style={[typeScale.title, { color: colors.ink }]}>{solved}</Text>
         <View className="flex-row items-center gap-1">
-          <Flame color={streak >= 3 ? colors.warn : colors.faint} size={15} />
+          <Icon as={Flame} color={streak >= 3 ? colors.warn : colors.faint} size="sm" />
           <Text style={[typeScale.bodyMd, { color: streak >= 3 ? colors.warn : colors.muted }]}>
             {streak}
           </Text>
@@ -165,7 +167,7 @@ export default function CalculGame({
           // Absorbs the slack so nothing is stranded at the top of a tall phone.
           flexGrow: 1,
           maxHeight: 220,
-          borderRadius: 0,
+          borderRadius: CORNER,
           backgroundColor: problemBg,
         }}
       >
@@ -177,7 +179,7 @@ export default function CalculGame({
             minWidth: 84,
             paddingHorizontal: 12,
             paddingVertical: 6,
-            borderRadius: 0,
+            borderRadius: CORNER,
             backgroundColor: C.surface,
             alignItems: 'center',
           }}
@@ -203,10 +205,10 @@ export default function CalculGame({
                 : k
             }
             pressedScale={0.94}
-            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: 0, width: '30%', height: 56, backgroundColor: C.surface }}
+            style={{ alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, width: '30%', height: 56, backgroundColor: C.surface }}
           >
             {k === '⌫' ? (
-              <Delete color={colors.ink} size={20} />
+              <Icon as={Delete} color={colors.ink} size="md" />
             ) : (
               <Text style={[typeScale.h1, { color: colors.ink }]}>{k}</Text>
             )}
@@ -222,7 +224,7 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Sote pwoblèm nan' : 'Passer le problème'}
           activeOpacity={0.85}
           className="flex-1 items-center justify-center"
-          style={{ minHeight: 48, borderRadius: 0, backgroundColor: C.secondary }}
+          style={{ minHeight: 48, borderRadius: CORNER, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Sote' : 'Passer'}
@@ -235,9 +237,9 @@ export default function CalculGame({
           accessibilityLabel={isCreole ? 'Valide repons lan' : 'Valider la réponse'}
           activeOpacity={0.85}
           className="flex-1 flex-row items-center justify-center gap-2"
-          style={{ minHeight: 48, borderRadius: 0, backgroundColor: C.coral, opacity: okDisabled ? 0.5 : 1 }}
+          style={{ minHeight: 48, borderRadius: CORNER, backgroundColor: C.coral, opacity: okDisabled ? 0.5 : 1 }}
         >
-          <CornerDownLeft color={C.onCoral} size={16} />
+          <Icon as={CornerDownLeft} color={C.onCoral} size="sm" />
           <Text style={[typeScale.title, { color: C.onCoral }]}>OK</Text>
         </TouchableOpacity>
       </View>

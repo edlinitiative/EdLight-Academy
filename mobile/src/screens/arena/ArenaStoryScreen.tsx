@@ -25,7 +25,7 @@ import {
 } from '../../../../shared/arenaStory';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../../data/triviaData';
 import { QuizPlayer, toPrepared, type PreparedQuestion } from '../TriviaScreen';
-import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
+import { ArenaButton, ArenaScreen, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import Avatar from '../../components/arena/art/avatars/Avatar';
 import StoryMapArt from '../../components/arena/city/StoryMapArt';
@@ -34,15 +34,43 @@ import PopIn from '../../components/ui/PopIn';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
+import AppIcon from '../../components/ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 type Phase = 'map' | 'play' | 'result';
 type T = (fr: string, ht: string) => string;
 
 const BANKS = TRIVIA_QUESTIONS as Record<string, any[]>;
 
+/**
+ * The stage's banks with repeated questions dropped (same wording and same
+ * right answer), so a round never asks the same thing twice. The trivia banks
+ * carry a few copies (e.g. "Pic la Selle" twice in geo_haiti); a question
+ * already in an earlier theme of the stage is dropped too.
+ */
+const stageBankCache = new Map<string, Record<string, any[]>>();
+function uniqueBanks(themes: readonly string[]): Record<string, any[]> {
+  const key = themes.join('|');
+  const hit = stageBankCache.get(key);
+  if (hit) return hit;
+  const seen = new Set<string>();
+  const out: Record<string, any[]> = {};
+  for (const theme of themes) {
+    out[theme] = (BANKS[theme] || []).filter((q) => {
+      const k = `${q?.q}|${q?.options?.[q?.answer]}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  stageBankCache.set(key, out);
+  return out;
+}
+
 /** A stage's round, ready for QuizPlayer. */
 export function prepareStoryRound(stage: StoryStage, rand: () => number = Math.random): PreparedQuestion[] {
-  return storyDraw(stage, BANKS, rand).map((p) => toPrepared(BANKS[p.theme][p.idx]));
+  const banks = uniqueBanks(stage.themes);
+  return storyDraw(stage, banks, rand).map((p) => toPrepared(banks[p.theme][p.idx]));
 }
 
 export default function ArenaStoryScreen() {
@@ -70,7 +98,7 @@ export default function ArenaStoryScreen() {
     const c = (TRIVIA_CATEGORIES as any[]).find((x) => x.id === id);
     return c ? (isCreole ? c.nameHt || c.name : c.name) : id;
   };
-  const stageLabel = (s: StoryStage) => s.themes.map(themeName).join(' · ');
+  const stageLabel = (s: StoryStage) => s.themes.map(themeName).join(' / ');
 
   const play = (chapterAt: number, i: number) => {
     if (!isUnlocked(progress, chapterAt, i)) return;
@@ -113,7 +141,7 @@ export default function ArenaStoryScreen() {
           questions={round}
           category={null}
           isCreole={isCreole}
-          title={isBoss ? t(`Boss · ${chapter.boss.name}`, `Bòs · ${chapter.boss.name}`) : `${chapter.dept} · ${t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}`}
+          title={isBoss ? t(`Boss / ${chapter.boss.name}`, `Bòs / ${chapter.boss.name}`) : `${chapter.dept} / ${t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}`}
           onQuit={() => setPhase('map')}
           onFinish={(score, total) => onFinish(score, total)}
         />
@@ -137,9 +165,9 @@ export default function ArenaStoryScreen() {
         : won ? t('Étape réussie !', 'Etap la pase !') : t('Pas cette fois…', 'Pa fwa sa a…');
     return (
       <ArenaScreen occasion={finale ? 'championship' : 'everyday'}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 28, paddingBottom: 48, gap: 16, alignItems: 'center' }}>
           {isBoss ? <Avatar seed={chapter.boss.name} size={88} mood={won ? 'recovering' : 'celebrating'} still={reduce} /> : null}
-          <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} · {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
+          <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} / {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
           <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>{headline}</Text>
           <View
             accessible
@@ -149,11 +177,11 @@ export default function ArenaStoryScreen() {
           >
             {[0, 1, 2].map((i) => {
               const on = i < result.stars;
-              const star = <Circle color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
+              const star = <AppIcon as={Circle} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 44 : 36} />;
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>
             {result.score}<Text style={[arenaType.title, { color: C.muted }]}> / {result.total}</Text>
           </Text>
           <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
@@ -171,7 +199,7 @@ export default function ArenaStoryScreen() {
             {won && after && !finale ? (
               <ArenaButton
                 label={conquered ? t('Chapitre suivant', 'Pwochen chapit') : t('Étape suivante', 'Pwochen etap')}
-                icon={<ChevronRight color={C.onCoral} size={18} />}
+                icon={<AppIcon as={ChevronRight} color={C.onCoral} size="md" />}
                 onPress={() => {
                   if (after.chapter !== chapterIdx) { setPicked(after.chapter); setPhase('map'); return; }
                   play(after.chapter, after.stage);
@@ -184,7 +212,7 @@ export default function ArenaStoryScreen() {
             <ArenaButton
               variant={won ? 'secondary' : 'primary'}
               label={t('Rejouer', 'Rejwe')}
-              icon={<RefreshCw color={won ? C.ink : C.onCoral} size={16} />}
+              icon={<AppIcon as={RefreshCw} color={won ? C.ink : C.onCoral} size="sm" />}
               onPress={() => play(chapterIdx, stageIdx)}
             />
             <ArenaButton variant="secondary" label={t('La carte', 'Kat la')} onPress={() => setPhase('map')} />
@@ -200,34 +228,28 @@ export default function ArenaStoryScreen() {
   const chapterOpen = isUnlocked(progress, chapterIdx, 0);
   const goStage = chapterGoStage(progress, chapterIdx);
   const prevDept = STORY_CHAPTERS[Math.max(0, chapterIdx - 1)].dept;
-  const mapW = Math.min(width - 32, 560);
+  const mapW = Math.min(width - ARENA_GUTTER * 2, 560);
 
   return (
     <ArenaScreen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <PressableScale
-          onPress={back}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-          pressedScale={0.94}
-          style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
-        >
-          <ChevronLeft color={C.inkSoft} size={22} />
-        </PressableScale>
-        <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, flex: 1 }]}>{t('Le tour d’Ayiti', 'Tou Ayiti a')}</Text>
-      </View>
+      <ArenaHeader
+        onBack={back}
+        backLabel={t('Retour', 'Retounen')}
+        crumb={t('Arène / Mode histoire', 'Arèn / Mòd istwa')}
+        title={t('Le tour d’Ayiti', 'Tou Ayiti a')}
+      />
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <Circle color={C.gold} fill={C.gold} size={18} />
+          <AppIcon as={Circle} color={C.gold} fill={C.gold} size="md" />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
             {t(`${stars} étoile${stars === 1 ? '' : 's'} sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
-            {' · '}
+            {' / '}
             {t(`${conqueredCount} département${conqueredCount === 1 ? '' : 's'} conquis sur ${STORY_CHAPTERS.length}`, `${conqueredCount} depatman konkeri sou ${STORY_CHAPTERS.length}`)}
           </Text>
         </View>
 
-        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 0, backgroundColor: C.surfaceAlt }}>
+        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: CORNER, backgroundColor: C.surfaceAlt }}>
           <StoryMapArt progress={progress} selected={chapterIdx} width={mapW} />
         </View>
 
@@ -246,11 +268,11 @@ export default function ArenaStoryScreen() {
                 accessibilityState={{ selected: here }}
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
-                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 0,
+                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: CORNER,
                   backgroundColor: here ? C.ink : C.surface,
                 }}
               >
-                {done ? <Crown color={here ? C.marine : C.gold} size={15} /> : open ? null : <Lock color={here ? C.marine : C.muted} size={14} />}
+                {done ? <AppIcon as={Crown} color={here ? C.marine : C.gold} size="sm" /> : open ? null : <AppIcon as={Lock} color={here ? C.marine : C.muted} size="xs" />}
                 <Text style={[arenaType.status, { fontFamily: fonts.bold, color: here ? C.marine : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
               </PressableScale>
             );
@@ -261,7 +283,7 @@ export default function ArenaStoryScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={[arenaType.label, { color: C.muted }]}>
-                {t(`Chapitre ${chapterIdx + 1} sur ${STORY_CHAPTERS.length}`, `Chapit ${chapterIdx + 1} sou ${STORY_CHAPTERS.length}`)} · {chapter.capital}
+                {t(`Chapitre ${chapterIdx + 1} sur ${STORY_CHAPTERS.length}`, `Chapit ${chapterIdx + 1} sou ${STORY_CHAPTERS.length}`)} / {chapter.capital}
               </Text>
               <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink }]}>{chapter.dept}</Text>
             </View>
@@ -278,7 +300,7 @@ export default function ArenaStoryScreen() {
             const boss = i === 3;
             const cleared = !!row[i];
             const current = goStage === i;
-            const name = boss ? `${t('Boss', 'Bòs')} · ${chapter.boss.name}` : t(`Étape ${i + 1}`, `Etap ${i + 1}`);
+            const name = boss ? `${t('Boss', 'Bòs')} / ${chapter.boss.name}` : t(`Étape ${i + 1}`, `Etap ${i + 1}`);
             const detail = boss ? (isCreole ? chapter.boss.ht : chapter.boss.fr) : stageLabel(st);
             return (
               <PressableScale
@@ -294,42 +316,42 @@ export default function ArenaStoryScreen() {
                   !open ? t('verrouillé', 'fèmen') : cleared ? t(`${row[i]} étoiles`, `${row[i]} zetwal`) : null,
                 ].filter(Boolean).join('. ')}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 0,
+                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: CORNER,
                   // Locked rows stay OPAQUE (the venue art must not show through); the lock icon and muted title carry the state.
                   backgroundColor: current ? C.surfaceRaised : open ? C.surface : C.surfaceAlt,
                 }}
               >
-                <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
+                <View style={{ width: 48, height: 48, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
                   {boss
                     ? <Avatar seed={chapter.boss.name} size={44} still />
-                    : cleared ? <Check color={C.success} size={20} /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <Lock color={C.muted} size={16} />}
+                    : cleared ? <AppIcon as={Check} color={C.success} size="md" /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <AppIcon as={Lock} color={C.muted} size="sm" />}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[arenaType.name, { color: open ? C.ink : C.muted }]}>{name}</Text>
                   <Text style={[arenaType.status, { color: C.muted }]}>{detail}</Text>
                   <Text style={[arenaType.status, { color: C.faint }]}>
-                    {st.count} {t('questions', 'kesyon')} · {t(`${st.pass} pour passer`, `${st.pass} pou pase`)}
+                    {st.count} {t('questions', 'kesyon')} / {t(`${st.pass} pour passer`, `${st.pass} pou pase`)}
                   </Text>
                 </View>
                 {cleared ? (
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    {[0, 1, 2].map((k) => <Circle key={k} size={14} color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
+                    {[0, 1, 2].map((k) => <AppIcon as={Circle} key={k} size="xs" color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
                   </View>
-                ) : open ? <Play color={C.coral} size={18} /> : null}
+                ) : open ? <AppIcon as={Play} color={C.coral} size="md" /> : null}
               </PressableScale>
             );
           })}
         </View>
 
         {!chapterOpen ? (
-          <View style={{ gap: 10, padding: 16, backgroundColor: C.surface }}>
+          <View style={{ gap: 10, padding: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>{t(`Bats le boss de ${prevDept} pour ouvrir ce chapitre.`, `Bat bòs ${prevDept} pou w louvri chapit sa a.`)}</Text>
             {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} /> : null}
           </View>
         ) : goStage != null ? (
           <ArenaButton
             label={goStage === 3 ? t(`Affronter ${chapter.boss.name}`, `Afwonte ${chapter.boss.name}`) : t(`Jouer l’étape ${goStage + 1}`, `Jwe etap ${goStage + 1}`)}
-            icon={<Play color={C.onCoral} size={18} />}
+            icon={<AppIcon as={Play} color={C.onCoral} size="md" />}
             onPress={() => play(chapterIdx, goStage)}
             style={{ minHeight: 52 }}
           />
@@ -337,7 +359,7 @@ export default function ArenaStoryScreen() {
           <ArenaButton
             variant="secondary"
             label={t('Rejouer le boss pour plus d’étoiles', 'Rejwe bòs la pou plis zetwal')}
-            icon={<RefreshCw color={C.ink} size={16} />}
+            icon={<AppIcon as={RefreshCw} color={C.ink} size="sm" />}
             onPress={() => play(chapterIdx, 3)}
           />
         )}
@@ -355,9 +377,9 @@ function ArrowBtn({ dir, disabled, onPress, t }: { dir: 'prev' | 'next'; disable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={dir === 'prev' ? t('Chapitre précédent', 'Chapit anvan') : t('Chapitre suivant', 'Pwochen chapit')}
-      style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
+      style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
     >
-      <Icon color={C.ink} size={20} />
+      <AppIcon as={Icon} color={C.ink} size="md" />
     </PressableScale>
   );
 }

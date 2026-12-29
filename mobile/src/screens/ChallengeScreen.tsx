@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Zap } from 'lucide-react-native';
+import { Zap } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
 import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion } from './TriviaScreen';
@@ -10,11 +10,13 @@ import { useChallenge } from '../hooks/useChallenges';
 import { acceptChallenge, getChallenge, type AcceptOutcome } from '../services/challengeService';
 import { recoveredAcceptOutcome } from '../utils/duels';
 import useStore from '../contexts/store';
-import { arenaColors as C, arenaType } from '../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import NightResult, { RewardChip } from '../components/games/NightResult';
-import { NightIconButton, nightType } from '../components/games/night';
-import { ArenaButton } from '../components/arena/ArenaKit';
+
+import { ArenaButton, ArenaHeader, ARENA_GUTTER } from '../components/arena/ArenaKit';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
+import { CORNER, useColorScheme } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type Phase = 'card' | 'playing' | 'done';
 
@@ -28,7 +30,8 @@ type Phase = 'card' | 'playing' | 'done';
  */
 export default function ChallengeScreen({ code, onClose }: { code: string; onClose: () => void }) {
   const { user, language, toggleAuthModal } = useStore();
-  useNightStatusBar();
+  useNightStatusBar(false);
+  useColorScheme(); // re-render on light / dark so the board palette follows
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -106,7 +109,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           category={category ?? { id: challenge.categoryId, name: categoryLabel }}
           isCreole={isCreole}
           onFinish={(score, _total, _mistakes, picks) => handleFinish(score, picks)}
-          title={t(`Défi · ${categoryLabel}`, `Defi · ${categoryLabel}`)}
+          title={t(`Défi / ${categoryLabel}`, `Defi / ${categoryLabel}`)}
           opponent={{
             seed: challenge.challengerUid || challenge.challengerName || 'ami',
             name: challenge.challengerName ?? t('Ton ami', 'Zanmi ou'),
@@ -139,10 +142,10 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
       ? t('Envoi du résultat…', 'N ap voye rezilta a…')
       : outcome
         ? won
-          ? t(`Victoire · ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Viktwa · ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
+          ? t(`Victoire / ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Viktwa / ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
           : tie
-            ? t(`Égalité · ${myScore} partout avec ${rival}`, `Egalite · ${myScore} chak ak ${rival}`)
-            : t(`Perdu de peu · ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Pèdi tou piti · ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
+            ? t(`Égalité / ${myScore} partout avec ${rival}`, `Egalite / ${myScore} chak ak ${rival}`)
+            : t(`Perdu de peu / ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Pèdi tou piti / ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
         : acceptError === 'expired'
           ? t('Ce défi a expiré avant l’envoi du score.', 'Defi a ekspire anvan nòt la rive.')
           : acceptError === 'self_challenge'
@@ -156,7 +159,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
         <NightResult
           title={t('Résultat du duel', 'Rezilta duèl la')}
-          subtitle={`Trivia · ${categoryLabel}`}
+          subtitle={`Trivia / ${categoryLabel}`}
           onClose={onClose}
           closeLabel={t('Fermer', 'Fèmen')}
           me={{ seed: user?.uid || 'toi', label: t('Toi', 'Ou') }}
@@ -167,7 +170,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           scoreEarned={!!outcome && myScore > 0}
           scoreLine={line}
           chips={outcome && outcome.xpAwarded > 0 ? (
-            <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${outcome.xpAwarded} XP`} />
+            <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${outcome.xpAwarded} XP`} />
           ) : null}
           // A score that did not reach the server can be sent again (same
           // score — the round is over); the one-shot server makes it safe.
@@ -182,20 +185,17 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   // ── Card / loading / edge states ────────────────────────────────────────────
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
-        <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
-      </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
-        <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Défi reçu', 'Defi ou resevwa')}</Text>
+      <ArenaHeader onBack={onClose} backLabel={t('Retour', 'Tounen')} crumb={t('Arène / Duel', 'Arèn / Duèl')} title={t('Défi reçu', 'Defi ou resevwa')} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         {!user ? (
-          <View style={{ padding: 16, gap: 14, borderRadius: 0, backgroundColor: C.surface }}>
+          <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>
               {t('Connecte-toi pour voir et relever ce défi.', 'Konekte pou wè epi reponn defi sa a.')}
             </Text>
             <ArenaButton label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
           </View>
         ) : isLoading ? (
-          <View style={{ height: 260, borderRadius: 0, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
+          <View style={{ height: 260, borderRadius: CORNER, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
         ) : !challenge ? (
           <Text style={[arenaType.body, { color: C.muted }]}>
             {t('Défi introuvable ou expiré.', 'Nou pa jwenn defi a, oswa li ekspire.')}

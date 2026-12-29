@@ -18,11 +18,14 @@ import React from 'react';
 import { View, Text, Image, Pressable, StyleProp, ViewStyle, TextStyle, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { useTheme, fonts, radiusA } from '../../theme/theme';
 import { ChevronLeft, ChevronRight, LogIn } from 'lucide-react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import useStore from '../../contexts/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace, FLOATING_BAR_GAP } from '../../navigation/tabBarSpace';
+import { CORNER } from '../../theme/theme';
+import { normalizePercentUnit } from '../../utils/percent';
+import AppIcon, { ICON_BUTTON, iconPx, snapIconSize, type IconSize } from '../ui/Icon';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
 export function Board({
@@ -34,7 +37,7 @@ export function Board({
   const { colors } = useTheme();
   const scale = 1 + 2 * crop; // physics frames carry ~5.5% pillarbox bars
   const body = (
-    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#fff' }, style]}>
+    <View style={[{ aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: CORNER, backgroundColor: '#fff' }, style]}>
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, transform: [{ scale }] }} />
       ) : null}
@@ -119,7 +122,7 @@ export function TextLink({ label, onPress, style, small, accessibilityLabel }: {
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={accessibilityLabel || label} hitSlop={10}>
+    <Pressable onPress={onPress} accessibilityRole="link" accessibilityLabel={accessibilityLabel || label} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}>
       {({ pressed }) => (
         <Text style={[{ fontFamily: fonts.bold, fontSize: small ? 14 : 15, color: colors.azure, opacity: pressed ? 0.6 : 1 }, style]}>{label}</Text>
       )}
@@ -139,8 +142,10 @@ export function SectionHead({ title, action, onAction, style }: { title: string;
 }
 
 /* ── Tabs ──────────────────────────────────────────────────────────────── */
-export function Tabs<K extends string>({ items, value, onChange, style }: {
+export function Tabs<K extends string>({ items, value, onChange, style, size = 17 }: {
   items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>;
+  /** Label size. 15 on the compact subpages (sweep 12-29); 17 stays the default. */
+  size?: 15 | 17;
 }) {
   const { colors } = useTheme();
   return (
@@ -149,8 +154,8 @@ export function Tabs<K extends string>({ items, value, onChange, style }: {
         const on = it.key === value;
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={{ paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
-            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
+            style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
+            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: size, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
           </Pressable>
         );
       })}
@@ -239,7 +244,7 @@ export function BackLink({ label, onPress, style }: { label: string; onPress: ()
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }, style]}>
       {({ pressed }) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, opacity: pressed ? 0.5 : 1 }}>
-          <ChevronLeft color={colors.azure} size={24} strokeWidth={2} style={{ marginLeft: -6 }} />
+          <AppIcon as={ChevronLeft} color={colors.azure} size="lg" style={{ marginLeft: -6 }} />
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.azure }}>{label}</Text>
         </View>
       )}
@@ -296,7 +301,8 @@ export function BottomAction({ children, tabBar = true, style }: { children: Rea
   // takes the full width.
   const [primary, secondary] = React.Children.toArray(children);
   return (
-    <View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: under + 12, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }, style]}>
+    <View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: under + 12, backgroundColor: colors.bg }, style]}>
+      <BottomFade style={{ top: -BOTTOM_FADE }} />
       {secondary ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, alignItems: 'flex-start' }}>{React.isValidElement(secondary) ? React.cloneElement(secondary as React.ReactElement<any>, { fullWidth: false, style: [{ paddingHorizontal: 0, alignSelf: 'flex-start' }, (secondary as any).props?.style] }) : secondary}</View>
@@ -317,8 +323,54 @@ export function BottomAction({ children, tabBar = true, style }: { children: Rea
 
 type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
 
+/* ── Metadata lines (R2: one separator app-wide) ──────────────────────────
+ * Every meta line ("NS IV / SMP / Lycée X", "1.1 / 12 min", "58 sujets /
+ * 2010–2025") joins its parts with META_SEP. Never " · ", never " — ". */
+export const META_SEP = ' / ';
+/** Join the non-empty parts of a meta line with META_SEP. */
+export function metaLine(...parts: Array<string | number | null | undefined | false>): string {
+  return parts.filter((p) => p !== null && p !== undefined && p !== false && String(p).trim() !== '').map(String).join(META_SEP);
+}
+
+/* ── Bottom fade (R2) ──────────────────────────────────────────────────────
+ * The white ramp above every bottom bar (ActionBar, BottomAction, session
+ * footers), so content scrolling under a bar fades out instead of showing
+ * through. Absolutely positioned: put it as the bar's first child with
+ * style={{ top: -BOTTOM_FADE }}. */
+export const BOTTOM_FADE = 28;
+export function BottomFade({ style, height = BOTTOM_FADE }: { style?: StyleProp<ViewStyle>; height?: number }) {
+  const { colors, isDark } = useTheme();
+  const clear = isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)';
+  return (
+    <LinearGradient pointerEvents="none" colors={[clear, colors.bg]}
+      style={[{ position: 'absolute', left: 0, right: 0, height }, style]} />
+  );
+}
+
+/* ── IconButton (R2: 44pt minimum touch target) ──────────────────────────
+ * Header / row icon actions: a 44×44 box around a 22pt ink-blue line icon.
+ * `edge` pulls the box out so the glyph lines up with the 20pt gutter. */
+export function IconButton({ icon: Icon, onPress, accessibilityLabel, color, size = 'md', edge, disabled, style }: {
+  icon: LucideIcon; onPress?: () => void; accessibilityLabel: string; color?: string;
+  /** Token (or legacy points, snapped to the nearest token). Default md, the pack's 20pt. */
+  size?: IconSize;
+  edge?: 'left' | 'right'; disabled?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const token = typeof size === 'number' ? snapIconSize(size) : size;
+  const pull = (ICON_BUTTON.hit - iconPx(token)) / 2;
+  return (
+    <Press onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={disabled ? { disabled: true } : undefined}
+      style={({ pressed }) => [{ width: ICON_BUTTON.hit, height: ICON_BUTTON.hit, alignItems: 'center', justifyContent: 'center', opacity: disabled ? ICON_BUTTON.disabledOpacity : pressed ? ICON_BUTTON.pressedOpacity : 1 },
+        edge === 'right' ? { marginRight: -pull } : edge === 'left' ? { marginLeft: -pull } : null, style]}>
+      <AppIcon as={Icon} color={color ?? colors.azure} size={token} />
+    </Press>
+  );
+}
+
 /** Chevron / quiet-glyph grey of the A mockups. */
-function quietGrey(dark: boolean) { return dark ? '#4A5A75' : '#B3BDCC'; }
+/** The quiet chevron grey (ValueRow, PlanHero). */
+export function quietGrey(dark: boolean) { return dark ? '#4A5A75' : '#B3BDCC'; }
 /** Bar tracks: on white (hairline) and on the tonal hero block. */
 function trackOn(dark: boolean, onSurface?: boolean) {
   if (onSurface) return dark ? '#24324A' : '#D5DEEB';
@@ -333,7 +385,8 @@ export function HeroBlock({ children, style, onPress, accessibilityLabel, padded
 }) {
   const { colors } = useTheme();
   const base: ViewStyle = { backgroundColor: colors.surface, borderRadius: radiusA.hero, overflow: 'hidden', padding: padded ? 18 : 0 };
-  if (!onPress) return <View style={[base, style]}>{children}</View>;
+  // A status block (no onPress) still reads as one element to VoiceOver.
+  if (!onPress) return <View accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} style={[base, style]}>{children}</View>;
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [base, style, pressed ? { opacity: 0.85 } : null]}>
@@ -354,7 +407,7 @@ export function StatNumber({ value, unit, size = 22, color, unitSize, style, acc
   return (
     <Text accessibilityLabel={accessibilityLabel} style={[{ fontFamily: fonts.numeral, fontSize: size, lineHeight: Math.round(size * (size >= 34 ? 1.05 : 1.2)), letterSpacing: -0.02 * size, color: c, fontVariant: ['tabular-nums'] }, style]}>
       {value}
-      {unit ? <Text style={{ fontFamily: fonts.heading, fontSize: u, letterSpacing: 0 }}>{unit}</Text> : null}
+      {unit ? <Text style={{ fontFamily: fonts.heading, fontSize: u, letterSpacing: 0 }}>{normalizePercentUnit(unit)}</Text> : null}
     </Text>
   );
 }
@@ -379,15 +432,17 @@ export function MiniBar({ value, width, style, onSurface, color }: { value: numb
 
 /** 8pt meter with an optional target marker and optional 0 / target / 100
  *  scale ("Objectif 80"). value/target = 0–100. Defaults to the hero-block track. */
-export function Meter({ value, target, targetLabel, scale = false, height = 8, onSurface = true, style }: {
+export function Meter({ value, target, targetLabel, scale = false, height = 8, onSurface = true, style, color }: {
   value: number; target?: number; targetLabel?: string; scale?: boolean; height?: number; onSurface?: boolean; style?: StyleProp<ViewStyle>;
+  /** Fill colour: a subject's quiet accent on per-subject meters (theme/subjectAccent). */
+  color?: string;
 }) {
   const { colors, isDark } = useTheme();
   const t = target != null ? clampPct(target) : null;
   return (
     <View style={style}>
       <View style={{ height, borderRadius: height / 2, backgroundColor: trackOn(isDark, onSurface) }}>
-        <View style={{ height, width: `${clampPct(value)}%`, borderRadius: height / 2, backgroundColor: colors.azure }} />
+        <View style={{ height, width: `${clampPct(value)}%`, borderRadius: height / 2, backgroundColor: color ?? colors.azure }} />
         {t != null ? <View style={{ position: 'absolute', left: `${t}%`, top: -4, width: 2, height: height + 8, marginLeft: -1, borderRadius: 1, backgroundColor: colors.ink }} /> : null}
       </View>
       {scale || (t != null && targetLabel) ? (
@@ -439,44 +494,20 @@ export function ProgressRing({ value, size = 44, stroke = 3, label, onSurface = 
   );
 }
 
-export type StreakDay = 'done' | 'off' | 'today' | 'todayDone';
-/** Week dots, Monday first: filled = active day, dashed ring = today still open. */
-export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?: string[]; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  const L = labels ?? ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  return (
-    <View style={[{ flexDirection: 'row', gap: 14 }, style]} accessibilityRole="summary"
-      accessibilityLabel={`${days.filter((d) => d === 'done' || d === 'todayDone').length}/7`}>
-      {days.slice(0, 7).map((d, i) => {
-        const filled = d === 'done' || d === 'todayDone';
-        const today = d === 'today' || d === 'todayDone';
-        return (
-          <View key={i} style={{ alignItems: 'center', gap: 5 }}>
-            <View style={{
-              width: 14, height: 14, borderRadius: 7, borderWidth: 1.5,
-              borderStyle: d === 'today' ? 'dashed' : 'solid',
-              borderColor: filled || today ? colors.azure : colors.border,
-              backgroundColor: filled ? colors.azure : 'transparent',
-            }} />
-            <Text style={{ fontFamily: today ? fonts.medium : fonts.regular, fontSize: 13, color: today ? colors.azure : colors.muted }}>{L[i]}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
+/* P4-R4: the week row is components/ui/WeekStrip (shared by Accueil and
+ * Examens); the old StreakDots lived here. */
 
 /** Icon + bold number pair for headers ("🔥 5", "🏆 4e") — Lucide line icon, ink blue. */
-export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress }: { icon: LucideIcon; value: string | number; unit?: string; accessibilityLabel?: string; onPress?: () => void }) {
+export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress, size = 22 }: { icon: LucideIcon; value: string | number; unit?: string; accessibilityLabel?: string; onPress?: () => void; size?: 17 | 22 }) {
   const { colors } = useTheme();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon color={colors.azure} size={20} strokeWidth={2} />
-      <StatNumber value={value} unit={unit} size={22} color={colors.azure} />
+      <AppIcon as={Icon} color={colors.azure} size={size === 17 ? 'sm' : 'md'} />
+      <StatNumber value={value} unit={unit} size={size} color={colors.azure} />
     </View>
   );
   if (!onPress) return <View accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
-  return <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>{body}</Press>;
+  return <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} hitSlop={{ left: 8, right: 8 }} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>{body}</Press>;
 }
 
 /** Section title of the A screens: 20pt heading, optional grey meta or ink action on the right. */
@@ -494,8 +525,10 @@ export function SectionTitle({ title, meta, action, onAction, style }: { title: 
  *  `value` strings render as a bold tabular number; `valueTone="accent"` makes
  *  it ink blue (+50 XP). `below` sits under the title (e.g. a MiniBar). */
 export function ValueRow({
-  icon: Icon, iconNode, title, subtitle, value, valueSuffix, valueTone = 'ink', valueBelow, below, chevron, onPress, accessibilityLabel, style, last,
+  icon: Icon, iconNode, title, subtitle, value, valueSuffix, valueTone = 'ink', valueBelow, below, chevron, onPress, accessibilityLabel, style, last, compact = false,
 }: {
+  /** P4-R4 (Accueil, owner: "texts too big"): title 15 medium, meta 13, value 15, 48pt min. */
+  compact?: boolean;
   icon?: LucideIcon; iconNode?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode;
   value?: React.ReactNode; valueSuffix?: string; valueTone?: 'ink' | 'accent'; valueBelow?: React.ReactNode;
   below?: React.ReactNode; chevron?: boolean; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
@@ -504,29 +537,29 @@ export function ValueRow({
 }) {
   const { colors, isDark } = useTheme();
   const inner = (pressed: boolean) => (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 56, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }, style]}>
-      {iconNode ?? (Icon ? <Icon color={colors.azure} size={20} strokeWidth={1.75} /> : null)}
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: compact ? 48 : 56, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }, style]}>
+      {iconNode ?? (Icon ? <AppIcon as={Icon} color={colors.azure} size="md" /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+          ? <Text numberOfLines={1} style={compact ? { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink } : { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
           : title}
         {subtitle ? (typeof subtitle === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
+          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
           : subtitle) : null}
         {below ? <View style={{ marginTop: 8 }}>{below}</View> : null}
       </View>
       {value != null && value !== '' ? (
         <View style={{ alignItems: 'flex-end' }}>
           {typeof value === 'string' || typeof value === 'number' ? (
-            <Text style={{ fontFamily: fonts.heading, fontSize: valueTone === 'accent' ? 15 : 17, color: valueTone === 'accent' ? colors.azure : colors.ink, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: compact ? fonts.medium : fonts.heading, fontSize: compact || valueTone === 'accent' ? 15 : 17, color: valueTone === 'accent' ? colors.azure : colors.ink, fontVariant: ['tabular-nums'] }}>
               {value}
-              {valueSuffix ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{valueSuffix}</Text> : null}
+              {valueSuffix ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{normalizePercentUnit(valueSuffix)}</Text> : null}
             </Text>
           ) : value}
           {valueBelow}
         </View>
       ) : null}
-      {chevron ?? !!onPress ? <ChevronRight color={quietGrey(isDark)} size={18} strokeWidth={2} /> : null}
+      {chevron ?? !!onPress ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
     </View>
   );
   if (!onPress) return inner(false);
@@ -549,8 +582,10 @@ export function actionBarSpace(insetBottom: number, tabBar = true): number {
 
 export type ActionSpec = { label: string; icon?: LucideIcon; onPress?: () => void; disabled?: boolean; loading?: boolean; accessibilityLabel?: string };
 
-export function ActionBar({ primary, secondary, tabBar = true, style }: {
+export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOTTOM_FADE }: {
   primary?: ActionSpec; secondary?: ActionSpec; tabBar?: boolean; style?: StyleProp<ViewStyle>;
+  /** height of the fade ramp above the bar (default BOTTOM_FADE). */
+  fade?: number;
 }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -561,22 +596,29 @@ export function ActionBar({ primary, secondary, tabBar = true, style }: {
   const pDisabled = !!primary?.disabled || !!primary?.loading;
   return (
     <View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, style]}>
-      <LinearGradient pointerEvents="none" colors={[clear, bg, bg]} locations={[0, 0.3, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 44 }} />
-      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 16, paddingHorizontal: 20, marginBottom: bottom }}>
+      {/* R2: solid white from 12pt above the button down to the screen edge,
+          and a BOTTOM_FADE ramp above that, so scrolled rows never ghost
+          through behind the button (f1s / auth-review). */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + ACTION_BAR_HEIGHT + 12, backgroundColor: bg }} />
+      <LinearGradient pointerEvents="none" colors={[clear, bg]}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: bottom + ACTION_BAR_HEIGHT + 12 - 1, height: fade + 1 }} />
+      {/* R16: the secondary is compact and always whole (flexShrink 0); the
+          primary takes the rest (minWidth 0, one line) with 16pt sides beside
+          a secondary, so "Connexion" + "Mesurer mon niveau" fit a 402pt phone. */}
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: secondary ? 'space-between' : 'flex-end', gap: 12, paddingHorizontal: 20, marginBottom: bottom }}>
         {secondary ? (
           <Press onPress={secondary.disabled ? undefined : secondary.onPress} accessibilityRole="button" accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}
-            hitSlop={10} style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 })}>
-            {S ? <S color={colors.azure} size={20} strokeWidth={2} /> : null}
+            hitSlop={10} style={({ pressed }) => ({ flexShrink: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 })}>
+            {S ? <AppIcon as={S} color={colors.azure} size="md" /> : null}
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.azure, letterSpacing: -0.2 }}>{secondary.label}</Text>
           </Press>
         ) : null}
         {primary ? (
           <Press onPress={pDisabled ? undefined : primary.onPress} accessibilityRole="button" accessibilityLabel={primary.accessibilityLabel ?? primary.label}
             accessibilityState={{ disabled: pDisabled, busy: !!primary.loading }}
-            style={({ pressed }) => ({ flex: secondary ? undefined : 1, flexShrink: 0, height: ACTION_BAR_HEIGHT, borderRadius: radiusA.button, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: primary.disabled ? colors.surfaceAlt : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            {P ? <P color={primary.disabled ? colors.muted : '#FFFFFF'} size={20} strokeWidth={2.25} /> : null}
-            <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, color: primary.disabled ? colors.muted : '#FFFFFF', letterSpacing: -0.2 }}>{primary.label}</Text>
+            style={({ pressed }) => ({ flex: secondary ? undefined : 1, flexShrink: 1, minWidth: 0, height: ACTION_BAR_HEIGHT, borderRadius: radiusA.button, paddingHorizontal: secondary ? 16 : 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: primary.disabled ? colors.surfaceAlt : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            {P ? <AppIcon as={P} color={primary.disabled ? colors.muted : '#FFFFFF'} size="md" /> : null}
+            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 17, color: primary.disabled ? colors.muted : '#FFFFFF', letterSpacing: -0.2 }}>{primary.label}</Text>
           </Press>
         ) : null}
       </View>
@@ -615,7 +657,7 @@ export function Tile({ icon: Icon, title, meta, value, onPress, accessibilityLab
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        {Icon ? <Icon color={colors.azure} size={22} strokeWidth={1.75} /> : <View />}
+        {Icon ? <AppIcon as={Icon} color={colors.azure} size="lg" /> : <View />}
         {value ? <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.azure, fontVariant: ['tabular-nums'] }}>{value}</Text> : null}
       </View>
       <View style={{ marginTop: 18 }}>
@@ -625,7 +667,7 @@ export function Tile({ icon: Icon, title, meta, value, onPress, accessibilityLab
       </View>
     </>
   );
-  const base: ViewStyle = { width, minHeight: 116, backgroundColor: colors.surface, borderRadius: 16, padding: 14, justifyContent: 'space-between' };
+  const base: ViewStyle = { width, minHeight: 116, backgroundColor: colors.surface, borderRadius: CORNER, padding: 14, justifyContent: 'space-between' };
   if (!onPress) return <View style={[base, style]} accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}

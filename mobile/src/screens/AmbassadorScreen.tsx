@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import Button from '../components/ui/Button';
+import SubpageHeader from '../components/ui/SubpageHeader';
+import SectionTitle from '../components/ui/SectionTitle';
 import { ambassadorRequest } from '../services/ambassadorService';
 import { logInviteSent } from '../services/referralService';
 import { AMBASSADOR_APPLY_URL, AMBASSADOR_PITCH, AMBASSADOR_RULES, AmbassadorError, ambassadorErrorMessage, type AmbassadorDashboard } from '../../../shared/ambassadors';
@@ -30,9 +32,8 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   useEffect(() => { setData(null); void load(); }, [load]);
 
   const card = { ...cardSurface, padding: 16, gap: 12 };
-  const text = { color: colors.ink, fontSize: 15, lineHeight: 22 };
+  const text = { color: colors.ink, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 };
   const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
-  const heading = { ...text, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 };
   const invite = async () => {
     if (!data?.link) return;
     const message = isCreole
@@ -51,14 +52,15 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
     </View>
   );
   const standing = (label: string, s: AmbassadorDashboard['schoolProgress']['week']) => (
-    <Text style={text}>{label} : {s ? t(`${s.rank}e sur ${s.of} · ${s.totalXp} XP · ${s.members} élèves`, `${s.rank}yèm sou ${s.of} · ${s.totalXp} XP · ${s.members} elèv`) : t('pas encore au classement', 'poko nan klasman an')}</Text>
+    <Text style={text}>{label} : {s ? t(`${s.rank}e sur ${s.of} / ${s.totalXp} XP / ${s.members} élèves`, `${s.rank}yèm sou ${s.of} / ${s.totalXp} XP / ${s.members} elèv`) : t('pas encore au classement', 'poko nan klasman an')}</Text>
   );
 
   const pick = (pair: readonly [string, string]) => (isCreole ? pair[1] : pair[0]);
   if (!uid || (error instanceof AmbassadorError && error.code === 'forbidden')) {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
-      <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
-      <Text accessibilityRole="header" style={heading}>{pick(AMBASSADOR_PITCH.title)}</Text>
+    // Sweep 12-29: the pushed-screen header (back arrow + compact title 22).
+    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <SubpageHeader title={pick(AMBASSADOR_PITCH.title)} onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 16, paddingBottom: 60 }}>
       <View style={card}>
         <Text style={text}>{pick(AMBASSADOR_PITCH.lead)}</Text>
         {AMBASSADOR_PITCH.points.map((p) => <Text key={p[0]} style={muted}>{'\u2022 '}{pick(p)}</Text>)}
@@ -67,23 +69,23 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
     </ScrollView></SafeAreaView>;
   }
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
-    <Button label={t('Retour', 'Retounen')} variant="ghost" onPress={() => navigation.goBack()} />
-    <Text accessibilityRole="header" style={heading}>{data?.school || t('Ambassadeur', 'Anbasadè')}</Text>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SubpageHeader title={data?.school || t('Ambassadeur', 'Anbasadè')} onBack={() => navigation.goBack()} />
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 16, paddingBottom: 60 }}>
     {loading && <Text accessibilityLiveRegion="polite" style={text}>{t('Chargement…', 'Ap chaje…')}</Text>}
     {error != null && <View style={card}><Text accessibilityRole="alert" style={{ ...text, color: colors.dangerInk }}>{ambassadorErrorMessage(error, language)}</Text><Button label={t('Réessayer', 'Eseye ankò')} variant="secondary" disabled={loading} onPress={() => load()} /></View>}
     {data && <>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Mon invitation', 'Envitasyon mwen')}</Text>
+        <SectionTitle title={t('Mon invitation', 'Envitasyon mwen')} style={{ marginTop: 0, marginBottom: 0 }} />
         {data.code ? <>
           <Text style={text}>{t('Ton code', 'Kòd ou')} : <Text style={{ fontFamily: fonts.heading, letterSpacing: 2 }}>{data.code}</Text></Text>
           <Button label={t('Inviter mon école', 'Envite lekòl mwen')} onPress={invite} />
         </> : <Text style={text}>{t('Code indisponible pour le moment. Réessaie plus tard.', 'Kòd la pa disponib kounye a. Eseye pita.')}</Text>}
       </View>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Ce mois-ci', 'Mwa sa a')} ({data.period})</Text>
+        <SectionTitle title={t('Ce mois-ci', 'Mwa sa a')} note={data.period} style={{ marginTop: 0, marginBottom: 0 }} />
         <Figures s={data.thisPeriod} />
-        <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Depuis le début', 'Depi nan kòmansman')}</Text>
+        <Text style={{ ...text, fontFamily: fonts.medium }}>{t('Depuis le début', 'Depi nan kòmansman')}</Text>
         <Figures s={data.total} />
         <Text style={muted}>{t(
           `Une recrue active est un nouveau compte inscrit avec ton code qui a étudié au moins ${AMBASSADOR_RULES.retainedMinDays} jours différents pendant ses ${AMBASSADOR_RULES.retentionWindowDays} premiers jours. Les chiffres sont calculés par EdLight.`,
@@ -91,7 +93,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
         <Text style={muted}>{t('Les récompenses sont décidées et remises par l’équipe EdLight, en dehors de l’application.', 'Ekip EdLight deside epi remèt rekonpans yo, andeyò aplikasyon an.')}</Text>
       </View>
       <View style={card}>
-        <Text accessibilityRole="header" style={{ ...text, fontFamily: fonts.bold }}>{t('Mon école au classement', 'Lekòl mwen nan klasman an')}</Text>
+        <SectionTitle title={t('Mon école au classement', 'Lekòl mwen nan klasman an')} style={{ marginTop: 0, marginBottom: 0 }} />
         {standing(t('Cette semaine', 'Semèn sa a'), data.schoolProgress.week)}
         {standing(t('Depuis le début', 'Depi nan kòmansman'), data.schoolProgress.allTime)}
       </View>

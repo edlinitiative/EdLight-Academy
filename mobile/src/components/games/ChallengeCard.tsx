@@ -6,10 +6,12 @@ import { Avatar } from '../arena/art';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import { ArenaButton } from '../arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
+import { fonts, CORNER } from '../../theme/theme';
 import { tapLight } from '../../utils/haptics';
 import type { Challenge } from '../../services/challengeService';
 import { duelViewerRole } from '../../utils/duels';
 import { nightType } from './night';
+import Icon from '../ui/Icon';
 
 /**
  * ChallengeCard — the "défi reçu" presentation for a duel link, on the night.
@@ -51,15 +53,15 @@ export default function ChallengeCard({
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ padding: 20, gap: 18, backgroundColor: C.surfaceRaised }}>
+      <View style={{ padding: 20, gap: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Swords color={C.coral} size={18} />
+          <Icon as={Swords} color={C.coral} size="md" />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
-            {categoryLabel} · {challenge.total} {t('questions', 'kesyon')}
+            {categoryLabel} / {challenge.total} {t('questions', 'kesyon')}
           </Text>
           {!played && !expired ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Clock color={C.muted} size={16} />
+              <Icon as={Clock} color={C.muted} size="sm" />
               <Text style={[arenaType.status, { color: C.muted }]}>
                 {t(`${daysLeft} j restants`, `${daysLeft} jou ki rete`)}
               </Text>
@@ -78,7 +80,7 @@ export default function ChallengeCard({
             `${name} : ${challenge.challengerScore} sur ${challenge.total}. Toi : ${mine ?? 'pas encore joué'}`,
             `${name} : ${challenge.challengerScore} sou ${challenge.total}. Ou menm : ${mine ?? 'poko jwe'}`,
           )}
-          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: C.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: CORNER, backgroundColor: C.bg }}
         >
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar seed={challenge.challengerUid || name} config={challenge.challengerAvatar} size={48} />
@@ -88,7 +90,7 @@ export default function ChallengeCard({
             </View>
           </View>
           <View style={{}}>
-            <Text style={[arenaType.status, { fontWeight: '700', color: C.inkSoft }]}>VS</Text>
+            <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft }]}>VS</Text>
           </View>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             <View style={{ alignItems: 'flex-end' }}>
@@ -130,8 +132,8 @@ export default function ChallengeCard({
       {!played && !expired ? (
         <Text style={[arenaType.status, { color: C.muted, textAlign: 'center', paddingHorizontal: 12 }]}>
           {t(
-            'Mêmes questions · une seule tentative · +20 XP au gagnant',
-            'Menm kesyon yo · yon sèl tantativ · +20 XP pou moun ki genyen',
+            'Mêmes questions / une seule tentative / +20 XP au gagnant',
+            'Menm kesyon yo / yon sèl tantativ / +20 XP pou moun ki genyen',
           )}
         </Text>
       ) : null}

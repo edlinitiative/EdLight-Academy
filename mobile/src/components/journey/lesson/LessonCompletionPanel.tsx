@@ -6,6 +6,7 @@ import { useTheme } from '../../../theme/theme';
 import { tapLight } from '../../../utils/haptics';
 import type { CompletionEntry } from './completionController';
 import type { ChapterPractice } from './chapterPractice';
+import Icon from '../../ui/Icon';
 
 /**
  * The lesson's completion line (PRD LJ-05), Boards style: the lesson page's
@@ -92,10 +93,10 @@ export default function LessonCompletionPanel({
             : confirmed
               // Done: the plain check in ink blue on a soft tint (no outlined circle).
               // Direction A: a round mark — filled ink blue once done, an open ring to finish.
-              ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}><Check color="#FFFFFF" size={16} strokeWidth={2.6} /></View>
+              ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}><Icon as={Check} color="#FFFFFF" size="sm" /></View>
               : entry.status === 'failed'
-                ? <AlertCircle color={colors.dangerInk} size={22} strokeWidth={2} />
-                : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.azure }}><Check color={colors.azure} size={16} strokeWidth={2.2} /></View>}
+                ? <Icon as={AlertCircle} color={colors.dangerInk} size="lg" />
+                : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.azure }}><Icon as={Check} color={colors.azure} size="sm" /></View>}
         </PressableScale>
       </View>
     );
@@ -110,12 +111,12 @@ export default function LessonCompletionPanel({
       };
     } else if (entry.status === 'queued') {
       status = {
-        icon: <CloudOff color={colors.warnInk} size={18} />,
+        icon: <Icon as={CloudOff} color={colors.warnInk} size="md" />,
         text: t('Hors ligne : en attente du réseau.', 'San koneksyon : n ap tann rezo a.'),
       };
     } else if (entry.status === 'failed') {
       status = {
-        icon: <AlertCircle color={colors.dangerInk} size={18} />,
+        icon: <Icon as={AlertCircle} color={colors.dangerInk} size="md" />,
         text: entry.reason === 'offline'
           ? t('Pas enregistré : hors ligne.', 'Pa anrejistre : san koneksyon.')
           : t('Pas enregistré.', 'Pa anrejistre.'),
@@ -141,7 +142,7 @@ export default function LessonCompletionPanel({
         >
           {entry.status === 'saving'
             ? <ActivityIndicator size="small" color={colors.azure} />
-            : <CheckCircle2 color={colors.azure} size={18} strokeWidth={2.2} />}
+            : <Icon as={CheckCircle2} color={colors.azure} size="md" />}
           <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }}>{label}</Text>
         </PressableScale>
         {status ? (
@@ -162,7 +163,7 @@ export default function LessonCompletionPanel({
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${t('Leçon terminée', 'Leson fini')}${help ? `. ${help}` : ''}${stepLine ? `. ${stepLine}` : ''}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
-        <Check color={colors.successInk} size={18} strokeWidth={2.6} />
+        <Icon as={Check} color={colors.successInk} size="md" />
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.successInk }}>{t('Terminée', 'Fini')}</Text>
       </View>
       {help ? <Text style={small}>{help}</Text> : null}

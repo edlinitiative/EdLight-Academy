@@ -1,5 +1,9 @@
 /**
  * NativeTabNavigator — the REAL iOS tab bar (UITabBarController).
+ * 2026-12-28 (Ted: "use the icons and the premium floating design we
+ * shipped"): mounted again on iOS — the iOS 26 Liquid Glass floating capsule
+ * with the shipped outline SF Symbols, now over the five P4 tabs
+ * (Accueil / Cours / Arène / Examens / Mon école).
  * ---------------------------------------------------------------------------
  * The reference (Ted's Ledger app) is a stock SwiftUI `TabView` with nothing but
  * `.tint(Ink.brass)` — verified: zero tab-bar customisation in that codebase. So
@@ -15,6 +19,7 @@
  * Everything the JS bar did is preserved: bilingual labels,
  * focus-mode hiding, pop-to-root on tab press, and double-tap-to-refresh.
  */
+import { Platform } from 'react-native';
 import React, { useRef } from 'react';
 import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -22,7 +27,7 @@ import useStore from '../contexts/store';
 import { lightColors, darkColors } from '../theme/theme';
 import { popToRootOnTabPress } from './tabPressBehaviour';
 
-import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, ProfileTab } from './tabScreens';
+import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, SchoolTab } from './tabScreens';
 import { usePreference } from '../settings/preferences';
 
 const Tab = createNativeBottomTabNavigator();
@@ -33,12 +38,15 @@ const DOUBLE_TAP_MS = 350;
 /** Direction A (Ted, 2026-12-28): OUTLINE SF Symbols, the closest match to the
  *  Lucide line icons of the mockup (House, BookOpen, FileText, Gamepad, User).
  *  Selected stays outline; the ink tint + system capsule mark it. */
+// Shipped glyphs (main, c88c1f0) + Mon école in the same outline family.
 const SF = {
   dashboard: 'house',
   courses: 'book',
-  exams: 'doc.text',
   games: 'gamecontroller',
-  profile: 'person',
+  exams: 'doc.text',
+  // P4-R3: the school-house of the art (house + flag), not the bank columns.
+  // 'house.and.flag' is iOS 16+; older systems get 'building.2' (never blank).
+  school: parseInt(String(Platform.Version), 10) >= 16 ? 'house.and.flag' : 'building.2',
 } as const;
 
 const icon = (sfSymbol: string) => () => ({ sfSymbol } as any);
@@ -110,6 +118,11 @@ export default function NativeTabNavigator() {
         options={{ tabBarLabel: t('Cours', 'Kou'), tabBarIcon: icon(SF.courses) }}
       />
       <Tab.Screen
+        name="Trivia"
+        component={TriviaTab}
+        options={{ tabBarLabel: t('Arène', 'Arèn'), tabBarIcon: icon(SF.games) }}
+      />
+      <Tab.Screen
         name="Exams"
         component={ExamsTab}
         listeners={({ navigation }) => ({
@@ -121,14 +134,9 @@ export default function NativeTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="Trivia"
-        component={TriviaTab}
-        options={{ tabBarLabel: t('Arène', 'Arèn'), tabBarIcon: icon(SF.games) }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileTab}
-        options={{ tabBarLabel: t('Profil', 'Pwofil'), tabBarIcon: icon(SF.profile) }}
+        name="School"
+        component={SchoolTab}
+        options={{ tabBarLabel: t('Mon école', 'Lekòl mwen'), tabBarIcon: icon(SF.school) }}
       />
     </Tab.Navigator>
   );

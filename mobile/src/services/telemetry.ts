@@ -220,9 +220,9 @@ export function releaseLabel(lang: 'fr' | 'ht', info: Record<string, unknown> = 
   const update = typeof info.updateId === 'string' && !info.embeddedLaunch
     ? `${lang === 'ht' ? 'mizajou' : 'mise à jour'} ${info.updateId.slice(0, 8)}`
     : lang === 'ht' ? 'vèsyon entegre' : 'version intégrée';
-  const runtime = typeof info.runtimeVersion === 'string' ? ` · runtime ${info.runtimeVersion}` : '';
-  const channel = typeof info.channel === 'string' && info.channel !== 'production' ? ` · ${info.channel}` : '';
-  return `${version}${build} · ${update}${runtime}${channel}`;
+  const runtime = typeof info.runtimeVersion === 'string' ? ` / runtime ${info.runtimeVersion}` : '';
+  const channel = typeof info.channel === 'string' && info.channel !== 'production' ? ` / ${info.channel}` : '';
+  return `${version}${build} / ${update}${runtime}${channel}`;
 }
 
 // ── Fatal crash breadcrumb ───────────────────────────────────────────────────

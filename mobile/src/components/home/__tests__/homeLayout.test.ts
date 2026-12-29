@@ -1,4 +1,4 @@
-import { progressTotals, hasEvidence, railCourses, railMeta, arenaTile, goalPercent, reviewPlaces, reviewPlacesLine } from '../homeLayout';
+import { progressTotals, hasEvidence, railCourses, railMeta, arenaTile, goalPercent, reviewPlaces, reviewPlacesLine, courseTitleWithoutLevel, courseSubjectName } from '../homeLayout';
 
 const t = (fr: string) => fr;
 const course = (id: string, level = 'NSI', extra: any = {}) => ({
@@ -40,6 +40,20 @@ describe('railCourses', () => {
   it('caps the rail', () => {
     const many = Array.from({ length: 10 }, (_, i) => course(`m${i}`, 'NSI'));
     expect(railCourses({ courses: many, enrolledIds: [], mastery: {}, grade: 'NS1', limit: 4 })).toHaveLength(4);
+  });
+  it('R16: lists by the filière coefficient, heaviest first, then alphabetically', () => {
+    const named = [
+      course('eco', 'NSIV', { name: 'Économie NS IV' }),
+      course('chi', 'NSIV', { name: 'Chimie NS IV' }),
+      course('mat', 'NSIV', { name: 'Mathématiques NS IV' }),
+      course('phy', 'NSIV', { name: 'Physique NS IV' }),
+    ];
+    const smp = { 'Mathématiques': 5, 'Physique': 4, 'Chimie': 3, 'Économie': 1 };
+    const rows = railCourses({ courses: named, enrolledIds: [], mastery: {}, grade: 'NS4', coefficients: smp });
+    expect(rows.map((r) => r.course.id)).toEqual(['mat', 'phy', 'chi', 'eco']);
+    // No filière: alphabetical, as before.
+    const alpha = railCourses({ courses: named, enrolledIds: [], mastery: {}, grade: 'NS4' });
+    expect(alpha.map((r) => r.course.id)).toEqual(['chi', 'eco', 'mat', 'phy']);
   });
   it('tolerates a missing catalogue', () => {
     expect(railCourses({ courses: undefined, enrolledIds: ['x'], mastery: {}, grade: 'NS1' })).toEqual([]);
@@ -134,5 +148,24 @@ describe('reviewPlaces', () => {
   });
   it('is empty with no catalogue', () => {
     expect(reviewPlaces(['a'], { a: { lessonId: 'l1' } }, undefined)).toEqual([]);
+  });
+});
+
+
+describe('courseTitleWithoutLevel (R16)', () => {
+  it('drops the level suffix in every spelling', () => {
+    expect(courseTitleWithoutLevel('Économie NS IV')).toBe('Économie');
+    expect(courseTitleWithoutLevel('Chimie NS1')).toBe('Chimie');
+    expect(courseTitleWithoutLevel('Physique - NSIII')).toBe('Physique');
+    expect(courseTitleWithoutLevel('Mathématiques NS II')).toBe('Mathématiques');
+  });
+  it('keeps names without a level, and never empties a name', () => {
+    expect(courseTitleWithoutLevel('Histoire d’Haïti')).toBe('Histoire d’Haïti');
+    expect(courseTitleWithoutLevel('NS IV')).toBe('NS IV');
+  });
+  it('maps a course to its canonical Bac subject', () => {
+    expect(courseSubjectName({ name: 'Économie NS IV' })).toBe('Économie');
+    expect(courseSubjectName({ name: 'Mathématiques NS1' })).toBe('Mathématiques');
+    expect(courseSubjectName({ name: 'Cours x' })).toBeNull();
   });
 });

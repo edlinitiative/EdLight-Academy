@@ -6,6 +6,7 @@
 import { lightColors, darkColors, Palette } from '../theme';
 import { contrastRatio, readableOn, AA } from '../contrast';
 import { arenaPalette } from '../arenaTheme';
+import { SUBJECT_ACCENTS } from '../subjectAccent';
 
 type Key = keyof Palette;
 const WHITE = '#ffffff';
@@ -37,6 +38,8 @@ const UI_PAIRS: [Key, Key][] = [
   ['azure', 'bg'], ['azure', 'surface'],
   ['danger', 'bg'], ['danger', 'surface'],
   ['successInk', 'bg'], ['warnInk', 'bg'],
+  // Status dots (weak chapter, À tester) on the page and the fills (R12).
+  ['warn', 'bg'], ['warn', 'surface'], ['warn', 'surfaceAlt'],
   ['azureFill', 'bg'],
 ];
 
@@ -81,5 +84,31 @@ describe('contrast helper', () => {
     expect(contrastRatio(lightColors.success, lightColors.bg)).toBeLessThan(AA.text);
     expect(contrastRatio(lightColors.warn, lightColors.bg)).toBeLessThan(AA.text);
     expect(contrastRatio(WHITE, lightColors.danger)).toBeLessThan(AA.text);
+  });
+});
+
+/**
+ * Subject accents (Ted, 2026-12-28): icon + progress bar only, so the bar is
+ * WCAG 1.4.11 non-text: every accent ≥ 3:1 on each ground it can sit on, in
+ * its own theme. Grounds: page, card fill, and the grey track a bar runs on.
+ */
+describe('subject accents', () => {
+  const grounds: Key[] = ['bg', 'surface', 'surfaceAlt'];
+  const cases = Object.entries(SUBJECT_ACCENTS).flatMap(([k, v]) =>
+    grounds.flatMap((g) => [
+      ['light', k, v.light, g] as const,
+      ['dark', k, v.dark, g] as const,
+    ]));
+  it.each(cases)('%s %s (%s) on %s ≥ 3:1', (scheme, _k, hex, g) => {
+    const p = scheme === 'dark' ? darkColors : lightColors;
+    expect(contrastRatio(hex, p[g] as string)).toBeGreaterThanOrEqual(AA.ui);
+  });
+
+  it('every accent is an opaque hex and distinct within its theme', () => {
+    const light = Object.values(SUBJECT_ACCENTS).map((v) => v.light.toLowerCase());
+    const dark = Object.values(SUBJECT_ACCENTS).map((v) => v.dark.toLowerCase());
+    for (const v of [...light, ...dark]) expect(v).toMatch(/^#[0-9a-f]{6}$/);
+    expect(new Set(light).size).toBe(light.length);
+    expect(new Set(dark).size).toBe(dark.length);
   });
 });

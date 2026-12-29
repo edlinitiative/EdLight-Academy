@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Press, ProgressRing } from '../bd';
 import { fonts, radiusA } from '../../theme/theme';
 import BoardCover from '../courses/BoardCover';
+import { formatPercent } from '../../utils/percent';
 
 /**
  * Home's continue card (Ted, 2026-12-28: "the description shouldn't be a
@@ -44,7 +45,7 @@ export default function BoardHero({
             <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: '#FFFFFF' }}>{title}</Text>
             {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
           </View>
-          {started ? <ProgressRing value={pct!} label={`${pct}%`} onDark /> : null}
+          {started ? <ProgressRing value={pct!} label={formatPercent(pct!)} onDark /> : null}
         </View>
         {started ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.28)' }}>

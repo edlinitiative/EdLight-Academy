@@ -57,6 +57,8 @@ export function railCourses(input: {
   completedByCourse?: Map<string, Set<string>>;
   grade?: string | null;
   limit?: number;
+  /** The filière's Bac coefficients (TRACK_COEFFICIENTS[track]): heaviest subject first (R16). */
+  coefficients?: Record<string, number> | null;
 }): RailCourse[] {
   const level = input.grade ? GRADE_TO_LEVEL[input.grade] : undefined;
   const live = (input.courses || []).filter((c) => c && c.id && !c.comingSoon);
@@ -72,15 +74,52 @@ export function railCourses(input: {
     if (level && r.course.level === level) return 2;
     return 9;
   };
-  // The rank picks WHICH courses make the cut; the list itself reads
-  // alphabetically by subject name, the same order as the Cours tab (r7).
+  // The rank picks WHICH courses make the cut; the list itself reads by the
+  // filière's coefficient, heaviest first (R16), then alphabetically by
+  // subject name (the Cours tab's order, r7).
+  const co = input.coefficients ?? {};
+  const weight = (c: any) => {
+    const subject = courseSubjectName(c);
+    return subject ? (co[subject] ?? 0) : 0;
+  };
   return rows
     .filter((r) => rank(r) < 9)
     .map((r, i) => ({ r, i, k: rank(r) }))
     .sort((a, b) => a.k - b.k || (a.k === 1 ? worked(b.r) - worked(a.r) : 0) || a.i - b.i)
     .map((x) => x.r)
     .slice(0, input.limit ?? 6)
-    .sort((a, b) => compareCourseNames(a.course, b.course));
+    .sort((a, b) => weight(b.course) - weight(a.course) || compareCourseNames(a.course, b.course));
+}
+
+// Course names carry the subject ("Chimie NS1", "Économie NS IV"); the keys
+// are TRACK_COEFFICIENTS' canonical subject names.
+const SUBJECT_HINTS: Array<[RegExp, string]> = [
+  [/chimie|chimi/i, 'Chimie'],
+  [/math|matematik/i, 'Mathématiques'],
+  [/physique|fizik/i, 'Physique'],
+  [/écono|econo|ekono/i, 'Économie'],
+  [/histoire|istwa|géo/i, 'Histoire-Géo'],
+  [/svt|biologie/i, 'SVT'],
+  [/philo/i, 'Philosophie'],
+  [/français|franse/i, 'Français'],
+  [/anglais|angle/i, 'Anglais'],
+  [/espagnol|panyòl/i, 'Espagnol'],
+  [/kreyòl|kreyol|créole/i, 'Kreyòl'],
+  [/informatique/i, 'Informatique'],
+];
+
+/** A course's canonical Bac subject ("Chimie NS1" → "Chimie"), or null. */
+export function courseSubjectName(course: any): string | null {
+  const name = String(course?.name ?? course?.subject ?? '');
+  for (const [re, subject] of SUBJECT_HINTS) if (re.test(name)) return subject;
+  return null;
+}
+
+/** "Économie NS IV" / "Chimie NS1" / "Physique - NSIII" → "Économie" / "Chimie" / "Physique" (R16: the rail drops the level). */
+export function courseTitleWithoutLevel(name?: string | null): string {
+  const raw = String(name || '').trim();
+  const stripped = raw.replace(/\s*[·\-\/]?\s*\bNS\s?(?:[1-4]|IV|I{1,3})\s*$/i, '').trim();
+  return stripped || raw;
 }
 
 /** Alphabetical by the course's display name, French collation (É sorts with E). */
@@ -223,4 +262,41 @@ export function reviewPlacesLine(places: string[], t: T): string {
   if (places.length === 0) return '';
   if (places.length === 1) return places[0];
   return t(`${places.length} chapitres`, `${places.length} chapit`);
+}
+
+
+import type { TomorrowPreview } from '../../utils/today';
+
+/**
+ * A chapter title cut at a word to fit one hero meta line (≤ `max` chars):
+ * "Champ magnétique et force de Laplace" → "Champ magnétique". Never cuts
+ * mid-word; a trailing connector ("et", "de", "la"…) goes with the cut.
+ */
+const CONNECTORS = new Set(['et', 'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'à', 'au', 'aux', 'en', 'sur', 'par', 'pour', 'avec', 'ak', 'nan', 'ou', 'a']);
+export function shortChapterTitle(title: string, max = 24): string {
+  const s = title.trim();
+  if (s.length <= max) return s;
+  const words = s.split(/\s+/);
+  const out: string[] = [];
+  for (const w of words) {
+    if ([...out, w].join(' ').length > max) break;
+    out.push(w);
+  }
+  while (out.length > 1 && CONNECTORS.has(out[out.length - 1].toLowerCase().replace(/[’']$/, ''))) out.pop();
+  return out.length ? out.join(' ') : words[0];
+}
+
+/**
+ * The done hero's quiet line, one line under the title (R12, R16 follow-up):
+ * "Demain / Nombres complexes"; a long chapter is cut at a word
+ * ("Demain / Champ magnétique"). The size is left to Mon plan.
+ */
+export function tomorrowLine(p: TomorrowPreview | null, isCreole: boolean): string | null {
+  if (!p) return null;
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const bits = p.kind === 'bacBlanc' ? [t('Bac blanc', 'Bak blan')]
+    : p.kind === 'mock' ? [t('Examen blanc', 'Egzamen blan'), p.chapterTitle]
+      : [p.chapterTitle ? shortChapterTitle(p.chapterTitle) : null];
+  const rest = bits.filter(Boolean);
+  return rest.length ? [t('Demain', 'Demen'), ...rest].join(' / ') : null;
 }

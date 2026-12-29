@@ -2,13 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { scaffoldRevealsAnswer } from '../../../shared/scaffoldReveal';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import MathText from './MathText';
+import MathText, { OptionMath } from './MathText';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { OptionRow } from './ExamBits';
 import {
   MathChips,
   MathPreview,
+  AnswerReading,
   hasLatexMarkers,
   looksMathy,
   MATH_KEYS_AS_ACCESSORY,
@@ -16,6 +17,10 @@ import {
 import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
 import { workedPart } from '../utils/scaffoldText';
+import { CORNER } from '../theme/theme';
+import { answerFormatExample, unicodeMath, optionGroupTypeset, dropBlankLeaders, typesetValue } from '../utils/autoMath';
+import { usePq } from './journey/practice/bdPractice';
+import Icon from './ui/Icon';
 
 /**
  * Simplified native port of the PWA's ScaffoldedAnswer (src/pages/ExamTake.tsx):
@@ -103,22 +108,88 @@ export function scaffoldNeedsMath(q: any, subject: string): boolean {
  * null for a real sentence label, which stays above the field.
  */
 export function inlineLabel(raw: string): string | null {
-  const plain = mathToText(String(raw ?? '')).trim().replace(/\s*[=:]\s*$/, '');
+  // R26: "b = ........" is the symbol label "b =" (the field is the blank).
+  const plain = mathToText(dropBlankLeaders(String(raw ?? ''))).trim().replace(/\s*[=:]\s*$/, '');
   if (!plain || plain.length > 10 || /\s{1}\S+\s\S+/.test(plain)) return null;
   if (/^(étape|etap)\b/i.test(plain)) return null;
   if (/[a-zà-ÿ]{4,}/i.test(plain)) return null; // a word, not a symbol
   return `${plain} =`;
 }
 
+/**
+ * R26: an inline label ("a", "z⁶", "$\\Delta$") as MathText source, "… =" set
+ * as math: "$a =$", "$z⁶ =$". Marked labels keep their TeX.
+ */
+export function labelMath(raw: string): string {
+  const src = dropBlankLeaders(String(raw ?? '')).trim().replace(/\s*[=:]\s*$/, '');
+  if (/\$|\\[A-Za-z]/.test(src)) return `$${src.replace(/\$/g, '')} =$`;
+  const plain = inlineLabel(src) ?? `${src} =`;
+  const tex = typesetValue(plain);
+  return tex.includes('$') ? tex : plain;
+}
+
+/** R26: the prompt (its blank leaders dropped) ends on "label =" already. */
+export function promptEndsOnLabel(prompt: string, label: string): boolean {
+  const sym = inlineLabel(label);
+  if (!sym) return false;
+  const norm = (x: string) => mathToText(x).replace(/[\s$]/g, '').replace(/[−–]/g, '-');
+  const p = norm(dropBlankLeaders(String(prompt ?? '')).replace(/[\s.:]+$/, ''));
+  return p.endsWith(norm(sym));
+}
+
 // ── Component ────────────────────────────────────────────────────────────────
 
-export default function ScaffoldAnswer({ question, value, onChange, mathMode = false }: {
+/**
+ * The worked reasoning (the scaffold template before its first blank) behind
+ * "Voir la démarche". Practice sets show it only after the answer is checked,
+ * outside the locked answer area, so the method never leaks before an attempt.
+ */
+export function ScaffoldDemarche({ question }: { question: any }) {
+  const colors = useColors();
+  const isCreole = useStore((s) => s.language) === 'ht';
+  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const [open, setOpen] = useState(false);
+  const demarche = useMemo(
+    () => workedPart(String(question?.scaffold_text ?? ''), String(question?._displayText ?? question?.question ?? '')),
+    [question?.scaffold_text, question?._displayText, question?.question],
+  );
+  if (!demarche) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <TouchableOpacity
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 }}
+      >
+        <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
+          {open ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
+        </Text>
+        {open ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
+      </TouchableOpacity>
+      {open ? (
+        <View style={{ backgroundColor: colors.surface, padding: 16, borderRadius: CORNER }}>
+          <MathText text={demarche} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export default function ScaffoldAnswer({ question, value, onChange, mathMode = false, showDemarche = true, flat = false, tone }: {
   question: any;
   value: string;
   onChange: (v: string) => void;
   mathMode?: boolean;
+  /** Off in practice sets: the démarche shows after the check (ScaffoldDemarche). */
+  showDemarche?: boolean;
+  /** No rule above the first step (practice sets separate by spacing). */
+  flat?: boolean;
+  /** R22: a checked one-blank answer, its field tinted right (c) / wrong (w). */
+  tone?: 'c' | 'w';
 }) {
   const colors = useColors();
+  const pq = usePq();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -165,12 +236,20 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
     [question?.scaffold_text, question?._displayText, question?.question],
   );
 
+  // R26: one voice per question. If any option of any part needs math,
+  // every option of the question is typeset ("b − 6 = 0" next to "±√6").
+  const typesetGroup = optionGroupTypeset(blanks.flatMap((b, i) => {
+    const p = parts[i] && typeof parts[i] === 'object' ? parts[i] : {};
+    const opts = Array.isArray(p.options) && p.options.length ? p.options : Array.isArray(b?.options) ? b.options : [];
+    return opts.map((o: any) => String(o ?? ''));
+  }));
+
   if (blanks.length === 0) return null; // usesScaffold() guards this upstream
 
   return (
     <View style={{ gap: 12 }}>
       {/* One row per blank */}
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+      <View style={flat ? undefined : { borderTopWidth: 1, borderTopColor: colors.border }}>
       {blanks.map((blank, i) => {
         const part = parts[i] && typeof parts[i] === 'object' ? parts[i] : {};
         const rawOptions = Array.isArray(part.options) && part.options.length > 0
@@ -178,25 +257,39 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
           : Array.isArray(blank?.options) && blank.options.length > 0
             ? blank.options
             : null;
-        const label = String(blank?.label ?? part?.label ?? '').trim() || t(`Étape ${i + 1}`, `Etap ${i + 1}`);
+        // R26: a dotted blank in the label is the field itself: dropped.
+        const label = dropBlankLeaders(String(blank?.label ?? part?.label ?? '').trim()) || t(`Étape ${i + 1}`, `Etap ${i + 1}`);
         const mathy = mathMode || looksMathy(
           typeof part?.answer === 'string' ? part.answer : undefined,
           typeof blank?.answer === 'string' ? blank.answer : undefined,
         );
         const current = values[i] ?? '';
+        // R22: a lone blank drops its sentence label (it restates the
+        // question); a symbol label ("J =") stays, it is part of the field.
+        const single = blanks.length === 1;
+        const key = typeof part?.answer === 'string' ? part.answer : typeof blank?.answer === 'string' ? blank.answer : '';
+        const fieldTone = single ? tone : undefined;
+        // R26: a lone field whose prompt already ends on its label ("… alors
+        // z⁶ =") does not repeat it beside the field.
+        const echoed = single && promptEndsOnLabel(String(question?._displayText ?? question?.question ?? ''), label);
 
         return (
           // One sheet of steps, hairline between them — never a stack of
           // shadowed cards. The step number is the only colour.
-          <View key={i} style={{ paddingVertical: 12, gap: 10, borderBottomWidth: blanks.length > 1 && i < blanks.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
+          // Practice sets (flat): spacing alone between the parts, no hairline (R18).
+          <View key={i} style={{ paddingVertical: 12, gap: 10, borderBottomWidth: !flat && blanks.length > 1 && i < blanks.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
             {/* A short symbol label ("J") sits INLINE before its field as
                 "J =", so it reads as the equation being completed; a long
                 label stays above. The step number shows only with 2+ blanks. */}
-            {!rawOptions && inlineLabel(label) ? null : (
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                {blanks.length > 1 ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text> : null}
+            {(!rawOptions && inlineLabel(label)) || single ? null : (
+              // flex-start, not baseline: a typeset label (a WebView) has no
+              // baseline, which dropped the step number below it (R22).
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                {blanks.length > 1 ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 21, color: colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text> : null}
                 <View style={{ flex: 1 }}>
-                  <MathText text={label} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
+                  {/* Native runs, not KaTeX: a label with "$b$" stays in the bold
+                      label voice like the others (R22). */}
+                  <MathRunsText text={unicodeMath(label)} style={{ fontSize: 15, lineHeight: 21, fontFamily: fonts.bold, color: colors.ink }} />
                 </View>
               </View>
             )}
@@ -214,7 +307,9 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                       label={optValue}
                       selected={selected}
                       onPress={() => setBlank(i, selected ? '' : optValue)}
-                      labelNode={<MathRunsText text={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
+                      labelNode={typesetGroup
+                        ? <OptionMath label={optValue} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+                        : <MathRunsText text={unicodeMath(optValue)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />}
                     />
                   );
                 })}
@@ -222,10 +317,12 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             ) : (
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  {inlineLabel(label) ? (
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.ink }} accessibilityElementsHidden>
-                      {inlineLabel(label)}
-                    </Text>
+                  {inlineLabel(label) && !echoed ? (
+                    // R26: the label in the prompt's math voice (italic a,
+                    // upright =), at the field's 17, never bold sans.
+                    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                      <MathText fit text={labelMath(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
+                    </View>
                   ) : null}
                   <TextInput
                     onFocus={() => { setFocused(i); setActive(i); }}
@@ -234,10 +331,10 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     accessibilityLabel={inlineLabel(label) ? `${mathToText(label)} =` : mathToText(label)}
                     style={{
                       flex: 1,
-                      backgroundColor: colors.surface,
+                      backgroundColor: fieldTone === 'c' ? pq.okTint : fieldTone === 'w' ? pq.badTint : colors.surface,
                       borderWidth: 1.5,
                       borderColor: active === i ? colors.azure : 'transparent',
-                      borderRadius: 12,
+                      borderRadius: CORNER,
                       paddingHorizontal: 14,
                       minHeight: 52,
                       fontFamily: fonts.medium,
@@ -246,14 +343,14 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                     }}
                     value={current}
                     onChangeText={(v) => setBlank(i, v)}
-                    placeholder={inlineLabel(label) ? t('Ta réponse', 'Repons ou') : t('Votre réponse…', 'Repons ou…')}
+                    placeholder={answerFormatExample(key) ?? t('Ta réponse', 'Repons ou')}
                     placeholderTextColor={colors.faint}
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType={i < blanks.length - 1 ? 'next' : 'done'}
                   />
                 </View>
-                {hasLatexMarkers(current) ? <MathPreview value={current} /> : null}
+                {mathy ? <AnswerReading value={current} /> : hasLatexMarkers(current) ? <MathPreview value={current} /> : null}
               </View>
             )}
           </View>
@@ -269,7 +366,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
       ) : null}
 
       {/* The worked reasoning, on demand — as on the web. */}
-      {demarche ? (
+      {showDemarche && demarche ? (
         <View style={{ gap: 8 }}>
           <TouchableOpacity
             onPress={() => setDemarcheOpen((v) => !v)}
@@ -280,7 +377,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
               {demarcheOpen ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
             </Text>
-            {demarcheOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+            {demarcheOpen ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
           </TouchableOpacity>
           {demarcheOpen ? (
             <View style={{ backgroundColor: colors.surface, padding: 16 }}>

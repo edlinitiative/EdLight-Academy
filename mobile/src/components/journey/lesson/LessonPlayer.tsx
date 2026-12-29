@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { PlayCircle, WifiOff, RotateCcw } from 'lucide-react-native';
+import { PlayCircle, WifiOff, RotateCcw, Play } from 'lucide-react-native';
 import BoardCover from '../../courses/BoardCover';
 import PressableScale from '../../ui/PressableScale';
-import { typeScale } from '../../../theme/theme';
+import { typeScale, useTheme, CORNER } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
 import { formatResume, resumeSecondsFor, saveVideoPosition } from '../../../utils/videoPositions';
+import Icon from '../../ui/Icon';
 
 /** The shell document's origin (baseUrl below) — also the jsapi `origin`. */
 const SHELL_ORIGIN = 'https://edlight-academy.web.app';
@@ -53,7 +54,18 @@ export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
  */
 export default function LessonPlayer({
   videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0,
+  inset = false, durationMinutes,
 }: {
+  /**
+   * P4-R5 (lesson page, handoff 02-video): the player sits inside the page
+   * margins with the kit's 10pt corner, and a quiet 13pt line under it says
+   * only what is real — the saved resume point and the lesson's length
+   * ("Reprendre à 04:12 / 12 min"), with a hairline of progress when both
+   * are known. No CC / speed labels: those live in YouTube's own controls.
+   */
+  inset?: boolean;
+  /** The lesson's real length in minutes (for the caption's progress hairline). */
+  durationMinutes?: number | null;
   /** Pillarbox trim for the facade still (physics recordings). */
   crop?: number;
   videoUrl: string;
@@ -68,6 +80,7 @@ export default function LessonPlayer({
   uid?: string | null;
 }) {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
+  const { colors, fonts } = useTheme();
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(autoStart);
   const [attempt, setAttempt] = useState(0);
@@ -129,12 +142,41 @@ export default function LessonPlayer({
     ${ytId && positionKey ? `<script>${BRIDGE_JS}</script>` : ''}
     </body></html>`;
 
-  const box = { width: '100%' as const, aspectRatio: 16 / 9, borderRadius: PLAYER_RADIUS, overflow: 'hidden' as const, backgroundColor: PLAYER_BG };
+  const box = { width: '100%' as const, aspectRatio: 16 / 9, borderRadius: inset ? CORNER : PLAYER_RADIUS, overflow: 'hidden' as const, backgroundColor: PLAYER_BG };
+
+  // The caption line (inset mode only): real facts, one line, 13 muted.
+  const resumeLabel = resumeAt > 0 ? t(`Reprendre à ${formatResume(resumeAt)}`, `Kontinye nan ${formatResume(resumeAt)}`) : null;
+  const captionText = [resumeLabel, durationLabel].filter(Boolean).join(' / ');
+  const watched = resumeAt > 0 && durationMinutes && durationMinutes > 0
+    ? Math.min(1, resumeAt / (durationMinutes * 60)) : null;
+  const wrap = (node: React.ReactNode) => {
+    if (!inset) return <>{node}</>;
+    return (
+      <View>
+        {node}
+        {captionText ? (
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginTop: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Icon as={Play} size="xs" color={colors.muted} />
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                {captionText}
+              </Text>
+            </View>
+            {watched != null ? (
+              <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.border, marginTop: 8, overflow: 'hidden' }}>
+                <View style={{ height: 3, width: `${Math.round(watched * 100)}%`, borderRadius: 2, backgroundColor: colors.azure }} />
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
 
   if (offline || failed) {
-    return (
+    return wrap(
       <View accessibilityLiveRegion="polite" style={[box, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 8 }]}>
-        {offline ? <WifiOff color="#C9D4E8" size={30} /> : <PlayCircle color="#C9D4E8" size={32} />}
+        {offline ? <Icon as={WifiOff} color="#C9D4E8" size="xl" /> : <Icon as={PlayCircle} color="#C9D4E8" size="xl" />}
         <Text style={[typeScale.bodyMd, { color: '#ffffff', textAlign: 'center' }]}>
           {offline
             ? t('La vidéo a besoin d’une connexion internet.', 'Videyo a bezwen koneksyon entènèt.')
@@ -147,16 +189,16 @@ export default function LessonPlayer({
             accessibilityLabel={t('Réessayer la vidéo', 'Eseye videyo a ankò')}
             style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16 }}
           >
-            <RotateCcw color="#ffffff" size={16} />
+            <Icon as={RotateCcw} color="#ffffff" size="sm" />
             <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Réessayer', 'Eseye ankò')}</Text>
           </PressableScale>
         ) : null}
-      </View>
+      </View>,
     );
   }
 
   if (!started) {
-    return (
+    return wrap(
       <BoardCover
         uris={stills}
         play
@@ -164,20 +206,20 @@ export default function LessonPlayer({
         playSize={44}
         onPress={() => setStarted(true)}
         accessibilityLabel={`${resumeAt > 0 ? t(`Reprendre la vidéo à ${formatResume(resumeAt)}`, `Kontinye videyo a nan ${formatResume(resumeAt)}`) : t('Lire la vidéo', 'Jwe videyo a')}${durationLabel ? `, ${durationLabel}` : ''}`}
-      />
+      />,
     );
   }
 
   if (!resumeLoaded) {
     // A few ms (one local read) so the player starts at the saved second.
-    return (
+    return wrap(
       <View style={[box, { alignItems: 'center', justifyContent: 'center' }]}>
         <ActivityIndicator color="#ffffff" />
-      </View>
+      </View>,
     );
   }
 
-  return (
+  return wrap(
     <View style={box}>
       <WebView
         key={attempt}
@@ -200,6 +242,6 @@ export default function LessonPlayer({
         onError={() => setFailed(true)}
         onHttpError={() => setFailed(true)}
       />
-    </View>
+    </View>,
   );
 }

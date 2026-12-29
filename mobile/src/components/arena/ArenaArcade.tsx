@@ -57,6 +57,8 @@ import { getGameRecords } from '../../services/leaderboardService';
 import { weekEndCountdown } from '../leaderboardCountdown';
 import { GAMES } from '../../data/games';
 import { GameArt } from '../games/gameArt';
+import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -319,8 +321,8 @@ function schoolPlaceLine(s: TeamStanding | null, qualified: number, t: T): strin
   if (!s) return t('Pas encore classée cette semaine', 'Poko klase semèn sa a');
   if (s.qualified && s.rank > 0) return t(`${s.rank}e sur ${qualified} écoles cette semaine`, `${s.rank}yèm sou ${qualified} lekòl semèn sa a`);
   return t(
-    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs · il en manque ${s.needed}`,
-    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè · manke ${s.needed}`,
+    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs / il en manque ${s.needed}`,
+    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè / manke ${s.needed}`,
   );
 }
 
@@ -357,14 +359,14 @@ function ChampRow({ title, meta, live, a11y, onPress }: { title: string; meta: s
       pressedScale={0.98}
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16, borderCurve: 'continuous', backgroundColor: C.surface, marginTop: 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: C.surface, marginTop: 4 }}
     >
       <GameArt gameId={live ? 'arena-live' : 'arena-champ'} size={40} radius={10} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink }}>{title}</Text>
         <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: live ? C.live : C.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
       </View>
-      <ChevronRight color={C.faint} size={18} strokeWidth={2} />
+      <Icon as={ChevronRight} color={C.faint} size="md" />
     </PressableScale>
   );
 }

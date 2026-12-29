@@ -6,9 +6,13 @@ import { examHeading } from '../../../shared/examNaming';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { Play } from 'lucide-react-native';
-import { BackLink, PageTitle, SectionTitle, HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
+import { HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
+import { SectionTitle } from './exams/kit';
+import SubpageHeader, { SUBPAGE_TITLE } from './exams/SubpageHeader';
 import { subjectIcon } from '../utils/subjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { partTitle } from './ExamSectionContext';
+import AppIcon from './ui/Icon';
 
 export type ExamSectionSummary = { title: string; count: number };
 
@@ -40,6 +44,7 @@ export default function ExamOverview({
 }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
+  const accentOf = useSubjectAccentFn();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -57,10 +62,10 @@ export default function ExamOverview({
     if (!h.title) return { title: normalizeExamTitle(exam), subtitle: '' };
     if (!subj || h.title === subj) return h;
     const own = examHeading(exam, '', lang);
-    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' · ') };
+    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' / ') };
   })();
   const levelLabel = normalizeLevel(String(exam?.level ?? ''));
-  const meta = [heading.subtitle, levelLabel].filter(Boolean).join(' · ');
+  const meta = [heading.subtitle, levelLabel].filter(Boolean).join(' / ');
 
   const durationMin = Number(exam?.duration_minutes) || 0;
   const totalPoints = Number(exam?.total_points) || 0;
@@ -76,20 +81,19 @@ export default function ExamOverview({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 20 }}>
-        <BackLink label={backLabel || t('Examens', 'Egzamen')} onPress={onBack} />
-      </View>
+      <SubpageHeader crumb={backLabel || t('Examens', 'Egzamen')} onBack={onBack} />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom, false) }}>
-        <PageTitle sub={meta || undefined}>{heading.title}</PageTitle>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom, false) }}>
+        <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}>{heading.title}</Text>
+        {meta ? <Text style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text> : null}
 
         {/* The paper in numbers — the one tonal block (direction A). */}
-        <HeroBlock style={{ marginTop: 20 }}>
+        <HeroBlock style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
           <View accessible accessibilityLabel={stats.map((s) => `${s.value} ${s.label}`).join(', ')} style={{ flexDirection: 'row' }}>
             {stats.map((it) => (
               <View key={it.label} style={{ width: '33.333%' }}>
                 <Label>{it.label}</Label>
-                <StatNumber value={it.value} size={28} style={{ marginTop: 2 }} />
+                <StatNumber value={it.value} size={22} style={{ marginTop: 2 }} />
               </View>
             ))}
           </View>
@@ -112,7 +116,7 @@ export default function ExamOverview({
                   accessibilityLabel={`${partTitle(sec.title)}, ${sec.count} ${t(sec.count > 1 ? 'questions' : 'question', 'kesyon')}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: i === sections.length - 1 ? 0 : 1, borderBottomColor: colors.border }}
                 >
-                  {Glyph ? <Glyph color={colors.azure} size={18} strokeWidth={1.75} /> : null}
+                  {Glyph ? <AppIcon as={Glyph} color={accentOf(sec.title)} size="md" /> : null}
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{partTitle(sec.title)}</Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                     {sec.count}

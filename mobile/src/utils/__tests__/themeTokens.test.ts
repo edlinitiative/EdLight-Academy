@@ -3,7 +3,7 @@
  * dark tint is OPAQUE (a translucent fill under a hairline is the rejected look).
  */
 import { contrastRatio } from '../contrast';
-import { lightColors, darkColors, typeScale, radius, cardSurfaceFor, type Palette } from '../../theme/theme';
+import { lightColors, darkColors, typeScale, radius, cardSurfaceFor, fonts, type Palette } from '../../theme/theme';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -56,14 +56,16 @@ describe('type + surfaces', () => {
     for (const role of Object.values(typeScale)) expect((role as any).textTransform).toBeUndefined();
   });
 
-  it('headings use Plus Jakarta Sans, body Source Sans 3', () => {
-    expect(typeScale.pageTitle.fontFamily).toBe('PlusJakartaSans-Bold');
-    expect(typeScale.body.fontFamily).toBe('SourceSans3-Regular');
+  it('one family app-wide: Plus Jakarta Sans, headings 600, body 400, 700 only for headingBold', () => {
+    expect(typeScale.pageTitle.fontFamily).toBe('PlusJakartaSans-SemiBold');
+    expect(typeScale.body.fontFamily).toBe('PlusJakartaSans-Regular');
+    expect(fonts.headingBold).toBe('PlusJakartaSans-Bold');
+    for (const f of Object.values(fonts)) expect(f).toMatch(/^PlusJakartaSans-/);
   });
 
   it('web radii and ringless cards', () => {
     // Boards (2026-12-27): fill blocks and the feature block are square, like the website.
-    expect(radius).toMatchObject({ chip: 0, control: 0, tile: 0, card: 0, hero: 0 });
+    expect(radius).toMatchObject({ corner: 10, chip: 10, control: 10, tile: 10, card: 10, hero: 10 });
     expect(cardSurfaceFor('light').borderWidth).toBe(0);
     expect(cardSurfaceFor('dark').borderWidth).toBe(0);
     // Flat, as in EdLight Code: no drop shadow on cards in either theme.

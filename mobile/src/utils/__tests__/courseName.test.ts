@@ -4,7 +4,7 @@ describe('displayCourseName', () => {
   it.each([
     ['Chimie NS1', 'Chimie NS I'],
     ['Économie NS2', 'Économie NS II'],
-    ['Mathématiques NS 3', 'Mathématiques NS III'],
+    ['Mathématiques NS 3', 'Maths NS III'],
     ['Physique NS4', 'Physique NS IV'],
     ['Physique ns4', 'Physique NS IV'],
   ])('%s → %s', (input, out) => expect(displayCourseName(input)).toBe(out));

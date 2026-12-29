@@ -10,14 +10,18 @@
  *
  * Themes are tagged per PAPER in the index (`topics`), not per question, so a
  * theme narrows which papers are drawn from. A question is only taken when it
- * stands on its own: no figure, no shared passage, no "au choix" group, not a
- * lettered sub-exercise, not a multi-part a) b) c) problem, no reference to a
- * text/table/figure printed elsewhere on the paper.
+ * stands on its own: no figure, no "au choix" group, not a lettered
+ * sub-exercise, not a multi-part a) b) c) problem, no reference to a
+ * table/figure printed elsewhere on the paper. Its section's consigne and
+ * reading text travel with it (utils/questionContext), so a question on a
+ * section's text may leave the paper, unless the paper flags the text as
+ * rebuilt or partial.
  *
  * Pure except `generateCustomExam`, which takes the paper fetcher as an
  * argument (tests pass a stub; the screen passes fetchSingleExam).
  */
 import { normalizeSubject, normalizeYear, isListedExam, subjectDisplayName } from './examUtils';
+import { contextOf, passageReliable, sectionPassage, withSectionContext } from './questionContext';
 import { hashSeed, mulberry32, seededShuffle } from './seededDraw';
 
 export const CUSTOM_EXAM_PREFIX = 'custom-';
@@ -107,6 +111,8 @@ function gradableCount(entry: any): number {
 
 // Words that point at something printed elsewhere on the paper.
 const OUTSIDE_REF = /ci-dessus|ci-dessous|le texte|du texte|ce texte|l['’]extrait|le document|du document|le tableau|du tableau|la figure|le graphique|le sch[ée]ma|the text|the passage|above|below|tèks la/i;
+// The ones that point at the section's reading text, fine once the text travels with the question.
+const TEXT_REF = /le texte|du texte|ce texte|l['’]extrait|the text|the passage|tèks la/gi;
 const MULTI_PART = /(^|\n)\s*(?:[a-e]\)|[a-e]\.\s|[1-5]\)|[ivx]+\))/i;
 const LETTERED_NUMBER = /^[A-Z]+(?:\.[A-Z]+)*(?:[.-]?\d|$)/i;
 
@@ -118,9 +124,13 @@ export function isStandaloneQuestion(q: any, section?: any): boolean {
   if (text.length < 8 || text.length > 700) return false;
   if (q.has_figure || q.figure) return false;
   if (q.choice_group != null) return false;
-  if (section && typeof section.passage === 'string' && section.passage.trim()) return false;
+  // A section's reading text travels with the question (withSectionContext),
+  // unless the paper says the text was rebuilt, cut or lost.
+  const ownPassage = section ? sectionPassage(section) : '';
+  if (ownPassage && !passageReliable(section)) return false;
+  const hasPassage = !!(ownPassage || contextOf(q)?.passage);
   if (LETTERED_NUMBER.test(String(q.number ?? '').trim())) return false;
-  if (OUTSIDE_REF.test(text)) return false;
+  if (OUTSIDE_REF.test(hasPassage ? text.replace(TEXT_REF, ' ') : text)) return false;
   if (MULTI_PART.test(text)) return false;
   if ((q.type === 'multiple_choice' || q.type === 'qcm')) {
     const opts = q.options;
@@ -195,7 +205,7 @@ export function buildCustomExam(papers: any[], opts: CustomExamOptions): any {
         if (seen.has(key)) continue; // same question reprinted in two sessions
         seen.add(key);
         const pool = pools.get(subject) ?? [];
-        pool.push({ subject, q, examId, year: year || 0 });
+        pool.push({ subject, q: withSectionContext(q, sec), examId, year: year || 0 });
         pools.set(subject, pool);
       }
     }

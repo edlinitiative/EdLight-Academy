@@ -17,6 +17,7 @@ import { db } from '../services/firebase';
 import useStore from '../contexts/store';
 import { useTheme, typeScale } from '../theme/theme';
 import { SectionHead } from './bd';
+import Icon from './ui/Icon';
 
 interface Instructor {
   id: string;
@@ -91,16 +92,16 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={[typeScale.titleSm, { color: colors.ink, fontSize: 17, lineHeight: 22 }]} numberOfLines={1}>{i.name}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                    {i.school ? <School size={14} color={colors.muted} /> : <GraduationCap size={14} color={colors.muted} />}
+                    {i.school ? <Icon as={School} size="xs" color={colors.muted} /> : <Icon as={GraduationCap} size="xs" color={colors.muted} />}
                     <Text style={[typeScale.micro, { color: colors.muted, flex: 1 }]} numberOfLines={1}>
-                      {[i.credentials, i.school].filter(Boolean).join(' · ') || t('Enseignant EdLight', 'Pwofesè EdLight')}
+                      {[i.credentials, i.school].filter(Boolean).join(' / ') || t('Enseignant EdLight', 'Pwofesè EdLight')}
                     </Text>
                   </View>
                 </View>
                 {bio ? (
                   isOpen
-                    ? <ChevronUp size={16} color={colors.faint} />
-                    : <ChevronDown size={16} color={colors.faint} />
+                    ? <Icon as={ChevronUp} size="sm" color={colors.faint} />
+                    : <Icon as={ChevronDown} size="sm" color={colors.faint} />
                 ) : null}
               </View>
               {isOpen && bio ? (

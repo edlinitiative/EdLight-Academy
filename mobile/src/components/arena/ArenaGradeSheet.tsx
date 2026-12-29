@@ -7,6 +7,8 @@ import { GRADES } from '../../../../shared/trackConfig';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
 import { modalAnimation, isReduceMotionOn } from '../../utils/motion';
+import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 /**
  * Pick a class, from the Arena lobby.
@@ -52,8 +54,8 @@ export default function ArenaGradeSheet({
         accessibilityViewIsModal
         style={{
           backgroundColor: C.surface,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
+          borderTopLeftRadius: CORNER,
+          borderTopRightRadius: CORNER,
           padding: 16,
           paddingBottom: Math.max(34, insets.bottom + 12),
           gap: 14,
@@ -84,7 +86,7 @@ export default function ArenaGradeSheet({
                 accessibilityLabel={`${isCreole ? g.labelHt : g.label}${ineligible ? t(', pas éligible au championnat', ', pa kalifye pou chanpyona a') : ''}`}
                 style={{
                   flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
-                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: 0,
+                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: CORNER,
                   backgroundColor: picked ? C.signalSoft : C.surfaceRaised,
                 }}
               >
@@ -98,7 +100,7 @@ export default function ArenaGradeSheet({
                     </Text>
                   ) : null}
                 </View>
-                {picked ? <Check color={C.ink} size={18} /> : null}
+                {picked ? <Icon as={Check} color={C.ink} size="md" /> : null}
               </PressableScale>
             );
           })}

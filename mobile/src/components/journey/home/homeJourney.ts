@@ -154,7 +154,7 @@ export function evidenceLine(s: EvidenceSummary, isCreole: boolean): string {
   const parts = [`${s.completed}/${s.total} ${t(`terminée${pl(s.completed, 's')}`, 'fini')}`];
   if (s.practised > 0) parts.push(`${s.practised} ${t(`pratiquée${pl(s.practised, 's')}`, 'pratike')}`);
   if (s.mastered > 0) parts.push(`${s.mastered} ${t(`maîtrisée${pl(s.mastered, 's')}`, 'metrize')}`);
-  return parts.join(' · ');
+  return parts.join(' / ');
 }
 
 /** Where a lesson sits: "Chapitre 2 · Unit title". */

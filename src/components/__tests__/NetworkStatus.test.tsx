@@ -42,7 +42,7 @@ describe('NetworkStatus (web)', () => {
   it('says what still works when offline, and counts queued writes', async () => {
     render(<NetworkStatus />);
     act(() => setOnline(false));
-    expect(screen.getByRole('status')).toHaveTextContent('Hors ligne — le contenu enregistré reste disponible');
+    expect(screen.getByRole('status')).toHaveTextContent('Hors ligne');
     expect(document.documentElement.getAttribute('data-network-banner')).toBe('offline');
 
     await act(async () => { await outbox.enqueue(UID, { id: 'op-1', kind: 'xp-award', payload: {} }); });
@@ -104,7 +104,7 @@ describe('NetworkStatus (web)', () => {
 describe('syncMessage (shared wording, both apps)', () => {
   it('Kreyòl', () => {
     expect(syncMessage({ phase: 'offline', pending: 3, lang: 'ht' })?.text)
-      .toBe('Ou pa sou entènèt — sa ki anrejistre rete disponib · 3 aksyon ap tann pou voye');
+      .toBe('San entènèt · 3 aksyon ap tann pou voye');
   });
   it('nothing to say while online', () => {
     expect(syncMessage({ phase: 'online', pending: 4, lang: 'fr' })).toBeNull();

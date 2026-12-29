@@ -46,6 +46,7 @@ import {
   formatLabel,
   shareUrl,
 } from '../../services/tournoisService';
+import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -269,8 +270,8 @@ export default function TournoisCreateForm({
       {mode === 'quick' ? (
         <Text style={[arenaType.body, { color: C.inkSoft }]}>
           {t(
-            'Public · chacun pour soi · début dans 10 minutes · 10 questions de 20 secondes · fenêtre ou manches de 24 h. Pour une salle privée avec PIN, des équipes ou une date précise : Personnaliser.',
-            'Piblik · chak moun pou tèt li · kòmanse nan 10 minit · 10 kesyon 20 segonn · fenèt oswa manch 24 è. Pou yon sal prive ak PIN, ekip oswa yon dat egzat : Pèsonalize.',
+            'Public / chacun pour soi / début dans 10 minutes / 10 questions de 20 secondes / fenêtre ou manches de 24 h. Pour une salle privée avec PIN, des équipes ou une date précise : Personnaliser.',
+            'Piblik / chak moun pou tèt li / kòmanse nan 10 minit / 10 kesyon 20 segonn / fenèt oswa manch 24 è. Pou yon sal prive ak PIN, ekip oswa yon dat egzat : Pèsonalize.',
           )}
         </Text>
       ) : (
@@ -387,7 +388,7 @@ export default function TournoisCreateForm({
               />
             </View>
             <Text style={[arenaType.status, { color: C.muted }]}>
-              {t('Date et heure locales de votre appareil.', 'Dat ak lè lokal aparèy ou.')}
+              {t('Date et heure locales de ton appareil.', 'Dat ak lè lokal aparèy ou.')}
             </Text>
             <FieldError text={errorFor('startsAt')} />
             {draft.format === 'window' ? (
@@ -441,7 +442,7 @@ export default function TournoisCreateForm({
                 style={{
                   gap: 6,
                   padding: 12,
-                  borderRadius: 0,
+                  borderRadius: CORNER,
                   backgroundColor: C.surfaceRaised,
                 }}
               >
@@ -536,7 +537,7 @@ export default function TournoisCreateForm({
       )}
 
       {tried && bad.size > 0 ? (
-        <FieldError text={t('Vérifiez les champs signalés.', 'Verifye chan ki make yo.')} />
+        <FieldError text={t('Vérifie les champs signalés.', 'Verifye chan ki make yo.')} />
       ) : null}
       <ArenaButton
         label={busy ? t('Création…', 'Ap kreye…') : t('Créer le tournoi', 'Kreye tounwa a')}

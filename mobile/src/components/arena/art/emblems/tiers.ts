@@ -18,5 +18,5 @@ export function emblemForLevel(level: number): EmblemTier {
 export function emblemLabel(level: number, isCreole = false): string {
   const l = Math.max(1, Math.floor(level || 1));
   const tier = emblemForLevel(l);
-  return isCreole ? `${tier.nameHt} · nivo ${l}` : `${tier.nameFr} · niveau ${l}`;
+  return isCreole ? `${tier.nameHt} / nivo ${l}` : `${tier.nameFr} / niveau ${l}`;
 }

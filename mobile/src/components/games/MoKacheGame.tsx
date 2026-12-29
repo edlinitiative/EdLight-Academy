@@ -21,6 +21,11 @@ import { success, warn } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import { useReduceMotion } from '../../utils/motion';
 import GameOverCard from './GameOverCard';
+import { CORNER, fonts } from '../../theme/theme';
+import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const MAX_GUESSES = 6;
 const KEY_ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', '↵WXCVBN⌫'];
@@ -222,7 +227,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const rows = evaluations.map((ev) =>
       ev.map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛')).join(''),
     );
-    const text = `Mo Kaché ${today} · ${state === 'won' ? guesses.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\nacademy.edlight.org/jeux`;
+    const text = `Mo Kaché ${today} / ${state === 'won' ? guesses.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\nacademy.edlight.org/jeux`;
     try { await Share.share({ message: text }); } catch {}
   };
 
@@ -235,8 +240,8 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
         <Text style={[typeScale.h2, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen mo' : 'Aucun mot disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
-          {isCreole ? 'Tounen pita, n ap ajoute mo.' : 'Revenez plus tard, des mots arrivent.'}
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+          {isCreole ? 'Tounen pita, n ap ajoute mo.' : 'Reviens plus tard, des mots arrivent.'}
         </Text>
         <TouchableOpacity
           onPress={onExit}
@@ -244,7 +249,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           accessibilityLabel={isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
           activeOpacity={0.85}
           className="items-center justify-center px-8"
-          style={{ minHeight: 50, borderRadius: 0, backgroundColor: C.secondary }}
+          style={{ minHeight: 50, borderRadius: CORNER, backgroundColor: C.secondary }}
         >
           <Text style={[typeScale.title, { color: C.ink }]}>
             {isCreole ? 'Tounen nan jwèt yo' : 'Retour aux jeux'}
@@ -261,10 +266,10 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const finalScore = state === 'won' ? MAX_GUESSES - guesses.length + 1 : 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ marginHorizontal: 16, marginTop: 8, padding: 16, backgroundColor: C.surface }}>
+        <View style={{ marginHorizontal: 20, marginTop: 8, padding: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Text style={[typeScale.body, { color: colors.muted }]}>
+              <Text style={[BODY, { color: colors.muted }]}>
                 {state === 'won'
                   ? (isCreole ? 'Bravo !' : 'Bravo !')
                   : (isCreole ? 'Mo a te:' : 'Le mot était :')}{' '}
@@ -282,16 +287,16 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                 accessibilityRole="button"
                 accessibilityLabel={isCreole ? 'Pataje rezilta a' : 'Partager le résultat'}
                 activeOpacity={0.85}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: 0, paddingHorizontal: 16, minHeight: 44 }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.secondary, borderRadius: CORNER, paddingHorizontal: 16, minHeight: 44 }}
               >
-                <Share2 color={C.ink} size={16} />
+                <Icon as={Share2} color={C.ink} size="sm" />
                 <Text style={[typeScale.label, { color: C.ink }]}>{isCreole ? 'Pataje' : 'Partager'}</Text>
               </TouchableOpacity>
             )}
           </View>
           {mode === 'daily' && (
             <Text style={[typeScale.caption, { color: colors.muted, marginTop: 6 }]}>
-              {isCreole ? 'Retounen demen pou yon nouvo mo !' : 'Revenez demain pour un nouveau mot !'}
+              {isCreole ? 'Retounen demen pou yon nouvo mo !' : 'Reviens demain pour un nouveau mot !'}
             </Text>
           )}
         </View>
@@ -332,7 +337,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           // Boards: an underlined tab, not a capsule.
           style={{ minHeight: 44, borderBottomWidth: 2, borderBottomColor: mode === 'daily' ? C.signal : 'transparent' }}
         >
-          <CalendarCheck color={mode === 'daily' ? C.ink : colors.muted} size={16} />
+          <Icon as={CalendarCheck} color={mode === 'daily' ? C.ink : colors.muted} size="sm" />
           <Text style={[typeScale.label, { color: mode === 'daily' ? C.ink : colors.muted }]}>
             {isCreole ? 'Mo jou a' : 'Mot du jour'}
           </Text>
@@ -347,7 +352,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           // Boards: an underlined tab, not a capsule.
           style={{ minHeight: 44, borderBottomWidth: 2, borderBottomColor: mode === 'practice' ? C.signal : 'transparent' }}
         >
-          <Shuffle color={mode === 'practice' ? C.ink : colors.muted} size={16} />
+          <Icon as={Shuffle} color={mode === 'practice' ? C.ink : colors.muted} size="sm" />
           <Text style={[typeScale.label, { color: mode === 'practice' ? C.ink : colors.muted }]}>
             {isCreole ? 'Antrennman' : 'Entraînement'}
           </Text>
@@ -371,7 +376,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                     style={{
                       width: TILE_SIZE,
                       height: TILE_SIZE,
-                      borderRadius: 0,
+                      borderRadius: CORNER,
                       backgroundColor: c.bg,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -390,7 +395,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
       {!over && guesses.length >= 2 && (
         showHint ? (
           <View className="flex-row items-center gap-1.5 mt-4 px-5">
-            <Lightbulb color={C.warn} size={16} />
+            <Icon as={Lightbulb} color={C.warn} size="sm" />
             <Text style={[typeScale.label, { color: C.inkSoft, flexShrink: 1 }]}>
               {isCreole ? entry.hintHt : entry.hint}
             </Text>
@@ -404,7 +409,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
             className="flex-row items-center gap-1.5 rounded-full px-4 mt-4"
             style={{ backgroundColor: C.secondary, minHeight: 44 }}
           >
-            <Lightbulb color={C.warn} size={16} />
+            <Icon as={Lightbulb} color={C.warn} size="sm" />
             <Text style={[typeScale.label, { color: C.ink }]}>
               {isCreole ? 'Yon endis ?' : 'Un indice ?'}
             </Text>
@@ -437,16 +442,16 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
                     style={{
                       width: wide ? Math.floor(KEY_W * 1.5) : KEY_W,
                       height: KEY_H,
-                      borderRadius: 0,
+                      borderRadius: CORNER,
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: kc ? kc.bg : C.surfaceRaised,
                     }}
                   >
                     {k === '↵' ? (
-                      <CornerDownLeft color={kc ? kc.text : colors.ink} size={18} />
+                      <Icon as={CornerDownLeft} color={kc ? kc.text : colors.ink} size="md" />
                     ) : k === '⌫' ? (
-                      <Delete color={kc ? kc.text : colors.ink} size={18} />
+                      <Icon as={Delete} color={kc ? kc.text : colors.ink} size="md" />
                     ) : (
                       <Text style={[typeScale.title, { color: kc ? kc.text : colors.ink }]}>
                         {k}

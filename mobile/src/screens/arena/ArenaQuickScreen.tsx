@@ -18,10 +18,11 @@ import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useStreak } from '../../hooks/useStreak';
 import { QuizPlayer, prepareMixedQuestions, type PreparedQuestion } from '../TriviaScreen';
-import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
+import { ArenaButton, ArenaScreen, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
+import Icon from '../../components/ui/Icon';
 
 type Phase = 'play' | 'result';
 
@@ -54,7 +55,7 @@ export default function ArenaQuickScreen() {
     if (score * 2 >= total) arenaHaptics.correct(); else arenaHaptics.wrong();
     setResult({ score, total, xp: null });
     setPhase('result');
-    recordActivity().catch(() => undefined);
+    recordActivity('game').catch(() => undefined);
     recordResult({ category: 'mixed', score, total, isDaily: false })
       .then((r: any) => {
         const xp = Number(r?.xpEarned);
@@ -84,12 +85,12 @@ export default function ArenaQuickScreen() {
   const good = score * 2 >= total;
   return (
     <ArenaScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
-        <Text style={[arenaType.status, { color: C.muted }]}>{t('Partie rapide', 'Pati rapid')}</Text>
+      <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} crumb={t('Arène / Partie rapide', 'Arèn / Pati rapid')} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 24, paddingBottom: 48, gap: 16, alignItems: 'center' }}>
         <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>
           {good ? t('Bien joué !', 'Byen jwe !') : t('Rejoue, les questions changent', 'Rejwe, kesyon yo chanje')}
         </Text>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>
           {score}<Text style={[arenaType.title, { color: C.muted }]}> / {total}</Text>
         </Text>
         {isAuthed ? (
@@ -103,11 +104,11 @@ export default function ArenaQuickScreen() {
           <Text style={[arenaType.status, { color: C.muted, textAlign: 'center' }]}>{t('Connecte-toi pour garder tes XP.', 'Konekte pou w kenbe XP ou.')}</Text>
         )}
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
-          <ArenaButton label={t('Rejouer', 'Rejwe')} icon={<RefreshCw color={C.onCoral} size={16} />} onPress={again} />
+          <ArenaButton label={t('Rejouer', 'Rejwe')} icon={<Icon as={RefreshCw} color={C.onCoral} size="sm" />} onPress={again} />
           <ArenaButton
             variant="secondary"
             label={t('Défier un ami', 'Defye yon zanmi')}
-            icon={<Swords color={C.ink} size={16} />}
+            icon={<Icon as={Swords} color={C.ink} size="sm" />}
             onPress={() => navigation.navigate('Main', { screen: 'Trivia', params: { intent: 'challenge', nonce: Date.now() } })}
           />
           <ArenaButton variant="secondary" label={t('Retour à l’Arène', 'Retounen nan Arèn nan')} onPress={back} />

@@ -14,6 +14,7 @@ import {
   classifyNudge,
   nudgeCopy,
   alreadyNudgedToday,
+  nudgeChannels,
 } from '../../../api/_lib/dailyNudge';
 
 describe('haitiHour / haitiDateKey', () => {
@@ -141,5 +142,20 @@ describe('alreadyNudgedToday', () => {
 
   it('treats a garbage stamp as not-yet-sent rather than blocking forever', () => {
     expect(alreadyNudgedToday('garbage', today)).toBe(false);
+  });
+});
+
+describe('nudgeChannels', () => {
+  it('keeps email and push for an older app (no localStudyReminderHour)', () => {
+    expect(nudgeChannels({})).toEqual({ skip: null, email: true, push: true });
+    expect(nudgeChannels(undefined)).toEqual({ skip: null, email: true, push: true });
+  });
+  it('skips the push, not the email, when the phone sends its own reminder', () => {
+    expect(nudgeChannels({ localStudyReminderHour: 18 })).toEqual({ skip: null, email: true, push: false });
+    expect(nudgeChannels({ localStudyReminderHour: 0, emailNotifications: false })).toEqual({ skip: null, email: false, push: false });
+  });
+  it('skips the whole nudge when reminders are off in the app or on the account', () => {
+    expect(nudgeChannels({ localStudyReminderHour: null }).skip).toBe('app-reminders-off');
+    expect(nudgeChannels({ studyReminders: false, localStudyReminderHour: 18 }).skip).toBe('opted-out');
   });
 });

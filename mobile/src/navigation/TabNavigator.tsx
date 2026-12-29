@@ -13,13 +13,13 @@ import useStore from '../contexts/store';
 import { tapLight } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { JS_TAB_BAR } from '../onboarding/tourGeometry';
+import { lightColors, darkColors, fonts } from '../theme/theme';
 
-import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, ProfileTab } from './tabScreens';
+import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, SchoolTab } from './tabScreens';
 
 export type TabParamList = {
   Dashboard: undefined;
   Courses: undefined;
-  Exams: undefined;
   /** intent: opened from the ArenaHub route as practice or a friend challenge. */
   Trivia: {
     intent?: 'practice' | 'challenge'; nonce?: number;
@@ -28,8 +28,26 @@ export type TabParamList = {
     /** Home's Explorer "Jeux": open the hub on this segment (consumed by JeuxHub). */
     hub?: 'jouer' | 'arene' | 'records' | 'classement';
   } | undefined;
+  Exams: undefined;
+  /** Mon école (P4, 2026-12-28): a tab now. `preview` / `school` are dev-only. */
+  School: { preview?: string | boolean; school?: string } | undefined;
+  /**
+   * NOT a tab any more (P4): Profil is a ROOT stack screen opened from the
+   * header avatar. Kept in this list only so tab screens can still call
+   * `navigation.navigate('Profile')` with types — the action bubbles up to the
+   * root stack, which owns the route.
+   */
   Profile: undefined;
 };
+
+/**
+ * The five tabs, in bar order (Ted's design pack, P4). The BAR itself is the
+ * shipped floating one again (Ted, 2026-12-28: "use the icons and the design
+ * that is premium, that was floating, that we used in the previous one we
+ * shipped"): the native Liquid Glass bar on iOS, the opaque floating pill below
+ * on Android / Expo Go, with the shipped icon set.
+ */
+export const TAB_ORDER = ['Dashboard', 'Courses', 'Trivia', 'Exams', 'School'] as const;
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -124,7 +142,7 @@ function TabItem({
       />
       <Animated.View style={[glyphStyle, { alignItems: 'center', gap: 2 }]}>
         <TabIcon name={icon} color={color} size={ICON_SIZE} focused={focused} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'SourceSans3-SemiBold', fontSize: 13, lineHeight: 15, color }}>{label}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15, color }}>{label}</Text>
       </Animated.View>
     </View>
   );
@@ -184,7 +202,7 @@ function JsTabNavigator() {
       })}
       screenOptions={{
         headerShown: false,
-        sceneStyle: { backgroundColor: dark ? '#0b1220' : '#f4f6fb' },
+        sceneStyle: { backgroundColor: dark ? darkColors.bg : lightColors.bg },
         tabBarActiveTintColor: bar.active,
         tabBarInactiveTintColor: bar.inactive,
         // Icon+label are rendered together inside TabItem so the focused lens
@@ -256,6 +274,16 @@ function JsTabNavigator() {
         }}
       />
       <Tab.Screen
+        name="Trivia"
+        component={TriviaTab}
+        options={{
+          tabBarAccessibilityLabel: t('Arène', 'Arèn'),
+          tabBarIcon: ({ color, focused }) => (
+            <TabItem icon="games" label={t('Arène', 'Arèn')} color={color} focused={focused} tone={tone} />
+          ),
+        }}
+      />
+      <Tab.Screen
         name="Exams"
         component={ExamsTab}
         listeners={({ navigation }) => ({
@@ -281,22 +309,12 @@ function JsTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="Trivia"
-        component={TriviaTab}
+        name="School"
+        component={SchoolTab}
         options={{
-          tabBarAccessibilityLabel: t('Arène', 'Arèn'),
+          tabBarAccessibilityLabel: t('Mon école', 'Lekòl mwen'),
           tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="games" label={t('Arène', 'Arèn')} color={color} focused={focused} tone={tone} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileTab}
-        options={{
-          tabBarAccessibilityLabel: t('Profil', 'Pwofil'),
-          tabBarIcon: ({ color, focused }) => (
-            <TabItem icon="profile" label={t('Profil', 'Pwofil')} color={color} focused={focused} tone={tone} />
+            <TabItem icon="school" label={t('Mon école', 'Lekòl mwen')} color={color} focused={focused} tone={tone} />
           ),
         }}
       />
@@ -308,9 +326,12 @@ const styles = StyleSheet.create({
   item: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    // 4 (was 8): "Mon école", the longest of the five captions, fits its slot
+    // on a 360pt Android phone without truncating.
+    paddingHorizontal: 4,
     paddingVertical: 4,
-    borderRadius: 6,
+    // P4-R3: one corner (10) for every rect; equal 64pt slots.
+    borderRadius: 10,
     minWidth: 64,
   },
 });

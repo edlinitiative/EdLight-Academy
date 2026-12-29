@@ -2,229 +2,528 @@
  * Home's distinct sections (Ted, 2026-12-28: "as dynamic as possible… design
  * forward… courses, quizzes, exams, arena, games — without being too
  * crowded"). Each section is a different visual form so Home never reads as
- * a list: an ink exam card, the défi card, a row of crafted Explorer icons, a
- * slim readiness strip, a game rail and "Mon école". Real data only; a section
+ * a list: the tonal plan hero (today's curriculum item) or the exam in
+ * progress, the plan's quiet line, a row of quiet Explorer shortcuts, a slim
+ * readiness strip, "Mon école" and a game rail. Real data only; a section
  * whose data is missing is not rendered by the screen.
  */
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, LinearGradient as SvgGradient, Stop, Rect, Path, Circle, G } from 'react-native-svg';
-import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar } from '../bd';
-import { useTheme, fonts, radiusA } from '../../theme/theme';
-import { ArrowRight } from 'lucide-react-native';
+import { Press, ProgressRing, StatNumber, Meter, Label, MiniBar, HeroBlock, ValueRow, quietGrey, META_SEP } from '../bd';
+import StatusTag from '../ui/StatusTag';
+import { skillStateLabel, type SkillState } from '../../utils/skills';
+import { useTheme, fonts, CORNER } from '../../theme/theme';
+import { Target, FileText, Gauge, Calendar, Check, Hourglass, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
+import SubjectIcon from '../ui/SubjectIcon';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
+import { IllustrationTile, SchoolHouseGlyph, artFor, type IllustrationName } from '../illustrations';
+import { schoolStatusText, activeStudents, type SchoolStatus } from '../../utils/schoolPage';
+import { formatPercent } from '../../utils/percent';
+import AppIcon from '../ui/Icon';
+import LessonStill from '../ui/LessonStill';
+import SectionTitle from '../ui/SectionTitle';
+import WeekStrip, { type WeekStripDay } from '../ui/WeekStrip';
+import { subjectLabel } from '../../utils/subjectName';
 
 type T = (fr: string, ht: string) => string;
-/** Section rhythm on Home: 32 above, 12 below, no rules. */
-export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
+/** Section rhythm on Home (redesign 2026-12-28): 24 above, 12 below, no rules. */
+export const HOME_SECTION = { marginTop: 24, marginBottom: 12 } as const;
+/** Home's page gutter (redesign 2026-12-28: 16). */
+export const HOME_GUTTER = 16;
+
+/**
+ * Home's hero (owner, P4-R3): still the one focal element, but compact:
+ * ≤ 96pt tall, padding 12/16, title 22, the meta on one line, no empty area.
+ * Sections 20, rows 17, meta 15.
+ */
+const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 } as const;
+export const HERO_PAD = { paddingVertical: 12, paddingHorizontal: 16 } as const;
+
+/** The hero's meta line: a small line icon (the action's app-wide icon) + grey text. */
+function HeroMeta({ icon: Icon, text, lines, color }: { icon: typeof Target; text: string; lines?: number; color?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      <AppIcon as={Icon} color={color ?? colors.azure} size="sm" />
+      <Text numberOfLines={lines ?? 1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{text}</Text>
+    </View>
+  );
+}
+
 /** The per-subject readiness page ("Ma préparation") in the Exams stack.
  *  One constant so the exam worker's final route name is a one-line rename. */
 export const READINESS_ROUTE = 'ExamPreparation';
 
-/* ── Exam in progress: a compact ink band (≤110pt, Ted: "stop making such big cards") ── */
-export function ExamHero({ subject, title, done, total, onPress, t }: {
-  subject: string; title: string; done?: number | null; total?: number | null; onPress: () => void; t: T;
+/* ── Lesson / course in progress: the compact still hero ─────────────── */
+/**
+ * Owner (P4-R3): the continue hero keeps the REAL lesson still, but as a
+ * compact tonal block (≤ 96pt): the 96×54 LessonStill (radius 10, hairline,
+ * dark dim, watched line), the title (17, two lines max), "course / time".
+ */
+export function StillHero({ uris, crop, subject, topic, title, meta, pct, onPress, accessibilityLabel }: {
+  uris: readonly string[]; crop?: number; subject?: unknown; topic?: string | null;
+  title: string; meta?: string | null; pct?: number | null; onPress: () => void; accessibilityLabel: string;
 }) {
-  const Icon = subjectIcon(subject);
+  const { colors, isDark } = useTheme();
+  return (
+    <HeroBlock onPress={onPress} accessibilityLabel={accessibilityLabel} style={HERO_PAD}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <LessonStill size="row" uris={uris} crop={crop} subject={subject} topic={topic ?? title} progress={pct ?? null} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{title}</Text>
+          {meta ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+        </View>
+        <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
+      </View>
+    </HeroBlock>
+  );
+}
+
+/* ── Exam in progress: the tonal hero (A: one #F2F5FA block, no gradient) ── */
+/**
+ * A paper left mid-run. A real paper reads "Examen en cours / Q 4/20"; a
+ * practice set (Entraînement du jour, Mes erreurs, 3 de plus) is titled by
+ * what it is and never called an exam: "Entraînement du jour" + "Q 4/10",
+ * with the ring once the draft says how far the student got.
+ */
+export function ExamHero({ subject, title, practice = false, icon, done, total, onPress, t }: {
+  subject: string; title: string; practice?: boolean;
+  /** The set's app-wide icon (diagnostic Gauge, mistakes RotateCcw); default Target / the subject's. */
+  icon?: typeof Target;
+  done?: number | null; total?: number | null; onPress: () => void; t: T;
+}) {
+  const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
+  const Icon = icon ?? (practice ? Target : subjectIcon(subject));
   const pct = done != null && total ? Math.round((done / total) * 100) : null;
   const q = done != null && total ? `Q ${Math.min(done + 1, total)}/${total}` : null;
+  const meta = practice ? (q ?? t('Reprendre', 'Kontinye')) : [t('Examen en cours', 'Egzamen an kou'), q].filter(Boolean).join(' / ');
   return (
-    <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ borderRadius: radiusA.hero, overflow: 'hidden', opacity: pressed ? 0.9 : 1 })}>
-      <LinearGradient colors={['#0E1A33', '#123B7A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ paddingHorizontal: 16, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon color="#FFFFFF" size={22} strokeWidth={1.75} />
-        </View>
+    <HeroBlock onPress={onPress} style={HERO_PAD}
+      accessibilityLabel={[practice ? t('Reprendre', 'Kontinye') : t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.75)' }}>{t('Examen en cours', 'Egzamen an kou')}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: '#FFFFFF' }}>{title}</Text>
-          {q ? <Text style={{ fontFamily: fonts.heading, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)', fontVariant: ['tabular-nums'] }}>{q}</Text> : null}
+          <Text numberOfLines={1} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          <HeroMeta icon={Icon} text={meta} color={!icon && !practice ? accentOf(subject) : colors.azure} />
         </View>
-        {pct != null ? (
-          <ProgressRing value={pct} label={`${pct}%`} size={44} onDark />
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: '#FFFFFF' }}>{t('Reprendre', 'Kontinye')}</Text>
-            <ArrowRight color="#FFFFFF" size={18} strokeWidth={2} />
-          </View>
-        )}
-      </LinearGradient>
-    </Press>
+        {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={44} /> : null}
+      </View>
+    </HeroBlock>
   );
 }
 
-/* ── Défi du jour as the hero (≤110pt) ─────────────────────────────────── */
-export function DailyHero({ onPress, t }: { onPress: () => void; t: T }) {
+/**
+ * Done (R18): a closed ring in the success colour with a check. A part-filled
+ * ring with "6/10" read as "6 of 10 done, keep going"; the score is in the
+ * label (and on Examens / the results screen). successInk keeps the ring and
+ * check above 3:1 on the tonal hero (WCAG 1.4.11).
+ */
+export function DoneRing({ size = 48 }: { size?: number }) {
   const { colors } = useTheme();
   return (
-    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={t('Défi du jour. 10 questions, +50 XP', 'Defi jodi a. 10 kesyon, +50 XP')}
-      style={({ pressed }) => ({ borderRadius: radiusA.hero, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.85 : 1 })}>
-      <GameArt gameId="daily" size={56} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
-        <Label size={13}>{t('10 questions', '10 kesyon')}</Label>
-        <View style={{ flexDirection: 'row', gap: 3, marginTop: 8 }}>
-          {Array.from({ length: 10 }, (_, i) => <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.surfaceAlt }} />)}
-        </View>
-      </View>
-      <StatNumber value="+50" size={20} color={colors.azure} unit=" XP" unitSize={13} />
-    </Press>
-  );
-}
-
-/* ── Explorer: everything the app does, five crafted icons ──────────────── */
-const N = '#0F1D33';
-export type ExploreKey = 'cours' | 'quiz' | 'examens' | 'arene' | 'jeux';
-const EXPLORE_GRAD: Record<ExploreKey, [string, string]> = {
-  cours: ['#3B82F6', '#1D4ED8'],
-  quiz: ['#10B981', '#047857'],
-  examens: ['#8B5CF6', '#6D28D9'],
-  arene: ['#F26A45', '#C2410C'],
-  jeux: ['#FBBF24', '#D97706'],
-};
-/** Hero shape: hard navy offset shadow + navy outline (the GameArt craft). */
-function Hero({ d, fill = '#FFFDF8' }: { d: string; fill?: string }) {
-  return (
-    <G>
-      <Path d={d} fill={N} transform="translate(3 3)" />
-      <Path d={d} fill={fill} stroke={N} strokeWidth={2} strokeLinejoin="round" />
-    </G>
-  );
-}
-export function ExploreArt({ k, size }: { k: ExploreKey; size: number }) {
-  const [a, b] = EXPLORE_GRAD[k];
-  const id = `ex-${k}`;
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.26), borderCurve: 'continuous', overflow: 'hidden' }}>
-      <Svg width="100%" height="100%" viewBox="0 0 100 100">
-        <Defs>
-          <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></SvgGradient>
-          <SvgGradient id={`${id}-g`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#fff" stopOpacity={0.22} /><Stop offset="0.5" stopColor="#fff" stopOpacity={0} /></SvgGradient>
-        </Defs>
-        <Rect x={0} y={0} width={100} height={100} fill={`url(#${id})`} />
-        {k === 'cours' ? (
-          <G>
-            <Hero d="M16 30 Q33 23 50 31 Q67 23 84 30 L84 72 Q67 65 50 73 Q33 65 16 72 Z" />
-            <Path d="M50 31 L50 73" stroke={N} strokeWidth={2} />
-            <Path d="M24 40 Q32 37 41 40 M24 49 Q32 46 41 49 M59 40 Q67 37 76 40" stroke="rgba(15,29,51,0.35)" strokeWidth={2.5} strokeLinecap="round" fill="none" />
-            <Circle cx={67} cy={60} r={11} fill="#FFD23F" stroke={N} strokeWidth={2} />
-            <Path d="M64 55 L72 60 L64 65 Z" fill={N} />
-          </G>
-        ) : k === 'quiz' ? (
-          <G>
-            <Hero d="M26 18 H74 a6 6 0 0 1 6 6 V76 a6 6 0 0 1 -6 6 H26 a6 6 0 0 1 -6 -6 V24 a6 6 0 0 1 6 -6 Z" />
-            {[34, 50, 66].map((y, i) => (
-              <G key={y}>
-                <Rect x={29} y={y - 6} width={12} height={12} rx={3} fill={i === 1 ? '#10B981' : '#FFFFFF'} stroke={N} strokeWidth={2} />
-                {i === 1 ? <Path d={`M31.5 ${y} l3 3 l5 -6`} stroke="#fff" strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
-                <Path d={`M47 ${y} H70`} stroke="rgba(15,29,51,0.35)" strokeWidth={3} strokeLinecap="round" />
-              </G>
-            ))}
-          </G>
-        ) : k === 'examens' ? (
-          <G>
-            <Path d="M24 18 H60 L72 30 V78 H24 Z" fill="rgba(15,29,51,0.22)" />
-            <Hero d="M30 22 H66 L78 34 V82 H30 Z" />
-            <Path d="M66 22 V34 H78" fill="none" stroke={N} strokeWidth={2} strokeLinejoin="round" />
-            <Path d="M38 46 H70 M38 56 H70 M38 66 H56" stroke="rgba(15,29,51,0.35)" strokeWidth={3} strokeLinecap="round" />
-            <Circle cx={68} cy={70} r={12} fill="#F43F5E" stroke={N} strokeWidth={2} />
-            <Path d="M62 70 l4 4 l8 -9" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          </G>
-        ) : k === 'arene' ? (
-          <G>
-            <Path d="M30 30 Q16 30 18 42 Q20 52 34 52 M70 30 Q84 30 82 42 Q80 52 66 52" fill="none" stroke={N} strokeWidth={4} strokeLinecap="round" />
-            <Hero d="M30 22 H70 V42 Q70 62 50 62 Q30 62 30 42 Z" fill="#FFD23F" />
-            <Path d="M44 62 H56 V70 H44 Z" fill={N} />
-            <Hero d="M34 70 H66 V80 H34 Z" />
-            <Path d="M39 30 Q39 46 47 52" stroke="rgba(255,255,255,0.65)" strokeWidth={3} fill="none" strokeLinecap="round" />
-          </G>
-        ) : (
-          <G>
-            <Hero d="M28 34 H72 Q86 34 88 54 Q90 72 78 72 Q70 72 64 62 H36 Q30 72 22 72 Q10 72 12 54 Q14 34 28 34 Z" />
-            <Path d="M30 48 V58 M25 53 H35" stroke={N} strokeWidth={3.5} strokeLinecap="round" />
-            <Circle cx={66} cy={49} r={4} fill="#F43F5E" stroke={N} strokeWidth={1.5} />
-            <Circle cx={74} cy={57} r={4} fill="#3B82F6" stroke={N} strokeWidth={1.5} />
-          </G>
-        )}
-        <Rect x={0} y={0} width={100} height={100} fill={`url(#${id}-g)`} />
-      </Svg>
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+      style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.successInk, alignItems: 'center', justifyContent: 'center' }}>
+      <AppIcon as={Check} color={colors.successInk} size={Math.round(size * 0.46)} />
     </View>
   );
 }
+
+/* ── Today's plan item: the curriculum hero (Entraînement du jour / Examen blanc) ── */
+export type PlanHeroKind = 'practice' | 'mock' | 'bacBlanc' | 'diagnostic';
+/**
+ * R4 (both reviews): title 22 (the subject when the item has one), the
+ * kind, size and minutes as one meta line, no number on the right and no
+ * empty track before there is a result.
+ */
+export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onPress, t }: {
+  kind: PlanHeroKind; title: string; meta: string | null;
+  /** Today's run, once finished: the score. */
+  result?: { correct: number; total: number } | null;
+  /**
+   * Done (MB2): the hero's value is what the student did ("8/10 justes");
+   * `gain` is the level change, only when it rose past the noise ("≈ 11 → 12/20").
+   */
+  level?: { text: string; spoken: string; change: boolean; gain?: string | null } | null;
+  /** Once done (R12/R14): "Demain / Nombres complexes / 10 questions" IS the meta line. */
+  tomorrow?: string | null;
+  /** Absent: a status block (R16, the bar starts the same thing): no chevron, not pressable. */
+  busy?: boolean; onPress?: () => void; t: T;
+}) {
+  const { colors, isDark } = useTheme();
+  // Done (R14, ≤100pt; R18): the closed green ring says it is finished, the
+  // meta line says what comes tomorrow (Mon plan's Calendar, which the tap opens); no track.
+  // A rest day tomorrow: "Fait", never today's size again.
+  const doneLine = result ? (tomorrow ?? t('Fait', 'Fèt')) : null;
+  const Icon = doneLine ? Calendar : kind === 'mock' || kind === 'bacBlanc' ? FileText : kind === 'diagnostic' ? Gauge : Target;
+  const line = busy ? t('Préparation…', 'N ap prepare…') : (doneLine ?? meta);
+  return (
+    <HeroBlock onPress={busy ? undefined : onPress} style={HERO_PAD}
+      accessibilityLabel={[title, result ? t(`Fait, ${result.correct} sur ${result.total}`, `Fèt, ${result.correct} sou ${result.total}`) : null,
+        result && level?.change ? level.spoken : null, line].filter(Boolean).join('. ')}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {result ? (
+            // R24: done = label + value, the same shape as "Mon niveau": the
+            // step named small (13pt), what it changed at 28pt ("56 → 60 %",
+            // else "6/10 justes"), so no title crowds the ring.
+            <>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{title}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
+                {level?.text ?? `${result.correct}/${result.total}`}
+                {level?.gain ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, letterSpacing: 0, color: colors.muted }}>{`${META_SEP}${level.gain}`}</Text> : null}
+              </Text>
+            </>
+          ) : (
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          )}
+          {line ? <HeroMeta icon={Icon} text={line} lines={result ? 1 : undefined} /> : null}
+        </View>
+        {result ? (
+          <DoneRing size={44} />
+        ) : busy || !onPress ? null : (
+          // R8: a start the hero opens reads as tappable.
+          <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
+        )}
+      </View>
+    </HeroBlock>
+  );
+}
+
+/**
+ * The diagnostic's payoff (R10/R12), for the rest of the day it was taken:
+ * "Mon niveau" (+ "sans Français" beside a /20) over the level (R20,
+ * levelValue: "≈ 12/20" or "≈ 51 %"). MB4 (4): the chapters are the À
+ * travailler list's job, so no count line here unless nothing is listed. Under 100pt; the whole block is one
+ * tap target (it opens the weakest chapter's set, which the bar button names).
+ */
+export function DiagnosticResultHero({ score, spoken, meta, label, without, weakestTitle, busy, onPress, t }: {
+  /** components/profile/levelValue: "≈ 51 %", else "≈ 11/20" / "11/20 justes". */
+  score: string | null;
+  /** What a screen reader says for the score ("prêt à 51 pour cent"). */
+  spoken?: string | null;
+  /**
+   * MB4 (4): only what the À travailler list below does not already say
+   * ("Tout juste"); '' when the list carries the chapters.
+   */
+  meta: string;
+  /** P4-R3: Examens' label ("Niveau"), from accueil homeLevelLabel. */
+  label?: string;
+  /** "hors français" when the /20 leaves a subject out (accueil homeLevelLabel). */
+  without?: string | null;
+  /** The chapter the tap opens (for the screen reader; the bar shows it). */
+  weakestTitle: string | null;
+  busy?: boolean; onPress?: () => void; t: T;
+}) {
+  const { colors, isDark } = useTheme();
+  const name = label ?? t('Niveau', 'Nivo');
+  // MB4 (3): every level % is an estimate too ("≈ 51 %").
+  const shown = score && /%\s*$/.test(score) && !score.trim().startsWith('≈') ? `≈ ${score}` : score;
+  const title = shown ?? t('Niveau mesuré', 'Nivo mezire');
+  const tappable = !busy && !!weakestTitle && !!onPress;
+  const line = busy ? t('Préparation…', 'N ap prepare…') : meta;
+  return (
+    <HeroBlock onPress={tappable ? onPress : undefined} style={HERO_PAD}
+      accessibilityLabel={[name, without || null, spoken || (shown ? shown.replace('≈', t('environ', 'anviwon')).replace('/', t(' sur ', ' sou ')) : null), line || null,
+        weakestTitle ? t(`Commencer : ${weakestTitle}`, `Kòmanse : ${weakestTitle}`) : null].filter(Boolean).join('. ')}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {/* R20: the number is named, the same label as Profil's row; the
+              honest limit of the /20 rides on it, as on Mon Bac. */}
+          {shown ? (
+            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>
+              {name}
+            </Text>
+          ) : null}
+          <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
+          {/* No Gauge here (Gauge = the diagnostic itself, R10) and no count
+              the list below repeats: a plain line only when it adds something. */}
+          {line ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text> : null}
+        </View>
+        {tappable ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
+      </View>
+    </HeroBlock>
+  );
+}
+
+/**
+ * Last week, once (R8): on the first open of a week the line reads
+ * "Semaine 3 / 5/6 / Maîtrisé : Électricité" from last week's plan and
+ * skills, then reverts to this week's line (see homeLayout recapVisible).
+ */
+export type WeekRecap = { week: number | null; done: number; total: number; mastered: string[] };
+
+/**
+ * P4-R4: the plan's week and the exam countdown as ONE plain 13pt line,
+ * "Semaine 1 / Bac dans 182 j" (no icons: a one-line fact needs none).
+ * `planWeekLine` builds it; LevelCard carries it inside when a level shows,
+ * PlanLine shows it alone otherwise. Monday's recap reads "Semaine 3 / 5/6 /
+ * Maîtrisé : Électricité" (last week, once).
+ */
+export function planWeekLine({ week, daysLeft, examName, recap, t }: {
+  week: number | null; daysLeft: number | null; examName?: string | null; recap?: WeekRecap | null; t: T;
+}): { text: string; spoken: string } | null {
+  if (recap) {
+    const m = recap.mastered[0];
+    const bits = [recap.week != null ? t(`Semaine ${recap.week}`, `Semèn ${recap.week}`) : null,
+      recap.total > 0 ? `${recap.done}/${recap.total}` : null,
+      m ? t(`Maîtrisé : ${recap.mastered.length > 1 ? `${m} +${recap.mastered.length - 1}` : m}`, `Metrize : ${recap.mastered.length > 1 ? `${m} +${recap.mastered.length - 1}` : m}`) : null].filter(Boolean) as string[];
+    if (!bits.length) return null;
+    const spoken = [t('La semaine dernière', 'Semèn pase a'), recap.week != null ? t(`semaine ${recap.week}`, `semèn ${recap.week}`) : null,
+      recap.total > 0 ? t(`${recap.done} jours faits sur ${recap.total}`, `${recap.done} jou fèt sou ${recap.total}`) : null,
+      recap.mastered.length ? t(`maîtrisé : ${recap.mastered.join(', ')}`, `metrize : ${recap.mastered.join(', ')}`) : null].filter(Boolean).join(', ');
+    return { text: bits.join(META_SEP), spoken };
+  }
+  const name = examName || t('Examen', 'Egzamen');
+  const bits = [week != null ? t(`Semaine ${week}`, `Semèn ${week}`) : null,
+    daysLeft != null && daysLeft >= 0 ? t(`${name} dans ${daysLeft} j`, `${name} nan ${daysLeft} j`) : null].filter(Boolean) as string[];
+  if (!bits.length) return null;
+  const spoken = [week != null ? t(`Mon plan, semaine ${week}`, `Plan mwen, semèn ${week}`) : null,
+    daysLeft != null && daysLeft >= 0 ? t(`${name} dans ${daysLeft} jours`, `${name} nan ${daysLeft} jou`) : null].filter(Boolean).join(', ');
+  return { text: bits.join(META_SEP), spoken };
+}
+
+/** The week line alone (no level yet): one plain 13pt muted line, tap = Mon plan. */
+export function PlanLine({ line, onPress }: { line: { text: string; spoken: string } | null; onPress: () => void }) {
+  const { colors } = useTheme();
+  if (!line) return null;
+  return (
+    <Press onPress={onPress} accessibilityRole="button" hitSlop={{ top: 8, bottom: 8 }} accessibilityLabel={line.spoken}
+      style={({ pressed }) => ({ minHeight: 32, justifyContent: 'center', marginTop: 8, opacity: pressed ? 0.6 : 1 })}>
+      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{line.text}</Text>
+    </Press>
+  );
+}
+
+/**
+ * P4-R4 top card (owner: "the top feels text heavy"): visual, ≤ 88pt, quiet
+ * (today's first carousel card is the focal). Left: a 60pt ring with the
+ * level inside ("11/20", from components/home/myLevel, the selector Examens
+ * reads); right: "Niveau" + "Bac dans 181 j" (plain 13 muted),
+ * then this week's dots (the shared WeekStrip, compact). The ring + label
+ * open the level detail; the week opens Mon plan. Full text is spoken.
+ */
+export function LevelCard({ level, days, daysLeft, examName, onPress, onWeek, t }: {
+  level: { text: string; number?: string; unitText?: string; value: number; unit: '/20' | '%'; label: string; without: string | null; spoken: string } | null;
+  days: WeekStripDay[] | null;
+  daysLeft: number | null;
+  /** "Bac" / "Examen du 9e": names the countdown. */
+  examName?: string | null;
+  onPress?: () => void;
+  onWeek?: () => void;
+  t: T;
+}) {
+  const { colors } = useTheme();
+  const pct = level ? (level.unit === '/20' ? level.value * 5 : level.value) : 0;
+  // R5: the countdown once, as plain 13 muted text ("Bac dans 181 j"): no
+  // fill, no glyph. Hidden in the final week (the caller passes null).
+  const exam = examName || t('Examen', 'Egzamen');
+  const chip = daysLeft != null && daysLeft >= 0 ? (
+    <Text testID="home-level-days" numberOfLines={1} maxFontSizeMultiplier={1.4}
+      accessibilityLabel={t(`${exam} dans ${daysLeft} jours`, `${exam} nan ${daysLeft} jou`)}
+      style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+      {t(`${exam} dans ${daysLeft} j`, `${exam} nan ${daysLeft} j`)}
+    </Text>
+  ) : null;
+  const ring = level ? (
+    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={level.spoken} testID="home-level-card"
+      style={({ pressed }) => ({ width: 60, height: 60, opacity: pressed ? 0.7 : 1 })}>
+      <ProgressRing value={pct} size={60} stroke={4} onSurface={false} />
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        {/* "11" with a quiet "/20" under it: the number is the label's ("Niveau"). */}
+        <Text testID="home-level-value" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{level.unit === "/20" && level.number ? level.number : level.text}</Text>
+        {level.unit === '/20' && level.number ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>/20</Text>
+        ) : null}
+      </View>
+    </Press>
+  ) : null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 }}>
+      {ring}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}
+            onPress={onPress} accessibilityElementsHidden={!!level} importantForAccessibility={level ? 'no' : 'auto'}>
+            {/* R5: the label alone; "hors français" stays in level.spoken (the ring's label). */}
+            {level ? level.label : t('Cette semaine', 'Semèn sa a')}
+          </Text>
+          {chip}
+        </View>
+        {days ? <WeekStrip days={days} compact onPress={onWeek} style={{ marginTop: 2, marginHorizontal: -4 }} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/* ── À travailler: the weakest chapters (workList), dot + evidence ── */
+/**
+ * `correct` / `n`: the answers behind the state ("2/7 justes"). `today`: the
+ * chapter today's Entraînement du jour works on (R18): listed first with the
+ * daily's Target and "Aujourd'hui", never hidden, so the list matches the
+ * hero's count. Titles wrap to two lines.
+ */
+export type WeakRow = {
+  key: string; title: string; subject?: string; chapterId?: string; state: SkillState; pct: number | null; correct?: number; n?: number; today?: boolean;
+  /** R22: 'verify' = a diagnostic "à vérifier" (amber dot + "À vérifier", its 5-question check);
+   *  'progress' = practised today and out of "à travailler" (green dot + "En progrès", for the day). */
+  mark?: 'verify' | 'progress';
+};
+export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
+  rows: WeakRow[]; busyKey?: string | null;
+  /** The today row's set size for the screen reader ("10 questions"); others are 5. */
+  todayMeta?: string | null;
+  onOpen: (row: WeakRow) => void; isCreole: boolean; t: T;
+}) {
+  const { colors } = useTheme();
+  if (!rows.length) return null;
+  return (
+    <View>
+      <SectionTitle style={HOME_SECTION} title={t('À travailler', 'Pou travay')} />
+      {rows.map((r) => {
+        // R8: the section already says "À travailler", so the row gives the
+        // evidence next to the state's dot, not the state's word again.
+        const evidence = r.mark === 'verify' ? t('À vérifier', 'Pou verifye')
+          : r.mark === 'progress' ? skillStateLabel('learning', isCreole)
+            : r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : skillStateLabel(r.state, isCreole);
+        return (
+          <ValueRow compact
+            key={r.key}
+            style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+            iconNode={<SubjectIcon subject={r.subject ?? ''} />}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{r.title}</Text>}
+            subtitle={busyKey === r.key
+              ? t('Préparation…', 'N ap prepare…')
+              : (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                  {/* The shared StatusTag (dot + word, then the evidence): one status look app-wide. */}
+                  <StatusTag size={13} isCreole={isCreole}
+                    state={r.mark === 'verify' ? 'verify' : r.mark === 'progress' ? 'learning' : r.state}
+                    detail={!r.mark && r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : null}
+                    style={{ flexShrink: 1 }} />
+                  {r.today ? (
+                    // P4-R3, one meta grammar: "… / 0/3 justes / Aujourd'hui", the
+                    // last part in azure (this row IS today's set), no glyph.
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
+                      {META_SEP.trimStart()}
+                      <Text style={{ fontFamily: fonts.medium, color: colors.azure }}>{t('Aujourd’hui', 'Jodi a')}</Text>
+                    </Text>
+                  ) : null}
+                </View>
+              )}
+            onPress={() => onOpen(r)}
+            accessibilityLabel={[r.title, r.today ? t('Entraînement du jour', 'Antrènman jodi a') : null, r.mark ? evidence : skillStateLabel(r.state, isCreole), !r.mark && r.n ? evidence : null,
+              r.today ? (todayMeta ?? null) : t('5 questions', '5 kesyon')].filter(Boolean).join(', ')}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/* ── Explorer: quiet shortcuts to places no tab opens ─────────────────── */
+/**
+ * P4-R3: Explorer never repeats the tab bar (Cours / Examens / Arène are tabs)
+ * nor the Jeux rail below it: only destinations without a tab of their own.
+ * Art from the screen-slot table (illustrations/slots artFor): one meaning per picture.
+ */
+export type ExploreKey = 'questions' | 'revision' | 'plan' | 'horsLigne';
+export const EXPLORE_ART: Record<ExploreKey, IllustrationName> = {
+  questions: artFor('explorer.questions'),
+  revision: artFor('explorer.revision'),
+  plan: artFor('explorer.plan'),
+  horsLigne: artFor('explorer.horsLigne'),
+};
 
 export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: string; onPress: () => void }[]; t: T }) {
   const { colors } = useTheme();
   return (
     <View>
-      <SectionTitle title={t('Explorer', 'Eksplore')} style={HOME_SECTION} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {items.map((it) => (
-          <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={it.label}
-            style={({ pressed }) => ({ alignItems: 'center', gap: 8, width: 62, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <ExploreArt k={it.key} size={52} />
-            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.ink }}>{it.label}</Text>
-          </Press>
-        ))}
+      <SectionTitle style={HOME_SECTION} title={t('Explorer', 'Eksplore')} />
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {items.map((it) => {
+          return (
+            <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={it.label}
+              // Owner (2026-12-28): the shipped Explorer's illustrations, kept
+              // restrained: a 40pt tile of the one-meaning set over a 13pt label.
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
+              <IllustrationTile name={EXPLORE_ART[it.key]} size={40} />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>{it.label}</Text>
+            </Press>
+          );
+        })}
       </View>
     </View>
   );
 }
 
 /* ── Readiness strip: slim, one line + a thin meter (~80pt) ────────────── */
-export function ReadinessStrip({ label, overall, daysLeft, onPress, t }: {
-  label: string; overall: number; daysLeft?: number | null; onPress: () => void; t: T;
+export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress, t, estimate20 = null, target20 = null, without = null }: {
+  label: string; overall: number;
+  /** MB2 (2): the honest limit of the /20, as on Mon Bac ("sans Français"), muted beside the label. */
+  without?: string | null;
+  /** The Objectif marker: the student's Note visée ×5 when set, else 80. */
+  target?: number;
+  daysLeft?: number | null; onPress: () => void; t: T;
+  /** Mon Bac's estimate (utils/monBac standingOf): when set, "≈ 12 /20" replaces the %. */
+  estimate20?: number | null;
+  /** Note visée /20, the marker in estimate mode. */
+  target20?: number | null;
 }) {
   const { colors } = useTheme();
+  const est = estimate20 != null;
   return (
     <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[`${label} : ${overall} %`, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ marginTop: 32, opacity: pressed ? 0.7 : 1 })}>
+      accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : t(`${label} : environ ${overall} %`, `${label} : anviwon ${overall} %`), est ? without : null, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
+      style={({ pressed }) => ({ marginTop: HOME_SECTION.marginTop, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{label}</Text>
+        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>
+          {label}
+          {est && without ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, letterSpacing: 0 }}>{`${META_SEP}${without}`}</Text> : null}
+        </Text>
         {daysLeft != null ? <Label size={15}>{t(`${daysLeft} j`, `${daysLeft} j`)}</Label> : null}
-        <StatNumber value={overall} unit="%" size={28} />
+        {est ? (
+          <Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.muted }}>{'≈ '}</Text>
+            <StatNumber value={estimate20} size={28} />
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{' /20'}</Text>
+          </Text>
+        ) : (
+          // MB4 (3): "≈" on every level, % too.
+          <Text>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.muted }}>{'≈ '}</Text>
+            <StatNumber value={overall} unit="%" size={28} />
+          </Text>
+        )}
       </View>
-      <Meter value={overall} target={80} onSurface={false} height={6} style={{ marginTop: 10 }} />
+      <Meter value={est ? estimate20 * 5 : overall} target={est && target20 != null ? target20 * 5 : target} onSurface={false} height={6} style={{ marginTop: 10 }} />
     </Press>
   );
 }
 
 /* ── Jeux rail ─────────────────────────────────────────────────────────── */
-export function GamesRail({ isCreole, highScores, dailyDone, onDaily, onGame, onAll, t }: {
-  isCreole: boolean; highScores: Record<string, number>; dailyDone: boolean;
-  onDaily: () => void; onGame: (id: string) => void; onAll: () => void; t: T;
+export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
+  isCreole: boolean; highScores: Record<string, number>;
+  onGame: (id: string) => void; onAll: () => void; t: T;
 }) {
   const { colors } = useTheme();
-  const items = [
-    { id: 'daily', name: t('Défi du jour', 'Defi jodi a'), sub: dailyDone ? t('Fait', 'Fini') : '+50 XP', badge: !dailyDone, onPress: onDaily },
-    ...GAMES.map((g) => {
-      const rec = highScores[g.id];
-      return { id: g.id, name: isCreole ? g.nameHt : g.name, sub: typeof rec === 'number' && rec > 0 ? `${t('Record', 'Rekò')} ${rec}` : `${g.minutes} min`, badge: false, onPress: () => onGame(g.id) };
-    }),
-  ];
+  // The trivia Défi du jour lives in Arène / Jeux only (Ted, 2026-12-28).
+  const items = GAMES.map((g) => {
+    const rec = highScores[g.id];
+    return { id: g.id, name: isCreole ? g.nameHt : g.name, sub: typeof rec === 'number' && rec > 0 ? `${t('Record', 'Rekò')} ${rec}` : `${g.minutes} min`, onPress: () => onGame(g.id) };
+  });
   return (
     <View>
-      <SectionTitle title={t('Jeux', 'Jwèt')} action={t('Tout voir', 'Wè tout')} onAction={onAll} style={HOME_SECTION} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 16 }}>
+      <SectionTitle style={HOME_SECTION} title={t('Jeux', 'Jwèt')} actionLabel={t('Tout voir', 'Wè tout')} onAction={onAll} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -HOME_GUTTER }} contentContainerStyle={{ paddingHorizontal: HOME_GUTTER, gap: 12 }}>
         {items.map((it) => (
           <Press key={it.id} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={`${it.name}. ${it.sub}`}
-            style={({ pressed }) => ({ width: 72, alignItems: 'center', opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-            <View>
-              <GameArt gameId={it.id} size={64} />
-              {it.badge ? (
-                <View style={{ position: 'absolute', top: -6, right: -6, backgroundColor: colors.azureFill, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 2, borderColor: colors.bg }}>
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 11, lineHeight: 14, color: '#fff' }}>{t('Du jour', 'Jodi a')}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text numberOfLines={2} style={{ width: 72, textAlign: 'center', fontFamily: fonts.heading, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
-            <Text numberOfLines={1} style={{ width: 72, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
+            style={({ pressed }) => ({ width: 76, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+            <GameArt gameId={it.id} size={56} />
+            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
+            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
           </Press>
         ))}
       </ScrollView>
@@ -240,21 +539,28 @@ export function schoolInitials(name: string) {
   return (pick || name.slice(0, 2)).toUpperCase();
 }
 
-/** No school yet: a compact prompt with the crafted school icon. */
-export function SchoolPrompt({ onPress, t }: { onPress: () => void; t: T }) {
+/**
+ * Home's one row grammar (P4-R3): the to-do rows' line glyph (20pt, azure) at
+ * the gutter, text at x = 54, no hairline. The school rows use it too, so a
+ * scroll has one left edge; illustrations belong to Explorer and Jeux only.
+ */
+const SCHOOL_ROW = { borderBottomWidth: 0, paddingVertical: 10 } as const;
+function SchoolGlyph() {
   const { colors } = useTheme();
+  // The Mon école tab's own glyph (the art's school-house), at the rows' 20pt.
+  return <AppIcon as={SchoolHouseGlyph} color={colors.azure} size="md" />;
+}
+
+/** No school yet (Ted, 2026-12-28): one row like Mon école's; it opens the school picker. */
+export function AddSchoolRow({ onPress, t }: { onPress: () => void; t: T }) {
+  const title = t('Ajoute ton école', 'Ajoute lekòl ou');
+  const meta = t('Classement des écoles', 'Klasman lekòl yo');
   return (
     <View>
-      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
-      <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={t('Choisis ton école', 'Chwazi lekòl ou')}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
-        <GameArt gameId="arena-school" size={52} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Choisis ton école', 'Chwazi lekòl ou')}</Text>
-          <Label size={15} style={{ marginTop: 1 }}>{t('Fais gagner ton école', 'Fè lekòl ou genyen')}</Label>
-        </View>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Choisir', 'Chwazi')}</Text>
-      </Press>
+      {/* The same section as a set school (MySchoolRow): one place for "Mon école". */}
+      <SectionTitle style={HOME_SECTION} title={t('Mon école', 'Lekòl mwen')} />
+      <ValueRow compact iconNode={<SchoolGlyph />} title={title} subtitle={meta} onPress={onPress} last
+        style={SCHOOL_ROW} accessibilityLabel={`${title}, ${meta}`} />
     </View>
   );
 }
@@ -275,49 +581,76 @@ export type SchoolStats = {
   forming: { have: number; need: number } | null;
 };
 
-/** School set: crest + name, three bold stats, the learner's share. A plain
- *  section (no tonal block), so it never competes with the Today tiles. */
-export function MySchool({ s, onPress, t }: { s: SchoolStats; onPress: () => void; t: T }) {
-  const { colors } = useTheme();
-  const stats: { label: string; value: string; unit?: string }[] = [];
-  if (s.rank) stats.push({ label: t('Rang', 'Ran'), value: `${s.rank}e`, unit: s.of ? ` / ${s.of}` : undefined });
-  if (s.weekXp != null) stats.push({ label: t('XP cette semaine', 'XP semèn sa a'), value: s.weekXp.toLocaleString('fr-FR') });
-  if (s.members != null) stats.push({ label: t('Élèves actifs', 'Elèv aktif'), value: String(s.members) });
+/**
+ * Mon école (Ted, 2026-12-29): ONE small row, only with a school set and at
+ * least 3 active students this week (homeDay schoolRowFacts): the school's
+ * name over "3e cette semaine / 12 élèves actifs". Taps through to the
+ * Classement (its school race sits at the top).
+ */
+export function MySchoolRow({ name, rank, members, status, onPress, t }: {
+  name: string; rank: number | null; members: number;
+  /** R4: the ONE ranking rule + wording shared with Mon école and Arène (utils/schoolPage). */
+  status?: SchoolStatus | null;
+  onPress?: () => void; t: T;
+}) {
+  const rankText = status ? schoolStatusText(status, t) : rank ? t(`${rank}e cette semaine`, `${rank}${rank === 1 ? 'ye' : 'yèm'} semèn sa a`) : null;
+  // Unranked, the status line already counts the students ("Encore 2 élèves actifs…").
+  const activeText = status && !status.ranked ? null : status ? activeStudents(members, t) : t(`${members} élèves actifs`, `${members} elèv aktif`);
+  const meta = [rankText, activeText].filter(Boolean).join(' / ');
   return (
     <View>
-      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
-      <Press onPress={onPress} accessibilityRole="button"
-        accessibilityLabel={[s.name, ...stats.map((x) => `${x.label} ${x.value}${x.unit ?? ''}`), s.myXp != null ? t(`toi ${s.myXp} XP`, `ou ${s.myXp} XP`) : null].filter(Boolean).join(', ')}
-        style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.numeral, fontSize: 17, color: '#FFFFFF', letterSpacing: -0.3 }}>{schoolInitials(s.name)}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{s.name}</Text>
-            {s.myXp != null ? <Label size={15} style={{ marginTop: 1 }}>{t(`Toi : ${s.myXp.toLocaleString('fr-FR')} XP`, `Ou : ${s.myXp.toLocaleString('fr-FR')} XP`)}</Label> : null}
-          </View>
-        </View>
-        {stats.length > 0 ? (
-          <View style={{ flexDirection: 'row', marginTop: 16, gap: 28 }}>
-            {stats.map((x) => (
-              <View key={x.label}>
-                <StatNumber value={x.value} unit={x.unit} size={22} unitSize={15} />
-                <Label size={13}>{x.label}</Label>
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {s.forming ? (
-          <View style={{ marginTop: 14 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Label size={13}>{t('Équipe en formation', 'Ekip la ap fòme')}</Label>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] }}>{t(`${s.forming.have}/${s.forming.need} élèves`, `${s.forming.have}/${s.forming.need} elèv`)}</Text>
-            </View>
-            <MiniBar value={(s.forming.have / s.forming.need) * 100} />
-          </View>
-        ) : null}
-      </Press>
+      <SectionTitle style={HOME_SECTION} title={t('Mon école', 'Lekòl mwen')} />
+      <ValueRow compact
+        iconNode={<SchoolGlyph />}
+        title={name}
+        subtitle={meta}
+        onPress={onPress}
+        last
+        style={SCHOOL_ROW}
+        accessibilityLabel={[t('Mon école', 'Lekòl mwen'), name, rankText, activeText].filter(Boolean).join(', ')}
+      />
+    </View>
+  );
+}
+
+/* ── Final week: the countdown + the most-asked chapters ───────────────── */
+/**
+ * 0–7 days to the exam (homeMoment 'final-week'): "Bac dans 5 j" over the
+ * chapters the exam's papers ask most (homeDay mostAskedChapters, real
+ * question counts). A tap opens 5 questions on that chapter.
+ */
+export function FinalWeekBlock({ examName, daysLeft, rows, busyKey, onOpen, t }: {
+  examName: string; daysLeft: number;
+  rows: { chapterId: string; subject: string; title: string; questions: number }[];
+  busyKey?: string | null;
+  onOpen: (row: { chapterId: string; subject: string; title: string }) => void; t: T;
+}) {
+  const { colors } = useTheme();
+  const when = daysLeft === 0 ? t(`${examName} aujourd’hui`, `${examName} jodi a`)
+    : daysLeft === 1 ? t(`${examName} demain`, `${examName} demen`)
+      : t(`${examName} dans ${daysLeft} j`, `${examName} nan ${daysLeft} j`);
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: rows.length ? 4 : 0 }}>
+        <AppIcon as={Hourglass} color={colors.azure} size="md" />
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.3, color: colors.ink, fontVariant: ['tabular-nums'] }}>{when}</Text>
+      </View>
+      {rows.map((r, i) => {
+        const meta = busyKey === r.chapterId ? t('Préparation…', 'N ap prepare…')
+          : `${subjectLabel(r.subject)} / ${t(`${r.questions} questions au ${examName}`, `${r.questions} kesyon nan ${examName}`)}`;
+        return (
+          <ValueRow compact
+            key={r.chapterId}
+            iconNode={<SubjectIcon subject={r.subject} />}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{r.title}</Text>}
+            subtitle={meta}
+            onPress={() => onOpen(r)}
+            last={i === rows.length - 1}
+            style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+            accessibilityLabel={[r.title, meta, t('5 questions', '5 kesyon')].join(', ')}
+          />
+        );
+      })}
     </View>
   );
 }

@@ -11,6 +11,7 @@ import useStore from '../contexts/store';
 import { useColors, typeScale, displayScale } from '../theme/theme';
 import PressableScale from './ui/PressableScale';
 import { tapMedium } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 /**
  * The school tournament — the headline growth engine.
@@ -72,7 +73,7 @@ export default function TournamentCard() {
 
   const headline = urgency === 'defending'
     ? t(`${place.name} est en tête`, `${place.name} alatèt`)
-    : t(`${place.rank}ᵉ · ${place.ahead!.gap} XP derrière`, `${place.rank}yèm · ${place.ahead!.gap} XP dèyè`);
+    : t(`${place.rank}ᵉ / ${place.ahead!.gap} XP derrière`, `${place.rank}yèm / ${place.ahead!.gap} XP dèyè`);
 
   // The line that does the work. Only claimed when the arithmetic supports it.
   const reason = urgency === 'defending'
@@ -99,7 +100,7 @@ export default function TournamentCard() {
     tapMedium();
     try {
       await shareScoreWhatsApp({
-        title: t(`le tournoi des écoles · ${place.name}`, `tounwa lekòl yo · ${place.name}`),
+        title: t(`le tournoi des écoles / ${place.name}`, `tounwa lekòl yo / ${place.name}`),
         score: place.xp,
         lang: isCreole ? 'ht' : 'fr',
       });
@@ -112,12 +113,12 @@ export default function TournamentCard() {
   return (
     <View style={{ padding: 16, gap: 14, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Swords color={colors.azure} size={16} />
+        <Icon as={Swords} color={colors.azure} size="sm" />
         <Text style={[typeScale.overline, { color: colors.azure }]}>
           {t('Tournoi des écoles', 'Tounwa lekòl yo')}
         </Text>
         <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <Timer color={colors.muted} size={16} />
+          <Icon as={Timer} color={colors.muted} size="sm" />
           <Text style={[typeScale.micro, { color: colors.muted }]}>
             {days > 0 ? t(`${days}j ${hours}h`, `${days}j ${hours}è`) : t(`${hours}h`, `${hours}è`)}
           </Text>
@@ -139,7 +140,7 @@ export default function TournamentCard() {
         }}
       >
         {/* Tonal, no glow: Home keeps its one primary elsewhere. */}
-        <Share2 color={colors.azure} size={16} />
+        <Icon as={Share2} color={colors.azure} size="sm" />
         <Text style={[typeScale.label, { fontFamily: typeScale.titleSm.fontFamily, color: colors.azure }]}>
           {t('Recruter pour mon école', 'Rekrite pou lekòl mwen')}
         </Text>

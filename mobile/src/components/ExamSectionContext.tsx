@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { ChevronDown, ChevronUp, BookOpen } from 'lucide-react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import useStore from '../contexts/store';
-import { useColors, typeScale, fonts } from '../theme/theme';
+import { useColors, fonts, radius } from '../theme/theme';
 import MathText from './MathText';
 
 /**
@@ -54,49 +53,96 @@ export function partTitle(raw: string): string {
   const m = calm.match(/^(partie|section|exercice|probl[eè]me)\s+([a-z0-9]{1,4})\s*[.:)\-–—]+\s*(.+)$/i);
   if (!m) return calm;
   const word = m[1].charAt(0).toLocaleUpperCase('fr') + m[1].slice(1).toLocaleLowerCase('fr');
-  return `${word} ${m[2].toUpperCase()} · ${m[3].trim()}`;
+  return `${word} ${m[2].toUpperCase()} / ${m[3].trim()}`;
 }
 
-// Instructions longer than this hold an embedded reading text — render them in
-// the capped scrollable card instead of inline, so the question stays on screen.
+// A consigne longer than this holds an embedded reading text: it goes in the
+// folded text block instead of inline, so the question stays on screen.
 const LONG_INSTRUCTIONS = 280;
+// A reading text longer than this is folded to its first 4 lines.
+const FOLD_CHARS = 200;
 
-function PassageCard({ passage, label = 'Texte à lire' }: { passage: string; label?: string }) {
+/** Stable id of a reading text: questions that share it share its open state. */
+export function passageKey(text: string): string {
+  return `${text.length}:${text.slice(0, 80)}`;
+}
+
+/**
+ * What the block shows, from the raw section fields: the part line, the
+ * consigne inline (in full; dropped when it only repeats the title), and the
+ * reading text (the passage, or a consigne long enough to hold one) for the
+ * folded block. Pure.
+ */
+export function sectionContextParts({ title, instructions, passage }: { title?: string | null; instructions?: string | null; passage?: string | null }): {
+  title: string;
+  instruction: string;
+  panel: string;
+} {
+  const safeTitle = partTitle(cleanExamText(title));
+  const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
+  const safePassage = cleanExamText(passage);
+  const fold = (x: string) => x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/gi, ' ').trim();
+  const repeatsTitle = !!safeInstructions && !!safeTitle && fold(safeTitle).includes(fold(safeInstructions));
+  const long = safeInstructions.length > LONG_INSTRUCTIONS;
+  const instruction = safeInstructions && !long && !repeatsTitle ? safeInstructions : '';
+  const panel = [long ? safeInstructions : '', safePassage].filter(Boolean).join('\n\n');
+  return { title: safeTitle, instruction, panel };
+}
+
+/**
+ * The reading text, folded to its first 4 lines with "Lire le texte" under
+ * it; open, the whole text and "Réduire". One tonal block, corner 10.
+ */
+function PassageBlock({ text, open, onToggle, t }: {
+  text: string;
+  open: boolean;
+  onToggle: () => void;
+  t: (fr: string, ht: string) => string;
+}) {
   const colors = useColors();
-  // The reading passage as the one fill block on the screen: square, no
-  // shadow, height-capped so the question stays in view.
-  return (
-    <View style={{ backgroundColor: colors.surface, maxHeight: 260, overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14 }}>
-        <BookOpen color={colors.muted} size={15} />
-        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{label}</Text>
+  const textStyle = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink };
+  const label = open ? t('Réduire', 'Redui') : t('Lire le texte', 'Li tèks la');
+  // About 4 lines at 15pt fit ~200 characters: a shorter text just shows.
+  const foldable = text.length > FOLD_CHARS || text.split('\n').length > 4;
+  if (!foldable) {
+    return (
+      <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 14 }}>
+        <MathText text={text} style={textStyle} />
       </View>
-      <ScrollView
-        nestedScrollEnabled
-        showsVerticalScrollIndicator
-        style={{ maxHeight: 216 }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 }}
+    );
+  }
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 }}>
+      {open
+        ? <MathText text={text} style={textStyle} />
+        : <Text style={textStyle} numberOfLines={4}>{text}</Text>}
+      <TouchableOpacity
+        onPress={onToggle}
+        activeOpacity={0.6}
+        hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+        style={{ alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={label}
       >
-        <MathText text={passage} style={[typeScale.body, { fontSize: 15, lineHeight: 23, color: colors.ink }]} />
-      </ScrollView>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{label}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
 /**
- * Section context shown above each question — the web's SectionHeader +
- * ReadingPassage (src/pages/ExamTake.tsx), on every question of the section:
+ * Section context shown above each question (the web's SectionHeader +
+ * ReadingPassage), on full papers and on practice sets (a copied question's
+ * baked `context`, utils/questionContext):
  *
- * - a slim title row, with the SHORT instructions (≤ 200 chars) open under it
- *   by default and a chevron to fold them away;
- * - long instructions (an embedded reading text) or the section's passage in
- *   an always-visible, height-capped card.
- *
- * The short instructions start folded on every question (the title row stays,
- * with its chevron), so the question itself leads the page.
+ * - a slim part line (with the question's points on a paper);
+ * - the consigne in full under it, 15 muted: it says what to do, so it is
+ *   never folded away;
+ * - the reading text folded to 4 lines with "Lire le texte". Its open state
+ *   belongs to the text (`openPassageKey`, held by the screen), so it stays
+ *   open across the questions that share it.
  */
-const SHORT_INSTRUCTIONS = 200;
-
 export default function ExamSectionContext({
   title,
   instructions,
@@ -104,54 +150,50 @@ export default function ExamSectionContext({
   isSectionStart = true,
   trailing,
   trailingA11y,
+  flat = false,
+  openPassageKey,
+  onPassageToggle,
 }: {
+  /** No rule under the block (practice sets separate by spacing). */
+  flat?: boolean;
   /** A right-aligned value on the part line (the question's "4 pts"). */
   trailing?: string;
   trailingA11y?: string;
   title: string;
   instructions?: string | null;
   passage?: string | null;
-  /** Instructions start open on the section's first question, folded after. */
+  /** Kept for callers; the consigne now shows on every question. */
   isSectionStart?: boolean;
+  /** The open reading text (passageKey), when the screen holds the state. */
+  openPassageKey?: string | null;
+  onPassageToggle?: (key: string | null) => void;
 }) {
   const colors = useColors();
-  // Folded by default (header row only); the student opens the consigne.
   void isSectionStart;
-  const [collapsed, setCollapsed] = useState(true);
+  const [localOpen, setLocalOpen] = useState<string | null>(null);
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  const safeTitle = partTitle(cleanExamText(title));
-  const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
-  const safePassage = cleanExamText(passage);
-  // r8: the chevron only appears when it opens something new — a consigne
-  // that merely repeats the part title doesn't count.
-  const foldText = (x: string) => x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/gi, ' ').trim();
-  const repeatsTitle = !!safeInstructions && !!safeTitle && foldText(safeTitle).includes(foldText(safeInstructions));
-  const shortInstructions = safeInstructions && safeInstructions.length <= SHORT_INSTRUCTIONS && !repeatsTitle ? safeInstructions : '';
-  const panelText = safePassage || (safeInstructions.length > SHORT_INSTRUCTIONS ? safeInstructions : '');
+  const { title: safeTitle, instruction, panel } = sectionContextParts({ title, instructions, passage });
+  if (!safeTitle && !instruction && !panel) return null;
 
-  if (!safeTitle && !safeInstructions && !safePassage) return null;
+  const key = panel ? passageKey(panel) : '';
+  const controlled = onPassageToggle != null;
+  const open = !!panel && (controlled ? openPassageKey === key : localOpen === key);
+  const toggle = () => {
+    const next = open ? null : key;
+    if (controlled) onPassageToggle!(next); else setLocalOpen(next);
+  };
 
   const { numeral, name } = parseSectionTitle(safeTitle);
-  const displayTitle = numeral ? t(`Section ${numeral} · ${name}`, `Seksyon ${numeral} · ${name}`) : safeTitle;
+  const displayTitle = numeral ? t(`Section ${numeral} / ${name}`, `Seksyon ${numeral} / ${name}`) : safeTitle;
 
   return (
-    <View style={{ marginBottom: 20, paddingBottom: 12, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+    <View style={flat ? { marginBottom: 16, gap: 8 } : { marginBottom: 20, paddingBottom: 12, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {safeTitle ? (
-        <TouchableOpacity
-          activeOpacity={shortInstructions ? 0.6 : 1}
-          disabled={!shortInstructions}
-          onPress={() => setCollapsed((c) => !c)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}
-          accessibilityRole={shortInstructions ? 'button' : 'header'}
-          accessibilityState={shortInstructions ? { expanded: !collapsed } : undefined}
-          accessibilityLabel={shortInstructions
-            ? `${displayTitle}. ${collapsed ? t('Afficher les instructions', 'Montre konsiy yo') : t('Masquer les instructions', 'Kache konsiy yo')}`
-            : displayTitle}
-        >
-          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.muted }} numberOfLines={collapsed ? 1 : undefined}>{displayTitle}</Text>
+        <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 }}>
+          <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.muted }} numberOfLines={2}>{displayTitle}</Text>
           {trailing ? (
             <Text
               accessibilityLabel={trailingA11y}
@@ -160,22 +202,14 @@ export default function ExamSectionContext({
               {trailing}
             </Text>
           ) : null}
-          {shortInstructions
-            ? (collapsed ? <ChevronDown color={colors.faint} size={16} /> : <ChevronUp color={colors.faint} size={16} />)
-            : null}
-        </TouchableOpacity>
+        </View>
       ) : null}
 
-      {shortInstructions && !collapsed ? (
-        <MathText text={shortInstructions} style={[typeScale.bodyMd, { fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.faint }]} />
+      {instruction ? (
+        <MathText text={instruction} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted }} />
       ) : null}
 
-      {panelText ? (
-        <PassageCard
-          passage={panelText}
-          label={safePassage ? t('Texte à lire', 'Tèks pou li') : t('Consignes et texte', 'Konsiy ak tèks')}
-        />
-      ) : null}
+      {panel ? <PassageBlock text={panel} open={open} onToggle={toggle} t={t} /> : null}
     </View>
   );
 }

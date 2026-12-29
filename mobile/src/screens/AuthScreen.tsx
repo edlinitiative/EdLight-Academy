@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, Pressable,
-  KeyboardAvoidingView, Platform, StatusBar, StyleSheet,
+  KeyboardAvoidingView, Platform, StatusBar,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { Eye, EyeOff, Check, AlertCircle, ChevronDown, ChevronUp, PartyPopper, ThumbsUp } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, touch } from '../theme/theme';
+import { useTheme, touch, CORNER } from '../theme/theme';
 import Button from '../components/ui/Button';
 import { Press } from '../components/bd';
 import AuthBrandBand from '../components/auth/AuthBrandBand';
@@ -27,6 +27,7 @@ import Confetti from '../components/ui/Confetti';
 import PopIn from '../components/ui/PopIn';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import * as haptics from '../utils/haptics';
+import Icon from '../components/ui/Icon';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -239,11 +240,12 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
 
   const isSignIn = activeTab === 'signin';
 
-  // Fields (premium pass, Ted 2026-12-28): 52pt, radius 14, the tonal surface
-  // fill, no border at rest; focus is a 2pt ink ring (always reserved, so the
-  // text never shifts).
+  // Fields (premium pass, Ted 2026-12-28; R6): 52pt, the app's one corner,
+  // the tonal surface fill, no border at rest; focus is a 2pt ink ring
+  // (always reserved, so the text never shifts). The placeholder names the
+  // field (no second label above it); screen readers get accessibilityLabel.
   const FIELD_H = 52;
-  const RADIUS = 14;
+  const RADIUS = CORNER;
   const fieldStyle = (key: 'name' | 'email' | 'password' | 'referral') => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
@@ -254,47 +256,88 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
     backgroundColor: colors.surface,
     borderColor: focused === key ? AZURE : 'transparent',
   });
-  const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 17 } as const;
-  const FieldLabel = ({ children }: { children: string }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: MUTED, marginBottom: 6 }}>{children}</Text>
-  );
+  const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 15 } as const;
   // Social buttons share the fields' height and radius.
   const socialStyle = { height: FIELD_H, borderRadius: RADIUS, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 };
-  const appleInk = isDark ? '#000000' : '#FFFFFF';
-  const appleGround = isDark ? '#FFFFFF' : '#000000';
+  // R8: the solid black Apple button out-weighed the blue "Se connecter".
+  // Light mode now uses Apple's "white with outline" style (HIG: for white or
+  // light backgrounds), so the page's one solid action reads first. Dark mode
+  // keeps the white style (HIG: black is not for dark backgrounds).
+  const appleInk = '#000000';
+  const appleGround = '#FFFFFF';
+  const appleOutline = isDark ? null : { borderWidth: 1, borderColor: '#000000' };
 
   const title = gated
     ? t('Crée un compte gratuit pour continuer', 'Kreye yon kont gratis pou kontinye')
     : isSignIn ? t('Se connecter', 'Konekte') : t('Créer un compte', 'Kreye yon kont');
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView
+        <ScrollView alwaysBounceVertical={false}
           style={{ flex: 1 }}
-          contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 }}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 28 + insets.bottom }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <AuthBrandBand topInset={insets.top} isDark={isDark} />
 
           <View style={[{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 28 }, centerColumn]}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: gated ? 22 : 28, lineHeight: gated ? 28 : 34, letterSpacing: gated ? -0.35 : -0.6, color: INK }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: INK }}>
             {title}
           </Text>
 
-          <View style={{ marginTop: 24, gap: 16 }}>
+          <View style={{ marginTop: 20, gap: 12 }}>
+            {/* R2 (both reviews): the one-tap providers first — most students
+                sign in with Google or Apple — then the email form. */}
+            <Press
+              onPress={() => promptAsync()}
+              disabled={loading}
+              accessibilityRole="button"
+              accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
+              accessibilityState={{ disabled: loading }}
+              style={({ pressed }) => ({
+                ...socialStyle,
+                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                opacity: loading ? 0.6 : 1,
+              })}
+            >
+              <GoogleG />
+              <Text style={{ color: INK, fontFamily: fonts.medium, fontSize: 15 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
+            </Press>
+
+            {/* Sign in with Apple (App Store 4.8). Apple's native button only
+                titles itself in the app's bundle locale (English here), so this
+                is the HIG-compliant custom button: the Apple logo, a localized
+                "Continue with Apple" title, white with a black outline on light
+                (R8), white on dark, and
+                the same size as the other provider. */}
+            {appleAvailable && (
+              <Press
+                onPress={handleAppleSignIn}
+                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={t('Continuer avec Apple', 'Kontinye ak Apple')}
+                accessibilityState={{ disabled: loading }}
+                style={({ pressed }) => ({ ...socialStyle, ...appleOutline, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.7 : 1 })}
+              >
+                <AppleLogo color={appleInk} />
+                <Text style={{ color: appleInk, fontFamily: fonts.medium, fontSize: 15 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
+              </Press>
+            )}
+            {/* "ou" on its own: spacing separates the providers from the form, no rules. */}
+            <Text style={{ alignSelf: 'center', color: colors.faint, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 }}>{t('ou', 'oswa')}</Text>
+
             {!isSignIn && (
               <View>
-                <FieldLabel>{t('Nom complet', 'Non konplè')}</FieldLabel>
                 <View style={fieldStyle('name')}>
                   <TextInput
                     style={inputStyle}
-                    placeholder={t('Prénom et nom', 'Non ak siyati')}
+                    placeholder={t('Nom complet', 'Non konplè')}
                     accessibilityLabel={t('Nom complet', 'Non konplè')}
                     value={name}
                     onChangeText={(v) => { setName(v); setError(null); }}
@@ -310,11 +353,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             )}
 
             <View>
-              <FieldLabel>{t('Adresse email', 'Adrès imèl')}</FieldLabel>
               <View style={fieldStyle('email')}>
                 <TextInput
                   style={inputStyle}
-                  placeholder="nom@exemple.com"
+                  placeholder={t('Adresse email', 'Adrès imèl')}
                   accessibilityLabel={t('Adresse email', 'Adrès imèl')}
                   value={email}
                   onChangeText={(v) => { setEmail(v); setError(null); }}
@@ -331,11 +373,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             </View>
 
             <View>
-              <FieldLabel>{t('Mot de passe', 'Modpas')}</FieldLabel>
               <View style={fieldStyle('password')}>
                 <TextInput
                   style={inputStyle}
-                  placeholder={isSignIn ? t('Ton mot de passe', 'Modpas ou') : t('6 caractères minimum', '6 karaktè minimòm')}
+                  placeholder={isSignIn ? t('Mot de passe', 'Modpas') : t('Mot de passe (6 caractères min.)', 'Modpas (6 karaktè min.)')}
                   accessibilityLabel={t('Mot de passe', 'Modpas')}
                   value={password}
                   onChangeText={(v) => { setPassword(v); setError(null); }}
@@ -357,27 +398,23 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                     ? t('Masquer le mot de passe', 'Kache modpas')
                     : t('Afficher le mot de passe', 'Montre modpas')}
                 >
-                  {showPw ? <EyeOff color={colors.muted} size={20} /> : <Eye color={colors.muted} size={20} />}
+                  {showPw ? <Icon as={EyeOff} color={colors.muted} size="md" /> : <Icon as={Eye} color={colors.muted} size="md" />}
                 </TouchableOpacity>
               </View>
               {isSignIn ? (
                 <View style={{ alignSelf: 'flex-end', marginTop: 8 }}>
                   {resetSent ? (
                     <View accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 }}>
-                      <Check color={colors.success} size={15} />
-                      <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 13 }}>{t('Email envoyé', 'Imèl voye')}</Text>
+                      <Icon as={Check} color={colors.success} size="sm" />
+                      <Text style={{ color: colors.successInk, fontFamily: fonts.medium, fontSize: 13 }}>{t('Email envoyé', 'Imèl voye')}</Text>
                     </View>
                   ) : (
                     <Pressable onPress={handleReset} hitSlop={10} accessibilityRole="button" style={{ minHeight: 24, justifyContent: 'center' }}>
-                      <Text style={{ color: AZURE, fontFamily: fonts.bold, fontSize: 13 }}>{t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')}</Text>
+                      <Text style={{ color: AZURE, fontFamily: fonts.medium, fontSize: 13 }}>{t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')}</Text>
                     </Pressable>
                   )}
                 </View>
-              ) : (
-                <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 13, marginTop: 6 }}>
-                  {t('Au moins 6 caractères.', 'Omwen 6 karaktè.')}
-                </Text>
-              )}
+              ) : null /* the placeholder already says "6 caractères min." */}
             </View>
 
             {/* Optional referral code — secondary, collapsible, signup only. */}
@@ -390,10 +427,10 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showReferral }}
                 >
-                  <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 15 }}>
+                  <Text style={{ color: colors.azure, fontFamily: fonts.medium, fontSize: 15 }}>
                     {t('Un ami t’a invité ? Entre son code', 'Yon zanmi envite w ? Antre kòd li')}
                   </Text>
-                  {showReferral ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+                  {showReferral ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
                 </TouchableOpacity>
                 {showReferral && (
                   <View style={[fieldStyle('referral'), { marginTop: 4 }]}>
@@ -419,7 +456,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             {/* Inline error: a red line that says what to fix, no wash. */}
             {error && (
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-                <AlertCircle color={dangerInk} size={17} style={{ marginTop: 1 }} />
+                <Icon as={AlertCircle} color={dangerInk} size="sm" style={{ marginTop: 1 }} />
                 <Text accessibilityRole="alert" style={{ flex: 1, color: dangerInk, fontFamily: fonts.medium, fontSize: 15, lineHeight: 19 }}>{error}</Text>
               </View>
             )}
@@ -434,46 +471,6 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
               style={{ borderRadius: RADIUS, minHeight: FIELD_H, marginTop: 4 }}
             />
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-              <Text style={{ color: colors.faint, fontFamily: fonts.regular, fontSize: 13 }}>{t('ou', 'oswa')}</Text>
-              <View style={{ flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
-            </View>
-
-            <Press
-              onPress={() => promptAsync()}
-              disabled={loading}
-              accessibilityRole="button"
-              accessibilityLabel={t('Continuer avec Google', 'Kontinye ak Google')}
-              accessibilityState={{ disabled: loading }}
-              style={({ pressed }) => ({
-                ...socialStyle,
-                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                opacity: loading ? 0.6 : 1,
-              })}
-            >
-              <GoogleG />
-              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
-            </Press>
-
-            {/* Sign in with Apple (App Store 4.8). Apple's native button only
-                titles itself in the app's bundle locale (English here), so this
-                is the HIG-compliant custom button: the Apple logo, a localized
-                "Continue with Apple" title, black on light, white on dark, and
-                the same size as the other provider. */}
-            {appleAvailable && (
-              <Press
-                onPress={handleAppleSignIn}
-                disabled={loading}
-                accessibilityRole="button"
-                accessibilityLabel={t('Continuer avec Apple', 'Kontinye ak Apple')}
-                accessibilityState={{ disabled: loading }}
-                style={({ pressed }) => ({ ...socialStyle, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.85 : 1 })}
-              >
-                <AppleLogo color={appleInk} />
-                <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
-              </Press>
-            )}
           </View>
 
           <View style={{ flexGrow: 1 }} />
@@ -486,7 +483,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             >
               <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 15, textAlign: 'center' }}>
                 {isSignIn ? t('Pas encore de compte ? ', 'Ou pa gen kont ? ') : t('Déjà un compte ? ', 'Ou deja gen yon kont ? ')}
-                <Text style={{ color: AZURE, fontFamily: fonts.bold }}>
+                <Text style={{ color: AZURE, fontFamily: fonts.medium }}>
                   {isSignIn ? t('Créer un compte', 'Kreye yon kont') : t('Se connecter', 'Konekte')}
                 </Text>
               </Text>
@@ -507,14 +504,14 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
           <PopIn>
             <View style={{ alignItems: 'center', gap: 10 }}>
               {celebration.result.kind === 'ok'
-                ? <PartyPopper color="#ffffff" size={44} strokeWidth={1.75} />
-                : <ThumbsUp color="#ffffff" size={44} strokeWidth={1.75} />}
+                ? <Icon as={PartyPopper} color="#ffffff" size={44} />
+                : <Icon as={ThumbsUp} color="#ffffff" size={44} />}
               {celebration.result.kind === 'ok' ? (
                 <>
-                  <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800', textAlign: 'center' }}>
+                  <Text style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 17, textAlign: 'center' }}>
                     {t('Bonus débloqué !', 'Bonus debloke !')}
                   </Text>
-                  <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center', opacity: 0.95 }}>
+                  <Text style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 15, textAlign: 'center', opacity: 0.95 }}>
                     {t(
                       `+${celebration.result.reward.streakFreeze} gel de série, +${celebration.result.reward.xp} XP`,
                       `+${celebration.result.reward.streakFreeze} jèl seri, +${celebration.result.reward.xp} XP`,
@@ -522,11 +519,11 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   </Text>
                 </>
               ) : celebration.result.kind === 'rejected' ? (
-                <Text style={{ color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center', lineHeight: 20 }}>
+                <Text style={{ color: '#fff', fontFamily: fonts.medium, fontSize: 15, textAlign: 'center', lineHeight: 20 }}>
                   {reasonNote(celebration.result.reason)}
                 </Text>
               ) : null}
-              <Text style={{ color: '#fff', fontSize: 13, opacity: 0.8, marginTop: 6 }}>
+              <Text style={{ color: '#fff', fontFamily: fonts.regular, fontSize: 13, opacity: 0.8, marginTop: 6 }}>
                 {t('Touche pour continuer', 'Touche pou kontinye')}
               </Text>
             </View>

@@ -71,8 +71,8 @@ export function prePromptCopy(
   }
   const body: Record<NotificationAskReason, string> = {
     'study-reminder': t(
-      'Un seul rappel par jour, à l’heure que tu as choisie, pour garder ton rythme de révision.',
-      'Yon sèl rapèl pa jou, a lè ou chwazi a, pou kenbe ritm revizyon ou.',
+      'Un seul rappel par jour, avec ton entraînement du jour.',
+      'Yon sèl rapèl pa jou, ak antrènman jodi a.',
     ),
     'arena-event': t(
       'On te prévient quand l’Arène ouvre et quand ton école joue, pour ne pas rater le départ.',
@@ -91,8 +91,8 @@ export function prePromptCopy(
   };
 }
 
-/** Study reminder times offered in the plan (24h clock). */
-export const STUDY_REMINDER_HOURS = [6, 12, 17, 19] as const;
+/** Study reminder times offered in Réglages and Mon plan (24h clock, inside 7h–21h). */
+export const STUDY_REMINDER_HOURS = [7, 12, 17, 18, 19, 20] as const;
 
 export function formatHour(hour: number, isCreole: boolean): string {
   const h = Math.max(0, Math.min(23, Math.round(hour)));
@@ -101,7 +101,7 @@ export function formatHour(hour: number, isCreole: boolean): string {
 
 /**
  * Parse the stored study-reminder setting.
- * null/garbage → undefined (never chosen: the engagement bundle keeps its 18h default);
+ * null/garbage → undefined (never chosen: Mon plan's reminder uses its 18h default);
  * 'off' → null (explicitly off); '7' → 7.
  */
 export function parseStudyReminder(raw: string | null | undefined): number | null | undefined {

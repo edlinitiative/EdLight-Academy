@@ -3,15 +3,17 @@ import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-nativ
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle, RotateCcw, Files } from 'lucide-react-native';
+import { CheckCircle2, XCircle, RefreshCw, ChevronDown, ChevronUp, Share2, Circle, HelpCircle, RotateCcw, Files, ListChecks } from 'lucide-react-native';
+import { prepareMistakes, prepareSimilar, usePracticeRunner, levelIdOf } from '../hooks/usePracticeSessions';
 import { loadExamResult } from '../services/examResults';
 import { queuedExamSubmission, subscribeExamSynced } from '../services/writeOutbox';
 import { shareScore } from '../services/scoreShare';
 import { fetchSingleExam, fetchCatalogIndex } from '../utils/examCatalog';
 import { entryMatchesLevel } from '../utils/customExam';
 import { useDailyPractice } from '../hooks/useDailyPractice';
-import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
-import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName } from '../utils/examUtils';
+import { DAILY_PRACTICE_ENABLED, isDailyExamId } from '../utils/dailyPractice';
+import { practiceKindOf } from '../utils/similarQuestions';
+import { flattenQuestions, normalizeLevel, normalizeSubject, subjectDisplayName, subjectFromText } from '../utils/examUtils';
 import { matchesContentVersion } from '../../../shared/examDraft';
 import { essayJobsFromDoc, type EssayGradingOutcome } from '../../../shared/essayRegrade';
 import { classifyEssayResponse } from '../../../shared/essayGradeCore';
@@ -21,23 +23,26 @@ import { essayGradingKey, essayGradingRegistry, startEssayGrading } from '../ser
 import { ExplainProvider } from '../components/sandra/ExplainSheet';
 import ExplainButton from '../components/sandra/ExplainButton';
 import useStore from '../contexts/store';
-import { useColors, useTheme, typeScale, fonts } from '../theme/theme';
+import { useColors, useTheme, typeScale, fonts, CORNER } from '../theme/theme';
 import PressableScale from '../components/ui/PressableScale';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import Button from '../components/ui/Button';
-import { LoadingState, ErrorState, EmptyState } from '../components/StateViews';
+import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonRows } from '../components/StateViews';
 import Confetti from '../components/ui/Confetti';
 import { useReduceMotion } from '../utils/motion';
 import { success as hapticSuccess, tapMedium, tapLight } from '../utils/haptics';
 import { mathToText } from '../utils/mathText';
 import MathRunsText from '../components/MathRunsText';
 import MathText from '../components/MathText';
-import DefiHandoffCard from '../components/DefiHandoffCard';
-import { TextLink, Sheet, SectionHead, SectionTitle, BackLink, PageTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
+import SessionResult from '../components/SessionResult';
+import { TextLink, Sheet, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, Meter, MiniBar, ActionBar, actionBarSpace, metaLine } from '../components/bd';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
+import Icon from '../components/ui/Icon';
 
 type Route = RouteProp<ExamsParamList, 'ExamResults'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamResults'>;
@@ -126,21 +131,21 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
     <HeroBlock>
       <View accessible accessibilityRole="header" accessibilityLabel={scoreA11y} style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <View>
-          <Label size={15}>{pendingOnly ? t('Correction en attente', 'Koreksyon ap tann') : t('Note', 'Nòt')}</Label>
-          <StatNumber value={pendingOnly ? '–' : note} unit={pendingOnly ? undefined : '/20'} size={44} style={{ marginTop: 4 }} />
+          <Label>{pendingOnly ? t('Correction en attente', 'Koreksyon ap tann') : t('Note', 'Nòt')}</Label>
+          <StatNumber value={pendingOnly ? '–' : note} unit={pendingOnly ? undefined : '/20'} size={34} style={{ marginTop: 2 }} />
         </View>
         {!pendingOnly ? (
           <View style={{ alignItems: 'flex-end' }}>
-            <StatNumber value={Math.round(display)} unit="%" size={20} />
+            <StatNumber value={Math.round(display)} unit="%" size={17} />
             <Label>{t('Score', 'Nòt')}</Label>
           </View>
         ) : null}
       </View>
-      <Meter value={pendingOnly ? 0 : percentage} style={{ marginTop: 16 }} />
-      <View style={{ flexDirection: 'row', marginTop: 16, gap: 28 }}>
+      <Meter value={pendingOnly ? 0 : percentage} height={6} style={{ marginTop: 12 }} />
+      <View style={{ flexDirection: 'row', marginTop: 14, gap: 28 }}>
         {items.map((it) => (
           <View key={it.label} accessible accessibilityLabel={`${it.label} : ${it.value}${it.suffix}`}>
-            <StatNumber value={it.value} unit={it.suffix || undefined} size={20} />
+            <StatNumber value={it.value} unit={it.suffix || undefined} size={17} />
             <Label>{it.label}</Label>
           </View>
         ))}
@@ -149,7 +154,7 @@ function ScoreCard({ percentage, scored, maxScore, correct, incorrect, pendingOn
   );
 }
 
-function QuestionReviewItem({ question, index, answer, result, subject, level, examId }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean }) {
+function QuestionReviewItem({ question, index, answer, result, subject, level, examId, onMoreLikeThis, moreBusy = false }: { question: any; index: number; answer: any; result: any; subject?: string; level?: string; examId?: string; first?: boolean; onMoreLikeThis?: () => void; moreBusy?: boolean }) {
   const language = useStore((s) => s.language);
   const colors = useColors();
   const isCreole = language === 'ht';
@@ -196,20 +201,20 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             {isUnanswered
-              ? <Circle color={colors.faint} size={13} strokeWidth={2.4} />
+              ? <Icon as={Circle} color={colors.faint} size="xs" />
               : isPending
-                ? <HelpCircle color={colors.faint} size={14} strokeWidth={2.4} />
+                ? <Icon as={HelpCircle} color={colors.faint} size="xs" />
                 : isCorrect
-                ? <CheckCircle2 color={colors.successInk} size={14} strokeWidth={2.4} />
-                : <XCircle color={isPartial ? colors.warnInk : colors.dangerInk} size={14} strokeWidth={2.4} />}
+                ? <Icon as={CheckCircle2} color={colors.successInk} size="xs" />
+                : <Icon as={XCircle} color={isPartial ? colors.warnInk : colors.dangerInk} size="xs" />}
             <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: neutral ? colors.faint : isCorrect ? colors.successInk : isPartial ? colors.warnInk : colors.dangerInk }}>
               {statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}
             </Text>
           </View>
         </View>
         {expanded
-          ? <ChevronUp color={colors.muted} size={18} />
-          : <ChevronDown color={colors.muted} size={18} />}
+          ? <Icon as={ChevronUp} color={colors.muted} size="md" />
+          : <Icon as={ChevronDown} color={colors.muted} size="md" />}
       </View>
       {expanded && (
         <View style={{ paddingLeft: 40, paddingBottom: 18, gap: 14 }}>
@@ -227,7 +232,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
             </View>
           )}
           {question.explanation && (
-            <View style={{ padding: 16, gap: 6, backgroundColor: colors.surface }}>
+            <View style={{ padding: 14, gap: 6, borderRadius: CORNER, backgroundColor: colors.surface }}>
               <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{t('Explication', 'Eksplikasyon')}</Text>
               <MathText text={String(question.explanation)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
             </View>
@@ -241,6 +246,16 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
             </Text>
           ) : null}
           <ExplainButton context={explainCtx} />
+          {onMoreLikeThis && !isCorrect && !isPending && !isUnanswered ? (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <TextLink
+                small
+                label={moreBusy ? '•••' : t('3 de plus comme celle-ci', '3 lòt tankou sa a')}
+                accessibilityLabel={t('3 questions de plus comme celle-ci', '3 lòt kesyon tankou sa a')}
+                onPress={moreBusy ? undefined : onMoreLikeThis}
+              />
+            </View>
+          ) : null}
         </View>
       )}
     </PressableScale>
@@ -292,7 +307,7 @@ function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: stri
         <Text style={{ fontSize: 15, color: colors.azure, fontFamily: fonts.bold }}>
           {open ? t('Masquer le corrigé', 'Kache koreksyon an') : t('Voir le corrigé', 'Wè koreksyon an')}
         </Text>
-        {open ? <ChevronUp size={18} color={colors.azure} /> : <ChevronDown size={18} color={colors.azure} />}
+        {open ? <Icon as={ChevronUp} size="md" color={colors.azure} /> : <Icon as={ChevronDown} size="md" color={colors.azure} />}
       </TouchableOpacity>
       {open ? (
         <View style={{ padding: 16, backgroundColor: colors.surface }}>
@@ -374,10 +389,12 @@ export default function ExamResultsScreen() {
   const centerColumn = useContentContainerStyle('readable');
   const insets = useSafeAreaInsets();
   const daily = useDailyPractice();
+  // Mistakes set / "3 de plus" builders (one at a time).
+  const practice = usePracticeRunner();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
-  const [result, setResult] = useState<any | null>(null);
+  const [storedResult, setResult] = useState<any | null>(null);
   const [questions, setQuestions] = useState<any[]>([]);
   const [contentChanged, setContentChanged] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -386,6 +403,9 @@ export default function ExamResultsScreen() {
   const [reviewFilter, setReviewFilter] = useState<'all' | 'wrong' | 'correct'>('all');
   const [exam, setExam] = useState<any | null>(null);
   const [gradeOutcome, setGradeOutcome] = useState<EssayGradingOutcome | null>(null);
+  // A practice run opens on the compact session result; "Voir la correction"
+  // switches to the full page below.
+  const [showFull, setShowFull] = useState(false);
 
   // A grading run for this paper, started at submit or by "Corriger maintenant".
   const gradingKey = user?.uid ? essayGradingKey(user.uid, examId) : '';
@@ -462,18 +482,93 @@ export default function ExamResultsScreen() {
     if (stackRoutes.length > 1) navigation.goBack();
     else navigation.reset({ index: 0, routes: [{ name: examStackRoot(navigation) as 'ExamLanding' }] });
   };
+  // Practice runs and guest papers open on the compact result; "Voir la
+  // correction" switches to the full page, whose back returns to it.
+  const session = route.params?.session;
+  const backFromFull = session && showFull ? () => setShowFull(false) : goBack;
+  const backLabel = session && showFull ? t('Résultat', 'Rezilta') : t('Examens', 'Egzamen');
+  // A guest keeps no stored result: the correction is built on the phone
+  // from the run's grades and the answers the take screen passed along.
+  const localResult = !user?.uid && session ? {
+    title: String(route.params?.sessionTitle ?? ''),
+    answers: route.params?.answers ?? {},
+    results: session.statuses.map((status) => ({ status })),
+    summary: {
+      percentage: session.total ? Math.round((session.correct / session.total) * 100) : 0,
+      correctCount: session.correct,
+      incorrectCount: session.missed,
+      earnedPoints: 0,
+      totalPoints: 0,
+    },
+  } : null;
+  const result: any = storedResult ?? localResult;
   const withChrome = (body: React.ReactNode) => (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
-        <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
-      </View>
+      <SubpageHeader style={{ paddingBottom: 8, backgroundColor: colors.bg }} crumb={backLabel} onBack={backFromFull} title={t('Résultats', 'Rezilta')} />
       {body}
     </SafeAreaView>
   );
 
-  if (loading) return withChrome(<LoadingState message={t('Chargement des résultats…', 'Ap chaje rezilta yo…')} />);
-  if (loadError) return withChrome(<ErrorState onRetry={() => setReloadKey((k) => k + 1)} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
+  // Practice runs and guest papers: the compact result, from the phone's own
+  // numbers (no wait on the account, works signed out).
+  if (session && !showFull) {
+    const moreOnMistakes = () => {
+      tapMedium();
+      void practice.run(async () => {
+        const ex = exam ?? await fetchSingleExam(examId);
+        if (!ex) return null;
+        const qs = flattenQuestions(ex) as any[];
+        const examSb = normalizeSubject(ex?.subject ?? '');
+        const multi = String(ex?.subject ?? '').includes(',') || !examSb || examSb === 'Autre' || examSb === 'Mixed';
+        const subjectAt = (i: number) => {
+          if (!multi) return examSb;
+          const title = String(qs[i]?.sectionTitle ?? '');
+          const sb = normalizeSubject(subjectFromText(title) || title || '');
+          return sb && sb !== 'Autre' ? sb : '';
+        };
+        return prepareMistakes({
+          exam: ex, examId, questions: qs, results: session.statuses.map((status) => ({ status })),
+          subjectAt, level: levelIdOf(ex, level), max: 3, siblingsOnly: true,
+        });
+      }, (id) => navigation.push('ExamTake', { level: levelIdOf(exam, level), examId: id, autostart: true, feedbackMode: 'immediate' }));
+    };
+    return (
+      <SessionResult
+        session={session}
+        title={String(route.params?.sessionTitle ?? '')}
+        guest={!user?.uid}
+        isCreole={isCreole}
+        backLabel={t('Examens', 'Egzamen')}
+        onBack={goBack}
+        onFinish={() => { tapLight(); goBack(); }}
+        onKeep={() => { tapMedium(); setShowAuthModal(true); }}
+        onMore={session.missed > 0 ? moreOnMistakes : undefined}
+        moreBusy={practice.busy}
+        onReview={result && (user?.uid || questions.length > 0) ? () => { tapLight(); setShowFull(true); } : undefined}
+        onRetake={() => {
+          tapLight();
+          const practiceRun = !!(practiceKindOf(examId) || isDailyExamId(examId));
+          navigation.replace('ExamTake', { level, examId, autostart: true, ...(practiceRun ? { feedbackMode: 'immediate' as const } : {}) });
+        }}
+        t={t}
+      />
+    );
+  }
+
+  // Design pass 12-28: the result's own shape (meta, score, stats, rows) pulsing.
+  if (loading) {
+    return withChrome(
+      <SkeletonGroup label={t('Chargement des résultats…', 'Ap chaje rezilta yo…')} style={{ paddingHorizontal: 20, paddingTop: 8 }}>
+        <Skeleton width="55%" height={13} radius={4} />
+        <Skeleton width={120} height={34} radius={CORNER} style={{ marginTop: 14 }} />
+        <View style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} width={52} height={22} radius={4} />)}
+        </View>
+        <SkeletonRows rows={4} style={{ marginTop: 28 }} />
+      </SkeletonGroup>,
+    );
+  }
+  if (loadError) return withChrome(<ErrorState title={t('Les résultats n’ont pas pu être chargés', 'Rezilta yo pa t ka chaje')} onRetry={() => setReloadKey((k) => k + 1)} secondaryLabel={t('Retour', 'Retounen')} onSecondary={goBack} />);
 
   // Guests never get a persisted result (ExamTakeScreen only saves for signed-in
   // users), so `result` is null and every derived number below would be 0. Don't
@@ -481,16 +576,9 @@ export default function ExamResultsScreen() {
   if (!result && !user?.uid) {
     return (
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-        <View style={{ paddingHorizontal: 8, paddingBottom: 8, backgroundColor: colors.bg }}>
-          <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} style={{ marginLeft: 8 }} />
-        <PageTitle style={{ paddingHorizontal: 8 }}>{t('Résultats', 'Rezilta')}</PageTitle>
-        </View>
+        <SubpageHeader style={{ paddingBottom: 8, backgroundColor: colors.bg }} crumb={t('Examens', 'Egzamen')} onBack={goBack} title={t('Résultats', 'Rezilta')} />
         <EmptyState
           title={t('Connecte-toi pour voir ton score', 'Konekte pou wè nòt ou')}
-          description={t(
-            'Sans compte, tes réponses ne sont pas enregistrées. Crée un compte gratuit pour garder tes résultats et suivre ta progression.',
-            'San yon kont, repons ou yo pa sove. Kreye yon kont gratis pou kenbe rezilta ou epi swiv pwogrè ou.',
-          )}
           ctaLabel={t('Créer un compte', 'Kreye yon kont')}
           onCta={() => setShowAuthModal(true)}
         />
@@ -535,6 +623,33 @@ export default function ExamResultsScreen() {
     else navigation.navigate('ExamBrowser', { level: lvl, subject: sb, explicit: true });
   };
   const examLevel = exam ? normalizeLevel(String(exam.level ?? '')) : undefined;
+  /** Display subject of flat question i (its section's subject on mixed papers). */
+  const subjectAtIndex = (i: number): string => {
+    const raw = String(exam?.subject ?? '');
+    if (!raw.includes(',') && examSubject && examSubject !== 'Autre' && examSubject !== 'Mixed') return examSubject;
+    const title = String(questions[i]?.sectionTitle ?? '');
+    const sb = normalizeSubject(subjectFromText(title) || title || '');
+    return sb && sb !== 'Autre' ? sb : '';
+  };
+  const missedCount = questions.length
+    ? gradedResults.filter((r: any) => r?.status === 'incorrect' || r?.status === 'partial').length
+    : 0;
+  const practiceLevel = levelIdOf(exam, level);
+  const openPractice = (id: string) => navigation.push('ExamTake', { level: practiceLevel, examId: id, autostart: true, feedbackMode: 'immediate' });
+  const openMistakes = () => {
+    tapMedium();
+    void practice.run(
+      () => prepareMistakes({ exam, examId, questions, results: gradedResults, subjectAt: subjectAtIndex, level: practiceLevel }),
+      openPractice,
+    );
+  };
+  const openSimilar = (i: number) => {
+    tapLight();
+    void practice.run(
+      () => prepareSimilar({ q: questions[i], examId: String(questions[i]?._source?.exam_id ?? examId), subject: subjectAtIndex(i), level: practiceLevel, index: i }),
+      openPractice,
+    );
+  };
   const gradeNow = () => {
     if (!user?.uid || questions.length === 0 || grading) return;
     tapMedium();
@@ -557,21 +672,20 @@ export default function ExamResultsScreen() {
     <ExplainProvider>
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {/* Header — shares the page background (no white-bar seam) */}
-      <View style={{ paddingHorizontal: 20, paddingBottom: 8, backgroundColor: colors.bg }}>
-        <BackLink label={t('Examens', 'Egzamen')} onPress={goBack} />
-        <PageTitle>{t('Résultats', 'Rezilta')}</PageTitle>
-      </View>
+      <SubpageHeader
+        style={{ paddingBottom: 12, backgroundColor: colors.bg }}
+        crumb={backLabel}
+        onBack={backFromFull}
+        title={t('Résultats', 'Rezilta')}
+        sub={result ? metaLine(result.title, result.subject && !String(result.title ?? '').includes(result.subject) ? result.subject : '', result.level) : null}
+      />
 
       {/* Celebration burst for a passing result (skipped under reduce-motion) */}
       {Math.round(percentage) >= 70 && !pendingOnly && <Confetti />}
 
       <ScrollView className="flex-1" contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]}>
         {/* The paper */}
-        {result ? (
-          <Text style={[typeScale.meta, { color: colors.muted, marginBottom: 10 }]} numberOfLines={2}>
-            {[result.title, result.subject && !String(result.title ?? '').includes(result.subject) ? result.subject : '', result.level].filter(Boolean).join(' · ')}
-          </Text>
-        ) : null}
+        {/* The paper's name/subject/level is the header's muted line. */}
 
         {/* Verdict + stats row (points, note /20, justes, fausses) */}
         <ScoreCard
@@ -611,7 +725,7 @@ export default function ExamResultsScreen() {
             accessibilityLabel={t('Partager mon score', 'Pataje nòt mwen')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, marginTop: 6 }}
           >
-            <Share2 color={colors.azure} size={16} />
+            <Icon as={Share2} color={colors.azure} size="sm" />
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Partager mon score', 'Pataje nòt mwen')}</Text>
           </Pressable>
         )}
@@ -620,8 +734,8 @@ export default function ExamResultsScreen() {
         {result?._queued ? (
           <View style={{ marginTop: 20, paddingVertical: 14, gap: 6, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
-              <Text style={[typeScale.body, { color: colors.muted }]}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('En attente d’envoi', 'Ap tann pou voye')}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted }}>
                 {t(
                   'Corrigé sur ce téléphone. Ton résultat sera envoyé à ton compte dès que tu seras connecté. C’est un entraînement : il ne compte ni pour l’Arène ni pour les classements.',
                   'Korije sou telefòn sa a. Rezilta ou ap voye sou kont ou depi ou konekte. Se yon pratik : li pa konte pou Arèn nan ni pou klasman yo.',
@@ -635,8 +749,8 @@ export default function ExamResultsScreen() {
         {regradableCount > 0 || grading ? (
           <View style={{ marginTop: 20, paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border }}>
             <View accessibilityLiveRegion="polite" style={{ gap: 10 }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
-              <Text style={[typeScale.body, { color: colors.muted }]}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Correction provisoire', 'Koreksyon pwovizwa')}</Text>
+              <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted }}>
                 {grading
                   ? t('Correction de ta rédaction en cours… Ton score se mettra à jour tout seul.', 'N ap korije redaksyon ou… Nòt ou ap mete l ajou poukont li.')
                   : regradableCount === 1
@@ -647,7 +761,7 @@ export default function ExamResultsScreen() {
               {user?.uid && !grading && !result?._queued ? (
                 <QuietButton
                   onPress={gradeNow}
-                  icon={<RefreshCw color={colors.azure} size={16} />}
+                  icon={<Icon as={RefreshCw} color={colors.azure} size="sm" />}
                   label={t('Corriger maintenant', 'Korije kounye a')}
                   accessibilityLabel={t('Corriger maintenant', 'Korije kounye a')}
                   style={{ alignSelf: 'flex-start' }}
@@ -660,7 +774,7 @@ export default function ExamResultsScreen() {
         {contentChanged && (
           <Text style={[typeScale.meta, { color: colors.muted, marginTop: 16 }]}>
             {t(
-              'Cette épreuve a été corrigée après votre passage. Votre score est conservé, mais la correction question par question n’est plus disponible.',
+              'Cette épreuve a été corrigée après ton passage. Ton score est conservé, mais la correction question par question n’est plus disponible.',
               'Yo korije egzamen sa a apre ou te fè l. Nòt ou a rete, men koreksyon kesyon pa kesyon an pa disponib ankò.',
             )}
           </Text>
@@ -671,7 +785,7 @@ export default function ExamResultsScreen() {
           const mastery = computeMastery(questions, answers, gradedResults);
           if (mastery.length <= 1) return null;
           return (
-            <View style={{ marginTop: 32 }}>
+            <View style={{ marginTop: 28 }}>
               <SectionTitle title={t('Par partie', 'Pa pati')} style={{ marginTop: 0 }} />
               <Sheet style={{ borderTopWidth: 0 }}>
                 {mastery.map((m) => (
@@ -684,8 +798,8 @@ export default function ExamResultsScreen() {
 
         {/* Question review — each question a row of one sheet, its correction under it */}
         {questions.length > 0 && (
-          <View style={{ marginTop: SECTION_GAP }}>
-            <SectionHead title={t('Correction', 'Koreksyon')} />
+          <View style={{ marginTop: 28 }}>
+            <SectionTitle title={t('Correction', 'Koreksyon')} style={{ marginTop: 0, marginBottom: 8 }} />
             <Segmented<'all' | 'wrong' | 'correct'>
               style={{ marginBottom: 12 }}
               items={[
@@ -699,7 +813,7 @@ export default function ExamResultsScreen() {
 
             {filteredQuestions.length === 0 ? (
               <View style={{ paddingVertical: 20, borderTopWidth: 1, borderTopColor: colors.border }}>
-                <Text style={[typeScale.body, { color: colors.faint }]}>{t('Aucune question dans ce filtre.', 'Pa gen kesyon nan filt sa a.')}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>{t('Aucune question dans ce filtre.', 'Pa gen kesyon nan filt sa a.')}</Text>
               </View>
             ) : (
               <Sheet>
@@ -716,6 +830,8 @@ export default function ExamResultsScreen() {
                     subject={examSubject}
                     level={examLevel}
                     examId={examId}
+                    onMoreLikeThis={subjectAtIndex(originalIdx) ? () => openSimilar(originalIdx) : undefined}
+                    moreBusy={practice.busy}
                   />
                 );
               })}
@@ -724,20 +840,27 @@ export default function ExamResultsScreen() {
           </View>
         )}
 
-        {/* Handoff into the XP loop — an exam just finished is the moment a
-            content-only user is most likely to try the Défi (falls back to
-            the ×2 weekly game once today's défi is done). */}
-        <View style={{ marginTop: 32 }}>
-          <DefiHandoffCard showWeeklyWhenDone />
-        </View>
-
       </ScrollView>
 
       {/* Direction A bottom bar: other papers on the left, retake as the primary. */}
-      <ActionBar
-        secondary={{ label: t('Autres examens', 'Lòt egzamen'), icon: Files, onPress: () => { tapLight(); navigation.navigate('ExamBrowser', { level }); }, accessibilityLabel: t("Voir d'autres examens", 'Wè lòt egzamen') }}
-        primary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
-      />
+      {missedCount > 0 ? (
+        // After a paper, practise what was missed (and siblings of it) before
+        // re-sitting the same paper.
+        <ActionBar
+          secondary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapLight(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
+          primary={{
+            label: t("S'entraîner sur mes erreurs", 'Antrene sou erè mwen yo'),
+            icon: ListChecks,
+            loading: practice.busy,
+            onPress: openMistakes,
+          }}
+        />
+      ) : (
+        <ActionBar
+          secondary={{ label: t('Autres examens', 'Lòt egzamen'), icon: Files, onPress: () => { tapLight(); navigation.navigate('ExamBrowser', { level }); }, accessibilityLabel: t("Voir d'autres examens", 'Wè lòt egzamen') }}
+          primary={{ label: t('Recommencer', 'Rekòmanse'), icon: RotateCcw, onPress: () => { tapMedium(); navigation.replace('ExamTake', { level, examId, autostart: true }); } }}
+        />
+      )}
     </SafeAreaView>
     </ExplainProvider>
   );

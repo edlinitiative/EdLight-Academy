@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { applyExerciseScore, applyChapterTestResult } from '../utils/mastery';
+import { applyExerciseScore, applyChapterTestResult, CHAPTER_TEST_DELAY_MS } from '../utils/mastery';
 import { applyReviewOutcome, pruneReview, mergeReview, type ReviewMap, type ReviewMeta } from '../utils/review';
 import { mergeProgress } from '../utils/masteryMerge';
 
@@ -218,7 +218,8 @@ const useStore = create<AppState>()(
           let changed = false;
           const progress = { ...s.progress };
           for (const [lessonId, allCorrect] of Object.entries(perLesson ?? {})) {
-            const next = applyChapterTestResult(progress[lessonId], allCorrect, now);
+            // 48 h between `Solide` and a test that may confirm `Maîtrisé` (shared/mastery).
+            const next = applyChapterTestResult(progress[lessonId], allCorrect, now, { minDelayMs: CHAPTER_TEST_DELAY_MS });
             if (next) { progress[lessonId] = next; changed = true; }
           }
           return changed ? { progress } : s;
