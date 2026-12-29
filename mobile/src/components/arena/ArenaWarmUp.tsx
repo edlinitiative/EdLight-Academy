@@ -7,6 +7,7 @@ import { pickWarmUpQuestions, type WarmUpQuestion } from '../../utils/warmUpQues
 import { useTheme, typeScale } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { select, success, warn } from '../../utils/haptics';
+import Icon from '../ui/Icon';
 
 /**
  * The warm-up — the wait, made into practice.
@@ -92,7 +93,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
       backgroundColor: colors.surface,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Zap color={colors.azure} size={14} />
+        <Icon as={Zap} color={colors.azure} size="xs" />
         <Text style={[arenaType.label, { color: colors.muted, flex: 1 }]}>
           {t('Échauffement', 'Chofe kò w')}
         </Text>
@@ -142,8 +143,8 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
               <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{opt}</Text>
               {show ? (
                 isAnswer
-                  ? <Check color={colors.success} size={16} />
-                  : <X color={colors.danger} size={16} />
+                  ? <Icon as={Check} color={colors.success} size="sm" />
+                  : <Icon as={X} color={colors.danger} size="sm" />
               ) : null}
             </PressableScale>
           );

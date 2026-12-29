@@ -26,6 +26,7 @@ import ArenaNameSheet from '../../components/arena/ArenaNameSheet';
 import ArenaGradeSheet from '../../components/arena/ArenaGradeSheet';
 import ArenaWarmUp from '../../components/arena/ArenaWarmUp';
 import ArenaDemoLoop from '../../components/arena/ArenaDemoLoop';
+import Icon from '../../components/ui/Icon';
 
 /**
  * The Lobby — from announcement to doors.
@@ -200,7 +201,7 @@ export default function ArenaLobbyScreen() {
         {accessDenied ? (
           <ArenaPanel tone="warn" accessibilityLabel={t('Accès refusé', 'Aksè refize')}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ShieldAlert color={colors.warn} size={18} />
+              <Icon as={ShieldAlert} color={colors.warn} size="md" />
               <Text style={[arenaType.name, { color: colors.ink }]}>{t('Accès refusé', 'Aksè refize')}</Text>
             </View>
             <Text style={[arenaType.status, { color: colors.ink }]}>
@@ -240,7 +241,7 @@ export default function ArenaLobbyScreen() {
               padding: 13, borderRadius: radius.card,
               backgroundColor: colors.azureSoft,
             }}>
-              {schoolName ? <SchoolCrest name={mySchool?.label || schoolName} size={30} /> : <SchoolIcon color={colors.azure} size={16} />}
+              {schoolName ? <SchoolCrest name={mySchool?.label || schoolName} size={30} /> : <Icon as={SchoolIcon} color={colors.azure} size="sm" />}
               <Text numberOfLines={1} style={[arenaType.name, { color: colors.ink, flex: 1 }]}>
                 {schoolName || t('École enregistrée', 'Lekòl anrejistre')}
               </Text>
@@ -260,7 +261,7 @@ export default function ArenaLobbyScreen() {
                 * asking students to confirm something they could not see.
                 */}
               <ArenaIdentityRow
-                icon={<UserIcon color={colors.muted} size={16} />}
+                icon={<Icon as={UserIcon} color={colors.muted} size="sm" />}
                 label={t('Ton nom sur le tableau', 'Non ou sou tablo a')}
                 value={boardName}
                 placeholder={t('Ajoute ton nom…', 'Mete non ou…')}
@@ -271,7 +272,7 @@ export default function ArenaLobbyScreen() {
               />
 
               <ArenaIdentityRow
-                icon={<GraduationCap color={gradeProblem ? colors.danger : colors.muted} size={16} />}
+                icon={<Icon as={GraduationCap} color={gradeProblem ? colors.danger : colors.muted} size="sm" />}
                 label={t('Ta classe', 'Klas ou')}
                 value={gradeLabel}
                 placeholder={t('Choisis ta classe…', 'Chwazi klas ou…')}
@@ -280,7 +281,7 @@ export default function ArenaLobbyScreen() {
               />
 
               <ArenaIdentityRow
-                icon={<SchoolIcon color={colors.muted} size={16} />}
+                icon={<Icon as={SchoolIcon} color={colors.muted} size="sm" />}
                 label={t('Ton école', 'Lekòl ou')}
                 value={school ? (school.shortName || school.name) : null}
                 placeholder={t('Choisis ton école…', 'Chwazi lekòl ou…')}
@@ -304,7 +305,7 @@ export default function ArenaLobbyScreen() {
                   borderColor: attested ? colors.azure : colors.border,
                   backgroundColor: attested ? colors.azure : 'transparent',
                 }}>
-                  {attested ? <Check color="#fff" size={13} /> : null}
+                  {attested ? <Icon as={Check} color="#fff" size="xs" /> : null}
                 </View>
                 <Text style={[arenaType.status, { color: colors.ink, flex: 1 }]}>
                   {t(
@@ -380,7 +381,7 @@ export default function ArenaLobbyScreen() {
                     backgroundColor: colors.azureSoft,
                   }}
                 >
-                  <Zap color={colors.azure} size={15} />
+                  <Icon as={Zap} color={colors.azure} size="sm" />
                   <Text style={[typeScale.label, { color: colors.azure }]}>
                     {t('S’échauffer en attendant', 'Chofe kò w pandan w ap tann')}
                   </Text>
@@ -401,7 +402,7 @@ export default function ArenaLobbyScreen() {
                   ? t('Appelle-les maintenant', 'Rele yo kounye a')
                   : t('Compléter l’équipe', 'Konplete ekip la')}
               onPress={invite}
-              icon={<Share2 color={qualification.qualified || doorsOpen ? colors.ink : '#12213A'} size={17} />}
+              icon={<Icon as={Share2} color={qualification.qualified || doorsOpen ? colors.ink : '#12213A'} size="sm" />}
             />
           </StageEnter>
         ) : null}
@@ -414,7 +415,7 @@ export default function ArenaLobbyScreen() {
             <ArenaButton
               label={t('Entrer dans l’Arène', 'Antre nan Arèn nan')}
               onPress={() => { arenaHaptics.commit(); navigation.navigate('ArenaDoors', { tournamentId: tid }); }}
-              icon={<Trophy color="#12213A" size={17} />}
+              icon={<Icon as={Trophy} color="#12213A" size="sm" />}
             />
           </StageEnter>
         ) : null}
@@ -423,17 +424,17 @@ export default function ArenaLobbyScreen() {
         <StageEnter playKey="lobby" index={4}>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Counter
-              icon={<SchoolIcon color={colors.azure} size={15} />}
+              icon={<Icon as={SchoolIcon} color={colors.azure} size="sm" />}
               value={tournament.counts.schools}
               label={t('écoles inscrites', 'lekòl enskri')}
             />
             <Counter
-              icon={<Users color={colors.azure} size={15} />}
+              icon={<Icon as={Users} color={colors.azure} size="sm" />}
               value={tournament.counts.players}
               label={t('joueurs inscrits', 'jwè enskri')}
             />
             <Counter
-              icon={<Trophy color={colors.success} size={15} />}
+              icon={<Icon as={Trophy} color={colors.success} size="sm" />}
               value={tournament.counts.qualifiedSchools}
               label={t('écoles qualifiées', 'lekòl kalifye')}
             />

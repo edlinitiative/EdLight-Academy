@@ -14,6 +14,7 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 const ROUNDS = 10;
 // The night has one accent; the score and the blank speak in tonal steps.
@@ -124,7 +125,7 @@ export default function SuitesGame({
           className="items-center justify-center"
           style={{ minWidth: 56, height: 52, borderRadius: CORNER, backgroundColor: C.secondary }}
         >
-          <HelpCircle color={C.coral} size={22} />
+          <Icon as={HelpCircle} color={C.coral} size="lg" />
         </View>
       </View>
 

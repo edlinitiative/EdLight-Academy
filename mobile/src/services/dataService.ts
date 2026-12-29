@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from './firebase';
 import { loadQuizBankSafe, normalizeAndIndexQuizBank } from './quizBank';
+import { sentenceCaseTitle } from '../utils/sentenceCase';
 
 const SUBJECT_DEFAULTS: Record<string, { color: string; icon: string; name: string }> = {
   CHEM: { color: '#0A66C2', icon: 'beaker', name: 'Chemistry' },
@@ -205,6 +206,10 @@ function transformFirestoreCourses(
       // `coming_soon` courses render as a disabled teaser; clearing the flag
       // (on migration) makes them normal automatically.
       comingSoon: !!course.coming_soon,
+      // Catalogue-owned flags, passed through only when set: a designed
+      // cover image, and whether the course is a story series.
+      ...(typeof course.cover_url === 'string' && course.cover_url ? { cover: course.cover_url } : {}),
+      ...(typeof course.series === 'boolean' ? { series: course.series } : {}),
     };
   });
 
@@ -225,7 +230,7 @@ export async function getCachedCourses(): Promise<{ data: any[]; updatedAt: numb
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.data) || parsed.data.length === 0) return null;
-    return { data: parsed.data, updatedAt: parsed.t || 0 };
+    return { data: normalizeCourseTitles(parsed.data), updatedAt: parsed.t || 0 };
   } catch { return null; }
 }
 
@@ -258,6 +263,24 @@ function refreshCoursesData(): Promise<any[]> {
   return inflightCoursesRefresh;
 }
 
+/**
+ * Lesson and chapter titles stored in Title Case ("Dérivée et Équation de la
+ * Tangente") → sentence case, once, here, so every screen shows the same
+ * title. Idempotent; also applied to copies cached before this existed.
+ */
+export function normalizeCourseTitles(courses: any[]): any[] {
+  return courses.map((c) => (Array.isArray(c?.modules) ? {
+    ...c,
+    modules: c.modules.map((u: any) => ({
+      ...u,
+      title: typeof u?.title === 'string' ? sentenceCaseTitle(u.title) : u?.title,
+      lessons: Array.isArray(u?.lessons)
+        ? u.lessons.map((l: any) => (typeof l?.title === 'string' ? { ...l, title: sentenceCaseTitle(l.title) } : l))
+        : u?.lessons,
+    })),
+  } : c));
+}
+
 export async function loadCoursesData(): Promise<any[]> {
   // Cached copy (fresh OR stale) → render immediately with zero Firestore
   // reads. An expired cache triggers a background refresh so the next mount
@@ -267,7 +290,7 @@ export async function loadCoursesData(): Promise<any[]> {
     if (Date.now() - cached.updatedAt >= 60 * 60 * 1000) refreshCoursesData().catch(() => {});
     return cached.data;
   }
-  return refreshCoursesData();
+  return normalizeCourseTitles(await refreshCoursesData());
 }
 
 // ─── Practice quizzes (grouped from the question bank) ─────────────────────

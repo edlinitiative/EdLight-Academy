@@ -22,6 +22,7 @@ import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
+import Icon from '../../components/ui/Icon';
 
 type Phase = 'play' | 'result';
 
@@ -103,11 +104,11 @@ export default function ArenaQuickScreen() {
           <Text style={[arenaType.status, { color: C.muted, textAlign: 'center' }]}>{t('Connecte-toi pour garder tes XP.', 'Konekte pou w kenbe XP ou.')}</Text>
         )}
         <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 6 }}>
-          <ArenaButton label={t('Rejouer', 'Rejwe')} icon={<RefreshCw color={C.onCoral} size={16} />} onPress={again} />
+          <ArenaButton label={t('Rejouer', 'Rejwe')} icon={<Icon as={RefreshCw} color={C.onCoral} size="sm" />} onPress={again} />
           <ArenaButton
             variant="secondary"
             label={t('Défier un ami', 'Defye yon zanmi')}
-            icon={<Swords color={C.ink} size={16} />}
+            icon={<Icon as={Swords} color={C.ink} size="sm" />}
             onPress={() => navigation.navigate('Main', { screen: 'Trivia', params: { intent: 'challenge', nonce: Date.now() } })}
           />
           <ArenaButton variant="secondary" label={t('Retour à l’Arène', 'Retounen nan Arèn nan')} onPress={back} />

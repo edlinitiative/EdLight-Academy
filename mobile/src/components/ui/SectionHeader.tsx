@@ -9,6 +9,7 @@ import { View, Text, StyleProp, ViewStyle } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
+import Icon from './Icon';
 
 export interface SectionHeaderProps {
   title: string;
@@ -47,7 +48,7 @@ export default function SectionHeader({ title, badge, actionLabel, onAction, sty
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 }}
         >
           <Text maxFontSizeMultiplier={1.5} style={[typeScale.bodyMd, { color: colors.azureInk }]}>{actionLabel}</Text>
-          <ChevronRight color={colors.azureInk} size={16} strokeWidth={2.4} />
+          <Icon as={ChevronRight} color={colors.azureInk} size="sm" />
         </PressableScale>
       ) : null}
     </View>

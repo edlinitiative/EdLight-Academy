@@ -9,6 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
   GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, Bell,
+  ChevronLeft,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -57,6 +58,7 @@ import { readinessExamForGrade } from '../utils/examReadiness';
 import { reminderHourLabel } from '../services/notificationService';
 import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
 import { masteryLabel } from '../utils/masteryScope';
+import Icon from '../components/ui/Icon';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
@@ -168,8 +170,14 @@ export default function ProfileScreen() {
     >
       {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      {/* One tab-root title (R8): the bd PageTitle, 28. */}
-      <PageTitle>{t('Profil', 'Pwofil')}</PageTitle>
+      {/* P4: Profil is a stack screen opened from the header avatar, so it
+          carries its own back chevron; the title stays the bd PageTitle, 28. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
+        {navigation.canGoBack?.() ? (
+          <IconButton icon={ChevronLeft} edge="left" size={26} color={colors.ink} accessibilityLabel={t('Retour', 'Retounen')} onPress={() => navigation.goBack()} />
+        ) : null}
+        <PageTitle>{t('Profil', 'Pwofil')}</PageTitle>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {isAuthenticated && user ? (
           <IconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
@@ -357,7 +365,7 @@ export default function ProfileScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
             >
               <View style={{ width: GUEST_AVATAR, height: GUEST_AVATAR, borderRadius: GUEST_AVATAR / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <UserIcon size={22} color={colors.faint} strokeWidth={1.5} />
+                <Icon as={UserIcon} size="lg" color={colors.faint} />
               </View>
               <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
                 {t('Invité', 'Envite')}
@@ -569,7 +577,7 @@ export default function ProfileScreen() {
                 alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <Pencil size={15} color="#FFFFFF" strokeWidth={2.25} />
+              <Icon as={Pencil} size="sm" color="#FFFFFF" />
             </PressableScale>
           </View>
 
@@ -691,7 +699,7 @@ export default function ProfileScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }}>
               {earned.map((a) => (
                 <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={a.label}>
-                  <a.Icon color={colors.azure} size={20} strokeWidth={2} />
+                  <Icon as={a.Icon} color={colors.azure} size="md" />
                   <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{a.label}</Text>
                 </View>
               ))}

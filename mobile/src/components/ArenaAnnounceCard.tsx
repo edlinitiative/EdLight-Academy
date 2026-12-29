@@ -10,6 +10,7 @@ import PressableScale from './ui/PressableScale';
 import { useColors, useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
 import type { RootParamList } from '../navigation/AppNavigator';
+import Icon from './ui/Icon';
 
 /**
  * The Home tab's only mention that the Arena exists.
@@ -116,7 +117,7 @@ export default function ArenaAnnounceCard() {
           alignItems: 'center', justifyContent: 'center',
         }}
       >
-        <Swords color={colors.azure} size={20} />
+        <Icon as={Swords} color={colors.azure} size="md" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
@@ -126,7 +127,7 @@ export default function ArenaAnnounceCard() {
           {subtitle}
         </Text>
       </View>
-      <ChevronRight color={colors.faint} size={18} />
+      <Icon as={ChevronRight} color={colors.faint} size="md" />
     </PressableScale>
   );
 }

@@ -18,6 +18,7 @@ import PressableScale from '../../components/ui/PressableScale';
 import StageEnter from '../../components/trivia/StageEnter';
 import ScoreCounter from '../../components/trivia/ScoreCounter';
 import type { RootParamList } from '../../navigation/AppNavigator';
+import AppIcon from '../../components/ui/Icon';
 
 /**
  * The ten minutes before the first question.
@@ -130,7 +131,7 @@ export default function ArenaDoorsScreen() {
                   gap: 4,
                 }}
               >
-                <Icon color={colors.muted} size={14} />
+                <AppIcon as={Icon} color={colors.muted} size="xs" />
                 <ScoreCounter
                   value={value}
                   style={{ ...typeScale.title, color: colors.ink, fontVariant: ['tabular-nums'] }}
@@ -165,7 +166,7 @@ export default function ArenaDoorsScreen() {
                 <ArenaButton
                   label={t('Appeler mon école', 'Rele lekòl mwen')}
                   onPress={() => { void invite(); }}
-                  icon={<Share2 color="#12213A" size={15} />}
+                  icon={<AppIcon as={Share2} color="#12213A" size="sm" />}
                 />
               </View>
             ) : null}
@@ -197,7 +198,7 @@ export default function ArenaDoorsScreen() {
                   backgroundColor: colors.azureSoft,
                 }}
               >
-                <Zap color={colors.azure} size={15} />
+                <AppIcon as={Zap} color={colors.azure} size="sm" />
                 <Text style={[typeScale.label, { color: colors.azure }]}>
                   {t('S’échauffer en attendant', 'Chofe kò w pandan w ap tann')}
                 </Text>

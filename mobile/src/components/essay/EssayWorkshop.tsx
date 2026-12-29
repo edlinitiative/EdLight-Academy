@@ -13,6 +13,7 @@ import { select, tapMedium } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import ExamFigure from '../ExamFigure';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 /**
  * The essay workshop ("Atelier de rédaction") on the phone. Three steps, one
@@ -202,7 +203,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                     backgroundColor: ok ? colors.azureSoft : current ? colors.azureFill : colors.bg,
                     borderWidth: ok || current ? 0 : 1.5, borderColor: colors.border, marginTop: 14,
                   }}>
-                    {ok ? <Check color={colors.azureInk} size={15} strokeWidth={3} /> : (
+                    {ok ? <Icon as={Check} color={colors.azureInk} size="sm" /> : (
                       <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, color: current ? '#ffffff' : colors.muted }}>{i + 1}</Text>
                     )}
                   </View>
@@ -221,7 +222,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                         hitSlop={{ top: 6, bottom: 6 }}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}
                       >
-                        <Lightbulb color={colors.azure} size={14} />
+                        <Icon as={Lightbulb} color={colors.azure} size="xs" />
                         <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Je bloque', 'Mwen bloke')}</Text>
                       </PressableScale>
                     )}
@@ -234,7 +235,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
                       accessibilityLabel={t('Utiliser ce début de phrase', 'Itilize kòmansman fraz sa a')}
                       style={{ flexDirection: 'row', gap: 6, padding: 12, backgroundColor: colors.surface }}
                     >
-                      <Lightbulb color={colors.azure} size={14} style={{ marginTop: 2 }} />
+                      <Icon as={Lightbulb} color={colors.azure} size="xs" style={{ marginTop: 2 }} />
                       <Text style={[typeScale.caption, { flex: 1, color: colors.ink }]}>
                         <Text style={{ fontFamily: fonts.bold }}>{t('Pour commencer : ', 'Pou kòmanse : ')}</Text>
                         {tr(slotStarter(s.key)!)}
@@ -286,9 +287,9 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
         {planned.length || state.plan.problematique.trim() ? (
           <View style={card}>
             <PressableScale onPress={() => setPlanOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: planOpen }} accessibilityLabel={t('Ton plan', 'Plan ou')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
-              <NotebookPen color={colors.azureInk} size={18} />
+              <Icon as={NotebookPen} color={colors.azureInk} size="md" />
               <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Ton plan', 'Plan ou')}</Text>
-              {planOpen ? <ChevronUp color={colors.muted} size={18} /> : <ChevronDown color={colors.muted} size={18} />}
+              {planOpen ? <Icon as={ChevronUp} color={colors.muted} size="md" /> : <Icon as={ChevronDown} color={colors.muted} size="md" />}
             </PressableScale>
             {planOpen ? (
               <View style={{ gap: 10, marginTop: 12 }}>
@@ -337,7 +338,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
 
         <View style={[card, { gap: 8 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-            <ListChecks color={colors.ink} size={18} />
+            <Icon as={ListChecks} color={colors.ink} size="md" />
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Ta liste', 'Lis ou')}</Text>
           </View>
           {checklist.map((c) => (
@@ -346,7 +347,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
               borderBottomWidth: 1, borderBottomColor: colors.border,
             }}>
               <View style={{ width: 20, height: 20, borderRadius: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: c.ok ? colors.azureFill : 'transparent', borderWidth: c.ok ? 0 : 1.5, borderColor: colors.faint }}>
-                {c.ok ? <Check color="#ffffff" size={12} strokeWidth={3} /> : null}
+                {c.ok ? <Icon as={Check} color="#ffffff" size="xs" /> : null}
               </View>
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink, fontFamily: c.ok ? fonts.bold : undefined }]}>{tr(c.label)}</Text>
             </View>
@@ -411,12 +412,12 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
       {strengths.length ? (
         <View style={[card, { gap: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <CircleCheck color={colors.azureInk} size={20} />
+            <Icon as={CircleCheck} color={colors.azureInk} size="md" />
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Ce qui marche', 'Sa k mache')}</Text>
           </View>
           {strengths.map((s, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 8 }}>
-              <Check color={colors.azureInk} size={15} style={{ marginTop: 4 }} />
+              <Icon as={Check} color={colors.azureInk} size="sm" style={{ marginTop: 4 }} />
               <Text style={[typeScale.bodyMd, { flex: 1, color: colors.ink }]}>{s}</Text>
             </View>
           ))}
@@ -426,7 +427,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
       {improvements.length > 1 ? (
         <View style={[card, { gap: 10 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <CircleAlert color={colors.warnInk} size={20} />
+            <Icon as={CircleAlert} color={colors.warnInk} size="md" />
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('À améliorer', 'Pou amelyore')}</Text>
           </View>
           {improvements.slice(1).map((s, i) => (
@@ -494,7 +495,7 @@ function FixNow({ feedback, t }: { feedback: Record<string, any>; t: (fr: string
   return (
     <View style={{ padding: 16, backgroundColor: colors.surface, gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Zap color={colors.azure} size={18} />
+        <Icon as={Zap} color={colors.azure} size="md" />
         <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>{t('Une chose à corriger maintenant', 'Yon bagay pou korije kounye a')}</Text>
       </View>
       <Text style={[typeScale.bodyMd, { color: colors.ink, lineHeight: 20 }]}>{first}</Text>

@@ -9,6 +9,7 @@ import { Search, X } from 'lucide-react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
 import { CORNER } from '../../theme/theme';
+import Icon from './Icon';
 
 export interface SearchFieldProps extends Omit<TextInputProps, 'style'> {
   value: string;
@@ -35,7 +36,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
         style,
       ]}
     >
-      <Search color={colors.muted} size={20} strokeWidth={2.2} />
+      <Icon as={Search} color={colors.muted} size="md" />
       <TextInput
         ref={ref}
         value={value}
@@ -57,7 +58,7 @@ const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField
           accessibilityLabel={clearLabel}
           style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
         >
-          <X color={colors.muted} size={18} strokeWidth={2.4} />
+          <Icon as={X} color={colors.muted} size="md" />
         </PressableScale>
       ) : null}
     </View>

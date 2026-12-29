@@ -80,6 +80,7 @@ import { isAnswerFilled } from '../utils/answerFilled';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { compileQuestion, isSerializable, responseToStored, storedToResponse } from '../utils/question';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type Route = RouteProp<ExamsParamList, 'ExamTake'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamTake'>;
@@ -1420,7 +1421,7 @@ export default function ExamTakeScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 16, paddingVertical: 6, gap: 6, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
         <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <X color={colors.azure} size={22} />
+          <Icon as={X} color={colors.azure} size="lg" />
         </TouchableOpacity>
         <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, flex: 1 }} numberOfLines={1}>
           {exam ? normalizeExamTitle(exam) : t('Examen', 'Egzamen')}
@@ -1755,7 +1756,7 @@ export default function ExamTakeScreen() {
         {/* 6 + 98 on the left = 88 + 16 on the right, so the title is centred. */}
         <View style={{ width: 98, flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-            <X color={colors.azure} size={22} />
+            <Icon as={X} color={colors.azure} size="lg" />
           </TouchableOpacity>
           {/* Fits the 98pt column beside the X: the title stays centred. */}
           <TouchableOpacity
@@ -1766,7 +1767,7 @@ export default function ExamTakeScreen() {
             accessibilityState={{ selected: isQSaved }}
             accessibilityLabel={isQSaved ? t('Retirer', 'Retire') : t('Enregistrer la question', 'Anrejistre kesyon an')}
           >
-            <Bookmark color={colors.azure} fill={isQSaved ? colors.azure : 'transparent'} size={20} strokeWidth={2} />
+            <Icon as={Bookmark} color={colors.azure} fill={isQSaved ? colors.azure : 'transparent'} size="md" />
           </TouchableOpacity>
         </View>
         {/* Title centred over the full width: the X and the timer sit in equal
@@ -1800,7 +1801,7 @@ export default function ExamTakeScreen() {
               accessibilityLiveRegion={lowTime ? 'polite' : 'none'}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
-              <Clock color={lowTime ? colors.warnInk : colors.azure} size={15} strokeWidth={2.25} />
+              <Icon as={Clock} color={lowTime ? colors.warnInk : colors.azure} size="sm" />
               <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, color: lowTime ? colors.warnInk : colors.ink, fontVariant: ['tabular-nums'] }}>
                 {formatTime(secondsLeft)}
               </Text>
@@ -2055,7 +2056,7 @@ export default function ExamTakeScreen() {
                       accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
                       style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}
                     >
-                      <Lightbulb color={colors.azure} size={20} strokeWidth={1.75} />
+                      <Icon as={Lightbulb} color={colors.azure} size="md" />
                     </TouchableOpacity>
                   ) : null}
                   onMoreLikeThis={subjectAtIndex(safeIdx) ? () => openSimilar(safeIdx) : undefined}

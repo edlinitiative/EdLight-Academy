@@ -7,6 +7,7 @@ import { useReduceMotion, modalAnimation } from '../../utils/motion';
 import { usePromptState, registerPromptHost } from '../../settings/notificationPrompt';
 import { prePromptCopy } from '../../settings/notificationPermission';
 import { CORNER } from '../../theme/theme';
+import AppIcon from './Icon';
 
 /**
  * The short explanation shown BEFORE the system notification dialog, or the
@@ -55,7 +56,7 @@ export default function NotificationPrePromptSheet() {
           {copy ? (
             <View accessibilityViewIsModal style={[styles.card, { backgroundColor: colors.surface }]}>
               <View style={[styles.icon, { backgroundColor: colors.azureSoft }]}>
-                <Icon color={colors.azure} size={26} />
+                <AppIcon as={Icon} color={colors.azure} size="lg" />
               </View>
               <Text accessibilityRole="header" style={[typeScale.h2, styles.center, { color: colors.ink }]}>
                 {copy.title}

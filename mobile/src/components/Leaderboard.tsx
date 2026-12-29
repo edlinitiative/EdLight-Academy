@@ -30,6 +30,7 @@ import { Skeleton, SkeletonGroup, InlineError } from './StateViews';
 import { useAmbassadorUids } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /**
  * Two worlds share this board: the Jeux tab / full Classement page draw it on
@@ -225,7 +226,7 @@ function GroupRow({
           {nf(group.totalXp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
         </Text>
         <View style={{ width: G_CHEV, alignItems: 'flex-end' }}>
-          <ChevronDown size={18} color={colors.faint} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+          <Icon as={ChevronDown} size="md" color={colors.faint} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
         </View>
       </TouchableOpacity>
       {open && (
@@ -452,7 +453,7 @@ function GameBoard() {
           accessibilityLabel={t('Partager mon record', 'Pataje rekò mwen')}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44 }}
         >
-          <Share2 color={colors.azure} size={18} strokeWidth={1.75} />
+          <Icon as={Share2} color={colors.azure} size="md" />
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.azure }}>{t('Partager mon record', 'Pataje rekò mwen')}</Text>
         </TouchableOpacity>
       ) : null}
@@ -557,7 +558,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           activeOpacity={0.85}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, padding: 12, borderRadius: CORNER, backgroundColor: colors.warnSoft }}
         >
-          <Pencil size={16} color={colors.warnInk} />
+          <Icon as={Pencil} size="sm" color={colors.warnInk} />
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: colors.warnInk }}>
             {t(
               'Il vous manque un pseudo. Choisissez-en un pour apparaître.',
@@ -571,7 +572,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           activeOpacity={0.7}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'center', minHeight: 44 }}
         >
-          <Pencil size={14} color={colors.muted} />
+          <Icon as={Pencil} size="xs" color={colors.muted} />
           <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>
             {t('Modifier mon pseudo, mon école ou ma ville', 'Chanje ti non, lekòl oswa vil mwen')}
           </Text>
@@ -582,7 +583,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           activeOpacity={0.85}
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, minHeight: 48, borderRadius: CORNER, backgroundColor: colors.azureFill }}
         >
-          <ShieldCheck size={16} color="#fff" />
+          <Icon as={ShieldCheck} size="sm" color="#fff" />
           <Text style={{ color: '#fff', fontFamily: fonts.bold, fontSize: 15 }}>
             {t('Rejoindre le classement', 'Antre nan klasman')}
           </Text>
@@ -640,7 +641,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           {t('Partage ta victoire en story', 'Pataje viktwa w nan istwa')}
         </Text>
       </View>
-      <Share2 color={colors.azure} size={18} />
+      <Icon as={Share2} color={colors.azure} size="md" />
     </TouchableOpacity>
   );
 
@@ -679,7 +680,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 }}
         >
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: colors.ink }}>{scopeName(scope)}</Text>
-          <ChevronDown size={18} color={colors.ink} strokeWidth={2.25} />
+          <Icon as={ChevronDown} size="md" color={colors.ink} />
         </TouchableOpacity>
         {scope !== 'game' ? (
           <Segmented
@@ -797,7 +798,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
                 activeOpacity={0.7}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
               >
-                <Pencil size={14} color={colors.azure} />
+                <Icon as={Pencil} size="xs" color={colors.azure} />
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
                   {scope === 'school'
                     ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')

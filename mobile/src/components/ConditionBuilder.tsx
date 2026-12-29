@@ -10,6 +10,7 @@ const NEEDS_KATEX = /\\(frac|dfrac|sqrt|int|sum|lim|binom|over|begin)/;
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /**
  * Guided condition builder for domain / sign / inequality answers (PWA parity).
@@ -106,7 +107,7 @@ export default function ConditionBuilder({
                 {op
                   ? <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{op}</Text>
                   : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.faint }}>{t('Choisir', 'Chwazi')}</Text>}
-                <ChevronDown color={colors.faint} size={14} />
+                <Icon as={ChevronDown} color={colors.faint} size="xs" />
               </TouchableOpacity>
               <TextInput
                 value={rows[i].value}

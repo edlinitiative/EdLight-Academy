@@ -19,6 +19,7 @@ import { useTheme } from '../../../theme/theme';
 import { selectCardsScoped, type PracticeCard } from '../../../utils/practiceCards';
 import { tapLight } from '../../../utils/haptics';
 import { CORNER } from '../../../theme/theme';
+import Icon from '../../ui/Icon';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 /** The quiz-mode deck holds at most this many (QuizzesScreen). */
@@ -119,8 +120,8 @@ export default function LessonCheck({
               </View>
               {/* Dimmed options keep their fill; only the text fades. */}
               <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink, opacity: dim ? 0.4 : 1 }}>{opt}</Text>
-              {isRight ? <Check color={colors.successInk} size={16} strokeWidth={2.6} />
-                : isWrong ? <X color={colors.dangerInk} size={16} strokeWidth={2.6} /> : null}
+              {isRight ? <Icon as={Check} color={colors.successInk} size="sm" />
+                : isWrong ? <Icon as={X} color={colors.dangerInk} size="sm" /> : null}
             </Press>
           );
         })}

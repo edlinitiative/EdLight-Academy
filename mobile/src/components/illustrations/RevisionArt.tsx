@@ -1,16 +1,17 @@
 import React from 'react';
-import { Circle, Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Révision: a fanned stack of flash cards. */
-const RevisionArt = defineIllustration('revision', 'languages', (p) => (
-  <>
-    <Rect x={17} y={14} width={26} height={34} rx={3} fill={p.mid} transform="rotate(-13 30 31)" />
-    <Rect x={21} y={15} width={26} height={34} rx={3} fill={p.deep} transform="rotate(9 34 32)" />
-    <Rect x={19} y={17} width={26} height={34} rx={3} fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Circle cx={32} cy={28} r={4.5} fill={p.mid} />
-    <Path d="M25 39H39M25 44H34" stroke={p.deep} {...STROKE} />
-  </>
-));
+/** Révision: a flash card turning over (a circling arrow), a second card behind. */
+const RevisionArt = defineIllustration('revision', 'languages', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.rr(46, 22, 62, 46, { fill: p.mid, t: 'rotate(10 77 45)' })}
+    {k.rr(22, 44, 72, 54, { hero: true })}
+    {k.ln('M67.6 59.5A15 15 0 1 1 48.4 59.5', { c: p.deep, w: 1.5 })}
+    {k.pa('M53.7 55L52.4 64.3L44.3 54.7Z', { fill: p.deep })}
+    </>
+  );
+});
 
 export default RevisionArt;

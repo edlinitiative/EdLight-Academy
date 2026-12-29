@@ -9,6 +9,7 @@ import { evidenceLine } from '../journey/home/homeJourney';
 import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
 import { railMeta, courseTitleWithoutLevel, type RailCourse } from './homeLayout';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 /** The one list thumbnail frame (BoardCover's shared 16:9, 96×54). */
 export const THUMB_W = LIST_THUMB_W;
@@ -62,7 +63,7 @@ export default function CourseRail({
                 ) : null}
               </View>
             )}
-            right={<ChevronRight color={colors.faint} size={18} />}
+            right={<Icon as={ChevronRight} color={colors.faint} size="md" />}
             style={{ paddingVertical: 0, borderBottomWidth: 0 }}
           />
         );

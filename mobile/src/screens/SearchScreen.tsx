@@ -44,6 +44,7 @@ import { courseCover } from '../utils/courseCovers';
 import { displayCourseName, displayLevel } from '../utils/courseName';
 import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
 import { CORNER } from '../theme/theme';
+import AppIcon from '../components/ui/Icon';
 
 const GUTTER = 16;
 
@@ -73,7 +74,7 @@ function Thumb({ uris }: { uris: string[] }) {
   const { uri, onError } = useThumbCandidates(uris);
   return (
     <View style={{ width: 96, height: 54, overflow: 'hidden', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-      {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <PlayCircle color={colors.faint} size={24} />}
+      {uri ? <Image source={{ uri }} onError={onError} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <AppIcon as={PlayCircle} color={colors.faint} size="lg" />}
     </View>
   );
 }
@@ -318,7 +319,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           // Design pass 12-28: a subject result wears its quiet accent.
           <SubjectIcon subject={{ code: subjectCode, name: item.title }} />
         ) : (
-          <Icon size={20} color={colors.azure} strokeWidth={1.75} />
+          <AppIcon as={Icon} size="md" color={colors.azure} />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={2}>
@@ -328,7 +329,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
           ) : null}
         </View>
-        <ChevronRight size={18} color={colors.faint} strokeWidth={2} />
+        <AppIcon as={ChevronRight} size="md" color={colors.faint} />
       </PressableScale>
     );
   };

@@ -14,9 +14,11 @@ import { ChevronRight, TrendingUp, TrendingDown } from 'lucide-react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { metaLine, quietGrey } from '../bd';
 import { subjectIcon } from '../../utils/subjectIcon';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { subjectDisplayName } from '../../utils/examUtils';
 import type { PaperView } from './types';
 import { minutesLabel, msLabel, paperTitle, ptsLabel } from './format';
+import AppIcon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -29,7 +31,7 @@ export function Delta({ value, t }: { value: number | null | undefined; t: T }) 
   return (
     <View accessible accessibilityLabel={up ? t(`plus ${value}`, `plis ${value}`) : t(`moins ${-value}`, `mwens ${-value}`)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-      <Icon color={c} size={15} strokeWidth={2} />
+      <AppIcon as={Icon} color={c} size="sm" />
       <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: c, fontVariant: ['tabular-nums'] }}>{Math.abs(value)}</Text>
     </View>
   );
@@ -73,6 +75,7 @@ export default function PaperRow({ paper: p, t, onPress, now = Date.now(), showD
   showDelta?: boolean;
 }) {
   const { colors, isDark } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const muted = p.state === 'notSat' || p.state === 'abandoned' || p.state === 'noPaper';
   const Icon = subjectIcon(p.subject);
   const title = p.state === 'noPaper' ? subjectDisplayName(p.subject) : paperTitle(p.subject, p.year);
@@ -107,14 +110,14 @@ export default function PaperRow({ paper: p, t, onPress, now = Date.now(), showD
 
   const body = (pressed: boolean) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 56, opacity: pressed ? 0.6 : 1 }}>
-      <Icon color={muted ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />
+      <AppIcon as={Icon} color={muted ? colors.muted : accentOf(p.subject)} size="md" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: muted ? colors.muted : colors.ink }}>{title}</Text>
         {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
       </View>
       {right}
       {tappable && (p.state === 'todo' || p.state === 'running' || p.state === 'done' || p.state === 'pending' || p.state === 'unmarked')
-        ? <ChevronRight color={quietGrey(isDark)} size={18} strokeWidth={2} /> : null}
+        ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
     </View>
   );
   const a11y = [title, word, p.state === 'done' && p.note20 != null ? t(`${p.note20} sur 20`, `${p.note20} sou 20`) : '', p.state === 'running' ? t('en cours', 'ap fèt') : '', meta].filter(Boolean).join(', ');

@@ -16,6 +16,7 @@ import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 const PAIRS = 6;
 // The night has one accent (coral); the cards speak in tonal steps.
@@ -151,7 +152,7 @@ export default function MemoireGame({
       {/* HUD */}
       <View className="flex-row items-center justify-between px-4 mb-3">
         <View className="flex-row items-center gap-1.5">
-          <MousePointerClick color={colors.muted} size={15} />
+          <Icon as={MousePointerClick} color={colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: colors.muted }]}>
             {moves} {isCreole ? 'mouvman' : 'coups'}
           </Text>
@@ -160,7 +161,7 @@ export default function MemoireGame({
           {isCreole ? 'Peyi ↔ Kapital' : 'Pays ↔ Capitale'}
         </Text>
         <View className="flex-row items-center gap-1.5">
-          <Timer color={colors.muted} size={15} />
+          <Icon as={Timer} color={colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: colors.muted }]}>{seconds}s</Text>
         </View>
       </View>

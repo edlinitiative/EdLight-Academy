@@ -10,6 +10,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bookmark, Play } from 'lucide-react-native';
+import { EmptyState } from '../components/StateViews';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import { BackLink, PageTitle, ActionBar, actionBarSpace, metaLine } from '../components/bd';
@@ -22,6 +23,7 @@ import { tapLight, tapMedium } from '../utils/haptics';
 import { useSavedQuestions, prepareSavedSet, type SavedQuestion } from '../hooks/useSavedQuestions';
 import { usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import AppIcon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SavedQuestions'>;
 const GUTTER = 20;
@@ -84,11 +86,8 @@ export default function SavedQuestionsScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32, paddingBottom: 80 }}>
-          <Bookmark color={colors.azure} size={28} strokeWidth={1.75} />
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, textAlign: 'center' }}>
-            {t('Aucune question enregistrée', 'Pa gen kesyon ki anrejistre')}
-          </Text>
+        <View style={{ flex: 1, paddingBottom: 80 }}>
+          <EmptyState illustration="saved" title={t('Aucune question enregistrée', 'Pa gen kesyon ki anrejistre')} />
         </View>
       </SafeAreaView>
     );
@@ -106,7 +105,7 @@ export default function SavedQuestionsScreen() {
           const Icon = subjectIcon(section.title);
           return (
             <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 4 }}>
-              {Icon ? <Icon color={accentOf(section.title)} size={18} strokeWidth={1.75} /> : null}
+              {Icon ? <AppIcon as={Icon} color={accentOf(section.title)} size="md" /> : null}
               <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{section.title}</Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{section.data.length}</Text>
             </View>
@@ -139,7 +138,7 @@ export default function SavedQuestionsScreen() {
                 accessibilityLabel={t('Retirer', 'Retire')}
                 style={({ pressed }) => ({ width: 36, height: 36, marginRight: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}
               >
-                <Bookmark color={colors.azure} fill={colors.azure} size={18} strokeWidth={2} />
+                <AppIcon as={Bookmark} color={colors.azure} fill={colors.azure} size="md" />
               </Pressable>
               </View>
               )}

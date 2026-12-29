@@ -18,6 +18,7 @@ import { View, Text, Image, Pressable, StyleProp, ViewStyle } from 'react-native
 import { useTheme, fonts } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
 import { Presentation } from 'lucide-react-native';
+import Icon from '../ui/Icon';
 
 /** Web parity (src/utils/courseCovers.ts): the cover frames the mobile table
  *  does not carry yet, and the crop the physics frames need. */
@@ -92,7 +93,7 @@ export default function BoardCover({
         // No still (none known, or every candidate failed): a quiet board
         // glyph instead of an empty white box (TestFlight Dec 27).
         <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Presentation color={colors.muted} size={28} strokeWidth={1.5} />
+          <Icon as={Presentation} color={colors.muted} size="xl" />
         </View>
       )}
       {children}

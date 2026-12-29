@@ -31,6 +31,8 @@ export type SchoolPageInput = {
   visible?: Record<string, VisibleEntry | null>;
   /** Last week's XP of the checked students, by uid (0 = no entry last week). */
   lastWeekXp?: Record<string, number>;
+  /** The goal frozen for this school and week (useSchoolPage keeps it, see freezeGoalTarget). */
+  frozenGoal?: number | null;
   minActive?: number;
 };
 
@@ -49,7 +51,8 @@ export type SchoolPage =
       /** Qualified schools this week. */
       of: number;
       weekXp: number;
-      goal: { target: number; done: number };
+      /** null = no fixed base for this week (last week unknown): the section is hidden. */
+      goal: { target: number; done: number } | null;
       honours: Honour[];
     });
 
@@ -63,8 +66,9 @@ export function monogramOf(name: string): string {
 
 /**
  * The week's shared goal, in XP (the board counts XP, not questions): last
- * week's XP of the checked students when known, else this week's XP so far,
- * plus 10 %, rounded up to 100, never under 100.
+ * week's XP of the checked students plus 10 %, rounded up to 100, never
+ * under 100. Never this week's XP (R1 bug: a goal derived from what the
+ * students are earning moved with them and always read ~90 %).
  */
 export function schoolGoalTarget(base: number): number {
   const b = Number.isFinite(base) && base > 0 ? base : 0;
@@ -146,9 +150,27 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
   }
 
   const lastSum = checked.reduce((n, m) => n + Math.max(0, Number(last[m.uid]) || 0), 0);
-  const goal = { target: schoolGoalTarget(lastSum > 0 ? lastSum : weekXp), done: weekXp };
+  const frozen = Number(input.frozenGoal);
+  const target = Number.isFinite(frozen) && frozen > 0 ? frozen : lastSum > 0 ? schoolGoalTarget(lastSum) : null;
+  const goal = target != null ? { target, done: weekXp } : null;
 
   return { ...head, state: 'open', active, rank: mine?.qualified ? mine.rank : null, of, weekXp, goal, honours };
+}
+
+export type FrozenGoal = { school: string; week: string; target: number };
+
+/**
+ * The goal is fixed once per school and week: the first target computed from
+ * last week's XP is kept (the set of students checked can change during the
+ * week, the finish line must not). Returns the target to use and what to
+ * store, or null when there is no base yet.
+ */
+export function freezeGoalTarget(stored: FrozenGoal | null | undefined, school: string, week: string, candidate: number | null | undefined): { target: number; store: FrozenGoal | null } | null {
+  const key = normalizeName(school);
+  if (stored && stored.school === key && stored.week === week && Number(stored.target) > 0) return { target: Number(stored.target), store: null };
+  if (!(Number(candidate) > 0)) return null;
+  const next = { school: key, week, target: Number(candidate) };
+  return { target: next.target, store: next };
 }
 
 /** The uids whose weekly entries the hook reads (top students by XP). */

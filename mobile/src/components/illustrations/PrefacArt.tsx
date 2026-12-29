@@ -1,15 +1,23 @@
 import React from 'react';
-import { Path } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Préfac: an open book. */
-const PrefacArt = defineIllustration('prefac', 'physics', (p) => (
-  <>
-    <Path d="M8 21V50C18 48 26 49 32 53C38 49 46 48 56 50V21Z" fill={p.mid} />
-    <Path d="M32 20C26 15 18 14 10 16V46C18 44 26 45 32 50Z" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M32 20C38 15 46 14 54 16V46C46 44 38 45 32 50Z" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M15 24L27 26M15 31L27 33M15 38L23 39.3M37 26L49 24M37 33L49 31" stroke={p.mid} {...STROKE} />
-  </>
-));
+/** Préfac: the university, a columned facade on its steps, a gold oculus. */
+const PrefacArt = defineIllustration('prefac', 'physics', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.pa('M16 48L65 18L114 48Z', { fill: p.deep, line: true })}
+    {k.ci(65, 37, 5, { fill: p.gold, line: true })}
+    {k.rr(20, 48, 90, 9, { line: true, r: 1 })}
+    {k.rr(26, 57, 10, 35, { line: true, r: 1 })}
+    {k.rr(44, 57, 10, 35, { line: true, r: 1 })}
+    {k.rr(76, 57, 10, 35, { line: true, r: 1 })}
+    {k.rr(94, 57, 10, 35, { line: true, r: 1 })}
+    {k.pa('M57 92V73A8 8 0 0 1 73 73V92Z', { fill: p.strong, line: true })}
+    {k.rr(20, 92, 90, 7, { fill: p.mid, line: true, r: 1 })}
+    {k.rr(14, 99, 102, 8, { hero: true, r: 1 })}
+    </>
+  );
+});
 
 export default PrefacArt;

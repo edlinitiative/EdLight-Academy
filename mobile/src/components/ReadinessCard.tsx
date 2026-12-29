@@ -7,6 +7,7 @@ import { getSubjectColor, SUBJECT_COLORS } from '../utils/shared';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, type Palette } from '../theme/theme';
 import { LoadingState } from './StateViews';
+import Icon from './ui/Icon';
 
 const RADIUS = 45;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -88,7 +89,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
             {t('Un examen blanc te donne ton score, matière par matière.', 'Yon egzamen blan ba ou nòt ou, matyè pa matyè.')}
           </Text>
         </View>
-        <ChevronRight color={colors.faint} size={18} />
+        <Icon as={ChevronRight} color={colors.faint} size="md" />
       </TouchableOpacity>
     );
   }
@@ -96,7 +97,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
   return (
     <View style={{ ...cardSurface, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <Target color={colors.azure} size={18} />
+        <Icon as={Target} color={colors.azure} size="md" />
         <Text style={[typeScale.title, { color: colors.ink }]}>{t('Score de préparation', 'Nòt preparasyon')}</Text>
       </View>
 
@@ -180,7 +181,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
                   <Text style={[typeScale.label, { color: colors.azure }]}>
                     {t('Commencer un examen blanc', 'Kòmanse yon egzamen blan')}
                   </Text>
-                  <ChevronRight color={colors.azure} size={15} />
+                  <Icon as={ChevronRight} color={colors.azure} size="sm" />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -226,7 +227,7 @@ export default function ReadinessCard({ onFocusPress }: { onFocusPress?: (subjec
                 {focusSubject}
               </Text>
             </View>
-            {onFocusPress ? <ChevronRight color={focusColor} size={18} /> : null}
+            {onFocusPress ? <Icon as={ChevronRight} color={focusColor} size="md" /> : null}
           </>
         );
         return onFocusPress ? (

@@ -20,6 +20,7 @@ import { workedPart } from '../utils/scaffoldText';
 import { CORNER } from '../theme/theme';
 import { answerFormatExample, unicodeMath, optionGroupTypeset, dropBlankLeaders, typesetValue } from '../utils/autoMath';
 import { usePq } from './journey/practice/bdPractice';
+import Icon from './ui/Icon';
 
 /**
  * Simplified native port of the PWA's ScaffoldedAnswer (src/pages/ExamTake.tsx):
@@ -164,7 +165,7 @@ export function ScaffoldDemarche({ question }: { question: any }) {
         <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
           {open ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
         </Text>
-        {open ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+        {open ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
       </TouchableOpacity>
       {open ? (
         <View style={{ backgroundColor: colors.surface, padding: 16, borderRadius: CORNER }}>
@@ -376,7 +377,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
             <Text style={{ fontSize: 15, fontFamily: fonts.bold, color: colors.azure }}>
               {demarcheOpen ? t('Masquer la démarche', 'Kache demach la') : t('Voir la démarche', 'Wè demach la')}
             </Text>
-            {demarcheOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+            {demarcheOpen ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
           </TouchableOpacity>
           {demarcheOpen ? (
             <View style={{ backgroundColor: colors.surface, padding: 16 }}>

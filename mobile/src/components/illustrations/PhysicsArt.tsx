@@ -1,16 +1,21 @@
 import React from 'react';
-import { Circle, Ellipse } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { G } from 'react-native-svg';
+import { defineIllustration } from './base';
 
-/** Physique: an atom, three orbits around a nucleus. */
-const PhysicsArt = defineIllustration('physics', 'physics', (p) => (
-  <>
-    <Ellipse cx={32} cy={32} rx={8} ry={21} fill="none" stroke={p.mid} {...STROKE} />
-    <Ellipse cx={32} cy={32} rx={21} ry={8} fill="none" stroke={p.deep} {...STROKE} transform="rotate(30 32 32)" />
-    <Ellipse cx={32} cy={32} rx={21} ry={8} fill="none" stroke={p.deep} {...STROKE} transform="rotate(-30 32 32)" />
-    <Circle cx={32} cy={32} r={5} fill={p.deep} />
-    <Circle cx={50.2} cy={42.5} r={3} fill={p.paper} stroke={p.deep} {...STROKE} />
-  </>
-));
+/** Physique: an atom, three violet orbits round a gold nucleus. */
+const PhysicsArt = defineIllustration('physics', 'physics', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.ci(65, 65, 34, { fill: p.soft })}
+    {k.ln('M17 65A48 17 0 1 0 113 65A48 17 0 1 0 17 65Z', { c: p.deep, w: 1.3 })}
+    <G transform="rotate(60 65 65)">{k.ln('M17 65A48 17 0 1 0 113 65A48 17 0 1 0 17 65Z', { c: p.deep, w: 1.3 })}</G>
+    <G transform="rotate(120 65 65)">{k.ln('M17 65A48 17 0 1 0 113 65A48 17 0 1 0 17 65Z', { c: p.deep, w: 1.3 })}</G>
+    {k.ci(65, 65, 12, { fill: p.gold, hero: true })}
+    {k.ci(113, 65, 6, { fill: p.paper, line: true })}
+    {k.ci(41, 23, 5, { fill: p.deep, line: true })}
+    </>
+  );
+});
 
 export default PhysicsArt;

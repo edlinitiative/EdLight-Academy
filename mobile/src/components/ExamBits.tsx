@@ -11,6 +11,7 @@ import { useTheme, fonts } from '../theme/theme';
 import { select } from '../utils/haptics';
 import MathText from './MathText';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /** The secondary action: ink-blue text only (no fill). Never the primary. */
 export function QuietButton({
@@ -90,8 +91,8 @@ export function OptionRow({
     >
       {letter || tone ? (
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
-          {tone === 'ok' ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
-            : tone === 'bad' ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+          {tone === 'ok' ? <Icon as={Check} color="#FFFFFF" size="sm" />
+            : tone === 'bad' ? <Icon as={X} color="#FFFFFF" size="sm" />
               : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink }}>{letter}</Text>}
         </View>
       ) : null}

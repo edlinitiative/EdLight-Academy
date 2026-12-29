@@ -4,24 +4,33 @@
  *   estimate   ≈ 12 /20, Mon niveau / sans Français, objectif = Note visée
  *   readiness  62 %, Mon niveau, objectif = Note visée × 5
  *   countdown  182 j, Avant le Bac (no data yet)
- * Mode none renders nothing. ≤ 96pt tall. Tap → Ma progression.
+ * Mode none renders nothing. Tap → Ma progression. Design pack (04-examens
+ * "Mon objectif bac"): one quiet fill, accent meta line, the number, the
+ * objectif / days line, the meter. No drawing: the number is the hero and
+ * the Tes objectifs tile above already shows the exam's art.
  */
 import React from 'react';
 import { View, Text } from 'react-native';
-import { Hourglass, ChevronRight } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { useTheme, fonts } from '../../theme/theme';
-import { HeroBlock, StatNumber, Label, Meter, quietGrey, META_SEP } from '../bd';
+import { StatNumber, Meter, quietGrey, META_SEP } from '../bd';
+import { PackCard } from '../pack/PackKit';
 import { subjectDisplayName } from '../../utils/examUtils';
 import type { MonBac } from '../../hooks/useMonBac';
 import { levelLabel } from '../../utils/monBac';
+import Icon from '../ui/Icon';
 
 type Standing = MonBac['standing'];
 
-export default function StandingBlock({ standing, kind, t, onPress }: {
+export default function StandingBlock({ standing, kind, t, onPress, sessionYear, hideDays }: {
   standing: Standing;
   kind: 'bac' | '9e' | 'concours';
   t: (fr: string, ht: string) => string;
   onPress?: () => void;
+  /** "Session 2027" over the countdown (design pack's meta, sentence case). */
+  sessionYear?: number | null;
+  /** The page header already says the days left (Examens): don't repeat the number. */
+  hideDays?: boolean;
 }) {
   const { colors, isDark } = useTheme();
   const { mode, daysLeft } = standing;
@@ -55,39 +64,43 @@ export default function StandingBlock({ standing, kind, t, onPress }: {
     mode !== 'countdown' && daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : '',
   ].filter(Boolean).join(', ');
 
+  const days = !hideDays && mode !== 'countdown' && daysLeft != null ? t(`${daysLeft} j avant l’examen`, `${daysLeft} j anvan egzamen an`) : '';
   return (
-    <HeroBlock onPress={onPress} accessibilityLabel={a11y} style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {/* The one allowed caption rides on the label line, so the block stays ≤ 96pt. */}
-        <Label style={{ flex: 1 }} >{without ? `${label}${META_SEP}${without}` : label}</Label>
-        {mode !== 'countdown' && daysLeft != null ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Hourglass color={colors.muted} size={15} strokeWidth={1.75} />
-            <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${daysLeft} j`}</Text>
-          </View>
+    <PackCard onPress={onPress} accessibilityLabel={a11y} testID="standing-block" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {/* Sentence-case meta in the accent (no caps kicker); the one allowed caption rides on it. */}
+        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>
+          {mode === 'countdown' ? (sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : label) : without ? `${label}${META_SEP}${without}` : label}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 2 }}>
+          {mode === 'estimate' ? (
+            <Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.muted }}>{'≈ '}</Text>
+              <StatNumber value={standing.estimate20 ?? ''} size={28} />
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{' /20'}</Text>
+            </Text>
+          ) : mode === 'readiness' ? (
+            // MB4 (3): "≈" on every level, % too.
+            <Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: colors.muted }}>{'≈ '}</Text>
+              <StatNumber value={standing.pct ?? ''} unit="%" size={28} />
+            </Text>
+          ) : (
+            <Text>
+              <StatNumber value={daysLeft ?? ''} unit=" j" size={28} />
+              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{`  ${label.toLowerCase()}`}</Text>
+            </Text>
+          )}
+        </View>
+        {objectif != null || days ? (
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            {[objectif != null ? t(`Objectif ${objectif}`, `Objektif ${objectif}`) : '', days].filter(Boolean).join(META_SEP)}
+          </Text>
         ) : null}
+        {meterValue != null ? <Meter value={meterValue} target={meterTarget} height={5} style={{ marginTop: 10 }} /> : null}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 }}>
-        {mode === 'estimate' ? (
-          <Text style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.muted }}>{'≈ '}</Text>
-            <StatNumber value={standing.estimate20 ?? ''} size={34} />
-            <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted }}>{' /20'}</Text>
-          </Text>
-        ) : mode === 'readiness' ? (
-          // MB4 (3): "≈" on every level, % too.
-          <Text style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.muted }}>{'≈ '}</Text>
-            <StatNumber value={standing.pct ?? ''} unit="%" size={34} />
-          </Text>
-        ) : (
-          <StatNumber value={daysLeft ?? ''} unit=" j" size={34} style={{ flex: 1 }} />
-        )}
-        {objectif != null ? <Label tone="accent">{t(`Objectif ${objectif}`, `Objektif ${objectif}`)}</Label> : null}
-        {onPress ? <ChevronRight color={quietGrey(isDark)} size={18} strokeWidth={2} style={{ alignSelf: 'center' }} /> : null}
-      </View>
-      {meterValue != null ? <Meter value={meterValue} target={meterTarget} height={4} style={{ marginTop: 8 }} /> : null}
-    </HeroBlock>
+      {onPress ? <Icon as={ChevronRight} color={quietGrey(isDark)} size="md" style={{ marginLeft: -4 }} /> : null}
+    </PackCard>
   );
 }
 

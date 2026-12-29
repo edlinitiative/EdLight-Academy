@@ -31,6 +31,7 @@ import { POINTS } from '../../../../shared/competition/labels';
 import { teamRuleLabel } from '../../../../shared/tournois/config';
 import type { LiveState, Standings } from '../../../../shared/tournois/models';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -264,7 +265,7 @@ export default function TournoisBoard({
               <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
                 {open ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir tout (${players.length})`, `Wè tout (${players.length})`)}
               </Text>
-              {open ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}
+              {open ? <Icon as={ChevronUp} color={C.ink} size="md" /> : <Icon as={ChevronDown} color={C.ink} size="md" />}
             </PressableScale>
           ) : null}
         </>

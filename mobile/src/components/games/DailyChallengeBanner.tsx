@@ -6,6 +6,7 @@ import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import PressableScale from '../ui/PressableScale';
 import { nightType } from './night';
+import Icon from '../ui/Icon';
 
 /**
  * "Défi du jour" — a shared once-a-day round (the same 10 questions for
@@ -49,7 +50,7 @@ export default function DailyChallengeBanner({
       <>
         {/* Round 12: the game rows' 22pt line icon in the action ink blue. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <CalendarCheck color={C.signal} size={22} strokeWidth={2} />
+          <Icon as={CalendarCheck} color={C.signal} size="lg" />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>
@@ -58,8 +59,8 @@ export default function DailyChallengeBanner({
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
         {done
-          ? <Check color={C.success} size={20} />
-          : <ChevronRight color={C.faint} size={20} />}
+          ? <Icon as={Check} color={C.success} size="md" />
+          : <Icon as={ChevronRight} color={C.faint} size="md" />}
       </>
     );
     const rowStyle = [{ flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 64, paddingVertical: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.hairline }, style];
@@ -95,7 +96,7 @@ export default function DailyChallengeBanner({
           <Text style={[nightType.meta, { color: C.faint }]}>{t('Reviens demain', 'Tounen demen')}</Text>
         </View>
         <Text style={[arenaType.num, { fontSize: 17, color: C.ink }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
-        <Check color={C.success} size={20} />
+        <Icon as={Check} color={C.success} size="md" />
       </View>
     );
   }

@@ -7,6 +7,7 @@ import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { duration, easing, spring, stagger } from '../../theme/motion';
 import { useReduceMotion } from '../../utils/motion';
 import type { QualificationState } from '../../services/arenaService';
+import Icon from '../ui/Icon';
 
 /**
  * `CODOSA · 3/5` — the one number a student can act on tonight.
@@ -60,7 +61,7 @@ export default function QualificationBar({
       backgroundColor: qualified ? colors.successSoft : colors.surface,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {qualified ? <Check color={colors.successFill} size={15} /> : null}
+        {qualified ? <Icon as={Check} color={colors.successFill} size="sm" /> : null}
         <Text numberOfLines={1} style={[typeScale.title, { color: colors.ink, flexShrink: 1 }]}>
           {schoolName}
         </Text>

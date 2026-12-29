@@ -26,6 +26,14 @@ import OfflineArt from './OfflineArt';
 import EmptyArt from './EmptyArt';
 import DoneArt from './DoneArt';
 import PlanArt from './PlanArt';
+import CitadelArt from './CitadelArt';
+import MountainArt from './MountainArt';
+import DuelArt from './DuelArt';
+import QuizArt from './QuizArt';
+import SurvivalArt from './SurvivalArt';
+import InterschoolArt from './InterschoolArt';
+import CardsArt from './CardsArt';
+import StreakArt from './StreakArt';
 
 export const SUBJECT_ILLUSTRATIONS = {
   math: MathArt,
@@ -57,6 +65,14 @@ export const SECTION_ILLUSTRATIONS = {
   empty: EmptyArt,
   done: DoneArt,
   plan: PlanArt,
+  citadel: CitadelArt,
+  mountain: MountainArt,
+  duel: DuelArt,
+  quiz: QuizArt,
+  survival: SurvivalArt,
+  interschool: InterschoolArt,
+  cards: CardsArt,
+  streak: StreakArt,
 } as const;
 
 export type SubjectIllustrationName = keyof typeof SUBJECT_ILLUSTRATIONS;
@@ -73,4 +89,5 @@ export {
   KreyolArt, EconomicsArt, PhilosophyArt, InformaticsArt, ArtMusicArt, GenericArt,
   BacArt, PrefacArt, ProgressArt, ArenaArt, SchoolArt, RevisionArt, SavedArt, SeriesArt,
   OfflineArt, EmptyArt, DoneArt, PlanArt,
+  CitadelArt, MountainArt, DuelArt, QuizArt, SurvivalArt, InterschoolArt, CardsArt, StreakArt,
 };

@@ -16,6 +16,7 @@ import useStore from '../../contexts/store';
 import { useColors, fonts } from '../../theme/theme';
 import Button from '../ui/Button';
 import { useOnline } from '../journey/practice/useOnline';
+import Icon from '../ui/Icon';
 
 /** The copy an error state shows, from facts only (pure, tested). */
 export function errorCopy({ offline, lang, title, description, offlineTitle, offlineDescription }: {
@@ -84,8 +85,8 @@ export default function ErrorState({
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {offline
-          ? <WifiOff color={colors.muted} size={28} strokeWidth={1.75} />
-          : <AlertCircle color={colors.dangerInk} size={28} strokeWidth={1.75} />}
+          ? <Icon as={WifiOff} color={colors.muted} size="xl" />
+          : <Icon as={AlertCircle} color={colors.dangerInk} size="xl" />}
       </View>
       {/* Announced as it appears: it replaces what the student was waiting for. */}
       <View
@@ -153,8 +154,8 @@ export function InlineError({ message, onRetry, offline: offlineProp }: {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 }}
       >
         {offline
-          ? <WifiOff color={colors.muted} size={18} strokeWidth={1.75} />
-          : <AlertCircle color={colors.dangerInk} size={18} strokeWidth={1.75} />}
+          ? <Icon as={WifiOff} color={colors.muted} size="md" />
+          : <Icon as={AlertCircle} color={colors.dangerInk} size="md" />}
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, flexShrink: 1, textAlign: 'center' }}>{text}</Text>
       </View>
       {onRetry ? (

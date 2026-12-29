@@ -1,14 +1,20 @@
 import React from 'react';
-import { Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Saved: a page with a bookmark ribbon. */
-const SavedArt = defineIllustration('saved', 'french', (p) => (
-  <>
-    <Rect x={14} y={12} width={32} height={40} rx={3} fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M19 21H29M19 29H40M19 36H40M19 43H33" stroke={p.mid} {...STROKE} />
-    <Path d="M34 8H46V31L40 26L34 31Z" fill={p.deep} />
-  </>
-));
+/** Enregistré: a page held by its bookmark ribbon. */
+const SavedArt = defineIllustration('saved', 'french', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.rr(38, 20, 64, 82, { fill: p.mid, t: 'rotate(6 70 61)' })}
+    {k.rr(26, 24, 64, 82, { hero: true })}
+    {k.rr(36, 42, 30, 4, { fill: p.half, r: 2 })}
+    {k.rr(36, 54, 44, 4, { fill: p.half, r: 2 })}
+    {k.rr(36, 66, 44, 4, { fill: p.half, r: 2 })}
+    {k.rr(36, 78, 30, 4, { fill: p.half, r: 2 })}
+    {k.pa('M68 16H84V58L76 51L68 58Z', { fill: p.deep, line: true })}
+    </>
+  );
+});
 
 export default SavedArt;

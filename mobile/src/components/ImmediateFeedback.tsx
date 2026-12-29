@@ -11,6 +11,7 @@ import { TextLink } from './bd';
 import { stepsOnLines } from '../utils/mathBreaks';
 import { unicodeMath, typesetValue } from '../utils/autoMath';
 import { HAS_MATH } from './MathText';
+import Icon from './ui/Icon';
 
 /**
  * "Résultat immédiat" — the correction shown right after a checked answer,
@@ -146,7 +147,7 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
         <View style={{ gap: 6 }}>
           {blanks.map((b, i) => (
             <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
-              {b.correct ? <Check color={pq.ok} size={15} style={{ marginTop: 3 }} /> : <X color={pq.bad} size={15} style={{ marginTop: 3 }} />}
+              {b.correct ? <Icon as={Check} color={pq.ok} size="sm" style={{ marginTop: 3 }} /> : <Icon as={X} color={pq.bad} size="sm" style={{ marginTop: 3 }} />}
               <PartLine
                 label={String(b.label ?? '')}
                 value={b.correct || pending ? typesetValue(b.userValue || '—') : `${typesetValue(b.userValue || '—')} → ${typesetValue(b.expectedAnswer ?? '')}`}

@@ -20,6 +20,7 @@ import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { useSubjectLikeAccent } from '../ui/SubjectIcon';
 import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from './BoardCover';
+import Icon from '../ui/Icon';
 
 export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width, title }: {
   course: any;
@@ -109,7 +110,7 @@ export function CourseListRow({ course, title, lessons, done, isCreole, onPress 
           </Text>
         </View>
       )}
-      right={<ChevronRight color={colors.faint} size={18} />}
+      right={<Icon as={ChevronRight} color={colors.faint} size="md" />}
       style={{ paddingVertical: 12 }}
     />
   );
@@ -128,7 +129,7 @@ export function CourseResultRow({ course, levelLabel, lessons, isCreole, onPress
       left={<ListThumb course={course} />}
       title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
       subtitle={meta}
-      right={<ChevronRight color={colors.faint} size={18} />}
+      right={<Icon as={ChevronRight} color={colors.faint} size="md" />}
       // R6: search results sit on the Cours root: no per-row rule.
       style={{ paddingVertical: 12, borderBottomWidth: 0 }}
     />

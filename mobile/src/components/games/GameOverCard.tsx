@@ -15,6 +15,7 @@ import useStore from '../../contexts/store';
 import NightResult, { RewardChip } from './NightResult';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../share/ShareCardCapture';
 import BeatMyScoreCard from '../share/BeatMyScoreCard';
+import Icon from '../ui/Icon';
 
 export interface GameReward {
   xpEarned: number;
@@ -110,14 +111,14 @@ export default function GameOverCard({
         scoreLine={statLine || null}
         chips={(
           <>
-            {isRecord ? <RewardChip earned icon={<Trophy color={C.gold} size={16} />} label={t('Nouveau record personnel', 'Nouvo rekò pèsonèl')} /> : null}
+            {isRecord ? <RewardChip earned icon={<Icon as={Trophy} color={C.gold} size="sm" />} label={t('Nouveau record personnel', 'Nouvo rekò pèsonèl')} /> : null}
             {reward && reward.xpEarned > 0 ? (
-              <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' · ×2 cette semaine', ' · ×2 semèn nan') : ''}`} />
+              <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' · ×2 cette semaine', ' · ×2 semèn nan') : ''}`} />
             ) : null}
             {reward?.leveledUp ? (
               <RewardChip
                 earned
-                icon={<Crown color={C.gold} size={16} />}
+                icon={<Icon as={Crown} color={C.gold} size="sm" />}
                 label={reward.prevLevel != null && reward.newLevel != null && reward.prevLevel !== reward.newLevel
                   ? t(`Niveau ${reward.prevLevel} → ${reward.newLevel}`, `Nivo ${reward.prevLevel} → ${reward.newLevel}`)
                   : t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)}
@@ -125,10 +126,10 @@ export default function GameOverCard({
             ) : null}
           </>
         )}
-        primary={onReplay ? { label: t('Rejouer', 'Jwe ankò'), icon: <RefreshCw color={C.onCoral} size={18} />, onPress: onReplay } : null}
+        primary={onReplay ? { label: t('Rejouer', 'Jwe ankò'), icon: <Icon as={RefreshCw} color={C.onCoral} size="md" />, onPress: onReplay } : null}
         secondary={shareSubject ? [{
           label: t('Partager mon score', 'Pataje nòt mwen'),
-          icon: <Share2 color={C.ink} size={18} />,
+          icon: <Icon as={Share2} color={C.ink} size="md" />,
           onPress: () => shareRef.current?.share({ mode: 'score', subject: shareSubject, score, total: maxScore }),
         }] : []}
         link={{ label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onExit }}

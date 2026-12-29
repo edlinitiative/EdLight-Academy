@@ -30,6 +30,8 @@ import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { JS_TAB_BAR } from '../onboarding/tourGeometry';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
+import AppIcon from '../components/ui/Icon';
 
 type Route = RouteProp<ExamsParamList, 'ExamBrowser'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamBrowser'>;
@@ -175,7 +177,7 @@ function ExamRow({
       ) : showSubject ? (
         // Across subjects the row is named by its subject: lead with its glyph.
         // (A year column already leads ungrouped rows; one-subject pages skip it.)
-        <SubjectGlyph color={accentOf(subject)} size={20} strokeWidth={1.75} />
+        <AppIcon as={SubjectGlyph} color={accentOf(subject)} size="md" />
       ) : null}
       <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>{title}</Text>
       {value ? (
@@ -192,10 +194,10 @@ function ExamRow({
             <MiniBar value={pct} width={44} style={{ marginTop: 4 }} />
           </View>
         ) : (
-          <CheckCircle2 color={colors.successInk} size={20} />
+          <Icon as={CheckCircle2} color={colors.successInk} size="md" />
         )
       ) : (
-        <ChevronRight color={colors.faint} size={20} />
+        <Icon as={ChevronRight} color={colors.faint} size="md" />
       )}
     </Press>
   );
@@ -481,7 +483,7 @@ export default function ExamBrowserScreen() {
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 44, minHeight: 44, justifyContent: 'center', paddingRight: 8 }}
           >
             {/* Labelled, so the icon explains itself (Ted: "I don't get this page"). */}
-            <SlidersHorizontal color={colors.azure} size={18} />
+            <Icon as={SlidersHorizontal} color={colors.azure} size="md" />
             <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.azure, fontVariant: ['tabular-nums'] }}>
               {activeFilterCount > 0 ? `${t('Filtres', 'Filt')} ${activeFilterCount}` : t('Filtres', 'Filt')}
             </Text>
@@ -602,7 +604,7 @@ export default function ExamBrowserScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: CORNER, backgroundColor: colors.surface }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{routeFilterLabel}</Text>
-              <X color={colors.muted} size={14} />
+              <Icon as={X} color={colors.muted} size="xs" />
             </TouchableOpacity>
           ) : null}
           {yearFilter !== 'Tout' && (
@@ -613,7 +615,7 @@ export default function ExamBrowserScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: CORNER, backgroundColor: colors.surface }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{yearFilter}</Text>
-              <X color={colors.muted} size={14} />
+              <Icon as={X} color={colors.muted} size="xs" />
             </TouchableOpacity>
           )}
           {statusFilter !== 'all' && (
@@ -623,7 +625,7 @@ export default function ExamBrowserScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: CORNER, backgroundColor: colors.surface }}
             >
               <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{statusFilter === 'done' ? t('Terminés', 'Fini') : t('À faire', 'Pou fè')}</Text>
-              <X color={colors.muted} size={14} />
+              <Icon as={X} color={colors.muted} size="xs" />
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={() => { setYearFilter('Tout'); setStatusFilter('all'); }} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 6 }}>
@@ -735,7 +737,7 @@ export default function ExamBrowserScreen() {
               accessibilityLabel={t('Fermer', 'Fèmen')}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
             >
-              <X color={colors.muted} size={22} />
+              <Icon as={X} color={colors.muted} size="lg" />
             </TouchableOpacity>
           </View>
 

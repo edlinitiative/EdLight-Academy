@@ -27,6 +27,7 @@ import Confetti from '../components/ui/Confetti';
 import PopIn from '../components/ui/PopIn';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import * as haptics from '../utils/haptics';
+import Icon from '../components/ui/Icon';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -397,14 +398,14 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                     ? t('Masquer le mot de passe', 'Kache modpas')
                     : t('Afficher le mot de passe', 'Montre modpas')}
                 >
-                  {showPw ? <EyeOff color={colors.muted} size={20} /> : <Eye color={colors.muted} size={20} />}
+                  {showPw ? <Icon as={EyeOff} color={colors.muted} size="md" /> : <Icon as={Eye} color={colors.muted} size="md" />}
                 </TouchableOpacity>
               </View>
               {isSignIn ? (
                 <View style={{ alignSelf: 'flex-end', marginTop: 8 }}>
                   {resetSent ? (
                     <View accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 }}>
-                      <Check color={colors.success} size={15} />
+                      <Icon as={Check} color={colors.success} size="sm" />
                       <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 13 }}>{t('Email envoyé', 'Imèl voye')}</Text>
                     </View>
                   ) : (
@@ -429,7 +430,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 15 }}>
                     {t('Un ami t’a invité ? Entre son code', 'Yon zanmi envite w ? Antre kòd li')}
                   </Text>
-                  {showReferral ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+                  {showReferral ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
                 </TouchableOpacity>
                 {showReferral && (
                   <View style={[fieldStyle('referral'), { marginTop: 4 }]}>
@@ -455,7 +456,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             {/* Inline error: a red line that says what to fix, no wash. */}
             {error && (
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-                <AlertCircle color={dangerInk} size={17} style={{ marginTop: 1 }} />
+                <Icon as={AlertCircle} color={dangerInk} size="sm" style={{ marginTop: 1 }} />
                 <Text accessibilityRole="alert" style={{ flex: 1, color: dangerInk, fontFamily: fonts.medium, fontSize: 15, lineHeight: 19 }}>{error}</Text>
               </View>
             )}
@@ -503,8 +504,8 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
           <PopIn>
             <View style={{ alignItems: 'center', gap: 10 }}>
               {celebration.result.kind === 'ok'
-                ? <PartyPopper color="#ffffff" size={44} strokeWidth={1.75} />
-                : <ThumbsUp color="#ffffff" size={44} strokeWidth={1.75} />}
+                ? <Icon as={PartyPopper} color="#ffffff" size={44} />
+                : <Icon as={ThumbsUp} color="#ffffff" size={44} />}
               {celebration.result.kind === 'ok' ? (
                 <>
                   <Text style={{ color: '#fff', fontFamily: fonts.heading, fontSize: 17, textAlign: 'center' }}>

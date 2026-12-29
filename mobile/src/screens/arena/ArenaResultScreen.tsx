@@ -16,6 +16,7 @@ import arenaHaptics from '../../components/arena/arenaHaptics';
 import { celebrationKey, type ResultSummary } from '../../utils/arenaResultTier';
 import { arenaBoard as C, arenaType, arenaRadius } from '../../theme/arenaTheme';
 import type { RootParamList } from '../../navigation/AppNavigator';
+import Icon from '../../components/ui/Icon';
 
 /**
  * What a student sees when it is over (audit #14).
@@ -241,7 +242,7 @@ export default function ArenaResultScreen() {
         return (
           <ArenaButton
             label={t('S’inscrire au prochain championnat', 'Enskri nan pwochen chanpyona a')}
-            icon={<Users color={C.onCoral} size={16} />}
+            icon={<Icon as={Users} color={C.onCoral} size="sm" />}
             onPress={() => { arenaHaptics.choose(); if (nextTournamentId) navigation.navigate('ArenaLobby', { tournamentId: nextTournamentId }); }}
           />
         );
@@ -249,7 +250,7 @@ export default function ArenaResultScreen() {
         return (
           <ArenaButton
             label={t('S’entraîner pour le prochain', 'Antrene w pou pwochen an')}
-            icon={<Zap color={C.onCoral} size={16} />}
+            icon={<Icon as={Zap} color={C.onCoral} size="sm" />}
             onPress={() => { arenaHaptics.choose(); navigation.navigate('Main', { screen: 'Trivia' } as any); }}
           />
         );
@@ -276,7 +277,7 @@ export default function ArenaResultScreen() {
                 <Text style={[arenaType.hero, { color: earned ? C.gold : C.ink }]}>{head.title}</Text>
                 <Text style={[arenaType.status, { color: C.inkSoft }]}>{head.sub}</Text>
               </View>
-              {earned ? <Trophy color={C.gold} size={30} /> : null}
+              {earned ? <Icon as={Trophy} color={C.gold} size="xl" /> : null}
             </View>
           </ArenaPanel>
         </StageEnter>
@@ -309,9 +310,9 @@ export default function ArenaResultScreen() {
             </StageEnter>
             <StageEnter playKey="result" index={3}>
               <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Stat icon={<Target color={C.muted} size={16} />} value={accuracyPct != null ? `${accuracyPct}%` : '–'} label={t('de bonnes réponses', 'bon repons')} />
-                <Stat icon={<Timer color={C.muted} size={16} />} value={avgMs ? `${(avgMs / 1000).toFixed(1)} s` : '–'} label={t('temps moyen', 'tan mwayèn')} />
-                <Stat icon={<Trophy color={C.muted} size={16} />} value={String(me.correct)} label={t('réponses justes', 'repons kòrèk')} />
+                <Stat icon={<Icon as={Target} color={C.muted} size="sm" />} value={accuracyPct != null ? `${accuracyPct}%` : '–'} label={t('de bonnes réponses', 'bon repons')} />
+                <Stat icon={<Icon as={Timer} color={C.muted} size="sm" />} value={avgMs ? `${(avgMs / 1000).toFixed(1)} s` : '–'} label={t('temps moyen', 'tan mwayèn')} />
+                <Stat icon={<Icon as={Trophy} color={C.muted} size="sm" />} value={String(me.correct)} label={t('réponses justes', 'repons kòrèk')} />
               </View>
             </StageEnter>
           </>
@@ -347,7 +348,7 @@ export default function ArenaResultScreen() {
           <View style={{ gap: 10 }}>
             {nextAction}
             {me ? (
-              <ArenaButton variant="secondary" label={t('Partager mon résultat', 'Pataje rezilta mwen')} icon={<Share2 color={C.signal} size={16} />} onPress={share} />
+              <ArenaButton variant="secondary" label={t('Partager mon résultat', 'Pataje rezilta mwen')} icon={<Icon as={Share2} color={C.signal} size="sm" />} onPress={share} />
             ) : null}
             <ArenaButton variant="secondary" label={t('Retour à l’Arène', 'Retounen nan Arèn nan')} onPress={toHub} />
           </View>

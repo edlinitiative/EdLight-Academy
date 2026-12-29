@@ -20,9 +20,11 @@
  * should ideally import JS_TAB_BAR from here so the two can never drift.
  */
 
+// P4 (2026-12-28): the flat full-width bar — `height` of content above a
+// bottom band of max(insets.bottom, minBottomOffset), no side margin.
 export const JS_TAB_BAR = {
-  height: 58,
-  margin: 20,
+  height: 50,
+  margin: 0,
   minBottomOffset: 12,
   tabCount: 5,
 } as const;

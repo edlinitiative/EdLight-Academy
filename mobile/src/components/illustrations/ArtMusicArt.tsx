@@ -1,19 +1,20 @@
 import React from 'react';
-import { Circle, Ellipse, Path } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Art & Musique: a paint palette and a note. */
-const ArtMusicArt = defineIllustration('art', 'art', (p) => (
-  <>
-    <Path d="M30 14C16 14 8 24 8 34C8 46 18 52 28 50C33 49 32 44 30 42C28 39 31 36 35 37C42 39 47 36 47 28C47 20 40 14 30 14Z" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Circle cx={20} cy={24} r={3.2} fill={p.deep} />
-    <Circle cx={30} cy={21} r={3} fill={p.mid} />
-    <Circle cx={39} cy={26} r={2.8} fill={p.deep} />
-    <Circle cx={16.5} cy={35} r={3} fill={p.mid} />
-    <Path d="M53 18V42" stroke={p.deep} {...STROKE} strokeWidth={2.4} />
-    <Ellipse cx={49} cy={43} rx={4.6} ry={3.5} fill={p.deep} transform="rotate(-20 49 43)" />
-    <Path d="M53 18C56 22 59 24 58 30" fill="none" stroke={p.deep} {...STROKE} strokeWidth={2.4} />
-  </>
-));
+/** Art & Musique: a painter's palette and its brush. */
+const ArtMusicArt = defineIllustration('art', 'art', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.pa('M62 24C92 24 112 42 112 64C112 80 100 86 90 82C80 78 74 86 78 94C80 100 72 104 62 104C34 104 16 86 16 64C16 42 34 24 62 24Z', { hero: true })}
+    {k.ci(38, 52, 8, { fill: p.deep, line: true })}
+    {k.ci(62, 40, 8, { fill: p.gold, line: true })}
+    {k.ci(86, 50, 8, { fill: p.strong, line: true })}
+    {k.ci(40, 80, 8, { fill: p.mid, line: true })}
+    {k.ln('M114 20L84 58', { w: 2.2 })}
+    {k.pa('M84 58L76 68Q72 74 78 72Q86 70 88 62Z', { fill: p.deep, line: true })}
+    </>
+  );
+});
 
 export default ArtMusicArt;

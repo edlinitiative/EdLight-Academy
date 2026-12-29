@@ -8,6 +8,7 @@ import { tapLight } from '../utils/haptics';
 import { courseVideoThumbs } from '../utils/videoThumb';
 import { courseSubjectIcon } from '../utils/subjectMeta';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 const CARD_W = 200;
 const THUMB_H = 112;
@@ -58,7 +59,7 @@ function VideoCourseCard({ course, onPress }: { course: any; onPress: () => void
             paddingHorizontal: 8, paddingVertical: 4,
           }}
         >
-          <Play color="#fff" size={10} fill="#fff" />
+          <Icon as={Play} color="#fff" size="xs" fill="#fff" />
           <Text style={[typeScale.micro, { color: '#fff' }]} maxFontSizeMultiplier={1.2}>
             {course.videoCount > 0
               ? `${course.videoCount} ${t('leçons', 'leson')}`
@@ -126,7 +127,7 @@ export default function VideoCoursesRail({
           style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
         >
           <Text style={[typeScale.bodyMd, { color: colors.azure }]}>{t('Voir tout', 'Wè tout')}</Text>
-          <ChevronRight color={colors.azure} size={14} />
+          <Icon as={ChevronRight} color={colors.azure} size="xs" />
         </PressableScale>
       </View>
       <FlatList

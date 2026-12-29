@@ -16,10 +16,11 @@ import { useTheme, fonts } from '../theme/theme';
 import {
   BackLink, PageTitle, StatNumber, Label, Meter, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine,
 } from '../components/bd';
-import { Skeleton } from '../components/StateViews';
+import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
-import { subjectIcon } from '../utils/subjectIcon';
 import { subjectDisplayName } from '../utils/examUtils';
 import { readinessExamForGrade, daysUntilExam, type PreparationRow } from '../utils/examReadiness';
 import { useReadinessTarget, useProfileDetails } from '../hooks/useProfileDetails';
@@ -30,6 +31,7 @@ import { ReadinessChart, Sparkline } from '../components/exams/ReadinessChart';
 import { usePercentileSuffix } from '../components/monbac/PercentileRow';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamPreparation'>;
 
@@ -38,6 +40,7 @@ export default function ExamPreparationScreen() {
   const readinessTarget = useReadinessTarget();
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const insets = useSafeAreaInsets();
   const centerColumn = useContentContainerStyle('readable');
   const language = useStore((s) => s.language);
@@ -79,10 +82,10 @@ export default function ExamPreparationScreen() {
         {!exam ? (
           <Label size={15} style={{ marginTop: 16 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>
         ) : prep.isLoading ? (
-          <>
-            <Skeleton width="100%" height={80} radius={CORNER} style={{ marginTop: 16 }} />
-            {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} width="100%" height={56} style={{ marginTop: 12 }} />)}
-          </>
+          <SkeletonGroup style={{ marginTop: 16 }}>
+            <Skeleton height={80} radius={CORNER} />
+            <SkeletonRows rows={5} value style={{ marginTop: 12 }} />
+          </SkeletonGroup>
         ) : (
           <>
             {/* Overall — a compact strip (≤ 88pt, Ted: "card is too big"):
@@ -101,7 +104,7 @@ export default function ExamPreparationScreen() {
                 <Label style={{ flex: 1 }}>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
                 {examDays != null ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <Calendar color={colors.azure} size={15} strokeWidth={2} />
+                    <Icon as={Calendar} color={colors.azure} size="sm" />
                     <StatNumber value={examDays} unit=" j" size={15} />
                   </View>
                 ) : null}
@@ -148,12 +151,12 @@ export default function ExamPreparationScreen() {
               return (
                 <ValueRow
                   key={r.subject}
-                  icon={subjectIcon(r.subject)}
+                  iconNode={<SubjectIcon subject={r.subject} />}
                   title={name}
                   subtitle={metaLine(basis(r), percentileSuffix(r.subject)) || undefined}
                   below={r.pct != null || ready ? (
                     <>
-                      {r.pct != null ? <Meter value={r.pct} target={readinessTarget} height={4} onSurface={false} /> : null}
+                      {r.pct != null ? <Meter value={r.pct} target={readinessTarget} height={4} onSurface={false} color={accentOf(r.subject)} /> : null}
                       {readyLine}
                     </>
                   ) : undefined}

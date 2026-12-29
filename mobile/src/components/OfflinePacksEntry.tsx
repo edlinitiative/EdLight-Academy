@@ -16,6 +16,7 @@ import PressableScale from './ui/PressableScale';
 import { tapLight } from '../utils/haptics';
 import { formatPackSize, type StoredPack } from '../../../shared/offlinePacks';
 import { packLibrary } from '../services/offlinePacks';
+import Icon from './ui/Icon';
 
 export function usePackSummary(kind: 'exam' | 'practice') {
   const { language, user } = useStore();
@@ -57,7 +58,7 @@ export function OfflinePacksHeaderButton({ onPress, kind = 'practice' }: { onPre
     >
       {({ pressed }) => (
         <View style={{ opacity: pressed ? 0.5 : 1 }}>
-          <Download color={colors.azure} size={22} strokeWidth={2} />
+          <Icon as={Download} color={colors.azure} size="lg" />
         </View>
       )}
     </Pressable>
@@ -88,14 +89,14 @@ export default function OfflinePacksEntry({ onPress, kind = 'exam', topRule = tr
     >
       {/* r12: a small muted line glyph, like the rows it sits among. */}
       <View style={leadWidth ? { width: leadWidth } : undefined}>
-        <Download color={colors.muted} size={20} strokeWidth={2} />
+        <Icon as={Download} color={colors.muted} size="md" />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink }}>{t('Hors ligne', 'San entènèt')}</Text>
         {subtitle ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{subtitle}</Text> : null}
         {waiting ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>{waiting}</Text> : null}
       </View>
-      <ChevronRight color={colors.faint} size={20} />
+      <Icon as={ChevronRight} color={colors.faint} size="md" />
     </PressableScale>
   );
 }

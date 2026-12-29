@@ -10,5 +10,6 @@
 export * from './registry';
 export { subjectIllustrationName } from './subjectIllustration';
 export { default as IllustrationTile, SubjectTile, TILE_SIZES, type TileSize } from './IllustrationTile';
+export { default as IllustrationCover, SubjectCover, type CoverAspect, type IllustrationCoverProps } from './IllustrationCover';
 export { illustrationPalette, useIllustrationPalette, type IllustrationTone, type IllustrationPalette } from './palette';
 export type { IllustrationProps, IllustrationComponent } from './base';

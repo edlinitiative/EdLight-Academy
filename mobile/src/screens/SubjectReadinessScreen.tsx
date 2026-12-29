@@ -20,9 +20,10 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Dumbbell, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, fonts, CORNER } from '../theme/theme';
+import { useTheme, fonts } from '../theme/theme';
 import { BackLink, StatNumber, Label, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine, Meter } from '../components/bd';
-import { Skeleton } from '../components/StateViews';
+import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
+import { useSubjectAccent } from '../theme/subjectAccent';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { usePq } from '../components/journey/practice/bdPractice';
 import { ReadinessChart, shortDate } from '../components/exams/ReadinessChart';
@@ -48,6 +49,7 @@ import { subjectMark, paperKindOf, chapterRightLabel, askedLabel, targetLabel } 
 import { subjectStatus, chapterStatusWord } from '../components/monbac/monBacView';
 import { RailHeader } from '../components/monbac/SubjectRail';
 import PercentileRow from '../components/monbac/PercentileRow';
+import AppIcon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SubjectReadiness'>;
 type Route = RouteProp<ExamsParamList, 'SubjectReadiness'>;
@@ -81,6 +83,7 @@ export default function SubjectReadinessScreen() {
   const { data: courses } = useCourses();
   const name = subjectDisplayName(subject);
   const Glyph = subjectIcon(subject);
+  const accent = useSubjectAccent(subject);
   // MB2 (8): lead with the student's own mark (always "≈": /20 from 20
   // answers, % from 10, nothing below), its bar against the objectif, and
   // the subject's status word (the same as the Mon Bac tile).
@@ -200,13 +203,17 @@ export default function SubjectReadinessScreen() {
         />
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-          <Glyph color={colors.azure} size={22} strokeWidth={1.75} />
+          <AppIcon as={Glyph} color={accent} size="lg" />
           <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>{name}</Text>
         </View>
         {header ? <Label size={15} style={{ marginTop: 2 }}>{header}</Label> : null}
 
         {s.loading ? (
-          <Skeleton width="100%" height={180} radius={CORNER} style={{ marginTop: 16 }} />
+          <SkeletonGroup style={{ marginTop: 16 }}>
+            <Skeleton width={120} height={34} radius={4} />
+            <Skeleton height={6} radius={3} style={{ marginTop: 12 }} />
+            <SkeletonRows rows={4} style={{ marginTop: 20 }} />
+          </SkeletonGroup>
         ) : (
           <>
             {mark ? (
@@ -234,7 +241,7 @@ export default function SubjectReadinessScreen() {
                     </Text>
                   ) : null}
                 </View>
-                <Meter value={mark.bar} target={meterTarget} onSurface={false} height={6} style={{ marginTop: 8 }} />
+                <Meter value={mark.bar} target={meterTarget} onSurface={false} height={6} color={accent} style={{ marginTop: 8 }} />
                 {/* Status on the left, the tick's label on the right (MB4: the target is named, as on Mon Bac). */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
                   {status?.tone === 'warn' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} /> : null}

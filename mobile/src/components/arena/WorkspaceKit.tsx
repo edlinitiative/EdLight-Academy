@@ -38,6 +38,7 @@ import {
   type Task,
 } from '../../../../shared/competition/workspace';
 import { isDeletedAccount } from '../../../../shared/competition/deletedAccount';
+import Icon from '../ui/Icon';
 
 /** Text inputs on the night: an opaque raised well, UI sans, 16pt. */
 export const arenaInputStyle: TextStyle = {
@@ -81,7 +82,7 @@ export function PersonFace({
             justifyContent: 'center',
           }}
         >
-          <UserRound color={C.muted} size={Math.round(size * 0.5)} />
+          <Icon as={UserRound} color={C.muted} size={Math.round(size * 0.5)} />
         </View>
       ) : (
         <Avatar seed={person.uid} config={person.avatar} size={size} still />

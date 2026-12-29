@@ -53,6 +53,7 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, type TriviaIntent } from '../utils/triviaIntent';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -394,8 +395,8 @@ function AnswerOption({
         })}
       >
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center' }}>
-          {right ? <Check color="#FFFFFF" size={16} strokeWidth={3} />
-            : wrong ? <X color="#FFFFFF" size={16} strokeWidth={3} />
+          {right ? <Icon as={Check} color="#FFFFFF" size="sm" />
+            : wrong ? <Icon as={X} color="#FFFFFF" size="sm" />
               : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: C.ink }}>{label}</Text>}
         </View>
         <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: C.ink }}>{opt}</Text>
@@ -538,7 +539,7 @@ export function QuizPlayer({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: SIDE, paddingTop: 8, minHeight: 44 }}>
         {onQuit ? (
           <Press onPress={onQuit} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Quitter la partie', 'Kite pati a')} style={({ pressed }) => ({ width: 32, height: 44, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
-            <X color={C.ink} size={24} strokeWidth={2} />
+            <Icon as={X} color={C.ink} size="lg" />
           </Press>
         ) : null}
         <View
@@ -560,7 +561,7 @@ export function QuizPlayer({
           accessibilityLiveRegion={urgent ? 'polite' : 'none'}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minWidth: 44, justifyContent: 'flex-end' }}
         >
-          <Clock color={urgent ? C.danger : C.muted} size={16} strokeWidth={2} />
+          <Icon as={Clock} color={urgent ? C.danger : C.muted} size="sm" />
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: urgent ? C.danger : C.ink, fontVariant: ['tabular-nums'], minWidth: 20, textAlign: 'right' }}>{timeLeft}</Text>
         </View>
       </View>
@@ -580,7 +581,7 @@ export function QuizPlayer({
             </View>
           ) : (
             <View accessible accessibilityLabel={t(`Série ${run}`, `Seri ${run}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Flame color={run > 1 ? '#F97316' : C.muted} size={18} strokeWidth={2} />
+              <Icon as={Flame} color={run > 1 ? '#F97316' : C.muted} size="md" />
               <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: run > 1 ? C.ink : C.muted, fontVariant: ['tabular-nums'] }}>{run}</Text>
             </View>
           )}
@@ -630,7 +631,7 @@ export function QuizPlayer({
         {confirmed ? (
           <PopIn from={0.96} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {isCorrect ? <Check color={C.success} size={20} strokeWidth={2.5} /> : picked === null ? <Clock color={C.danger} size={20} strokeWidth={2} /> : <X color={C.danger} size={20} strokeWidth={2.5} />}
+              {isCorrect ? <Icon as={Check} color={C.success} size="md" /> : picked === null ? <Icon as={Clock} color={C.danger} size="md" /> : <Icon as={X} color={C.danger} size="md" />}
               <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, fontSize: 17, color: isCorrect ? C.success : C.danger }}>
                 {isCorrect ? t('Bravo !', 'Bravo !') : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
               </Text>
@@ -651,7 +652,7 @@ export function QuizPlayer({
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>
               {idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
             </Text>
-            <ArrowRight color={C.onCoral} size={20} strokeWidth={2.25} />
+            <Icon as={ArrowRight} color={C.onCoral} size="md" />
           </Press>
         </View>
       ) : null}
@@ -718,14 +719,14 @@ function TriviaResults({
   const leadChallenge = resultPrimary(intent, !!onChallenge) === 'challenge';
   const shareAction = {
     label: t('Partager', 'Pataje'),
-    icon: <Share2 color={C.onCoral} size={18} />,
+    icon: <Icon as={Share2} color={C.onCoral} size="md" />,
     onPress: () => shareRef.current?.share({ mode: 'score', subject: shareSubject, score, total }),
   };
   const challengeAction = onChallenge ? {
     label: challenging
       ? t('Préparation du défi…', 'N ap prepare defi a…')
       : leadChallenge ? t('Envoyer le défi', 'Voye defi a') : t('Défier un ami', 'Defye yon zanmi'),
-    icon: <Swords color={leadChallenge ? C.onCoral : C.ink} size={18} />,
+    icon: <Icon as={Swords} color={leadChallenge ? C.onCoral : C.ink} size="md" />,
     busy: challenging,
     accessibilityHint: t('Envoie ces mêmes questions à un ami', 'Voye menm kesyon sa yo bay yon zanmi'),
     onPress: async () => {
@@ -752,18 +753,18 @@ function TriviaResults({
         scoreLine={t(`${pct} % de bonnes réponses`, `${pct} % bon repons`)}
         chips={(
           <>
-            {xpEarned > 0 ? <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${xpEarned} XP`} /> : null}
+            {xpEarned > 0 ? <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${xpEarned} XP`} /> : null}
             {breakdown.perfect > 0 ? <RewardChip earned label={t(`+${breakdown.perfect} sans faute`, `+${breakdown.perfect} san fot`)} /> : null}
             {breakdown.dailyBonus > 0 ? <RewardChip earned label={t(`+${breakdown.dailyBonus} défi du jour`, `+${breakdown.dailyBonus} defi jodi a`)} /> : null}
-            {reward?.leveledUp ? <RewardChip earned icon={<Crown color={C.gold} size={16} />} label={t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)} /> : null}
-            {freezeEarned ? <RewardChip earned icon={<Snowflake color={C.gold} size={16} />} label={t('Gel de série gagné', 'Jèl seri genyen')} /> : null}
-            {days > 0 ? <RewardChip icon={<Flame color={C.coral} size={16} />} label={t(`Série ${days} jours`, `Seri ${days} jou`)} /> : null}
+            {reward?.leveledUp ? <RewardChip earned icon={<Icon as={Crown} color={C.gold} size="sm" />} label={t(`Niveau ${reward.newLevel}`, `Nivo ${reward.newLevel}`)} /> : null}
+            {freezeEarned ? <RewardChip earned icon={<Icon as={Snowflake} color={C.gold} size="sm" />} label={t('Gel de série gagné', 'Jèl seri genyen')} /> : null}
+            {days > 0 ? <RewardChip icon={<Icon as={Flame} color={C.coral} size="sm" />} label={t(`Série ${days} jours`, `Seri ${days} jou`)} /> : null}
           </>
         )}
         primary={leadChallenge && challengeAction ? challengeAction : shareAction}
         secondary={[
-          ...(leadChallenge ? [{ ...shareAction, icon: <Share2 color={C.ink} size={18} /> }] : []),
-          { label: t('Rejouer', 'Rejwe'), icon: <RefreshCw color={C.ink} size={18} />, onPress: onRetry },
+          ...(leadChallenge ? [{ ...shareAction, icon: <Icon as={Share2} color={C.ink} size="md" /> }] : []),
+          { label: t('Rejouer', 'Rejwe'), icon: <Icon as={RefreshCw} color={C.ink} size="md" />, onPress: onRetry },
           ...(!leadChallenge && challengeAction ? [challengeAction] : []),
         ]}
         link={mistakes.length > 0
@@ -1173,7 +1174,7 @@ export default function TriviaScreen() {
           {dailyDoneNote && (
             <View pointerEvents="none" style={{ position: 'absolute', top: 10, left: 20, right: 20, zIndex: 10, alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceRaised, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 10 }}>
-                <Check color={C.success} size={16} />
+                <Icon as={Check} color={C.success} size="sm" />
                 <Text style={[arenaType.status, { color: C.ink }]} numberOfLines={1}>
                   {t(
                     `Défi du jour déjà terminé : ${daily?.score ?? ''}/${daily?.total ?? ''}. Reviens demain.`,

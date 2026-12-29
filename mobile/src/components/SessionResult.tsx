@@ -20,6 +20,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTheme, fonts } from '../theme/theme';
 import { BackLink, StatNumber, Label, TextLink, ActionBar, actionBarSpace, metaLine, MiniBar } from './bd';
 import SubjectIcon from './ui/SubjectIcon';
+import { IllustrationTile } from './illustrations';
 import { useReduceMotion } from '../utils/motion';
 import { finishBeats } from '../utils/sessionFinish';
 import SessionTrack from './question/SessionTrack';
@@ -30,6 +31,7 @@ import { success as hapticSuccess } from '../utils/haptics';
 import { useContentContainerStyle } from './ui/ContentContainer';
 import type { SessionSummary } from '../utils/sessionSummary';
 import { nothingAnswered } from '../utils/sessionEmpty';
+import Icon from './ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -162,10 +164,13 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
             the score, the track, what moved, the next step: one short
             orchestrated entrance (opacity + 8pt rise), off under Reduce Motion. */}
         <Animated.View entering={enter(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <CircleCheck color={colors.azure} size={20} strokeWidth={2} />
+          <Icon as={CircleCheck} color={colors.azure} size="md" />
           <Label size={15}>{title || t('Séance terminée', 'Seyans lan fini')}</Label>
         </Animated.View>
-        <Animated.View entering={enter(1)} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, marginTop: 8 }}>
+        {/* P3: half or better earns the 96pt "Terminé" drawing beside the score
+            (a medal on 2/10 would read as fake praise). Same row, no card. */}
+        <Animated.View entering={enter(1)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
           <StatNumber
             value={correct}
             unit={`/${total}`}
@@ -180,6 +185,8 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
               {`≈ ${approx20}/20`}
             </Text>
           ) : null}
+        </View>
+        {total > 0 && correct * 2 >= total ? <IllustrationTile name="done" size={96} /> : null}
         </Animated.View>
         <Animated.View entering={enter(1)}>
           <SessionTrack marks={marks} style={{ marginTop: 16 }} />
@@ -204,7 +211,7 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
             style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, marginTop: rows.length ? 16 : 32 }}>
             {tomorrow?.subject
               ? <SubjectIcon subject={tomorrow.subject} />
-              : <CalendarDays color={colors.azure} size={20} strokeWidth={1.75} />}
+              : <Icon as={CalendarDays} color={colors.azure} size="md" />}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
                 {tomorrowWhat ? t(`Demain : ${tomorrowWhat}`, `Demen : ${tomorrowWhat}`) : t('Demain', 'Demen')}

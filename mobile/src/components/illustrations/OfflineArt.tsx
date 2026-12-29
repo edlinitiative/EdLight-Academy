@@ -1,14 +1,19 @@
 import React from 'react';
-import { Path } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Offline: a cloud with a download arrow. */
-const OfflineArt = defineIllustration('offline', 'general', (p) => (
-  <>
-    <Path d="M19 43C12 43 9 37 11 32C12.5 28 16 26.5 19.5 27C20.5 20 26 16 32 16C39 16 43.5 21 44.5 26.5C50 26.5 54 30.5 54 35C54 39.5 50.5 43 46 43Z" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M32 26V46M26 40L32 46L38 40" fill="none" stroke={p.deep} {...STROKE} strokeWidth={2.4} />
-    <Path d="M24 53H40" stroke={p.mid} {...STROKE} strokeWidth={2.4} />
-  </>
-));
+/** Hors ligne: a phone receiving a download, a cloud behind it. */
+const OfflineArt = defineIllustration('offline', 'general', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.pa('M24 54H58C66 54 70 48 70 42C70 35 64 30 57 31C55 24 48 20 41 20C32 20 26 27 26 35C19 36 16 41 16 46C16 51 20 54 24 54Z', { fill: p.mid })}
+    {k.rr(52, 28, 48, 80, { hero: true, r: 8 })}
+    {k.rr(58, 38, 36, 58, { fill: p.soft, r: 3 })}
+    {k.ln('M76 46V72', { c: p.deep, w: 1.8 })}
+    {k.pa('M66 66L76 78L86 66Z', { fill: p.deep, line: true })}
+    {k.ln('M66 86H86', { c: p.deep, w: 1.5 })}
+    </>
+  );
+});
 
 export default OfflineArt;

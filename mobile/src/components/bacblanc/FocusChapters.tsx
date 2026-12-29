@@ -9,8 +9,10 @@ import { ChevronRight } from 'lucide-react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { quietGrey } from '../bd';
 import { subjectIcon } from '../../utils/subjectIcon';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { chapterInfo } from '../../data/questionChapters';
 import type { FocusView } from './types';
+import AppIcon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -21,6 +23,7 @@ export default function FocusChapters({ items, t, onOpen, busyId }: {
   busyId?: string | null;
 }) {
   const { colors, isDark } = useTheme();
+  const accentOf = useSubjectAccentFn();
   return (
     <View>
       {items.map((c) => {
@@ -31,12 +34,12 @@ export default function FocusChapters({ items, t, onOpen, busyId }: {
             accessibilityLabel={t(`${c.title}, ${Math.round(c.lost)} points perdus`, `${c.title}, ${Math.round(c.lost)} pwen pèdi`)}>
             {({ pressed }) => (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 52, opacity: pressed ? 0.6 : 1 }}>
-                <Icon color={colors.azure} size={20} strokeWidth={1.75} />
+                <AppIcon as={Icon} color={accentOf(c.subject || chapterInfo(c.chapterId)?.subject || '')} size="md" />
                 <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{c.title}</Text>
                 {busyId === c.chapterId
                   ? <ActivityIndicator size="small" color={colors.azure} />
                   : <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{lost}</Text>}
-                <ChevronRight color={quietGrey(isDark)} size={18} strokeWidth={2} />
+                <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
               </View>
             )}
           </Pressable>

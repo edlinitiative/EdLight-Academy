@@ -15,7 +15,7 @@ import NetworkStatus from '../components/NetworkStatus';
 import SandraScreen from '../screens/SandraScreen';
 import StudyPlanScreen from '../screens/StudyPlanScreen';
 import LeaderboardScreen from '../screens/LeaderboardScreen';
-import MySchoolScreen from '../screens/MySchoolScreen';
+import { ProfileStack } from './tabScreens';
 import ChallengeScreen from '../screens/ChallengeScreen';
 import TeachScreen from '../screens/TeachScreen';
 import ClassesScreen from '../screens/ClassesScreen';
@@ -85,8 +85,14 @@ export type RootParamList = {
   Sandra: { ask?: string } | undefined;
   StudyPlan: undefined;
   Leaderboard: undefined;
-  /** Mon école. `preview` and `school` are dev-only (screenshots; see hooks/useSchoolPage). */
+  /**
+   * ALIAS (P4): Mon école is now the `School` TAB. This root route only
+   * forwards to it, so old `navigate('MySchool')` calls keep working.
+   * `preview` and `school` are dev-only (screenshots; see hooks/useSchoolPage).
+   */
   MySchool: { preview?: string | boolean; school?: string } | undefined;
+  /** Profil (P4): a root stack screen opened from the header avatar, no longer a tab. */
+  Profile: undefined;
   /** DEV ONLY: illustration catalogue (edlight://dev/illustrations?size=96&scheme=dark). */
   DevIllustrations: { size?: string; scheme?: string; group?: string } | undefined;
   Teach: undefined;
@@ -138,7 +144,24 @@ export function navigateToTab(tab: string, opts?: { daily?: boolean }) {
   if (opts?.daily) {
     useStore.getState().setPendingDailyChallenge(true);
   }
-  (navigationRef.navigate as any)('Main', { screen: tab });
+  // P4: Profil left the tab bar (it is a root screen now) and Mon école joined
+  // it as `School`. Old callers (App.tsx's notification taps send 'Profile')
+  // keep working through these aliases.
+  if (tab === 'Profile') { (navigationRef.navigate as any)('Profile'); return; }
+  (navigationRef.navigate as any)('Main', { screen: tab === 'MySchool' ? 'School' : tab });
+}
+
+/**
+ * The old root `MySchool` route, kept as an alias: it forwards to the
+ * `School` tab, popping back to the existing Main route.
+ */
+function MySchoolAlias({ navigation, route }: any) {
+  useEffect(() => {
+    // popTo, not navigate: in React Navigation 7 `navigate('Main')` from here
+    // PUSHED a second Main over this alias instead of returning to the first.
+    navigation.popTo('Main', { screen: 'School', params: route.params });
+  }, [navigation, route.params]);
+  return null;
 }
 
 // Modal wrappers: give the screens a working X button (goBack) — they're
@@ -183,7 +206,10 @@ function navigateFromSandra(navigation: any, path: string) {
     navigation.goBack();
     navigation.navigate('Leaderboard');
   } else if (p.startsWith('/profile')) {
-    goTab('Profile');
+    navigation.goBack();
+    navigation.navigate('Profile');
+  } else if (p.startsWith('/ecole') || p.startsWith('/school')) {
+    goTab('School');
   }
 }
 
@@ -280,7 +306,7 @@ const linking = {
         const params: Record<string, string> = {};
         if (q.preview === '1') params.preview = '1';
         if (q.school) params.school = q.school;
-        return { routes: [{ name: 'Main' }, { name: 'MySchool', params }] } as any;
+        return { routes: [{ name: 'Main', state: { routes: [{ name: 'School', params }] } }] } as any;
       }
     }
     const target = resolveAppPath(path);
@@ -469,9 +495,14 @@ export default function AppNavigator() {
                 options={tx('slide_from_right')}
               />
               <Stack.Screen
-                name="MySchool"
-                component={MySchoolScreen}
+                name="Profile"
+                component={ProfileStack}
                 options={tx('slide_from_right')}
+              />
+              <Stack.Screen
+                name="MySchool"
+                component={MySchoolAlias}
+                options={{ animation: 'none' }}
               />
               {__DEV__ && IllustrationCatalogScreen ? (
                 <Stack.Screen name="DevIllustrations" component={IllustrationCatalogScreen} options={tx('slide_from_right')} />

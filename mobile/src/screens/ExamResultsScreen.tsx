@@ -40,6 +40,7 @@ import { QuietButton } from '../components/ExamBits';
 import { calmTitle } from '../components/ExamSectionContext';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
+import Icon from '../components/ui/Icon';
 
 type Route = RouteProp<ExamsParamList, 'ExamResults'>;
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamResults'>;
@@ -198,20 +199,20 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             {isUnanswered
-              ? <Circle color={colors.faint} size={13} strokeWidth={2.4} />
+              ? <Icon as={Circle} color={colors.faint} size="xs" />
               : isPending
-                ? <HelpCircle color={colors.faint} size={14} strokeWidth={2.4} />
+                ? <Icon as={HelpCircle} color={colors.faint} size="xs" />
                 : isCorrect
-                ? <CheckCircle2 color={colors.successInk} size={14} strokeWidth={2.4} />
-                : <XCircle color={isPartial ? colors.warnInk : colors.dangerInk} size={14} strokeWidth={2.4} />}
+                ? <Icon as={CheckCircle2} color={colors.successInk} size="xs" />
+                : <Icon as={XCircle} color={isPartial ? colors.warnInk : colors.dangerInk} size="xs" />}
             <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: neutral ? colors.faint : isCorrect ? colors.successInk : isPartial ? colors.warnInk : colors.dangerInk }}>
               {statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1)}
             </Text>
           </View>
         </View>
         {expanded
-          ? <ChevronUp color={colors.muted} size={18} />
-          : <ChevronDown color={colors.muted} size={18} />}
+          ? <Icon as={ChevronUp} color={colors.muted} size="md" />
+          : <Icon as={ChevronDown} color={colors.muted} size="md" />}
       </View>
       {expanded && (
         <View style={{ paddingLeft: 40, paddingBottom: 18, gap: 14 }}>
@@ -304,7 +305,7 @@ function EssayCorrige({ question, t }: { question: any; t: (fr: string, ht: stri
         <Text style={{ fontSize: 15, color: colors.azure, fontFamily: fonts.bold }}>
           {open ? t('Masquer le corrigé', 'Kache koreksyon an') : t('Voir le corrigé', 'Wè koreksyon an')}
         </Text>
-        {open ? <ChevronUp size={18} color={colors.azure} /> : <ChevronDown size={18} color={colors.azure} />}
+        {open ? <Icon as={ChevronUp} size="md" color={colors.azure} /> : <Icon as={ChevronDown} size="md" color={colors.azure} />}
       </TouchableOpacity>
       {open ? (
         <View style={{ padding: 16, backgroundColor: colors.surface }}>
@@ -729,7 +730,7 @@ export default function ExamResultsScreen() {
             accessibilityLabel={t('Partager mon score', 'Pataje nòt mwen')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44, marginTop: 6 }}
           >
-            <Share2 color={colors.azure} size={16} />
+            <Icon as={Share2} color={colors.azure} size="sm" />
             <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Partager mon score', 'Pataje nòt mwen')}</Text>
           </Pressable>
         )}
@@ -765,7 +766,7 @@ export default function ExamResultsScreen() {
               {user?.uid && !grading && !result?._queued ? (
                 <QuietButton
                   onPress={gradeNow}
-                  icon={<RefreshCw color={colors.azure} size={16} />}
+                  icon={<Icon as={RefreshCw} color={colors.azure} size="sm" />}
                   label={t('Corriger maintenant', 'Korije kounye a')}
                   accessibilityLabel={t('Corriger maintenant', 'Korije kounye a')}
                   style={{ alignSelf: 'flex-start' }}

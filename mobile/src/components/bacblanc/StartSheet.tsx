@@ -11,6 +11,7 @@ import { Press, TextLink, metaLine } from '../bd';
 import MonBacSheet from '../monbac/MonBacSheet';
 import type { PaperView } from './types';
 import { minutesLabel, paperTitle, ptsLabel } from './format';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -29,7 +30,7 @@ export default function StartSheet({ paper, t, busy, onStart, onClose }: {
       {p ? (
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-            <Timer color={colors.muted} size={15} strokeWidth={1.75} />
+            <Icon as={Timer} color={colors.muted} size="sm" />
             <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
           </View>
           {p.minutes ? (

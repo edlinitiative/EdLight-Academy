@@ -11,6 +11,7 @@ import { ARENA_DEMO_URL } from '../../navigation/arenaLinks';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { TEAM_SIZE } from '../../../../shared/leaderboardAgg';
 import type { TriviaIntent } from '../../utils/triviaIntent';
+import Icon from '../../components/ui/Icon';
 
 /**
  * The Arena hub as a root route — where /arena deep links, "Retour à l'Arène"
@@ -60,7 +61,7 @@ export default function ArenaHubScreen() {
                 {section === 'demo' ? (
                   <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <MonitorPlay color={C.signal} size={20} />
+                      <Icon as={MonitorPlay} color={C.signal} size="md" />
                       <Text style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('La démo du championnat', 'Demo chanpyona a')}</Text>
                     </View>
                     <Text style={[arenaType.body, { color: C.muted }]}>
@@ -73,7 +74,7 @@ export default function ArenaHubScreen() {
                 ) : (
                   <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                      <Trophy color={C.coral} size={20} />
+                      <Icon as={Trophy} color={C.coral} size="md" />
                       <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink, flex: 1 }]}>{t('Le championnat inter-écoles', 'Chanpyona ant lekòl yo')}</Text>
                     </View>
                     <Text style={[arenaType.body, { color: C.inkSoft }]}>
@@ -95,7 +96,7 @@ export default function ArenaHubScreen() {
                   label={t('Ouvrir la démo sur le web', 'Louvri demo a sou entènèt')}
                   accessibilityHint={t('S’ouvre dans un navigateur', 'L ap louvri nan yon navigatè')}
                   onPress={openDemo}
-                  icon={<ExternalLink color={C.ink} size={16} />}
+                  icon={<Icon as={ExternalLink} color={C.ink} size="sm" />}
                   style={{ backgroundColor: C.surfaceRaised }}
                 />
               </View>

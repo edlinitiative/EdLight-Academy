@@ -4,7 +4,7 @@
  *   edlight://dev/illustrations            (64pt grid)
  *   edlight://dev/illustrations?size=96    (48 | 64 | 96)
  *   edlight://dev/illustrations?scheme=dark (dark panel first)
- *   edlight://dev/illustrations?group=sections (subjects | sections only)
+ *   edlight://dev/illustrations?group=sections (subjects | sections | covers only)
  */
 import React from 'react';
 import { ScrollView, Text, View, Pressable } from 'react-native';
@@ -13,6 +13,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { lightColors, darkColors, fonts, type ColorScheme } from '../../theme/theme';
 import {
   IllustrationTile,
+  IllustrationCover,
   SUBJECT_ILLUSTRATIONS,
   SECTION_ILLUSTRATIONS,
   TILE_SIZES,
@@ -47,6 +48,14 @@ const LABELS: Record<IllustrationName, string> = {
   empty: 'Vide',
   done: 'Terminé',
   plan: 'Plan',
+  citadel: 'Citadelle',
+  mountain: 'Défi',
+  duel: 'Duel',
+  quiz: 'Quiz express',
+  survival: 'Survie',
+  interschool: 'Inter-écoles',
+  cards: 'Banque de questions',
+  streak: 'Régularité',
 };
 
 const SUBJECTS = Object.keys(SUBJECT_ILLUSTRATIONS) as IllustrationName[];
@@ -84,6 +93,16 @@ function Panel({ scheme, size, group }: { scheme: ColorScheme; size: TileSize; g
         <>
           <Text style={[h, group === 'sections' ? null : { marginTop: 20 }]}>Sections · {scheme}</Text>
           <Grid names={SECTIONS} size={size} scheme={scheme} />
+        </>
+      ) : null}
+      {group === 'covers' ? (
+        <>
+          <Text style={h}>Couvertures · {scheme}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {(['math', 'physics', 'chemistry', 'history', 'bac', 'prefac', 'progress', 'school', 'arena', 'kreyol'] as IllustrationName[]).map((n, i) => (
+              <IllustrationCover key={n} name={n} width={i % 3 === 2 ? 112 : 170} aspect={i % 3 === 2 ? 'square' : i % 3 === 1 ? 'card' : 'wide'} play={i % 3 === 0} duration={i % 3 === 0 ? '10:24' : undefined} scheme={scheme} />
+            ))}
+          </View>
         </>
       ) : null}
     </View>

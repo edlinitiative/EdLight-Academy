@@ -29,6 +29,7 @@ import { isGradable, statusOf, type AnswerStatusKind, type LogEntry, type Sessio
 import ExplainButton from '../../sandra/ExplainButton';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
 import { Status, usePq } from './bdPractice';
+import Icon from '../../ui/Icon';
 
 /** Kept for callers that still colour by status: words colour and tint. */
 export function useStatusTone(kind: AnswerStatusKind) {
@@ -159,8 +160,8 @@ export function AnswerOption({
           }}
         >
           <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center', opacity: faded ? 0.6 : 1 }}>
-            {mark === 'ok' ? <Check color={pq.onKey} size={16} strokeWidth={3} />
-              : mark === 'bad' ? <X color={pq.onKey} size={16} strokeWidth={3} />
+            {mark === 'ok' ? <Icon as={Check} color={pq.onKey} size="sm" />
+              : mark === 'bad' ? <Icon as={X} color={pq.onKey} size="sm" />
                 : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink }}>{letter}</Text>}
           </View>
           <View style={{ flex: 1, opacity: faded ? 0.6 : 1 }}>
@@ -232,8 +233,8 @@ export function Correction({
         <View accessible accessibilityRole="text" accessibilityLiveRegion="polite"
           accessibilityLabel={letterLine ? `${liveWords}. ${letterLine}` : liveWords}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {kind === 'correct' ? <Check color={pq.ok} size={20} strokeWidth={2.5} />
-            : kind === 'incorrect' ? <X color={pq.bad} size={20} strokeWidth={2.5} /> : null}
+          {kind === 'correct' ? <Icon as={Check} color={pq.ok} size="md" />
+            : kind === 'incorrect' ? <Icon as={X} color={pq.bad} size="md" /> : null}
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: kind === 'correct' ? pq.ok : kind === 'incorrect' ? pq.bad : colors.ink }}>{liveWords}</Text>
         </View>
       ) : (

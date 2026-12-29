@@ -8,7 +8,8 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { SectionTitle, ValueRow, MiniBar, META_SEP } from '../bd';
-import { subjectIcon } from '../../utils/subjectIcon';
+import SubjectIcon from '../ui/SubjectIcon';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { subjectDisplayName } from '../../utils/examUtils';
 import type { MonBac } from '../../hooks/useMonBac';
 import { tileValue, subjectStatus } from './monBacView';
@@ -27,6 +28,7 @@ export default function SubjectRows({ subjects, mode, target20, targetPct, t, on
   bare?: boolean;
 }) {
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   if (subjects.length === 0) return null;
   return (
     <View>
@@ -42,7 +44,7 @@ export default function SubjectRows({ subjects, mode, target20, targetPct, t, on
         return (
           <ValueRow
             key={s.subject}
-            icon={subjectIcon(s.subject)}
+            iconNode={<SubjectIcon subject={s.subject} />}
             title={name}
             subtitle={status ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
@@ -56,7 +58,7 @@ export default function SubjectRows({ subjects, mode, target20, targetPct, t, on
               ? <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${v.value}${v.unit}`}</Text>
               : v.value) : undefined}
             valueSuffix={v && !(mode === 'estimate' && v.unit === ' %') ? v.unit : undefined}
-            valueBelow={v ? <MiniBar value={v.bar} width={56} style={{ marginTop: 6 }} /> : undefined}
+            valueBelow={v ? <MiniBar value={v.bar} width={56} color={accentOf(s.subject)} style={{ marginTop: 6 }} /> : undefined}
             onPress={() => onOpen(s.subject)}
             accessibilityLabel={[name, coef, v ? v.spoken : papers, status?.word].filter(Boolean).join(', ')}
             last

@@ -18,6 +18,7 @@ import { WifiOff, RefreshCw, Check } from 'lucide-react-native';
 import { useColors, fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import type { SyncTone } from '../../../../shared/syncStatus';
+import AppIcon from '../ui/Icon';
 
 export const OFFLINE_BAR_FADE_MS = 200;
 
@@ -69,7 +70,7 @@ export default function OfflineBar({ message }: { message: { tone: SyncTone; tex
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-        <Icon color={colors.muted} size={13} strokeWidth={2} />
+        <AppIcon as={Icon} color={colors.muted} size="xs" />
         <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: colors.muted }}>{text}</Text>
       </View>
     </Animated.View>

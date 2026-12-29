@@ -7,6 +7,7 @@ import { useStreak } from '../hooks/useStreak';
 import PressableScale from './ui/PressableScale';
 import { radius, useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 /**
  * Mission du jour — the home screen's single "do this now" card. Absorbs the
@@ -45,7 +46,7 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
             alignItems: 'center', justifyContent: 'center',
           }}
         >
-          <Check color={colors.successInk} size={20} />
+          <Icon as={Check} color={colors.successInk} size="md" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
@@ -57,7 +58,7 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
               : t('Reviens demain pour la prochaine', 'Tounen demen pou pwochen an')}
           </Text>
         </View>
-        <ChevronRight color={colors.faint} size={18} />
+        <Icon as={ChevronRight} color={colors.faint} size="md" />
       </PressableScale>
     );
   }
@@ -81,7 +82,7 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
           alignItems: 'center', justifyContent: 'center',
         }}
       >
-        <Timer color={colors.azure} size={20} />
+        <Icon as={Timer} color={colors.azure} size="md" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
@@ -93,7 +94,7 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
             : t('Quiz éclair · 2 min · commence ta série', 'Quiz rapid · 2 min · kòmanse seri ou')}
         </Text>
       </View>
-      <ChevronRight color={colors.faint} size={18} />
+      <Icon as={ChevronRight} color={colors.faint} size="md" />
     </PressableScale>
   );
 }

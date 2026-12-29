@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { CORNER } from '../theme/theme';
-import { View, Text, ScrollView, Share, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Share, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,9 +17,8 @@ import {
   Fill, PageTitle, BackLink, SECTION_GAP,
 } from '../components/bd';
 import { tabBarSpace } from '../navigation/tabBarSpace';
-import { StatNumber, MiniBar, SectionTitle, ValueRow, ActionBar, actionBarSpace, IconButton, META_SEP, metaLine } from '../components/bd';
-import BoardCover, { boardCropFor, withBoardCover } from '../components/courses/BoardCover';
-import { courseVideoThumbs } from '../utils/videoThumb';
+import { StatNumber, MiniBar, SectionTitle, ValueRow, ActionBar, actionBarSpace, IconButton, META_SEP, metaLine, Press } from '../components/bd';
+import BoardCover, { boardCropFor } from '../components/courses/BoardCover';
 import {
   summarize, lessonMastery, masteryNextStep,
   courseLessonIds, chapterTestReady, type ProgressMap,
@@ -51,6 +50,15 @@ import { useTheme, courseTint } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { useBacCounts, prepareChapterBac, BAC_MIN } from '../components/courses/auBac';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
+import { ArrowLeft } from 'lucide-react-native';
+import { IllustrationTile, SubjectTile } from '../components/illustrations';
+import { CoursTabs, SectionHead, Still, MediaRow, ThinBar, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { useSkillDotColor } from '../components/ui/SkillStatus';
+import {
+  chapterProgress, heroLesson, lessonKind, lessonRowMeta, expressLessons, durationBadge, videoCount,
+  chapterCrumb, curatedCoverUris, lessonArt,
+} from '../components/courses/coursData';
+import Icon from '../components/ui/Icon';
 
 type Route = RouteProp<CoursesParamList, 'CourseDetail'>;
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseDetail'>;
@@ -244,8 +252,8 @@ function ChapterCard({
           </View>
         ) : null}
         {open
-          ? <ChevronUp color={colors.faint} size={18} strokeWidth={2} />
-          : <ChevronDown color={colors.faint} size={18} strokeWidth={2} />}
+          ? <Icon as={ChevronUp} color={colors.faint} size="md" />
+          : <Icon as={ChevronDown} color={colors.faint} size="md" />}
       </PressableScale>
 
       {toTest ? (
@@ -261,7 +269,7 @@ function ChapterCard({
         >
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} />
           <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('À tester', 'Pou teste')}</Text>
-          <ChevronRight color={colors.faint} size={18} />
+          <Icon as={ChevronRight} color={colors.faint} size="md" />
         </PressableScale>
       ) : null}
 
@@ -305,6 +313,7 @@ export default function CourseDetailScreen() {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const offline = useOffline();
   const skillMap = useSkills(user?.uid ?? null);
+  const skillDotColor = useSkillDotColor();
 
   const [activeLesson, setActiveLesson] = useState<any | null>(null);
   /** The lesson whose player starts without the facade (pressed play on the cover). */
@@ -317,6 +326,13 @@ export default function CourseDetailScreen() {
   /** Lesson page: the back bar gets its hairline once the page scrolls under it. */
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { setScrolled(false); }, [activeLesson?.id]);
+  // Chapter page (P4, pack 03-cours): the chapter on show, its segment, and
+  // the lesson whose flashcards (Fiches) are open.
+  const [focusChapter, setFocusChapter] = useState<number | null>(null);
+  const [chapterTab, setChapterTab] = useState<'lessons' | 'exercises' | 'cards'>('lessons');
+  const [cardsLesson, setCardsLesson] = useState<any | null>(null);
+  const { width: windowW } = useWindowDimensions();
+  const [innerW, setInnerW] = useState(windowW - COURS_GUTTER * 2);
   const practiceRowRef = useRef<View>(null);
   const landedFor = useRef<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -386,7 +402,10 @@ export default function CourseDetailScreen() {
   }, [allLessons, lessonId, autoplay]);
 
   // A new chapter request from the Cours tab scrolls again.
-  useEffect(() => { scrolledToChapter.current = false; chapterY.current = null; }, [chapterIndex]);
+  useEffect(() => {
+    scrolledToChapter.current = false; chapterY.current = null;
+    setFocusChapter(null); setChapterTab('lessons');
+  }, [chapterIndex]);
 
   // Whatever lesson is open is the place Home resumes (Préc./Suiv. included).
   useEffect(() => {
@@ -412,7 +431,6 @@ export default function CourseDetailScreen() {
     () => summarizeLessons(courseLessonIds(course), progress as ProgressMap),
     [course, progress],
   );
-  const coverThumbs = useMemo(() => (course ? courseVideoThumbs(course) : []), [course]);
 
   const tint = courseTint(course?.color);
   const courseMinutes = useMemo(() => {
@@ -730,7 +748,7 @@ export default function CourseDetailScreen() {
                 ) : null}
                 {dur ? (
                   <>
-                    <Clock size={15} color={colors.muted} strokeWidth={2} style={{ marginRight: 4 }} />
+                    <Icon as={Clock} size="sm" color={colors.muted} style={{ marginRight: 4 }} />
                     <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
                       {dur}
                     </Text>
@@ -891,41 +909,82 @@ export default function CourseDetailScreen() {
     );
   }
 
-  // ── Overview (DIRECTION §4, Stitch 04-course-overview) ───────────────────
-  // "Commencer la leçon 1" / "Reprendre la leçon 1.3": short, numbered as in the plan.
-  const startPos = startTarget ? positionInChapter(course, startTarget.ref.lesson.id) : null;
-  const startNo = startTarget
-    ? (startTarget.ref.unitIndex === 0 && startPos?.n === 1 ? '1' : `${startTarget.ref.unitIndex + 1}.${startPos?.n ?? 1}`)
-    : '';
-  const startLabel = startTarget
-    ? (startTarget.started
-      // r7: short enough for the half-width button in the one-row bottom bar.
-      ? t(`Reprendre ${startNo}`, `Kontinye ${startNo}`)
-      : t('Commencer', 'Kòmanse'))
-    : null;
-  // The cover's play disc only where it really plays the course's first lesson.
-  const playsFirst = !!startTarget && startTarget.ref.lesson.id === allLessons[0]?.id;
-  const openStart = (play: boolean) => {
-    if (!startTarget) return;
-    trackJourney('learning_next_action_selected', {
-      kind: 'course-start', reason: startTarget.reason, course_id: course.id, lesson_id: startTarget.ref.lesson.id,
-    });
-    onLessonPress(startTarget.ref.lesson, play);
+  // ── Chapter page (P4, Ted's design pack 03-cours) ─────────────────────────
+  // One chapter at a time: the one the Cours tab asked for, else the one the
+  // student is in (start/resume target). The other chapters are one row away.
+  const units: any[] = course.modules ?? [];
+  const focusIndex = Math.max(0, Math.min(units.length - 1, focusChapter ?? chapterIndex ?? startTarget?.ref.unitIndex ?? 0));
+  const unit = units[focusIndex];
+  const unitLessons: any[] = (unit?.lessons ?? []).filter((l: any) => l?.id);
+  const cp = chapterProgress(unit, progress as ProgressMap);
+  const unitMinutes = (() => {
+    let sum = 0; let known = false;
+    for (const l of unitLessons) { const m = lessonMinutes(l); if (m != null) { sum += m; known = true; } }
+    return known ? sum : null;
+  })();
+  const hero = heroLesson(unit, progress as ProgressMap);
+  const heroPos = hero ? positionInChapter(course, hero.id) : null;
+  const unitChapterId = chapterIdOfUnit(course, unit, focusIndex);
+  const unitSkill = chapterSkill(skillMap, unitChapterId);
+  const unitBac = bacRowFor(unitChapterId, unit?.title);
+  const unitTestReady = bacReview || chapterTestReady(summarize(unitLessons.map((l) => l.id), progress as ProgressMap));
+  const videoLessons = unitLessons.filter((l) => lessonKind(l) === 'video');
+  const subjectLabel = displayCourseName(course.name);
+  // One formatter, top and sticky alike: "Mathématiques / NS IV".
+  const crumb = chapterCrumb(subjectLabel, course.level, META_SEP);
+  const express = expressLessons([course], 2);
+  // Pour aller plus loin: the same subject in the class below (the bases), else above.
+  const furtherCourse = (() => {
+    const order = ['NSI', 'NSII', 'NSIII', 'NSIV'];
+    const at = order.indexOf(course.level);
+    const same = (courses ?? []).filter((c: any) => c.id !== course.id && c.subject === course.subject && !c.comingSoon
+      && Array.isArray(c.modules) && c.modules.length > 0);
+    return same.find((c: any) => order.indexOf(c.level) === at - 1) ?? same.find((c: any) => order.indexOf(c.level) === at + 1) ?? null;
+  })();
+  const openRevisionHub = () => (navigation as any).navigate('Exams', { screen: 'Revision', params: { backLabel: name }, initial: false });
+  const showChapter = (i: number) => {
+    setFocusChapter(i);
+    setChapterTab('lessons');
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
-  const courseMeta = [
-    `${course.modules?.length ?? 0} ${t('chapitres', 'chapit')}`,
-    `${summary.total} ${t('leçons', 'leson')}`,
-    formatMinutes(courseMinutes),
-  ].filter(Boolean).join(', ');
+  const playHero = () => {
+    if (!hero) return;
+    trackJourney('learning_next_action_selected', { kind: 'course-start', reason: 'chapter-hero', course_id: course.id, lesson_id: hero.id });
+    onLessonPress(hero, true);
+  };
+  const lastNo = `${focusIndex + 1}.${unitLessons.length}`;
+  const tabs = [
+    { key: 'lessons' as const, label: t('Leçons', 'Leson') },
+    { key: 'exercises' as const, label: t('Exercices', 'Egzèsis') },
+    // Fiches = the lessons' flashcards (video lessons only).
+    ...(videoLessons.length > 0 ? [{ key: 'cards' as const, label: t('Fiches', 'Fich') }] : []),
+  ];
+  const tab = tabs.some((x) => x.key === chapterTab) ? chapterTab : 'lessons';
 
+  const chapterBar = (
+    <View style={{ zIndex: 2, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: scrolled ? colors.border : 'transparent' }}>
+      <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: COURS_GUTTER - 10, gap: 4 }, centerColumn]}>
+        <Press onPress={goBack} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} hitSlop={4}
+          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+          <Icon as={ArrowLeft} color={colors.ink} size="lg" />
+        </Press>
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{crumb}</Text>
+        {shareButton}
+      </View>
+    </View>
+  );
+
+  // Row art by what the row is (watched video / video / quiz / activity),
+  // one 44pt size so every row's text starts at the same x.
+  const lessonTile = (lesson: any) => <IllustrationTile name={lessonArt(lesson, progress as ProgressMap)} size={ROW_ART} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      {topBar(t('Cours', 'Kou'), shareButton, scrolled)}
+      {chapterBar}
       <ScrollView alwaysBounceVertical={false}
         ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}
         onScroll={(e) => {
@@ -934,104 +993,207 @@ export default function CourseDetailScreen() {
         }}
       >
         {staleLesson ? (
-          <Fill style={{ marginHorizontal: 16, marginBottom: 14, backgroundColor: colors.warnSoft }}>
+          <Fill style={{ marginHorizontal: COURS_GUTTER, marginBottom: 14, backgroundColor: colors.warnSoft }}>
             <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }}>
               {t('Cette leçon n’est plus dans le cours.', 'Leson sa a pa nan kou a ankò.')}
             </Text>
           </Fill>
         ) : null}
 
-        {/* Ted (2026-12-28): title, ONE quiet meta line, then the board —
-            no caption block, no big numbers. Started: "8/33 leçons / 24 %"
-            with the numbers in semibold ink, and a 3pt ink line under the still. */}
-        <View style={{ paddingHorizontal: 16 }}>
-          <PageTitle style={{ marginTop: 4 }}>{name}</PageTitle>
-          {/* Design pass 12-28: the subject's icon in its quiet accent leads
-              the meta line (the header's only colour besides the still). */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-          <SubjectIcon subject={course} size={16} strokeWidth={2} />
-          <Text
-            numberOfLines={1}
-            accessibilityLabel={started ? evidenceLine(evidence, isCreole) : courseMeta}
-            style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}
-          >
-            {started ? (
-              <>
-                <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{evidence.completed}/{evidence.total}</Text>
-                {` ${t('leçons', 'leson')}${META_SEP}`}
-                <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{pct} %</Text>
-              </>
-            ) : [
-              `${summary.total} ${t(summary.total > 1 ? 'leçons' : 'leçon', 'leson')}`,
-              `${course.modules?.length ?? 0} ${t((course.modules?.length ?? 0) > 1 ? 'chapitres' : 'chapitre', 'chapit')}`,
-              formatMinutes(courseMinutes),
-            ].filter(Boolean).join(META_SEP)}
+        <View
+          style={{ paddingHorizontal: COURS_GUTTER }}
+          onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width) - COURS_GUTTER * 2; if (w > 0 && w !== innerW) setInnerW(w); }}
+        >
+          {/* Chapter meta (sentence case, the subject's accent), title, one line. */}
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: subjectAccentColor, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+            {t(`Chapitre ${focusIndex + 1}`, `Chapit ${focusIndex + 1}`)}
+            {units.length > 1 ? <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{t(` sur ${units.length}`, ` sou ${units.length}`)}</Text> : null}
           </Text>
-          </View>
-          <View style={{ marginTop: 16, borderRadius: CORNER, overflow: 'hidden' }}>
-            <BoardCover
-              uris={withBoardCover(course, coverThumbs)}
-              crop={boardCropFor(course)}
-              play={playsFirst}
-              playSize={52}
-              onPress={playsFirst ? () => openStart(true) : undefined}
-              accessibilityLabel={playsFirst ? `${t('Lire', 'Jwe')} : ${startTarget!.ref.lesson.title}` : undefined}
-            />
-            {started ? (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.55)' }}>
-                <View style={{ height: 3, width: `${pct}%`, backgroundColor: subjectAccentColor }} />
-              </View>
-            ) : null}
-          </View>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2 }}>
+            {unit?.title || name}
+          </Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+            {unitSkill
+              ? `${chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)}${META_SEP}${skillStateLabel(unitSkill.state, isCreole)}`
+              : chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)}
+          </Text>
 
-          {/* The course plan: the real chapters, current/completed marked with
-              a symbol AND words. */}
-          <SectionTitle title={t('Chapitres', 'Chapit')} style={{ marginTop: 28 }} />
-          <View
-            onLayout={(e) => { planY.current = e.nativeEvent.layout.y; tryScrollToChapter(); }}
-          >
-            {(course.modules ?? []).map((unit: any, unitIndex: number) => (
-              <ChapterCard
-                key={unit.id ?? unitIndex}
-                unit={unit}
-                index={unitIndex}
-                progress={progress as ProgressMap}
-                currentId={overviewCurrent}
-                defaultOpen={unitIndex === openChapter}
-                onLessonPress={onLessonPress}
-                onChapterTest={setTestUnit}
-                testAlwaysOpen={bacReview}
-                accent={subjectAccentColor}
-                isCreole={isCreole}
-                skill={chapterSkill(skillMap, chapterIdOfUnit(course, unit, unitIndex))}
-                bac={bacRowFor(chapterIdOfUnit(course, unit, unitIndex), unit?.title)}
-                onLayoutY={unitIndex === chapterIndex ? (y) => { chapterY.current = y; tryScrollToChapter(); } : undefined}
-              />
-            ))}
+          {/* "3 leçons sur 8 terminées" + bar + % */}
+          <View accessible accessibilityLabel={t(`${cp.done} leçons sur ${cp.total} terminées, ${cp.pct} %`, `${cp.done} leson sou ${cp.total} fini, ${cp.pct} %`)}
+            style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 16 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+              {t(`${cp.done} ${cp.done > 1 ? 'leçons' : 'leçon'} sur ${cp.total} ${cp.done > 1 ? 'terminées' : 'terminée'}`, `${cp.done} leson sou ${cp.total} fini`)}
+            </Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.azure, fontVariant: ['tabular-nums'] }}>{cp.pct} %</Text>
           </View>
+          <ThinBar pct={cp.pct} style={{ marginTop: 8 }} />
+
+          {/* The chapter's video: the next lesson to watch, real still, play. */}
+          {hero ? (
+            <>
+              <Press onPress={playHero} accessibilityRole="button" accessibilityLabel={`${t('Lire', 'Jwe')} : ${hero.title}`}
+                style={({ pressed }) => ({ marginTop: 16, opacity: pressed ? 0.92 : 1 })}>
+                {/* The pastel cover (or a designed course cover), never a frame
+                    auto-picked from the recording (it showed the recorder's UI). */}
+                <Still uris={curatedCoverUris(course)} subject={course}
+                  width={innerW} aspect="wide" play={!!hero.videoUrl} playSize={48} duration={durationBadge(lessonMinutes(hero))} />
+              </Press>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginTop: 16 }}>{hero.title}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+                {[
+                  heroPos ? t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`) : null,
+                  lessonRowMeta(hero, progress as ProgressMap, isCreole, META_SEP),
+                ].filter(Boolean).join(META_SEP)}
+              </Text>
+            </>
+          ) : null}
+
+          <CoursTabs options={tabs} value={tab} onChange={setChapterTab} style={{ marginTop: 18, marginBottom: 4 }} />
+
+          {tab === 'lessons' ? unitLessons.map((lesson, i) => (
+            <MediaRow
+              key={lesson.id}
+              leading={lessonTile(lesson)}
+              title={lesson.title}
+              meta={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)}
+              onPress={() => onLessonPress(lesson)}
+              last={i === unitLessons.length - 1}
+            />
+          )) : null}
+
+          {tab === 'exercises' ? (
+            <>
+              <MediaRow
+                leading={<IllustrationTile name="progress" size={ROW_ART} />}
+                title={t('Test du chapitre', 'Tès chapit la')}
+                meta={unitTestReady
+                  ? (unitSkill ? `${skillStateLabel(unitSkill.state, isCreole)}${unitSkill.pct != null ? `${META_SEP}${unitSkill.pct} %` : ''}` : t('Prêt', 'Pare'))
+                  : t(`Après la leçon ${lastNo}`, `Apre leson ${lastNo}`)}
+                onPress={() => setTestUnit(unit)}
+                disabled={!unitTestReady}
+              />
+              {unitBac ? (
+                <MediaRow
+                  leading={<IllustrationTile name="bac" size={ROW_ART} />}
+                  title={t('Au Bac', 'Nan Bak')}
+                  meta={t(`${unitBac.count} questions du Bac`, `${unitBac.count} kesyon Bak`)}
+                  onPress={unitBac.busy ? undefined : unitBac.onPress}
+                  accessibilityLabel={t(`Au Bac, ${unitBac.count} questions. S’entraîner sur 10`, `Nan Bak, ${unitBac.count} kesyon. Antrene w sou 10`)}
+                />
+              ) : null}
+              {unitLessons.filter((l) => lessonKind(l) === 'quiz').map((lesson) => (
+                <MediaRow
+                  key={lesson.id}
+                  leading={<IllustrationTile name="quiz" size={ROW_ART} />}
+                  title={lesson.title}
+                  meta={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)}
+                  onPress={() => onLessonPress(lesson)}
+                />
+              ))}
+              <MediaRow
+                leading={<IllustrationTile name="cards" size={ROW_ART} />}
+                title={t('S’entraîner sur ce cours', 'Antrene w sou kou sa a')}
+                meta={t('Questions de la banque', 'Kesyon bank lan')}
+                onPress={() => navigation.navigate('Quizzes', { courseId: course.code || course.id, ...(course.level ? { level: course.level } : {}) } as any)}
+              />
+              <MediaRow
+                leading={<IllustrationTile name="revision" size={ROW_ART} />}
+                title={t('Révision', 'Revizyon')}
+                meta={t('Tes questions à revoir', 'Kesyon pou revize')}
+                onPress={openRevisionHub}
+                last
+              />
+            </>
+          ) : null}
+
+          {tab === 'cards' ? videoLessons.map((lesson, i) => (
+            <MediaRow
+              key={lesson.id}
+              leading={<IllustrationTile name="saved" size={ROW_ART} />}
+              title={lesson.title}
+              meta={t('Flashcards', 'Kat etid')}
+              onPress={() => setCardsLesson(lesson)}
+              accessibilityLabel={t(`Flashcards : ${lesson.title}`, `Kat etid : ${lesson.title}`)}
+              last={i === videoLessons.length - 1}
+            />
+          )) : null}
+
+          {/* Every chapter of the course, this one marked: the plan stays one tap away. */}
+          {units.length > 1 ? (
+            <>
+              <SectionHead title={t('Chapitres', 'Chapit')} />
+              {units.map((u: any, i: number) => {
+                const p = chapterProgress(u, progress as ProgressMap);
+                const here = i === focusIndex;
+                const sk = chapterSkill(skillMap, chapterIdOfUnit(course, u, i));
+                // Always the lessons (done/total once begun); the skill state,
+                // when there is one, as a dot + word after it.
+                const count = p.done > 0 ? t(`${p.done}/${p.total} leçons`, `${p.done}/${p.total} leson`)
+                  : t(`${p.total} ${p.total > 1 ? 'leçons' : 'leçon'}`, `${p.total} leson`);
+                const state = sk ? skillStateLabel(sk.state, isCreole) : '';
+                const dot = sk ? skillDotColor(sk.state) : null;
+                const meta = dot ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 1 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{count}{META_SEP}</Text>
+                    <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: dot.color, opacity: dot.opacity, marginRight: 6 }} />
+                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{state}</Text>
+                  </View>
+                ) : count;
+                return (
+                  <MediaRow
+                    key={u.id ?? i}
+                    leading={(
+                      <View style={{ width: ROW_ART, height: ROW_ART, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: here ? colors.azureSoft : colors.surface }}>
+                        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: here ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+                      </View>
+                    )}
+                    title={u.title}
+                    meta={meta}
+                    onPress={here ? undefined : () => showChapter(i)}
+                    accessibilityLabel={[`${t('Chapitre', 'Chapit')} ${i + 1}, ${u.title}`, count, state, here ? t('chapitre affiché', 'chapit ki parèt la') : ''].filter(Boolean).join(', ')}
+                    last={i === units.length - 1}
+                  />
+                );
+              })}
+            </>
+          ) : null}
+
+          {furtherCourse ? (
+            <>
+              <SectionHead title={t('Pour aller plus loin', 'Pou ale pi lwen')} />
+              <MediaRow
+                leading={<SubjectTile subject={furtherCourse} size={ROW_ART} />}
+                title={displayCourseName(furtherCourse.name)}
+                meta={[
+                  `${furtherCourse.modules.length} ${t(furtherCourse.modules.length > 1 ? 'chapitres' : 'chapitre', 'chapit')}`,
+                  videoCount(furtherCourse) > 0 ? t(`${videoCount(furtherCourse)} vidéos`, `${videoCount(furtherCourse)} videyo`) : null,
+                ].filter(Boolean).join(META_SEP)}
+                onPress={() => navigation.push('CourseDetail', { courseId: furtherCourse.id, courseName: furtherCourse.name })}
+                last
+              />
+            </>
+          ) : null}
+
+          {express.length > 0 ? (
+            <>
+              <SectionHead title={t('Révision express', 'Revizyon ekspre')} />
+              {express.map((it, i) => (
+                <MediaRow
+                  key={it.lesson.id}
+                  leading={<IllustrationTile name="quiz" size={ROW_ART} />}
+                  title={it.lesson.title}
+                  meta={`${Math.round(it.minutes)} min${META_SEP}${t(`Chapitre ${it.unitIndex + 1}`, `Chapit ${it.unitIndex + 1}`)}`}
+                  onPress={() => onLessonPress(it.lesson)}
+                  last={i === express.length - 1}
+                />
+              ))}
+            </>
+          ) : null}
 
           {/* The person behind the course — real, bound instructors only. */}
           <CourseInstructorCard courseId={courseId} />
-
-
         </View>
       </ScrollView>
-
-      <ActionBar
-        secondary={{
-          label: t('S’entraîner', 'Antrene w'),
-          icon: ListChecks,
-          accessibilityLabel: t('S’entraîner sur ce cours', 'Antrene w sou kou sa a'),
-          // r10: S’entraîner reads the level from params (the course's own).
-          onPress: () => navigation.navigate('Quizzes', { courseId: course.code || course.id, ...(course.level ? { level: course.level } : {}) } as any),
-        }}
-        primary={startTarget && startLabel ? {
-          label: startLabel,
-          icon: Play,
-          onPress: () => openStart(false),
-          accessibilityLabel: `${startLabel} : ${startTarget.ref.lesson.title}`,
-        } : undefined}
-      />
 
       <ChapterTest
         visible={testUnit != null}
@@ -1042,6 +1204,17 @@ export default function CourseDetailScreen() {
         lessons={testUnit?.lessons ?? []}
         isCreole={isCreole}
         tint={tint}
+      />
+
+      <LessonPractice
+        visible={cardsLesson != null}
+        onClose={() => setCardsLesson(null)}
+        subjectCode={course.code}
+        unitNo={cardsLesson?.unit_no}
+        lessonNo={cardsLesson?.lesson_no}
+        lessonId={cardsLesson?.id}
+        initialMode="flashcards"
+        isCreole={isCreole}
       />
     </SafeAreaView>
   );

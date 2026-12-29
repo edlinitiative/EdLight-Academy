@@ -7,6 +7,7 @@ import Button from '../ui/Button';
 import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 export type SheetOption = { key: string; label: string; sub?: string };
 
@@ -86,12 +87,12 @@ export default function ProfileOptionSheet({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           {step2 ? (
             <PressableScale onPress={() => setFirst(null)} haptic={false} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginLeft: -12 }}>
-              <ChevronLeft size={22} color={colors.ink} />
+              <Icon as={ChevronLeft} size="lg" color={colors.ink} />
             </PressableScale>
           ) : null}
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>{heading}</Text>
           <PressableScale onPress={onClose} haptic={false} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}>
-            <X size={22} color={colors.muted} />
+            <Icon as={X} size="lg" color={colors.muted} />
           </PressableScale>
         </View>
         {multi ? (
@@ -116,7 +117,7 @@ export default function ProfileOptionSheet({
                       <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{o.label}</Text>
                       {o.sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{o.sub}</Text> : null}
                     </View>
-                    {on ? <Check size={20} color={colors.azure} strokeWidth={2.5} /> : null}
+                    {on ? <Icon as={Check} size="md" color={colors.azure} /> : null}
                   </View>
                 )}
               </Pressable>

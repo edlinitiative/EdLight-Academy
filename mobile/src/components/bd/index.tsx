@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace, FLOATING_BAR_GAP } from '../../navigation/tabBarSpace';
 import { CORNER } from '../../theme/theme';
 import { normalizePercentUnit } from '../../utils/percent';
+import AppIcon, { ICON_BUTTON, iconPx, snapIconSize, type IconSize } from '../ui/Icon';
 
 /* ── Board ─────────────────────────────────────────────────────────────── */
 export function Board({
@@ -241,7 +242,7 @@ export function BackLink({ label, onPress, style }: { label: string; onPress: ()
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={[{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }, style]}>
       {({ pressed }) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, opacity: pressed ? 0.5 : 1 }}>
-          <ChevronLeft color={colors.azure} size={24} strokeWidth={2} style={{ marginLeft: -6 }} />
+          <AppIcon as={ChevronLeft} color={colors.azure} size="lg" style={{ marginLeft: -6 }} />
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.azure }}>{label}</Text>
         </View>
       )}
@@ -347,17 +348,20 @@ export function BottomFade({ style, height = BOTTOM_FADE }: { style?: StyleProp<
 /* ── IconButton (R2: 44pt minimum touch target) ──────────────────────────
  * Header / row icon actions: a 44×44 box around a 22pt ink-blue line icon.
  * `edge` pulls the box out so the glyph lines up with the 20pt gutter. */
-export function IconButton({ icon: Icon, onPress, accessibilityLabel, color, size = 22, edge, style }: {
-  icon: LucideIcon; onPress?: () => void; accessibilityLabel: string; color?: string; size?: number;
-  edge?: 'left' | 'right'; style?: StyleProp<ViewStyle>;
+export function IconButton({ icon: Icon, onPress, accessibilityLabel, color, size = 'md', edge, disabled, style }: {
+  icon: LucideIcon; onPress?: () => void; accessibilityLabel: string; color?: string;
+  /** Token (or legacy points, snapped to the nearest token). Default md, the pack's 20pt. */
+  size?: IconSize;
+  edge?: 'left' | 'right'; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
-  const pull = (44 - size) / 2;
+  const token = typeof size === 'number' ? snapIconSize(size) : size;
+  const pull = (ICON_BUTTON.hit - iconPx(token)) / 2;
   return (
-    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 },
+    <Press onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={disabled ? { disabled: true } : undefined}
+      style={({ pressed }) => [{ width: ICON_BUTTON.hit, height: ICON_BUTTON.hit, alignItems: 'center', justifyContent: 'center', opacity: disabled ? ICON_BUTTON.disabledOpacity : pressed ? ICON_BUTTON.pressedOpacity : 1 },
         edge === 'right' ? { marginRight: -pull } : edge === 'left' ? { marginLeft: -pull } : null, style]}>
-      <Icon color={color ?? colors.azure} size={size} strokeWidth={2} />
+      <AppIcon as={Icon} color={color ?? colors.azure} size={token} />
     </Press>
   );
 }
@@ -522,7 +526,7 @@ export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress 
   const { colors } = useTheme();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Icon color={colors.azure} size={20} strokeWidth={2} />
+      <AppIcon as={Icon} color={colors.azure} size="md" />
       <StatNumber value={value} unit={unit} size={22} color={colors.azure} />
     </View>
   );
@@ -556,7 +560,7 @@ export function ValueRow({
   const { colors, isDark } = useTheme();
   const inner = (pressed: boolean) => (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 56, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }, style]}>
-      {iconNode ?? (Icon ? <Icon color={colors.azure} size={20} strokeWidth={1.75} /> : null)}
+      {iconNode ?? (Icon ? <AppIcon as={Icon} color={colors.azure} size="md" /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === 'string'
           ? <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
@@ -577,7 +581,7 @@ export function ValueRow({
           {valueBelow}
         </View>
       ) : null}
-      {chevron ?? !!onPress ? <ChevronRight color={quietGrey(isDark)} size={18} strokeWidth={2} /> : null}
+      {chevron ?? !!onPress ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
     </View>
   );
   if (!onPress) return inner(false);
@@ -627,7 +631,7 @@ export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOT
         {secondary ? (
           <Press onPress={secondary.disabled ? undefined : secondary.onPress} accessibilityRole="button" accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}
             hitSlop={10} style={({ pressed }) => ({ flexShrink: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: secondary.disabled ? 0.4 : pressed ? 0.55 : 1 })}>
-            {S ? <S color={colors.azure} size={20} strokeWidth={2} /> : null}
+            {S ? <AppIcon as={S} color={colors.azure} size="md" /> : null}
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.azure, letterSpacing: -0.2 }}>{secondary.label}</Text>
           </Press>
         ) : null}
@@ -635,7 +639,7 @@ export function ActionBar({ primary, secondary, tabBar = true, style, fade = BOT
           <Press onPress={pDisabled ? undefined : primary.onPress} accessibilityRole="button" accessibilityLabel={primary.accessibilityLabel ?? primary.label}
             accessibilityState={{ disabled: pDisabled, busy: !!primary.loading }}
             style={({ pressed }) => ({ flex: secondary ? undefined : 1, flexShrink: 1, minWidth: 0, height: ACTION_BAR_HEIGHT, borderRadius: radiusA.button, paddingHorizontal: secondary ? 16 : 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: primary.disabled ? colors.surfaceAlt : colors.azureFill, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            {P ? <P color={primary.disabled ? colors.muted : '#FFFFFF'} size={20} strokeWidth={2.25} /> : null}
+            {P ? <AppIcon as={P} color={primary.disabled ? colors.muted : '#FFFFFF'} size="md" /> : null}
             <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 17, color: primary.disabled ? colors.muted : '#FFFFFF', letterSpacing: -0.2 }}>{primary.label}</Text>
           </Press>
         ) : null}
@@ -675,7 +679,7 @@ export function Tile({ icon: Icon, title, meta, value, onPress, accessibilityLab
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        {Icon ? <Icon color={colors.azure} size={22} strokeWidth={1.75} /> : <View />}
+        {Icon ? <AppIcon as={Icon} color={colors.azure} size="lg" /> : <View />}
         {value ? <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.azure, fontVariant: ['tabular-nums'] }}>{value}</Text> : null}
       </View>
       <View style={{ marginTop: 18 }}>

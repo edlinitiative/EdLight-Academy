@@ -1,4 +1,4 @@
-import { buildSchoolPage, schoolGoalTarget, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
+import { buildSchoolPage, schoolGoalTarget, freezeGoalTarget, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../../config/schoolPage';
 import type { GroupRanking } from '../../../../shared/leaderboardAgg';
 
@@ -74,7 +74,31 @@ describe('open page', () => {
 
   it('goal: last week of the checked students + 10 %, rounded up to 100', () => {
     expect((buildSchoolPage(base()) as any).goal).toEqual({ target: 2100, done: 2600 });
-    expect((buildSchoolPage(base({ lastWeekXp: {} })) as any).goal).toEqual({ target: 2900, done: 2600 });
+  });
+
+  it('goal never derives from this week (R1: a target that ran away with the XP); no base → hidden', () => {
+    expect((buildSchoolPage(base({ lastWeekXp: {} })) as any).goal).toBeNull();
+    // More XP this week moves the progress, never the finish line.
+    const a: any = buildSchoolPage(base());
+    const more = base();
+    more.groups = (more.groups ?? []).map((g) => ({ ...g, totalXp: g.totalXp + 5000 }));
+    const b: any = buildSchoolPage(more);
+    expect(b.goal.target).toBe(a.goal.target);
+    expect(b.goal.done).toBeGreaterThan(a.goal.done);
+  });
+
+  it('a frozen goal wins over the recomputed one', () => {
+    expect((buildSchoolPage(base({ frozenGoal: 1500 })) as any).goal).toEqual({ target: 1500, done: 2600 });
+  });
+
+  it('freezeGoalTarget: first target of the school-week is kept, a new week starts over', () => {
+    const first = freezeGoalTarget(null, 'Lycée Test', '2026-W52', 2100)!;
+    expect(first.target).toBe(2100);
+    expect(first.store).toMatchObject({ week: '2026-W52', target: 2100 });
+    expect(freezeGoalTarget(first.store, 'Lycée Test', '2026-W52', 3400)).toEqual({ target: 2100, store: null });
+    expect(freezeGoalTarget(first.store, 'Lycée Test', '2026-W53', 3400)!.target).toBe(3400);
+    expect(freezeGoalTarget(first.store, 'Autre école', '2026-W52', 900)!.target).toBe(900);
+    expect(freezeGoalTarget(null, 'Lycée Test', '2026-W52', null)).toBeNull();
   });
 });
 

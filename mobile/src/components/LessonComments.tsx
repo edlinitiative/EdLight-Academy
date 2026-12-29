@@ -5,6 +5,7 @@ import { addComment, subscribeToComments, reportComment, blockUser, deleteCommen
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 function toMillis(ts: any): number {
   if (!ts) return 0;
@@ -127,7 +128,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
       >
         {/* A regular row (same face as Flashcards) with the count as its value. */}
         {/* r12: the small leading line icon; 10 + 4 = the bd Row's 14pt gap, aligned with Flashcards. */}
-        <MessageCircle size={20} color={colors.azure} strokeWidth={1.75} style={{ marginRight: 4 }} />
+        <Icon as={MessageCircle} size="md" color={colors.azure} style={{ marginRight: 4 }} />
         <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>
           {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
@@ -137,8 +138,8 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
           </Text>
         ) : null}
         {expanded
-          ? <ChevronUp color={colors.faint} size={18} />
-          : empty ? <ChevronRight color={colors.faint} size={18} /> : <ChevronDown color={colors.faint} size={18} />}
+          ? <Icon as={ChevronUp} color={colors.faint} size="md" />
+          : empty ? <Icon as={ChevronRight} color={colors.faint} size="md" /> : <Icon as={ChevronDown} color={colors.faint} size="md" />}
       </TouchableOpacity>
 
       {expanded ? (
@@ -163,7 +164,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                 accessibilityLabel={isCreole ? 'Voye' : 'Envoyer'}
                 style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: sendDisabled && !posting ? colors.surface : colors.azureFill, alignItems: 'center', justifyContent: 'center' }}
               >
-                {posting ? <ActivityIndicator color="#fff" size="small" /> : <Send color={sendDisabled ? colors.faint : '#fff'} size={18} />}
+                {posting ? <ActivityIndicator color="#fff" size="small" /> : <Icon as={Send} color={sendDisabled ? colors.faint : '#fff'} size="md" />}
               </TouchableOpacity>
             </View>
           ) : (
@@ -198,17 +199,17 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginLeft: 40, marginTop: 4 }}>
                     {isOwn ? (
                       <TouchableOpacity accessibilityRole="button" onPress={() => handleDelete(c)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
-                        <Trash2 color={colors.muted} size={14} />
+                        <Icon as={Trash2} color={colors.muted} size="xs" />
                         <Text style={small}>{isCreole ? 'Efase' : 'Supprimer'}</Text>
                       </TouchableOpacity>
                     ) : (
                       <>
                         <TouchableOpacity accessibilityRole="button" onPress={() => handleReport(c)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
-                          <Flag color={colors.muted} size={14} />
+                          <Icon as={Flag} color={colors.muted} size="xs" />
                           <Text style={small}>{isCreole ? 'Sinyale' : 'Signaler'}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity accessibilityRole="button" onPress={() => handleBlock(c)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
-                          <Ban color={colors.muted} size={14} />
+                          <Icon as={Ban} color={colors.muted} size="xs" />
                           <Text style={small}>{isCreole ? 'Bloke' : 'Bloquer'}</Text>
                         </TouchableOpacity>
                       </>

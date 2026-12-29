@@ -21,6 +21,7 @@ import { Play } from 'lucide-react-native';
 import PressableScale from './PressableScale';
 import { useTheme } from '../../theme/theme';
 import { useThumbCandidates } from '../../hooks/useCourseThumb';
+import Icon from './Icon';
 
 /** The badge ground: deep navy in both themes (white label = 15.5:1). */
 export const COVER_BADGE_BG = '#1B2437';
@@ -137,7 +138,7 @@ export default function VideoCover({
             }}
           >
             {/* Nudged right: a play triangle's optical centre sits left of its box. */}
-            <Play color="#004AAD" size={center ? 28 : 24} strokeWidth={2.4} fill="none" style={{ marginLeft: 3 }} />
+            <Icon as={Play} color="#004AAD" size={center ? 'xl' : 'lg'} fill="none" style={{ marginLeft: 3 }} />
           </View>
         </View>
       ) : null}

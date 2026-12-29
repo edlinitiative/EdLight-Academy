@@ -63,6 +63,7 @@ import {
   COURSE_WIDE, chaptersFor, countQuizzable, courseWideScope, findCourse, itemsForScope, normalizeCourseCode,
   resolvePracticeScope, scopeForChapter, type BrowseChapter, type ResolvedScope,
 } from '../components/journey/practice/practiceScope';
+import Icon from '../components/ui/Icon';
 
 type Translate = (fr: string, ht: string) => string;
 
@@ -674,7 +675,7 @@ export default function QuizzesScreen() {
     return t('Cours', 'Kou');
   })();
 
-  const chevron = <ChevronRight color={colors.faint} size={18} />;
+  const chevron = <Icon as={ChevronRight} color={colors.faint} size="md" />;
   const fadeFrom = /^#[0-9a-f]{6}$/i.test(colors.bg) ? `${colors.bg}00` : 'transparent';
   // The row's number is Home's number: every due error (dueQuestionIds), so
   // the two screens never disagree. It opens this course's errors when they
@@ -829,8 +830,8 @@ export default function QuizzesScreen() {
                         <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
                       ) : null}
                     </View>
-                    <RotateCcw color={colors.azure} size={22} strokeWidth={2} />
-                    <ChevronRight color={colors.faint} size={18} />
+                    <Icon as={RotateCcw} color={colors.azure} size="lg" />
+                    <Icon as={ChevronRight} color={colors.faint} size="md" />
                   </View>
                 </HeroBlock>
               ) : null}

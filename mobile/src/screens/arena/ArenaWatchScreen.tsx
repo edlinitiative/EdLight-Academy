@@ -26,6 +26,7 @@ import {
 import { deriveStories, pickStory, storyText, type StorySnapshot, type WatchStory } from '../../utils/arenaStory';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { useColors, fonts } from '../../theme/theme';
+import Icon from '../../components/ui/Icon';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -158,9 +159,9 @@ export default function ArenaWatchScreen() {
           backgroundColor: C.surfaceRaised,
         }}
       >
-        <ChevronLeft color={C.inkSoft} size={22} />
+        <Icon as={ChevronLeft} color={C.inkSoft} size="lg" />
       </PressableScale>
-      <Eye color={C.signal} size={18} />
+      <Icon as={Eye} color={C.signal} size="md" />
       <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink, flex: 1 }]} numberOfLines={1}>
         {t('Regarder', 'Gade')}
       </Text>
@@ -239,7 +240,7 @@ export default function ArenaWatchScreen() {
             pressedScale={0.92}
             style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
           >
-            <X color={C.ink} size={20} />
+            <Icon as={X} color={C.ink} size="md" />
           </PressableScale>
         </View>
         <Text style={[arenaType.status, { fontSize: 15, color: C.inkSoft }]}>
@@ -292,7 +293,7 @@ export default function ArenaWatchScreen() {
                 )}
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    {story.s.kind === 'LEAD_CHANGE' ? <Crown color={C.coral} size={16} /> : <TrendingUp color={C.signal} size={16} />}
+                    {story.s.kind === 'LEAD_CHANGE' ? <Icon as={Crown} color={C.coral} size="sm" /> : <Icon as={TrendingUp} color={C.signal} size="sm" />}
                     <Text style={[arenaType.status, { color: C.muted, flex: 1 }]} numberOfLines={1}>
                       {story.afterQ != null
                         ? t(`${storyCopy.title} · après la question ${story.afterQ}`, `${storyCopy.title} · apre kesyon ${story.afterQ}`)
@@ -305,7 +306,7 @@ export default function ArenaWatchScreen() {
             </PopIn>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 0, backgroundColor: C.surface }}>
-              <TrendingUp color={C.muted} size={18} />
+              <Icon as={TrendingUp} color={C.muted} size="md" />
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>
                 {t('Les moments du match apparaîtront ici après chaque question.', 'Gwo moman match la ap parèt isit la apre chak kesyon.')}
               </Text>
@@ -362,13 +363,13 @@ export default function ArenaWatchScreen() {
                     }}
                   >
                     <Text style={[arenaType.body, { fontFamily: fonts.bold, color: ink, flex: 1 }]}>{opt}</Text>
-                    {right ? <Check color={C.success} size={18} /> : mine ? <Check color={revealIdx == null ? C.onCoral : C.danger} size={18} /> : null}
+                    {right ? <Icon as={Check} color={C.success} size="md" /> : mine ? <Icon as={Check} color={revealIdx == null ? C.onCoral : C.danger} size="md" /> : null}
                   </PressableScale>
                 );
               })}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Smile color={C.muted} size={18} />
+              <Icon as={Smile} color={C.muted} size="md" />
               <Text style={[arenaType.status, { color: C.muted, flex: 1 }]}>
                 {tally.answered > 0
                   ? t(
@@ -451,7 +452,7 @@ export default function ArenaWatchScreen() {
               <Text style={[arenaType.action, { fontSize: 15, color: C.ink }]}>
                 {boardOpen ? t('Réduire le classement', 'Redwi klasman an') : t(`Voir le classement (${rankedCount} écoles)`, `Wè klasman an (${rankedCount} lekòl)`)}
               </Text>
-              {boardOpen ? <ChevronUp color={C.ink} size={18} /> : <ChevronDown color={C.ink} size={18} />}
+              {boardOpen ? <Icon as={ChevronUp} color={C.ink} size="md" /> : <Icon as={ChevronDown} color={C.ink} size="md" />}
             </PressableScale>
           ) : null}
         </View>
@@ -459,7 +460,7 @@ export default function ArenaWatchScreen() {
         {/* ── Who is playing for the followed school (the real five) ── */}
         {followed && followed.top5.length > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: C.surface }}>
-            <Users color={C.muted} size={18} />
+            <Icon as={Users} color={C.muted} size="md" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[arenaType.name, { fontSize: 15, color: C.ink }]}>{t('Ceux qui comptent pour l’école', 'Sa yo ki konte pou lekòl la')}</Text>
               <Text style={[arenaType.status, { color: C.success }]}>

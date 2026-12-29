@@ -10,6 +10,7 @@ import { tapLight } from '../../utils/haptics';
 import type { Challenge } from '../../services/challengeService';
 import { duelViewerRole } from '../../utils/duels';
 import { nightType } from './night';
+import Icon from '../ui/Icon';
 
 /**
  * ChallengeCard — the "défi reçu" presentation for a duel link, on the night.
@@ -53,13 +54,13 @@ export default function ChallengeCard({
     <View style={{ gap: 16 }}>
       <View style={{ padding: 20, gap: 18, backgroundColor: C.surfaceRaised }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Swords color={C.coral} size={18} />
+          <Icon as={Swords} color={C.coral} size="md" />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
             {categoryLabel} · {challenge.total} {t('questions', 'kesyon')}
           </Text>
           {!played && !expired ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Clock color={C.muted} size={16} />
+              <Icon as={Clock} color={C.muted} size="sm" />
               <Text style={[arenaType.status, { color: C.muted }]}>
                 {t(`${daysLeft} j restants`, `${daysLeft} jou ki rete`)}
               </Text>

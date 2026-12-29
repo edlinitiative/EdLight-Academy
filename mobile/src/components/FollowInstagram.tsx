@@ -14,6 +14,7 @@ import useStore from '../contexts/store';
 import PressableScale from './ui/PressableScale';
 import { useTheme, typeScale } from '../theme/theme';
 import { tapLight } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 const IG_USERNAME = 'edlightacademy';
 const IG_APP = `instagram://user?username=${IG_USERNAME}`;
@@ -52,12 +53,12 @@ export default function FollowInstagram() {
       pressedScale={1}
       style={{ paddingVertical: 14, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 14 }}
     >
-      <Instagram color={IG_MAGENTA} size={22} />
+      <Icon as={Instagram} color={IG_MAGENTA} size="lg" />
       <View style={{ flex: 1 }}>
         <Text style={[typeScale.titleSm, { color: colors.ink }]}>{t('Suis-nous sur Instagram', 'Swiv nou sou Instagram')}</Text>
         <Text style={[typeScale.caption, { color: colors.muted, marginTop: 1 }]} numberOfLines={1}>@edlightacademy</Text>
       </View>
-      <ChevronRight color={colors.faint} size={18} />
+      <Icon as={ChevronRight} color={colors.faint} size="md" />
     </PressableScale>
   );
 }

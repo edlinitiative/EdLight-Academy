@@ -41,6 +41,7 @@ import { setMyAvatarCache, useMyAvatar } from '../hooks/useMyAvatar';
 import { saveAvatar } from '../services/avatarService';
 import { select as hapticSelect, success as hapticSuccess } from '../utils/haptics';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 export type AvatarSection = 'presentation' | 'skin' | 'hair' | 'face' | 'glasses' | 'uniform';
@@ -148,7 +149,7 @@ function Choice<V extends string | number | boolean>({
                   flexDirection: 'row', alignItems: 'center', gap: 6,
                 }}
               >
-                {on ? <Check size={15} color={colors.azure} strokeWidth={2.6} /> : null}
+                {on ? <Icon as={Check} size="sm" color={colors.azure} /> : null}
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
               </PressableScale>
             );
@@ -289,7 +290,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
   // The iOS swipe-back can't be interrupted by beforeRemove: turn it off while dirty.
   React.useEffect(() => { navigation.setOptions?.({ gestureEnabled: !dirty }); }, [navigation, dirty]);
 
-  const goBack = () => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Main', { screen: 'Profile' }));
+  const goBack = () => (navigation.canGoBack?.() ? navigation.goBack() : navigation.navigate('Profile'));
 
   const header = (
     <View style={{ paddingHorizontal: 8, paddingTop: 4, flexDirection: 'row', alignItems: 'center' }}>
@@ -300,7 +301,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
         hitSlop={8}
         style={{ minWidth: touch.min, minHeight: touch.min, alignItems: 'center', justifyContent: 'center' }}
       >
-        <ChevronLeft size={28} color={colors.ink} strokeWidth={2.2} />
+        <Icon as={ChevronLeft} size="xl" color={colors.ink} />
       </Pressable>
     </View>
   );
@@ -605,7 +606,7 @@ export default function AvatarEditorScreen({ navigation, route }: any) {
                 size="sm"
                 label={t('Aléatoire', 'O aza')}
                 onPress={onRandom}
-                icon={<Shuffle size={17} color={colors.azure} strokeWidth={2.2} />}
+                icon={<Icon as={Shuffle} size="sm" color={colors.azure} />}
               />
               <Button
                 variant="ghost"

@@ -19,6 +19,10 @@ import { prepareChapterBac } from '../../components/courses/auBac';
 import { prepareSkillPractice, usePracticeRunner, currentLevelId } from '../../hooks/usePracticeSessions';
 import { tapLight } from '../../utils/haptics';
 import MonBacSheet from './MonBacSheet';
+import { SkeletonRows, EmptyState } from '../StateViews';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
+import { ListChecks } from 'lucide-react-native';
+import AppIcon from '../ui/Icon';
 
 export const FREQUENT_MAX = 10;
 const SET_SIZE = 5;
@@ -31,6 +35,7 @@ export default function FrequentChaptersSheet({ visible, exam, onClose, onStart 
   onStart: (p: { examId: string; level: string; title: string }) => void;
 }) {
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const isCreole = useStore((s) => s.language) === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   // MB2 (1): the ONE ranking with Home's final week (hooks/useAskedChapters:
@@ -53,18 +58,16 @@ export default function FrequentChaptersSheet({ visible, exam, onClose, onStart 
   return (
     <MonBacSheet visible={visible} title={t('Chapitres clés', 'Chapit kle')} onClose={onClose}>
       {loading ? (
-        <View style={{ paddingVertical: 32, alignItems: 'center' }}><ActivityIndicator color={colors.azure} /></View>
+        <SkeletonRows rows={4} />
       ) : rows.length === 0 ? (
-        <Text style={{ paddingVertical: 24, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
-          {t('Pas encore de chapitres pour cet examen.', 'Poko gen chapit pou egzamen sa a.')}
-        </Text>
+        <EmptyState inline Icon={ListChecks} title={t('Pas encore de chapitres pour cet examen.', 'Poko gen chapit pou egzamen sa a.')} />
       ) : rows.map((c) => {
         const Icon = subjectIcon(c.displaySubject);
         const meta = [subjectDisplayName(c.displaySubject), t(`${c.questions} questions`, `${c.questions} kesyon`)].filter(Boolean).join(META_SEP);
         return (
           <ValueRow
             key={c.chapterId}
-            iconNode={busy === c.chapterId ? <ActivityIndicator size="small" color={colors.azure} style={{ width: 20 }} /> : <Icon color={colors.azure} size={20} strokeWidth={1.75} />}
+            iconNode={busy === c.chapterId ? <ActivityIndicator size="small" color={colors.azure} style={{ width: 20 }} /> : <AppIcon as={Icon} color={accentOf(c.displaySubject)} size="md" />}
             title={c.title}
             subtitle={meta}
             onPress={() => start(c)}

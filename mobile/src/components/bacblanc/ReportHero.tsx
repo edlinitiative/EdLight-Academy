@@ -16,6 +16,7 @@ import { HeroBlock, StatNumber, Label, Meter, META_SEP } from '../bd';
 import type { HeroView } from './types';
 import { withoutLabel } from './format';
 import { Delta } from './PaperRow';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -30,7 +31,7 @@ export default function ReportHero({ hero, t, daysLeft, report }: {
   const { colors } = useTheme();
   const days = daysLeft != null && daysLeft >= 0 ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Hourglass color={colors.muted} size={15} strokeWidth={1.75} />
+      <Icon as={Hourglass} color={colors.muted} size="sm" />
       <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${daysLeft} j`}</Text>
     </View>
   ) : null;

@@ -7,6 +7,7 @@ import { lessonEvidence } from '../home/homeJourney';
 import { evidenceLabel } from '../../../utils/learningJourney';
 import { formatMinutes, lessonMinutes, rowState } from '../../courses/courseOutline';
 import type { ProgressMap } from '../../../utils/mastery';
+import Icon from '../../ui/Icon';
 
 /**
  * The lesson rows of one chapter, shared by the course overview (an expanded
@@ -117,11 +118,11 @@ export default function ChapterOutline({
               {state === 'done' ? (
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: weak ? colors.warn : colors.azure }} />
               ) : null}
-              {lesson.type && lesson.type !== 'video' && state !== 'done' ? <ClipboardList color={colors.muted} size={15} strokeWidth={2} /> : null}
+              {lesson.type && lesson.type !== 'video' && state !== 'done' ? <Icon as={ClipboardList} color={colors.muted} size="sm" /> : null}
               {dur ? (
                 <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
               ) : null}
-              <ChevronRight color={colors.faint} size={18} />
+              <Icon as={ChevronRight} color={colors.faint} size="md" />
             </View>
           </PressableScale>
         );
@@ -141,15 +142,15 @@ export default function ChapterOutline({
       >
         <View style={numCol}>
           {testReady
-            ? <Flag color={colors.azure} size={16} strokeWidth={2} />
-            : <Lock color={colors.faint} size={16} strokeWidth={2} />}
+            ? <Icon as={Flag} color={colors.azure} size="sm" />
+            : <Icon as={Lock} color={colors.faint} size="sm" />}
         </View>
         <View style={body}>
           {/* Locked: the label stays ink (legible); only the lock is grey. */}
           <Text style={{ flex: 1, fontFamily: testReady ? fonts.bold : fonts.regular, fontSize: 17, lineHeight: 22, color: testReady ? colors.azure : colors.ink }}>
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
-          {testReady ? <ChevronRight color={colors.faint} size={18} /> : lastNo ? (
+          {testReady ? <Icon as={ChevronRight} color={colors.faint} size="md" /> : lastNo ? (
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
               {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
@@ -170,7 +171,7 @@ export default function ChapterOutline({
           style={{ flexDirection: 'row', alignItems: 'stretch' }}
         >
           <View style={numCol}>
-            <GraduationCap color={colors.muted} size={16} strokeWidth={2} />
+            <Icon as={GraduationCap} color={colors.muted} size="sm" />
           </View>
           <View style={body}>
             <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink }}>
@@ -181,7 +182,7 @@ export default function ChapterOutline({
                 {t(`${bac.count} questions`, `${bac.count} kesyon`)}
               </Text>
             )}
-            <ChevronRight color={colors.faint} size={18} />
+            <Icon as={ChevronRight} color={colors.faint} size="md" />
           </View>
         </PressableScale>
       ) : null}

@@ -18,6 +18,7 @@ import ProgressRing from './ui/ProgressRing';
 import { useTheme, radius } from '../theme/theme';
 import { WEEKLY_QUIZ_GOAL } from '../utils/weeklyActivity';
 import { tapLight } from '../utils/haptics';
+import Icon from './ui/Icon';
 
 export default function WeeklyGoalSheet({
   visible,
@@ -72,7 +73,7 @@ export default function WeeklyGoalSheet({
             accessibilityLabel={t('Fermer', 'Fèmen')}
             style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
           >
-            <X size={20} color={colors.muted} />
+            <Icon as={X} size="md" color={colors.muted} />
           </TouchableOpacity>
         </View>
 
@@ -114,7 +115,7 @@ export default function WeeklyGoalSheet({
             padding: 16, marginTop: 16,
           }}
         >
-          <Snowflake color={colors.azureInk} size={22} />
+          <Icon as={Snowflake} color={colors.azureInk} size="lg" />
           {/* The rule that earns a freeze — an instruction, so ≥14pt. */}
           <Text style={[ts.body, { color: colors.ink, flex: 1 }]}>
             {t(
@@ -126,7 +127,7 @@ export default function WeeklyGoalSheet({
 
         {/* Weekly XP context */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-          <Zap color={colors.muted} size={16} />
+          <Icon as={Zap} color={colors.muted} size="sm" />
           <Text style={[ts.meta, { color: colors.muted }]}>
             {weeklyXp} {t('XP gagnés cette semaine', 'XP ou genyen semèn sa a')}
           </Text>

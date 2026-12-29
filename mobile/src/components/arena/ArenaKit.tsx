@@ -23,6 +23,7 @@ import type { Occasion } from './art/environment/ArenaWorld';
 import type { EventStatus, LivePhase } from '../../utils/arenaViewState';
 import useNightStatusBar from './useNightStatusBar';
 import { statusLabelText, type StatusLabel } from '../../utils/arenaStatus';
+import AppIcon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -138,7 +139,7 @@ export function ArenaButton({
       {busy ? (
         <ActivityIndicator color={fg} size="small" />
       ) : selected ? (
-        <Check color={fg} size={18} strokeWidth={2.6} />
+        <AppIcon as={Check} color={fg} size="md" />
       ) : icon}
       {/* flexShrink: a long label (a 60-character tournament title, large
           text) wraps inside the button instead of pushing past its edge. */}
@@ -247,7 +248,7 @@ export function ArenaStateView({
       style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 }}
       accessibilityLiveRegion="polite"
     >
-      <Icon color={status === 'reconnecting' ? C.warn : C.muted} size={30} />
+      <AppIcon as={Icon} color={status === 'reconnecting' ? C.warn : C.muted} size="xl" />
       <Text style={[arenaType.title, { color: C.ink, textAlign: 'center' }]}>{copy.title}</Text>
       <Text style={[arenaType.body, { color: C.muted, textAlign: 'center', maxWidth: 360 }]}>{copy.body}</Text>
       {status === 'reconnecting' ? <ActivityIndicator color={C.warn} style={{ marginTop: 4 }} /> : null}
@@ -256,7 +257,7 @@ export function ArenaStateView({
           <ArenaButton
             label={t('Réessayer', 'Eseye ankò')}
             onPress={onRetry}
-            icon={<RefreshCw color={C.onCoral} size={16} />}
+            icon={<AppIcon as={RefreshCw} color={C.onCoral} size="sm" />}
           />
         ) : null}
         {onReturn ? (
@@ -281,7 +282,7 @@ export function StaleBanner({ t, onRetry }: { t: T; onRetry?: () => void }) {
         borderRadius: 0, backgroundColor: C.warnSoft,
       }}
     >
-      <WifiOff color={C.warn} size={16} />
+      <AppIcon as={WifiOff} color={C.warn} size="sm" />
       <Text style={[arenaType.status, { color: C.inkSoft, flex: 1 }]}>
         {t(
           'Reconnexion… ce que tu vois peut dater de quelques instants.',

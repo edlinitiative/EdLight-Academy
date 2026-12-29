@@ -16,6 +16,7 @@ import { NightIconButton, nightType } from '../components/games/night';
 import { ArenaButton } from '../components/arena/ArenaKit';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 type Phase = 'card' | 'playing' | 'done';
 
@@ -168,7 +169,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           scoreEarned={!!outcome && myScore > 0}
           scoreLine={line}
           chips={outcome && outcome.xpAwarded > 0 ? (
-            <RewardChip earned icon={<Zap color={C.gold} size={16} />} label={`+${outcome.xpAwarded} XP`} />
+            <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${outcome.xpAwarded} XP`} />
           ) : null}
           // A score that did not reach the server can be sent again (same
           // score — the round is over); the one-shot server makes it safe.
@@ -184,7 +185,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
-        <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<ChevronLeft color={C.ink} size={22} />} />
+        <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<Icon as={ChevronLeft} color={C.ink} size="lg" />} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Défi reçu', 'Defi ou resevwa')}</Text>

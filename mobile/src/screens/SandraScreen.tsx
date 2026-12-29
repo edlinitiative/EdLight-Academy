@@ -45,6 +45,7 @@ import { tapLight, tapMedium } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { useTheme, fonts, typeScale, touch, type Palette } from '../theme/theme';
 import { CORNER } from '../theme/theme';
+import AppIcon from '../components/ui/Icon';
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
@@ -242,7 +243,7 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
         backgroundColor: colors.bg, opacity: disabled ? 0.5 : 1,
       }}
     >
-      <Icon size={17} color={colors.azure} strokeWidth={2} />
+      <AppIcon as={Icon} size="sm" color={colors.azure} />
       <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Text>
     </PressableScale>
   );
@@ -506,7 +507,7 @@ export default function SandraScreen({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: onClose ? 6 : 20, paddingRight: 12, paddingVertical: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       {onClose ? (
         <PressableScale onPress={onClose} haptic={false} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} style={iconButton}>
-          <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
+          <AppIcon as={ChevronLeft} size="lg" color={colors.ink} />
         </PressableScale>
       ) : null}
       <SandraFace size={40} online={!!user} />
@@ -531,7 +532,7 @@ export default function SandraScreen({
           accessibilityLabel={t('Nouvelle conversation', 'Nouvo konvèsasyon')}
           style={iconButton}
         >
-          <RotateCcw size={18} color={colors.muted} strokeWidth={2.2} />
+          <AppIcon as={RotateCcw} size="md" color={colors.muted} />
         </PressableScale>
       ) : null}
     </View>
@@ -545,7 +546,7 @@ export default function SandraScreen({
         {header}
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 24 }}>
           <Fill style={{ padding: 20 }}>
-            <Lock size={22} color={colors.azure} strokeWidth={2.2} />
+            <AppIcon as={Lock} size="lg" color={colors.azure} />
             <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
               {t('Connecte-toi pour parler à Sandra', 'Konekte pou pale ak Sandra')}
             </Text>
@@ -629,7 +630,7 @@ export default function SandraScreen({
           {/* Notices: a plain line with its icon, the action as a text link. */}
           {notice?.kind === 'limit' ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: colors.border }}>
-              <AlertTriangle size={18} color={colors.warnInk} style={{ marginTop: 1 }} />
+              <AppIcon as={AlertTriangle} size="md" color={colors.warnInk} style={{ marginTop: 1 }} />
               <Text accessibilityRole="alert" style={[typeScale.status, { flex: 1, color: colors.ink }]}>
                 {notice.message}
               </Text>
@@ -720,7 +721,7 @@ export default function SandraScreen({
                   backgroundColor: canSend ? colors.azureFill : colors.surface,
                 }}
               >
-                <Send size={20} color={canSend ? '#ffffff' : colors.faint} strokeWidth={2.2} />
+                <AppIcon as={Send} size="md" color={canSend ? '#ffffff' : colors.faint} />
               </PressableScale>
             </View>
           </View>

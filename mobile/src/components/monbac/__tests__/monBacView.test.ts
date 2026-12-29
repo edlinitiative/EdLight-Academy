@@ -1,4 +1,4 @@
-import { dayLine, hoursLabel, frequentChapters, tileValue, tileStatus, compactStanding, subjectStatus, chapterStatusWord } from '../monBacView';
+import { dayLine, hoursLabel, frequentChapters, tileValue, tileStatus, compactStanding, subjectStatus, chapterStatusWord, progressValueText } from '../monBacView';
 import type { WeekDay } from '../../../utils/studyCalendar';
 
 const fr = (f: string) => f;
@@ -159,5 +159,25 @@ describe('compactStanding', () => {
     expect(compactStanding({ mode: 'countdown', daysLeft: 182 }, sep)).toBe('182 j');
     expect(compactStanding({ mode: 'readiness', pct: 40, daysLeft: null }, sep)).toBe('40 %');
     expect(compactStanding({ mode: 'none', daysLeft: 10 }, sep)).toBe('');
+  });
+});
+
+describe('progressValueText (Examens / Ta progression)', () => {
+  it('prints exactly one ≈ for every mark tileValue returns', () => {
+    for (const pct of [0, 12, 62, 100]) {
+      for (const questions of [1, 19, 20, 80]) {
+        for (const mode of ['estimate', 'readiness'] as const) {
+          const m = tileValue({ pct, questions } as any, mode);
+          if (!m) continue;
+          const text = progressValueText(m);
+          expect(text).toMatch(/^≈ \d+ (%|\/20)$/);
+          expect(text).not.toContain('≈ ≈');
+        }
+      }
+    }
+  });
+  it('does not double a ≈ already on the value', () => {
+    expect(progressValueText({ value: '≈ ≈ 62', unit: ' %' })).toBe('≈ 62 %');
+    expect(progressValueText({ value: '62', unit: ' %' })).toBe('≈ 62 %');
   });
 });

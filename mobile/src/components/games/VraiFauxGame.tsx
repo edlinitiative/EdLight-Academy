@@ -17,6 +17,7 @@ import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 const ROUND_SECONDS = 60;
 // Volume guard: fewer than this many answers can't reach 100% XP accuracy.
@@ -147,7 +148,7 @@ export default function VraiFauxGame({
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-1.5">
-          <Timer color={urgent ? colors.danger : colors.muted} size={15} />
+          <Icon as={Timer} color={urgent ? colors.danger : colors.muted} size="sm" />
           <Text style={[typeScale.bodyMd, { color: urgent ? colors.danger : colors.muted }]}>
             {timeLeft}s
           </Text>
@@ -156,7 +157,7 @@ export default function VraiFauxGame({
           {correct}/{answered}
         </Text>
         <View className="flex-row items-center gap-1">
-          <Flame color={streak >= 3 ? colors.warn : colors.faint} size={15} />
+          <Icon as={Flame} color={streak >= 3 ? colors.warn : colors.faint} size="sm" />
           <Text style={[typeScale.bodyMd, { color: streak >= 3 ? colors.warn : colors.muted }]}>
             {streak}
           </Text>
@@ -206,7 +207,7 @@ export default function VraiFauxGame({
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           {/* Neutral answer fills: red/green only carry the verdict (round 5). */}
-          <X color={C.ink} size={20} />
+          <Icon as={X} color={C.ink} size="md" />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Fo' : 'Faux'}</Text>
         </PressableScale>
         <PressableScale
@@ -216,7 +217,7 @@ export default function VraiFauxGame({
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
-          <Check color={C.ink} size={20} />
+          <Icon as={Check} color={C.ink} size="md" />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>
         </PressableScale>
       </View>

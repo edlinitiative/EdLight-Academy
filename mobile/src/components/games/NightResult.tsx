@@ -28,6 +28,7 @@ import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts, radiusA, useColorScheme } from '../../theme/theme';
 import { NightIconButton, nightType } from './night';
 import { Press, ValueRow } from '../bd';
+import Icon from '../ui/Icon';
 
 export interface ResultPerson {
   seed: string;
@@ -68,7 +69,7 @@ function Face({ person, size, winner, dim }: { person: ResultPerson; size: numbe
             accessibilityLabel="Gagnant"
             style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Crown color={C.onGold} size={16} />
+            <Icon as={Crown} color={C.onGold} size="sm" />
           </View>
         ) : null}
       </View>

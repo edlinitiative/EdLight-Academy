@@ -15,6 +15,7 @@ import { ChevronRight, ChevronDown, ChevronUp } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { Segmented } from '../bd';
 import { useTheme } from '../../theme/theme';
+import AppIcon from '../ui/Icon';
 
 export function SettingsCard({
   title,
@@ -96,7 +97,7 @@ export function SettingsRow({
         flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 10, gap: 14,
       }}
     >
-      {Icon ? <Icon size={20} color={tone === 'danger' ? dangerInk : colors.azure} strokeWidth={1.75} /> : null}
+      {Icon ? <AppIcon as={Icon} size="md" color={tone === 'danger' ? dangerInk : colors.azure} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {/* R10: rows read in the body font (Source Sans); Plus Jakarta is for titles. */}
         <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: ink }}>{label}</Text>
@@ -121,9 +122,9 @@ export function SettingsRow({
       ) : null}
       {expanded != null ? (
         expanded
-          ? <ChevronUp color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-          : <ChevronDown color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
-      ) : showChevron ? <ChevronRight color={isDark ? '#4A5A75' : '#B3BDCC'} size={18} strokeWidth={2} />
+          ? <AppIcon as={ChevronUp} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
+          : <AppIcon as={ChevronDown} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
+      ) : showChevron ? <AppIcon as={ChevronRight} color={isDark ? '#4A5A75' : '#B3BDCC'} size="md" />
         : chevronInset ? <View style={{ width: 18 }} /> : null}
     </View>
   );

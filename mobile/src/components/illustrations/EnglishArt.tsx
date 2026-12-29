@@ -1,15 +1,19 @@
 import React from 'react';
-import { Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
 /** Anglais: two speech bubbles in conversation. */
-const EnglishArt = defineIllustration('english', 'languages', (p) => (
-  <>
-    <Rect x={26} y={13} width={27} height={18} rx={6} fill={p.mid} />
-    <Path d="M44 30L49 37L37 30Z" fill={p.mid} />
-    <Path d="M18 24H36A6 6 0 0 1 42 30V38A6 6 0 0 1 36 44H25L17 51L18 44A6 6 0 0 1 12 38V30A6 6 0 0 1 18 24Z" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M19 31H35M19 37H29" stroke={p.deep} {...STROKE} />
-  </>
-));
+const EnglishArt = defineIllustration('english', 'languages', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.pa('M58 18H106A8 8 0 0 1 114 26V52A8 8 0 0 1 106 60H102V72L90 60H58A8 8 0 0 1 50 52V26A8 8 0 0 1 58 18Z', { fill: p.strong })}
+    {k.ci(70, 39, 4, { fill: p.paper })}
+    {k.ci(82, 39, 4, { fill: p.paper })}
+    {k.ci(94, 39, 4, { fill: p.paper })}
+    {k.pa('M24 46H76A8 8 0 0 1 84 54V84A8 8 0 0 1 76 92H42L28 106V92H24A8 8 0 0 1 16 84V54A8 8 0 0 1 24 46Z', { hero: true })}
+    {k.ln('M28 62H70M28 76H56', { c: p.deep, w: 1.3 })}
+    </>
+  );
+});
 
 export default EnglishArt;

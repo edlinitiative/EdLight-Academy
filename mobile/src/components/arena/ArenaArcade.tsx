@@ -58,6 +58,7 @@ import { weekEndCountdown } from '../leaderboardCountdown';
 import { GAMES } from '../../data/games';
 import { GameArt } from '../games/gameArt';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -365,7 +366,7 @@ function ChampRow({ title, meta, live, a11y, onPress }: { title: string; meta: s
         <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink }}>{title}</Text>
         <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: live ? C.live : C.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
       </View>
-      <ChevronRight color={C.faint} size={18} strokeWidth={2} />
+      <Icon as={ChevronRight} color={C.faint} size="md" />
     </PressableScale>
   );
 }

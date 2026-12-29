@@ -17,6 +17,7 @@ import Button from '../../ui/Button';
 import { modeRules, offlineNote, questionsLabel, saveNote, type Tx } from './copy';
 import { QUIZ_LENGTH, type SessionMode } from './session';
 import type { ResolvedScope } from './practiceScope';
+import AppIcon from '../../ui/Icon';
 
 export default function PracticeEntry({
   scope,
@@ -106,7 +107,7 @@ export default function PracticeEntry({
               const Icon = RULE_ICONS[i] ?? ListChecks;
               return (
                 <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                  <Icon color={colors.faint} size={16} strokeWidth={2.2} style={{ marginTop: 3 }} />
+                  <AppIcon as={Icon} color={colors.faint} size="sm" style={{ marginTop: 3 }} />
                   <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, flex: 1 }}>{line}</Text>
                 </View>
               );
@@ -127,7 +128,7 @@ export default function PracticeEntry({
             <TextLink small label={t('Connecte-toi pour les retrouver sur tous tes appareils', 'Konekte pou jwenn yo sou tout aparèy ou')} onPress={onSignIn} />
           ) : null}
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            {online === false ? <WifiOff color={colors.faint} size={16} style={{ marginTop: 3 }} /> : <Smartphone color={colors.faint} size={16} style={{ marginTop: 3 }} />}
+            {online === false ? <AppIcon as={WifiOff} color={colors.faint} size="sm" style={{ marginTop: 3 }} /> : <AppIcon as={Smartphone} color={colors.faint} size="sm" style={{ marginTop: 3 }} />}
             <Text style={[meta, { flex: 1 }]}>{offlineNote(online, t)}</Text>
           </View>
         </View>
@@ -175,7 +176,7 @@ export function ScopeNotice({
   const wide = scope.coursePoolCount;
   return (
     <View accessibilityRole="alert" style={{ backgroundColor: colors.surface, paddingVertical: 16, paddingHorizontal: 16, gap: 12, marginBottom: 14, flexDirection: 'row' }}>
-      <Info color={colors.azure} size={18} style={{ marginTop: 2 }} />
+      <AppIcon as={Info} color={colors.azure} size="md" style={{ marginTop: 2 }} />
       <View style={{ flex: 1, gap: 8 }}>
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }}>{text}</Text>
         {onCourseWide && scope.status !== 'unknown-course' && wide > 0 ? (

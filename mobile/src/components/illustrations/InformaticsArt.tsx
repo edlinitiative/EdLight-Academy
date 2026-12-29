@@ -1,17 +1,19 @@
 import React from 'react';
-import { Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Informatique: a laptop showing a code bracket pair. */
-const InformaticsArt = defineIllustration('informatics', 'informatics', (p) => (
-  <>
-    <Rect x={14} y={14} width={36} height={25} rx={3} fill={p.deep} />
-    <Rect x={17.5} y={17.5} width={29} height={18} rx={1.5} fill={p.paper} />
-    <Path d="M25 22L21 26.5L25 31M39 22L43 26.5L39 31" fill="none" stroke={p.deep} {...STROKE} />
-    <Path d="M34 21L30 32" stroke={p.mid} {...STROKE} />
-    <Path d="M9 41H55L52 47H12Z" fill={p.mid} />
-    <Rect x={27} y={41} width={10} height={2} rx={1} fill={p.deep} />
-  </>
-));
+/** Informatique: a laptop showing a prompt, the cursor in gold. */
+const InformaticsArt = defineIllustration('informatics', 'informatics', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.rr(28, 24, 74, 54, { fill: p.deep, hero: true, r: 6 })}
+    {k.rr(35, 31, 60, 40, { r: 3 })}
+    {k.ln('M45 43L53 51L45 59', { c: p.deep, w: 1.4 })}
+    {k.rr(59, 55, 16, 5, { fill: p.gold, r: 2 })}
+    {k.pa('M16 82H114L108 94Q106 98 100 98H30Q24 98 22 94Z', { fill: p.strong, line: true })}
+    {k.rr(56, 82, 18, 4, { fill: p.deep, r: 2 })}
+    </>
+  );
+});
 
 export default InformaticsArt;

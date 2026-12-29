@@ -22,7 +22,7 @@ import { useColors, typeScale, fonts } from '../theme/theme';
 import { SettingsRow, SettingsSwitch } from '../components/profile/SettingsCard';
 import { Tabs, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, Segmented, SectionTitle } from '../components/bd';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import { ListSkeleton } from '../components/StateViews';
+import { ListSkeleton, EmptyState } from '../components/StateViews';
 import { tapLight } from '../utils/haptics';
 import {
   formatPackSize,
@@ -46,6 +46,7 @@ import {
   savePracticePack,
   setWifiOnly,
 } from '../services/offlinePacks';
+import AppIcon from '../components/ui/Icon';
 
 type Translate = (fr: string, ht: string) => string;
 
@@ -88,7 +89,7 @@ function IconButton({ icon: Icon, color, onPress, label, disabled }: {
     <Pressable onPress={disabled ? undefined : onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} hitSlop={4}>
       {({ pressed }) => (
         <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : pressed ? 0.55 : 1 }}>
-          <Icon color={color} size={22} strokeWidth={1.75} />
+          <AppIcon as={Icon} color={color} size="lg" />
         </View>
       )}
     </Pressable>
@@ -212,7 +213,7 @@ export default function OfflinePacksScreen() {
             ) : null}
             {status === 'current' ? (
               <View accessible accessibilityLabel={t('Sur ce téléphone', 'Sou telefòn sa a')} style={{ width: 44, alignItems: 'center' }}>
-                <CircleCheck color={colors.azure} size={22} strokeWidth={1.75} />
+                <AppIcon as={CircleCheck} color={colors.azure} size="lg" />
               </View>
             ) : (
               <IconButton
@@ -304,11 +305,16 @@ export default function OfflinePacksScreen() {
         {rows === null ? (
           <ListSkeleton rows={4} />
         ) : rows.length === 0 ? (
-          <Text style={[typeScale.body, { color: colors.muted }]}>
-            {kind === 'exam'
-              ? t('Liste des paquets indisponible. Connecte-toi une fois pour la charger.', 'Lis pake yo pa disponib. Konekte yon fwa pou chaje l.')
-              : t('Les questions de pratique ne sont pas encore sur ce téléphone. Connecte-toi une fois pour les charger.', 'Kesyon pratik yo poko sou telefòn sa a. Konekte yon fwa pou chaje yo.')}
-          </Text>
+          <EmptyState
+            inline
+            illustration="offline"
+            title={kind === 'exam'
+              ? t('Liste des paquets indisponible', 'Lis pake yo pa disponib')
+              : t('Pas encore sur ce téléphone', 'Poko sou telefòn sa a')}
+            description={kind === 'exam'
+              ? t('Connecte-toi une fois pour la charger.', 'Konekte yon fwa pou chaje l.')
+              : t('Connecte-toi une fois pour les charger.', 'Konekte yon fwa pou chaje yo.')}
+          />
         ) : (
           <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>{rows.map(renderRow)}</View>
         )}

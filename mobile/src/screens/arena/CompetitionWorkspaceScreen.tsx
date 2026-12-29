@@ -36,6 +36,7 @@ import {
   type WorkspaceTarget,
 } from '../../../../shared/competition/workspace';
 import { resolveAppPath } from '../../navigation/arenaLinks';
+import Icon from '../../components/ui/Icon';
 
 export default function CompetitionWorkspaceScreen() {
   const navigation = useNavigation<any>(),
@@ -155,7 +156,7 @@ export default function CompetitionWorkspaceScreen() {
         <ArenaButton
           variant="secondary"
           label={ht ? 'Retounen' : 'Retour'}
-          icon={<ChevronLeft color={C.ink} size={18} />}
+          icon={<Icon as={ChevronLeft} color={C.ink} size="md" />}
           onPress={() => navigation.goBack()}
           style={{ alignSelf: 'flex-start' }}
         />

@@ -30,7 +30,7 @@ import { useTheme, touch } from '../theme/theme';
 import {
   HeroBlock, StatNumber, Label, ValueRow, SectionTitle, Segmented, ActionBar, actionBarSpace, IconButton, TextLink, META_SEP,
 } from '../components/bd';
-import { Skeleton } from '../components/StateViews';
+import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import StudyReminderRow from '../components/plan/StudyReminderRow';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
@@ -39,6 +39,7 @@ import { compositionMeta } from '../utils/bacBlanc';
 import { monthGrid, addDays, type CalendarItem, type DayState } from '../utils/studyCalendar';
 import { subjectDisplayName } from '../utils/examUtils';
 import { tapLight } from '../utils/haptics';
+import Icon from '../components/ui/Icon';
 
 const GUTTER = 20;
 const AGENDA_DAYS = 14;
@@ -150,7 +151,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
       {onClose ? (
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}
           style={{ width: touch.min, height: touch.min, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
-          <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
+          <Icon as={ChevronLeft} size="lg" color={colors.ink} />
         </Pressable>
       ) : null}
       <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: colors.ink }}>
@@ -203,10 +204,10 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
       {header}
       <ScrollView contentContainerStyle={[{ paddingHorizontal: GUTTER, paddingBottom: canStart ? actionBarSpace(insets.bottom, false) : 48 }, centerColumn]} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <>
-            <Skeleton width="100%" height={150} radius={CORNER} style={{ marginTop: 16 }} />
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} width="100%" height={48} style={{ marginTop: 14 }} />)}
-          </>
+          <SkeletonGroup style={{ marginTop: 16 }}>
+            <Skeleton width="100%" height={150} radius={CORNER} />
+            <SkeletonRows rows={4} style={{ marginTop: 14 }} />
+          </SkeletonGroup>
         ) : (
           <>
             {/* Countdown + this week: the screen's one tonal block. */}

@@ -21,9 +21,11 @@ import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { tapLight } from '../utils/haptics';
 import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, MiniBar } from '../components/bd';
-import { subjectIcon } from '../utils/subjectIcon';
+import SubjectIcon from '../components/ui/SubjectIcon';
+import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { isCustomExamId } from '../utils/customExam';
 import { useBacBlanc } from '../hooks/useBacBlanc';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamHistory'>;
 
@@ -53,6 +55,7 @@ export default function ExamHistoryScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
 
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -137,9 +140,8 @@ export default function ExamHistoryScreen() {
     if (!user?.uid) {
       return (
         <EmptyState
-          icon={<BarChart3 color={colors.azure} size={34} strokeWidth={1.75} />}
+          Icon={BarChart3}
           title={t('Connectez-vous pour voir vos résultats', 'Konekte pou wè rezilta ou yo')}
-          description={t('Vos scores d’examens sont enregistrés sur votre compte.', 'Nòt egzamen ou yo anrejistre sou kont ou.')}
           ctaLabel={t('Se connecter', 'Konekte')}
           onCta={() => toggleAuthModal()}
         />
@@ -159,9 +161,8 @@ export default function ExamHistoryScreen() {
     if (rows.length === 0) {
       return (
         <EmptyState
-          icon={<BarChart3 color={colors.azure} size={34} strokeWidth={1.75} />}
+          Icon={BarChart3}
           title={t('Aucun examen terminé pour l’instant', 'Ou poko fini okenn egzamen')}
-          description={t('Passez un examen blanc. Votre score apparaîtra ici.', 'Fè yon egzamen blan. Nòt ou ap parèt la.')}
           ctaLabel={t('Voir les examens', 'Gade egzamen yo')}
           onCta={() => navigation.navigate(examStackRoot(navigation) as 'ExamLanding')}
         />
@@ -207,11 +208,11 @@ export default function ExamHistoryScreen() {
             : '';
           return (
             <ValueRow
-              icon={isCustomExamId(item.examId) && !item.subject ? FilePlus2 : subjectIcon(item.subject || item.title)}
+              iconNode={isCustomExamId(item.examId) && !item.subject ? <Icon as={FilePlus2} color={colors.azure} size="md" /> : <SubjectIcon subject={item.subject || item.title} />}
               title={item.title}
               subtitle={[item.meta, when].filter(Boolean).join('  /  ') || undefined}
               value={pct != null ? `${pct} %` : '—'}
-              valueBelow={pct != null ? <MiniBar value={pct} width={56} style={{ marginTop: 5 }} /> : undefined}
+              valueBelow={pct != null ? <MiniBar value={pct} width={56} color={accentOf(item.subject || item.title)} style={{ marginTop: 5 }} /> : undefined}
               onPress={() => {
                 tapLight();
                 navigation.navigate('ExamResults', { level: item.levelSlug, examId: item.examId });

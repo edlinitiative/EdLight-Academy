@@ -127,6 +127,15 @@ export function tileValue(s: TileSubject, mode: 'estimate' | 'readiness' | 'none
   return m ? { value: m.value, unit: m.unit, bar: m.bar, approx: true, spoken: m.spoken } : null;
 }
 
+/**
+ * A progress row's value text: "≈ 62 %" / "≈ 12 /20", exactly one "≈" (a
+ * mark that already carries it is not prefixed again; R1 saw "≈ ≈ 62 %").
+ */
+export function progressValueText(m: { value: string; unit: string }): string {
+  const v = String(m.value).replace(/^(≈\s*)+/, '').trim();
+  return `≈ ${v}${m.unit}`;
+}
+
 /** amber = something to work on or check, green = up to date, null = not measured yet. */
 export function tileStatus(s: TileSubject, mode: 'estimate' | 'readiness' | 'none'): 'warn' | 'ok' | null {
   if (mode === 'none' || s.pct == null || !s.statusLoaded) return null;

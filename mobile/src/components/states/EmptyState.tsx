@@ -1,7 +1,12 @@
 /**
  * The one empty state (design pass 2026-12-28): a Lucide line icon, ONE line,
- * and an action when there is something useful to do. No paragraphs, no
- * illustration, no disc behind the icon.
+ * and an action when there is something useful to do. No paragraphs, no disc
+ * behind the icon.
+ *
+ * P3 (Dec 28): `illustration` swaps the icon for one 96pt illustration tile
+ * (saved / offline / plan / revision empties): the screen's one large moment,
+ * so use it only when the empty is the screen's content, never on a row or a
+ * section inside a longer list.
  *
  *   ( icon 28, ink blue )
  *   Aucun cours trouvé            ← 17 semibold ink
@@ -19,6 +24,8 @@ import { Inbox } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useColors, fonts } from '../../theme/theme';
 import Button from '../ui/Button';
+import IllustrationTile from '../illustrations/IllustrationTile';
+import type { IllustrationName } from '../illustrations/registry';
 
 type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
 
@@ -33,6 +40,7 @@ export default function EmptyState({
   ctaVariant = 'secondary',
   tone,
   inline = false,
+  illustration,
 }: {
   /** The one line (alias of `title`). */
   message?: string;
@@ -50,6 +58,8 @@ export default function EmptyState({
   /** Icon tint; defaults to the brand ink blue. */
   tone?: string;
   inline?: boolean;
+  /** A 96pt illustration tile in place of the icon (full-screen empties only). */
+  illustration?: IllustrationName;
 }) {
   const language = useStore((s) => s.language);
   const colors = useColors();
@@ -64,11 +74,11 @@ export default function EmptyState({
       ]}
     >
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {icon ?? <G color={tint} size={28} strokeWidth={1.75} />}
+        {illustration ? <IllustrationTile name={illustration} size={96} /> : icon ?? <G color={tint} size={28} strokeWidth={1.75} />}
       </View>
       <Text
         accessibilityRole="header"
-        style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center', marginTop: 12, maxWidth: 300 }}
+        style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center', marginTop: illustration ? 16 : 12, maxWidth: 300 }}
       >
         {heading}
       </Text>

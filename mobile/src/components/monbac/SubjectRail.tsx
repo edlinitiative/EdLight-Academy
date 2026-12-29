@@ -1,16 +1,17 @@
 /**
- * Mon Bac (d), compact: the scope's subjects as a horizontal rail of small
- * tiles (≤ 100pt), about 2.5 visible, snapping tile by tile. Tile (MB2) =
- * icon + "coef 4", name, mark ("≈ 12 /20" with ≥ 20 answers, else "≈ 62 %",
+ * Mon Bac (d), compact: the scope's subjects as a horizontal rail of
+ * app-icon items (no card around), about 2.5 visible, snapping item by item.
+ * Item (MB2, P3) = the subject's 48pt illustration tile + "coef 4", name, mark ("≈ 12 /20" with ≥ 20 answers, else "≈ 62 %",
  * muted beside a /20 hero (MB4), else the paper count) with its bar, then one status word: amber dot +
  * "1 à travailler" / "À vérifier" when there is work, "À jour" only at the
  * objectif, else nothing. The R18 order never reshuffles.
  */
 import React from 'react';
 import { View, Text, ScrollView, useWindowDimensions } from 'react-native';
-import { useTheme, fonts, CORNER } from '../../theme/theme';
+import { useTheme, fonts } from '../../theme/theme';
 import { Press, MiniBar } from '../bd';
-import { subjectIcon } from '../../utils/subjectIcon';
+import { SubjectTile } from '../illustrations';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { subjectDisplayName } from '../../utils/examUtils';
 import { tileValue, subjectStatus } from './monBacView';
 import type { MonBac } from '../../hooks/useMonBac';
@@ -51,6 +52,7 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
   width?: number;
 }) {
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const win = useWindowDimensions();
   if (subjects.length === 0) return null;
   const column = Math.min(width ?? win.width, win.width);
@@ -73,7 +75,6 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
       >
         {subjects.map((s) => {
           const name = subjectDisplayName(s.subject);
-          const Icon = subjectIcon(s.subject);
           const v = tileValue(s, mode);
           const mutedPct = (x: { unit: string }) => mode === 'estimate' && x.unit === ' %';
           // MB2 (7): a word only when it means something: amber "1 à travailler" /
@@ -87,18 +88,14 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
               onPress={() => onOpen(s.subject)}
               accessibilityRole="button"
               accessibilityLabel={[name, coef, v ? v.spoken : papers, status?.word].filter(Boolean).join(', ')}
-              style={({ pressed }) => ({
-                width: tileW, height: 100, borderRadius: CORNER, backgroundColor: colors.surface,
-                paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
-                opacity: pressed ? 0.7 : 1,
-              })}
+              style={({ pressed }) => ({ width: tileW, opacity: pressed ? 0.6 : 1 })}
             >
-              {/* Fixed rows, so every name sits on the same line whatever the tile holds. */}
-              <View style={{ height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Icon color={colors.azure} size={20} strokeWidth={1.75} />
+              {/* Fixed rows, so every name sits on the same line whatever the item holds. */}
+              <View style={{ height: 48, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <SubjectTile subject={s.subject} size={48} />
                 {coef ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{coef}</Text> : null}
               </View>
-              <Text numberOfLines={1} style={{ marginTop: 2, height: 20, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{name}</Text>
+              <Text numberOfLines={1} style={{ marginTop: 8, height: 20, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{name}</Text>
               <View style={{ height: 22, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {v ? (
                   <>
@@ -108,7 +105,7 @@ export default function SubjectRail({ subjects, mode, target20, targetPct, t, on
                       <Text style={{ fontFamily: mutedPct(v) ? fonts.medium : fonts.numeral, fontSize: mutedPct(v) ? 15 : 17, color: mutedPct(v) ? colors.muted : colors.ink }}>{v.value}</Text>
                       <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{v.unit}</Text>
                     </Text>
-                    <MiniBar value={v.bar} onSurface style={{ flex: 1 }} />
+                    <MiniBar value={v.bar} color={accentOf(s.subject)} style={{ flex: 1 }} />
                   </>
                 ) : (
                   <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{papers}</Text>

@@ -31,6 +31,7 @@ import { useReduceMotion } from '../../utils/motion';
 import { haitiDateTime, spotlightCountdown } from '../../../../shared/homeSpotlight';
 import type { HomeSpotlight } from './useHomeSpotlight';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
 
@@ -307,7 +308,7 @@ export default function SpotlightCard({
           >
             <Sheen width={ctaWidth} still={still} />
             <Text maxFontSizeMultiplier={1.4} style={[arenaType.action, { color: C.onCoral, fontSize: 17 }]}>{copy.cta}</Text>
-            <ChevronRight size={18} color={C.onCoral} strokeWidth={2.6} />
+            <Icon as={ChevronRight} size="md" color={C.onCoral} />
           </View>
         </View>
       </View>

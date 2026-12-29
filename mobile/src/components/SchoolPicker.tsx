@@ -19,6 +19,7 @@ import {
 } from '../../../shared/schools';
 import { loadSchools, seedSchools, addSchool, type AddResult } from '../services/schoolService';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /**
  * Choosing a school, rather than typing one.
@@ -154,14 +155,14 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
               accessibilityLabel={t('Fermer', 'Fèmen')}
               style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
-              <X color={colors.muted} size={20} />
+              <Icon as={X} color={colors.muted} size="md" />
             </TouchableOpacity>
           </View>
 
           {/* Search */}
           <View style={{ paddingHorizontal: 16, marginBottom: 10 }}>
             <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.control, paddingLeft: 14, minHeight: 48 }]}>
-              <Search color={colors.muted} size={20} />
+              <Icon as={Search} color={colors.muted} size="md" />
               <TextInput
                 value={q}
                 onChangeText={(v) => { setQ(v); setProblem(null); }}
@@ -195,7 +196,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                     accessibilityRole="button"
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
                   >
-                    <Check color={colors.azureInk} size={18} />
+                    <Icon as={Check} color={colors.azureInk} size="md" />
                     <Text style={[typeScale.bodyMd, { color: colors.azureInk, flex: 1 }]}>{maybeSame.name}</Text>
                   </PressableScale>
                 </View>
@@ -336,7 +337,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                   </View>
                   {item.commune ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                      <MapPin color={colors.muted} size={14} />
+                      <Icon as={MapPin} color={colors.muted} size="xs" />
                       <Text style={[typeScale.caption, { color: colors.muted }]}>{item.commune}</Text>
                     </View>
                   ) : null}
@@ -360,7 +361,7 @@ export default function SchoolPicker({ visible, commune, onSelect, onClose }: {
                     accessibilityRole="button"
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 8 }}
                   >
-                    <Plus color={colors.azureInk} size={20} />
+                    <Icon as={Plus} color={colors.azureInk} size="md" />
                     <Text style={[typeScale.bodyMd, { color: colors.azureInk, flex: 1, fontFamily: fonts.bold }]}>
                       {t(`Ajouter « ${q.trim()} »`, `Ajoute « ${q.trim()} »`)}
                     </Text>

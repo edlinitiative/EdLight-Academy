@@ -16,6 +16,7 @@ import Button from './ui/Button';
 import SessionFooter from './question/SessionFooter';
 import { chapterDraftKey, restoreChapterDraft, serializeChapterDraft } from '../utils/chapterTestDraft';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 const QUESTION_COUNT = 12;
 
@@ -193,7 +194,7 @@ export default function ChapterTest({
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
       >
         {/* Close X in ink blue, like every session header (r7). */}
-        <X color={colors.azure} size={24} strokeWidth={2.2} />
+        <Icon as={X} color={colors.azure} size="lg" />
       </PressableScale>
       {/* Session header (same as quiz/exam): X left, title centred, value right. */}
       <Text numberOfLines={1} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>
@@ -266,12 +267,12 @@ export default function ChapterTest({
                 const after = lessonMastery(progress[lessonId]);
                 return (
                   <View key={lessonId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    <Check color={colors.successInk} size={17} strokeWidth={2.6} />
+                    <Icon as={Check} color={colors.successInk} size="sm" />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{lesson?.title ?? t('Leçon', 'Leson')}</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{masteryLabel(outcome.before[lessonId], isCreole)}</Text>
-                        <ArrowRight color={colors.faint} size={14} />
+                        <Icon as={ArrowRight} color={colors.faint} size="xs" />
                         <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>{masteryLabel(after, isCreole)}</Text>
                       </View>
                     </View>
@@ -298,8 +299,8 @@ export default function ChapterTest({
                 >
                   <View style={{ width: 18, paddingTop: 2 }}>
                     {ok
-                      ? <Check color={colors.successInk} size={17} strokeWidth={2.6} />
-                      : <X color={colors.dangerInk} size={17} strokeWidth={2.6} />}
+                      ? <Icon as={Check} color={colors.successInk} size="sm" />
+                      : <Icon as={X} color={colors.dangerInk} size="sm" />}
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
@@ -399,7 +400,7 @@ export default function ChapterTest({
               >
                 <View style={{ width: 18, alignItems: 'center' }}>
                   {isSel
-                    ? <Check color={colors.azure} size={17} strokeWidth={2.6} />
+                    ? <Icon as={Check} color={colors.azure} size="sm" />
                     : <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.faint }}>{String.fromCharCode(65 + i)}</Text>}
                 </View>
                 <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink }}>{opt}</Text>

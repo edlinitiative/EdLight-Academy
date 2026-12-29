@@ -23,6 +23,7 @@ import useStore from '../contexts/store';
 import { useTheme, radius, typeScale } from '../theme/theme';
 import Button from '../components/ui/Button';
 import { CORNER } from '../theme/theme';
+import Icon from '../components/ui/Icon';
 
 const APPLY_URL = 'https://academy.edlight.org/api/instructor-apply';
 const GUTTER = 16;
@@ -152,7 +153,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           accessibilityRole="button"
           accessibilityLabel={t('Retour', 'Retounen')}
         >
-          <ChevronLeft size={26} color={colors.ink} strokeWidth={2.2} />
+          <Icon as={ChevronLeft} size="lg" color={colors.ink} />
         </TouchableOpacity>
       )}
       <Text accessibilityRole="header" numberOfLines={1} style={[typeScale.pageTitle, { color: colors.ink, flex: 1, fontSize: 22, lineHeight: 30 }]}>
@@ -167,7 +168,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
         {header}
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: GUTTER }}>
           <View style={[featureSurface, { padding: 20, alignItems: 'center', gap: 12 }]}>
-          <CheckCircle2 size={48} color={colors.successFill} />
+          <Icon as={CheckCircle2} size={48} color={colors.successFill} />
           <Text accessibilityRole="header" style={[typeScale.section, { color: colors.ink, textAlign: 'center' }]}>
             {t('Candidature envoyée !', 'Aplikasyon ou an ale !')}
           </Text>

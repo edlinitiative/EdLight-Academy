@@ -2,8 +2,8 @@
  * Mon Bac shortcuts under the standing block, in Home's Explorer style: bare
  * 22pt line icons over 13pt labels, no tiles (Ted, 2026-12-29). Bac blanc
  * (the timed série, Bac with a filière) or Examen blanc (one real timed
- * paper), Mes erreurs (due mistakes, real count), À revoir (saved questions,
- * real count), Chapitres clés (most-asked chapters) and Hors ligne. Up to five
+ * paper), Révision (the hub; badge = due mistakes + saved questions, real
+ * count), Chapitres clés (most-asked chapters) and Hors ligne. Up to five
  * on one line, each label on one line: with five, each item is as wide as its
  * label and the row spreads them edge to edge.
  * Items without a target are left out by the caller.
@@ -13,9 +13,10 @@ import { View, Text, ActivityIndicator } from 'react-native';
 import { FileText, RotateCcw, ChartNoAxesColumn, CloudDownload, GraduationCap, Bookmark } from 'lucide-react-native';
 import { useTheme, fonts } from '../../theme/theme';
 import { Press } from '../bd';
+import AppIcon from '../ui/Icon';
 
-export type ShortcutKey = 'mock' | 'bacBlanc' | 'mistakes' | 'saved' | 'frequent' | 'offline';
-const ICON = { mock: FileText, bacBlanc: GraduationCap, mistakes: RotateCcw, saved: Bookmark, frequent: ChartNoAxesColumn, offline: CloudDownload } as const;
+export type ShortcutKey = 'mock' | 'bacBlanc' | 'revision' | 'mistakes' | 'saved' | 'frequent' | 'offline';
+const ICON = { mock: FileText, bacBlanc: GraduationCap, revision: RotateCcw, mistakes: RotateCcw, saved: Bookmark, frequent: ChartNoAxesColumn, offline: CloudDownload } as const;
 
 export default function ShortcutRow({ items }: {
   items: { key: ShortcutKey; label: string; onPress: () => void; count?: number; busy?: boolean; accessibilityLabel?: string }[];
@@ -38,7 +39,7 @@ export default function ShortcutRow({ items }: {
             style={({ pressed }) => ({ width: dense ? undefined : 84, minWidth: dense ? 48 : undefined, flexShrink: dense ? 1 : 0, minHeight: 52, alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
           >
             <View style={{ height: 24, justifyContent: 'center' }}>
-              {it.busy ? <ActivityIndicator size="small" color={colors.azure} /> : <Icon color={colors.azure} size={22} strokeWidth={1.75} />}
+              {it.busy ? <ActivityIndicator size="small" color={colors.azure} /> : <AppIcon as={Icon} color={colors.azure} size="lg" />}
               {it.count ? (
                 <View style={{ position: 'absolute', top: -8, left: 14, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ fontFamily: fonts.heading, fontSize: 13, lineHeight: 16, color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>{it.count > 99 ? '99+' : it.count}</Text>

@@ -6,6 +6,7 @@ import useStore from '../contexts/store';
 import { useColors } from '../theme/theme';
 import AuthScreen from '../screens/AuthScreen';
 import { useReduceMotion } from '../utils/motion';
+import Icon from './ui/Icon';
 
 export default function AuthModal() {
   const showAuthModal = useStore((s) => s.showAuthModal);
@@ -52,7 +53,7 @@ export default function AuthModal() {
             accessibilityLabel={t('Fermer', 'Fèmen')}
           >
             {/* White: it sits on AuthScreen's ink-blue brand band. */}
-            <X color="#FFFFFF" size={22} strokeWidth={2} />
+            <Icon as={X} color="#FFFFFF" size="lg" />
           </TouchableOpacity>
         )}
       </View>

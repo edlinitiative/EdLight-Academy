@@ -23,6 +23,7 @@ import { ArenaScreen, ArenaStateView, ArenaPanel, StaleBanner } from '../../comp
 import { phaseLine } from '../../components/arena/arenaPhaseCopy';
 import { useReduceMotion } from '../../utils/motion';
 import { spring, duration, easing } from '../../theme/motion';
+import Icon from '../../components/ui/Icon';
 
 const LETTER_LABELS = ['A', 'B', 'C', 'D'];
 const RING_CIRC = 2 * Math.PI * 52;
@@ -256,7 +257,7 @@ export default function ArenaLiveScreen() {
               flexDirection: 'row', alignItems: 'center', gap: 6, height: 40,
               backgroundColor: C.surface, borderRadius: 0, paddingHorizontal: 14,
             }}>
-              <Zap color={C.ink} size={16} />
+              <Icon as={Zap} color={C.ink} size="sm" />
               <ScoreCounter value={me.score} style={{ ...arenaType.num, color: C.ink }} />
             </View>
           ) : null}
@@ -595,11 +596,11 @@ function AnswerOption({
         <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: textColor, flex: 1 }}>
           {opt}
         </Text>
-        {revealed && isCorrectOpt ? <Check color={C.success} size={22} /> : null}
-        {revealed && isSelected && !isCorrectOpt ? <X color={C.danger} size={22} /> : null}
+        {revealed && isCorrectOpt ? <Icon as={Check} color={C.success} size="lg" /> : null}
+        {revealed && isSelected && !isCorrectOpt ? <Icon as={X} color={C.danger} size="lg" /> : null}
         {!revealed && isSelected ? (
           <View style={{ width: 28, height: 28, borderRadius: 0, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
-            <Check color={C.ink} size={16} />
+            <Icon as={Check} color={C.ink} size="sm" />
           </View>
         ) : null}
       </TouchableOpacity>
@@ -663,7 +664,7 @@ function SchoolPosition({ line, isCreole }: {
         paddingHorizontal: 12, paddingVertical: 8, borderRadius: 0,
         backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
       }}>
-        {line.inFive ? <Check color={colors.success} size={16} /> : <Zap color={colors.warn} size={16} />}
+        {line.inFive ? <Icon as={Check} color={colors.success} size="sm" /> : <Icon as={Zap} color={colors.warn} size="sm" />}
         <Text style={[typeScale.label, { color: line.inFive ? colors.success : colors.warn }]}>
           {line.inFive
             ? t(`Tu es dans les ${line.teamSize}`, `Ou nan ${line.teamSize} yo`)

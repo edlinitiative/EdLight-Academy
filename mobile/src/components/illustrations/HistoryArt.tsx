@@ -1,20 +1,21 @@
 import React from 'react';
-import { Circle, Path, Rect } from 'react-native-svg';
 import { defineIllustration } from './base';
 
-/** Histoire-Géo: a columned building with a pediment. */
-const HistoryArt = defineIllustration('history', 'history', (p) => (
-  <>
-    <Path d="M12 26L32 14L52 26Z" fill={p.deep} />
-    <Circle cx={32} cy={22} r={2.2} fill={p.paper} />
-    <Rect x={14} y={26.5} width={36} height={4} fill={p.mid} />
-    <Rect x={16.5} y={31} width={5} height={17} fill={p.deep} />
-    <Rect x={25} y={31} width={5} height={17} fill={p.deep} />
-    <Rect x={34} y={31} width={5} height={17} fill={p.deep} />
-    <Rect x={42.5} y={31} width={5} height={17} fill={p.deep} />
-    <Rect x={12} y={48} width={40} height={3.5} fill={p.deep} />
-    <Rect x={9} y={51.5} width={46} height={3} fill={p.mid} />
-  </>
-));
+/** Histoire-Géo: a folded map in terracotta and paper, a dashed route to a pin. */
+const HistoryArt = defineIllustration('history', 'history', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.pa('M16 34L46 24L80 34L112 24V96L80 106L46 96L16 106Z', { hero: true })}
+    {k.pa('M16 34L46 24V96L16 106Z', { fill: p.warm })}
+    {k.pa('M80 34L112 24V96L80 106Z', { fill: p.warm })}
+    {k.ln('M16 34L46 24L80 34L112 24V96L80 106L46 96L16 106Z')}
+    {k.ln('M46 24V96M80 34V106')}
+    {k.ln('M26 88C38 74 50 88 62 72S84 60 94 52', { c: p.deep, w: 1.1, dash: true })}
+    {k.pa('M96 60C88 50 86 46 86 42A10 10 0 0 1 106 42C106 46 104 50 96 60Z', { fill: p.deep, line: true })}
+    {k.ci(96, 42, 4, { fill: p.gold })}
+    </>
+  );
+});
 
 export default HistoryArt;

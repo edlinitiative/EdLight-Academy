@@ -1,17 +1,19 @@
 import React from 'react';
-import { Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Arène: a plain trophy cup (no star, by house rule). */
-const ArenaArt = defineIllustration('arena', 'economics', (p) => (
-  <>
-    <Path d="M21 16H15V20C15 26 18 29 22 29M43 16H49V20C49 26 46 29 42 29" fill="none" stroke={p.deep} {...STROKE} strokeWidth={2.5} />
-    <Path d="M21 12H43V24C43 33 38 38 32 38C26 38 21 33 21 24Z" fill={p.deep} />
-    <Path d="M26 16V24C26 28 27.5 31 30 33" fill="none" stroke={p.mid} {...STROKE} />
-    <Rect x={29.5} y={37} width={5} height={8} fill={p.deep} />
-    <Path d="M22 52V48C22 46 23.5 44 26 44H38C40.5 44 42 46 42 48V52Z" fill={p.deep} />
-    <Rect x={27} y={47} width={10} height={2.5} rx={1} fill={p.mid} />
-  </>
-));
+/** Arène: the gold trophy with its star on a dark plinth. */
+const ArenaArt = defineIllustration('arena', 'gold', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.ln('M38 30H24V40Q24 58 42 60M92 30H106V40Q106 58 88 60', { w: 2 })}
+    {k.pa('M38 20H92V52Q92 76 65 80Q38 76 38 52Z', { fill: p.gold, hero: true })}
+    {k.pa('M65 33L68.2 41.6L77.4 42L70.2 47.7L72.6 56.5L65 51.5L57.4 56.5L59.8 47.7L52.6 42L61.8 41.6Z', { fill: p.paper, line: true })}
+    {k.rr(59, 80, 12, 12, { fill: p.deep, line: true, r: 1 })}
+    {k.rr(40, 92, 50, 14, { fill: p.deep, hero: true, r: 3 })}
+    {k.rr(54, 97, 22, 4, { fill: p.gold, r: 2 })}
+    </>
+  );
+});
 
 export default ArenaArt;

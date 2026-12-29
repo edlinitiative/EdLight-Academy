@@ -1,7 +1,9 @@
 /**
  * An illustration on its pastel tile: the one way screens should show the art.
  *
- * Three sizes only (house rule: nothing taller than ~100pt):
+ * Five sizes only (house rule: nothing taller than ~100pt):
+ *   40  compact row tile (dense lists)
+ *   44  the pack's list-row art (.mini): text starts at x = 72
  *   48  row leading tile (lists, empty-state rows, section headers)
  *   64  app-icon tile (Arène modes, Mon Bac rail, Cours subject grid)
  *   96  the single larger moment on a screen (empty state, Mon école header)
@@ -15,7 +17,7 @@ import { ILLUSTRATIONS, type IllustrationName } from './registry';
 import { subjectIllustrationName } from './subjectIllustration';
 import { useIllustrationPalette, type IllustrationTone } from './palette';
 
-export const TILE_SIZES = [48, 64, 96] as const;
+export const TILE_SIZES = [40, 44, 48, 64, 96] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
 
 export type IllustrationTileProps = {

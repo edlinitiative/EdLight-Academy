@@ -1,52 +1,42 @@
 /**
- * TabIcon — real SF Symbols on iOS, Lucide everywhere else.
- * Direction A (2026-12-28): OUTLINE glyphs (house / book / doc.text /
- * gamecontroller / person; Lucide House / BookOpen / FileText / Swords /
- * UserRound). The notes below describe the earlier filled set.
- * ---------------------------------------------------------------------------
- * The reference bar (Ted's Ledger app) is a stock SwiftUI `TabView` with
- * `.tint(Ink.brass)` and nothing else: verified there is ZERO tab-bar
- * customisation in that codebase. So every glyph in it is a *filled* SF Symbol
- * drawn by the system.
+ * TabIcon — thin Lucide line glyphs on every platform (P4, Ted's design pack,
+ * 2026-12-28). The pack's bar draws 20px outline icons at a 1.7 stroke: a
+ * house, an open book, crossed swords, a clipboard with a check and a school.
+ * Lucide carries four of the shapes (House, BookOpen, Swords, ClipboardCheck),
+ * so iOS no longer swaps in SF Symbols: one family, both platforms. Mon école
+ * draws the pack's own glyph (PackSchool: a roof line, a box, a door and two
+ * window dots), since Lucide's multi-window School read heavier than the
+ * other four (P4 R1 review).
+ * The selected tab keeps the same weight; colour alone marks it, as in the pack.
  *
- * Lucide is a monoline set — outlines, not solids. Thickening the stroke gets
- * closer but an outline next to a solid still reads as a different family, which
- * is most of what "not identical" meant. `expo-symbols` renders the actual SF
- * Symbol on iOS 15+, so on iOS these are now literally the same glyphs Ledger
- * draws, in the same `.fill` weight.
- *
- * Android has no SF Symbols, so it keeps the Lucide equivalents.
+ * `quiz` and `profile` stay in the name set for the NavTour miniature and any
+ * caller that still draws them.
  */
 import React from 'react';
-import { Platform } from 'react-native';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import Svg, { Path } from 'react-native-svg';
+import AppIcon, { type IconGlyph } from '../components/ui/Icon';
 import {
-  House, BookOpen, FileText, ListChecks, Swords, UserRound,
+  House, BookOpen, ClipboardCheck, ListChecks, Swords, UserRound,
 } from 'lucide-react-native';
 
-export type TabIconName = 'dashboard' | 'courses' | 'exams' | 'quiz' | 'games' | 'profile';
+/** The pack's Mon école glyph (01-accueil nav), same props as a Lucide icon. */
+export function PackSchool({ size = 24, color = 'currentColor', strokeWidth = 2 }: { size?: number; color?: string; strokeWidth?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M2 10 12 3l10 7 M4 10v11h16V10 M9 21v-7h6v7 M7 10h.1 M17 10h.1" />
+    </Svg>
+  );
+}
 
-/**
- * Filled SF Symbols, chosen to sit in the same visual family as Ledger's set
- * (calendar.badge.clock / dumbbell.fill / books.vertical.fill /
- * square.and.pencil / cup.and.saucer.fill) — solid, high-weight glyphs.
- */
-// Direction A (2026-12-28): outline glyphs everywhere, selected stays outline.
-const SF: Record<TabIconName, SymbolViewProps['name']> = {
-  dashboard: 'house',
-  courses: 'book',
-  exams: 'doc.text',
-  quiz: 'checklist',
-  games: 'gamecontroller',
-  profile: 'person',
-};
+export type TabIconName = 'dashboard' | 'courses' | 'exams' | 'quiz' | 'games' | 'school' | 'profile';
 
-const LUCIDE: Record<TabIconName, typeof House> = {
+const LUCIDE: Record<TabIconName, IconGlyph> = {
   dashboard: House,
   courses: BookOpen,
-  exams: FileText,
+  exams: ClipboardCheck,
   quiz: ListChecks,
   games: Swords,
+  school: PackSchool,
   profile: UserRound,
 };
 
@@ -61,27 +51,7 @@ export default function TabIcon({
   size: number;
   focused: boolean;
 }) {
-  if (Platform.OS === 'ios') {
-    return (
-      <SymbolView
-        name={SF[name]}
-        size={size}
-        tintColor={color}
-        // `monochrome` keeps the symbol a single tinted colour, which is how the
-        // reference renders under `.tint()`. Weight lifts slightly when active,
-        // mirroring the system bar's selected emphasis.
-        type="monochrome"
-        weight={focused ? 'semibold' : 'regular'}
-        // If a symbol is missing on an older iOS, fall back rather than render
-        // an empty box.
-        fallback={renderLucide(name, color, size, focused)}
-      />
-    );
-  }
-  return renderLucide(name, color, size, focused);
-}
-
-function renderLucide(name: TabIconName, color: string, size: number, focused: boolean) {
-  const Icon = LUCIDE[name];
-  return <Icon color={color} size={size} strokeWidth={focused ? 2 : 1.75} />;
+  // Through the app's Icon: 20pt lands on the pack's 1.7 stroke, the focused
+  // tab a touch heavier (1.9) via `active`.
+  return <AppIcon as={LUCIDE[name]} color={color} size={size} active={focused} />;
 }

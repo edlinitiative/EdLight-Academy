@@ -1,17 +1,22 @@
 import React from 'react';
-import { Circle, Path } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Chimie: a round-bottom flask, half full, with bubbles. */
-const ChemistryArt = defineIllustration('chemistry', 'chemistry', (p) => (
-  <>
-    <Path d="M27 13V26.9A14 14 0 1 0 37 26.9V13" fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M19.7 42A12.5 12.5 0 0 0 44.3 42Z" fill={p.mid} />
-    <Path d="M24 13H40" stroke={p.deep} {...STROKE} />
-    <Circle cx={28} cy={47} r={2} fill={p.paper} />
-    <Circle cx={36} cy={45} r={1.5} fill={p.paper} />
-    <Circle cx={32} cy={33} r={1.6} fill={p.mid} />
-  </>
-));
+/** Chimie: an Erlenmeyer flask, liquid and bubbles, a test tube behind. */
+const ChemistryArt = defineIllustration('chemistry', 'chemistry', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.rr(90, 26, 16, 62, { fill: p.mid, r: 8, t: 'rotate(14 98 57)' })}
+    {k.pa('M54 16H76V48L100 92Q105 106 90 106H40Q25 106 30 92L54 48Z', { hero: true })}
+    {k.pa('M41 72H89L100 92Q105 106 90 106H40Q25 106 30 92Z', { fill: p.strong })}
+    {k.ln('M41 72H89', { c: p.deep })}
+    {k.ln('M54 16H76V48L100 92Q105 106 90 106H40Q25 106 30 92L54 48Z')}
+    {k.ln('M50 16H80')}
+    {k.ci(58, 88, 5, { fill: p.paper, line: true })}
+    {k.ci(70, 60, 4, { fill: p.paper, line: true })}
+    {k.ci(64, 40, 3, { fill: p.deep })}
+    </>
+  );
+});
 
 export default ChemistryArt;

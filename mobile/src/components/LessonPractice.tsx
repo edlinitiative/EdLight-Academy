@@ -24,6 +24,7 @@ import {
 import { success } from '../utils/haptics';
 import { MasteryMeter } from './MasteryMeter';
 import { modalAnimation, isReduceMotionOn, useReduceMotion } from '../utils/motion';
+import Icon from './ui/Icon';
 
 // Cards come from the shared quiz bank (Firestore `quizzes`), keyed by
 // subject_code + unit_no + lesson_no — the same source the web flashcards /
@@ -116,7 +117,7 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
           {toReview.length > 0 ? (
             <Button
               label={t(`Revoir les ${toReview.length} cartes`, `Revize ${toReview.length} kat yo`)}
-              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              icon={<Icon as={RotateCcw} color="#FFFFFF" size="md" />}
               onPress={() => { setDeck(toReview); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
               size="lg"
               fullWidth
@@ -124,7 +125,7 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
           ) : (
             <Button
               label={t('Recommencer', 'Rekòmanse')}
-              icon={<RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />}
+              icon={<Icon as={RotateCcw} color="#FFFFFF" size="md" />}
               onPress={() => { setDeck(cards); setKnown(new Set()); setReview(new Set()); setDone(false); show(0); }}
               size="lg"
               fullWidth
@@ -163,7 +164,7 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} showsVerticalScrollIndicator={false}>
               <Rich text={card.question} style={styles.cardText} />
             </ScrollView>
-            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+            <View style={styles.flipCorner}><Icon as={RotateCcw} color={colors.muted} size="md" /></View>
           </Animated.View>
           <Animated.View style={[styles.face, styles.faceBack, backStyle]}>
             <Rich text={card.question} style={styles.backQuestion} />
@@ -172,7 +173,7 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
               <Rich text={card.answer} style={styles.cardText} />
               {card.explanation ? <Rich text={card.explanation} style={styles.cardExpl} /> : null}
             </ScrollView>
-            <View style={styles.flipCorner}><RotateCcw color={colors.muted} size={18} strokeWidth={1.75} /></View>
+            <View style={styles.flipCorner}><Icon as={RotateCcw} color={colors.muted} size="md" /></View>
           </Animated.View>
         </Pressable>
       </View>
@@ -182,17 +183,17 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
         {flipped ? (
           <>
             <TouchableOpacity onPress={() => grade(false)} style={[styles.bigBtn, { backgroundColor: colors.azureSoft }]} accessibilityRole="button" accessibilityLabel={t('À revoir', 'Pou revize')}>
-              <RotateCcw color={colors.azure} size={20} strokeWidth={2.25} />
+              <Icon as={RotateCcw} color={colors.azure} size="md" />
               <Text style={[styles.bigBtnLabel, { color: colors.azure }]}>{t('À revoir', 'Pou revize')}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => grade(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Je sais', 'Mwen konnen')}>
-              <Check color="#FFFFFF" size={20} strokeWidth={2.5} />
+              <Icon as={Check} color="#FFFFFF" size="md" />
               <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Je sais', 'Mwen konnen')}</Text>
             </TouchableOpacity>
           </>
         ) : (
           <TouchableOpacity onPress={() => turnTo(true)} style={[styles.bigBtn, { backgroundColor: colors.azureFill }]} accessibilityRole="button" accessibilityLabel={t('Retourner la carte', 'Vire kat la')}>
-            <RotateCcw color="#FFFFFF" size={20} strokeWidth={2.25} />
+            <Icon as={RotateCcw} color="#FFFFFF" size="md" />
             <Text style={[styles.bigBtnLabel, { color: '#FFFFFF' }]}>{t('Retourner', 'Vire')}</Text>
           </TouchableOpacity>
         )}
@@ -416,7 +417,7 @@ export default function LessonPractice({
             style={{ flex: 1, marginBottom: -1 }}
           />
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')}>
-            <X color={colors.ink} size={24} />
+            <Icon as={X} color={colors.ink} size="lg" />
           </TouchableOpacity>
         </View>
 

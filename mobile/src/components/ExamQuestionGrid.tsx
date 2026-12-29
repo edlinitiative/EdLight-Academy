@@ -8,6 +8,7 @@ import PressableScale from './ui/PressableScale';
 import { TextLink } from './bd';
 import Button from './ui/Button';
 import { calmTitle } from './ExamSectionContext';
+import Icon from './ui/Icon';
 
 /**
  * The exam's question overview — the phone version of the web's sidebar
@@ -96,7 +97,7 @@ export default function ExamQuestionGrid({
             </Text>
           </View>
           <PressableScale onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <X color={colors.muted} size={22} />
+            <Icon as={X} color={colors.muted} size="lg" />
           </PressableScale>
         </View>
 

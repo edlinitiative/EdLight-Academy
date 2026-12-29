@@ -83,24 +83,25 @@ export default function NavTour() {
       title: { fr: 'Cours', ht: 'Kou' },
       body: { fr: 'Tes cours en vidéo, par matière et chapitre.', ht: 'Kou videyo w yo, pa matyè ak chapit.' },
     },
-    // The 3rd tab is "Examens" for every grade; quiz-primary grades
-    // (7e–8e, NS1–NS3) are told quick practice lives there too.
+    // P4 bar order: Accueil / Cours / Arène / Examens / Mon école. Profil
+    // left the bar (header avatar). Quiz-primary grades (7e–8e, NS1–NS3) are
+    // told quick practice lives in Examens too.
     {
-      tab: 2, icon: 'exams',
+      tab: 2, icon: 'games',
+      title: { fr: 'Arène', ht: 'Arèn' },
+      body: { fr: 'Le défi du jour, les duels et des jeux pour gagner des XP.', ht: 'Defi jodi a, defi ak zanmi ak jwèt pou genyen XP.' },
+    },
+    {
+      tab: 3, icon: 'exams',
       title: { fr: 'Examens', ht: 'Egzamen' },
       body: quizPrimary
         ? { fr: 'Les vrais sujets d’examen, et des quiz rapides pour t’entraîner.', ht: 'Vrè sijè egzamen yo, ak ti quiz rapid pou w antrene.' }
         : { fr: 'Entraîne-toi sur les vrais sujets du Bac.', ht: 'Antrene w sou vrè sijè Bak yo.' },
     },
     {
-      tab: 3, icon: 'games',
-      title: { fr: 'Jeux', ht: 'Jwèt' },
-      body: { fr: 'Le défi du jour, les duels et des jeux pour gagner des XP.', ht: 'Defi jodi a, defi ak zanmi ak jwèt pou genyen XP.' },
-    },
-    {
-      tab: 4, icon: 'profile',
-      title: { fr: 'Profil', ht: 'Pwofil' },
-      body: { fr: 'Ta progression, ta série et tes réglages.', ht: 'Pwogrè w, seri w ak paramèt yo.' },
+      tab: 4, icon: 'school',
+      title: { fr: 'Mon école', ht: 'Lekòl mwen' },
+      body: { fr: 'La semaine de ton école, et ton profil depuis ta photo en haut.', ht: 'Semèn lekòl ou, ak pwofil ou nan foto w anwo a.' },
     },
   ];
 

@@ -1,46 +1,46 @@
 /**
- * Examens tab root = Mon Bac (Ted, 2026-12-29: "someone in NS4 shouldn't see
- * the 9th grade exam"). The student's own exam, from the class (utils/monBac
- * resolveMyExam): Bac {série} / 9ᵉ AF / Concours {école}. Compact (Ted,
- * 2026-12-29: "less of a long read", ~1.5 screens). Order:
- *   fixed title (the standing folds into a line beside it on scroll)
- *   resume row  ·  (a) where you stand  ·  4 shortcuts (Examen blanc, Mes
- *   erreurs, Chapitres clés, Hors ligne)  ·  (b) week strip + the tapped
- *   day's line  ·  (d) Matières rail (Tout voir = full list sheet)  ·
- *   (e) Annales year chips  ·  quiet "Autres examens" link.
- * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) the page is
- * "light": shortcuts + (d) + (e), Quiz rapides as the primary. The title opens
- * the setup sheet (asked once when class / filière / school is missing).
- * Every other level's papers moved to OtherExamsScreen.
+ * Examens tab root (Ted's design pack 04-examens, 2026-12-28) on Mon Bac's
+ * data: the student's own exam, from the class (utils/monBac resolveMyExam):
+ * Bac {série} / 9ᵉ AF / Concours {école}. Order:
+ *   header "Examens" + the countdown line + Mes résultats + avatar (Profil)
+ *   resume row  /  Tes objectifs (own exam, tap = setup sheet; Préfac or
+ *   Autres examens)  /  Mon objectif bac (≈ n/20 "sans Français", ≈ n %, or
+ *   the countdown; tap = Ma progression)  /  Cette semaine (week strip)  /
+ *   Prépare-toi (Annales, Bac blanc or Examen blanc, Plan de révision,
+ *   Mes points faibles = Révision + badge, Chapitres clés, Hors ligne)  /
+ *   Ta progression (a bar per subject, tap = its readiness page, Tout
+ *   voir = the Matières sheet)  /  Préfac (filière = setup sheet) + Autres
+ *   examens.
+ * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) there is no
+ * objective block, no week and no Examen blanc; Quiz rapides is a row. No
+ * floating bar (design pack): today's line in Cette semaine is the start.
+ * Annales by year live in the paper list's own year filter.
  */
 import React from 'react';
-import { View, Text, TouchableOpacity, Animated, type LayoutChangeEvent } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History, Zap, ChevronDown, GraduationCap } from 'lucide-react-native';
+import { X, History } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import {
-  ProgressRing, ValueRow, ActionBar, actionBarSpace, TextLink, Press, IconButton, metaLine, SECTION_GAP, META_SEP,
+  ProgressRing, TextLink, Press, IconButton, metaLine, META_SEP, SECTION_GAP,
 } from '../components/bd';
-import { Skeleton, InlineError } from '../components/StateViews';
+import { Skeleton, SkeletonGroup, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { useToday } from '../hooks/useToday';
-import { useTodayFocus } from '../hooks/useTodayFocus';
 import { useMonBac } from '../hooks/useMonBac';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { normalizeSubject, normalizeLevel, normalizeYear, normalizeExamTitle, subjectDisplayName } from '../utils/examUtils';
-import { useReduceMotion } from '../utils/motion';
-import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
-import { prepareExamReview, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
-import ReviewSession from '../components/ReviewSession';
+import { dueReviewCount as countDueReviews } from '../utils/review';
+import { displayLevel } from '../utils/courseName';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
@@ -48,18 +48,17 @@ import StandingBlock from '../components/monbac/StandingBlock';
 import WeekPlan from '../components/monbac/WeekPlan';
 import { durationLabel } from '../components/monbac/MockRow';
 import SubjectRows from '../components/monbac/SubjectRows';
-import SubjectRail from '../components/monbac/SubjectRail';
-import ShortcutRow from '../components/monbac/ShortcutRow';
-import AnnalesList from '../components/monbac/AnnalesList';
 import MonBacSheet from '../components/monbac/MonBacSheet';
 import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
-import { compactStanding, tileValue } from '../components/monbac/monBacView';
-import { subjectUnitRule } from '../utils/monBac';
+import { tileValue, progressValueText } from '../components/monbac/monBacView';
 import { useSavedQuestions } from '../hooks/useSavedQuestions';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { compositionMeta } from '../utils/bacBlanc';
 import { msLabel } from '../components/bacblanc/format';
+import { PackHeader, PackSectionTitle, PackRow, PackCard, PackBar, PACK_GUTTER } from '../components/pack/PackKit';
+import { IllustrationCover, type IllustrationName, type IllustrationTone } from '../components/illustrations';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 
@@ -91,11 +90,6 @@ type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
 //      type, so opening one lesson overwrites the exam — exactly the loss the
 //      feedback is about. It IS a good metadata cache though, so we use it as
 //      the title/level fallback when the catalog lookup can't resolve the id.
-/** Taller bottom fade than the ActionBar default, so the last Matières row
- *  dissolves under the bar instead of being cut (R14). */
-const EXAMS_FADE = 56;
-/** The ramp under the fixed header (MB4: no glyph sliced at the header's edge). */
-const HEADER_FADE = 20;
 const EXAM_DRAFT_PREFIX = 'edlight-exam-draft-';
 const CONTINUE_DISMISS_KEY = 'edlight-exam-continue-dismissed';
 
@@ -221,13 +215,14 @@ async function findResumableExam(
 
 export default function ExamLandingScreen() {
   const navigation = useNavigation<Nav>();
-  const { colors, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const centerColumn = useContentContainerStyle('readable');
+  const insets = useSafeAreaInsets();
   // Tapping the active tab scrolls this screen back to the top.
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
   const { language, lastActivity } = useStore();
+  const grade = useStore((s) => s.grade);
   const uid = useStore((s) => s.user?.uid ?? null);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -297,11 +292,24 @@ export default function ExamLandingScreen() {
   const today = useToday(cal);
   const tk = today.today?.kind ?? null;
   const diagnosticFirst = tk === 'diagnostic' || tk === 'diagnostic-resume';
-  // MB4 (2): one today, the same focus Home names ("Nombres complexes" / "Économie + 2 matières").
-  const focus = useTodayFocus(today.today, cal.todayItem?.kind === 'practice' ? cal.todayItem.subject ?? null : null);
-  const focusLabel = focus.kind === 'chapter' || focus.kind === 'mix' ? focus.label || null : null;
   const startTodayShared = () => { tapLight(); void today.start(navigation, { inExamsStack: true }); };
   const todayItem = cal.todayItem;
+  // Today's plan line starts what Mon plan's Commencer starts (cal.targetFor
+  // today's item), the same item and title Accueil shows; before the first
+  // measure it is the shared first step (useToday).
+  const [planBusy, setPlanBusy] = React.useState(false);
+  const startPlanItem = async () => {
+    if (diagnosticFirst || !todayItem) { startTodayShared(); return; }
+    if (planBusy) return;
+    tapLight();
+    setPlanBusy(true);
+    try {
+      const target = await cal.targetFor(todayItem, t('Entraînement du jour', 'Antrènman jodi a'));
+      if (target) (navigation as any).navigate(target.screen, target.params);
+    } finally {
+      setPlanBusy(false);
+    }
+  };
   const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!cal.daily.done;
 
   // A tapped plan reminder opens today's item (App.tsx: plan-* → { startToday }).
@@ -319,7 +327,6 @@ export default function ExamLandingScreen() {
   const openQuizzes = () => { tapLight(); navigation.navigate('Quizzes', undefined); };
   const openProgress = () => { tapLight(); navigation.navigate('ExamPreparation', undefined); };
   const openSubject = (subject: string) => { tapLight(); navigation.navigate('SubjectReadiness', { subject }); };
-  const openYear = (year: string) => { tapLight(); navigation.navigate('ExamBrowser', { level: exam.level, explicit: true, ...scopeParam, year }); };
   const openAll = () => { tapLight(); navigation.navigate('ExamBrowser', { level: exam.level, explicit: true, ...scopeParam }); };
   const openOther = () => { tapLight(); navigation.navigate('OtherExams'); };
   const openMock = () => {
@@ -330,36 +337,17 @@ export default function ExamLandingScreen() {
   const packs = usePackSummary('exam');
   const openOffline = () => { tapLight(); navigation.navigate('OfflinePacks', { kind: 'exam', level: exam.catalogLevel }); };
 
-  // Bottom bar (R10): ONE start. Own exam: the shared today (Mesurer mon
-  // niveau first, then the daily, Mon plan once done). Light mode: Quiz rapides.
+  // No floating bar (design pack): the start is inline. Own exam with a
+  // plan: today's line in Cette semaine. Otherwise Quiz rapides is a row.
   const hasDaily = DAILY_PRACTICE_ENABLED && own;
-  const primaryKind: 'today' | 'quiz' | null = !today.today ? (own ? null : 'quiz')
-    : diagnosticFirst ? 'today' : !hasDaily ? 'quiz' : 'today';
+  const quizRow = !own || !vm.plan || !hasDaily;
 
   const valueMode: 'estimate' | 'readiness' | 'none' = !own ? 'none' : standing.mode === 'estimate' ? 'estimate' : 'readiness';
-  // MB4 (3): beside a /20 hero, subjects under 20 answers show a muted %;
-  // the Matières sheet names that rule once, in its header.
-  const pctRule = valueMode === 'estimate' && vm.subjects.some((x) => tileValue(x, 'estimate')?.unit === ' %')
-    ? subjectUnitRule(t) : null;
   const scopeEmpty = !vm.loading.catalog && !vm.catalogFailed && vm.subjects.length === 0 && vm.annales.total === 0;
 
-  // ── Shortcuts: Examen blanc, Mes erreurs, Chapitres clés, Hors ligne ──
+  // ── Prépare-toi rows: Bac blanc / Examen blanc, Révision, Chapitres clés, Hors ligne ──
   const review = useStore((s) => s.review);
-  const dueIds = React.useMemo(() => dueQuestionIds(review), [review]);
-  const dueExamIds = React.useMemo(() => dueExamQuestionIds(review), [review]);
   const dueCount = React.useMemo(() => countDueReviews(review), [review]);
-  const [reviewOpen, setReviewOpen] = React.useState(false);
-  const examReview = usePracticeRunner();
-  // Same route as Home's review row: quiz-bank mistakes open the Révision
-  // sheet (it has its own "Rien à réviser"); only past-exam mistakes → a set
-  // of them in the take flow with immediate feedback.
-  const openMistakes = () => {
-    tapLight();
-    if (dueIds.length > 0 || dueExamIds.length === 0) { setReviewOpen(true); return; }
-    void examReview.run(prepareExamReview, (examId) => navigation.navigate('ExamTake', {
-      level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Mes erreurs', 'Erè mwen yo'),
-    }));
-  };
   const [frequentOpen, setFrequentOpen] = React.useState(false);
   const startFrequent = ({ examId, level, title }: { examId: string; level: string; title: string }) => {
     setFrequentOpen(false);
@@ -371,28 +359,8 @@ export default function ExamLandingScreen() {
   const bacBlancOn = own && exam.kind === 'bac' && !!exam.track;
   const openBacBlanc = () => { tapLight(); navigation.navigate('BacBlanc', undefined); };
   const { count: savedCount } = useSavedQuestions();
-  const openSaved = () => { tapLight(); navigation.navigate('SavedQuestions'); };
-  const shortcuts = [
-    ...(bacBlancOn ? [{
-      key: 'bacBlanc' as const, label: t('Bac blanc', 'Bak blan'), onPress: openBacBlanc,
-    }] : own && vm.mock ? [{
-      key: 'mock' as const, label: t('Examen blanc', 'Egzamen blan'), onPress: openMock,
-      accessibilityLabel: [t('Examen blanc', 'Egzamen blan'), subjectDisplayName(vm.mock.subject), vm.mock.year ? String(vm.mock.year) : '', durationLabel(vm.mock.minutes)].filter(Boolean).join(', '),
-    }] : []),
-    {
-      key: 'mistakes' as const, label: t('Mes erreurs', 'Erè mwen yo'), onPress: openMistakes, count: dueCount, busy: examReview.busy,
-      accessibilityLabel: dueCount > 0 ? t(`Mes erreurs, ${dueCount} à revoir`, `Erè mwen yo, ${dueCount} pou revize`) : t('Mes erreurs', 'Erè mwen yo'),
-    },
-    {
-      key: 'saved' as const, label: t('À revoir', 'Pou revize'), onPress: openSaved, count: savedCount,
-      accessibilityLabel: savedCount > 0 ? t(`À revoir, ${savedCount} questions`, `Pou revize, ${savedCount} kesyon`) : t('À revoir', 'Pou revize'),
-    },
-    { key: 'frequent' as const, label: t('Chapitres clés', 'Chapit kle'), accessibilityLabel: t('Chapitres clés', 'Chapit kle'), onPress: () => { tapLight(); setFrequentOpen(true); } },
-    {
-      key: 'offline' as const, label: t('Hors ligne', 'San entènèt'), onPress: openOffline,
-      accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '),
-    },
-  ];
+  const revisionDue = dueCount + savedCount;
+  const openRevision = () => { tapLight(); navigation.navigate('Revision', { backLabel: t('Examens', 'Egzamen') }); };
 
   // The plan's Bac blanc day: "11 épreuves / 7 jours" before a session,
   // "4 / 11" + En cours during one.
@@ -401,94 +369,75 @@ export default function ExamLandingScreen() {
       ? { meta: `${bb.view.hero.done} / ${bb.view.hero.total}`, live: true }
       : bb.view.mode === 'open'
         ? { meta: `${bb.view.papers.filter((p) => p.state !== 'todo' && p.state !== 'running' && p.state !== 'noPaper').length} / ${bb.view.papers.filter((p) => p.state !== 'noPaper').length}`, live: true }
-        : bb.composition ? { meta: compositionMeta(bb.composition.papers.length, t) } : null;
+        : bb.composition ? { meta: compositionMeta(bb.composition.papers.length, t, META_SEP) } : null;
 
-  // Five on one line: "Chapitres clés" would push the row past 350pt, so it
-  // reads "Chapitres" there (VoiceOver and the sheet keep the full name).
-  if (shortcuts.length >= 5) {
-    const f = shortcuts.find((x) => x.key === 'frequent');
-    if (f) f.label = t('Chapitres', 'Chapit');
-  }
+  // ── Real details for the pack's rows and tiles ─────────────────────────────
+  const gradeName = classLabel(grade, t);
+  const sessionYear = standing.daysLeft != null ? new Date(Date.now() + standing.daysLeft * 86400000).getFullYear() : null;
+  const examName = t(exam.title.fr, exam.title.ht);
+  const examWord = exam.kind === '9e' ? t('le 9ᵉ AF', '9yèm AF la') : exam.kind === 'concours' ? t('le concours', 'konkou a') : t('le Bac', 'Bak la');
+  const subtitle = own && standing.daysLeft != null && standing.daysLeft >= 0
+    ? t(`${standing.daysLeft} jours avant ${examWord}`, `${standing.daysLeft} jou anvan ${examWord}`)
+    : t('Ton avenir se prépare aujourd’hui.', 'Avni ou ap prepare jodi a.');
+  const years = vm.annales.years.map((y) => y.year).filter((y) => /^\d{4}$/.test(y));
+  const annalesMeta = vm.annales.total > 0
+    ? metaLine(t(`${vm.annales.total} sujets`, `${vm.annales.total} sijè`), years.length > 1 ? `${years[years.length - 1]}–${years[0]}` : years[0] ?? '')
+    : '';
+  const mockMeta = vm.mock ? metaLine(subjectDisplayName(vm.mock.subject), vm.mock.year ? String(vm.mock.year) : '', durationLabel(vm.mock.minutes)) : '';
+  const blancRow = bacBlancOn
+    ? { title: t('Bac blanc', 'Bak blan'), meta: bacBlancLine?.meta ?? t('Entraînement chronométré', 'Antrènman ak revèy'), live: !!bacBlancLine?.live, onPress: openBacBlanc }
+    : own && vm.mock ? { title: t('Examen blanc', 'Egzamen blan'), meta: mockMeta, live: false, onPress: openMock } : null;
+  const planMeta = !own || !vm.plan ? t('Organise tes séances', 'Òganize sesyon ou yo')
+    : todayIsDone ? t('Fait aujourd’hui', 'Fèt jodi a')
+      : metaLine(t(`${vm.plan.dailyCount} questions par jour`, `${vm.plan.dailyCount} kesyon pa jou`), vm.plan.dailyMinutes ? `${vm.plan.dailyMinutes} min` : '');
+  const frequentMeta = exam.kind === '9e' ? t('Les plus demandés au 9ᵉ AF', 'Sa yo mande plis nan 9yèm AF')
+    : exam.kind === 'concours' ? t('Les plus demandés au concours', 'Sa yo mande plis nan konkou')
+      : t('Les plus demandés au Bac', 'Sa yo mande plis nan Bak');
+  // Second objective: Préfac after the Bac; everyone else, every other exam.
+  const prefacTile = exam.kind === 'bac';
+  const openPrefac = () => { tapLight(); navigation.navigate('ExamBrowser', { level: 'university', explicit: true }); };
 
-  // ── Collapsing header: the standing folds into one line beside the title ──
-  // Scroll-linked opacity / translate only (native driver). Reduce Motion:
-  // the compact line switches at the threshold with no fade or slide.
-  const reduce = useReduceMotion();
-  const scrollY = React.useRef(new Animated.Value(0)).current;
-  const onScroll = React.useMemo(
-    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true }),
-    [scrollY],
-  );
-  const [standingBox, setStandingBox] = React.useState<{ y: number; h: number } | null>(null);
-  const onStandingLayout = (e: LayoutChangeEvent) => {
-    const { y, height } = e.nativeEvent.layout;
-    setStandingBox((b) => (b && b.y === y && b.h === height ? b : { y, h: height }));
-  };
-  const compactRaw = own && standing.mode !== 'none' && !vm.loading.readiness ? compactStanding(standing, META_SEP) : '';
-  // MB4 (3): the folded % carries its "≈" like the block it folds.
-  const compact = compactRaw && standing.mode === 'readiness' && !compactRaw.startsWith('≈') ? `≈ ${compactRaw}` : compactRaw;
-  // Fully folded once the block's lower half has gone under the header.
-  const foldAt = standingBox ? standingBox.y + standingBox.h * 0.75 : 9999;
-  const compactOpacity = reduce
-    ? scrollY.interpolate({ inputRange: [foldAt - 1, foldAt], outputRange: [0, 1], extrapolate: 'clamp' })
-    : scrollY.interpolate({ inputRange: [foldAt - 28, foldAt], outputRange: [0, 1], extrapolate: 'clamp' });
-  const compactShift = reduce ? 0 : scrollY.interpolate({ inputRange: [foldAt - 28, foldAt], outputRange: [6, 0], extrapolate: 'clamp' });
-  const standingOpacity = reduce || !standingBox ? 1
-    : scrollY.interpolate({ inputRange: [standingBox.y - 8, standingBox.y + standingBox.h * 0.75], outputRange: [1, 0], extrapolate: 'clamp' });
-  // At rest nothing is under the header, so the ramp only appears once scrolled.
-  const headerFadeOpacity = scrollY.interpolate({ inputRange: [0, HEADER_FADE], outputRange: [0, 1], extrapolate: 'clamp' });
-  const [columnW, setColumnW] = React.useState<number | undefined>(undefined);
+  // Ta progression: the scope's subjects in R18 order, measured first.
+  const measured = vm.subjects.map((s) => ({ s, m: tileValue(s, valueMode, t) }));
+  const progressRows = [...measured.filter((x) => x.m), ...measured.filter((x) => !x.m)].slice(0, PROGRESS_ROWS);
+
+  const [columnW, setColumnW] = React.useState<number>(0);
+  // The pinned header gets a hairline once the page scrolls under it.
+  const [scrolled, setScrolled] = React.useState(false);
+  // The header already says the days left: a countdown-only block would repeat it.
+  const headerHasDays = own && standing.daysLeft != null && standing.daysLeft >= 0;
+  const showStanding = standing.mode !== 'none' && !(standing.mode === 'countdown' && headerHasDays);
+  const tileW = columnW > 0 ? Math.floor((columnW - 12) / 2) : 0;
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      {/* Fixed header: the title is the exam (tap = change it); the standing
-          folds into a compact line beside it on scroll. */}
-      <View style={[{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg, zIndex: 1 }, centerColumn]}>
-        <Press
-          onPress={openSheet}
-          accessibilityRole="button"
-          accessibilityLabel={t(`${exam.title.fr}. Changer d’examen`, `${exam.title.ht}. Chanje egzamen`)}
-          style={({ pressed }) => ({ flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}
-        >
-          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>
-            {t(exam.title.fr, exam.title.ht)}
-          </Text>
-          <ChevronDown color={colors.muted} size={16} strokeWidth={2} style={{ marginTop: 4 }} />
-        </Press>
-        <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }} pointerEvents="box-none">
-          {compact ? (
-            <Animated.View style={{ opacity: compactOpacity, transform: [{ translateY: compactShift as any }] }}>
-              <Press onPress={standing.mode === 'countdown' ? undefined : openProgress} accessibilityRole="button" accessibilityLabel={compact}
-                style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{compact}</Text>
-              </Press>
-            </Animated.View>
-          ) : null}
-        </View>
-        <IconButton icon={History} color={colors.ink} edge="right" accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')}
-          onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
-      </View>
+      <PackHeader
+        title={t('Examens', 'Egzamen')}
+        subtitle={subtitle}
+        style={[centerColumn, {
+          paddingBottom: 8, backgroundColor: colors.bg, zIndex: 1,
+          borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: scrolled ? colors.border : 'transparent',
+        }]}
+        right={<IconButton icon={History} color={colors.ink} accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')} onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />}
+      />
 
-      {/* MB4 (4): the header is an opaque band; content scrolling under it
-          dissolves through a short ramp instead of being sliced at its edge. */}
-      <View style={{ flex: 1 }}>
-      <Animated.ScrollView
+      <ScrollView
         alwaysBounceVertical={false}
         ref={scrollRef}
         className="flex-1"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + EXAMS_FADE }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(e) => { const on = e.nativeEvent.contentOffset.y > 4; if (on !== scrolled) setScrolled(on); }}
       >
-        <View onLayout={(e) => setColumnW(e.nativeEvent.layout.width)} style={{ paddingHorizontal: 20 }}>
+        <View onLayout={(e) => setColumnW(e.nativeEvent.layout.width - 2 * PACK_GUTTER)} style={{ paddingHorizontal: PACK_GUTTER }}>
           {/* Examen en cours: ring, paper, Reprendre. */}
           {resume ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, marginTop: 8 }}>
               {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>{resume.title}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
               </View>
               <TextLink
                 label={t('Reprendre', 'Kontinye')}
@@ -501,83 +450,133 @@ export default function ExamLandingScreen() {
                 accessibilityLabel={t('Ignorer cet examen en cours', 'Inyore egzamen an kou a')}
                 style={{ width: 44, height: 44, marginRight: -13, alignItems: 'center', justifyContent: 'center' }}
               >
-                <X color={colors.muted} size={18} />
+                <Icon as={X} color={colors.muted} size="md" />
               </TouchableOpacity>
             </View>
           ) : null}
 
-          {/* No class yet (sheet dismissed): one row to choose it. */}
-          {exam.missing.includes('grade') ? (
-            <ValueRow icon={GraduationCap} title={t('Choisir ma classe', 'Chwazi klas mwen')} onPress={openSheet}
-              accessibilityLabel={t('Choisir ma classe', 'Chwazi klas mwen')} last style={{ marginTop: 4, paddingVertical: 10, minHeight: 52 }} />
-          ) : null}
+          {/* Tes objectifs: the student's own exam (tap = change it), then Préfac
+              after the Bac, or every other exam. */}
+          <PackSectionTitle title={t('Tes objectifs', 'Objektif ou yo')} first={!resume} />
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <ObjectiveTile
+              width={tileW}
+              art={exam.kind === 'concours' ? 'prefac' : 'bac'}
+              title={exam.missing.includes('grade') ? t('Choisir ma classe', 'Chwazi klas mwen') : examName}
+              meta={metaLine(sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : '', gradeName)}
+              onPress={openSheet}
+              accessibilityLabel={t(`${examName}. Changer d’examen`, `${examName}. Chanje egzamen`)}
+            />
+            {prefacTile ? (
+              <ObjectiveTile width={tileW} art="prefac" tone="physics" title="Préfac" meta={t('Entrée à l’université', 'Antre nan inivèsite')} onPress={openPrefac} />
+            ) : (
+              <ObjectiveTile width={tileW} art="series" title={t('Autres examens', 'Lòt egzamen')} meta={t('Toutes les classes', 'Tout klas yo')} onPress={openOther} />
+            )}
+          </View>
 
-          {/* (a) Where you stand: fades as it goes under the header. */}
+          {/* Mon objectif bac: where the student stands (≈ /20, ≈ %, or the countdown). */}
           {own ? (
             vm.loading.readiness ? (
-              <Skeleton width="100%" height={96} radius={CORNER} style={{ marginTop: 8 }} />
-            ) : standing.mode !== 'none' ? (
-              <Animated.View onLayout={onStandingLayout} style={{ marginTop: 8, opacity: standingOpacity as any }}>
-                <StandingBlock standing={standing} kind={exam.kind} t={t} onPress={standing.mode === 'countdown' ? undefined : openProgress} />
-              </Animated.View>
+              <>
+                <PackSectionTitle title={objectiveTitle(exam.kind, t)} />
+                <Skeleton width="100%" height={104} radius={CORNER} />
+              </>
+            ) : showStanding ? (
+              <>
+                <PackSectionTitle title={objectiveTitle(exam.kind, t)} />
+                <StandingBlock standing={standing} kind={exam.kind} t={t} sessionYear={sessionYear} hideDays={headerHasDays} onPress={standing.mode === 'countdown' ? undefined : openProgress} />
+              </>
             ) : null
           ) : null}
 
-          {/* Shortcuts, Explorer style. */}
-          <ShortcutRow items={shortcuts} />
-
-          {/* (b) This week: tap a day, read its one line. */}
+          {/* This week of the plan: tap a day, read its one line. */}
           {own && vm.plan ? (
-            <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startTodayShared} onPlan={openPlan} is9e={exam.kind === '9e'}
+            <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startPlanItem} onPlan={openPlan} is9e={exam.kind === '9e'}
               todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null}
-              todayLabel={focusLabel} todayDone={today.today ? focus.kind === 'done' : undefined}
-              bacBlanc={bacBlancLine} onBacBlanc={bacBlancOn ? openBacBlanc : undefined} />
+              todayDone={todayIsDone} busy={planBusy || today.busy}
+              mockPaper={vm.mock ? { subject: vm.mock.subject, minutes: vm.mock.minutes } : null}
+              bacBlanc={bacBlancLine} onBacBlanc={bacBlancOn ? openBacBlanc : undefined} planLink={false} />
+          ) : null}
+
+          {/* Prépare-toi: every door of the old shortcuts, as illustrated rows. */}
+          <PackSectionTitle title={t('Prépare-toi', 'Prepare ou')} />
+          {quizRow ? (
+            <PackRow art="quiz" title={t('Quiz rapides', 'Quiz rapid')} subtitle={t('Une notion, quelques questions', 'Yon nosyon, kèk kesyon')} onPress={openQuizzes} testID="exam-row-quiz" />
+          ) : null}
+          {!scopeEmpty ? (
+            <PackRow art="cards" title={t('Annales officielles', 'Ansyen egzamen ofisyèl')}
+              subtitle={annalesMeta || t('Sujets des années précédentes', 'Sijè ane pase yo')} onPress={openAll} testID="exam-row-annales" />
+          ) : null}
+          {blancRow ? (
+            <PackRow art="bac" title={blancRow.title} testID="exam-row-blanc"
+              subtitle={blancRow.live ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{blancRow.meta}</Text>
+                  <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure, marginLeft: 4 }} />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>{t('En cours', 'Ap fèt')}</Text>
+                </View>
+              ) : blancRow.meta}
+              onPress={blancRow.onPress}
+              accessibilityLabel={[blancRow.title, blancRow.meta, blancRow.live ? t('En cours', 'Ap fèt') : ''].filter(Boolean).join(', ')} />
+          ) : null}
+          <PackRow art="plan" title={t('Plan de révision', 'Plan revizyon')} subtitle={planMeta} onPress={openPlan} testID="exam-row-plan" />
+          <PackRow art="revision" title={t('Mes points faibles', 'Pwen fèb mwen yo')} testID="exam-row-revision"
+            subtitle={metaLine(t('Mes erreurs', 'Erè mwen yo'), t('À revoir', 'Pou revize'))} badge={revisionDue} onPress={openRevision}
+            accessibilityLabel={revisionDue > 0 ? t(`Mes points faibles, ${revisionDue} à revoir`, `Pwen fèb mwen yo, ${revisionDue} pou revize`) : t('Mes points faibles', 'Pwen fèb mwen yo')} />
+          <PackRow art="saved" title={t('Chapitres clés', 'Chapit kle')} subtitle={frequentMeta} onPress={() => setFrequentOpen(true)} testID="exam-row-frequent" />
+          <PackRow art="offline" title={t('Hors ligne', 'San entènèt')} subtitle={packs.subtitle || t('Sujets téléchargés', 'Sijè telechaje')} onPress={openOffline} last testID="exam-row-offline"
+            accessibilityLabel={[t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. ')} />
+
+          {/* Ta progression: one bar per subject (real mastery), tap = its readiness page. */}
+          {vm.loading.catalog ? (
+            <>
+              <PackSectionTitle title={t('Ta progression', 'Pwogrè ou')} />
+              <SkeletonGroup>
+                <Skeleton width="100%" height={180} radius={CORNER} />
+              </SkeletonGroup>
+            </>
+          ) : vm.catalogFailed && vm.subjects.length === 0 ? (
+            <View style={{ marginTop: SECTION_GAP }}>
+              <InlineError
+                message={t('La liste des sujets n’a pas pu être chargée.', 'Lis sijè yo pa t ka chaje.')}
+                onRetry={vm.retryCatalog}
+              />
+            </View>
+          ) : progressRows.length > 0 ? (
+            <>
+              <PackSectionTitle title={t('Ta progression', 'Pwogrè ou')}
+                action={vm.subjects.length > PROGRESS_ROWS ? t('Tout voir', 'Wè tout') : undefined}
+                actionLabel={t(`Toutes les matières, ${vm.subjects.length}`, `Tout matyè yo, ${vm.subjects.length}`)}
+                onAction={() => setListOpen(true)} />
+              <PackCard style={{ paddingVertical: 4 }}>
+                {progressRows.map(({ s, m }) => (
+                  <Press key={s.subject} onPress={() => openSubject(s.subject)} accessibilityRole="button"
+                    accessibilityLabel={[subjectDisplayName(s.subject), m?.spoken ?? t('pas encore mesuré', 'poko mezire')].join(', ')}
+                    style={({ pressed }) => ({ paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+                    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{subjectDisplayName(s.subject)}</Text>
+                      {m ? (
+                        <Text testID="exam-progress-value" style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{progressValueText(m)}</Text>
+                      ) : null}
+                    </View>
+                    <PackBar value={m ? m.bar : 0} style={{ marginTop: 8 }} />
+                  </Press>
+                ))}
+              </PackCard>
+            </>
+          ) : null}
+
+          {/* Préfac / Mon examen: change the filière, class or école visée (the setup sheet). */}
+          <PackSectionTitle title={exam.kind === 'bac' ? 'Préfac' : t('Mon examen', 'Egzamen mwen')} />
+          <PackRow art="school" title={exam.kind === 'bac' ? t('Choisir ta filière', 'Chwazi filyè ou') : exam.kind === 'concours' ? t('Choisir mon école visée', 'Chwazi lekòl mwen vize') : t('Changer de classe', 'Chanje klas')}
+            subtitle={exam.kind === 'bac' ? (exam.track ? t(`Série ${exam.track}`, `Seri ${exam.track}`) : t('Pas encore choisie', 'Poko chwazi'))
+              : metaLine(examName, gradeName)}
+            onPress={openSheet} last={!prefacTile} testID="exam-row-setup" />
+          {prefacTile ? (
+            <PackRow art="series" title={t('Autres examens', 'Lòt egzamen')} subtitle={t('Toutes les classes', 'Tout klas yo')} onPress={openOther} last testID="exam-row-other" />
           ) : null}
         </View>
-
-        {/* (d) Matières: rail of compact tiles. */}
-        {vm.loading.catalog ? (
-          <View style={{ paddingHorizontal: 20, marginTop: 28 + 34, flexDirection: 'row', gap: 10 }}>
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} width={132} height={96} radius={CORNER} />)}
-          </View>
-        ) : vm.catalogFailed && vm.subjects.length === 0 ? (
-          <View style={{ paddingHorizontal: 20, marginTop: SECTION_GAP }}>
-            <InlineError
-              message={t('La liste des sujets n’a pas pu être chargée.', 'Lis sijè yo pa t ka chaje.')}
-              onRetry={vm.retryCatalog}
-            />
-          </View>
-        ) : (
-          <SubjectRail subjects={vm.subjects} mode={valueMode} target20={standing.target20} targetPct={standing.targetPct} t={t} onOpen={openSubject} onAll={() => { tapLight(); setListOpen(true); }} width={columnW != null ? columnW : undefined} />
-        )}
-
-        {/* (e) Annales chips, then Autres examens. */}
-        {scopeEmpty ? (
-          <View style={{ paddingHorizontal: 20 }}>
-            <ValueRow title={t('Autres examens', 'Lòt egzamen')} onPress={openOther} last style={{ marginTop: 16 }} />
-          </View>
-        ) : !vm.loading.catalog ? (
-          <AnnalesList annales={vm.annales} t={t} onYear={openYear} onAll={openAll} onOther={openOther} />
-        ) : null}
-      </Animated.ScrollView>
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: HEADER_FADE, opacity: headerFadeOpacity }}>
-        <LinearGradient colors={[colors.bg, isDark ? 'rgba(11,18,32,0)' : 'rgba(255,255,255,0)']} style={{ flex: 1 }} />
-      </Animated.View>
-      </View>
-
-      <ActionBar
-        fade={EXAMS_FADE}
-        // MB2 (5): no "Mon plan" here, the week strip's header link is the page's one.
-        primary={primaryKind === 'today' && today.today
-          ? {
-            label: today.today.label,
-            icon: today.today.Icon,
-            onPress: startTodayShared,
-            loading: today.busy,
-            accessibilityLabel: today.today.accessibilityLabel,
-          }
-          : primaryKind === 'quiz' ? { label: t('Quiz rapides', 'Quiz rapid'), icon: Zap, onPress: openQuizzes } : undefined}
-      />
+      </ScrollView>
 
       <MonBacSetupSheet
         visible={sheet != null}
@@ -585,11 +584,43 @@ export default function ExamLandingScreen() {
         onDone={doneSheet}
         onClose={closeSheet}
       />
-      <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} meta={pctRule} onClose={() => setListOpen(false)}>
+      <MonBacSheet visible={listOpen} title={t('Matières', 'Matyè')} onClose={() => setListOpen(false)}>
         <SubjectRows bare subjects={vm.subjects} mode={valueMode} target20={standing.target20} targetPct={standing.targetPct} t={t} onOpen={(subj) => { setListOpen(false); openSubject(subj); }} />
       </MonBacSheet>
       <FrequentChaptersSheet visible={frequentOpen} exam={exam} onClose={() => setFrequentOpen(false)} onStart={startFrequent} />
-      <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
     </SafeAreaView>
+  );
+}
+
+/** Rows shown under "Ta progression" before "Tout voir". */
+const PROGRESS_ROWS = 5;
+
+function objectiveTitle(kind: 'bac' | '9e' | 'concours', t: (fr: string, ht: string) => string): string {
+  return kind === '9e' ? t('Mon objectif 9ᵉ AF', 'Objektif 9yèm AF mwen') : kind === 'concours' ? t('Mon objectif concours', 'Objektif konkou mwen') : t('Mon objectif bac', 'Objektif bak mwen');
+}
+
+/** The class, as the setup sheet names it ("NS IV", "9ᵉ AF", "Après le Bac"). */
+export function classLabel(grade: string | null | undefined, t: (fr: string, ht: string) => string): string {
+  const g = String(grade ?? '').trim();
+  if (!g) return '';
+  if (/^ns/i.test(g)) return displayLevel(g);
+  if (/^9/.test(g)) return t('9ᵉ AF', '9yèm AF');
+  if (/^[78]/.test(g)) return t(`${g[0]}ᵉ`, `${g[0]}yèm`);
+  if (/post|bac/i.test(g)) return t('Après le Bac', 'Apre Bak');
+  return g;
+}
+
+/** A pack objective tile: a 16:9 illustrated cover, the title, one meta line. */
+function ObjectiveTile({ width, art, tone, title, meta, onPress, accessibilityLabel }: {
+  width: number; art: IllustrationName; tone?: IllustrationTone; title: string; meta?: string; onPress: () => void; accessibilityLabel?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Press onPress={() => { tapLight(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? [title, meta].filter(Boolean).join(', ')}
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, opacity: pressed ? 0.7 : 1 })}>
+      {width > 0 ? <IllustrationCover name={art} tone={tone} width={width} aspect="wide" /> : <View style={{ aspectRatio: 16 / 9, borderRadius: CORNER, backgroundColor: colors.surface }} />}
+      <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{title}</Text>
+      {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text> : null}
+    </Press>
   );
 }

@@ -22,6 +22,7 @@ import { useReduceMotion } from '../utils/motion';
 import { getReferralCode, inviteMessage, type ReferralCode } from '../services/referralService';
 import * as haptics from '../utils/haptics';
 import { CORNER } from '../theme/theme';
+import Icon from './ui/Icon';
 
 interface InviteSheetProps {
   visible: boolean;
@@ -115,7 +116,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
               accessibilityLabel={t('Fermer', 'Fèmen')}
               style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}
             >
-              <X color={colors.muted} size={20} />
+              <Icon as={X} color={colors.muted} size="md" />
             </TouchableOpacity>
           </View>
 
@@ -139,7 +140,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
                 size="sm"
                 variant="secondary"
                 label={t('Réessayer', 'Eseye ankò')}
-                icon={<RefreshCw color={isDark ? colors.ink : colors.azureInk} size={16} />}
+                icon={<Icon as={RefreshCw} color={isDark ? colors.ink : colors.azureInk} size="sm" />}
                 onPress={load}
               />
             </View>
@@ -160,7 +161,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
                   {data.code}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-                  <Copy color={colors.muted} size={16} />
+                  <Icon as={Copy} color={colors.muted} size="sm" />
                   <Text style={[typeScale.meta, { color: colors.muted }]}>{t('Touche pour partager le code', 'Touche pou pataje kòd la')}</Text>
                 </View>
               </TouchableOpacity>
@@ -170,7 +171,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
                 size="lg"
                 fullWidth
                 label={t('Partager sur WhatsApp', 'Pataje sou WhatsApp')}
-                icon={<MessageCircle color="#ffffff" size={20} />}
+                icon={<Icon as={MessageCircle} color="#ffffff" size="md" />}
                 onPress={shareWhatsApp}
                 style={{ marginTop: 16 }}
               />
@@ -179,7 +180,7 @@ export default function InviteSheet({ visible, onClose, lang }: InviteSheetProps
                 fullWidth
                 variant="secondary"
                 label={t('Autres applis', 'Lòt aplikasyon')}
-                icon={<Share2 color={isDark ? colors.ink : colors.azureInk} size={20} />}
+                icon={<Icon as={Share2} color={isDark ? colors.ink : colors.azureInk} size="md" />}
                 onPress={shareNative}
                 style={{ marginTop: 10 }}
               />

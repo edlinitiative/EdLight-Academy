@@ -28,6 +28,7 @@ import { readLocalExamDraft, pickResumeDraft, draftPosition } from '../../../sha
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { tapLight, tapMedium } from '../utils/haptics';
 import { tabBarSpace } from '../navigation/tabBarSpace';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamOverview'>;
 type Route = RouteProp<ExamsParamList, 'ExamOverview'>;
@@ -364,7 +365,7 @@ export default function ExamOverviewScreen() {
                       {t(topics.length > 1 ? 'Thèmes' : 'Thème', 'Tèm')}
                     </Text>
                     <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{topics.length}</Text>
-                    {topicsOpen ? <ChevronDown color={colors.faint} size={18} /> : <ChevronRight color={colors.faint} size={18} />}
+                    {topicsOpen ? <Icon as={ChevronDown} color={colors.faint} size="md" /> : <Icon as={ChevronRight} color={colors.faint} size="md" />}
                   </TouchableOpacity>
                   {topicsOpen ? (
                     <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
@@ -390,7 +391,7 @@ export default function ExamOverviewScreen() {
                   : t('Résultat à la fin : tous les résultats après la remise ; les réponses restent modifiables jusque-là.', 'Rezilta alafen : tout rezilta yo apre ou remèt ; ou ka chanje repons yo jiskaske ou remèt.')}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: 1, borderBottomColor: colors.border }}
               >
-                <ClipboardCheck color={colors.azure} size={18} strokeWidth={1.75} />
+                <Icon as={ClipboardCheck} color={colors.azure} size="md" />
                 <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('Correction', 'Koreksyon')}</Text>
                 <Segmented<'immediate' | 'end'>
                   items={[

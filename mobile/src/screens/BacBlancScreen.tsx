@@ -19,7 +19,7 @@ import { Play, RotateCcw, Calendar, ListChecks } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import { BackLink, PageTitle, ActionBar, GuestBar, SectionTitle, actionBarSpace } from '../components/bd';
-import { Skeleton } from '../components/StateViews';
+import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { usePracticeRunner, prepareSkillPractice } from '../hooks/usePracticeSessions';
@@ -144,10 +144,10 @@ export default function BacBlancScreen() {
         <PageTitle>{t('Bac blanc', 'Bak blan')}</PageTitle>
 
         {bb.loading && !hasRows ? (
-          <View style={{ marginTop: 16, gap: 12 }}>
+          <SkeletonGroup style={{ marginTop: 16 }}>
             <Skeleton width="100%" height={92} radius={CORNER} />
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} width="100%" height={44} radius={CORNER} />)}
-          </View>
+            <SkeletonRows rows={4} value style={{ marginTop: 12 }} />
+          </SkeletonGroup>
         ) : !hasRows ? (
           <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
             {t('Choisis ta filière pour composer ton Bac blanc.', 'Chwazi filyè w pou konpoze Bak blan ou.')}

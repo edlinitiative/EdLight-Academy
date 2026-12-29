@@ -10,6 +10,7 @@ import {
   SUBJECT_ILLUSTRATIONS,
   SECTION_ILLUSTRATIONS,
   IllustrationTile,
+  IllustrationCover,
   SubjectTile,
   TILE_SIZES,
   illustrationPalette,
@@ -44,9 +45,15 @@ const names = Object.keys(ILLUSTRATIONS) as IllustrationName[];
 afterEach(() => { act(() => { useStore.setState({ theme: 'light' } as any); }); });
 
 describe('illustration set', () => {
-  it('covers the 14 subjects and 12 sections', () => {
+  it('covers the 14 subjects and 20 sections (with the question bank and régularité)', () => {
     expect(Object.keys(SUBJECT_ILLUSTRATIONS)).toHaveLength(14);
-    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(12);
+    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(20);
+    for (const n of ['citadel', 'mountain', 'duel', 'quiz', 'survival', 'interschool', 'cards', 'streak']) expect(ILLUSTRATIONS[n as IllustrationName]).toBeDefined();
+  });
+
+  it('gives Histoire, Économie, Mon école and Arène four different accents', () => {
+    const deep = (n: IllustrationName) => illustrationPalette(ILLUSTRATIONS[n].defaultTone, 'light').deep;
+    expect(new Set(['history', 'economics', 'school', 'arena'].map((n) => deep(n as IllustrationName))).size).toBe(4);
   });
 
   describe.each(names)('%s', (name) => {
@@ -59,6 +66,11 @@ describe('illustration set', () => {
       const used = colours(r);
       expect(used.size).toBeGreaterThanOrEqual(2);
       for (const c of used) expect(allowed.has(c)).toBe(true);
+      // Pack frame: the soft disc behind every motif; `bare` drops it.
+      expect(used.has(def.halo.toUpperCase())).toBe(true);
+      const b = render(<Art size={64} bare />);
+      expect(colours(b).has(def.halo.toUpperCase())).toBe(false);
+      b.unmount();
 
       const other = Art.defaultTone === 'kreyol' ? 'math' : 'kreyol';
       act(() => { r.update(<Art size={64} tone={other} />); });
@@ -91,7 +103,48 @@ describe('illustration set', () => {
   });
 });
 
+describe('IllustrationCover', () => {
+  it.each([['square', 1], ['wide', 9 / 16], ['card', 3 / 4]] as const)('%s keeps its aspect', (aspect, ratio) => {
+    const r = render(<IllustrationCover name="history" width={160} aspect={aspect} />);
+    const box = r.root.findAll((n) => n.props.testID === 'illustration-cover-history')[0];
+    const style = Object.assign({}, ...[box.props.style].flat(2).filter(Boolean));
+    expect(style.width).toBe(160);
+    expect(style.height).toBe(Math.round(160 * ratio));
+    expect(style.borderRadius).toBe(10);
+    r.unmount();
+  });
+
+  it('resolves a subject, and shows the play disc and duration on request', () => {
+    const r = render(<IllustrationCover subject="Chimie NS1" width={170} play duration="10:24" />);
+    expect(r.root.findAll((n) => n.props.testID === 'illustration-chemistry').length).toBeGreaterThan(0);
+    expect(JSON.stringify(r.toJSON())).toContain('10:24');
+    r.unmount();
+  });
+});
+
+function lum(hex: string) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
 describe('palette', () => {
+  it('keeps the motif outline at 3:1 or more on its tile, light and dark', () => {
+    for (const k of [...Object.keys(SUBJECT_ACCENTS), 'brand', 'forest', 'gold']) for (const sch of ['light', 'dark'] as const) {
+      const p = illustrationPalette(k as any, sch);
+      expect(contrast(p.ink, p.tile)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.ink, p.halo)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('keeps dark-mode paper off white', () => {
+    for (const k of Object.keys(SUBJECT_ACCENTS)) {
+      const hex = illustrationPalette(k as any, 'dark').paper.replace('#', '');
+      const lum = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).reduce((a, b) => a + b, 0) / 3;
+      expect(lum).toBeLessThan(120);
+    }
+  });
+
   it('derives every subject accent from theme/subjectAccent', () => {
     for (const [k, v] of Object.entries(SUBJECT_ACCENTS)) {
       expect(illustrationPalette(k as any, 'light').deep).toBe(v.light);

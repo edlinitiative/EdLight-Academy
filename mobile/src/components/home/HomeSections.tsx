@@ -13,15 +13,21 @@ import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, H
 import { SkillDot } from '../ui/SkillStatus';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts } from '../../theme/theme';
-import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight, School } from 'lucide-react-native';
+import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight, RotateCcw } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
+import SubjectIcon from '../ui/SubjectIcon';
+import { useSubjectAccentFn } from '../../theme/subjectAccent';
+import { IllustrationTile } from '../illustrations';
 import { formatPercent } from '../../utils/percent';
+import AppIcon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
-/** Section rhythm on Home: 32 above, 12 below, no rules. */
-export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
+/** Section rhythm on Home (redesign 2026-12-28): 24 above, 12 below, no rules. */
+export const HOME_SECTION = { marginTop: 24, marginBottom: 12 } as const;
+/** Home's page gutter (redesign 2026-12-28: 16). */
+export const HOME_GUTTER = 16;
 
 /**
  * Home's type ladder (R10): the hero's title is the page's one 28 (the same
@@ -30,11 +36,11 @@ export const HOME_SECTION = { marginTop: 32, marginBottom: 12 } as const;
 const HERO_TITLE = { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 } as const;
 
 /** The hero's meta line: a small line icon (the action's app-wide icon) + grey text. */
-function HeroMeta({ icon: Icon, text, lines }: { icon: typeof Target; text: string; lines?: number }) {
+function HeroMeta({ icon: Icon, text, lines, color }: { icon: typeof Target; text: string; lines?: number; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-      <Icon color={colors.azure} size={16} strokeWidth={2} />
+      <AppIcon as={Icon} color={color ?? colors.azure} size="sm" />
       <Text numberOfLines={lines} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{text}</Text>
     </View>
   );
@@ -71,6 +77,7 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
   done?: number | null; total?: number | null; onPress: () => void; t: T;
 }) {
   const { colors } = useTheme();
+  const accentOf = useSubjectAccentFn();
   const Icon = icon ?? (practice ? Target : subjectIcon(subject));
   const pct = done != null && total ? Math.round((done / total) * 100) : null;
   const q = done != null && total ? `Q ${Math.min(done + 1, total)}/${total}` : null;
@@ -81,7 +88,7 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
-          <HeroMeta icon={Icon} text={meta} />
+          <HeroMeta icon={Icon} text={meta} color={!icon && !practice ? accentOf(subject) : colors.azure} />
         </View>
         {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={48} /> : null}
       </View>
@@ -100,7 +107,7 @@ export function DoneRing({ size = 48 }: { size?: number }) {
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
       style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: colors.successInk, alignItems: 'center', justifyContent: 'center' }}>
-      <Check color={colors.successInk} size={Math.round(size * 0.46)} strokeWidth={2.5} />
+      <AppIcon as={Check} color={colors.successInk} size={Math.round(size * 0.46)} />
     </View>
   );
 }
@@ -159,7 +166,7 @@ export function PlanHero({ kind, title, meta, result, level, tomorrow, busy, onP
           <DoneRing size={48} />
         ) : busy || !onPress ? null : (
           // R8: a start the hero opens reads as tappable.
-          <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} />
+          <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
         )}
       </View>
     </HeroBlock>
@@ -213,7 +220,7 @@ export function DiagnosticResultHero({ score, spoken, meta, without, weakestTitl
               the list below repeats: a plain line only when it adds something. */}
           {line ? <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{line}</Text> : null}
         </View>
-        {tappable ? <ChevronRight color={quietGrey(isDark)} size={20} strokeWidth={2} /> : null}
+        {tappable ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
       </View>
     </HeroBlock>
   );
@@ -259,7 +266,7 @@ export function PlanLine({ week, done, total, daysLeft, recap, onPress, t }: {
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 32, marginTop: 8, paddingHorizontal: 2, opacity: pressed ? 0.6 : 1 })}>
       {bits.map((b) => (
         <View key={b.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: b.icon ? 0 : 1, minWidth: 0 }}>
-          {b.icon ? <b.icon color={colors.muted} size={14} strokeWidth={2} /> : <SkillDot state="mastered" size={7} />}
+          {b.icon ? <AppIcon as={b.icon} color={colors.muted} size="xs" /> : <SkillDot state="mastered" size={7} />}
           <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: b.icon ? colors.muted : colors.ink, fontVariant: ['tabular-nums'] }}>{b.text}</Text>
         </View>
       ))}
@@ -301,7 +308,7 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
           <ValueRow
             key={r.key}
             style={{ borderBottomWidth: 0, paddingVertical: 10 }}
-            icon={subjectIcon(r.subject ?? '')}
+            iconNode={<SubjectIcon subject={r.subject ?? ''} />}
             title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{r.title}</Text>}
             subtitle={busyKey === r.key
               ? t('Préparation…', 'N ap prepare…')
@@ -313,7 +320,7 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
                   {r.today ? (
                     // The daily's app-wide icon: this row IS today's set.
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 }}>
-                      <Target color={colors.azure} size={14} strokeWidth={2} />
+                      <AppIcon as={Target} color={colors.azure} size="xs" />
                       <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Aujourd’hui', 'Jodi a')}</Text>
                     </View>
                   ) : null}
@@ -330,9 +337,9 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
 }
 
 /* ── Explorer: five quiet shortcuts (bare line icons over labels) ──────── */
-export type ExploreKey = 'cours' | 'quiz' | 'examens' | 'arene' | 'jeux';
+export type ExploreKey = 'cours' | 'quiz' | 'revision' | 'examens' | 'arene' | 'jeux';
 const EXPLORE_ICON: Record<ExploreKey, typeof Target> = {
-  cours: BookOpen, quiz: ListChecks, examens: FileText, arene: Trophy, jeux: Gamepad2,
+  cours: BookOpen, quiz: ListChecks, revision: RotateCcw, examens: FileText, arene: Trophy, jeux: Gamepad2,
 };
 
 export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: string; onPress: () => void }[]; t: T }) {
@@ -340,16 +347,16 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
   return (
     <View>
       <SectionTitle title={t('Explorer', 'Eksplore')} style={HOME_SECTION} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
         {items.map((it) => {
           const Icon = EXPLORE_ICON[it.key];
           return (
             <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={it.label}
               // R14: a bare 22pt line icon over its 13pt label, no tile, so the
               // Jeux art below is Home's only filled squares. 60×52 target.
-              style={({ pressed }) => ({ alignItems: 'center', justifyContent: 'center', gap: 6, width: 60, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
-              <Icon color={colors.azure} size={22} strokeWidth={1.75} />
-              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>{it.label}</Text>
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
+              <AppIcon as={Icon} color={colors.azure} size="lg" />
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>{it.label}</Text>
             </Press>
           );
         })}
@@ -376,7 +383,7 @@ export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress,
   return (
     <Press onPress={onPress} accessibilityRole="button"
       accessibilityLabel={[est ? t(`${label} : environ ${estimate20} sur 20`, `${label} : anviwon ${estimate20} sou 20`) : t(`${label} : environ ${overall} %`, `${label} : anviwon ${overall} %`), est ? without : null, daysLeft != null ? t(`${daysLeft} jours avant l’examen`, `${daysLeft} jou anvan egzamen an`) : null].filter(Boolean).join('. ')}
-      style={({ pressed }) => ({ marginTop: 32, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ marginTop: HOME_SECTION.marginTop, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
         <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={1}>
           {label}
@@ -416,7 +423,7 @@ export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
   return (
     <View>
       <QuietSectionTitle title={t('Jeux', 'Jwèt')} action={t('Tout voir', 'Wè tout')} onAction={onAll} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -HOME_GUTTER }} contentContainerStyle={{ paddingHorizontal: HOME_GUTTER, gap: 12 }}>
         {items.map((it) => (
           <Press key={it.id} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={`${it.name}. ${it.sub}`}
             style={({ pressed }) => ({ width: 76, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
@@ -444,8 +451,8 @@ export function AddSchoolRow({ onPress, t }: { onPress: () => void; t: T }) {
   const meta = t('Classement des écoles', 'Klasman lekòl yo');
   return (
     <View style={{ marginTop: HOME_SECTION.marginTop }}>
-      <ValueRow icon={School} title={title} subtitle={meta} onPress={onPress} last
-        style={{ paddingVertical: 10 }} accessibilityLabel={`${title}, ${meta}`} />
+      <ValueRow iconNode={<IllustrationTile name="school" size={48} />} title={title} subtitle={meta} onPress={onPress} last
+        style={{ paddingVertical: 0, borderBottomWidth: 0 }} accessibilityLabel={`${title}, ${meta}`} />
     </View>
   );
 }
@@ -479,14 +486,15 @@ export function MySchoolRow({ name, rank, members, onPress, t }: {
   const activeText = t(`${members} élèves actifs`, `${members} elèv aktif`);
   const meta = [rankText, activeText].filter(Boolean).join(' / ');
   return (
-    <View style={{ marginTop: HOME_SECTION.marginTop }}>
+    <View>
+      <SectionTitle title={t('Mon école', 'Lekòl mwen')} style={HOME_SECTION} />
       <ValueRow
-        icon={School}
+        iconNode={<IllustrationTile name="school" size={48} />}
         title={name}
         subtitle={meta}
         onPress={onPress}
         last
-        style={{ paddingVertical: 10 }}
+        style={{ paddingVertical: 0, borderBottomWidth: 0 }}
         accessibilityLabel={[t('Mon école', 'Lekòl mwen'), name, rankText, activeText].filter(Boolean).join(', ')}
       />
     </View>
@@ -512,7 +520,7 @@ export function FinalWeekBlock({ examName, daysLeft, rows, busyKey, onOpen, t }:
   return (
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: rows.length ? 4 : 0 }}>
-        <Hourglass color={colors.azure} size={20} strokeWidth={1.75} />
+        <AppIcon as={Hourglass} color={colors.azure} size="md" />
         <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{when}</Text>
       </View>
       {rows.map((r, i) => {
@@ -521,7 +529,7 @@ export function FinalWeekBlock({ examName, daysLeft, rows, busyKey, onOpen, t }:
         return (
           <ValueRow
             key={r.chapterId}
-            icon={subjectIcon(r.subject)}
+            iconNode={<SubjectIcon subject={r.subject} />}
             title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{r.title}</Text>}
             subtitle={meta}
             onPress={() => onOpen(r)}

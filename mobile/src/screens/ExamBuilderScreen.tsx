@@ -31,6 +31,8 @@ import {
   entryMatchesLevel, subjectBanks, generateCustomExam, customExamSize, CUSTOM_COUNTS, CUSTOM_DURATIONS, type SubjectBank,
 } from '../utils/customExam';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import Icon from '../components/ui/Icon';
+import AppIcon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamBuilder'>;
 type Route = RouteProp<ExamsParamList, 'ExamBuilder'>;
@@ -167,10 +169,10 @@ export default function ExamBuilderScreen() {
             return (
               <ValueRow
                 key={b.subject}
-                iconNode={<Glyph color={on ? accentOf(b.subject) : colors.muted} size={20} strokeWidth={1.75} />}
+                iconNode={<AppIcon as={Glyph} color={on ? accentOf(b.subject) : colors.muted} size="md" />}
                 title={name}
                 subtitle={t(`${b.papers} sujets`, `${b.papers} sijè`)}
-                value={<Check color={on ? colors.azure : 'transparent'} size={22} strokeWidth={2.5} />}
+                value={<Icon as={Check} color={on ? colors.azure : 'transparent'} size="lg" />}
                 chevron={false}
                 onPress={() => toggleSubject(b.subject)}
                 accessibilityLabel={`${name}, ${t(`${b.papers} sujets`, `${b.papers} sijè`)}${on ? `, ${t('choisi', 'chwazi')}` : ''}`}
@@ -204,7 +206,7 @@ export default function ExamBuilderScreen() {
                       >
                         <Text numberOfLines={1} style={{ flex: 1, fontFamily: on ? fonts.medium : fonts.regular, fontSize: 17, color: on ? colors.ink : colors.ink }}>{th.theme}</Text>
                         <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{th.papers}</Text>
-                        <Check color={on ? colors.azure : 'transparent'} size={20} strokeWidth={2.5} />
+                        <Icon as={Check} color={on ? colors.azure : 'transparent'} size="md" />
                       </Press>
                     );
                   })}

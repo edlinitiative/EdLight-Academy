@@ -7,6 +7,7 @@ import PressableScale from '../../ui/PressableScale';
 import { typeScale } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
 import { formatResume, resumeSecondsFor, saveVideoPosition } from '../../../utils/videoPositions';
+import Icon from '../../ui/Icon';
 
 /** The shell document's origin (baseUrl below) — also the jsapi `origin`. */
 const SHELL_ORIGIN = 'https://edlight-academy.web.app';
@@ -134,7 +135,7 @@ export default function LessonPlayer({
   if (offline || failed) {
     return (
       <View accessibilityLiveRegion="polite" style={[box, { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 8 }]}>
-        {offline ? <WifiOff color="#C9D4E8" size={30} /> : <PlayCircle color="#C9D4E8" size={32} />}
+        {offline ? <Icon as={WifiOff} color="#C9D4E8" size="xl" /> : <Icon as={PlayCircle} color="#C9D4E8" size="xl" />}
         <Text style={[typeScale.bodyMd, { color: '#ffffff', textAlign: 'center' }]}>
           {offline
             ? t('La vidéo a besoin d’une connexion internet.', 'Videyo a bezwen koneksyon entènèt.')
@@ -147,7 +148,7 @@ export default function LessonPlayer({
             accessibilityLabel={t('Réessayer la vidéo', 'Eseye videyo a ankò')}
             style={{ marginTop: 4, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16 }}
           >
-            <RotateCcw color="#ffffff" size={16} />
+            <Icon as={RotateCcw} color="#ffffff" size="sm" />
             <Text style={[typeScale.action, { color: '#ffffff' }]}>{t('Réessayer', 'Eseye ankò')}</Text>
           </PressableScale>
         ) : null}

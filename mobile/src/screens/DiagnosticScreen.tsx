@@ -14,6 +14,7 @@ import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import { useDiagnostic } from '../hooks/usePracticeSessions';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'Diagnostic'>;
 
@@ -43,7 +44,7 @@ export default function DiagnosticScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingVertical: 6 }}>
         <TouchableOpacity onPress={goBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <ChevronLeft color={colors.azure} size={24} />
+          <Icon as={ChevronLeft} color={colors.azure} size="lg" />
         </TouchableOpacity>
         <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }} numberOfLines={1}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
       </View>

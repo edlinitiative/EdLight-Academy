@@ -1,27 +1,26 @@
 import React from 'react';
-import { Circle, Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Plan: a calendar with one day marked. */
-const PlanArt = defineIllustration('plan', 'informatics', (p) => (
-  <>
-    <Rect x={12} y={16} width={40} height={36} rx={4} fill={p.paper} stroke={p.deep} {...STROKE} />
-    <Path d="M12 20A4 4 0 0 1 16 16H48A4 4 0 0 1 52 20V26H12Z" fill={p.deep} />
-    <Rect x={20.5} y={10} width={3} height={10} rx={1.5} fill={p.mid} />
-    <Rect x={40.5} y={10} width={3} height={10} rx={1.5} fill={p.mid} />
-    <Rect x={18} y={32} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={26} y={32} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={34} y={32} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={42} y={32} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={18} y={39} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={26} y={39} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={42} y={39} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={18} y={46} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={26} y={46} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={34} y={46} width={4} height={4} rx={1} fill={p.mid} />
-    <Rect x={42} y={46} width={4} height={4} rx={1} fill={p.mid} />
-    <Circle cx={36} cy={41} r={4.5} fill={p.deep} />
-  </>
-));
+/** Plan de révision: a calendar page, one day marked in gold. */
+const PlanArt = defineIllustration('plan', 'informatics', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.rr(22, 28, 86, 76, { hero: true })}
+    {k.pa('M22 46V34Q22 28 28 28H102Q108 28 108 34V46Z', { fill: p.deep, line: true })}
+    {k.ln('M44 20V34M86 20V34', { w: 1.6 })}
+    {k.rr(32, 54, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(50, 54, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(68, 54, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(86, 54, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(32, 70, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(50, 70, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(68, 70, 12, 10, { fill: p.gold, line: true, r: 2 })}
+    {k.rr(86, 70, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(32, 86, 12, 10, { fill: p.mid, r: 2 })}
+    {k.rr(50, 86, 12, 10, { fill: p.mid, r: 2 })}
+    </>
+  );
+});
 
 export default PlanArt;

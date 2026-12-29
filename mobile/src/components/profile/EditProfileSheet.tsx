@@ -6,6 +6,7 @@ import PressableScale from '../ui/PressableScale';
 import { useTheme, touch } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 export type ProfileField = 'name' | 'grade' | 'school' | 'place' | 'track' | 'subjects' | 'target' | 'avatar' | 'exam' | 'score' | 'minutes';
 
@@ -105,7 +106,7 @@ export default function EditProfileSheet({
             accessibilityLabel={t('Fermer', 'Fèmen')}
             style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
           >
-            <X size={22} color={colors.muted} />
+            <Icon as={X} size="lg" color={colors.muted} />
           </PressableScale>
         </View>
 

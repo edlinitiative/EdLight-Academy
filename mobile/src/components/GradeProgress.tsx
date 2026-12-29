@@ -19,6 +19,7 @@ import { useTrivia } from '../hooks/useTrivia';
 import { useStreak } from '../hooks/useStreak';
 import { gradeProfile } from '../config/trackConfig';
 import { useTheme, typeScale, radius } from '../theme/theme';
+import Icon from './ui/Icon';
 
 /** One compact stat row: icon tile + value + label. */
 function ProgressRow({
@@ -136,14 +137,14 @@ export default function GradeProgress() {
   const rows = [
     {
       key: 'level',
-      icon: <Zap color={colors.azure} size={19} />,
+      icon: <Icon as={Zap} color={colors.azure} size="md" />,
       iconBg: colors.azureSoft,
       value: t(`Niveau ${levelNum}`, `Nivo ${levelNum}`),
       label: `${xp} XP`,
     },
     {
       key: 'quizzes',
-      icon: <Target color={colors.azure} size={19} />,
+      icon: <Icon as={Target} color={colors.azure} size="md" />,
       iconBg: colors.azureSoft,
       value: totalQuizzes,
       label: t('Quiz complétés', 'Quiz fini'),
@@ -151,7 +152,7 @@ export default function GradeProgress() {
     ...(showCourses
       ? [{
           key: 'courses',
-          icon: <BookOpen color={colors.azure} size={19} />,
+          icon: <Icon as={BookOpen} color={colors.azure} size="md" />,
           iconBg: colors.azureSoft,
           value: coursesCount,
           label: t('Cours suivis', 'Kou swivi'),
@@ -159,7 +160,7 @@ export default function GradeProgress() {
       : []),
     {
       key: 'streak',
-      icon: <Flame color={colors.danger} size={19} />,
+      icon: <Icon as={Flame} color={colors.danger} size="md" />,
       iconBg: colors.dangerSoft,
       value: currentStreak,
       label: t('Jours de série', 'Jou seri'),
@@ -169,7 +170,7 @@ export default function GradeProgress() {
   return (
     <View style={{ ...cardSurface, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <TrendingUp color={colors.azure} size={18} />
+        <Icon as={TrendingUp} color={colors.azure} size="md" />
         <Text style={[typeScale.title, { color: colors.ink }]}>
           {t('Ta progression', 'Pwogrè ou')}
         </Text>

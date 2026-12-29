@@ -17,9 +17,9 @@
  * Every number and meta line is real (utils/revisionHub); loading shows •••.
  * Each row opens the existing feature (hooks/useRevisionHub).
  *
- * Illustration slot: a row's tile shows a small Lucide line icon until an
- * illustration exists for it. To swap one in, add it to REVISION_ART (or pass
- * `art` to RevisionTile); it renders inside the same 40pt tile.
+ * Row tiles (P3): each row leads with its 48pt illustration tile
+ * (REVISION_ART); a row without one keeps the 40pt line-icon tile. Nothing
+ * due: one 96pt "done" moment, one line, one link.
  */
 import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
@@ -33,10 +33,10 @@ import LessonPractice from '../components/LessonPractice';
 import { tapLight } from '../utils/haptics';
 import { useRevisionHub } from '../hooks/useRevisionHub';
 import type { RevisionRowKey } from '../utils/revisionHub';
+import { IllustrationTile, type IllustrationName } from '../components/illustrations';
+import AppIcon from '../components/ui/Icon';
 
 type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
-/** An illustration for a row's tile: drawn at `size` (the tile's inner size). */
-export type RevisionArt = React.ComponentType<{ size: number }>;
 
 const GUTTER = 20;
 const TILE = 40;
@@ -45,15 +45,19 @@ const LOADING = '•••';
 /** One glyph per action, the app-wide ones (R10): mistakes = RotateCcw, daily = Target, saved = Bookmark. */
 const ICONS: Record<RevisionRowKey, LucideIcon> = { mistakes: RotateCcw, flashcards: Layers, saved: Bookmark, smart: Target };
 
-/** Illustrations by row, once components/illustrations has them. Empty = Lucide icons. */
-export const REVISION_ART: Partial<Record<RevisionRowKey, RevisionArt>> = {};
+/** Illustrations by row: mistakes = the corrected paper, flashcards = the card
+ *  stack, saved = the bookmarked sheet, smart = the rising chart. */
+export const REVISION_ART: Partial<Record<RevisionRowKey, IllustrationName>> = {
+  mistakes: 'bac', flashcards: 'revision', saved: 'saved', smart: 'progress',
+};
 
-/** The row's leading tile: a quiet fill, corner 10, the illustration or the line icon. */
-export function RevisionTile({ icon: Icon, art: Art }: { icon: LucideIcon; art?: RevisionArt }) {
+/** The row's leading tile: the 48pt illustration, or a quiet 40pt fill with the line icon. */
+export function RevisionTile({ icon: Icon, art }: { icon: LucideIcon; art?: IllustrationName }) {
   const { colors } = useTheme();
+  if (art) return <IllustrationTile name={art} size={48} />;
   return (
     <View style={{ width: TILE, height: TILE, borderRadius: CORNER, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {Art ? <Art size={TILE} /> : <Icon color={colors.azure} size={20} strokeWidth={1.75} />}
+      <AppIcon as={Icon} color={colors.azure} size="md" />
     </View>
   );
 }
@@ -100,8 +104,9 @@ export default function RevisionScreen() {
         </View>
 
         {vm.empty ? (
-          <View style={{ marginTop: 24, alignItems: 'flex-start', gap: 8 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
+          <View style={{ marginTop: 32, alignItems: 'center', gap: 12 }}>
+            <IllustrationTile name="done" size={96} />
+            <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }}>
               {t('Rien à réviser pour le moment', 'Anyen pou revize kounye a')}
             </Text>
             <TextLink label={t('Ouvrir une leçon', 'Louvri yon leson')} onPress={() => { tapLight(); navigation.navigate('Courses'); }} />

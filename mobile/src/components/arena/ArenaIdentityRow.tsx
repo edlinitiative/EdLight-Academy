@@ -5,6 +5,7 @@ import PressableScale from '../ui/PressableScale';
 import { typeScale, radius } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
+import Icon from '../ui/Icon';
 
 /**
  * One line of "this is who is about to be registered".
@@ -62,7 +63,7 @@ export default function ArenaIdentityRow({
             {value ?? placeholder}
           </Text>
         </View>
-        <ChevronRight color={colors.faint} size={16} />
+        <Icon as={ChevronRight} color={colors.faint} size="sm" />
       </View>
 
       {problem ? (

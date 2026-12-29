@@ -34,6 +34,7 @@ import PopIn from '../../components/ui/PopIn';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
+import AppIcon from '../../components/ui/Icon';
 
 type Phase = 'map' | 'play' | 'result';
 type T = (fr: string, ht: string) => string;
@@ -149,7 +150,7 @@ export default function ArenaStoryScreen() {
           >
             {[0, 1, 2].map((i) => {
               const on = i < result.stars;
-              const star = <Circle color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
+              const star = <AppIcon as={Circle} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
@@ -171,7 +172,7 @@ export default function ArenaStoryScreen() {
             {won && after && !finale ? (
               <ArenaButton
                 label={conquered ? t('Chapitre suivant', 'Pwochen chapit') : t('Étape suivante', 'Pwochen etap')}
-                icon={<ChevronRight color={C.onCoral} size={18} />}
+                icon={<AppIcon as={ChevronRight} color={C.onCoral} size="md" />}
                 onPress={() => {
                   if (after.chapter !== chapterIdx) { setPicked(after.chapter); setPhase('map'); return; }
                   play(after.chapter, after.stage);
@@ -184,7 +185,7 @@ export default function ArenaStoryScreen() {
             <ArenaButton
               variant={won ? 'secondary' : 'primary'}
               label={t('Rejouer', 'Rejwe')}
-              icon={<RefreshCw color={won ? C.ink : C.onCoral} size={16} />}
+              icon={<AppIcon as={RefreshCw} color={won ? C.ink : C.onCoral} size="sm" />}
               onPress={() => play(chapterIdx, stageIdx)}
             />
             <ArenaButton variant="secondary" label={t('La carte', 'Kat la')} onPress={() => setPhase('map')} />
@@ -212,14 +213,14 @@ export default function ArenaStoryScreen() {
           pressedScale={0.94}
           style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
         >
-          <ChevronLeft color={C.inkSoft} size={22} />
+          <AppIcon as={ChevronLeft} color={C.inkSoft} size="lg" />
         </PressableScale>
         <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, flex: 1 }]}>{t('Le tour d’Ayiti', 'Tou Ayiti a')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <Circle color={C.gold} fill={C.gold} size={18} />
+          <AppIcon as={Circle} color={C.gold} fill={C.gold} size="md" />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
             {t(`${stars} étoile${stars === 1 ? '' : 's'} sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
             {' · '}
@@ -250,7 +251,7 @@ export default function ArenaStoryScreen() {
                   backgroundColor: here ? C.ink : C.surface,
                 }}
               >
-                {done ? <Crown color={here ? C.marine : C.gold} size={15} /> : open ? null : <Lock color={here ? C.marine : C.muted} size={14} />}
+                {done ? <AppIcon as={Crown} color={here ? C.marine : C.gold} size="sm" /> : open ? null : <AppIcon as={Lock} color={here ? C.marine : C.muted} size="xs" />}
                 <Text style={[arenaType.status, { fontFamily: fonts.bold, color: here ? C.marine : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
               </PressableScale>
             );
@@ -302,7 +303,7 @@ export default function ArenaStoryScreen() {
                 <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
                   {boss
                     ? <Avatar seed={chapter.boss.name} size={44} still />
-                    : cleared ? <Check color={C.success} size={20} /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <Lock color={C.muted} size={16} />}
+                    : cleared ? <AppIcon as={Check} color={C.success} size="md" /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <AppIcon as={Lock} color={C.muted} size="sm" />}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[arenaType.name, { color: open ? C.ink : C.muted }]}>{name}</Text>
@@ -313,9 +314,9 @@ export default function ArenaStoryScreen() {
                 </View>
                 {cleared ? (
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    {[0, 1, 2].map((k) => <Circle key={k} size={14} color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
+                    {[0, 1, 2].map((k) => <AppIcon as={Circle} key={k} size="xs" color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
                   </View>
-                ) : open ? <Play color={C.coral} size={18} /> : null}
+                ) : open ? <AppIcon as={Play} color={C.coral} size="md" /> : null}
               </PressableScale>
             );
           })}
@@ -329,7 +330,7 @@ export default function ArenaStoryScreen() {
         ) : goStage != null ? (
           <ArenaButton
             label={goStage === 3 ? t(`Affronter ${chapter.boss.name}`, `Afwonte ${chapter.boss.name}`) : t(`Jouer l’étape ${goStage + 1}`, `Jwe etap ${goStage + 1}`)}
-            icon={<Play color={C.onCoral} size={18} />}
+            icon={<AppIcon as={Play} color={C.onCoral} size="md" />}
             onPress={() => play(chapterIdx, goStage)}
             style={{ minHeight: 52 }}
           />
@@ -337,7 +338,7 @@ export default function ArenaStoryScreen() {
           <ArenaButton
             variant="secondary"
             label={t('Rejouer le boss pour plus d’étoiles', 'Rejwe bòs la pou plis zetwal')}
-            icon={<RefreshCw color={C.ink} size={16} />}
+            icon={<AppIcon as={RefreshCw} color={C.ink} size="sm" />}
             onPress={() => play(chapterIdx, 3)}
           />
         )}
@@ -357,7 +358,7 @@ function ArrowBtn({ dir, disabled, onPress, t }: { dir: 'prev' | 'next'; disable
       accessibilityLabel={dir === 'prev' ? t('Chapitre précédent', 'Chapit anvan') : t('Chapitre suivant', 'Pwochen chapit')}
       style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
     >
-      <Icon color={C.ink} size={20} />
+      <AppIcon as={Icon} color={C.ink} size="md" />
     </PressableScale>
   );
 }

@@ -21,6 +21,7 @@ import { AnswerOption, Correction, Rich } from './Answer';
 import type { Tx } from './copy';
 import { reviewOutcomeOf, statusOf, type LogEntry, type SessionItem, type SessionMode } from './session';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
+import Icon from '../../ui/Icon';
 
 export type FinishReason = 'done' | 'stopped';
 
@@ -144,7 +145,7 @@ export default function PracticeRunner({
               accessibilityLabel={mode === 'quiz' ? t('Quitter le quiz', 'Kite kwiz la') : t('Quitter', 'Kite')}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <X color={colors.azure} size={22} />
+              <Icon as={X} color={colors.azure} size="lg" />
             </Pressable>
           </View>
           <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: colors.ink, textAlign: 'center' }}>

@@ -1,16 +1,19 @@
 import React from 'react';
-import { Path, Rect } from 'react-native-svg';
-import { defineIllustration, STROKE } from './base';
+import { defineIllustration } from './base';
 
-/** Progress: three rising bars and an upward arrow. */
-const ProgressArt = defineIllustration('progress', 'chemistry', (p) => (
-  <>
-    <Rect x={14} y={40} width={9} height={12} rx={1.5} fill={p.mid} />
-    <Rect x={27} y={32} width={9} height={20} rx={1.5} fill={p.mid} />
-    <Rect x={40} y={24} width={9} height={28} rx={1.5} fill={p.deep} />
-    <Path d="M10 52H54" stroke={p.deep} {...STROKE} />
-    <Path d="M12 33L23 23L31 27L47 12M40 12H47V19" fill="none" stroke={p.deep} {...STROKE} />
-  </>
-));
+/** Progresser: a staircase climbed step by step, a gold flag on the top step. */
+const ProgressArt = defineIllustration('progress', 'chemistry', (k) => {
+  const { p } = k;
+  return (
+    <>
+    {k.ci(36, 40, 16, { fill: p.soft })}
+    {k.pa('M14 106V88H40V70H64V52H88V34H114V106Z', { fill: p.strong, hero: true })}
+    {k.ln('M40 88H114M64 70H114M88 52H114', { c: p.half })}
+    {k.ln('M22 82Q34 66 50 64T78 46', { c: p.deep, dash: true })}
+    {k.ln('M101 34V14', { w: 1.2 })}
+    {k.pa('M101 14L115 19L101 24Z', { fill: p.gold, line: true })}
+    </>
+  );
+});
 
 export default ProgressArt;

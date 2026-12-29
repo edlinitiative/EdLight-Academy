@@ -9,6 +9,7 @@ import { displayLevel } from '../../utils/courseName';
 import Avatar from '../arena/art/avatars/Avatar';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import SchoolCrest from '../arena/art/crest/SchoolCrest';
+import Icon from '../ui/Icon';
 
 /**
  * ShareCard — the story card a student posts (Stitch 09b, DIRECTION §9), on
@@ -178,7 +179,7 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
         ) : null}
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: u(8), marginTop: u(22), paddingHorizontal: u(18), paddingVertical: u(12), borderRadius: u(999), backgroundColor: N.bg }}>
-          <Trophy color={N.gold} size={u(18)} />
+          <Icon as={Trophy} color={N.gold} size={u(18)} />
           <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: u(17), color: N.gold, flexShrink: 1, textAlign: 'center' }}>{achievement}</Text>
         </View>
         <Text style={{ fontFamily: fonts.bold, fontSize: u(16), color: N.inkSoft, marginTop: u(14) }}>{line}</Text>
@@ -189,7 +190,7 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: u(12) }}>
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: u(18), color: N.ink }}>{cta}</Text>
           <View style={{ width: u(36), height: u(36), borderRadius: u(18), backgroundColor: N.coral, alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowRight color={N.onCoral} size={u(18)} />
+            <Icon as={ArrowRight} color={N.onCoral} size={u(18)} />
           </View>
         </View>
         <Text style={{ fontFamily: fonts.medium, fontSize: u(14), color: N.muted }}>

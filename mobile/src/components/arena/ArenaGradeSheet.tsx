@@ -8,6 +8,7 @@ import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { select } from '../../utils/haptics';
 import { modalAnimation, isReduceMotionOn } from '../../utils/motion';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 /**
  * Pick a class, from the Arena lobby.
@@ -99,7 +100,7 @@ export default function ArenaGradeSheet({
                     </Text>
                   ) : null}
                 </View>
-                {picked ? <Check color={C.ink} size={18} /> : null}
+                {picked ? <Icon as={Check} color={C.ink} size="md" /> : null}
               </PressableScale>
             );
           })}

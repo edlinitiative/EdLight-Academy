@@ -24,6 +24,7 @@ import PressableScale from '../ui/PressableScale';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { CORNER } from '../../theme/theme';
+import Icon from '../ui/Icon';
 
 export { C as night };
 
@@ -103,7 +104,7 @@ export function NightRow({
         {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint }}>{meta}</Text> : null}
       </View>
       {trailing}
-      {onPress ? <ChevronRight color={C.faint} size={18} /> : null}
+      {onPress ? <Icon as={ChevronRight} color={C.faint} size="md" /> : null}
     </>
   );
   // A hairline row of a sheet (Boards), never a box. `raised` (a fresh item)
@@ -141,7 +142,7 @@ export function NightIconButton({
       hitSlop={6}
       style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}
     >
-      {icon ?? <X color={C.ink} size={20} />}
+      {icon ?? <Icon as={X} color={C.ink} size="md" />}
     </PressableScale>
   );
 }

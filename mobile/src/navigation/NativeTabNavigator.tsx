@@ -1,5 +1,7 @@
 /**
  * NativeTabNavigator — the REAL iOS tab bar (UITabBarController).
+ * P4 (2026-12-28): NOT MOUNTED by default — TabNavigator runs the flat JS bar
+ * on iOS too (USE_NATIVE_IOS_BAR). Kept in step: same five tabs, same order.
  * ---------------------------------------------------------------------------
  * The reference (Ted's Ledger app) is a stock SwiftUI `TabView` with nothing but
  * `.tint(Ink.brass)` — verified: zero tab-bar customisation in that codebase. So
@@ -22,7 +24,7 @@ import useStore from '../contexts/store';
 import { lightColors, darkColors } from '../theme/theme';
 import { popToRootOnTabPress } from './tabPressBehaviour';
 
-import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, ProfileTab } from './tabScreens';
+import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, SchoolTab } from './tabScreens';
 import { usePreference } from '../settings/preferences';
 
 const Tab = createNativeBottomTabNavigator();
@@ -36,9 +38,9 @@ const DOUBLE_TAP_MS = 350;
 const SF = {
   dashboard: 'house',
   courses: 'book',
-  exams: 'doc.text',
-  games: 'gamecontroller',
-  profile: 'person',
+  games: 'figure.fencing',
+  exams: 'checklist',
+  school: 'building.columns',
 } as const;
 
 const icon = (sfSymbol: string) => () => ({ sfSymbol } as any);
@@ -110,6 +112,11 @@ export default function NativeTabNavigator() {
         options={{ tabBarLabel: t('Cours', 'Kou'), tabBarIcon: icon(SF.courses) }}
       />
       <Tab.Screen
+        name="Trivia"
+        component={TriviaTab}
+        options={{ tabBarLabel: t('Arène', 'Arèn'), tabBarIcon: icon(SF.games) }}
+      />
+      <Tab.Screen
         name="Exams"
         component={ExamsTab}
         listeners={({ navigation }) => ({
@@ -121,14 +128,9 @@ export default function NativeTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="Trivia"
-        component={TriviaTab}
-        options={{ tabBarLabel: t('Arène', 'Arèn'), tabBarIcon: icon(SF.games) }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileTab}
-        options={{ tabBarLabel: t('Profil', 'Pwofil'), tabBarIcon: icon(SF.profile) }}
+        name="School"
+        component={SchoolTab}
+        options={{ tabBarLabel: t('Mon école', 'Lekòl mwen'), tabBarIcon: icon(SF.school) }}
       />
     </Tab.Navigator>
   );

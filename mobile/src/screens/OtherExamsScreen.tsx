@@ -31,6 +31,7 @@ import { durationLabel } from '../components/monbac/MockRow';
 import { useProfileDetails } from '../hooks/useProfileDetails';
 import { resolveMyExam } from '../utils/monBac';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
+import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'OtherExams'>;
 
@@ -170,7 +171,7 @@ export default function OtherExamsScreen() {
               style={({ pressed }) => ({ minHeight: 44, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.55 : 1 })}
             >
               <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 19, color: colors.azure }}>{trackLabel}</Text>
-              <ChevronDown color={colors.azure} size={16} strokeWidth={2} style={trackOpen ? { transform: [{ rotate: '180deg' }] } : undefined} />
+              <Icon as={ChevronDown} color={colors.azure} size="sm" style={trackOpen ? { transform: [{ rotate: '180deg' }] } : undefined} />
             </Press>
           ) : null}
         </View>

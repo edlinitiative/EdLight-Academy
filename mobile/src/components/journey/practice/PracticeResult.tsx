@@ -21,6 +21,7 @@ import {
   correctionCount, savedLineKind, sessionSlice, statusOf, tally,
   type LogEntry, type NextActionChoice, type NextActionKind, type ReviewConfirmState, type SessionItem, type SessionMode,
 } from './session';
+import Icon from '../../ui/Icon';
 
 export interface ResultActions {
   onReview?: () => void;
@@ -235,7 +236,7 @@ export default function PracticeResult({
                         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }}>
                           {isOpen ? t('Masquer', 'Kache') : t('Correction', 'Koreksyon')}
                         </Text>
-                        {isOpen ? <ChevronUp color={colors.azure} size={16} /> : <ChevronDown color={colors.azure} size={16} />}
+                        {isOpen ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
                       </View>
                     </Pressable>
                     {isOpen ? (
@@ -264,7 +265,7 @@ export default function PracticeResult({
                   ? t('Masquer la correction complète', 'Kache tout koreksyon an')
                   : t(`Voir la correction des ${questionsLabel(shownItems.length, t)}`, `Wè koreksyon ${shownItems.length} kesyon yo`)}
               </Text>
-              {open ? <ChevronUp color={colors.azure} size={18} /> : <ChevronDown color={colors.azure} size={18} />}
+              {open ? <Icon as={ChevronUp} color={colors.azure} size="md" /> : <Icon as={ChevronDown} color={colors.azure} size="md" />}
             </Pressable>
             {open ? (
               <Sheet style={{ marginTop: 8 }}>

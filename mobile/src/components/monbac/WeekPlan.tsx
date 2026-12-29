@@ -4,10 +4,12 @@
  * ring = today, faint dot = planned); the selected day (today by default)
  * gets a quiet fill, and ONE line under the strip says that day's item from
  * the study calendar: Entraînement / Examen blanc / Bac blanc / Repos, or
- * what happened on a past day. Today's line is the start (it does what the
- * bottom primary does, R10); other days' lines are information only.
- * Before the diagnostic today's line is "Mesurer mon niveau" (MB2), and the
- * header's "Mon plan" is the page's only plan link.
+ * what happened on a past day. Today's line is the page's start (design
+ * pack: no floating bar): titled the way Mon plan titles its day row
+ * (components/home/accueil planDayTitle, the same item Accueil shows), with
+ * the real set size, a chevron, tap = Mon plan's Commencer. Other days'
+ * lines are information only. Before the diagnostic today's line is
+ * "Mesurer mon niveau" (MB2).
  */
 import React from 'react';
 import { View, Text } from 'react-native';
@@ -20,7 +22,9 @@ import type { DayState } from '../../utils/studyCalendar';
 import type { MonBac } from '../../hooks/useMonBac';
 import { RailHeader } from './SubjectRail';
 import { dayLine, hoursLabel } from './monBacView';
+import { planDayTitle } from '../home/accueil';
 import { tapLight } from '../../utils/haptics';
+import AppIcon from '../ui/Icon';
 
 const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const DAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -40,7 +44,7 @@ function Dot({ state }: { state: DayState }) {
   );
 }
 
-export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayLabel, todayDone: todayDoneIn, bacBlanc, onBacBlanc }: {
+export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayDone: todayDoneIn, bacBlanc, onBacBlanc, planLink = true, busy, mockPaper }: {
   plan: NonNullable<MonBac['plan']>;
   ht: boolean;
   t: (fr: string, ht: string) => string;
@@ -53,10 +57,12 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
    * bottom primary. Other days keep their plan lines.
    */
   todayFirst?: { label: string; meta?: string | null; Icon: any } | null;
-  /** MB4 (2): today's focus line ("Nombres complexes", "Économie + 2 matières"), useTodayFocus().label. */
-  todayLabel?: string | null;
-  /** MB4 (2): useTodayFocus().kind === 'done' (overrides the calendar's day state). */
+  /** Today's item is done (the calendar's isDone / the daily's result; overrides the day state). */
   todayDone?: boolean;
+  /** Today's start is opening (dims the row, blocks a second tap). */
+  busy?: boolean;
+  /** The examen blanc paper (useMonBac mock): its real duration on the mock day's line. */
+  mockPaper?: { subject: string; minutes: number | null } | null;
   /**
    * Phase 2: the Bac blanc day's line from the session ("11 épreuves / 7
    * jours" before one, "4 / 11" + "En cours" during one), and where it goes
@@ -64,6 +70,8 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
    */
   bacBlanc?: { meta: string; live?: boolean } | null;
   onBacBlanc?: () => void;
+  /** Examens (design pack): its "Plan de révision" row is the plan link, so the header drops "Mon plan". */
+  planLink?: boolean;
 }) {
   const { colors } = useTheme();
   const today = localDateKey();
@@ -84,20 +92,21 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
     case 'practice': {
       const n = line.today ? plan.dailyCount : line.questions ?? plan.dailyCount;
       const min = line.today ? plan.dailyMinutes : line.minutes ?? plan.dailyMinutes;
-      title = line.today ? t('Entraînement du jour', 'Antrènman jodi a') : t('Entraînement', 'Antrènman');
-      // MB4 (4): today's row is its details only (the primary carries the
-      // name), so the mix, the size and the minutes fit on one line.
-      // MB4 (2): the day's ONE focus (hooks/useTodayFocus), as Home says it.
-      const mixed = line.today ? todayLabel ?? '' : '';
-      const what = mixed || (line.subject ? subjectDisplayName(line.subject) : '');
-      sub = [what, t(`${n} questions`, `${n} kesyon`), `${min} min`].filter(Boolean).join(META_SEP);
+      // Mon plan's day-row title (the subject), the same line Accueil shows.
+      title = planDayTitle({ kind: 'practice', subject: line.subject }, t, subjectDisplayName, is9e);
+      sub = [line.subject ? (line.today ? t('Entraînement du jour', 'Antrènman jodi a') : t('Entraînement', 'Antrènman')) : '',
+        n ? t(`${n} questions`, `${n} kesyon`) : '', min ? `${min} min` : ''].filter(Boolean).join(META_SEP);
+      if (!line.subject && line.today) title = t('Entraînement du jour', 'Antrènman jodi a');
       break;
     }
-    case 'mock':
+    case 'mock': {
       Icon = FileText;
       title = t('Examen blanc', 'Egzamen blan');
-      sub = [line.subject ? subjectDisplayName(line.subject) : '', hoursLabel(line.minutes, t)].filter(Boolean).join(META_SEP);
+      // The real paper's duration when it is this subject's paper; no planned guess.
+      const paperMin = mockPaper && (!line.subject || mockPaper.subject === line.subject) ? mockPaper.minutes : null;
+      sub = [line.subject ? subjectDisplayName(line.subject) : '', hoursLabel(paperMin, t)].filter(Boolean).join(META_SEP);
       break;
+    }
     case 'bacBlanc':
       Icon = GraduationCap;
       title = blanc;
@@ -132,16 +141,12 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   }
   const startable = first || (line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc'));
   const quiet = !first && (line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest');
-  // MB4 (4): today selected = the details line alone. The bottom primary is
-  // named "Entraînement du jour" / "Mesurer mon niveau" and is the start, so
-  // the row neither repeats the name nor offers a second start (no chevron).
-  // Another day keeps its titled line.
+  // No floating primary on this page: today's line is the start (chevron).
   const hubLine = line.kind === 'bacBlanc' && !!bacBlanc && !!onBacBlanc;
-  const detailsOnly = line.today && !!sub && !hubLine;
 
   return (
     <View>
-      <RailHeader title={t('Cette semaine', 'Semèn sa a')} action={t('Mon plan', 'Plan mwen')} onAction={onPlan} />
+      <RailHeader title={t('Cette semaine', 'Semèn sa a')} action={planLink ? t('Mon plan', 'Plan mwen') : undefined} onAction={planLink ? onPlan : undefined} />
       <View style={{ flexDirection: 'row' }} accessibilityRole="tablist">
         {plan.week.map((d, i) => {
           const isToday = d.date === today;
@@ -165,15 +170,8 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
           );
         })}
       </View>
-      {detailsOnly ? (
-        <View accessible accessibilityLabel={[title, sub].join(', ')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 52 }}>
-          <Icon color={colors.azure} size={20} strokeWidth={1.75} />
-          {todayDone && !first ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success, marginRight: -6 }} /> : null}
-          <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{sub}</Text>
-        </View>
-      ) : (
       <ValueRow
-        iconNode={<Icon color={quiet ? colors.muted : colors.azure} size={20} strokeWidth={1.75} />}
+        iconNode={<AppIcon as={Icon} color={quiet ? colors.muted : colors.azure} size="md" />}
         title={title}
         subtitle={hubLine && bacBlanc?.live ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
@@ -187,13 +185,12 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{sub}</Text>
           </View>
         ) : sub || undefined}
-        onPress={hubLine ? onBacBlanc : startable ? onToday : undefined}
+        onPress={hubLine ? onBacBlanc : startable ? () => { if (!busy) onToday(); } : undefined}
         chevron={hubLine || startable}
         accessibilityLabel={[title, sub].filter(Boolean).join(', ')}
         last
-        style={{ paddingVertical: 8, minHeight: 52 }}
+        style={{ paddingVertical: 8, minHeight: 52, opacity: busy && line.today ? 0.6 : 1 }}
       />
-      )}
     </View>
   );
 }

@@ -15,8 +15,9 @@ const { act }: { act(cb: () => unknown): any } = require('react-test-renderer');
 
 // ── Capture the Tab.Screen / Stack.Screen props instead of mounting natives ──
 const captured: { name: string; component: any; options?: any; listeners?: any }[] = [];
+const navProps: any[] = [];
 const fakeNavigator = () => ({
-  Navigator: ({ children }: any) => <>{children}</>,
+  Navigator: ({ children, ...props }: any) => { navProps.push(props); return <>{children}</>; },
   Screen: (props: any) => { captured.push(props); return null; },
 });
 jest.mock('@bottom-tabs/react-navigation', () => ({ createNativeBottomTabNavigator: () => fakeNavigator() }));
@@ -30,7 +31,7 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: { executionEnvir
 jest.mock('../../settings/preferences', () => ({ usePreference: () => [true, jest.fn()] }));
 jest.mock('../tabScreens', () => ({
   DashboardTab: 'DashboardTab', CoursesTab: 'CoursesTab', ExamsTab: 'ExamsTab',
-  TriviaTab: 'TriviaTab', ProfileTab: 'ProfileTab',
+  TriviaTab: 'TriviaTab', SchoolTab: 'SchoolTab', ProfileStack: 'ProfileStack',
 }));
 // Every screen module the Exams stack imports, as a named sentinel.
 for (const m of ['ExamLandingScreen', 'OtherExamsScreen', 'ExamBrowserScreen', 'ExamOverviewScreen', 'ExamTakeScreen', 'ExamResultsScreen', 'ExamHistoryScreen', 'OfflinePacksScreen', 'QuizzesScreen', 'ExamBuilderScreen', 'ExamPreparationScreen', 'SubjectReadinessScreen', 'DiagnosticScreen', 'SavedQuestionsScreen', 'BacBlancScreen', 'RevisionScreen']) {
@@ -61,6 +62,38 @@ describe('3rd tab: Examens for every grade', () => {
     const exams = tabsFor(grade, 'js').find((s) => s.name === 'Exams')!;
     expect(exams.component).toBe('ExamsTab');
     expect(exams.options.tabBarAccessibilityLabel).toBe('Examens');
+  });
+});
+
+// P4 (Ted's design pack, 2026-12-28): five tabs in this order on BOTH bars,
+// Mon école is a tab and Profil is not (it opens from the header avatar).
+describe('tab bar: Accueil / Cours / Arène / Examens / Mon école', () => {
+  it.each(['js', 'native'] as const)('%s bar registers the five tabs in pack order', (which) => {
+    const tabs = tabsFor('NS4', which);
+    expect(tabs.map((s) => s.name)).toEqual(['Dashboard', 'Courses', 'Trivia', 'Exams', 'School']);
+    expect(tabs.find((s) => s.name === 'School')!.component).toBe('SchoolTab');
+    expect(tabs.some((s) => s.name === 'Profile')).toBe(false);
+  });
+
+  it('JS bar labels, in French and Kreyòl', () => {
+    expect(tabsFor('NS4', 'js').map((s) => s.options.tabBarAccessibilityLabel)).toEqual(['Accueil', 'Cours', 'Arène', 'Examens', 'Mon école']);
+    useStore.setState({ language: 'ht' });
+    captured.length = 0;
+    let r: any;
+    const Comp = require('../TabNavigator').default;
+    act(() => { r = renderer.create(<Comp />); });
+    act(() => r.unmount());
+    expect(captured.map((s) => s.options.tabBarAccessibilityLabel)).toEqual(['Akèy', 'Kou', 'Arèn', 'Egzamen', 'Lekòl mwen']);
+    useStore.setState({ language: 'fr' });
+  });
+
+  it('JS bar is flat: full width on the bottom edge, hairline top, no pill radius, no shadow', () => {
+    navProps.length = 0;
+    tabsFor('NS4', 'js');
+    const style = navProps[navProps.length - 1].screenOptions.tabBarStyle;
+    expect(style).toMatchObject({ position: 'absolute', left: 0, right: 0, bottom: 0, shadowOpacity: 0, elevation: 0 });
+    expect(style.borderRadius).toBeUndefined();
+    expect(style.borderTopWidth).toBeGreaterThan(0);
   });
 });
 
