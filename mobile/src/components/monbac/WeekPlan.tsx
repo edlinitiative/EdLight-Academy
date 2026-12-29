@@ -1,9 +1,8 @@
 /**
  * Mon Bac (b): this week of the plan as a tappable Monday → Sunday strip
- * (Ted, 2026-12-29). Markers under each letter that differ in SHAPE, not
- * only colour (R3): done = filled disc with a check, planned = ring (ink
- * blue today), missed = small quiet dot, rest = none; today = bold letter;
- * each day's state is also in its accessibility label. The selected day (today by default)
+ * (Ted, 2026-12-29), drawn by THE shared WeekStrip (R4: one design with
+ * Accueil; markers differ in SHAPE, not only colour).
+ * The selected day (today by default)
  * gets a quiet fill, and ONE line under the strip says that day's item from
  * the study calendar: Entraînement / Examen blanc / Bac blanc / Repos, or
  * what happened on a past day. Today's line is the page's start (design
@@ -12,74 +11,35 @@
  * the real set size, a chevron, tap = Mon plan's Commencer. Other days'
  * lines are information only. Before the diagnostic today's line is
  * "Mesurer mon niveau" (MB2). The day's line is a list row like every other
- * Examens row: a 44pt drawing, text at x=72 (R2: no bare glyph row).
+ * Examens card (P4-R5): Accueil's first-card style, 40pt drawing, 15 / 13 type.
  */
 import React from 'react';
-import { View, Text } from 'react-native';
-import { Check } from 'lucide-react-native';
-import { useTheme, fonts, CORNER } from '../../theme/theme';
-import { Press, META_SEP } from '../bd';
-import { PackRow, PACK_ROW_ART } from '../pack/PackKit';
-import { IllustrationTile, SubjectTile, type IllustrationName } from '../illustrations';
+import { View } from 'react-native';
+import { META_SEP } from '../bd';
+import { type IllustrationName } from '../illustrations';
+import { DayCard, ExamSectionTitle } from './ExamensKit';
 import StatusTag from '../ui/StatusTag';
 import { subjectDisplayName } from '../../utils/examUtils';
 import { localDateKey } from '../../utils/dailyPractice';
-import type { DayState } from '../../utils/studyCalendar';
 import type { MonBac } from '../../hooks/useMonBac';
-import { RailHeader } from './SubjectRail';
 import { dayLine, hoursLabel } from './monBacView';
-import { planDayTitle } from '../home/accueil';
+import { planDayTitle, type TodayTask } from '../home/accueil';
+import WeekStrip from '../ui/WeekStrip';
 import { tapLight } from '../../utils/haptics';
 
-const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const DAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const DAYS_HT = ['lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi', 'dimanch'];
-
-/** The day's marker: shape carries the state (never colour alone). */
-function Dot({ state }: { state: DayState }) {
-  const { colors } = useTheme();
-  if (state === 'rest') return <View style={{ width: 14, height: 14 }} />;
-  if (state === 'done' || state === 'todayDone') {
-    return (
-      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: colors.azure, alignItems: 'center', justifyContent: 'center' }}>
-        <Check size={9} strokeWidth={3.5} color={colors.bg} />
-      </View>
-    );
-  }
-  // R3: one cue per state. Planned (and today, in ink blue) = a ring; missed
-  // = a small quiet dot; done = the check; rest = nothing. Today itself is
-  // marked by its tinted cell and bold letter only.
-  const ring = state === 'today' || state === 'planned';
-  const size = ring ? 8 : 6;
-  return (
-    <View style={{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{
-        width: size, height: size, borderRadius: size / 2,
-        backgroundColor: ring ? 'transparent' : colors.border,
-        borderWidth: ring ? 1.5 : 0, borderColor: state === 'today' ? colors.azure : colors.muted,
-      }} />
-    </View>
-  );
-}
-
-function stateWord(state: DayState, t: (fr: string, ht: string) => string): string {
-  switch (state) {
-    case 'done': case 'todayDone': return t('fait', 'fèt');
-    case 'planned': return t('séance prévue', 'sesyon prevwa');
-    case 'missed': return t('pas fait', 'pa fèt');
-    case 'rest': return t('repos', 'repo');
-    case 'today': return t('séance à faire', 'sesyon pou fè');
-    default: return '';
-  }
-}
-
-export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirst, todayDone: todayDoneIn, bacBlanc, onBacBlanc, planLink = true, busy, mockPaper }: {
+export default function WeekPlan({ plan, t, onToday, onPlan, is9e, todayTask, todayFirst, todayDone: todayDoneIn, bacBlanc, onBacBlanc, planLink = true, busy, mockPaper }: {
   plan: NonNullable<MonBac['plan']>;
   ht: boolean;
   t: (fr: string, ht: string) => string;
   onToday: () => void;
   onPlan: () => void;
   is9e?: boolean;
+  /**
+   * P4-R4, ONE today: today's task as Accueil names it (useTodayTask: the
+   * same title, meta and start as Accueil's row and bar). When given, today's
+   * line reads it instead of the plan item, so the two tabs never disagree.
+   */
+  todayTask?: TodayTask | null;
   /**
    * MB2 (5), one today: before the diagnostic, today's line is the shared
    * first step ("Mesurer mon niveau", Gauge, its meta), the same as the
@@ -102,7 +62,6 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   /** Examens (design pack): its "Plan de révision" row is the plan link, so the header drops "Mon plan". */
   planLink?: boolean;
 }) {
-  const { colors } = useTheme();
   const today = localDateKey();
   const [selected, setSelected] = React.useState(today);
   // A new day (app left open overnight) selects the new today.
@@ -111,7 +70,7 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
   if (!day) return null;
   const line = dayLine(day, today, { firstStep: todayFirst ? 'diagnostic' : null });
   // MB4 (2): done = today's focus is done (the diagnostic taken today is not the day's set).
-  const todayDone = line.today && (todayDoneIn ?? (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone)));
+  let todayDone = line.today && (todayDoneIn ?? (day.state === 'todayDone' || (line.kind === 'practice' && !!plan.dailyDone)));
 
   const blanc = is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan');
   let art: IllustrationName = 'quiz';
@@ -165,56 +124,50 @@ export default function WeekPlan({ plan, ht, t, onToday, onPlan, is9e, todayFirs
       art = 'plan';
       title = t('Rien de prévu', 'Anyen pa prevwa');
   }
-  const first = line.kind === 'diagnostic';
-  if (todayDone && !first && !(line.kind === 'bacBlanc' && bacBlanc)) {
+  // ONE today (R4): today's line is the shared task (title, meta, done), the
+  // one Accueil's row and bar show; the Bac blanc hub line keeps its session.
+  const shared = line.today && todayTask && !(line.kind === 'bacBlanc' && bacBlanc) ? todayTask : null;
+  if (shared) {
+    title = shared.title;
+    sub = shared.meta ?? '';
+    subject = shared.kind === 'practice' && line.kind === 'practice' ? line.subject ?? null : null;
+    art = shared.kind === 'diagnostic' || shared.kind === 'diagnostic-resume' ? 'gauge' : shared.kind === 'done' ? 'done' : 'quiz';
+  }
+  const first = shared ? (shared.kind === 'diagnostic' || shared.kind === 'diagnostic-resume') : line.kind === 'diagnostic';
+  if (shared) todayDone = shared.done;
+  if (todayDone && !first && !shared && !(line.kind === 'bacBlanc' && bacBlanc)) {
     sub = plan.dailyDone && line.kind === 'practice'
       ? t(`Fait, ${plan.dailyDone.correct}/${plan.dailyDone.total}`, `Fèt, ${plan.dailyDone.correct}/${plan.dailyDone.total}`)
       : t('Fait', 'Fèt');
   }
-  const startable = first || (line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc'));
+  const startable = first || (shared ? !todayDone : line.today && !todayDone && (line.kind === 'practice' || line.kind === 'mock' || line.kind === 'bacBlanc'));
   const quiet = !first && (line.kind === 'missed' || line.kind === 'none' || line.kind === 'rest');
   // No floating primary on this page: today's line is the start (chevron).
   const hubLine = line.kind === 'bacBlanc' && !!bacBlanc && !!onBacBlanc;
 
   return (
     <View>
-      <RailHeader title={t('Cette semaine', 'Semèn sa a')} action={planLink ? t('Mon plan', 'Plan mwen') : undefined} onAction={planLink ? onPlan : undefined} />
-      <View style={{ flexDirection: 'row' }} accessibilityRole="tablist">
-        {plan.week.map((d, i) => {
-          const isToday = d.date === today;
-          const on = d.date === day.date;
-          const name = (ht ? DAYS_HT : DAYS_FR)[i];
-          return (
-            <Press
-              key={d.date}
-              onPress={() => { if (!on) { tapLight(); setSelected(d.date); } }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={[`${name} ${Number(d.date.slice(8))}`, isToday ? t('aujourd’hui', 'jodi a') : '', stateWord(d.state, t)].filter(Boolean).join(', ')}
-              style={({ pressed }) => ({
-                flex: 1, alignItems: 'center', gap: 6, paddingVertical: 8, borderRadius: CORNER,
-                backgroundColor: on ? colors.surface : 'transparent', opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: isToday || on ? fonts.heading : fonts.medium, fontSize: 15, lineHeight: 20, color: isToday || on ? colors.ink : colors.muted }}>{LETTERS[i]}</Text>
-              <Dot state={d.state} />
-            </Press>
-          );
-        })}
-      </View>
-      <PackRow
-        tile={subject
-          ? <SubjectTile subject={subject} size={PACK_ROW_ART} />
-          : <View style={{ opacity: quiet ? 0.6 : 1 }}><IllustrationTile name={art} size={PACK_ROW_ART} /></View>}
+      <ExamSectionTitle title={t('Cette semaine', 'Semèn sa a')} action={planLink ? t('Mon plan', 'Plan mwen') : undefined} onAction={planLink ? onPlan : undefined} />
+      {/* The ONE week strip (R4), shared with Accueil: letter above, a marker
+          whose shape carries the state; each cell is a tab for its day's line. */}
+      <WeekStrip days={plan.week} today={today} selected={day.date} onSelect={(d) => { tapLight(); setSelected(d); }} testID="exam-week-strip" />
+      {/* P4-R5: the day's line is a card in Accueil's carousel style (today =
+          azure wash + "Aujourd'hui" chip, the page's start). */}
+      <DayCard
+        subject={subject}
+        art={art}
+        quiet={quiet}
+        today={line.today && !todayDone}
+        todayWord={t('Aujourd’hui', 'Jodi a')}
         title={title}
-        subtitle={hubLine && bacBlanc?.live ? (
+        meta={busy && line.today ? t('Préparation…', 'N ap prepare…') : sub || undefined}
+        status={hubLine && bacBlanc?.live ? (
           <StatusTag state="mastered" label={t('En cours', 'Ap fèt')} detail={sub} style={{ marginTop: 1 }} />
         ) : todayDone && !first ? (
-          <StatusTag state="done" label={t('Fait', 'Fèt')} detail={plan.dailyDone && line.kind === 'practice' ? `${plan.dailyDone.correct}/${plan.dailyDone.total}` : null} style={{ marginTop: 1 }} />
-        ) : sub || undefined}
+          <StatusTag state="done" label={t('Fait', 'Fèt')} detail={plan.dailyDone && line.kind === 'practice' ? `${plan.dailyDone.correct}/${plan.dailyDone.total}` : shared?.meta ?? null} style={{ marginTop: 1 }} />
+        ) : undefined}
         onPress={hubLine ? onBacBlanc : startable ? () => { if (!busy) onToday(); } : undefined}
-        accessibilityLabel={[title, sub].filter(Boolean).join(', ')}
-        last
+        accessibilityLabel={[title, sub, line.today ? t('aujourd’hui', 'jodi a') : ''].filter(Boolean).join(', ')}
         testID="week-day-row"
       />
     </View>

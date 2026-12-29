@@ -178,3 +178,84 @@ export function homeLevelShown(standing: { mode: string; estimate20?: number | n
   if (standing.mode === 'readiness') return typeof standing.pct === 'number';
   return false;
 }
+
+/**
+ * ONE today (P4-R4 lead decision): what Accueil's "Pour aujourd'hui" row,
+ * Accueil's bar button and Examens' Cette semaine today line all NAME, from
+ * the one resolver (hooks/useToday, itself reading useStudyCalendar's
+ * todayItem) — and they all open it with `useToday().start` (which goes
+ * through cal.targetFor for a plan day). Titled the way Mon plan titles its
+ * day row (planDayTitle); `verb` is the bar button's words, the task's own
+ * verb ("Passer l'examen blanc"), never another task's name.
+ *
+ *   diagnostic          Mesurer mon niveau      / verb "Mesurer mon niveau"
+ *   diagnostic-resume   Mesurer mon niveau      / verb "Reprendre le test"
+ *   weak-set            the chapter             / verb "S'entraîner"
+ *   practice            the subject (planDayTitle), else "Entraînement du jour"
+ *                                               / verb "S'entraîner"
+ *   mock                Examen blanc            / verb "Passer l'examen blanc"
+ *   bacBlanc            Bac blanc (9e: Examen blanc du 9e)
+ *                                               / verb "Passer le Bac blanc" (fits the bar beside "Mon plan")
+ *   done                the day's title, meta "Fait / 8/10" / verb "Mon plan"
+ */
+export type TodayTaskKind = 'diagnostic' | 'diagnostic-resume' | 'weak-set' | 'practice' | 'mock' | 'bacBlanc' | 'done';
+export type TodayTask = {
+  kind: TodayTaskKind;
+  title: string;
+  /** "Entraînement du jour / 10 questions / 15 min", "Mathématiques / 2 h", "Q 7/20 / 18 min". */
+  meta: string | null;
+  /** The bar button's words. */
+  verb: string;
+  done: boolean;
+  /** Parsed from meta for icon + number displays (Accueil cards), else null. */
+  questions: number | null;
+  minutes: number | null;
+  /** "Passer l'examen blanc : Mathématiques" for VoiceOver. */
+  accessibilityLabel: string;
+};
+
+const numIn = (s: string | null, re: RegExp): number | null => { const m = s ? re.exec(s) : null; return m ? Number(m[1]) : null; };
+
+export function todayTaskOf(input: {
+  today: { kind: string; title: string; meta: string | null; variant?: 'practice' | 'mock' | 'bacBlanc' } | null | undefined;
+  item: Pick<CalendarItem, 'kind' | 'subject' | 'minutes'> | null | undefined;
+  t: T;
+  nameOf: (s: string) => string;
+  is9e?: boolean;
+}): TodayTask | null {
+  const { today, item, t, nameOf, is9e } = input;
+  if (!today) return null;
+  const SEP_ = ' / ';
+  const train = t('S’entraîner', 'Antrene m');
+  const daily = t('Entraînement du jour', 'Antrènman jodi a');
+  const make = (kind: TodayTaskKind, title: string, meta: string | null, verb: string, done = false): TodayTask => ({
+    kind, title, meta: meta || null, verb, done,
+    questions: numIn(meta, /(\d+)\s*(?:questions|kesyon)/),
+    minutes: (() => { const h = numIn(meta, /(\d+)\s*h\b/); const m = numIn(meta, /(\d+)\s*min/); return h != null || m != null ? (h ?? 0) * 60 + (m ?? 0) : null; })(),
+    accessibilityLabel: [verb === title ? verb : `${verb} : ${title}`, meta].filter(Boolean).join(', '),
+  });
+  switch (today.kind) {
+    case 'diagnostic': return make('diagnostic', today.title, today.meta, t('Mesurer mon niveau', 'Mezire nivo mwen'));
+    case 'diagnostic-resume': return make('diagnostic-resume', today.title, today.meta, t('Reprendre le test', 'Kontinye tès la'));
+    case 'weak-set': return make('weak-set', today.title, today.meta, train);
+    case 'done': {
+      const title = item ? planDayTitle(item, t, nameOf, is9e) : today.title;
+      return make('done', title === t('Repos', 'Repo') ? daily : title, today.meta, t('Mon plan', 'Plan mwen'), true);
+    }
+    default: break;
+  }
+  if (today.variant === 'mock') {
+    const meta = [item?.subject ? nameOf(item.subject) : null, item?.minutes ? durationLabel(item.minutes) : today.meta].filter(Boolean).join(SEP_);
+    return make('mock', t('Examen blanc', 'Egzamen blan'), meta, t('Passer l’examen blanc', 'Fè egzamen blan an'));
+  }
+  if (today.variant === 'bacBlanc') {
+    const title = is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan');
+    const meta = [t('Toutes les matières', 'Tout matyè yo'), item?.minutes ? durationLabel(item.minutes) : null].filter(Boolean).join(SEP_);
+    return make('bacBlanc', title, meta, is9e ? t('Passer l’examen blanc', 'Fè egzamen blan an') : t('Passer le Bac blanc', 'Fè Bak blan an'));
+  }
+  const subject = item?.kind === 'practice' && item.subject ? item.subject : null;
+  const title = subject ? planDayTitle({ kind: 'practice', subject }, t, nameOf, is9e) : daily;
+  // Short meta (fits 13pt beside 44pt art + chevron): the size only; the
+  // title already names the task.
+  return make('practice', title, today.meta, train);
+}

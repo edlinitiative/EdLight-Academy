@@ -21,13 +21,13 @@
 import React, { useMemo } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowRight, Timer } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useArenaHub, useNow } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
-import { rankTeams, teamStandingFor, TEAM_SIZE } from '../../../../shared/leaderboardAgg';
+import { schoolStatus, schoolStatusText, schoolRankWord, activeStudents } from '../../utils/schoolPage';
 import { groupDigits } from '../games/night';
 import { hubEventCopy, formatEventDate } from './arenaHubCopy';
 import { displaySchoolName } from './schoolName';
@@ -39,6 +39,7 @@ import { GameArt } from '../games/gameArt';
 import arenaHaptics from './arenaHaptics';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import Icon from '../ui/Icon';
+import { untilMidnight, dailyLeftLabel } from './dailyTime';
 
 type T = (fr: string, ht: string) => string;
 
@@ -50,14 +51,7 @@ const HERO = { ground: '#192F5B', gold: '#E5B450', text: '#FFFFFF', soft: '#E0EA
 export const DAILY_ROUND = 10;
 export const DAILY_XP = 50;
 
-/** "6 h 12" until local midnight (the daily round resets on the local date, streakService.todayStr). */
-export function untilMidnight(now: Date): string {
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const mins = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 60000));
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
-}
+export { untilMidnight, dailyLeftLabel } from './dailyTime';
 
 export type DailyState = { completedToday?: boolean; score?: number | null; total?: number | null; xpEarned?: number } | null;
 
@@ -155,9 +149,9 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
   const { groups } = useCollectives('school', 'week');
   const { myEntry, entries, showingLastWeek } = useLeaderboard(25, 'week');
   const schoolName: string | null = ((profile?.leaderboard as any)?.school || (myEntry as any)?.school || null) as string | null;
-  const standings = useMemo(() => rankTeams(groups ?? []), [groups]);
-  const mine = useMemo(() => teamStandingFor(standings, schoolName), [standings, schoolName]);
-  const qualified = standings.filter((s) => s.qualified).length;
+  // ONE ranking rule (Lead R4): the shared schoolStatus, the same place and
+  // wording Mon école's header and Accueil show.
+  const status = useMemo(() => schoolStatus(groups, schoolName), [groups, schoolName]);
 
   // ── À la une / Prochainement: the one real championship ──────────────────
   const p = hub.primary;
@@ -184,6 +178,8 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
   const dScore = dDone ? Math.max(0, Math.min(dTotal, Number(daily?.score) || 0)) : 0;
   const dXp = dDone ? Number(daily?.xpEarned) || 0 : DAILY_XP;
   const dLeft = untilMidnight(new Date(now));
+  // "encore 21 min": time left today, never a bare duration (R4).
+  const dLeftLabel = dailyLeftLabel(dDone, dLeft, t);
   const dailyA11y = dDone
     ? t(`Défi du jour terminé : ${dScore} sur ${dTotal}. Nouveau défi dans ${dLeft}.`, `Defi jodi a fini : ${dScore} sou ${dTotal}. Nouvo defi nan ${dLeft}.`)
     : t(`Défi du jour. ${DAILY_ROUND} questions, plus ${DAILY_XP} XP. Encore ${dLeft}.`, `Defi jodi a. ${DAILY_ROUND} kesyon, plis ${DAILY_XP} XP. Rete ${dLeft}.`);
@@ -199,8 +195,8 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
         {dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`)}
       </Text>
       <Text style={{ fontSize: 13, color: HERO.soft, opacity: 0.6 }}>/</Text>
-      <Icon as={Timer} color={HERO.soft} size="xs" />
-      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, fontVariant: ['tabular-nums'] }}>{dLeft}</Text>
+      {/* Time left today, worded as a deadline (R4): no stopwatch, which read as the round's length. */}
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, fontVariant: ['tabular-nums'] }}>{dLeftLabel}</Text>
     </View>
   );
   const dailyCard = daily !== undefined ? (
@@ -229,7 +225,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
   const dailyRow = daily !== undefined && hero ? (
     <PackRow testID="daily-row" tile={<GameArt gameId="daily" size={44} />}
       title={dDone ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
-      subtitle={metaLine(dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`), dLeft, dXp > 0 ? `+${dXp} XP` : '')}
+      subtitle={metaLine(dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`), dLeftLabel, dXp > 0 ? `+${dXp} XP` : '')}
       onPress={dDone || !onStartDaily ? undefined : onStartDaily} accessibilityLabel={dailyA11y} last />
   ) : null;
 
@@ -257,7 +253,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <ModeTile testID="mode-duel" art={artFor('arene.duel')} tone="physics" title="Duel" meta={t('1 contre 1', '1 kont 1')} onPress={() => onStartTrivia('challenge')} />
-          <ModeTile testID="mode-quick" art={artFor('arene.quizExpress')} tone="physics" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
+          <ModeTile testID="mode-quick" art={artFor('arene.quizExpress')} tone="general" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <ModeTile testID="mode-story" art={artFor('arene.modeHistoire')} tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
@@ -273,18 +269,19 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
             testID="arena-school-row"
             art={artFor('arene.ecole')}
             title={displaySchoolName(schoolName)}
-            // Real counts only (R3): players this week, or how many it still needs.
-            subtitle={mine?.qualified
-              ? t(`${mine.members} joueur${mine.members > 1 ? 's' : ''} cette semaine`, `${mine.members} jwè semèn sa a`)
-              : t(`${mine?.members ?? 0}/${TEAM_SIZE} joueurs pour être classée`, `${mine?.members ?? 0}/${TEAM_SIZE} jwè pou l klase`)}
-            value={mine?.qualified && mine.rank > 0 ? (
+            // Real counts only (R3), in the shared wording (R4): active students
+            // this week once ranked, else how many it still needs.
+            subtitle={status?.ranked
+              ? t(`${activeStudents(status.members, t)} cette semaine`, `${activeStudents(status.members, t)} semèn sa a`)
+              : status ? schoolStatusText(status, t) : undefined}
+            value={status?.ranked && status.rank ? (
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{ordinal(mine.rank, t)}</Text>
-                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`sur ${qualified}`, `sou ${qualified}`)}</Text>
+                <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{schoolRankWord(status.rank, t)}</Text>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`sur ${status.of}`, `sou ${status.of}`)}</Text>
               </View>
             ) : undefined}
             onPress={() => onBoard('school')}
-            accessibilityLabel={[displaySchoolName(schoolName), mine?.qualified ? '' : t(`${mine?.members ?? 0} joueurs sur ${TEAM_SIZE} pour être classée`, `${mine?.members ?? 0} jwè sou ${TEAM_SIZE} pou l klase`), mine?.qualified && mine.rank > 0 ? t(`${ordinal(mine.rank, t)} sur ${qualified}`, `${ordinal(mine.rank, t)} sou ${qualified}`) : ''].filter(Boolean).join(', ')}
+            accessibilityLabel={[displaySchoolName(schoolName), status ? (status.ranked ? activeStudents(status.members, t) : '') : '', status ? schoolStatusText(status, t) : ''].filter(Boolean).join(', ')}
             last
           />
         </>

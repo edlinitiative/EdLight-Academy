@@ -41,6 +41,7 @@ import TournoisBoard, { TournoisPhaseBar } from '../../components/arena/Tournois
 import { arenaCue, arenaMotion } from '../../components/arena/arenaMotion';
 import { useReduceMotion } from '../../utils/motion';
 import { answerCue } from '../../../../shared/competition/presentation';
+import { CORNER } from '../../theme/theme';
 
 export default function TournoisScreen() {
   const navigation = useNavigation<any>(),
@@ -656,7 +657,7 @@ export default function TournoisScreen() {
                         accessible
                         accessibilityLiveRegion="polite"
                         style={{
-                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: 0,
+                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
                           backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
                             : accepted ? C.dangerSoft : C.surfaceRaised,
                         }}

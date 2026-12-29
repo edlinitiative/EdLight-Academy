@@ -6,6 +6,7 @@ import SchoolCrest, { schoolColors } from '../crest/SchoolCrest';
 import RankEmblem, { emblemForLevel } from '../emblems/RankEmblem';
 import useStore from '../../../../contexts/store';
 import { fonts } from '../../../../theme/theme';
+import { CORNER } from '../../../../theme/theme';
 
 /**
  * One reusable player card — avatar, pseudo, school crest and name, rank
@@ -213,52 +214,52 @@ export default function PlayerCard({
 const s = StyleSheet.create({
   card: { borderWidth: 1, minWidth: 0 },
   main: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontFamily: fonts.bold, fontWeight: '800', color: PC.text, lineHeight: undefined },
+  name: { fontFamily: fonts.headingBold, color: PC.text, lineHeight: undefined },
   school: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   schoolName: { fontFamily: fonts.regular, color: PC.text2, flexShrink: 1 },
   title: {
     alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 9, paddingVertical: 2,
-    borderRadius: 0, backgroundColor: 'rgba(242, 193, 78, 0.14)', color: '#FFD978',
-    fontFamily: fonts.bold, fontSize: 13, fontWeight: '700', overflow: 'hidden',
+    borderRadius: CORNER, backgroundColor: 'rgba(242, 193, 78, 0.14)', color: '#FFD978',
+    fontFamily: fonts.bold, fontSize: 13, overflow: 'hidden',
   },
   tier: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
-  tierText: { fontFamily: fonts.medium, color: PC.text3, fontSize: 15, fontWeight: '600', flexShrink: 1 },
+  tierText: { fontFamily: fonts.semibold, color: PC.text3, fontSize: 15, flexShrink: 1 },
   place: { alignItems: 'flex-end' },
-  placeN: { fontFamily: fonts.bold, fontWeight: '800', fontSize: 22, color: PC.text, fontVariant: ['tabular-nums'] },
+  placeN: { fontFamily: fonts.headingBold, fontSize: 22, color: PC.text, fontVariant: ['tabular-nums'] },
   placeL: { fontFamily: fonts.regular, color: PC.text3, fontSize: 13, marginTop: 3, maxWidth: 80, textAlign: 'right' },
 
-  sm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 0, width: '100%' },
+  sm: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: CORNER, width: '100%' },
   rankchip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rankchipText: { fontFamily: fonts.bold, color: PC.text2, fontWeight: '800', fontSize: 15, fontVariant: ['tabular-nums'] },
-  placeSm: { fontFamily: fonts.bold, fontWeight: '800', color: PC.text, fontSize: 15, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  rankchipText: { fontFamily: fonts.headingBold, color: PC.text2, fontSize: 15, fontVariant: ['tabular-nums'] },
+  placeSm: { fontFamily: fonts.headingBold, color: PC.text, fontSize: 15, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
 
-  md: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 0, width: '100%', maxWidth: 440, overflow: 'hidden' },
+  md: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: CORNER, width: '100%', maxWidth: 440, overflow: 'hidden' },
   portrait: { width: 72, height: 72 },
   portraitCrest: { position: 'absolute', right: -8, bottom: -6 },
 
   lg: {
-    width: 248, maxWidth: '100%', borderRadius: 0, overflow: 'hidden',
+    width: 248, maxWidth: '100%', borderRadius: CORNER, overflow: 'hidden',
     shadowColor: '#030812', shadowOpacity: 0.8, shadowRadius: 20, shadowOffset: { width: 0, height: 18 }, elevation: 8,
   },
   band: { height: 150, position: 'relative' },
   bandCrest: { position: 'absolute', top: 12, right: 12 },
   bandPlace: {
     position: 'absolute', top: 12, left: 12, maxWidth: 80,
-    paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, borderRadius: 0,
+    paddingHorizontal: 9, paddingTop: 5, paddingBottom: 6, borderRadius: CORNER,
     backgroundColor: 'rgba(10, 18, 32, 0.62)',
   },
-  bandPlaceN: { fontFamily: fonts.bold, color: '#F5F8FF', fontWeight: '800', fontSize: 17, fontVariant: ['tabular-nums'] },
-  bandPlaceL: { fontFamily: fonts.medium, color: '#C1CFE4', fontSize: 13, fontWeight: '600' },
+  bandPlaceN: { fontFamily: fonts.headingBold, color: '#F5F8FF', fontSize: 17, fontVariant: ['tabular-nums'] },
+  bandPlaceL: { fontFamily: fonts.semibold, color: '#C1CFE4', fontSize: 13 },
   avatarRing: {
     position: 'absolute', alignSelf: 'center', bottom: 4,
-    borderRadius: 0, borderWidth: 2, padding: 4, backgroundColor: PC.surface,
+    borderRadius: CORNER, borderWidth: 2, padding: 4, backgroundColor: PC.surface,
   },
   body: { alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
   foot: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
     width: '100%', marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(54, 81, 113, 0.7)',
   },
-  tierName: { fontFamily: fonts.bold, color: PC.text, fontWeight: '800', fontSize: 15 },
-  tierLevel: { fontFamily: fonts.medium, color: PC.text3, fontSize: 13, fontWeight: '600' },
-  xp: { fontFamily: fonts.bold, color: PC.text2, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tierName: { fontFamily: fonts.headingBold, color: PC.text, fontSize: 15 },
+  tierLevel: { fontFamily: fonts.semibold, color: PC.text3, fontSize: 13 },
+  xp: { fontFamily: fonts.bold, color: PC.text2, fontSize: 13, fontVariant: ['tabular-nums'] },
 });

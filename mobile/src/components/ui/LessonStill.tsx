@@ -7,7 +7,7 @@
  *        'hero'   width × 16:9 (pass `width`; the chapter hero)
  *   `width` overrides any size (height is always 16:9).
  *
- * Frame: radius 10 (CORNER), overflow hidden, a hairline border in light so a
+ * Frame: radius 10 (CORNER), overflow hidden, a 1.4:1 edge in light so a
  * white board keeps its edge on the white page, and a 12 % black dim in dark so
  * a whiteboard is never the brightest object on screen.
  *
@@ -36,6 +36,13 @@ export const LESSON_STILL_SIZES = {
   card: { width: 173, height: 97 },
   row: { width: 96, height: 54 },
 } as const;
+
+/**
+ * The light-mode frame edge (R4): the theme hairline (#E3E7EE) is 1.2:1 on the
+ * white page, so a white board lost its edge. This is 1.4:1 on white, enough
+ * for the frame to read as an edge without becoming a card outline.
+ */
+export const STILL_EDGE_LIGHT = '#D3D9E2';
 
 /** Every still is zoomed this much past the frame (baked-in letterbox lines). */
 const EDGE_TRIM = 1.03;
@@ -126,7 +133,7 @@ export default function LessonStill({
         </View>
       ) : null}
       {!isDark ? (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: CORNER, borderWidth: 1, borderColor: colors.hairline }]} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: CORNER, borderWidth: 1, borderColor: STILL_EDGE_LIGHT }]} />
       ) : null}
     </View>
   );

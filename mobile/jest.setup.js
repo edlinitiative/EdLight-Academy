@@ -11,3 +11,8 @@ jest.mock('./src/hooks/useAmbassadors', () => ({
   useIsAmbassador: () => false,
   __resetAmbassadorCache: () => {},
 }));
+
+// One family app-wide (src/theme/defaultFont.tsx): install the Text/TextInput
+// default before any suite or mock factory captures react-native's Text, so the
+// identity tests compare against is the same one every component renders.
+require('./src/theme/defaultFont').installDefaultFont();

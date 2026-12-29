@@ -9,6 +9,10 @@
 
 import { useMemo } from 'react';
 import useStore from '../contexts/store';
+import { installDefaultFont } from './defaultFont';
+
+// Plus Jakarta Sans for every Text/TextInput that names no family (see defaultFont.tsx).
+installDefaultFont();
 
 export type ColorScheme = 'light' | 'dark';
 export type Palette = {
@@ -156,29 +160,37 @@ export const radiusA = {
   tile: CORNER, // game covers, icon wells
 } as const;
 
-/** Loaded via expo-font in App.tsx. Per-weight files, so fontFamily carries the
- *  weight (don't also set fontWeight). Falls back to system until fonts load. */
+/** Loaded via expo-font in App.tsx. ONE family app-wide (Ted, 2026-12-29: "the
+ *  font style is not uniform"): Plus Jakarta Sans, per-weight files, so the
+ *  fontFamily carries the weight — never also set fontWeight (Android then drops
+ *  to the system face). Weights stop at 700; 800 is only the wordmark.
+ *  Un-styled <Text>/<TextInput> default to Regular via ./defaultFont. */
 export const fonts = {
-  /** Headings, page titles, numerals — Plus Jakarta Sans 800, like the web. */
-  heading: 'PlusJakartaSans-Bold',
-  /** Direction A (2026-12-28): Plus Jakarta Sans 800 for the numbers that carry
-   *  a screen's hierarchy (streak, readiness %, XP). Loaded in App.tsx. */
-  numeral: 'PlusJakartaSans-ExtraBold',
-  /** Plus Jakarta Sans 700 — badges, small numerals, emphasised labels. */
+  /** Body copy, meta, captions — Plus Jakarta Sans 400. */
+  regular: 'PlusJakartaSans-Regular',
+  /** Labels, secondary emphasis — 500. */
+  medium: 'PlusJakartaSans-Medium',
+  /** Card titles, row titles, tabs — 600. */
+  semibold: 'PlusJakartaSans-SemiBold',
+  /** UI emphasis (row titles, selected chips, inline bold) — 600. Was Source
+   *  Sans 700, which is narrow and light; Jakarta 700 on ~160 call sites read
+   *  heavy, so the token resolves to SemiBold and 700 stays for headingBold. */
+  bold: 'PlusJakartaSans-SemiBold',
+  /** Page / section / card headings — 600: lighter than before (was 700/800),
+   *  hierarchy is carried by size and space, not maximum boldness. */
+  heading: 'PlusJakartaSans-SemiBold',
+  /** The only 700: primary buttons, badges, small numerals that must punch. */
   headingBold: 'PlusJakartaSans-Bold',
-  regular: 'SourceSans3-Regular',
-  medium: 'SourceSans3-SemiBold',
-  bold: 'SourceSans3-Bold',
-  // No 900 on purpose: Estil Klè's calm comes from stopping at 700 —
-  // hierarchy is carried by size and space, not maximum boldness.
-  black: 'SourceSans3-Bold',
-  /**
-   * The Instrument Serif display voice is RETIRED (2026-10-17): nothing on the
-   * web is serif. Both names now resolve to the heading face so existing
-   * callers keep compiling and pick up the web's voice automatically.
-   */
-  display: 'PlusJakartaSans-Bold',
-  displayItalic: 'PlusJakartaSans-Bold',
+  /** The numbers that carry a screen (streak, readiness %, XP) — 600. Pair with
+   *  fontVariant: ['tabular-nums'] (typeScale.numeral does). */
+  numeral: 'PlusJakartaSans-SemiBold',
+  /** The "edlight." wordmark only — 800. */
+  wordmark: 'PlusJakartaSans-ExtraBold',
+  /** No 900: kept as an alias so old callers compile; resolves to 700. */
+  black: 'PlusJakartaSans-Bold',
+  /** Retired serif display voice (2026-10-17): aliases of the heading face. */
+  display: 'PlusJakartaSans-SemiBold',
+  displayItalic: 'PlusJakartaSans-SemiBold',
 } as const;
 
 /**
@@ -191,7 +203,7 @@ export const displayScale = {
   xl:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
   lg:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.35 },
   md:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.25 },
-  quiet:    { fontFamily: fonts.headingBold, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  quiet:    { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
 } as const;
 
 /**
@@ -202,14 +214,14 @@ export const displayScale = {
 export const typeScale = {
   // ── Density pass (2026-12-14): matched to the Code app's ramp — Ted found
   //    the old scale too big. Essential text (status/action) stays at 14+. ──
-  /** Page title: one per screen, top-left. PJS 800 32. */
+  /** Page title: one per screen, top-left. PJS 600 28. */
   pageTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
-  /** Section heading ("Tes matières"). PJS 800 22. */
+  /** Section heading ("Tes matières"). PJS 600 22. */
   section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
-  /** Card title. PJS 800 19. */
+  /** Card title. PJS 600 17. */
   cardTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  /** The hero number ("67" sujets, "2/19"). PJS 800 34, tabular. */
-  numeral:   { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
+  /** The hero number ("67" sujets, "2/19"). PJS 600 28, tabular. */
+  numeral:   { fontFamily: fonts.numeral, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontVariant: ['tabular-nums'] as ['tabular-nums'] },
   /** Durations, counts, subtitles. */
   meta:      { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
 
@@ -220,9 +232,11 @@ export const typeScale = {
   h1:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   h2:       { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
   title:    { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  titleSm:  { fontFamily: fonts.bold,    fontSize: 15, lineHeight: 20, letterSpacing: -0.15 }, // was 15
+  titleSm:  { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, letterSpacing: -0.15 }, // was SS Bold 15
   bodyMd:   { fontFamily: fonts.medium,  fontSize: 15, lineHeight: 21 }, // was 14/20
-  body:     { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24 }, // was 14/20
+  // 16 not 17: Plus Jakarta's x-height (536/1000) is ~10% taller than Source
+  // Sans 3 (486), so PJS 16 reads like the old SS 17.6 — same optical size.
+  body:     { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 }, // was SS 17/24
   label:    { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18 }, // was 13
   caption:  { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 }, // was 12
   micro:    { fontFamily: fonts.medium,  fontSize: 13, lineHeight: 18 }, // was 11 — the floor
@@ -243,7 +257,7 @@ export const typeScale = {
   /** Rules and instructions that change what the student does next. */
   instruction: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
   /** Labels on buttons and other primary controls. */
-  action:      { fontFamily: fonts.bold,    fontSize: 15, lineHeight: 20 },
+  action:      { fontFamily: fonts.headingBold, fontSize: 15, lineHeight: 20 },
 } as const;
 
 /**

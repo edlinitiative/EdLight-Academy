@@ -6,6 +6,7 @@ import { Avatar } from '../arena/art';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import { ArenaButton } from '../arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
+import { fonts } from '../../theme/theme';
 import { tapLight } from '../../utils/haptics';
 import type { Challenge } from '../../services/challengeService';
 import { duelViewerRole } from '../../utils/duels';
@@ -89,7 +90,7 @@ export default function ChallengeCard({
             </View>
           </View>
           <View style={{}}>
-            <Text style={[arenaType.status, { fontWeight: '700', color: C.inkSoft }]}>VS</Text>
+            <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft }]}>VS</Text>
           </View>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
             <View style={{ alignItems: 'flex-end' }}>

@@ -21,8 +21,8 @@ import { CORNER } from '../theme/theme';
  * (the old code fed the entire sentence to katex.render, which painted it in
  * KaTeX's red error style and clipped it at a fixed height).
  *
- * Prose inside the WebView is set in the app's face (R18): a ~27 KB subset of
- * Source Sans 3 (appFontAsset), at the caller's size and line height scaled by
+ * Prose inside the WebView is set in the app's face (R18): a ~17 KB subset of
+ * Plus Jakarta Sans (appFontAsset), at the caller's size and line height scaled by
  * the system text size (Dynamic Type), so a question with a formula reads in
  * the same type as one without. (The full 381 KB TTF, tried 2026-12-27, made
  * the page too heavy to paint reliably on a cold start.) Inline formulas wrap
@@ -212,7 +212,7 @@ function MathTextBody({ text, display = false, style, autoMath = false, fit = fa
   const plain = (src: string) => {
     const flat = StyleSheet.flatten(style) ?? {};
     const fontSize = typeof flat.fontSize === 'number' ? flat.fontSize : 16;
-    // Source Sans unless the caller names a face: a bare <Text> falls back to
+    // Plus Jakarta Regular unless the caller names a face: a bare <Text> falls back to
     // the system font, which is how question text ended up in SF.
     const family = flat.fontFamily ?? fonts.regular;
     const inner = { color: flat.color ?? colors.ink, fontFamily: family };

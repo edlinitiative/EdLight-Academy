@@ -9,13 +9,14 @@
  * week's) and says so in code.
  *
  * Below SCHOOL_PAGE_MIN_ACTIVE active students the page is 'locked': the
- * count, how many are missing, and the invite. Nothing else.
+ * count, how many are missing, the invite, and the school's real place by the
+ * Arène rule (schoolStatus), which can already be ranked at 5.
  *
  * Names: aliases only, and only after the student's own weekly entry was read
  * and is visible (valid alias, not `hidden`), the leaderboard's opt-out rule.
  * The collectives payload alone is not trusted for names.
  */
-import { rankTeams, teamStandingFor, normalizeName, type GroupRanking } from '../../../shared/leaderboardAgg';
+import { rankTeams, teamStandingFor, normalizeName, TEAM_SIZE, type GroupRanking } from '../../../shared/leaderboardAgg';
 import { schoolKey, seedSchoolByKey } from '../../../shared/schools';
 import { displaySchoolName } from '../components/arena/schoolName';
 import { SCHOOL_PAGE_MIN_ACTIVE, SCHOOL_PAGE_CANDIDATES } from '../config/schoolPage';
@@ -45,17 +46,80 @@ export type SchoolPageInput = {
 export type HonourKind = 'champion' | 'progress' | 'regular';
 export type Honour = { kind: HonourKind; uid: string; alias: string; avatar?: string; value: number };
 
+/* ── ONE ranking rule (Lead R4) ────────────────────────────────────────────
+ * A school is "classée" by the Arène rule only: TEAM_SIZE active students on
+ * this week's board (rankTeams / teamStandingFor). Mon école's header, the
+ * Arène "Ton école" row and Accueil's Mon école row all read schoolStatus()
+ * and word it with schoolStatusText(). SCHOOL_PAGE_MIN_ACTIVE is a different
+ * gate (it opens the page's extra stats) and never says "classement". */
+export type SchoolStatus = {
+  /** Students from the school on this week's board (the "élèves actifs"). */
+  members: number;
+  ranked: boolean;
+  /** 1-based among ranked schools; null when not ranked. */
+  rank: number | null;
+  /** Ranked schools this week. */
+  of: number;
+  /** Active students still needed to be ranked (0 once ranked). */
+  playersNeeded: number;
+  teamSize: number;
+};
+
+export function schoolStatus(groups: GroupRanking[] | null | undefined, school: string | null | undefined): SchoolStatus | null {
+  if (!String(school ?? '').trim()) return null;
+  const standings = rankTeams(groups ?? []);
+  const mine = teamStandingFor(standings, school);
+  const of = standings.filter((s) => s.qualified).length;
+  const members = mine ? Math.max(0, Number(mine.members) || 0) : 0;
+  const ranked = !!mine?.qualified && mine.rank > 0;
+  return { members, ranked, rank: ranked ? mine!.rank : null, of, playersNeeded: ranked ? 0 : Math.max(0, TEAM_SIZE - members), teamSize: TEAM_SIZE };
+}
+
+type T = (fr: string, ht: string) => string;
+/** "1re" / "3e" (une école), Kreyòl "1ye" / "3yèm". */
+export function schoolRankWord(rank: number, t: T): string {
+  return t(rank === 1 ? '1re' : `${rank}e`, rank === 1 ? '1ye' : `${rank}yèm`);
+}
+/** "élève actif" / "élèves actifs" with the count. */
+export function activeStudents(n: number, t: T): string {
+  return t(`${n} élève${n > 1 ? 's' : ''} actif${n > 1 ? 's' : ''}`, `${n} elèv aktif`);
+}
+/**
+ * The one wording of a school's place: "3e sur 31" when ranked, else
+ * "Encore 2 élèves actifs pour être classée" (same noun as the page gate).
+ */
+export function schoolStatusText(s: SchoolStatus, t: T): string {
+  if (s.ranked && s.rank) return t(`${schoolRankWord(s.rank, t)} sur ${s.of}`, `${schoolRankWord(s.rank, t)} sou ${s.of}`);
+  const n = s.playersNeeded;
+  return t(`Encore ${activeStudents(n, t)} pour être classée`, `Ankò ${activeStudents(n, t)} pou l klase`);
+}
+/**
+ * The same place, short, for the Mon école header: "3e sur 31" or "Pas
+ * encore classée" (the header has no room for the count; the Arène row
+ * carries it). Same source, so the two can never disagree.
+ */
+export function schoolPlaceShort(s: SchoolStatus, t: T): string {
+  return s.ranked ? schoolStatusText(s, t) : t('Pas encore classée', 'Poko klase');
+}
+/** The page gate's line (never "classement"). */
+export function schoolUnlockText(need: number, t: T): string {
+  return t(`Encore ${activeStudents(need, t)} pour ouvrir la page de l’école`, `Ankò ${activeStudents(need, t)} pou louvri paj lekòl la`);
+}
+
 type Head = { name: string; monogram: string; city: string | null };
+type Place = {
+  /** 1-based among qualified schools this week; null when unranked. */
+  rank: number | null;
+  /** Qualified schools this week. */
+  of: number;
+  status: SchoolStatus;
+};
 export type SchoolPage =
   | { state: 'none' }
-  | (Head & { state: 'locked'; active: number; min: number; need: number })
-  | (Head & {
+  | (Head & Place & { state: 'locked'; active: number; min: number; need: number })
+  | (Head & Place & {
       state: 'open';
       active: number;
-      /** 1-based among qualified schools this week; null when unranked. */
-      rank: number | null;
-      /** Qualified schools this week. */
-      of: number;
       weekXp: number;
       /** null = no fixed base for this week (last week unknown): the section is hidden. */
       goal: { target: number; done: number } | null;
@@ -103,11 +167,10 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
   };
 
   const active = group && Number.isFinite(Number(group.members)) ? Number(group.members) : 0;
-  if (active < min) return { ...head, state: 'locked', active, min, need: min - active };
+  const status = schoolStatus(groups, raw)!;
+  const place: Place = { rank: status.rank, of: status.of, status };
+  if (active < min) return { ...head, ...place, state: 'locked', active, min, need: min - active };
 
-  const standings = rankTeams(groups);
-  const mine = teamStandingFor(standings, raw);
-  const of = standings.filter((s) => s.qualified).length;
   const weekXp = schoolTotalIn(groups, raw);
 
   const visible = input.visible ?? {};
@@ -162,7 +225,7 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
   const base = Number(input.lastWeekTotal);
   const goal = Number.isFinite(base) && base > 0 ? { target: schoolGoalTarget(base), done: weekXp } : null;
 
-  return { ...head, state: 'open', active, rank: mine?.qualified ? mine.rank : null, of, weekXp, goal, honours };
+  return { ...head, ...place, state: 'open', active, weekXp, goal, honours };
 }
 
 /**

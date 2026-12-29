@@ -1,12 +1,13 @@
 import React from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { View } from 'react-native';
-import { RotateCcw, FileText, Trophy } from 'lucide-react-native';
+import { RotateCcw, FileText, Trophy, Target, Gauge, Calendar } from 'lucide-react-native';
+import type { TodayTask } from './accueil';
 import useStore from '../../contexts/store';
 import { useOpenArenaTournament, useActiveArenaTournament, useArenaMyRegistration } from '../../hooks/useArena';
-import { ValueRow, SectionTitle } from '../bd';
+import { ValueRow } from '../bd';
 import type { ArenaTournament, ArenaRegistration } from '../../services/arenaService';
-import { HOME_SECTION } from './HomeSections';
+import { HomeTitle } from './HomeSections';
 import { tapLight } from '../../utils/haptics';
 import { arenaTile, reviewPlacesLine } from './homeLayout';
 
@@ -21,8 +22,8 @@ import { arenaTile, reviewPlacesLine } from './homeLayout';
  * (Kept under its old name so the import site stays stable.)
  */
 export default function TodayPair({ title, lead, school, hideArena = false, reviewDue = 0, reviewPlaces = [], onOpenReview, onStartMock, mockMeta }: {
-  /** The section title; the whole section (title included) hides with no row. */
-  title: string;
+  /** The section title (none under the carousel); the whole section hides with no row. */
+  title?: string;
   /** The resume row (an exam in progress, the last activity): first row (r7). */
   lead?: React.ReactNode;
   school?: string | null;
@@ -49,7 +50,7 @@ export default function TodayPair({ title, lead, school, hideArena = false, revi
   if (!lead && !review && !onStartMock && !arena) return null;
   return (
     <View>
-      <SectionTitle title={title} style={HOME_SECTION} />
+      {title ? <HomeTitle title={title} /> : null}
       {lead ?? null}
       {review ? <ReviewRow count={reviewDue} places={reviewPlaces} onOpen={onOpenReview!} /> : null}
       {onStartMock ? <MockRow onStart={onStartMock} meta={mockMeta ?? null} /> : null}
@@ -61,6 +62,27 @@ export default function TodayPair({ title, lead, school, hideArena = false, revi
 /** Home's row spec: a bd ValueRow without its hairline (Ted: no rules on Home). */
 export const HOME_ROW = { borderBottomWidth: 0, paddingVertical: 10 } as const;
 
+/**
+ * P4-R4, ONE today: the task the bar's button starts, named the same way
+ * (accueil todayTaskOf: Mon plan's day-row title + its meta). It opens the
+ * same start (useToday.start), so row, bar and Examens' today line agree.
+ */
+export function TodayTaskRow({ task, busy, onPress }: { task: TodayTask; busy?: boolean; onPress?: () => void }) {
+  const language = useStore((s) => s.language);
+  const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
+  const icon = task.done ? Calendar : task.kind === 'mock' || task.kind === 'bacBlanc' ? FileText
+    : task.kind === 'diagnostic' || task.kind === 'diagnostic-resume' ? Gauge : Target;
+  return (
+    <ValueRow compact style={HOME_ROW}
+      onPress={busy || !onPress ? undefined : () => { tapLight(); onPress(); }}
+      accessibilityLabel={task.accessibilityLabel}
+      icon={icon}
+      title={task.title}
+      subtitle={busy ? t('Préparation…', 'N ap prepare…') : (task.meta || undefined)}
+    />
+  );
+}
+
 function ReviewRow({ count, places, onOpen }: { count: number; places: string[]; onOpen: () => void }) {
   const language = useStore((s) => s.language);
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
@@ -69,7 +91,7 @@ function ReviewRow({ count, places, onOpen }: { count: number; places: string[];
   // chapitres"), then the time a session takes (10 questions).
   const line = [reviewPlacesLine(places, t), '5 min'].filter(Boolean).join(' / ');
   return (
-    <ValueRow style={HOME_ROW}
+    <ValueRow compact style={HOME_ROW}
       onPress={() => { tapLight(); onOpen(); }}
       accessibilityLabel={`${count} ${title}${line ? `. ${line}` : ''}`}
       icon={RotateCcw}
@@ -85,7 +107,7 @@ function MockRow({ onStart, meta }: { onStart: () => void; meta: string | null }
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const title = t('Examen blanc', 'Egzamen blan');
   return (
-    <ValueRow style={HOME_ROW}
+    <ValueRow compact style={HOME_ROW}
       onPress={() => { tapLight(); onStart(); }}
       accessibilityLabel={[t('Commencer un examen blanc', 'Kòmanse yon egzamen blan'), meta].filter(Boolean).join('. ')}
       icon={FileText}
@@ -118,7 +140,7 @@ function ArenaRow({ school, open, active, myRegistration }: {
   const line = [tile.line, school].filter(Boolean).join(' / ');
 
   return (
-    <ValueRow style={HOME_ROW}
+    <ValueRow compact style={HOME_ROW}
       onPress={go}
       accessibilityLabel={`${t('Arène', 'Arèn')}. ${title !== t('Arène', 'Arèn') ? `${title}. ` : ''}${line}`}
       icon={Trophy}

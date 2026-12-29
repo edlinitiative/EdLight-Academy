@@ -28,6 +28,7 @@ import { arenaColors as C, arenaType } from '../../../theme/arenaTheme';
 import { fonts } from '../../../theme/theme';
 import { groupDigits } from '../../games/night';
 import SchoolBuilding from './SchoolBuilding';
+import { CORNER } from '../../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -151,7 +152,7 @@ function Tower({ s, mine, animate, t }: { s: CityTower; mine: boolean; animate: 
       <View
         style={{
           maxWidth: 112, flexDirection: 'row', alignItems: 'center', gap: 5,
-          paddingHorizontal: 8, paddingVertical: 3, borderRadius: 0,
+          paddingHorizontal: 8, paddingVertical: 3, borderRadius: CORNER,
           backgroundColor: mine ? C.coral : 'rgba(19,36,63,0.92)',
         }}
       >

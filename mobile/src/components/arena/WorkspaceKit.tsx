@@ -39,6 +39,7 @@ import {
 } from '../../../../shared/competition/workspace';
 import { isDeletedAccount } from '../../../../shared/competition/deletedAccount';
 import Icon from '../ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 /** Text inputs on the night: an opaque raised well, UI sans, 16pt. */
 export const arenaInputStyle: TextStyle = {
@@ -49,7 +50,7 @@ export const arenaInputStyle: TextStyle = {
   minHeight: 48,
   paddingHorizontal: 14,
   paddingVertical: 12,
-  borderRadius: 0,
+  borderRadius: CORNER,
 };
 
 /**
@@ -408,7 +409,7 @@ export function TaskForm({
         <View
           style={{
             backgroundColor: C.warnSoft,
-            borderRadius: 0,
+            borderRadius: CORNER,
             padding: 12,
           }}
         >

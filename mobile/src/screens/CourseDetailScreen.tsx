@@ -57,7 +57,7 @@ import StatusTag from '../components/ui/StatusTag';
 import { subjectAccentKey } from '../theme/subjectAccent';
 import {
   chapterProgress, heroLesson, lessonKind, lessonRowMeta, expressLessons, durationBadge, videoCount,
-  chapterCrumb, lessonArt, isLessonDone, chapterLessonsLabel, lessonStills, courseStills, lessonShortTitle,
+  chapterCrumb, lessonArt, isLessonDone, chapterLessonsLabel, lessonStills, heroStills, courseStills, lessonShortTitle,
 } from '../components/courses/coursData';
 import LessonStill from '../components/ui/LessonStill';
 import { artFor } from '../components/illustrations/slots';
@@ -353,7 +353,6 @@ export default function CourseDetailScreen() {
 
   const course = useMemo(() => courses?.find((c) => c.id === courseId), [courses, courseId]);
   // The subject's quiet accent: icon + progress bars only (Ted 12-28).
-  const subjectAccentColor = useSubjectLikeAccent(course ?? null);
   // R12: NS IV is Bac review, where testing first beats watching first, so
   // its chapter tests open from the start. NS I–III keep the "Après 1.7" gate.
   const bacReview = course?.level === 'NSIV';
@@ -925,7 +924,6 @@ export default function CourseDetailScreen() {
     return known ? sum : null;
   })();
   const hero = heroLesson(unit, progress as ProgressMap);
-  const heroPos = hero ? positionInChapter(course, hero.id) : null;
   const unitChapterId = chapterIdOfUnit(course, unit, focusIndex);
   const unitSkill = chapterSkill(skillMap, unitChapterId);
   const unitBac = bacRowFor(unitChapterId, unit?.title);
@@ -1039,55 +1037,51 @@ export default function CourseDetailScreen() {
           style={{ paddingHorizontal: COURS_GUTTER }}
           onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width) - COURS_GUTTER * 2; if (w > 0 && w !== innerW) setInnerW(w); }}
         >
-          {/* Chapter meta (sentence case, the subject's accent), title, one line. */}
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: subjectAccentColor, marginTop: 4, fontVariant: ['tabular-nums'] }}>
-            {t(`Chapitre ${focusIndex + 1}`, `Chapit ${focusIndex + 1}`)}
-            {units.length > 1 ? <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{t(` sur ${units.length}`, ` sou ${units.length}`)}</Text> : null}
-          </Text>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2 }}>
+          {/* R4: title, then ONE muted 13pt line "Chapitre 1 sur 6 / 1 h 06"
+              (no coloured kicker), then the video right under it; the
+              progress line describes the list below, so it sits above the tabs. */}
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 4 }}>
             {unit?.title || name}
           </Text>
-          {/* R3: once begun, the length only (the count is in the progress line below); before, "7 leçons / 1 h 06" and no 0 % bar. */}
-          <View style={{ marginTop: 1 }}>
-            <MetaStatus text={cp.done > 0 ? formatMinutes(unitMinutes) : chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)} state={unitSkill?.state ?? null} isCreole={isCreole} />
+          <View style={{ marginTop: 2 }}>
+            <MetaStatus
+              text={[
+                units.length > 1 ? t(`Chapitre ${focusIndex + 1} sur ${units.length}`, `Chapit ${focusIndex + 1} sou ${units.length}`) : t(`Chapitre ${focusIndex + 1}`, `Chapit ${focusIndex + 1}`),
+                formatMinutes(unitMinutes),
+              ].filter(Boolean).join(META_SEP)}
+              state={unitSkill?.state ?? null}
+              isCreole={isCreole}
+            />
           </View>
-
-          {cp.done > 0 ? (
-            <>
-          {/* "3 leçons sur 8 terminées" + bar + % */}
-          <View accessible accessibilityLabel={t(`${cp.done} leçons sur ${cp.total} terminées, ${cp.pct} %`, `${cp.done} leson sou ${cp.total} fini, ${cp.pct} %`)}
-            style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 16 }}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-              {t(`${cp.done} ${cp.done > 1 ? 'leçons' : 'leçon'} sur ${cp.total} ${cp.done > 1 ? 'terminées' : 'terminée'}`, `${cp.done} leson sou ${cp.total} fini`)}
-            </Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.azure, fontVariant: ['tabular-nums'] }}>{cp.pct} %</Text>
-          </View>
-          <ThinBar pct={cp.pct} style={{ marginTop: 8 }} />
-            </>
-          ) : null}
 
           {/* The chapter's video: the next lesson to watch, its real still in
               the one LessonStill frame at true 16:9, play over a scrim, the
-              duration on the still. One caption, never the title again. */}
-          {hero ? (() => {
-            const short = rowTitle(hero);
-            // "Leçon 4" alone when the rows say "Partie 4"; else "Leçon 4 / <title>".
-            const line = heroPos
-              ? (short !== hero.title ? t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`) : `${t(`Leçon ${heroPos.n}`, `Leson ${heroPos.n}`)}${META_SEP}${hero.title}`)
-              : hero.title;
-            return (
-              <>
-                <Press onPress={playHero} accessibilityRole="button" accessibilityLabel={`${t('Lire', 'Jwe')} : ${hero.title}`}
-                  style={({ pressed }) => ({ marginTop: 16, opacity: pressed ? 0.92 : 1 })}>
-                  <LessonStill size="hero" width={innerW} uris={lessonStills(hero, course)} subject={course} topic={unit?.title}
-                    crop={boardCropFor(course)} play={!!hero.videoUrl} duration={durationBadge(lessonMinutes(hero))} />
-                </Press>
-                {line ? (
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 10, fontVariant: ['tabular-nums'] }}>{line}</Text>
-                ) : null}
-              </>
-            );
-          })() : null}
+              duration on the still. The caption is the row's own title
+              ("Partie 4" when the rows say "Partie 4"), one word for one thing. */}
+          {hero ? (
+            <>
+              <Press onPress={playHero} accessibilityRole="button" accessibilityLabel={`${t('Lire', 'Jwe')} : ${hero.title}`}
+                style={({ pressed }) => ({ marginTop: 14, opacity: pressed ? 0.92 : 1 })}>
+                <LessonStill size="hero" width={innerW} uris={heroStills(hero, course)} subject={course} topic={unit?.title}
+                  crop={boardCropFor(course)} play={!!hero.videoUrl} duration={durationBadge(lessonMinutes(hero))} />
+              </Press>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 10 }}>{rowTitle(hero)}</Text>
+            </>
+          ) : null}
+
+          {cp.done > 0 ? (
+            <>
+              {/* "3 leçons sur 8 terminées" + bar + % */}
+              <View accessible accessibilityLabel={t(`${cp.done} leçons sur ${cp.total} terminées, ${cp.pct} %`, `${cp.done} leson sou ${cp.total} fini, ${cp.pct} %`)}
+                style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 18 }}>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                  {t(`${cp.done} ${cp.done > 1 ? 'leçons' : 'leçon'} sur ${cp.total} ${cp.done > 1 ? 'terminées' : 'terminée'}`, `${cp.done} leson sou ${cp.total} fini`)}
+                </Text>
+                <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: colors.azure, fontVariant: ['tabular-nums'] }}>{cp.pct} %</Text>
+              </View>
+              <ThinBar pct={cp.pct} style={{ marginTop: 8 }} />
+            </>
+          ) : null}
 
           <CoursTabs options={tabs} value={tab} onChange={setChapterTab} style={{ marginTop: 18, marginBottom: 4 }} />
 

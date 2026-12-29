@@ -112,7 +112,7 @@ export function CheckSquare({ on }: { on: boolean }) {
   const { colors } = useTheme();
   return (
     <View style={{
-      width: 20, height: 20, borderRadius: 4, alignItems: 'center', justifyContent: 'center',
+      width: 20, height: 20, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center',
       borderWidth: on ? 0 : 1.5, borderColor: colors.faint, backgroundColor: on ? colors.azureFill : 'transparent',
     }}>
       {on ? <View style={{ width: 9, height: 5, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#fff', transform: [{ rotate: '-45deg' }], marginTop: -2 }} /> : null}

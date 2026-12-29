@@ -30,7 +30,7 @@ import { IllustrationTile, SubjectTile } from '../components/illustrations';
 import { artFor } from '../components/illustrations/slots';
 import LessonStill from '../components/ui/LessonStill';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CoursTabs, ClassChips, SectionHead, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { CoursTabs, TextTabs, SectionHead, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
 import { CourseTile } from '../components/courses/CourseCards';
 import { boardCropFor } from '../components/courses/BoardCover';
 import {
@@ -47,7 +47,7 @@ type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
 /**
  * Cours (P4, Ted's design pack 02-apprendre, titled "Cours").
  *
- * Header (title, "Ton programme / NS IV", avatar → Profil), the search bar
+ * Header (title, avatar → Profil; the class sits on "Mes matières NS IV"), the search bar
  * (opens the app-wide search, which finds courses AND lessons), then four
  * segments:
  *   Mes cours    Continuer à apprendre first (the real last lesson), Mes
@@ -58,7 +58,8 @@ type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
  * Imagery: every real still goes through ui/LessonStill (radius 10, hairline
  * / dark dim, blank boards fall back to the pastel cover); section art comes
  * from illustrations/slots.
- *   Séries       the original series (banner / posters), then every class's courses.
+ *   Séries       the original series (banner / posters), then every class's
+ *                courses as rows under NS I–IV text tabs (Mes matières order).
  *   Express      every short video of the class (hidden when there are none).
  *   Téléchargés  the offline packs on this phone.
  * Everything the old page reached (other classes, question bank, chapter
@@ -176,7 +177,18 @@ export default function CoursesScreen() {
       .sort((a, b) => weight(b) - weight(a) || compareCourseNames(a, b));
   }, [all, coefficients]);
   const openCourses = useMemo(() => coursesOf(classLevel), [coursesOf, classLevel]);
-  const seriesCourses = useMemo(() => coursesOf(seriesLevel), [coursesOf, seriesLevel]);
+  // Séries › Cours par classe in the SAME subject order as Mes matières (the
+  // one studentSubjects order), for every class; subjects the student does not
+  // take keep the coefficient / name order after them.
+  const seriesCourses = useMemo(() => {
+    const rank = new Map<string, number>();
+    mySubjects.forEach((s, i) => {
+      const key = courseSubjectName(s.course ?? { name: s.subject });
+      if (key && !rank.has(key)) rank.set(key, i);
+    });
+    const r = (c: any) => { const k = courseSubjectName(c); return k != null && rank.has(k) ? rank.get(k)! : Number.MAX_SAFE_INTEGER; };
+    return coursesOf(seriesLevel).map((c, i) => ({ c, i })).sort((a, b) => r(a.c) - r(b.c) || a.i - b.i).map((x) => x.c);
+  }, [coursesOf, seriesLevel, mySubjects]);
 
   /** The original series, the ones outside the student's class first. */
   const originals = useMemo(
@@ -272,25 +284,23 @@ export default function CoursesScreen() {
   const activeSegment: Segment = segments.some((s) => s.key === segment) ? segment : 'mine';
 
   const header = (
-    <ScreenHeader
-      title={t('Cours', 'Kou')}
-      subtitle={classLabel ? `${t('Ton programme', 'Pwogram ou')}${META_SEP}${classLabel}` : t('Ton programme', 'Pwogram ou')}
-      style={centerColumn}
-    >
+    // R4: no "Ton programme / NS IV" subtitle (it pushed content ~40pt
+    // down); the class rides on the "Mes matières" head and the Séries tabs.
+    <ScreenHeader title={t('Cours', 'Kou')} style={centerColumn}>
       {/* The pack's search bar: one tap into the app-wide search. */}
       <Press
         onPress={openSearch}
         accessibilityRole="search"
         accessibilityLabel={t('Rechercher dans EdLight', 'Chèche nan EdLight')}
         style={({ pressed }) => ({
-          marginTop: 16, minHeight: 44, borderRadius: CORNER, backgroundColor: colors.surface,
+          marginTop: 12, minHeight: 44, borderRadius: CORNER, backgroundColor: colors.surface,
           flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1,
         })}
       >
         <Icon as={Search} color={colors.muted} size="md" />
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('Rechercher dans EdLight', 'Chèche nan EdLight')}</Text>
       </Press>
-      <CoursTabs options={segments} value={activeSegment} onChange={setSegment} style={{ marginTop: 18 }} />
+      <CoursTabs options={segments} value={activeSegment} onChange={setSegment} style={{ marginTop: 12 }} />
     </ScreenHeader>
   );
 
@@ -366,21 +376,25 @@ export default function CoursesScreen() {
     );
   };
 
-  /** A class course (Séries > Cours par classe): main's board tile. */
-  const courseCard = (course: any) => (
-    <CourseTile
-      key={course.id}
-      course={course}
-      levelLabel={levelLabelOf(course.level)}
-      showLevel={false}
-      title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
-      lessons={countLessons(course)}
-      done={doneIn(course)}
-      isCreole={isCreole}
-      width={halfW}
-      onPress={() => openCourse(course)}
-    />
-  );
+  /**
+   * A class course (Séries > Cours par classe), R4: a row (96×54 still, the
+   * shared row grammar), not a second block of big tiles under the banner.
+   */
+  const courseRow = (course: any, last: boolean) => {
+    const lessons = countLessons(course);
+    const done = doneIn(course);
+    const unit = isCreole ? 'leson' : (lessons > 1 ? 'leçons' : 'leçon');
+    return (
+      <MediaRow
+        key={course.id}
+        leading={<RowStill uris={courseStills(course)} subject={course} crop={boardCropFor(course)} />}
+        title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
+        meta={done > 0 ? `${done}/${lessons} ${unit}` : `${lessons} ${unit}`}
+        onPress={() => openCourse(course)}
+        last={last}
+      />
+    );
+  };
 
   /** A series poster (3:4, series only): "Histoire d'Haïti", "NS I / 7 épisodes". */
   const seriesCard = (course: any) => {
@@ -417,7 +431,13 @@ export default function CoursesScreen() {
           <View style={{ position: 'absolute', left: 0, top: -Math.round((stillH - bannerH) * 0.42) }}>
             <LessonStill uris={courseStills(course)} subject={course} size="hero" width={innerW} crop={boardCropFor(course)} style={{ borderRadius: 0, borderWidth: 0 }} />
           </View>
-          <LinearGradient pointerEvents="none" colors={['rgba(10,18,36,0)', 'rgba(10,18,36,0.78)']} locations={[0.25, 1]}
+          {/* R4: a real scrim under the title (the painting is busy): the
+              lower half darkens to 85 % ink, and the left side a little more,
+              so "Histoire d'Haïti" never sits on a face. */}
+          <LinearGradient pointerEvents="none" colors={['rgba(10,18,36,0)', 'rgba(10,18,36,0.55)', 'rgba(10,18,36,0.88)']} locations={[0.2, 0.6, 1]}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <LinearGradient pointerEvents="none" colors={['rgba(10,18,36,0.45)', 'rgba(10,18,36,0)']} locations={[0, 0.7]}
+            start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.3, color: '#FFFFFF' }}>{title}</Text>
@@ -517,7 +537,7 @@ export default function CoursesScreen() {
           class course yet (quiet rows to the subject's Bac page). */}
       {courseSubjects.length > 0 ? (
         <>
-          <SectionHead title={t('Mes matières', 'Matyè mwen')} style={resumeBlock ? undefined : { marginTop: 24 }} />
+          <SectionHead title={t('Mes matières', 'Matyè mwen')} note={classLabel || null} style={resumeBlock ? undefined : { marginTop: 24 }} />
           {grid(courseSubjects.map(subjectCard))}
         </>
       ) : null}
@@ -586,15 +606,16 @@ export default function CoursesScreen() {
         </>
       ) : null}
       <SectionHead title={t('Cours par classe', 'Kou pa klas')} />
+      {/* R4: plain text tabs (underline), never a second segmented control. */}
       {availableLevels.length > 1 ? (
-        <ClassChips
+        <TextTabs
           options={availableLevels.map((l) => ({ key: l.code, label: l.label }))}
           value={seriesLevel ?? availableLevels[0].code}
           onChange={(k) => setLevelChoice(k)}
-          style={{ marginBottom: 14, marginTop: -2 }}
+          style={{ marginBottom: 2 }}
         />
       ) : null}
-      {seriesCourses.length > 0 ? grid(seriesCourses.map(courseCard)) : empty}
+      {seriesCourses.length > 0 ? seriesCourses.map((c, i, arr) => courseRow(c, i === arr.length - 1)) : empty}
     </>
   );
 

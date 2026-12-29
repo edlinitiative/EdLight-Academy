@@ -301,3 +301,75 @@ describe('SchoolHouseGlyph', () => {
     r.unmount();
   });
 });
+
+describe('R4: one row family, one meaning per picture', () => {
+  const groundOf = (name: IllustrationName) => illustrationPalette(ILLUSTRATIONS[name].defaultTone, 'light').ground.toUpperCase();
+  const GROUNDED: IllustrationName[] = ['school', 'citadel', 'mountain', 'ladder', 'signpost', 'gauge'];
+
+  it('draws ground planes on wide covers only: every tile and square cover is a motif on its soft disc', () => {
+    for (const name of names) {
+      for (const size of TILE_SIZES) {
+        const r = render(<IllustrationTile name={name} size={size} />);
+        expect(colours(r).has(groundOf(name))).toBe(false);
+        r.unmount();
+      }
+      const sq = render(<IllustrationCover name={name} width={160} aspect="square" />);
+      expect(colours(sq).has(groundOf(name))).toBe(false);
+      sq.unmount();
+    }
+    for (const name of GROUNDED) {
+      const w = render(<IllustrationCover name={name} width={320} aspect="wide" />);
+      expect(colours(w).has(groundOf(name))).toBe(true);
+      w.unmount();
+    }
+  });
+
+  it('keeps the game motifs in the same row family', () => {
+    for (const [, Art] of Object.entries(GAME_MOTIFS)) {
+      const r = render(<Art size={44} />);
+      expect(colours(r).has(illustrationPalette(Art.defaultTone, 'light').ground.toUpperCase())).toBe(false);
+      r.unmount();
+    }
+  });
+
+  it('draws goal as a target (concentric rings) with a gold pennant, not a bar', () => {
+    const r = render(<IllustrationTile name="goal" size={64} />);
+    const p = illustrationPalette('forest', 'light');
+    const rings = r.root.findAll((n) => n.props.r !== undefined && n.props.cx === 62 && n.props.cy === 78 && n.props.stroke === p.ink);
+    expect(new Set(rings.map((n) => n.props.r)).size).toBeGreaterThanOrEqual(3);
+    expect(colours(r).has(p.gold.toUpperCase())).toBe(true);
+    expect(r.root.findAll((n) => n.props.rx !== undefined && Number(n.props.height) === 22).length).toBe(0);
+    r.unmount();
+  });
+
+  it('draws revision as two cards and an open arc (no full circling reload arrow)', () => {
+    const r = render(<IllustrationTile name="revision" size={64} />);
+    const ds = r.root.findAll((n) => typeof n.props.d === 'string').map((n) => n.props.d as string);
+    expect(ds.some((d) => /A15 15 0 1 1/.test(d))).toBe(false);
+    expect(r.root.findAll((n) => n.props.rx !== undefined && Number(n.props.height) === 62).length).toBeGreaterThanOrEqual(2);
+    r.unmount();
+  });
+
+  it('keeps the history map panels off the terracotta (no tricolour flag)', () => {
+    const r = render(<IllustrationTile name="history" size={64} />);
+    const p = illustrationPalette('history', 'light');
+    const warmFills = r.root.findAll((n) => n.props.fill === p.warm && typeof n.props.d === 'string');
+    expect(new Set(warmFills.map((n) => n.props.d)).size).toBe(1); // the pin only
+    r.unmount();
+  });
+
+  it('draws streak and allExams with different shapes (flame vs grid of papers)', () => {
+    const rects = (name: IllustrationName) => { const r = render(<IllustrationTile name={name} size={64} />); const n = new Set(r.root.findAll((x) => x.props.rx !== undefined && x.props.width !== undefined).map((x) => `${x.props.x},${x.props.y},${x.props.width},${x.props.height}`)).size; r.unmount(); return n; };
+    expect(rects('streak')).toBeLessThanOrEqual(1);
+    expect(rects('allExams')).toBeGreaterThanOrEqual(4);
+  });
+
+  it('keeps the empty and offline outlines at 3:1 or more in dark mode', () => {
+    for (const name of ['empty', 'offline'] as IllustrationName[]) {
+      const p = illustrationPalette(ILLUSTRATIONS[name].defaultTone, 'dark');
+      expect(contrast(p.ink, p.tile)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.ink, p.halo)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.deep, p.tile)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

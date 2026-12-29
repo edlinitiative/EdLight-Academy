@@ -168,7 +168,7 @@ export const PalmArt = defineIllustration('game-palm', 'forest', (k) => {
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 110Q65 84 ${k.x1} 110V${k.y1}H${k.x0}Z`, { fill: p.ground })}
+    {k.wide ? k.pa(`M${k.x0} 110Q65 84 ${k.x1} 110V${k.y1}H${k.x0}Z`, { fill: p.ground }) : null}
     {k.pa('M61 100Q67 74 62 48L69 48Q74 74 69 100Z', { fill: p.warm, line: true })}
     {k.pa('M65 46Q40 26 16 42Q42 36 65 46ZM65 46Q54 20 34 16Q56 28 65 46ZM65 46Q78 20 100 18Q78 30 65 46ZM65 46Q92 30 114 44Q88 38 65 46ZM65 46Q36 46 26 70Q44 52 65 46ZM65 46Q94 48 106 72Q86 52 65 46Z', { fill: p.deep, line: true })}
     {k.ci(60, 53, 4.5, { fill: p.gold, line: true })}
@@ -209,7 +209,7 @@ export const BroadcastArt = defineIllustration('game-broadcast', 'health', (k) =
   const { p } = k;
   return (
     <>
-    {k.pa(`M${k.x0} 108Q65 98 ${k.x1} 108V${k.y1}H${k.x0}Z`, { fill: p.ground })}
+    {k.wide ? k.pa(`M${k.x0} 108Q65 98 ${k.x1} 108V${k.y1}H${k.x0}Z`, { fill: p.ground }) : null}
     {k.pa('M65 56L50 106H58L65 84L72 106H80Z', { fill: p.deep, line: true })}
     {k.ln('M76.3 36.7A16 16 0 0 1 76.3 59.3M53.7 36.7A16 16 0 0 0 53.7 59.3M86.2 26.8A30 30 0 0 1 86.2 69.2M43.8 26.8A30 30 0 0 0 43.8 69.2', { c: p.deep, w: 1.6 })}
     {k.ci(65, 48, 8, { fill: p.gold, hero: true })}

@@ -37,6 +37,7 @@ import {
 } from '../../../../shared/competition/workspace';
 import { resolveAppPath } from '../../navigation/arenaLinks';
 import Icon from '../../components/ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 export default function CompetitionWorkspaceScreen() {
   const navigation = useNavigation<any>(),
@@ -267,7 +268,7 @@ export default function CompetitionWorkspaceScreen() {
           <View
             style={{
               backgroundColor: C.successSoft,
-              borderRadius: 0,
+              borderRadius: CORNER,
               padding: 12,
             }}
           >

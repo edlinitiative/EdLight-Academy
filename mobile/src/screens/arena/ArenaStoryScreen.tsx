@@ -35,6 +35,7 @@ import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import AppIcon from '../../components/ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 type Phase = 'map' | 'play' | 'result';
 type T = (fr: string, ht: string) => string;
@@ -237,7 +238,7 @@ export default function ArenaStoryScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Retour', 'Retounen')}
           pressedScale={0.94}
-          style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
+          style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
         >
           <AppIcon as={ChevronLeft} color={C.inkSoft} size="lg" />
         </PressableScale>
@@ -254,7 +255,7 @@ export default function ArenaStoryScreen() {
           </Text>
         </View>
 
-        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: 0, backgroundColor: C.surfaceAlt }}>
+        <View style={{ alignItems: 'center', paddingVertical: 4, borderRadius: CORNER, backgroundColor: C.surfaceAlt }}>
           <StoryMapArt progress={progress} selected={chapterIdx} width={mapW} />
         </View>
 
@@ -273,7 +274,7 @@ export default function ArenaStoryScreen() {
                 accessibilityState={{ selected: here }}
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
-                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 0,
+                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: CORNER,
                   backgroundColor: here ? C.ink : C.surface,
                 }}
               >
@@ -321,12 +322,12 @@ export default function ArenaStoryScreen() {
                   !open ? t('verrouillé', 'fèmen') : cleared ? t(`${row[i]} étoiles`, `${row[i]} zetwal`) : null,
                 ].filter(Boolean).join('. ')}
                 style={{
-                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: 0,
+                  flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14, borderRadius: CORNER,
                   // Locked rows stay OPAQUE (the venue art must not show through); the lock icon and muted title carry the state.
                   backgroundColor: current ? C.surfaceRaised : open ? C.surface : C.surfaceAlt,
                 }}
               >
-                <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
+                <View style={{ width: 48, height: 48, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: cleared ? C.successSoft : open ? C.surfaceAlt : C.surface }}>
                   {boss
                     ? <Avatar seed={chapter.boss.name} size={44} still />
                     : cleared ? <AppIcon as={Check} color={C.success} size="md" /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <AppIcon as={Lock} color={C.muted} size="sm" />}
@@ -382,7 +383,7 @@ function ArrowBtn({ dir, disabled, onPress, t }: { dir: 'prev' | 'next'; disable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       accessibilityLabel={dir === 'prev' ? t('Chapitre précédent', 'Chapit anvan') : t('Chapitre suivant', 'Pwochen chapit')}
-      style={{ width: 44, height: 44, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
+      style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, opacity: disabled ? 0.4 : 1 }}
     >
       <AppIcon as={Icon} color={C.ink} size="md" />
     </PressableScale>

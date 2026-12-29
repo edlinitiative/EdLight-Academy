@@ -46,6 +46,7 @@ import {
   formatLabel,
   shareUrl,
 } from '../../services/tournoisService';
+import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -441,7 +442,7 @@ export default function TournoisCreateForm({
                 style={{
                   gap: 6,
                   padding: 12,
-                  borderRadius: 0,
+                  borderRadius: CORNER,
                   backgroundColor: C.surfaceRaised,
                 }}
               >

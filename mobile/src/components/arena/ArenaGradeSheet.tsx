@@ -86,7 +86,7 @@ export default function ArenaGradeSheet({
                 accessibilityLabel={`${isCreole ? g.labelHt : g.label}${ineligible ? t(', pas éligible au championnat', ', pa kalifye pou chanpyona a') : ''}`}
                 style={{
                   flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
-                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: 0,
+                  paddingHorizontal: 16, paddingVertical: 12, borderRadius: CORNER,
                   backgroundColor: picked ? C.signalSoft : C.surfaceRaised,
                 }}
               >

@@ -4,7 +4,7 @@
  *
  *   CoursTabs    the pack's compact segmented control (track = surface,
  *                thumb = page white / one step up in dark, 13pt labels)
- *   SectionHead  20pt section title, optional "Tout voir" link in ink blue
+ *   SectionHead  22pt section title, optional muted note ("NS IV") and "Tout voir" link
  *   RowStill     a row's real still in the one ui/LessonStill frame (96 × 54)
  *   Poster       a 3:4 series poster (Séries segment only)
  *   MediaRow     a list row: leading tile, 15 title, 13 muted meta, chevron,
@@ -12,7 +12,8 @@
  *   ThinBar      the 5pt rounded progress bar
  *   LessonTile   a lesson row's 44pt art in the subject's tone; done = dimmed (no badge)
  *   MetaStatus   a row meta line: plain meta, then the StatusTag after "/"
- *   ClassChips   quiet 32pt class chips (NS I…NS IV), one control style per screen
+ *   TextTabs     plain 15pt text tabs with a 2pt underline (the class filter, NS I…NS IV)
+ *   ClassChips   quiet 32pt chips (kept for other filters)
  *
  * One corner (10), flat (no shadow, no border on fills), sentence case, "/".
  */
@@ -113,13 +114,17 @@ export function TextTabs<K extends string>({ options, value, onChange, style }: 
 }
 
 /* ── Section title ─────────────────────────────────────────────────────── */
-export function SectionHead({ title, action, onAction, style }: {
-  title: string; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
+export function SectionHead({ title, note, action, onAction, style }: {
+  /** A quiet 15pt muted word after the title ("NS IV"): context, not a second heading. */
+  title: string; note?: string | null; action?: string; onAction?: () => void; style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: COURS_SECTION_TOP, marginBottom: 10 }, style]}>
-      <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink }}>
+        {title}
+        {note ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, letterSpacing: 0, color: colors.muted }}>{`  ${note}`}</Text> : null}
+      </Text>
       {action && onAction ? (
         <Press onPress={() => { tapLight(); onAction(); }} accessibilityRole="link" accessibilityLabel={action}
           hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>

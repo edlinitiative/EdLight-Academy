@@ -1,4 +1,5 @@
 import React from 'react';
+import { fonts } from '../../../../theme/theme';
 import Svg, {
   Path, G, Rect, Circle, Ellipse, Defs, ClipPath, LinearGradient, RadialGradient, Stop, Pattern, Text as SvgText,
 } from 'react-native-svg';
@@ -81,7 +82,7 @@ function LevelNumber({ level, compact, y = 32, ink = '#FFF6E6', scale = 1 }: {
   const base = compact ? (digits >= 3 ? 17 : digits === 2 ? 23 : 27) : (digits >= 3 ? 14 : digits === 2 ? 19 : 22);
   const fs = base * scale;
   return (
-    <SvgText x="32" y={y + fs * 0.36} textAnchor="middle" fontSize={fs} fontWeight="800" fill={ink}>
+    <SvgText x="32" y={y + fs * 0.36} textAnchor="middle" fontSize={fs} fontFamily={fonts.headingBold} fill={ink}>
       {level}
     </SvgText>
   );

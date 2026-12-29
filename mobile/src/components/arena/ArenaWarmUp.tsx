@@ -8,6 +8,7 @@ import { useTheme, typeScale } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { select, success, warn } from '../../utils/haptics';
 import Icon from '../ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 /**
  * The warm-up — the wait, made into practice.
@@ -159,7 +160,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
               pressedScale={0.98}
               accessibilityRole="button"
               style={{
-                minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 0,
+                minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: CORNER,
                 backgroundColor: colors.surfaceAlt,
               }}
             >
@@ -171,7 +172,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
             pressedScale={0.98}
             accessibilityRole="button"
             style={{
-              flex: 1, paddingVertical: 14, borderRadius: 0,
+              flex: 1, paddingVertical: 14, borderRadius: CORNER,
               backgroundColor: colors.coral, alignItems: 'center',
             }}
           >

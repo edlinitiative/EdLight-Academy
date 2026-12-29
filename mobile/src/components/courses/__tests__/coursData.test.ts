@@ -1,6 +1,6 @@
 import {
   chapterCount, chapterProgress, heroLesson, expressLessons, isOriginalSeries, lessonRowMeta, durationBadge, videoCount, EXPRESS_MAX_MIN,
-  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt, chapterLessonsLabel, isBadStill, courseStills, lessonStills, lessonShortTitle,
+  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt, chapterLessonsLabel, isBadStill, courseStills, lessonStills, lessonShortTitle, heroStills,
 } from '../coursData';
 import { isBlankStill, usableStills } from '../../../utils/blankStill';
 import { BLANK_STILL_IDS } from '../../../data/lessonStillBlank';
@@ -169,8 +169,11 @@ describe('lessonShortTitle (R3: no chapter name repeated on every row)', () => {
     expect(lessonShortTitle(parts[1], parts, 'Les nombres complexes')).toBe('Partie 2');
     expect(lessonShortTitle(parts[1], parts, 'Les nombres complexes', true)).toBe('Pati 2');
   });
-  it('says "Partie n" when several lessons share the stem, whatever the chapter title', () => {
-    expect(lessonShortTitle(parts[2], parts, 'Chapitre 4')).toBe('Partie 3');
+  it('keeps the real title when the stem is not literally the chapter (R4)', () => {
+    expect(lessonShortTitle(parts[2], parts, 'Chapitre 4')).toBe('Nombres complexes (partie 3)');
+    const vec = [1, 2].map((n) => ({ id: `v${n}`, title: `Produit de Vecteurs (Partie ${n})` }));
+    expect(lessonShortTitle(vec[1], vec, 'Vecteurs et Produit Scalaire')).toBe('Produit de Vecteurs (Partie 2)');
+    expect(lessonShortTitle({ title: 'Limites (Partie 2)' }, [], 'Les Limites')).toBe('Partie 2');
   });
   it('keeps a lone part of another topic, and every ordinary title', () => {
     const mixed = [{ id: 'x', title: 'Dérivées - partie 1' }, { id: 'y', title: 'Les approches' }];
@@ -194,5 +197,21 @@ describe('blank stills (R3: near-blank boards fall back to the pastel cover)', (
   it('never picks a blank lesson board as a course still', () => {
     const c = { id: 'econ-ns4', modules: [{ lessons: [{ id: 'l1', videoUrl: `https://youtu.be/${blank}` }] }] };
     expect(courseStills(c).some((u) => u.includes(blank) && !/maxres/.test(u))).toBe(false);
+  });
+});
+
+describe('heroStills (R4: the chapter hero takes the calmest frame)', () => {
+  const { LESSON_HERO_FRAME } = require('../../../data/lessonHeroFrames');
+  const [id, f] = Object.entries(LESSON_HERO_FRAME)[0] as [string, string];
+  it('leads with the scanned hero frame, then the row stills', () => {
+    const lesson = { id: 'h', videoUrl: `https://www.youtube-nocookie.com/embed/${id}` };
+    const out = heroStills(lesson);
+    expect(out[0]).toBe(`https://i.ytimg.com/vi/${id}/${f}.jpg`);
+    expect(out.slice(1)).toEqual(lessonStills(lesson).filter((u) => u !== out[0]));
+  });
+  it('a near-blank lesson keeps the row rule (pastel cover everywhere)', () => {
+    const blank = [...BLANK_STILL_IDS][0];
+    const lesson = { id: 'b', videoUrl: `https://www.youtube-nocookie.com/embed/${blank}` };
+    expect(heroStills(lesson)).toEqual(lessonStills(lesson));
   });
 });

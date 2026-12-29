@@ -26,7 +26,7 @@ import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolIn
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../config/schoolPage';
 
-export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean } {
+export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean; myWeekXp: number } {
   const dev = typeof __DEV__ !== 'undefined' && __DEV__;
   const preview = schoolPagePreviewOn(dev, params.preview);
   // Dev only: look at a real school's live week without its account (screenshots).
@@ -80,11 +80,21 @@ export function useSchoolPage(params: { preview?: unknown; school?: unknown } = 
   });
   const lastWeekTotal = lastWeekGroups ? schoolTotalIn(lastWeekGroups, school) : null;
 
+  // "Ta contribution": the student's own entry THIS week (one doc read; the
+  // board's myEntry is top-25 only and can be last week's fallback).
+  const { data: myWeek } = useQuery({
+    queryKey: ['school-page-mine', thisWeek, uid],
+    enabled: !preview && !devSchool && !!uid && !!school,
+    staleTime: 2 * 60 * 1000,
+    queryFn: () => getUserWeeklyEntry(uid as string, thisWeek),
+  });
+  const myWeekXp = preview ? 0 : Math.max(0, Number((myWeek as any)?.xp) || 0);
+
   const page = useMemo<SchoolPage>(() => {
     if (preview) return buildSchoolPage(previewSchoolInput());
     return buildSchoolPage({ school, groups, visible: entries?.visible, lastWeekXp: entries?.lastWeekXp, lastWeekTotal: lastWeekTotal ?? null });
   }, [preview, school, groups, entries, lastWeekTotal]);
 
   const isLoading = !preview && (triviaLoading || groupsLoading || (uids.length > 0 && entriesLoading) || (open && lastLoading));
-  return { page, isLoading, preview };
+  return { page, isLoading, preview, myWeekXp };
 }

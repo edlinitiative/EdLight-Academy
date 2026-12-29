@@ -1,4 +1,4 @@
-import { buildSchoolPage, schoolGoalTarget, schoolTotalIn, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
+import { buildSchoolPage, schoolStatus, schoolStatusText, schoolPlaceShort, schoolUnlockText, schoolGoalTarget, schoolTotalIn, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../../config/schoolPage';
 import { aggregateBy, type GroupRanking, type LeaderboardEntry } from '../../../../shared/leaderboardAgg';
 
@@ -16,10 +16,18 @@ describe('gate', () => {
     expect(buildSchoolPage({ school: '  ', groups: [] }).state).toBe('none');
   });
 
-  it('below the gate: count + how many are missing, nothing else', () => {
+  it('below the gate: count + how many are missing + the real place, no stats', () => {
     const page = buildSchoolPage({ school: 'lycee test', groups: [group('lycee test', 7, [member('a', 100)])] });
     expect(page).toMatchObject({ state: 'locked', active: 7, need: 3, min: 10, name: 'Lycee Test' });
-    expect(Object.keys(page).sort()).toEqual(['active', 'city', 'min', 'monogram', 'name', 'need', 'state']);
+    expect(Object.keys(page).sort()).toEqual(['active', 'city', 'min', 'monogram', 'name', 'need', 'of', 'rank', 'state', 'status']);
+  });
+
+  it('locked but past the Arène rule (5–9 active): the place is the real rank, not "pas encore classée" (R4 bug)', () => {
+    const page = buildSchoolPage({ school: 'lycee test', groups: [group('lycee test', 7, [member('a', 100)]), group('autre', 6, [member('z', 900)])] });
+    expect(page.state).toBe('locked');
+    if (page.state === 'none') throw new Error();
+    expect(page).toMatchObject({ rank: 2, of: 2 });
+    expect(page.status).toMatchObject({ ranked: true, rank: 2, of: 2, playersNeeded: 0, members: 7 });
   });
 
   it('school absent from this week → 0 active, locked', () => {
@@ -179,5 +187,40 @@ describe('dev preview', () => {
     expect(page.honours.every((h: any) => h.alias.startsWith('Exemple'))).toBe(true);
     expect(page.rank).toBe(3);
     expect(page.goal.done).toBeLessThan(page.goal.target);
+  });
+});
+
+describe('ONE ranking rule (schoolStatus): Mon école, Arène row and Accueil row agree', () => {
+  const fr = (a: string) => a;
+  const groups = [group('lycee a', 7, [member('a', 300)]), group('lycee b', 12, [member('b', 900)]), group('lycee c', 3, [member('c', 50)])];
+
+  it('ranked at TEAM_SIZE (5) active students, whatever the page gate (10)', () => {
+    expect(schoolStatus(groups, 'Lycée A')).toEqual({ members: 7, ranked: true, rank: 2, of: 2, playersNeeded: 0, teamSize: 5 });
+    expect(schoolStatus(groups, 'Lycée B')).toMatchObject({ ranked: true, rank: 1 });
+  });
+
+  it('below 5: not ranked, how many are missing; absent school: 0 active, 5 missing; no school: null', () => {
+    expect(schoolStatus(groups, 'lycee c')).toEqual({ members: 3, ranked: false, rank: null, of: 2, playersNeeded: 2, teamSize: 5 });
+    expect(schoolStatus(groups, 'Lycée Z')).toMatchObject({ members: 0, ranked: false, playersNeeded: 5 });
+    expect(schoolStatus(groups, '  ')).toBeNull();
+  });
+
+  it('the page model reads the same status (header == Arène row)', () => {
+    for (const name of ['lycee a', 'lycee b', 'lycee c']) {
+      const page = buildSchoolPage({ school: name, groups });
+      if (page.state === 'none') throw new Error();
+      expect(page.status).toEqual(schoolStatus(groups, name));
+    }
+  });
+
+  it('one wording: rank, or "Encore N élèves actifs pour être classée"; the gate says "ouvrir la page", never "classement"', () => {
+    expect(schoolStatusText(schoolStatus(groups, 'lycee a')!, fr)).toBe('2e sur 2');
+    expect(schoolStatusText(schoolStatus(groups, 'lycee b')!, fr)).toBe('1re sur 2');
+    expect(schoolStatusText(schoolStatus(groups, 'lycee c')!, fr)).toBe('Encore 2 élèves actifs pour être classée');
+    expect(schoolStatusText({ ...schoolStatus(groups, 'lycee c')!, playersNeeded: 1 }, fr)).toBe('Encore 1 élève actif pour être classée');
+    expect(schoolPlaceShort(schoolStatus(groups, 'lycee c')!, fr)).toBe('Pas encore classée');
+    expect(schoolPlaceShort(schoolStatus(groups, 'lycee a')!, fr)).toBe('2e sur 2');
+    expect(schoolUnlockText(3, fr)).toBe('Encore 3 élèves actifs pour ouvrir la page de l’école');
+    expect(schoolUnlockText(3, fr)).not.toMatch(/classement/);
   });
 });

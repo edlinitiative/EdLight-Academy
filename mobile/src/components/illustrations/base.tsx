@@ -16,6 +16,8 @@
  *  1. Motif canvas 130x130, centre (65,65). Keep the motif inside 14..116
  *     (an 11% inset) except ground planes, which may run to the visible edge
  *     (`k.x0`..`k.x1`, down to `k.y1`), so covers extend them full width.
+ *     Ground planes are drawn on WIDE covers only (`k.wide`): every row tile
+ *     is the same family, a motif on its soft disc (R4).
  *  2. Outline: `k.o` units = one weight per rendered size (1.5pt at 44,
  *     2pt at 64, 2.75pt at 96), in `ink`. Hero offset `k.sh` = 1.5 x outline,
  *     down-right, in `shadow`.
@@ -72,6 +74,9 @@ export type Kit = {
   x1: number;
   y1: number;
   cover: boolean;
+  /** A wide cover (16:9, 4:3): the only place ground planes are drawn. Row
+   *  tiles and square covers keep one family, the motif on its soft disc (R4). */
+  wide: boolean;
   rr(x: number, y: number, w: number, h: number, opt?: ShapeOpt): React.ReactElement;
   ci(cx: number, cy: number, r: number, opt?: ShapeOpt): React.ReactElement;
   el(cx: number, cy: number, rx: number, ry: number, opt?: ShapeOpt): React.ReactElement;
@@ -107,7 +112,7 @@ function ellipseD(cx: number, cy: number, rx: number, ry: number) {
   return `M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}Z`;
 }
 
-export function makeKit(p: IllustrationPalette, o: number, ext: { x0: number; x1: number; y1: number }, cover: boolean): Kit {
+export function makeKit(p: IllustrationPalette, o: number, ext: { x0: number; x1: number; y1: number }, cover: boolean, wide = false): Kit {
   const sh = r2(o * 1.5);
   const line = (on?: boolean) => (on ? { stroke: p.ink, strokeWidth: o, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const } : {});
   const wrap = (shadow: React.ReactNode, body: React.ReactNode, t?: string) => (
@@ -117,7 +122,7 @@ export function makeKit(p: IllustrationPalette, o: number, ext: { x0: number; x1
     </G>
   );
   return {
-    p, o, sh, cover, ...ext,
+    p, o, sh, cover, wide, ...ext,
     rr: (x, y, w, h, { fill = p.paper, hero, line: l, t, r = 6 } = {}) =>
       wrap(
         hero ? <Rect x={x} y={y} width={w} height={h} rx={r} fill={p.shadow} /> : null,
@@ -188,7 +193,7 @@ export function defineIllustration(
       const ty = (MOTIF - MOTIF * sc) / 2 + 4;
       const upp = MOTIF / (h * sc); // motif units per point
       const o = r2(outlinePt(h * sc) * upp);
-      const k = makeKit(p, o, { x0: -tx / sc, x1: (CW - tx) / sc, y1: (MOTIF - ty) / sc }, true);
+      const k = makeKit(p, o, { x0: -tx / sc, x1: (CW - tx) / sc, y1: (MOTIF - ty) / sc }, true, wide);
       viewBox = `0 0 ${CW} ${MOTIF}`;
       body = (
         <>

@@ -3,10 +3,10 @@ import { View, Text } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Row } from '../bd';
 import { useTheme } from '../../theme/theme';
-import { courseVideoThumbs } from '../../utils/videoThumb';
+import { courseStills } from '../courses/coursData';
 import { displayCourseName } from '../../utils/courseName';
 import { evidenceLine } from '../journey/home/homeJourney';
-import { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
+import { Bar, boardCropFor, LIST_THUMB_W, LIST_THUMB_H } from '../courses/BoardCover';
 import LessonStill from '../ui/LessonStill';
 import { railMeta, courseTitleWithoutLevel, type RailCourse } from './homeLayout';
 import { CORNER } from '../../theme/theme';
@@ -50,10 +50,10 @@ export default function CourseRail({
               // P4-R3: the ONE still frame (LessonStill 'row', 96×54): radius 10,
               // a hairline in light so a white board keeps its edge, dimmed in
               // dark; a near-blank board falls back to the subject's art.
-              <LessonStill size="row" uris={withBoardCover(course, courseVideoThumbs(course))} crop={boardCropFor(course)}
+              <LessonStill size="row" uris={courseStills(course)} crop={boardCropFor(course)}
                 subject={course.subject} topic={name} />
             )}
-            title={<Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{name}</Text>}
+            title={<Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>}
             subtitle={(
               <View>
                 {started ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}

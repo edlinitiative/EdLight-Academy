@@ -24,6 +24,7 @@ import { phaseLine } from '../../components/arena/arenaPhaseCopy';
 import { useReduceMotion } from '../../utils/motion';
 import { spring, duration, easing } from '../../theme/motion';
 import Icon from '../../components/ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 const LETTER_LABELS = ['A', 'B', 'C', 'D'];
 const RING_CIRC = 2 * Math.PI * 52;
@@ -255,7 +256,7 @@ export default function ArenaLiveScreen() {
           {me ? (
             <View style={{
               flexDirection: 'row', alignItems: 'center', gap: 6, height: 40,
-              backgroundColor: C.surface, borderRadius: 0, paddingHorizontal: 14,
+              backgroundColor: C.surface, borderRadius: CORNER, paddingHorizontal: 14,
             }}>
               <Icon as={Zap} color={C.ink} size="sm" />
               <ScoreCounter value={me.score} style={{ ...arenaType.num, color: C.ink }} />
@@ -303,7 +304,7 @@ export default function ArenaLiveScreen() {
             <StageEnter playKey={index ?? 0} index={0} springy style={{ marginBottom: 16 }}>
               {HAS_MATH.test(prompt) ? (
                 // KaTeX stays on the calm reading surface (legible math).
-                <View style={{ borderRadius: 0, padding: 16, backgroundColor: calm.surface }}>
+                <View style={{ borderRadius: CORNER, padding: 16, backgroundColor: calm.surface }}>
                   <MathText text={prompt} />
                 </View>
               ) : (
@@ -503,7 +504,7 @@ function AnswerReceiptLine({ receipt, onRetry, t }: {
         onPress={onRetry}
         accessibilityRole="button"
         style={{
-          paddingHorizontal: 16, paddingVertical: 8, borderRadius: 0,
+          paddingHorizontal: 16, paddingVertical: 8, borderRadius: CORNER,
           backgroundColor: colors.dangerSoft,
         }}
       >
@@ -583,12 +584,12 @@ function AnswerOption({
         accessibilityState={{ disabled: locked, selected: isSelected }}
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
-          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: 0,
+          paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: CORNER,
           opacity: locked && !isSelected && !revealed ? 0.6 : 1,
         }}
       >
         <View style={{
-          width: 44, height: 44, borderRadius: 0,
+          width: 44, height: 44, borderRadius: CORNER,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: labelText }}>{label}</Text>
@@ -599,7 +600,7 @@ function AnswerOption({
         {revealed && isCorrectOpt ? <Icon as={Check} color={C.success} size="lg" /> : null}
         {revealed && isSelected && !isCorrectOpt ? <Icon as={X} color={C.danger} size="lg" /> : null}
         {!revealed && isSelected ? (
-          <View style={{ width: 28, height: 28, borderRadius: 0, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 28, height: 28, borderRadius: CORNER, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
             <Icon as={Check} color={C.ink} size="sm" />
           </View>
         ) : null}
@@ -636,7 +637,7 @@ function SchoolPosition({ line, isCreole }: {
 
   return (
     <View style={{
-      gap: 10, padding: 14, borderRadius: 0,
+      gap: 10, padding: 14, borderRadius: CORNER,
       backgroundColor: colors.surface, alignItems: 'center',
     }}>
       <Text style={[arenaType.label, { color: colors.muted }]}>
@@ -661,7 +662,7 @@ function SchoolPosition({ line, isCreole }: {
 
       <View style={{
         flexDirection: 'row', alignItems: 'center', gap: 7,
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 0,
+        paddingHorizontal: 12, paddingVertical: 8, borderRadius: CORNER,
         backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
       }}>
         {line.inFive ? <Icon as={Check} color={colors.success} size="sm" /> : <Icon as={Zap} color={colors.warn} size="sm" />}

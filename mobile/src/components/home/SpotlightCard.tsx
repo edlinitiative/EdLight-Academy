@@ -264,7 +264,7 @@ export default function SpotlightCard({
           </View>
 
           <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 22, lineHeight: 30 }]}>{item.title}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} style={[arenaType.hero, { color: C.ink, fontSize: 20, lineHeight: 26 }]}>{item.title}</Text>
             {when ? <Text style={[arenaType.status, { color: C.inkSoft }]}>{when}</Text> : null}
           </View>
 

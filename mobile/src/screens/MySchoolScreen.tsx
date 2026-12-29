@@ -2,16 +2,20 @@
  * Mon école (P4-R4, Ted: "immersive and premium"): the one page that should
  * feel like belonging. The forest SchoolHero IS the header (full bleed, under
  * a light status bar): crest, name, town / class, the place this week as a
- * chip ("3e sur 31" / "Pas encore classée"), the avatar (Profil). No separate
+ * gold text ("3e sur 31" / "Pas encore classée"), the avatar (Profil). No separate
  * title or cover card.
  *
  *   no school   the hero says "Ajoute ton école" (guest: "Connecte-toi…") over
  *               a generic house glyph; below, one line and the picker / sign-in.
- *   locked      below SCHOOL_PAGE_MIN_ACTIVE active students this week: one
- *               compact invite block (the line, the bar + count, an inline
- *               "Inviter"), then "Jouer pour l'école". No stats.
- *   open        the week's numbers inline (Actifs / sem., XP / sem.); Cette
- *               semaine; Notre objectif collectif (ink blue until 100 %);
+ *   locked      below SCHOOL_PAGE_MIN_ACTIVE active students this week:
+ *               "Encore N élèves actifs pour ouvrir la page de l'école", ten
+ *               seats filled by the real count, one "Inviter", then the real
+ *               rows (Jouer pour l'école, Classement des écoles, Ta
+ *               contribution when > 0). The header still shows the place by
+ *               the Arène rule (a school is ranked at 5).
+ *   open        the week's numbers as equal columns (Actifs / sem., XP /
+ *               sem.); Cette semaine (rank only in the header); Notre
+ *               objectif collectif (ink blue until 100 %);
  *               À l'honneur (aliases only); the quiet invite.
  * "Actualités" waits for a real news source; nothing is invented.
  * Data: hooks/useSchoolPage → utils/schoolPage.
@@ -27,7 +31,7 @@ import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import { metaLine } from '../components/bd';
 import { IllustrationTile, artFor, type IllustrationName } from '../components/illustrations';
-import SchoolHero, { SCHOOL_FOREST, type SchoolHeroChip } from '../components/school/SchoolHero';
+import SchoolHero, { SCHOOL_FOREST, type SchoolHeroPlace } from '../components/school/SchoolHero';
 import { gradeShortLabel } from '../components/profile/gradeLabel';
 import { SkeletonRows } from '../components/StateViews';
 import SchoolPicker from '../components/SchoolPicker';
@@ -37,7 +41,7 @@ import { useSchoolPage } from '../hooks/useSchoolPage';
 import { useChangeSchool } from '../hooks/useChangeSchool';
 import { SCHOOL_INVITE_URL } from '../config/schoolPage';
 import { PackSectionTitle, PackRow, PackCard, PackBar, PackAction, PACK_GUTTER } from '../components/pack/PackKit';
-import type { Honour } from '../utils/schoolPage';
+import { schoolPlaceShort, schoolUnlockText, type Honour } from '../utils/schoolPage';
 
 const nf = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
 
@@ -50,7 +54,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const uid = useStore((s: any) => s.user?.uid ?? null);
   const toggleAuthModal = useStore((s: any) => s.toggleAuthModal);
   const setActiveTab = useStore((s: any) => s.setActiveTab);
-  const { page, isLoading } = useSchoolPage({ preview: route?.params?.preview, school: route?.params?.school });
+  const { page, isLoading, myWeekXp } = useSchoolPage({ preview: route?.params?.preview, school: route?.params?.school });
   // A tab root has no back; pushed from Home it keeps one.
   const isTabRoot = navigation?.getState?.()?.type === 'tab';
   const grade = useStore((s: any) => s.grade);
@@ -63,13 +67,13 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
 
   const schoolName = page.state === 'none' ? '' : page.name;
   // R4 (Ted: immersive, premium): the forest hero IS the header. It carries
-  // the name, the town / class, and the place this week as a chip ("3e sur
-  // 31", or "Pas encore classée"); nothing below repeats them.
-  const rankWord = (r: number) => t(r === 1 ? '1er' : `${r}e`, `${r}${r === 1 ? 'ye' : 'yèm'}`);
+  // the name, the town / class, and the place this week as plain text ("3e
+  // sur 31" in gold, or "Pas encore classée"), by the ONE Arène rule
+  // (schoolStatus: 5 active students), in the locked state too. Nothing below
+  // repeats the rank.
   const heroMeta = page.state === 'none' ? null : metaLine(page.city ?? '', classLabel ?? '') || null;
-  const heroChip: SchoolHeroChip | null = page.state === 'none' ? null
-    : page.state === 'open' && page.rank ? { strong: rankWord(page.rank), rest: t(` sur ${page.of}`, ` sou ${page.of}`) }
-      : { rest: t('Pas encore classée', 'Poko klase') };
+  const heroPlace: SchoolHeroPlace | null = page.state === 'none' ? null
+    : { text: schoolPlaceShort(page.status, t), ranked: page.status.ranked };
   const invite = async () => {
     tapLight();
     const message = schoolName
@@ -95,6 +99,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const honourValue = (h: Honour) => h.kind === 'champion' ? `${nf(h.value)} XP`
     : h.kind === 'progress' ? `+${nf(h.value)} XP` : t(`${h.value} j sur 7`, `${h.value} j sou 7`);
   const honourArt = (h: Honour): IllustrationName => artFor(h.kind === 'champion' ? 'ecole.champion' : h.kind === 'progress' ? 'ecole.progression' : 'ecole.regularite');
+  const schoolsRanked = (n: number) => t(n === 1 ? '1 école classée' : `${n} écoles classées`, `${n} lekòl klase`);
   // Green = done (rule 6): a bar stays ink blue until it is full.
   const barColor = (pct: number) => (pct >= 100 ? colors.successFill : colors.azure);
 
@@ -113,67 +118,75 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   } else if (isLoading) {
     body = <SkeletonRows rows={4} style={{ marginTop: 24 }} />;
   } else if (page.state === 'locked') {
-    // R4: one compact invite block on the page (no grey card, no paragraph):
-    // the one line, the bar with its count, the inline button.
-    const unlock = page.need === 1
-      ? t('Encore 1 élève actif pour ouvrir le classement', 'Ankò 1 elèv aktif pou louvri klasman an')
-      : t(`Encore ${page.need} élèves actifs pour ouvrir le classement`, `Ankò ${page.need} elèv aktif pou louvri klasman an`);
-    const pct = (page.active / page.min) * 100;
+    // R4 (what every real student sees today): no empty page. Ten seats that
+    // fill with this week's active classmates (the real count), one "Inviter",
+    // then the real rows that already work before the page opens.
+    const unlock = schoolUnlockText(page.need, t);
+    const filled = Math.min(page.active, page.min);
+    const countText = t(`${page.active} sur ${page.min} élèves actifs cette semaine`, `${page.active} sou ${page.min} elèv aktif semèn sa a`);
     body = (
-      <View testID="school-locked" style={{ marginTop: 20 }}>
-        <View accessible accessibilityLabel={`${unlock}. ${t(`${page.active} sur ${page.min} élèves actifs`, `${page.active} sou ${page.min} elèv aktif`)}`}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{unlock}</Text>
+      <View testID="school-locked" style={{ marginTop: 24 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{unlock}</Text>
+        <View testID="school-seats" accessible accessibilityLabel={countText}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+          {Array.from({ length: page.min }, (_, i) => (
+            <View key={i} testID={i < filled ? 'school-seat-on' : 'school-seat'}
+              style={{ width: 24, height: 24, borderRadius: 12, borderWidth: i < filled ? 0 : 1.5, borderColor: colors.border, backgroundColor: i < filled ? colors.azure : 'transparent' }} />
+          ))}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 }}>
-          <View style={{ flex: 1, minWidth: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <PackBar value={pct} color={barColor(pct)} onPage={false} />
-            <Text style={{ marginTop: 6, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-              {t(`${page.active} / ${page.min} élèves actifs`, `${page.active} / ${page.min} elèv aktif`)}
-            </Text>
-          </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 14 }}>
+          <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}
+            accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {t(`${page.active} sur ${page.min} élèves actifs`, `${page.active} sou ${page.min} elèv aktif`)}
+          </Text>
           <Pressable testID="school-invite" onPress={invite} accessibilityRole="button" accessibilityLabel={t('Inviter mes camarades', 'Envite kamarad mwen')} hitSlop={4}>
             {({ pressed }) => (
-              <View style={{ height: 44, paddingHorizontal: 16, borderRadius: CORNER, backgroundColor: colors.azureFill, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.75 : 1 }}>
+              <View style={{ height: 44, paddingHorizontal: 18, borderRadius: CORNER, backgroundColor: colors.azureFill, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.75 : 1 }}>
                 <UserPlus color="#FFFFFF" size={18} strokeWidth={2} />
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: '#FFFFFF' }}>{t('Inviter', 'Envite')}</Text>
               </View>
             )}
           </Pressable>
         </View>
-        {/* The one thing that already counts before the page opens: playing for the school. */}
+
         <PackSectionTitle title={t('Cette semaine', 'Semèn sa a')} />
         <PackRow art={artFor('ecole.jouerArene')} title={t('Jouer pour l’école', 'Jwe pou lekòl la')}
-          subtitle={t('Tes parties comptent dans l’Arène', 'Pati ou yo konte nan Arèn nan')} onPress={goArena} last testID="school-row-arena" />
+          subtitle={t('Tes parties comptent dans l’Arène', 'Pati ou yo konte nan Arèn nan')} onPress={goArena} testID="school-row-arena" />
+        <PackRow art={artFor('ecole.classement')} title={t('Classement des écoles', 'Klasman lekòl yo')}
+          subtitle={page.of > 0 ? schoolsRanked(page.of) : t('Aucune école classée pour l’instant', 'Poko gen lekòl klase')}
+          onPress={goBoard} last={!(myWeekXp > 0)} testID="school-row-board" />
+        {myWeekXp > 0 ? (
+          <PackRow art={artFor('ecole.progression')} title={t('Ta contribution', 'Kontribisyon ou')}
+            subtitle={t(`${nf(myWeekXp)} XP cette semaine`, `${nf(myWeekXp)} XP semèn sa a`)} last testID="school-row-mine"
+            accessibilityLabel={t(`Ta contribution, ${nf(myWeekXp)} XP cette semaine`, `Kontribisyon ou, ${nf(myWeekXp)} XP semèn sa a`)} />
+        ) : null}
       </View>
     );
   } else {
-    const rankText = page.rank ? rankWord(page.rank) : null;
     const stats = [
       // The place is in the header and the Arène row (R3): not a third time here.
       { key: 'active', value: String(page.active), label: t('Actifs / sem.', 'Aktif / sem.'), a11y: t(`${page.active} élèves actifs cette semaine`, `${page.active} elèv aktif semèn sa a`) },
       { key: 'xp', value: nf(page.weekXp), label: t('XP / sem.', 'XP / sem.'), a11y: t(`${nf(page.weekXp)} XP gagnés cette semaine`, `${nf(page.weekXp)} XP genyen semèn sa a`) },
     ].filter(Boolean) as { key: string; value: string; label: string; a11y: string }[];
-    // Cette semaine (R3): the action as the title, the real place as the meta
-    // ("Arène / 3e cette semaine"); no podium hype.
-    const arenaMeta = metaLine(t('Arène', 'Arèn'), rankText ? t(`${rankText} cette semaine`, `${rankText} semèn sa a`) : t('pas encore classée', 'poko klase'));
+    // R4: the rank is in the header only; the rows say what they open.
     const goal = page.goal;
     const goalPct = goal ? Math.min(100, Math.round((goal.done / goal.target) * 100)) : 0;
     body = (
       <>
-        {/* R4: the week's numbers inline on the page (no grey card), hairline between. */}
+        {/* R4: the week's numbers as equal columns (28pt), hairline between. */}
         <View testID="school-stats" style={{ marginTop: 20, flexDirection: 'row' }}>
           {stats.map((s, i) => (
-            <View key={s.key} accessible accessibilityLabel={s.a11y}
-              style={{ paddingRight: 24, paddingLeft: i === 0 ? 0 : 24, borderLeftWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderLeftColor: colors.border }}>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink, fontVariant: ['tabular-nums'] }}>{s.value}</Text>
+            <View key={s.key} testID={`school-stat-${s.key}`} accessible accessibilityLabel={s.a11y}
+              style={{ flex: 1, minWidth: 0, paddingLeft: i === 0 ? 0 : 20, borderLeftWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderLeftColor: colors.border }}>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{s.value}</Text>
               <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{s.label}</Text>
             </View>
           ))}
         </View>
 
         <PackSectionTitle title={t('Cette semaine', 'Semèn sa a')} />
-        <PackRow art={artFor('ecole.jouerArene')} title={t('Jouer pour l’école', 'Jwe pou lekòl la')} subtitle={arenaMeta} onPress={goArena} testID="school-row-arena" />
-        <PackRow art={artFor('ecole.classement')} title={t('Classement des écoles', 'Klasman lekòl yo')} subtitle={t(`${page.of} écoles classées`, `${page.of} lekòl klase`)} onPress={goBoard} last testID="school-row-board" />
+        <PackRow art={artFor('ecole.jouerArene')} title={t('Jouer pour l’école', 'Jwe pou lekòl la')} subtitle={t('Tes parties comptent dans l’Arène', 'Pati ou yo konte nan Arèn nan')} onPress={goArena} testID="school-row-arena" />
+        <PackRow art={artFor('ecole.classement')} title={t('Classement des écoles', 'Klasman lekòl yo')} subtitle={schoolsRanked(page.of)} onPress={goBoard} last testID="school-row-board" />
 
         {goal ? (
           <>
@@ -220,7 +233,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
       <ScrollView contentContainerStyle={{ paddingBottom: (isTabRoot ? tabBarSpace(insets.bottom) : insets.bottom) + 24 }}>
         {/* The forest continues above the hero when the page is pulled down. */}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -600, height: 600, backgroundColor: SCHOOL_FOREST.ground }} />
-        <SchoolHero title={heroTitle} meta={heroMeta} chip={heroChip}
+        <SchoolHero title={heroTitle} meta={heroMeta} place={heroPlace}
           monogram={page.state === 'none' ? null : page.monogram}
           onBack={isTabRoot ? undefined : () => { tapLight(); navigation.goBack(); }} backLabel={t('Retour à Accueil', 'Retounen nan Akèy')} />
         <View style={{ paddingHorizontal: PACK_GUTTER }}>

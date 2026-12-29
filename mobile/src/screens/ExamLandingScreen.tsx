@@ -25,16 +25,18 @@ import { tabBarSpace } from '../navigation/tabBarSpace';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History } from 'lucide-react-native';
+import { X, History, FileText, Clock, RotateCcw, Download } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import {
-  ProgressRing, TextLink, Press, IconButton, metaLine, META_SEP, SECTION_GAP, Meter, quietGrey,
+  ProgressRing, TextLink, IconButton, metaLine, META_SEP, SECTION_GAP,
 } from '../components/bd';
 import { Skeleton, SkeletonGroup, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
-import { useToday } from '../hooks/useToday';
+import { useTodayTask } from '../components/home/useTodayTask';
+import { useMyLevel } from '../components/home/myLevel';
+import { weekHasPlan } from '../components/ui/WeekStrip';
 import { useMonBac } from '../hooks/useMonBac';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -52,18 +54,19 @@ import SubjectRows from '../components/monbac/SubjectRows';
 import MonBacSheet from '../components/monbac/MonBacSheet';
 import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
-import { tileValue, progressValueText } from '../components/monbac/monBacView';
+import { tileValue, subjectStatus } from '../components/monbac/monBacView';
+import {
+  ExamFocalCard, ExamSectionTitle, PrepCarousel, SubjectRingRail, MiniTiles, countdownChip,
+  type FocalChip, type PrepCard, type SubjectRingCard, type MiniTile,
+} from '../components/monbac/ExamensKit';
 import { useSavedQuestions } from '../hooks/useSavedQuestions';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { compositionMeta } from '../utils/bacBlanc';
 import { msLabel } from '../components/bacblanc/format';
-import { PackHeader, PackSectionTitle, PackRow, PackCard, PackBar, PACK_GUTTER } from '../components/pack/PackKit';
+import { PackHeader, PACK_GUTTER } from '../components/pack/PackKit';
 import { artFor } from '../components/illustrations/slots';
 import { AvatarButton } from '../components/ui/ScreenHeader';
-import StatusTag from '../components/ui/StatusTag';
 import { useStudentSubjects } from '../hooks/useStudentSubjects';
-import { IllustrationTile, type IllustrationName } from '../components/illustrations';
-import { ChevronRight } from 'lucide-react-native';
 import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
@@ -295,27 +298,15 @@ export default function ExamLandingScreen() {
 
   // ── Today (the one shared start, R10/R12) ────────────────────────────────
   const cal = useStudyCalendar();
-  const today = useToday(cal);
+  // ONE today (R4): the task Accueil's row and bar name, opened by the same start.
+  const today = useTodayTask(cal, { is9e: exam.kind === '9e' });
   const tk = today.today?.kind ?? null;
   const diagnosticFirst = tk === 'diagnostic' || tk === 'diagnostic-resume';
   const startTodayShared = () => { tapLight(); void today.start(navigation, { inExamsStack: true }); };
   const todayItem = cal.todayItem;
-  // Today's plan line starts what Mon plan's Commencer starts (cal.targetFor
-  // today's item), the same item and title Accueil shows; before the first
-  // measure it is the shared first step (useToday).
-  const [planBusy, setPlanBusy] = React.useState(false);
-  const startPlanItem = async () => {
-    if (diagnosticFirst || !todayItem) { startTodayShared(); return; }
-    if (planBusy) return;
-    tapLight();
-    setPlanBusy(true);
-    try {
-      const target = await cal.targetFor(todayItem, t('Entraînement du jour', 'Antrènman jodi a'));
-      if (target) (navigation as any).navigate(target.screen, target.params);
-    } finally {
-      setPlanBusy(false);
-    }
-  };
+  // Today's line starts what Accueil's row and bar start (useTodayTask.start:
+  // cal.targetFor for a plan day, the weak set on the diagnostic's day).
+  const startPlanItem = startTodayShared;
   const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!cal.daily.done;
 
   // A tapped plan reminder opens today's item (App.tsx: plan-* → { startToday }).
@@ -399,7 +390,9 @@ export default function ExamLandingScreen() {
   // plan row says how the week is going (sessions done / planned).
   const weekDone = vm.plan ? vm.plan.week.filter((d) => d.state === 'done' || d.state === 'todayDone').length : 0;
   const weekPlanned = vm.plan ? vm.plan.week.filter((d) => d.state !== 'rest').length : 0;
-  const planMeta = !own || !vm.plan || weekPlanned === 0 ? t('Organise tes séances', 'Òganize sesyon ou yo')
+  // R4: counts only from the saved plan (its persisted start), never from a
+  // plan the screen merely computed; else the row invites to set one up.
+  const planMeta = !own || !vm.plan || !cal.planStart || weekPlanned === 0 ? t('Organise tes séances', 'Òganize sesyon ou yo')
     : weekDone === 0 ? t(`${weekPlanned} séance${weekPlanned > 1 ? "s" : ""} prévue${weekPlanned > 1 ? "s" : ""} cette semaine`, `${weekPlanned} sesyon prevwa semèn sa a`)
       : t(`${weekDone} séance${weekDone > 1 ? 's' : ''} sur ${weekPlanned} cette semaine`, `${weekDone} sesyon sou ${weekPlanned} semèn sa a`);
   // R3: the list weighs each chapter's share of the real papers' questions with
@@ -423,13 +416,86 @@ export default function ExamLandingScreen() {
   }, [vm.subjects, orderOf]);
   // R3: measured subjects only (an unmeasured subject is never an empty bar).
   const measuredAll = ordered.map((s) => ({ s, m: tileValue(s, valueMode, t) })).filter((x) => x.m != null);
-  const progressRows = measuredAll.slice(0, PROGRESS_ROWS);
 
   // The large header scrolls away; past it a 48pt bar pins (R2).
   const [compact, setCompact] = React.useState(false);
   // The header already says the days left: a countdown-only block would repeat it.
   const headerHasDays = own && standing.daysLeft != null && standing.daysLeft >= 0;
-  const measuredLevel = standing.mode === 'estimate' || standing.mode === 'readiness';
+  // ONE level (R4): the selector Accueil reads; a completed diagnostic counts.
+  const myLevel = useMyLevel(standing, t, subjectDisplayName);
+  const measuredLevel = !!myLevel;
+
+  // ── The focal card (P4-R5): chips, the exam, the level ring ─────────────
+  const levelState: 'none' | 'loading' | 'measured' | 'unmeasured' = !own ? 'none' : measuredLevel ? 'measured' : vm.loading.readiness ? 'loading' : 'unmeasured';
+  const missingGrade = exam.missing.includes('grade');
+  const chips: FocalChip[] = missingGrade ? [] : [
+    exam.kind === 'bac' && exam.track ? { key: 'track', label: exam.track } : gradeName && exam.kind !== 'bac' ? { key: 'grade', label: gradeName } : null,
+    sessionYear ? { key: 'session', label: t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) } : null,
+    headerHasDays ? countdownChip(standing.daysLeft!) : null,
+  ].filter(Boolean) as FocalChip[];
+  // The ring and objectif need Mon Bac's standing; a diagnostic-only level has no objectif.
+  const withTarget = myLevel?.source === 'estimate' || myLevel?.source === 'readiness';
+  const est = myLevel ? myLevel.unit === '/20' : standing.mode === 'estimate';
+  const objectif = est ? (standing.target20 ?? Math.round(standing.targetPct / 5)) : standing.targetPct;
+  const ring = levelState === 'measured' && myLevel
+    ? { value: est ? myLevel.value * 5 : myLevel.value, target: withTarget ? (est ? objectif * 5 : objectif) : null, big: String(myLevel.value), unit: est ? '/20' : '%' }
+    : levelState === 'unmeasured' ? { value: null, empty: true } : null;
+  const levelDetail = levelState === 'measured' && myLevel
+    ? [withTarget ? t(`Objectif ${objectif}`, `Objektif ${objectif}`) : '', myLevel.without ?? ''].filter(Boolean).join(META_SEP) : '';
+  const focalTitle = missingGrade ? t('Choisis ta classe', 'Chwazi klas ou') : goalName;
+  const focalSpoken = [focalTitle, metaLine(...chips.map((c) => c.key === 'days' ? t(`${standing.daysLeft} jours avant ${examWord}`, `${standing.daysLeft} jou anvan ${examWord}`) : c.label)),
+    levelState === 'measured' && myLevel ? [myLevel.spoken, withTarget ? t(`objectif ${objectif}`, `objektif ${objectif}`) : ''].filter(Boolean).join(', ')
+      : levelState === 'unmeasured' ? t('Mon niveau : pas encore mesuré', 'Nivo mwen : poko mezire') : ''].filter(Boolean).join(', ') || examName;
+
+  // ── Prépare-toi carousel cards (every door of the old rows, real numbers) ──
+  const packCount = Number(/^(\d+)/.exec(packs.subtitle ?? '')?.[1] ?? 0);
+  const waitingCount = Number(/^(\d+)/.exec(packs.waiting ?? '')?.[1] ?? 0);
+  const prepCards: PrepCard[] = [
+    quizRow ? { key: 'quiz', testID: 'exam-row-quiz', art: artFor('examens.quizRapides'), title: t('Quiz rapides', 'Quiz rapid'), meta: t('Par notion', 'Pa nosyon'), onPress: openQuizzes } : null,
+    !scopeEmpty ? { key: 'annales', testID: 'exam-row-annales', art: artFor('examens.annales'), title: t('Annales', 'Ansyen egzamen'),
+      meta: vm.annales.total > 0 ? t(`${vm.annales.total} sujets`, `${vm.annales.total} sijè`) : t('Années passées', 'Ane pase yo'), icon: vm.annales.total > 0 ? FileText : undefined,
+      accessibilityLabel: [t('Annales officielles', 'Ansyen egzamen ofisyèl'), annalesMeta].filter(Boolean).join(', '), onPress: openAll } : null,
+    blancRow ? { key: 'blanc', testID: 'exam-row-blanc', art: artFor('examens.bacBlanc'), title: blancRow.title,
+      live: blancRow.live ? t('En cours', 'Ap fèt') : null,
+      meta: blancRow.live ? blancRow.meta : bacBlancOn
+        ? (bb.composition ? t(`${bb.composition.papers.length} épreuves`, `${bb.composition.papers.length} eprev`) : t('Chronométré', 'Ak revèy'))
+        : durationLabel(vm.mock?.minutes) || (vm.mock ? subjectDisplayName(vm.mock.subject) : ''),
+      icon: !blancRow.live && !bacBlancOn && vm.mock?.minutes ? Clock : undefined,
+      accessibilityLabel: [blancRow.title, blancRow.meta, blancRow.live ? t('En cours', 'Ap fèt') : ''].filter(Boolean).join(', '), onPress: blancRow.onPress } : null,
+    { key: 'plan', testID: 'exam-row-plan', art: artFor('examens.plan'), title: t('Plan de révision', 'Plan revizyon'),
+      meta: !own || !vm.plan || !cal.planStart || weekPlanned === 0 ? t('À organiser', 'Pou òganize')
+        : t(`${weekDone} / ${weekPlanned} séances`, `${weekDone} / ${weekPlanned} sesyon`),
+      accessibilityLabel: [t('Plan de révision', 'Plan revizyon'), planMeta].join(', '), onPress: openPlan },
+    { key: 'revision', testID: 'exam-row-revision', art: artFor('examens.pointsFaibles'), title: t('Points faibles', 'Pwen fèb'),
+      meta: revisionDue > 0 ? t(`${revisionDue} à revoir`, `${revisionDue} pou revize`) : t('Tes erreurs', 'Erè ou yo'), icon: revisionDue > 0 ? RotateCcw : undefined,
+      accessibilityLabel: revisionDue > 0 ? t(`Tes points faibles, ${revisionDue} à revoir`, `Pwen fèb ou yo, ${revisionDue} pou revize`) : t('Tes points faibles', 'Pwen fèb ou yo'), onPress: openRevision },
+    { key: 'frequent', testID: 'exam-row-frequent', art: artFor('examens.chapitresCles'), title: t('Chapitres clés', 'Chapit kle'),
+      meta: t('D’après les sujets', 'Dapre sijè yo'), accessibilityLabel: [t('Chapitres clés', 'Chapit kle'), frequentMeta].join(', '), onPress: () => setFrequentOpen(true) },
+    { key: 'offline', testID: 'exam-row-offline', art: artFor('examens.horsLigne'), title: t('Hors ligne', 'San entènèt'),
+      meta: waitingCount > 0 ? t(`${waitingCount} en attente`, `${waitingCount} ap tann`)
+        : packCount > 0 ? t(`${packCount} paquet${packCount > 1 ? 's' : ''}`, `${packCount} pake`) : t('À télécharger', 'Pou telechaje'),
+      icon: waitingCount > 0 ? undefined : packCount > 0 ? Download : undefined,
+      accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '), onPress: openOffline },
+  ].filter(Boolean) as PrepCard[];
+
+  // ── Ta progression: one small card per measured subject ──────────────────
+  const subjectCards: SubjectRingCard[] = measuredAll.map(({ s, m }) => ({
+    key: s.subject, subject: s.subject, name: subjectDisplayName(s.subject), bar: m!.bar,
+    value: String(m!.value).replace(/^(≈\s*)+/, '').trim(), unit: m!.unit.trim(),
+    status: subjectStatus(s, standing.target20, standing.targetPct, valueMode, t),
+    spoken: m!.spoken, onPress: () => openSubject(s.subject),
+  }));
+
+  // ── Après le Bac / Ton examen tiles ─────────────────────────────────────
+  const setupTitle = exam.kind === 'bac' ? (exam.track ? t('Changer de série', 'Chanje seri') : t('Choisir ta filière', 'Chwazi filyè ou'))
+    : exam.kind === 'concours' ? t('École visée', 'Lekòl ou vize') : t('Ma classe', 'Klas mwen');
+  const afterTiles: MiniTile[] = [
+    prefacTile ? { key: 'prefac', testID: 'exam-row-prefac', art: artFor('examens.prefac'), title: 'Préfac', meta: t('Université', 'Inivèsite'),
+      accessibilityLabel: t('Préfac, entrée à l’université', 'Prefak, antre nan inivèsite'), onPress: openPrefac } : null,
+    !prefacTile ? { key: 'setup', testID: 'exam-row-setup', art: exam.kind === 'concours' ? artFor('examens.ecoleVisee') : artFor('examens.filiere'), title: setupTitle,
+      meta: metaLine(examName, gradeName), onPress: openSheet } : null,
+    { key: 'other', testID: 'exam-row-other', art: artFor('examens.autres'), title: t('Autres examens', 'Lòt egzamen'), meta: t('Toutes les classes', 'Tout klas yo'), onPress: openOther },
+  ].filter(Boolean) as MiniTile[];
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -457,22 +523,23 @@ export default function ExamLandingScreen() {
         scrollEventThrottle={32}
         onScroll={(e) => {
           const y = e.nativeEvent.contentOffset.y;
-          const c = y > 64; if (c !== compact) setCompact(c);
+          const c = y > 56; if (c !== compact) setCompact(c);
         }}
       >
+        {/* P4-R5: no subtitle line — the focal card's chip carries the countdown. */}
         <PackHeader
           title={t('Examens', 'Egzamen')}
-          subtitle={subtitle}
-          style={{ paddingBottom: 8 }}
+          subtitle={headerHasDays ? null : subtitle}
+          style={{ paddingBottom: 4 }}
           right={<IconButton icon={History} color={colors.muted} accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')} onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />}
         />
         <View style={{ paddingHorizontal: PACK_GUTTER }}>
           {/* Examen en cours: ring, paper, Reprendre. */}
           {resume ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, marginTop: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, marginTop: 4 }}>
               {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
               </View>
               <TextLink
@@ -491,62 +558,46 @@ export default function ExamLandingScreen() {
             </View>
           ) : null}
 
-          {/* The one focal card (R3): the student's own exam with its real
-              readiness line (Mon niveau estimé, the same standing Accueil reads).
-              Always drawn, so nothing pops in; only its level line waits. */}
-          <PackSectionTitle title={own ? objectiveTitle(exam.kind, t) : t('Ton examen', 'Egzamen ou')} first={!resume} />
-          <GoalCard
-            art={exam.kind === 'concours' ? artFor('examens.prefac') : artFor('examens.bac')}
-            title={exam.missing.includes('grade') ? t('Choisis ta classe', 'Chwazi klas ou') : goalName}
-            meta={metaLine(exam.kind === 'bac' && exam.track ? exam.track : '', sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : '', gradeName)}
-            standing={standing}
-            level={!own ? 'none' : vm.loading.readiness ? 'loading' : measuredLevel ? 'measured' : 'unmeasured'}
-            t={t}
-            onPress={!own || exam.missing.includes('grade') ? openSheet
-              : !vm.loading.readiness && !measuredLevel && diagnosticFirst ? startTodayShared : openProgress}
-            examName={examName}
-          />
+          {/* The one focal card (R3/R5): the student's own exam — série /
+              session / countdown chips, "Mon niveau estimé" and the level
+              ring with the objectif as its tick (the same level Accueil reads).
+              Always drawn, so nothing pops in; only its level waits.
+              ONE tap target (R4): the card opens the readiness page. */}
+          <View style={{ marginTop: resume ? 4 : 12 }}>
+            <ExamFocalCard
+              title={focalTitle}
+              chips={chips}
+              levelLabel={levelState === 'measured' && myLevel ? myLevel.label : levelState === 'unmeasured' ? t('Niveau pas encore mesuré', 'Nivo poko mezire') : null}
+              levelDetail={levelDetail}
+              ring={missingGrade ? null : ring}
+              art={exam.kind === 'concours' ? artFor('examens.prefac') : artFor('examens.bac')}
+              loading={levelState === 'loading'}
+              onPress={!own || exam.missing.includes('grade') ? openSheet : openProgress}
+              accessibilityLabel={focalSpoken}
+            />
+          </View>
 
-          {/* This week of the plan: tap a day, read its one line. */}
-          {own && vm.plan ? (
+          {/* This week of the plan: tap a day, read its card. */}
+          {/* R4: hidden until the week holds at least one planned day (no strip of empty rings). */}
+          {own && vm.plan && weekHasPlan(vm.plan.week) ? (
             <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startPlanItem} onPlan={openPlan} is9e={exam.kind === '9e'}
+              todayTask={today.task}
               todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null}
-              todayDone={todayIsDone} busy={planBusy || today.busy}
+              todayDone={todayIsDone} busy={today.busy}
               mockPaper={vm.mock ? { subject: vm.mock.subject, minutes: vm.mock.minutes } : null}
               bacBlanc={bacBlancLine} onBacBlanc={bacBlancOn ? openBacBlanc : undefined} planLink={false} />
           ) : null}
 
-          {/* Prépare-toi: every door of the old shortcuts, as illustrated rows. */}
-          <PackSectionTitle title={t('Prépare-toi', 'Prepare ou')} />
-          {quizRow ? (
-            <PackRow art={artFor('examens.quizRapides')} title={t('Quiz rapides', 'Quiz rapid')} subtitle={t('Une notion, quelques questions', 'Yon nosyon, kèk kesyon')} onPress={openQuizzes} testID="exam-row-quiz" />
-          ) : null}
-          {!scopeEmpty ? (
-            <PackRow art={artFor('examens.annales')} title={t('Annales officielles', 'Ansyen egzamen ofisyèl')}
-              subtitle={annalesMeta || t('Sujets des années précédentes', 'Sijè ane pase yo')} onPress={openAll} testID="exam-row-annales" />
-          ) : null}
-          {blancRow ? (
-            <PackRow art={artFor('examens.bacBlanc')} title={blancRow.title} testID="exam-row-blanc"
-              subtitle={blancRow.live ? (
-                <StatusTag state="mastered" label={t('En cours', 'Ap fèt')} detail={blancRow.meta} style={{ marginTop: 1 }} />
-              ) : blancRow.meta}
-              onPress={blancRow.onPress}
-              accessibilityLabel={[blancRow.title, blancRow.meta, blancRow.live ? t('En cours', 'Ap fèt') : ''].filter(Boolean).join(', ')} />
-          ) : null}
-          <PackRow art={artFor('examens.plan')} title={t('Plan de révision', 'Plan revizyon')} subtitle={planMeta} onPress={openPlan} testID="exam-row-plan" />
-          <PackRow art={artFor('examens.pointsFaibles')} title={t('Tes points faibles', 'Pwen fèb ou yo')} testID="exam-row-revision"
-            subtitle={metaLine(t('Tes erreurs', 'Erè ou yo'), t('À revoir', 'Pou revize'))} badge={revisionDue} onPress={openRevision}
-            accessibilityLabel={revisionDue > 0 ? t(`Tes points faibles, ${revisionDue} à revoir`, `Pwen fèb ou yo, ${revisionDue} pou revize`) : t('Tes points faibles', 'Pwen fèb ou yo')} />
-          <PackRow art={artFor('examens.chapitresCles')} title={t('Chapitres clés', 'Chapit kle')} subtitle={frequentMeta} onPress={() => setFrequentOpen(true)} testID="exam-row-frequent" />
-          <PackRow art={artFor('examens.horsLigne')} title={t('Hors ligne', 'San entènèt')} subtitle={packs.subtitle || t('Sujets téléchargés', 'Sijè telechaje')} onPress={openOffline} last testID="exam-row-offline"
-            accessibilityLabel={[t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. ')} />
+          {/* Prépare-toi (P4-R5): every door as a small card in one carousel. */}
+          <ExamSectionTitle title={t('Prépare-toi', 'Prepare ou')} />
+          <PrepCarousel cards={prepCards} gutter={PACK_GUTTER} />
 
-          {/* Ta progression: one bar per subject (real mastery), tap = its readiness page. */}
+          {/* Ta progression: one card per measured subject (ring + status), tap = its readiness page. */}
           {vm.loading.catalog ? (
             <>
-              <PackSectionTitle title={t('Ta progression', 'Pwogrè ou')} />
+              <ExamSectionTitle title={t('Ta progression', 'Pwogrè ou')} />
               <SkeletonGroup>
-                <Skeleton width="100%" height={180} radius={CORNER} />
+                <Skeleton width="100%" height={112} radius={CORNER} />
               </SkeletonGroup>
             </>
           ) : vm.catalogFailed && vm.subjects.length === 0 ? (
@@ -556,43 +607,28 @@ export default function ExamLandingScreen() {
                 onRetry={vm.retryCatalog}
               />
             </View>
-          ) : progressRows.length === 0 ? (
+          ) : subjectCards.length === 0 ? (
             // Nothing measured yet: no section (the focal card says it and
-            // leads to the level test). Never a card of empty bars.
+            // leads to the level test). Never a card of empty rings.
             null
           ) : (
             <>
-              <PackSectionTitle title={t('Ta progression', 'Pwogrè ou')}
-                action={vm.subjects.length > PROGRESS_ROWS ? t('Tout voir', 'Wè tout') : undefined}
+              <ExamSectionTitle title={t('Ta progression', 'Pwogrè ou')}
+                action={vm.subjects.length > subjectCards.length ? t('Tout voir', 'Wè tout') : undefined}
                 actionLabel={t(`Toutes les matières, ${vm.subjects.length}`, `Tout matyè yo, ${vm.subjects.length}`)}
                 onAction={() => setListOpen(true)} />
-              <PackCard style={{ paddingVertical: 4 }}>
-                {progressRows.map(({ s, m }) => (
-                  <Press key={s.subject} onPress={() => openSubject(s.subject)} accessibilityRole="button"
-                    accessibilityLabel={[subjectDisplayName(s.subject), m!.spoken].join(', ')}
-                    style={({ pressed }) => ({ paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
-                    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                      <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{subjectDisplayName(s.subject)}</Text>
-                      <Text testID="exam-progress-value" style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{progressValueText(m!)}</Text>
-                    </View>
-                    <PackBar value={m!.bar} style={{ marginTop: 8 }} />
-                  </Press>
-                ))}
-              </PackCard>
+              <SubjectRingRail cards={subjectCards} gutter={PACK_GUTTER} />
             </>
           )}
 
-          {/* Préfac (after the Bac) + the setup sheet (filière, class or école
-              visée) + every other exam. R3: Préfac is a row, not a second cover. */}
-          <PackSectionTitle title={prefacTile ? t('Après le Bac', 'Apre Bak la') : t('Ton examen', 'Egzamen ou')} />
-          {prefacTile ? (
-            <PackRow art={artFor('examens.prefac')} title="Préfac" subtitle={t('Entrée à l’université', 'Antre nan inivèsite')} onPress={openPrefac} testID="exam-row-prefac" />
-          ) : null}
-          <PackRow art={exam.kind === 'concours' ? artFor('examens.ecoleVisee') : artFor('examens.filiere')} title={exam.kind === 'bac' ? t('Choisir ta filière', 'Chwazi filyè ou') : exam.kind === 'concours' ? t('Choisir ton école visée', 'Chwazi lekòl ou vize') : t('Changer de classe', 'Chanje klas')}
-            subtitle={exam.kind === 'bac' ? (exam.track ? t(`Série ${exam.track}`, `Seri ${exam.track}`) : t('Pas encore choisie', 'Poko chwazi'))
-              : metaLine(examName, gradeName)}
-            onPress={openSheet} testID="exam-row-setup" />
-          <PackRow art={artFor('examens.autres')} title={t('Autres examens', 'Lòt egzamen')} subtitle={t('Toutes les classes', 'Tout klas yo')} onPress={openOther} last testID="exam-row-other" />
+          {/* Après le Bac: Préfac + every other exam as two small tiles; the
+              filière (setup sheet) is the section's link. Other exams: the
+              class / école visée + every other exam. */}
+          <ExamSectionTitle title={prefacTile ? t('Après le Bac', 'Apre Bak la') : t('Ton examen', 'Egzamen ou')}
+            action={prefacTile ? setupTitle : undefined}
+            actionLabel={exam.track ? t(`Série ${exam.track}, changer`, `Seri ${exam.track}, chanje`) : setupTitle}
+            onAction={prefacTile ? openSheet : undefined} />
+          <MiniTiles tiles={afterTiles} />
         </View>
       </ScrollView>
 
@@ -610,13 +646,6 @@ export default function ExamLandingScreen() {
   );
 }
 
-/** Rows shown under "Ta progression" before "Tout voir". */
-const PROGRESS_ROWS = 5;
-
-function objectiveTitle(kind: 'bac' | '9e' | 'concours', t: (fr: string, ht: string) => string): string {
-  return kind === '9e' ? t('Ton objectif 9ᵉ AF', 'Objektif 9yèm AF ou') : kind === 'concours' ? t('Ton objectif concours', 'Objektif konkou ou') : t('Ton objectif bac', 'Objektif bak ou');
-}
-
 /** The class, as the setup sheet names it ("NS IV", "9ᵉ AF", "Après le Bac"). */
 export function classLabel(grade: string | null | undefined, t: (fr: string, ht: string) => string): string {
   const g = String(grade ?? '').trim();
@@ -627,71 +656,3 @@ export function classLabel(grade: string | null | undefined, t: (fr: string, ht:
   if (/post|bac/i.test(g)) return t('Après le Bac', 'Apre Bak');
   return g;
 }
-
-/**
- * The Examens focal card (R3): the exam (art 64, title, série / session /
- * class) and, under it, its real readiness line: "Mon niveau estimé" with
- * ≈ n/20 or ≈ n %, the objectif and the meter (the same standing Accueil
- * shows). Not measured yet: "Pas encore mesuré" and the way to measure it,
- * no empty meter. While the level loads, its slot is reserved (no pop).
- */
-function GoalCard({ art, title, meta, standing, level, t, onPress, examName }: {
-  art: IllustrationName; title: string; meta: string;
-  standing: { mode: string; estimate20?: number; pct?: number; target20: number | null; targetPct: number; excluded: string[] };
-  level: 'none' | 'loading' | 'measured' | 'unmeasured';
-  t: (fr: string, ht: string) => string; onPress: () => void; examName: string;
-}) {
-  const { colors, isDark } = useTheme();
-  const est = standing.mode === 'estimate';
-  const meterValue = est && standing.estimate20 != null ? standing.estimate20 * 5 : standing.pct ?? null;
-  const meterTarget = est && standing.target20 != null ? standing.target20 * 5 : standing.targetPct;
-  const objectif = est ? (standing.target20 ?? Math.round(standing.targetPct / 5)) : standing.targetPct;
-  const without = est && standing.excluded.length > 0
-    ? t(`hors ${standing.excluded.map((x) => subjectDisplayName(x).toLowerCase()).join(', ')}`, `san ${standing.excluded.map((x) => subjectDisplayName(x).toLowerCase()).join(', ')}`)
-    : '';
-  const label = t('Mon niveau estimé', 'Nivo mwen estime');
-  const spoken = level === 'measured'
-    ? [label, est ? t(`environ ${standing.estimate20} sur 20`, `anviwon ${standing.estimate20} sou 20`) : t(`environ ${standing.pct} %`, `anviwon ${standing.pct} %`), t(`objectif ${objectif}`, `objektif ${objectif}`), without].filter(Boolean).join(', ')
-    : level === 'unmeasured' ? t('Mon niveau : pas encore mesuré', 'Nivo mwen : poko mezire') : '';
-  // R4 (Ted: the top cards are too big): ≤ 112pt. Art 48; the title, the
-  // série / session line, and the level merged into the text column as its
-  // last line ("Mon niveau estimé ≈ 11 /20"); the meter and the objectif
-  // share one thin line under it. Nothing dropped, no separate block.
-  const levelLine = level === 'loading' ? (
-    <Skeleton width="70%" height={14} radius={CORNER} style={{ marginTop: 5 }} />
-  ) : level === 'measured' ? (
-    <Text testID="exam-goal-level" numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>
-      {`${label} `}
-      <Text style={{ fontFamily: fonts.heading, color: colors.ink }}>{est ? `≈ ${standing.estimate20 ?? ''}` : `≈ ${standing.pct ?? ''} %`}</Text>
-      {est ? <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{' /20'}</Text> : null}
-    </Text>
-  ) : level === 'unmeasured' ? (
-    <Text testID="exam-goal-unmeasured" numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.azure }}>
-      {t('Mesurer mon niveau', 'Mezire nivo mwen')}
-    </Text>
-  ) : null;
-  return (
-    <PackCard onPress={onPress} testID="exam-goal-card" style={{ paddingVertical: 14, paddingHorizontal: 14 }} accessibilityLabel={[title, meta, spoken].filter(Boolean).join(', ') || examName}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <IllustrationTile name={art} size={48} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-          {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
-            {meta}
-          </Text> : null}
-          {levelLine}
-        </View>
-        <Icon as={ChevronRight} color={quietGrey(isDark)} size="md" />
-      </View>
-      {level === 'measured' && meterValue != null ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-          <Meter value={meterValue} target={meterTarget} height={4} style={{ flex: 1 }} />
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-            {[t(`Objectif ${objectif}${est ? ' /20' : ' %'}`, `Objektif ${objectif}${est ? ' /20' : ' %'}`), without].filter(Boolean).join(META_SEP)}
-          </Text>
-        </View>
-      ) : null}
-    </PackCard>
-  );
-}
-

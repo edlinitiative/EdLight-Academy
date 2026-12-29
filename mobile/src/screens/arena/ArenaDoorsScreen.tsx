@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Users, School as SchoolIcon, Share2, Zap } from 'lucide-react-native';
-import { useTheme, typeScale } from '../../theme/theme';
+import { useTheme, typeScale, fonts } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { ArenaScreen, ArenaButton, ArenaStateView, StaleBanner } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
@@ -217,7 +217,7 @@ export default function ArenaDoorsScreen() {
               {arrivals.map((name, i) => (
                 <StageEnter key={`${name}-${i}`} playKey={name} index={i}>
                   <Text style={[typeScale.body, { color: colors.ink }]}>
-                    <Text style={{ fontWeight: '700' }}>{name}</Text>
+                    <Text style={{ fontFamily: fonts.bold }}>{name}</Text>
                     {t(' est entré dans l’Arène', ' antre nan Arèn nan')}
                   </Text>
                 </StageEnter>

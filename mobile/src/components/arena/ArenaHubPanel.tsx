@@ -43,6 +43,7 @@ import arenaHaptics from './arenaHaptics';
 import { hubEventCopy, formatEventDate } from './arenaHubCopy';
 import { CHALLENGE_ROUND } from '../../utils/triviaIntent';
 import Icon from '../ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 export interface ArenaHubPanelProps {
   /** Start a practice round (Jeux). */
@@ -173,7 +174,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           {schoolName ? (
             <SchoolCrest name={schoolName} size={64} />
           ) : (
-            <View style={{ width: 64, height: 64, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
+            <View style={{ width: 64, height: 64, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface }}>
               <Icon as={SchoolIcon} color={C.muted} size="lg" />
             </View>
           )}
@@ -247,12 +248,12 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
       {/* ── The one event action ──────────────────────────────────────── */}
       {hub.status === 'loading' ? (
-        <ArenaPanel style={{ padding: 16, borderRadius: 0 }}>
+        <ArenaPanel style={{ padding: 16, borderRadius: CORNER }}>
           <Text style={[arenaType.status, { color: C.muted }]}>{t('Recherche des championnats…', 'N ap chèche chanpyona yo…')}</Text>
         </ArenaPanel>
       ) : fault ? (
         // A failed query is NEVER "nothing scheduled".
-        <ArenaPanel tone="warn" style={{ padding: 16, borderRadius: 0 }}>
+        <ArenaPanel tone="warn" style={{ padding: 16, borderRadius: CORNER }}>
           <Text style={[arenaType.name, { color: C.ink }]}>{fault.title}</Text>
           <Text style={[arenaType.status, { color: C.inkSoft }]}>{fault.body}</Text>
           <ArenaButton label={t('Réessayer', 'Eseye ankò')} onPress={hub.retry} />
@@ -368,11 +369,11 @@ function HubRow({ icon, title, sub, badge, onPress }: { icon: React.ReactNode; t
       accessibilityLabel={[title, badge, sub].filter(Boolean).join(' — ')}
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76,
-        paddingHorizontal: 16, paddingVertical: 12, borderRadius: 0,
+        paddingHorizontal: 16, paddingVertical: 12, borderRadius: CORNER,
         backgroundColor: C.surface,
       }}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
+      <View style={{ width: 48, height: 48, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}>
         {icon}
       </View>
       <View style={{ flex: 1, gap: 2 }}>

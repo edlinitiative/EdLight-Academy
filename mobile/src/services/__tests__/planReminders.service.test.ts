@@ -36,7 +36,10 @@ import { generateCalendar } from '../../utils/studyCalendar';
 import { localDateKey } from '../../utils/dailyPractice';
 import { planReminderId, REMINDER_SEP } from '../../utils/planReminders';
 
-const today = localDateKey();
+// The suite's fixed clock (below): the plan is built for THAT day, not the
+// machine's (module scope runs before beforeAll's fake timers).
+const NOW = new Date(2026, 11, 28, 9, 0);
+const today = localDateKey(NOW);
 const snapshot = (): PlanReminderSnapshot => ({
   items: generateCalendar({ today, examDate: '2027-06-28', subjects: ['Physique', 'Chimie'] }).slice(0, 15),
   subjectNames: { Physique: 'Physique', Chimie: 'Chimie' },
@@ -46,7 +49,7 @@ const snapshot = (): PlanReminderSnapshot => ({
 });
 const plan = () => mockScheduled.filter((n) => String(n.content.data?.type).startsWith('plan-'));
 
-beforeAll(() => { jest.useFakeTimers({ now: new Date(2026, 11, 28, 9, 0), doNotFake: ['nextTick', 'setImmediate'] }); });
+beforeAll(() => { jest.useFakeTimers({ now: NOW, doNotFake: ['nextTick', 'setImmediate'] }); });
 afterAll(() => jest.useRealTimers());
 beforeEach(async () => {
   await AsyncStorage.clear();

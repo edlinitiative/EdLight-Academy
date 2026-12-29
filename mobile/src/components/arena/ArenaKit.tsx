@@ -24,6 +24,7 @@ import type { EventStatus, LivePhase } from '../../utils/arenaViewState';
 import useNightStatusBar from './useNightStatusBar';
 import { statusLabelText, type StatusLabel } from '../../utils/arenaStatus';
 import AppIcon from '../ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
@@ -130,7 +131,7 @@ export function ArenaButton({
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
         paddingHorizontal: 14, paddingVertical: 10,
         // Square, like every button in the app (round 5).
-        borderRadius: 0,
+        borderRadius: CORNER,
         backgroundColor: primary ? C.coral : choice ? C.secondary : 'transparent',
         // Disabled primary: azureFill at 30% with its white label.
         opacity: off && !busy ? (primary ? 0.3 : 0.5) : 1,
@@ -279,7 +280,7 @@ export function StaleBanner({ t, onRetry }: { t: T; onRetry?: () => void }) {
       accessibilityLiveRegion="polite"
       style={{
         flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12,
-        borderRadius: 0, backgroundColor: C.warnSoft,
+        borderRadius: CORNER, backgroundColor: C.warnSoft,
       }}
     >
       <AppIcon as={WifiOff} color={C.warn} size="sm" />

@@ -27,6 +27,7 @@ import ArenaGradeSheet from '../../components/arena/ArenaGradeSheet';
 import ArenaWarmUp from '../../components/arena/ArenaWarmUp';
 import ArenaDemoLoop from '../../components/arena/ArenaDemoLoop';
 import Icon from '../../components/ui/Icon';
+import { CORNER } from '../../theme/theme';
 
 /**
  * The Lobby — from announcement to doors.
@@ -299,7 +300,7 @@ export default function ArenaLobbyScreen() {
                 style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 }}
               >
                 <View style={{
-                  width: 20, height: 20, borderRadius: 0, marginTop: 1,
+                  width: 20, height: 20, borderRadius: CORNER, marginTop: 1,
                   alignItems: 'center', justifyContent: 'center',
                   borderWidth: 1.5,
                   borderColor: attested ? colors.azure : colors.border,

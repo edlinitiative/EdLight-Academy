@@ -100,7 +100,7 @@ export default function ArenaNameSheet({
             keyboardAppearance="dark"
             selectionColor={C.coral}
             style={{
-              minHeight: 48, borderRadius: 0, paddingHorizontal: 16, paddingVertical: 14,
+              minHeight: 48, borderRadius: CORNER, paddingHorizontal: 16, paddingVertical: 14,
               color: C.ink, backgroundColor: C.surfaceAlt,
               fontFamily: fonts.regular, fontSize: 15,
             }}
@@ -112,7 +112,7 @@ export default function ArenaNameSheet({
             accessibilityLabel={`${t('Le public verra', 'Piblik la ap wè')} ${audienceName ?? ''}`}
             style={{
               flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48,
-              paddingHorizontal: 14, paddingVertical: 12, borderRadius: 0,
+              paddingHorizontal: 14, paddingVertical: 12, borderRadius: CORNER,
               backgroundColor: C.surfaceRaised,
             }}
           >

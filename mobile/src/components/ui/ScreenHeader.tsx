@@ -85,7 +85,7 @@ export function Wordmark({ size = 27 }: { size?: number }) {
       accessibilityRole="header"
       accessibilityLabel="EdLight"
       maxFontSizeMultiplier={1.2}
-      style={{ fontFamily: fonts.numeral, fontSize: size, lineHeight: Math.round(size * 1.2), letterSpacing: -1.7 * (size / 27), color: colors.ink }}
+      style={{ fontFamily: fonts.wordmark, fontSize: size, lineHeight: Math.round(size * 1.2), letterSpacing: -1.7 * (size / 27), color: colors.ink }}
     >
       edlight<Text style={{ color: colors.azure }}>.</Text>
     </Text>

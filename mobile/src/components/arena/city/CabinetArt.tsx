@@ -5,6 +5,7 @@ import type { CabinetKey } from '../arcadeCabinets';
 import type { StoryProgress } from '../../../../../shared/arenaStory';
 import StoryMapArt from './StoryMapArt';
 import { fonts } from '../../../theme/theme';
+import { CORNER } from '../../../theme/theme';
 
 /**
  * The little "screen" inside each arcade cabinet — one illustration per mode,
@@ -26,7 +27,7 @@ function CabinetArt({ kind, accent, width, progress }: { kind: CabinetKey; accen
     return (
       <View style={{ height: h, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 }}>
         {tiles.map((s, i) => (
-          <View key={s} style={{ minWidth: 40, paddingHorizontal: 6, height: 28, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? '#13243F' : '#18304F' }}>
+          <View key={s} style={{ minWidth: 40, paddingHorizontal: 6, height: 28, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: i % 2 ? '#13243F' : '#18304F' }}>
             <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 13, color: i === 4 ? accent : '#DCE6FF' }}>{s}</Text>
           </View>
         ))}

@@ -7,6 +7,7 @@
  */
 import { lessonEvidence } from '../journey/home/homeJourney';
 import { lessonMinutes, chapterStills } from './courseOutline';
+import { LESSON_HERO_FRAME } from '../../data/lessonHeroFrames';
 import { withBoardCover } from './BoardCover';
 import { extractYouTubeId } from '../../utils/videoThumb';
 import { courseCoverFor } from '../../utils/courseCovers';
@@ -121,24 +122,20 @@ const PART_RE = /^(.*?)[\s\-–—:,(]*\b(?:partie|part|pati)\s*(\d+)\s*\)?\s*$/
 const plainStem = (t: string) => [...titleWords(t)].join(' ');
 
 /**
- * A lesson row's short title (R3): when a lesson title is just the chapter's
- * name plus a part number ("Nombres complexes (partie 4)" in "Les nombres
- * complexes"), or several lessons share that stem, the row says "Partie 4"
- * instead of repeating the chapter name on every row. Anything else keeps its
- * own title. The full title stays for accessibility and the player. Pure.
+ * A lesson row's short title (R4): "Partie 4" ONLY when the lesson title is
+ * literally the chapter's name plus a part number ("Nombres Complexes
+ * (Partie 4)" in "Les Nombres Complexes"). Any other title, including
+ * "Produit de Vecteurs (Partie 2)" in "Vecteurs et Produit Scalaire", is a
+ * real title and is kept whole. The full title stays for accessibility and
+ * the player. Pure.
  */
-export function lessonShortTitle(lesson: any, siblings: readonly any[], chapterTitle: string | null | undefined, isCreole = false): string {
+export function lessonShortTitle(lesson: any, _siblings: readonly any[], chapterTitle: string | null | undefined, isCreole = false): string {
   const title = String(lesson?.title ?? '').trim();
   const m = title.match(PART_RE);
   if (!m || !m[1].trim()) return title;
   const stem = plainStem(m[1]);
-  const chapter = String(chapterTitle ?? '');
-  const sameAsChapter = !!stem && (stem === plainStem(chapter) || nearDuplicateTitles(m[1], chapter));
-  const shared = !sameAsChapter && siblings.filter((l) => {
-    const mm = String(l?.title ?? '').match(PART_RE);
-    return !!mm && plainStem(mm[1]) === stem;
-  }).length >= 2;
-  return sameAsChapter || shared ? `${isCreole ? 'Pati' : 'Partie'} ${Number(m[2])}` : title;
+  const literal = !!stem && stem === plainStem(String(chapterTitle ?? ''));
+  return literal ? `${isCreole ? 'Pati' : 'Partie'} ${Number(m[2])}` : title;
 }
 
 /**
@@ -298,3 +295,19 @@ export function lessonStills(lesson: any, course?: any): string[] {
   if (own.length > 0) return own;
   return lesson?.videoUrl && course ? courseStills(course) : [];
 }
+
+/**
+ * The chapter hero's stills (R4): the video's calmest usable frame
+ * (data/lessonHeroFrames) first, then the row stills. A lesson whose own
+ * still is near-blank keeps the row rule (the pastel cover), so the hero and
+ * its row never disagree. Pure.
+ */
+export function heroStills(lesson: any, course?: any): string[] {
+  const rows = lessonStills(lesson, course);
+  const id = extractYouTubeId(lesson?.videoUrl);
+  const f = id ? LESSON_HERO_FRAME[id] : undefined;
+  if (!id || !f || BAD_STILL_VIDEO_IDS.has(id) || rows.some((u) => isBlankStill(u) && u.includes(`/${id}/`))) return rows;
+  const hero = `https://i.ytimg.com/vi/${id}/${f}.jpg`;
+  return [hero, ...rows.filter((u) => u !== hero)];
+}
+

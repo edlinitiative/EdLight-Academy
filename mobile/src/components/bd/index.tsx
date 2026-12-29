@@ -492,59 +492,16 @@ export function ProgressRing({ value, size = 44, stroke = 3, label, onSurface = 
   );
 }
 
-export type StreakDay = 'done' | 'off' | 'today' | 'todayDone';
-/** Week dots, Monday first: filled = active day, dashed ring = today still open.
- *  R20: done = success green everywhere (successInk keeps 3:1, WCAG 1.4.11);
- *  ink blue only marks today, still open. */
-/* P4-R3: not colour alone. Done = the filled disc WITH a check; today = the
- * dashed ring and an ink 13/600 letter; other days = a hollow muted ring. Each
- * day is spoken ("lundi, fait"). */
-const DAY_NAMES_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-const DAY_NAMES_HT = ['lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi', 'dimanch'];
-export function StreakDots({ days, labels, style }: { days: StreakDay[]; labels?: string[]; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  const ht = useStore((s) => s.language) === 'ht';
-  const L = labels ?? ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-  const names = ht ? DAY_NAMES_HT : DAY_NAMES_FR;
-  const doneWord = ht ? 'fèt' : 'fait';
-  const todayWord = ht ? 'jodi a' : 'aujourd’hui';
-  return (
-    <View style={[{ flexDirection: 'row', gap: 14 }, style]} accessibilityRole="summary"
-      accessibilityLabel={`${days.filter((d) => d === 'done' || d === 'todayDone').length}/7`}>
-      {days.slice(0, 7).map((d, i) => {
-        const filled = d === 'done' || d === 'todayDone';
-        const today = d === 'today' || d === 'todayDone';
-        return (
-          <View key={i} style={{ alignItems: 'center', gap: 5 }} accessible
-            accessibilityLabel={[names[i], today ? todayWord : null, filled ? doneWord : null].filter(Boolean).join(', ')}>
-            <View style={{
-              width: 14, height: 14, borderRadius: 7, borderWidth: 1.5,
-              borderStyle: d === 'today' ? 'dashed' : 'solid',
-              borderColor: filled ? colors.successInk : today ? colors.azure : colors.border,
-              backgroundColor: filled ? colors.successInk : 'transparent',
-              alignItems: 'center', justifyContent: 'center',
-            }}>
-              {filled ? (
-                <Svg width={9} height={9} viewBox="0 0 12 12">
-                  <Path d="M2.5 6.3l2.3 2.2 4.7-5" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                </Svg>
-              ) : null}
-            </View>
-            <Text style={{ fontFamily: today ? fonts.medium : fonts.regular, fontSize: 13, color: today ? colors.ink : colors.muted }}>{L[i]}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
+/* P4-R4: the week row is components/ui/WeekStrip (shared by Accueil and
+ * Examens); the old StreakDots lived here. */
 
 /** Icon + bold number pair for headers ("🔥 5", "🏆 4e") — Lucide line icon, ink blue. */
-export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress }: { icon: LucideIcon; value: string | number; unit?: string; accessibilityLabel?: string; onPress?: () => void }) {
+export function IconStat({ icon: Icon, value, unit, accessibilityLabel, onPress, size = 22 }: { icon: LucideIcon; value: string | number; unit?: string; accessibilityLabel?: string; onPress?: () => void; size?: 17 | 22 }) {
   const { colors } = useTheme();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <AppIcon as={Icon} color={colors.azure} size="md" />
-      <StatNumber value={value} unit={unit} size={22} color={colors.azure} />
+      <AppIcon as={Icon} color={colors.azure} size={size === 17 ? 'sm' : 'md'} />
+      <StatNumber value={value} unit={unit} size={size} color={colors.azure} />
     </View>
   );
   if (!onPress) return <View accessible accessibilityLabel={accessibilityLabel}>{body}</View>;
@@ -566,8 +523,10 @@ export function SectionTitle({ title, meta, action, onAction, style }: { title: 
  *  `value` strings render as a bold tabular number; `valueTone="accent"` makes
  *  it ink blue (+50 XP). `below` sits under the title (e.g. a MiniBar). */
 export function ValueRow({
-  icon: Icon, iconNode, title, subtitle, value, valueSuffix, valueTone = 'ink', valueBelow, below, chevron, onPress, accessibilityLabel, style, last,
+  icon: Icon, iconNode, title, subtitle, value, valueSuffix, valueTone = 'ink', valueBelow, below, chevron, onPress, accessibilityLabel, style, last, compact = false,
 }: {
+  /** P4-R4 (Accueil, owner: "texts too big"): title 15 medium, meta 13, value 15, 48pt min. */
+  compact?: boolean;
   icon?: LucideIcon; iconNode?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode;
   value?: React.ReactNode; valueSuffix?: string; valueTone?: 'ink' | 'accent'; valueBelow?: React.ReactNode;
   below?: React.ReactNode; chevron?: boolean; onPress?: () => void; accessibilityLabel?: string; style?: StyleProp<ViewStyle>;
@@ -576,21 +535,21 @@ export function ValueRow({
 }) {
   const { colors, isDark } = useTheme();
   const inner = (pressed: boolean) => (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 56, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }, style]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: compact ? 48 : 56, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }, style]}>
       {iconNode ?? (Icon ? <AppIcon as={Icon} color={colors.azure} size="md" /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+          ? <Text numberOfLines={1} style={compact ? { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink } : { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
           : title}
         {subtitle ? (typeof subtitle === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
+          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
           : subtitle) : null}
         {below ? <View style={{ marginTop: 8 }}>{below}</View> : null}
       </View>
       {value != null && value !== '' ? (
         <View style={{ alignItems: 'flex-end' }}>
           {typeof value === 'string' || typeof value === 'number' ? (
-            <Text style={{ fontFamily: fonts.heading, fontSize: valueTone === 'accent' ? 15 : 17, color: valueTone === 'accent' ? colors.azure : colors.ink, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontFamily: compact ? fonts.medium : fonts.heading, fontSize: compact || valueTone === 'accent' ? 15 : 17, color: valueTone === 'accent' ? colors.azure : colors.ink, fontVariant: ['tabular-nums'] }}>
               {value}
               {valueSuffix ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{normalizePercentUnit(valueSuffix)}</Text> : null}
             </Text>

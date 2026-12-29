@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text } from 'react-native';
 import { Image } from 'lucide-react-native';
 import { useColors } from '../theme/theme';
-import { CORNER } from '../theme/theme';
+import { CORNER, fonts } from '../theme/theme';
 import Icon from './ui/Icon';
 
 interface FigureRendererProps {
@@ -16,7 +16,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       {/* Label */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 }}>
         <Icon as={Image} color={colors.muted} size="xs" />
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.faint }}>
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.faint }}>
           Figure
         </Text>
       </View>

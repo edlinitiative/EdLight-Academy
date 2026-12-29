@@ -1,19 +1,14 @@
 import React from 'react';
 import { defineIllustration } from './base';
 
-/** Régularité: a week strip, four days checked, today waiting in gold. */
+/** Régularité: the streak flame, a gold heart burning inside it. */
 const StreakArt = defineIllustration('streak', 'economics', (k) => {
   const { p } = k;
   return (
     <>
-    {k.rr(14, 42, 104, 46, { hero: true, r: 10 })}
-    {k.rr(24, 56, 18, 18, { fill: p.deep, line: true, r: 4 })}
-    {k.ln('M29 65L32 68L37 62', { c: p.paper, w: 1.1 })}
-    {k.rr(48, 56, 18, 18, { fill: p.deep, line: true, r: 4 })}
-    {k.ln('M53 65L56 68L61 62', { c: p.paper, w: 1.1 })}
-    {k.rr(72, 56, 18, 18, { fill: p.deep, line: true, r: 4 })}
-    {k.ln('M77 65L80 68L85 62', { c: p.paper, w: 1.1 })}
-    {k.rr(96, 56, 18, 18, { fill: p.gold, line: true, r: 4 })}
+    {k.pa('M65 112C40 112 26 94 30 74C33 60 42 52 46 38C54 46 57 54 57 62C63 50 67 36 63 16C86 30 103 54 100 80C98 98 86 112 65 112Z', { fill: p.deep, hero: true })}
+    {k.pa('M65 104C53 104 46 95 48 85C50 77 56 73 58 65C64 72 66 78 66 83C70 79 73 74 74 68C81 76 84 86 82 93C80 100 74 104 65 104Z', { fill: p.gold, line: true })}
+    {k.el(65, 117, 26, 3, { fill: p.mid })}
     </>
   );
 });

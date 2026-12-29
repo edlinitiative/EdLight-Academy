@@ -474,6 +474,7 @@ export default function NextStepCard({
           onPress={press}
           accessibilityLabel={`${cta}. ${[title, metaLine].filter(Boolean).join('. ')}`}
           style={{ borderBottomWidth: 0, paddingVertical: 10 }}
+          compact
         />
       );
     }

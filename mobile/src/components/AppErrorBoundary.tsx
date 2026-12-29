@@ -3,7 +3,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import useStore from '../contexts/store';
 import { reportRenderError } from '../services/telemetry';
-import { CORNER } from '../theme/theme';
+import { CORNER, fonts } from '../theme/theme';
 
 /**
  * Containment for render errors — at the root (around the whole navigator)
@@ -146,13 +146,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   title: {
-    fontFamily: 'PlusJakartaSans-Bold',
+    fontFamily: fonts.heading,
     fontSize: 22,
     letterSpacing: -0.5,
     textAlign: 'center',
     marginBottom: 10,
   },
   body: {
+    fontFamily: fonts.regular,
     fontSize: 15,
     lineHeight: 21,
     textAlign: 'center',
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: {
+    fontFamily: fonts.bold,
     fontSize: 15,
-    fontWeight: '700',
   },
 });

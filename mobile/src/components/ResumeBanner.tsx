@@ -76,7 +76,7 @@ export default function ResumeBanner({ inline = false }: { inline?: boolean } = 
     />
   );
   // Home's "Pour aujourd’hui": the same row, without its hairline.
-  if (inline) return React.cloneElement(row, { style: { borderBottomWidth: 0, paddingVertical: 10 } });
+  if (inline) return React.cloneElement(row as React.ReactElement<any>, { style: { borderBottomWidth: 0, paddingVertical: 10 }, compact: true });
   return (
     <View style={{ marginHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
       {row}

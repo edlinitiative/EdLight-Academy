@@ -13,7 +13,7 @@ import useStore from '../contexts/store';
 import { tapLight } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { JS_TAB_BAR } from '../onboarding/tourGeometry';
-import { lightColors, darkColors } from '../theme/theme';
+import { lightColors, darkColors, fonts } from '../theme/theme';
 
 import { DashboardTab, CoursesTab, ExamsTab, TriviaTab, SchoolTab } from './tabScreens';
 
@@ -142,7 +142,7 @@ function TabItem({
       />
       <Animated.View style={[glyphStyle, { alignItems: 'center', gap: 2 }]}>
         <TabIcon name={icon} color={color} size={ICON_SIZE} focused={focused} />
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: 'SourceSans3-SemiBold', fontSize: 13, lineHeight: 15, color }}>{label}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.semibold, fontSize: 13, lineHeight: 15, color }}>{label}</Text>
       </Animated.View>
     </View>
   );

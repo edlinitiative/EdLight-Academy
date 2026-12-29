@@ -56,7 +56,7 @@ import { fonts, useColorScheme, useTheme, CORNER } from '../../theme/theme';
 import { PackHeader, PackSectionTitle } from '../pack/PackKit';
 import ArenaPlaySections from '../arena/ArenaPlaySections';
 import { groupDigits } from './night';
-import { ValueRow, metaLine } from '../bd';
+import { ValueRow } from '../bd';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../../navigation/tabBarSpace';
 
@@ -185,10 +185,11 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      {/* Header (design pack): the title, "À toi de jouer / 1 250 XP", the avatar. */}
+      {/* Header (design pack): the title, the student's XP (real data only, R4:
+          no filler subtitle), the avatar. */}
       <PackHeader
         title={t('Arène', 'Arèn')}
-        subtitle={headerXp ? metaLine(t('À toi de jouer', 'Se tou pa w'), headerXp) : t('À toi de jouer', 'Se tou pa w')}
+        subtitle={headerXp ?? undefined}
         style={{ paddingBottom: 14 }}
       />
 

@@ -3,7 +3,7 @@
  * 16:9, radius 10, the pastel cover when there is no usable (or a blank) still.
  */
 import React from 'react';
-import LessonStill, { LESSON_STILL_SIZES } from '../LessonStill';
+import LessonStill, { LESSON_STILL_SIZES, STILL_EDGE_LIGHT } from '../LessonStill';
 import { BLANK_STILL_IDS } from '../../../data/lessonStillBlank';
 import { CORNER } from '../../../theme/theme';
 
@@ -44,5 +44,13 @@ describe('LessonStill', () => {
       expect(byId(r, 'lesson-still')).toHaveLength(0);
       r.unmount();
     }
+  });
+  it('light-mode edge reads on the white page (contrast >= 1.3:1, R4)', () => {
+    const lum = (h: string) => {
+      const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    expect(1.05 / (lum(STILL_EDGE_LIGHT) + 0.05)).toBeGreaterThanOrEqual(1.3);
   });
 });

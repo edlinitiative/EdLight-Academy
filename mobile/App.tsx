@@ -192,17 +192,18 @@ function AuthGate() {
 function App() {
   const { theme } = useStore();
   const authConfirmed = useStore((s) => s.authConfirmed);
-  // Two faces, matching the web: Plus Jakarta Sans 700/800 for headings and
-  // numerals (fonts.heading / fonts.headingBold), Source Sans 3 for UI and body.
+  // One face app-wide: Plus Jakarta Sans 400/500/600/700 (+800 for the wordmark).
+  // src/theme/defaultFont.tsx makes it the default for un-styled Text/TextInput.
   // Pure JS + .ttf assets on top of expo-font, so it rides an OTA update — no
   // native build. The Instrument Serif display voice is retired (fonts.display
   // now resolves to the heading face), so it is no longer loaded.
   const [fontsLoaded, fontError] = useFonts({
+    'PlusJakartaSans-Regular': require('@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'),
+    'PlusJakartaSans-Medium': require('@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'),
+    'PlusJakartaSans-SemiBold': require('@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'),
     'PlusJakartaSans-Bold': require('@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'),
+    // 800 only for the "edlight." wordmark (fonts.wordmark).
     'PlusJakartaSans-ExtraBold': require('@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf'),
-    'SourceSans3-Regular': require('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
-    'SourceSans3-SemiBold': require('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
-    'SourceSans3-Bold': require('@expo-google-fonts/source-sans-3/700Bold/SourceSans3_700Bold.ttf'),
   });
   // Drive NativeWind's dark: variants from our store theme (manual toggle, not
   // just the OS setting), so className-based dark styles track the app's theme.
