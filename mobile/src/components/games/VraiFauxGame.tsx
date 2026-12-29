@@ -107,7 +107,7 @@ export default function VraiFauxGame({
           {isCreole ? 'Poko gen kesyon' : 'Aucune question disponible'}
         </Text>
         <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
-          {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Revenez plus tard, des questions arrivent.'}
+          {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Reviens plus tard, des questions arrivent.'}
         </Text>
         <ArenaButton
           variant="secondary"

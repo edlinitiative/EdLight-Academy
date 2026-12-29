@@ -84,7 +84,7 @@ export default function ExamHistoryScreen() {
               // Raw catalog titles are the ministry's PDF header: compose a readable one.
               title: (entry ? normalizeExamTitle(entry) : '') || subjectDisplayName(subject)
                 || (custom ? t('Examen personnalisé', 'Egzamen pèsonalize') : t('Examen', 'Egzamen')),
-              meta: [lvl, entry?.year].filter(Boolean).join('  /  '),
+              meta: [lvl, entry?.year].filter(Boolean).join(' / '),
               levelSlug: RAW_LEVEL_TO_SLUG[entry?.level ?? ''] || 'terminale',
               percentage: typeof s?.percentage === 'number' ? s.percentage : null,
               submittedAtMs: s?.submittedAtMs ?? null,
@@ -120,7 +120,7 @@ export default function ExamHistoryScreen() {
         key={sx.id}
         icon={GraduationCap}
         title={t('Bac blanc', 'Bak blan')}
-        subtitle={[sx.track, when].filter(Boolean).join('  /  ')}
+        subtitle={[sx.track, when].filter(Boolean).join(' / ')}
         value={value || undefined}
         valueSuffix={value ? ' /20' : undefined}
         onPress={reopen ? () => { tapLight(); navigation.navigate('BacBlanc', { sessionId: sx.id }); } : undefined}
@@ -141,7 +141,7 @@ export default function ExamHistoryScreen() {
       return (
         <EmptyState
           Icon={BarChart3}
-          title={t('Connectez-vous pour voir vos résultats', 'Konekte pou wè rezilta ou yo')}
+          title={t('Connecte-toi pour voir tes résultats', 'Konekte pou wè rezilta ou yo')}
           ctaLabel={t('Se connecter', 'Konekte')}
           onCta={() => toggleAuthModal()}
         />
@@ -150,7 +150,7 @@ export default function ExamHistoryScreen() {
     if (error) {
       return (
         <ErrorState
-          title={t('Impossible de charger vos résultats.', 'Nou pa ka chaje rezilta ou yo.')}
+          title={t('Impossible de charger tes résultats.', 'Nou pa ka chaje rezilta ou yo.')}
           onRetry={() => setRetryCount((n) => n + 1)}
           secondaryLabel={t('Retour', 'Retounen')}
           onSecondary={() => navigation.goBack()}
@@ -210,7 +210,7 @@ export default function ExamHistoryScreen() {
             <ValueRow
               iconNode={isCustomExamId(item.examId) && !item.subject ? <Icon as={FilePlus2} color={colors.azure} size="md" /> : <SubjectIcon subject={item.subject || item.title} />}
               title={item.title}
-              subtitle={[item.meta, when].filter(Boolean).join('  /  ') || undefined}
+              subtitle={[item.meta, when].filter(Boolean).join(' / ') || undefined}
               value={pct != null ? `${pct} %` : '—'}
               valueBelow={pct != null ? <MiniBar value={pct} width={56} color={accentOf(item.subject || item.title)} style={{ marginTop: 5 }} /> : undefined}
               onPress={() => {

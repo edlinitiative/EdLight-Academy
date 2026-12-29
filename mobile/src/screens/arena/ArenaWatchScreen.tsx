@@ -227,7 +227,7 @@ export default function ArenaWatchScreen() {
             <View accessible accessibilityLabel={statusLabelText(livePill, t)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: liveTone }} />
               <Text style={[arenaType.name, { fontSize: 15, color: liveTone }]}>{statusLabelText(livePill, t)}</Text>
-              {roundMeta ? <Text style={[arenaType.status, { color: C.muted }]}>· {roundMeta}</Text> : null}
+              {roundMeta ? <Text style={[arenaType.status, { color: C.muted }]}>/ {roundMeta}</Text> : null}
             </View>
             <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.3, color: C.ink }}>
               {tournament?.title || t('Championnat EdLight', 'Chanpyona EdLight')}
@@ -296,7 +296,7 @@ export default function ArenaWatchScreen() {
                     {story.s.kind === 'LEAD_CHANGE' ? <Icon as={Crown} color={C.coral} size="sm" /> : <Icon as={TrendingUp} color={C.signal} size="sm" />}
                     <Text style={[arenaType.status, { color: C.muted, flex: 1 }]} numberOfLines={1}>
                       {story.afterQ != null
-                        ? t(`${storyCopy.title} · après la question ${story.afterQ}`, `${storyCopy.title} · apre kesyon ${story.afterQ}`)
+                        ? t(`${storyCopy.title} / après la question ${story.afterQ}`, `${storyCopy.title} / apre kesyon ${story.afterQ}`)
                         : storyCopy.title}
                     </Text>
                   </View>

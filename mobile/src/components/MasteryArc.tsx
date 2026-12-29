@@ -182,8 +182,8 @@ export default function MasteryArc({
               maxFontSizeMultiplier={1.2}
               numberOfLines={1}
               style={{
-                fontSize: 13, fontFamily: typeScale.overline.fontFamily, letterSpacing: 0.7,
-                textTransform: 'uppercase', color: to, marginTop: 3,
+                fontSize: 13, fontFamily: typeScale.overline.fontFamily,
+                color: to, marginTop: 3,
               }}
             >
               {label}

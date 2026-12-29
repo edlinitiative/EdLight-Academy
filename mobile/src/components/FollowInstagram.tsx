@@ -1,5 +1,5 @@
 /**
- * FollowInstagram — a tasteful, secondary "Suivez-nous sur Instagram" row.
+ * FollowInstagram — a tasteful, secondary "Suis-nous sur Instagram" row.
  * ──────────────────────────────────────────────────────────────────────
  * Rendered on ProfileScreen near the invite / settings area (never the hero).
  * Deep-links into the Instagram app (instagram://user?username=…) when it's

@@ -108,7 +108,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           category={category ?? { id: challenge.categoryId, name: categoryLabel }}
           isCreole={isCreole}
           onFinish={(score, _total, _mistakes, picks) => handleFinish(score, picks)}
-          title={t(`Défi · ${categoryLabel}`, `Defi · ${categoryLabel}`)}
+          title={t(`Défi / ${categoryLabel}`, `Defi / ${categoryLabel}`)}
           opponent={{
             seed: challenge.challengerUid || challenge.challengerName || 'ami',
             name: challenge.challengerName ?? t('Ton ami', 'Zanmi ou'),
@@ -141,10 +141,10 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
       ? t('Envoi du résultat…', 'N ap voye rezilta a…')
       : outcome
         ? won
-          ? t(`Victoire · ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Viktwa · ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
+          ? t(`Victoire / ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Viktwa / ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
           : tie
-            ? t(`Égalité · ${myScore} partout avec ${rival}`, `Egalite · ${myScore} chak ak ${rival}`)
-            : t(`Perdu de peu · ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Pèdi tou piti · ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
+            ? t(`Égalité / ${myScore} partout avec ${rival}`, `Egalite / ${myScore} chak ak ${rival}`)
+            : t(`Perdu de peu / ${myScore} à ${challenge.challengerScore} contre ${rival}`, `Pèdi tou piti / ${myScore} kont ${challenge.challengerScore} sou ${rival}`)
         : acceptError === 'expired'
           ? t('Ce défi a expiré avant l’envoi du score.', 'Defi a ekspire anvan nòt la rive.')
           : acceptError === 'self_challenge'
@@ -158,7 +158,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
         <NightResult
           title={t('Résultat du duel', 'Rezilta duèl la')}
-          subtitle={`Trivia · ${categoryLabel}`}
+          subtitle={`Trivia / ${categoryLabel}`}
           onClose={onClose}
           closeLabel={t('Fermer', 'Fèmen')}
           me={{ seed: user?.uid || 'toi', label: t('Toi', 'Ou') }}

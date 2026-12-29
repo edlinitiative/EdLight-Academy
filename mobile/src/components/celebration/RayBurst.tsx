@@ -30,7 +30,7 @@ const SIZE = 320;
 const C = SIZE / 2;
 
 /** How loud the burst is. Tier is the only thing that varies — one animation. */
-export type CelebrationTier = 0 | 1 | 2; // pass · strong · perfect
+export type CelebrationTier = 0 | 1 | 2; // pass / strong / perfect
 
 export default function RayBurst({
   tier = 0,

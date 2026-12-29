@@ -803,8 +803,8 @@ export async function generateStudyPlan(opts: {
   const trackLabel = TRACKS.find((tk) => tk.code === track)?.label ?? track;
   const fallbackTitle =
     wantLevel === 'universite'
-      ? "Plan d'étude · Concours d'admission"
-      : `Plan d'étude · Filière ${trackLabel}`;
+      ? "Plan d'étude / Concours d'admission"
+      : `Plan d'étude / Filière ${trackLabel}`;
   const planData = {
     track,
     title: cleanPlanTitle(aiPlan?.title) || fallbackTitle,

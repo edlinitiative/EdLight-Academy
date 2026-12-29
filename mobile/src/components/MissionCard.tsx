@@ -54,7 +54,7 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
           </Text>
           <Text style={[typeScale.caption, { color: colors.faint, marginTop: 1 }]}>
             {daily.xpEarned > 0
-              ? t(`+${daily.xpEarned} XP · reviens demain`, `+${daily.xpEarned} XP · tounen demen`)
+              ? t(`+${daily.xpEarned} XP / reviens demain`, `+${daily.xpEarned} XP / tounen demen`)
               : t('Reviens demain pour la prochaine', 'Tounen demen pou pwochen an')}
           </Text>
         </View>
@@ -86,12 +86,12 @@ export default function MissionCard({ onStart }: { onStart: () => void }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[typeScale.bodyMd, { color: colors.ink }]}>
-          {t('Mission du jour · +50 XP', 'Misyon jodi a · +50 XP')}
+          {t('Mission du jour / +50 XP', 'Misyon jodi a / +50 XP')}
         </Text>
         <Text style={[typeScale.caption, { color: colors.faint, marginTop: 1 }]}>
           {streakCount > 0
-            ? t(`Quiz éclair · 2 min · protège ta série de ${streakCount} j`, `Quiz rapid · 2 min · pwoteje seri ${streakCount} jou ou`)
-            : t('Quiz éclair · 2 min · commence ta série', 'Quiz rapid · 2 min · kòmanse seri ou')}
+            ? t(`Quiz éclair / 2 min / protège ta série de ${streakCount} j`, `Quiz rapid / 2 min / pwoteje seri ${streakCount} jou ou`)
+            : t('Quiz éclair / 2 min / commence ta série', 'Quiz rapid / 2 min / kòmanse seri ou')}
         </Text>
       </View>
       <Icon as={ChevronRight} color={colors.faint} size="md" />

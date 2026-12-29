@@ -422,7 +422,7 @@ export default function TournoisScreen() {
             </Text>
             {!events.length
               ? label(
-                  'Aucun tournoi disponible. Vous pouvez jouer une partie dans Jeux ou créer un tournoi.',
+                  'Aucun tournoi disponible. Tu peux jouer une partie dans Jeux ou créer un tournoi.',
                   'Pa gen tounwa disponib. Ou ka jwe yon pati nan Jwèt oswa kreye yon tounwa.',
                 )
               : null}
@@ -430,7 +430,7 @@ export default function TournoisScreen() {
               <ArenaButton
                 key={row.id}
                 variant="secondary"
-                label={`${row.title} · ${service.formatLabel(row.format, ht)}`}
+                label={`${row.title} / ${service.formatLabel(row.format, ht)}`}
                 onPress={() => setTid(row.id)}
               />
             ))}
@@ -456,7 +456,7 @@ export default function TournoisScreen() {
                   style={[arenaType.status, { color: C.ink }]}
                 >
                   {t(
-                    'Tournoi créé, mais votre inscription comme joueur a échoué :',
+                    'Tournoi créé, mais ton inscription comme joueur a échoué :',
                     'Tounwa a kreye, men enskripsyon ou kòm jwè pa pase :',
                   )}{' '}
                   {service.errorMessage(created.joinError, ht)}
@@ -470,8 +470,8 @@ export default function TournoisScreen() {
                   service.formatLabel(tournament.format, ht),
                 )}
                 <Text style={[arenaType.status, { color: C.muted }]}>
-                  {haitiDate(tournament.startsAt)[ht ? 1 : 0]} ·{' '}
-                  {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} ·{' '}
+                  {haitiDate(tournament.startsAt)[ht ? 1 : 0]} /{' '}
+                  {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} /{' '}
                   {roster.length}/{tournament.maxPlayers}
                 </Text>
                 {tournament.teamRule === 'class'
@@ -735,7 +735,7 @@ export default function TournoisScreen() {
                         {m.a ? nameText(m.a.displayName) : '—'} /{' '}
                         {m.b ? nameText(m.b.displayName) : '—'}
                         {winner
-                          ? ` · ${t('Gagnant', 'Ganyan')} : ${nameText(winner.displayName)}`
+                          ? ` / ${t('Gagnant', 'Ganyan')} : ${nameText(winner.displayName)}`
                           : ''}
                       </Text>
                     </View>
@@ -787,7 +787,7 @@ export default function TournoisScreen() {
                       {ht ? item.qHt || item.q : item.q}
                     </Text>
                     <Text style={[arenaType.body, { color: C.inkSoft }]}>
-                      {item.options[item.answer]} ·{' '}
+                      {item.options[item.answer]} /{' '}
                       {ht
                         ? item.explanationHt || item.explanation
                         : item.explanation}

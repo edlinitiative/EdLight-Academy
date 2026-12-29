@@ -59,7 +59,7 @@ const LEVELS = [
 export function packTitle(p: Pick<PackEntry, 'title' | 'subject' | 'volume' | 'volumes' | 'years'>, ht: boolean): string {
   const years = packYearsLabel(p.years, ht ? 'ht' : 'fr');
   const part = p.volume && p.volumes ? (ht ? ` (pati ${p.volume} sou ${p.volumes})` : ` (partie ${p.volume} sur ${p.volumes})`) : '';
-  return `${p.title || p.subject}${years ? ` · ${years}` : ''}${part}`;
+  return `${p.title || p.subject}${years ? ` / ${years}` : ''}${part}`;
 }
 
 export function packErrorMessage(err: unknown, t: Translate): string {
@@ -183,7 +183,7 @@ export default function OfflinePacksScreen() {
       ? t(`${entry.items} sujet${entry.items > 1 ? 's' : ''}`, `${entry.items} sijè`)
       : t(`${entry.items} questions`, `${entry.items} kesyon`);
     const size = entry.downloadBytes
-      ? t(`${formatPackSize(entry.sizeBytes)} sur le téléphone · téléchargement ${formatPackSize(entry.downloadBytes)}`, `${formatPackSize(entry.sizeBytes)} sou telefòn nan · telechajman ${formatPackSize(entry.downloadBytes)}`)
+      ? t(`${formatPackSize(entry.sizeBytes)} sur le téléphone / téléchargement ${formatPackSize(entry.downloadBytes)}`, `${formatPackSize(entry.sizeBytes)} sou telefòn nan / telechajman ${formatPackSize(entry.downloadBytes)}`)
       : formatPackSize(entry.sizeBytes);
     const download = () => act(entry.id,
       () => (entry.kind === 'exam' ? downloadExamPack(entry) : savePracticePack({ entry, text: text as string })),
@@ -194,7 +194,7 @@ export default function OfflinePacksScreen() {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
-            {count}  /  {formatPackSize(entry.sizeBytes)}
+            {count} / {formatPackSize(entry.sizeBytes)}
           </Text>
           {status === 'update' ? (
             <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure, marginTop: 2 }}>{t('Mise à jour', 'Mizajou')}</Text>

@@ -307,9 +307,9 @@ export function shiftIndexed<V>(rec: Record<number, V>, at: number): Record<numb
 export const shiftIndices = (list: Iterable<number>, at: number): number[] => Array.from(list, (i) => (i >= at ? i + 1 : i));
 
 /** The app's one meta separator (components/bd META_SEP), kept here so this file stays pure. */
-const SEP = '  /  ';
+const SEP = ' / ';
 
-/** "Revoir la leçon  /  6 min" (minutes only when known). */
+/** "Revoir la leçon / 6 min" (minutes only when known). */
 export function lessonLinkLabel(minutes: number | null | undefined, isCreole?: boolean): string {
   const base = isCreole ? 'Revize leson an' : 'Revoir la leçon';
   return minutes && minutes > 0 ? `${base}${SEP}${minutes} min` : base;

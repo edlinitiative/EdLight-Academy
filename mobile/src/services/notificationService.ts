@@ -101,12 +101,12 @@ async function ensureChannels(): Promise<void> {
       Notifications.setNotificationChannelAsync('reminders', {
         name: t("Rappels d'étude", 'Rapèl pou etidye'),
         importance: Notifications.AndroidImportance.DEFAULT,
-        description: t('Rappels quotidiens pour vos révisions', 'Rapèl chak jou pou revizyon ou'),
+        description: t('Rappels quotidiens pour tes révisions', 'Rapèl chak jou pou revizyon ou'),
       }),
       Notifications.setNotificationChannelAsync('achievements', {
         name: t('Succès et badges', 'Siksè ak badj'),
         importance: Notifications.AndroidImportance.HIGH,
-        description: t('Notifications pour vos accomplissements', 'Notifikasyon pou siksè ou yo'),
+        description: t('Notifications pour tes accomplissements', 'Notifikasyon pou siksè ou yo'),
       }),
     ]);
   } catch {

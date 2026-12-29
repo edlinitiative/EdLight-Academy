@@ -311,7 +311,7 @@ export default function ExamOverviewScreen() {
           {pct != null ? (
             <View accessible accessibilityLabel={t(`Dernière tentative : ${pct} sur 100`, `Dènye tantativ : ${pct} sou 100`)} style={{ marginTop: 16 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Label>{t('Dernière tentative', 'Dènye tantativ')}{bestDate ? `  /  ${bestDate}` : ''}</Label>
+                <Label>{t('Dernière tentative', 'Dènye tantativ')}{bestDate ? ` / ${bestDate}` : ''}</Label>
                 <StatNumber value={pct} unit="/100" size={17} />
               </View>
               <MiniBar value={pct} onSurface style={{ marginTop: 6 }} />
@@ -347,7 +347,7 @@ export default function ExamOverviewScreen() {
                     {partTitle(metaLine(row.name, row.detail))}
                   </Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
-                    {partCount(row)}{row.points > 0 ? `  /  ${row.points} ${t('pts', 'pwen')}` : ''}
+                    {partCount(row)}{row.points > 0 ? ` / ${row.points} ${t('pts', 'pwen')}` : ''}
                   </Text>
                 </View>
               ))}

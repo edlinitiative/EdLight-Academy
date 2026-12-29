@@ -51,7 +51,7 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
     </View>
   );
   const standing = (label: string, s: AmbassadorDashboard['schoolProgress']['week']) => (
-    <Text style={text}>{label} : {s ? t(`${s.rank}e sur ${s.of} · ${s.totalXp} XP · ${s.members} élèves`, `${s.rank}yèm sou ${s.of} · ${s.totalXp} XP · ${s.members} elèv`) : t('pas encore au classement', 'poko nan klasman an')}</Text>
+    <Text style={text}>{label} : {s ? t(`${s.rank}e sur ${s.of} / ${s.totalXp} XP / ${s.members} élèves`, `${s.rank}yèm sou ${s.of} / ${s.totalXp} XP / ${s.members} elèv`) : t('pas encore au classement', 'poko nan klasman an')}</Text>
   );
 
   const pick = (pair: readonly [string, string]) => (isCreole ? pair[1] : pair[0]);

@@ -53,7 +53,7 @@ export function partTitle(raw: string): string {
   const m = calm.match(/^(partie|section|exercice|probl[eè]me)\s+([a-z0-9]{1,4})\s*[.:)\-–—]+\s*(.+)$/i);
   if (!m) return calm;
   const word = m[1].charAt(0).toLocaleUpperCase('fr') + m[1].slice(1).toLocaleLowerCase('fr');
-  return `${word} ${m[2].toUpperCase()} · ${m[3].trim()}`;
+  return `${word} ${m[2].toUpperCase()} / ${m[3].trim()}`;
 }
 
 // A consigne longer than this holds an embedded reading text: it goes in the
@@ -187,7 +187,7 @@ export default function ExamSectionContext({
   };
 
   const { numeral, name } = parseSectionTitle(safeTitle);
-  const displayTitle = numeral ? t(`Section ${numeral} · ${name}`, `Seksyon ${numeral} · ${name}`) : safeTitle;
+  const displayTitle = numeral ? t(`Section ${numeral} / ${name}`, `Seksyon ${numeral} / ${name}`) : safeTitle;
 
   return (
     <View style={flat ? { marginBottom: 16, gap: 8 } : { marginBottom: 20, paddingBottom: 12, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>

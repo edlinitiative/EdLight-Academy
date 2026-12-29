@@ -126,7 +126,7 @@ async function courseItems(): Promise<SearchItem[]> {
       type: 'course',
       title: c.name || c.id,
       // Raw codes ("CHEM · NSI"); SearchScreen shows them readable.
-      subtitle: [c.subject, level].filter(Boolean).join(' · '),
+      subtitle: [c.subject, level].filter(Boolean).join(' / '),
       keywords: `${c.subject || ''} ${level} cours kou`,
       nav: { kind: 'course', courseId: c.id, courseName: c.name },
     });
@@ -140,7 +140,7 @@ async function courseItems(): Promise<SearchItem[]> {
         items.push({
           type: 'lesson',
           title: l.title,
-          subtitle: `${c.name || c.id}${m.title ? ` · ${m.title}` : ''}`,
+          subtitle: `${c.name || c.id}${m.title ? ` / ${m.title}` : ''}`,
           keywords: `${c.subject || ''} ${level} ${m.title || ''} leson leçon`,
           nav: { kind: 'lesson', courseId: c.id, courseName: c.name, lessonId: String(lessonId) },
         });
@@ -275,7 +275,7 @@ const LEVELS: Record<string, string> = { NSI: 'NS1', NSII: 'NS2', NSIII: 'NS3', 
 export function readableCourseMeta(subtitle: string | undefined, ht: boolean): string {
   if (!subtitle) return '';
   return subtitle
-    .split(' · ')
+    .split(/ [·/] /)
     .map((part) => {
       const key = part.trim().toUpperCase();
       if (SUBJECTS[key]) return SUBJECTS[key][ht ? 1 : 0];
@@ -283,7 +283,7 @@ export function readableCourseMeta(subtitle: string | undefined, ht: boolean): s
       return part.trim();
     })
     .filter(Boolean)
-    .join(' · ');
+    .join(' / ');
 }
 
 /** Subject + class context under a row's title. */

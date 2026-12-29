@@ -156,7 +156,7 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
           onPress={() => turnTo(!flipped)}
           accessibilityRole="button"
           accessibilityLabel={flipped ? `${t('Réponse', 'Repons')} : ${card.answer}` : `Question : ${card.question}`}
-          accessibilityHint={flipped ? t('Touchez pour revoir la question', 'Touche pou wè kesyon an') : t('Touchez pour voir la réponse', 'Touche pou wè repons lan')}
+          accessibilityHint={flipped ? t('Touche pour revoir la question', 'Touche pou wè kesyon an') : t('Touche pour voir la réponse', 'Touche pou wè repons lan')}
           style={{ height: cardH }}
         >
           <Animated.View style={[styles.face, frontStyle]}>

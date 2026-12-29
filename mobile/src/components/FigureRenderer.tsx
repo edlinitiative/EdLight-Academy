@@ -16,7 +16,7 @@ export default function FigureRenderer({ description }: FigureRendererProps) {
       {/* Label */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 6 }}>
         <Icon as={Image} color={colors.muted} size="xs" />
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.faint, textTransform: 'uppercase', letterSpacing: 0.8 }}>
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.faint }}>
           Figure
         </Text>
       </View>

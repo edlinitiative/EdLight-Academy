@@ -56,7 +56,7 @@ export default function ChallengeCard({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon as={Swords} color={C.coral} size="md" />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
-            {categoryLabel} · {challenge.total} {t('questions', 'kesyon')}
+            {categoryLabel} / {challenge.total} {t('questions', 'kesyon')}
           </Text>
           {!played && !expired ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -131,8 +131,8 @@ export default function ChallengeCard({
       {!played && !expired ? (
         <Text style={[arenaType.status, { color: C.muted, textAlign: 'center', paddingHorizontal: 12 }]}>
           {t(
-            'Mêmes questions · une seule tentative · +20 XP au gagnant',
-            'Menm kesyon yo · yon sèl tantativ · +20 XP pou moun ki genyen',
+            'Mêmes questions / une seule tentative / +20 XP au gagnant',
+            'Menm kesyon yo / yon sèl tantativ / +20 XP pou moun ki genyen',
           )}
         </Text>
       ) : null}

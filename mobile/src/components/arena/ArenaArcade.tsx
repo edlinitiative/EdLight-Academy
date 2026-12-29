@@ -321,8 +321,8 @@ function schoolPlaceLine(s: TeamStanding | null, qualified: number, t: T): strin
   if (!s) return t('Pas encore classée cette semaine', 'Poko klase semèn sa a');
   if (s.qualified && s.rank > 0) return t(`${s.rank}e sur ${qualified} écoles cette semaine`, `${s.rank}yèm sou ${qualified} lekòl semèn sa a`);
   return t(
-    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs · il en manque ${s.needed}`,
-    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè · manke ${s.needed}`,
+    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs / il en manque ${s.needed}`,
+    `${Math.min(s.members, TEAM_SIZE)}/${TEAM_SIZE} jwè / manke ${s.needed}`,
   );
 }
 

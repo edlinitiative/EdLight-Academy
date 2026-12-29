@@ -1,5 +1,5 @@
 /**
- * "Recommandé pour vous" (Home redesign, 2026-12-28): two real lessons, each
+ * "Recommandé pour toi" (Home redesign, 2026-12-28): two real lessons, each
  * with its own video still. Weak chapters first (the coach's workList / skill
  * model), then the next lesson of the courses on the rail. Pure: state in,
  * lesson refs out. Never a lesson the hero already opens, never twice.

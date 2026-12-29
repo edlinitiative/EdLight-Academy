@@ -81,7 +81,7 @@ export default function PlayerCard({
     `${tierName}, ${t('niveau', 'nivo')} ${lvl}`,
     place ? `${place}${t('e', 'yèm')} ${placeText}` : null,
     earned,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' / ');
 
   const frame = { backgroundColor: PC.surface, borderColor: borderFor(tier.id) };
 
@@ -134,7 +134,7 @@ export default function PlayerCard({
           ) : null}
           <View style={s.tier}>
             <RankEmblem level={lvl} size={24} />
-            <Text style={s.tierText} numberOfLines={1}>{tierName} · {levelText}</Text>
+            <Text style={s.tierText} numberOfLines={1}>{tierName} / {levelText}</Text>
           </View>
         </View>
         {place ? (

@@ -382,7 +382,7 @@ export function TaskForm({
                 <Text style={[arenaType.status, { color: C.muted }]}>
                   {ht
                     ? 'Dat ak lè lokal aparèy ou.'
-                    : 'Date et heure locales de votre appareil.'}
+                    : 'Date et heure locales de ton appareil.'}
                 </Text>
               ) : null}
             </View>

@@ -94,7 +94,7 @@ export default function CourseInstructorCard({ courseId }: { courseId: string })
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
                     {i.school ? <Icon as={School} size="xs" color={colors.muted} /> : <Icon as={GraduationCap} size="xs" color={colors.muted} />}
                     <Text style={[typeScale.micro, { color: colors.muted, flex: 1 }]} numberOfLines={1}>
-                      {[i.credentials, i.school].filter(Boolean).join(' · ') || t('Enseignant EdLight', 'Pwofesè EdLight')}
+                      {[i.credentials, i.school].filter(Boolean).join(' / ') || t('Enseignant EdLight', 'Pwofesè EdLight')}
                     </Text>
                   </View>
                 </View>

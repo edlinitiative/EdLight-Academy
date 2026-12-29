@@ -37,8 +37,8 @@ describe('summarizeCourse', () => {
   });
   it('words: zero facts after the first are dropped', () => {
     expect(evidenceLine({ total: 3, completed: 1, practised: 0, mastered: 0 }, false)).toBe('1/3 terminée');
-    expect(evidenceLine({ total: 3, completed: 2, practised: 2, mastered: 1 }, false)).toBe('2/3 terminées · 2 pratiquées · 1 maîtrisée');
-    expect(evidenceLine({ total: 3, completed: 2, practised: 1, mastered: 0 }, true)).toBe('2/3 fini · 1 pratike');
+    expect(evidenceLine({ total: 3, completed: 2, practised: 2, mastered: 1 }, false)).toBe('2/3 terminées / 2 pratiquées / 1 maîtrisée');
+    expect(evidenceLine({ total: 3, completed: 2, practised: 1, mastered: 0 }, true)).toBe('2/3 fini / 1 pratike');
   });
 });
 

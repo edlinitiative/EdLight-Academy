@@ -115,7 +115,7 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
     ? t(`${data.score}/${data.total} en ${data.subject}`, `${data.score}/${data.total} nan ${data.subject}`)
     : data.mode === 'rank'
       ? t(`Record${data.scoreLabel ? ` : ${data.scoreLabel}` : ''} en ${data.subject}`, `Rekò${data.scoreLabel ? ` : ${data.scoreLabel}` : ''} nan ${data.subject}`)
-      : [data.scope, data.scoreLabel].filter(Boolean).join(' · ') || t('Champion', 'Chanpyon');
+      : [data.scope, data.scoreLabel].filter(Boolean).join(' / ') || t('Champion', 'Chanpyon');
 
   const line = data.mode === 'score'
     ? verdict(data.total > 0 ? Math.round((data.score / data.total) * 100) : 0, lang)
@@ -194,10 +194,10 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
           </View>
         </View>
         <Text style={{ fontFamily: fonts.medium, fontSize: u(14), color: N.muted }}>
-          {code ? t(`Code ${code} · un bonus pour vous deux`, `Kòd ${code} · yon bonis pou nou de`) : SITE}
+          {code ? t(`Code ${code} / un bonus pour vous deux`, `Kòd ${code} / yon bonis pou nou de`) : SITE}
         </Text>
         <Text style={{ fontFamily: fonts.medium, fontSize: u(14), color: N.muted }}>
-          {code ? `${SITE} · ${IG_HANDLE}` : IG_HANDLE}
+          {code ? `${SITE} / ${IG_HANDLE}` : IG_HANDLE}
         </Text>
       </View>
     </View>

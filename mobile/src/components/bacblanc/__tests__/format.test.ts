@@ -1,5 +1,5 @@
 jest.mock('../../../theme/theme', () => ({ useTheme: () => ({ colors: {}, isDark: false }), fonts: {} }));
-jest.mock('../../bd', () => ({ metaLine: (...p: any[]) => p.filter((x) => x !== null && x !== undefined && x !== false && String(x).trim() !== '').join('  /  '), quietGrey: () => '#999' }));
+jest.mock('../../bd', () => ({ metaLine: (...p: any[]) => p.filter((x) => x !== null && x !== undefined && x !== false && String(x).trim() !== '').join(' / '), quietGrey: () => '#999' }));
 jest.mock('lucide-react-native', () => ({}));
 jest.mock('../../../utils/subjectIcon', () => ({ subjectIcon: () => null }));
 
@@ -45,26 +45,26 @@ describe('paperMeta', () => {
   const now = 1_000_000_000_000;
 
   it('to do: coef / duration / points; untimed says sans chrono', () => {
-    expect(plain(paperMeta(base, fr, now))).toBe('coef 3  /  3 h  /  100 pts');
-    expect(plain(paperMeta({ ...base, minutes: null, points: null }, fr, now))).toBe('coef 3  /  sans chrono');
+    expect(plain(paperMeta(base, fr, now))).toBe('coef 3 / 3 h / 100 pts');
+    expect(plain(paperMeta({ ...base, minutes: null, points: null }, fr, now))).toBe('coef 3 / sans chrono');
   });
 
   it('running: time left from the wall-clock deadline', () => {
-    expect(plain(paperMeta({ ...base, state: 'running', deadlineMs: now + 72 * 60000 }, fr, now))).toBe('coef 3  /  reste 1 h 12');
-    expect(plain(paperMeta({ ...base, state: 'running', deadlineMs: now + 72 * 60000 }, ht, now))).toBe('koef 3  /  rete 1 è 12');
+    expect(plain(paperMeta({ ...base, state: 'running', deadlineMs: now + 72 * 60000 }, fr, now))).toBe('coef 3 / reste 1 h 12');
+    expect(plain(paperMeta({ ...base, state: 'running', deadlineMs: now + 72 * 60000 }, ht, now))).toBe('koef 3 / rete 1 è 12');
   });
 
   it('handed in: time used, coverage only when partial, clock hand-in named', () => {
-    expect(plain(paperMeta({ ...base, state: 'done', usedMs: 161 * 60000 }, fr, now))).toBe('coef 3  /  2 h 41 sur 3 h');
+    expect(plain(paperMeta({ ...base, state: 'done', usedMs: 161 * 60000 }, fr, now))).toBe('coef 3 / 2 h 41 sur 3 h');
     expect(plain(paperMeta({ ...base, state: 'done', usedMs: 161 * 60000, coverage: { marked: 62, available: 100 } }, fr, now)))
-      .toBe('coef 3  /  2 h 41 sur 3 h  /  corrigé 62 / 100 pts');
+      .toBe('coef 3 / 2 h 41 sur 3 h / corrigé 62 / 100 pts');
     expect(plain(paperMeta({ ...base, state: 'done', usedMs: 161 * 60000, coverage: { marked: 100, available: 100 } }, fr, now)))
-      .toBe('coef 3  /  2 h 41 sur 3 h');
-    expect(plain(paperMeta({ ...base, state: 'done', usedMs: 180 * 60000, autoHandIn: true }, fr, now))).toBe('coef 3  /  Remise à la fin du temps');
+      .toBe('coef 3 / 2 h 41 sur 3 h');
+    expect(plain(paperMeta({ ...base, state: 'done', usedMs: 180 * 60000, autoHandIn: true }, fr, now))).toBe('coef 3 / Remise à la fin du temps');
   });
 
   it('pending and the quiet states', () => {
-    expect(plain(paperMeta({ ...base, state: 'pending' }, fr, now))).toBe('coef 3  /  correction en cours');
+    expect(plain(paperMeta({ ...base, state: 'pending' }, fr, now))).toBe('coef 3 / correction en cours');
     expect(plain(paperMeta({ ...base, state: 'noPaper' }, fr, now))).toBe('coef 3');
   });
 });

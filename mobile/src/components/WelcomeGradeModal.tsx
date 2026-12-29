@@ -202,7 +202,7 @@ export default function WelcomeGradeModal() {
   const SectionLabel = ({ ht, fr }: { ht: string; fr: string }) => (
     <Text accessibilityRole="header" style={[typeScale.meta, { color: colors.muted, marginTop: 24, marginBottom: 12 }]}>
       <Text style={{ fontFamily: fonts.bold, color: colors.ink }}>{ht}</Text>
-      {' · '}
+      {' / '}
       {fr}
     </Text>
   );
@@ -254,7 +254,7 @@ export default function WelcomeGradeModal() {
               </View>
 
               <SectionLabel ht="Ki klas ou ye ?" fr="Quelle classe ?" />
-              {/* One 4-column grid: NS I–IV, then 7e · 8e · 9e · Apre Bak. */}
+              {/* One 4-column grid: NS I–IV, then 7e / 8e / 9e / Apre Bak. */}
               <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
                 <View style={styles.row}>
                   {NS_TILES.map((g) => (
@@ -302,7 +302,7 @@ export default function WelcomeGradeModal() {
               {t('Ton premier quiz t’attend', 'Premye quiz ou ap tann ou')}
             </Text>
             <Text style={[typeScale.body, { color: colors.muted, marginTop: 4 }]}>
-              {t('2 min · +50 XP', '2 min · +50 XP')}
+              {t('2 min / +50 XP', '2 min / +50 XP')}
             </Text>
             <View style={styles.actions}>
               <View style={{ flex: 1, alignItems: 'flex-start' }}>

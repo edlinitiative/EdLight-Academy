@@ -214,8 +214,8 @@ export function WordCountAnswer({ value, onChangeText, type }: {
         placeholderTextColor={colors.faint}
       />
       <Text style={[typeScale.caption, { color: reachedMin ? colors.successInk : colors.faint, fontVariant: ['tabular-nums'] }]}>
-        {wc} {t(wc !== 1 ? 'mots' : 'mot', 'mo')} · {t('minimum', 'minimòm')} {minWords}
-        {reachedMin && wc < targetWords ? ` · ${t('visez', 'vize')} ~${targetWords}` : ''}
+        {wc} {t(wc !== 1 ? 'mots' : 'mot', 'mo')} / {t('minimum', 'minimòm')} {minWords}
+        {reachedMin && wc < targetWords ? ` / ${t('vise', 'vize')} ~${targetWords}` : ''}
       </Text>
     </View>
   );

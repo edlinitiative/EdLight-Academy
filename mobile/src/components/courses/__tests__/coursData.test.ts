@@ -3,7 +3,7 @@ import {
   EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt,
 } from '../coursData';
 
-const SEP = '  /  ';
+const SEP = ' / ';
 const v = (id: string, duration: number | null) => ({ id, title: id, type: 'video', videoUrl: `https://youtu.be/${id}`, duration });
 const q = (id: string, n: number) => ({ id, title: id, type: 'quiz', videoUrl: null, duration: 30, questionCount: n });
 
@@ -69,9 +69,9 @@ describe('coursData', () => {
   });
 
   it('crumb always joins subject and level with "/"', () => {
-    expect(chapterCrumb('Mathématiques NS IV', 'NSIV', SEP)).toBe('Mathématiques  /  NS IV');
-    expect(chapterCrumb('Mathématiques NS4', undefined, SEP)).toBe('Mathématiques  /  NS IV');
-    expect(chapterCrumb('Physique', 'NS3', SEP)).toBe('Physique  /  NS III');
+    expect(chapterCrumb('Mathématiques NS IV', 'NSIV', SEP)).toBe('Mathématiques / NS IV');
+    expect(chapterCrumb('Mathématiques NS4', undefined, SEP)).toBe('Mathématiques / NS IV');
+    expect(chapterCrumb('Physique', 'NS3', SEP)).toBe('Physique / NS III');
     expect(chapterCrumb('Histoire', '', SEP)).toBe('Histoire');
   });
 
@@ -87,7 +87,7 @@ describe('coursData', () => {
   });
 
   it('row meta uses "/" and sentence case', () => {
-    expect(lessonRowMeta(v('x', 8), {} as any, false, SEP)).toBe('Vidéo  /  8 min');
+    expect(lessonRowMeta(v('x', 8), {} as any, false, SEP)).toBe('Vidéo / 8 min');
     expect(lessonRowMeta(q('y', 12), {} as any, false, SEP)).toBe('12 questions');
     expect(lessonRowMeta(v('z', null), {} as any, true, SEP)).toBe('Videyo');
   });

@@ -8,7 +8,7 @@
  *   │ À revoir   Maîtrisées  Aujourd'hui    │
  *   └───────────────────────────────────────┘
  *   [■] Mes erreurs                      ›   ← 40pt tile, 17 title, 15 meta
- *       3 à revoir  /  Mathématiques
+ *       3 à revoir / Mathématiques
  *   [■] Fiches de révision               ›
  *   [■] À revoir                         ›
  *   [■] Révision intelligente            ›

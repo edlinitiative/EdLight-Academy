@@ -36,7 +36,7 @@ describe('ImmediateFeedback order', () => {
   });
 
   it('miss: explanation open, then the lesson and "3 de plus" together at the end, no "Bonne réponse" when the row is marked', () => {
-    const lesson = { label: 'Revoir la leçon  /  4 min', onPress: () => {} };
+    const lesson = { label: 'Revoir la leçon / 4 min', onPress: () => {} };
     const tree = render(<ImmediateFeedback result={{ status: 'incorrect' }} question={q} showPoints={false} lesson={lesson} keyMarked onMoreLikeThis={() => {}} />);
     const all = texts(tree.root);
     expect(all).toContain(q.explanation);

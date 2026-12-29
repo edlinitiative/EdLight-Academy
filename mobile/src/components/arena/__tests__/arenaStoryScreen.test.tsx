@@ -114,7 +114,7 @@ describe('ArenaStoryScreen', () => {
   it('plays a stage, records the stars on this device and pays XP through recordResult', async () => {
     const { root, tree } = await render();
     await act(async () => { byTestId(root, 'stage-0')[0].props.onPress(); });
-    expect(textOf(root)).toContain('QUIZ Ouest · Étape 1 6');
+    expect(textOf(root)).toContain('QUIZ Ouest / Étape 1 6');
     await act(async () => { byTestId(root, 'quiz-finish')[0].props.onPress(); });
     await act(async () => { await Promise.resolve(); });
     const text = textOf(root);
@@ -140,12 +140,22 @@ describe('ArenaStoryScreen', () => {
 });
 
 describe('prepareStoryRound', () => {
-  it('builds every stage of every chapter from the phone’s banks, at full length', () => {
+  // Seeded draws (mulberry32) so the run is the same every time; 25 seeds per
+  // stage cover the shuffles that used to pick the banks' repeated questions.
+  const seeded = (seed: number) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+  it('builds every stage of every chapter from the phone’s banks, at full length, never asking a question twice', () => {
     for (const ch of STORY_CHAPTERS) {
       for (const st of [...ch.stages, ch.bossStage]) {
-        const round = prepareStoryRound(st);
-        expect(round).toHaveLength(st.count);
-        expect(new Set(round.map((q) => `${q.q}|${q.correctAnswer}`)).size).toBe(st.count);
+        for (let seed = 1; seed <= 25; seed += 1) {
+          const round = prepareStoryRound(st, seeded(seed));
+          expect(round).toHaveLength(st.count);
+          expect(new Set(round.map((q) => `${q.q}|${q.correctAnswer}`)).size).toBe(st.count);
+        }
       }
     }
   });

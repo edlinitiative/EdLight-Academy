@@ -133,7 +133,7 @@ export default function PracticeRunner({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* Top: close (X, as in an exam) · title · the "1/10" counter. The place
+      {/* Top: close (X, as in an exam) / title / the "1/10" counter. The place
           is said once (no progress line under it). */}
       {chrome === 'full' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 6, backgroundColor: colors.bg }}>

@@ -92,7 +92,7 @@ export default function GameOverCard({
 
   const isRecord = highScore != null && score >= highScore && score > 0;
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const statLine = stats.map((s) => `${s.label} ${s.value}`).join(' · ');
+  const statLine = stats.map((s) => `${s.label} ${s.value}`).join(' / ');
 
   return (
     <>
@@ -113,7 +113,7 @@ export default function GameOverCard({
           <>
             {isRecord ? <RewardChip earned icon={<Icon as={Trophy} color={C.gold} size="sm" />} label={t('Nouveau record personnel', 'Nouvo rekò pèsonèl')} /> : null}
             {reward && reward.xpEarned > 0 ? (
-              <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' · ×2 cette semaine', ' · ×2 semèn nan') : ''}`} />
+              <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${reward.xpEarned} XP${reward.weeklyFeatured ? t(' / ×2 cette semaine', ' / ×2 semèn nan') : ''}`} />
             ) : null}
             {reward?.leveledUp ? (
               <RewardChip

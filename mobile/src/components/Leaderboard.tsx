@@ -121,7 +121,7 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
     : delta < 0
       ? t(`, en baisse de ${-delta}`, `, desann ${-delta}`)
       : '';
-  const rowLabel = `${t('Rang', 'Ran')} ${entry.rank}, ${name}${isMe ? t(' (vous)', ' (ou)') : ''}${ambassador ? `, ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}` : ''}, ${entry.xp ?? 0} XP${deltaLabel}`;
+  const rowLabel = `${t('Rang', 'Ran')} ${entry.rank}, ${name}${isMe ? t(' (toi)', ' (ou)') : ''}${ambassador ? `, ${t(AMBASSADOR_LABEL.fr, AMBASSADOR_LABEL.ht)}` : ''}, ${entry.xp ?? 0} XP${deltaLabel}`;
   // Only the leader's numeral is gold — the one place on the board that is won.
   const xpColor = colors.ink;
 
@@ -219,7 +219,7 @@ function GroupRow({
             {label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-            {group.members} {memberWord}  /  {t('moy.', 'mwayèn')} {nf(group.avgXp)} XP
+            {group.members} {memberWord} / {t('moy.', 'mwayèn')} {nf(group.avgXp)} XP
           </Text>
         </View>
         <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'], textAlign: 'right' }}>
@@ -561,7 +561,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           <Icon as={Pencil} size="sm" color={colors.warnInk} />
           <Text style={{ flex: 1, fontFamily: fonts.bold, fontSize: 13, color: colors.warnInk }}>
             {t(
-              'Il vous manque un pseudo. Choisissez-en un pour apparaître.',
+              'Il te manque un pseudo. Choisis-en un pour apparaître.',
               'Ou manke yon ti non. Chwazi youn pou parèt.',
             )}
           </Text>
@@ -801,10 +801,10 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
                 <Icon as={Pencil} size="xs" color={colors.azure} />
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
                   {scope === 'school'
-                    ? t('Ajoutez votre école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
+                    ? t('Ajoute ton école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
                     : scope === 'city'
-                    ? t('Ajoutez votre ville pour y figurer', 'Ajoute vil ou pou parèt ladan l')
-                    : t('Ajoutez votre département pour y figurer', 'Ajoute depatman ou pou parèt ladan l')}
+                    ? t('Ajoute ta ville pour y figurer', 'Ajoute vil ou pou parèt ladan l')
+                    : t('Ajoute ton département pour y figurer', 'Ajoute depatman ou pou parèt ladan l')}
                 </Text>
               </TouchableOpacity>
             )}

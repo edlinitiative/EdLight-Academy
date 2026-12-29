@@ -242,7 +242,7 @@ export default function ChapterTest({
           </View>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
             {pct} %{promoted.length > 0
-              ? ` · ${isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`}`
+              ? ` / ${isCreole ? `${promoted.length} leson monte nivo` : `${promoted.length} leçon${promoted.length > 1 ? 's ont' : ' a'} progressé`}`
               : ''}
           </Text>
           <View style={{ height: 4, backgroundColor: colors.border, marginTop: 12 }}>
@@ -345,7 +345,7 @@ export default function ChapterTest({
           {unitTitle || t('Test du chapitre', 'Tès chapit la')}
         </Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 6, fontVariant: ['tabular-nums'] }}>
-          {t(`${cards.length} questions · correction à la fin`, `${cards.length} kesyon · koreksyon alafen`)}
+          {t(`${cards.length} questions / correction à la fin`, `${cards.length} kesyon / koreksyon alafen`)}
         </Text>
       </ScrollView>,
       resumable ? (

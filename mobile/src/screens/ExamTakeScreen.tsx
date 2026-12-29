@@ -852,7 +852,7 @@ export default function ExamTakeScreen() {
     }
     Alert.alert(
       t('Quitter l\'examen ?', 'Kite egzamen an?'),
-      t('Votre progression est sauvegardée automatiquement.', 'Pwogrè ou konsève otomatikman.'),
+      t('Ta progression est sauvegardée automatiquement.', 'Pwogrè ou konsève otomatikman.'),
       [
         { text: t('Continuer', 'Kontinye'), style: 'cancel' },
         { text: t('Quitter', 'Kite'), style: 'destructive', onPress: () => navigation.goBack() },
@@ -1130,11 +1130,11 @@ export default function ExamTakeScreen() {
             t('Pas encore envoyé', 'Poko voye'),
             outcome.status === 'pending'
               ? t(
-                'La connexion est lente ou absente. Vos réponses sont gardées sur ce téléphone. Réessayez quand vous serez connecté.',
+                'La connexion est lente ou absente. Tes réponses sont gardées sur ce téléphone. Réessaie quand tu seras connecté.',
                 'Koneksyon an lan oswa li pa la. Repons ou yo rete sou telefòn sa a. Eseye ankò lè ou konekte.',
               )
               : t(
-                'Le résultat n’a pas pu être enregistré. Vos réponses sont gardées sur ce téléphone. Réessayez.',
+                'Le résultat n’a pas pu être enregistré. Tes réponses sont gardées sur ce téléphone. Réessaie.',
                 'Nou pa t ka anrejistre rezilta a. Repons ou yo rete sou telefòn sa a. Eseye ankò.',
               ),
           );
@@ -1176,7 +1176,7 @@ export default function ExamTakeScreen() {
       navigation.replace('ExamResults', resultsParams);
     } catch (e) {
       submittedRef.current = false; // let the student retry
-      Alert.alert(t('Erreur', 'Erè'), t('Impossible de soumettre. Réessayez.', 'Nou pa ka soumèt. Eseye ankò.'));
+      Alert.alert(t('Erreur', 'Erè'), t('Impossible de soumettre. Réessaie.', 'Nou pa ka soumèt. Eseye ankò.'));
     } finally {
       setSubmitting(false);
     }

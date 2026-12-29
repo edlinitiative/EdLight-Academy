@@ -185,7 +185,7 @@ export function chapterStatusWord(state: SkillState | null | undefined, t: T = (
 
 // ── Collapsed header ──────────────────────────────────────────────────────
 
-/** "≈ 12/20  /  182 j", "62 %  /  182 j", "182 j", or '' (nothing to fold). */
+/** "≈ 12/20 / 182 j", "62 % / 182 j", "182 j", or '' (nothing to fold). */
 export function compactStanding(s: { mode: string; estimate20?: number; pct?: number; daysLeft: number | null }, sep: string): string {
   const days = s.daysLeft != null ? `${s.daysLeft} j` : '';
   const head = s.mode === 'estimate' && s.estimate20 != null ? `≈ ${s.estimate20}/20`

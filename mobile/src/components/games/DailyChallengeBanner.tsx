@@ -45,7 +45,7 @@ export default function DailyChallengeBanner({
     // Round 7: XP lives in the subline ("10 questions · +50 XP"), never as a trailing value.
     const value = done
       ? `${daily?.score ?? 0}/${daily?.total ?? 10}`
-      : t('10 questions · +50 XP', '10 kesyon · +50 XP');
+      : t('10 questions / +50 XP', '10 kesyon / +50 XP');
     const body = (
       <>
         {/* Round 12: the game rows' 22pt line icon in the action ink blue. */}
@@ -106,7 +106,7 @@ export default function DailyChallengeBanner({
       <View style={{ gap: 2 }}>
         <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>
-          {t('10 questions · +50 XP', '10 kesyon · +50 XP')}
+          {t('10 questions / +50 XP', '10 kesyon / +50 XP')}
         </Text>
       </View>
       <ArenaButton

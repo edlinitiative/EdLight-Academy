@@ -4,9 +4,9 @@
  * flat, one corner (10), real data only; a section with nothing true to show
  * is not rendered by the screen.
  *
- *   GoalsRow        Vos objectifs: Bac / Préfac / Progresser, the student's own lit
+ *   GoalsRow        Tes objectifs: Bac / Préfac / Progresser, the student's own lit
  *   SubjectsRail    Mes matières: 64pt subject tiles, name, a thin bar in the accent
- *   RecommendedPair Recommandé pour vous: two real lesson stills, 2-up
+ *   RecommendedPair Recommandé pour toi: two real lesson stills, 2-up
  *   ArenaRow        Dans l'Arène: one row, Partie rapide + Défier un ami
  */
 import React from 'react';
@@ -32,7 +32,7 @@ function Header({ title }: { title: string }) {
   );
 }
 
-/* ── Vos objectifs ─────────────────────────────────────────────────────── */
+/* ── Tes objectifs ─────────────────────────────────────────────────────── */
 export type GoalKey = 'bac' | 'prefac' | 'progress';
 export function GoalsRow({ items, active, onOpen, t }: {
   items: { key: GoalKey; label: string }[];
@@ -44,7 +44,7 @@ export function GoalsRow({ items, active, onOpen, t }: {
   const { colors } = useTheme();
   return (
     <View>
-      <Header title={t('Vos objectifs', 'Objektif ou yo')} />
+      <Header title={t('Tes objectifs', 'Objektif ou yo')} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {items.map((it) => {
           const on = it.key === active;
@@ -114,7 +114,7 @@ export function SubjectsRail({ items, onAll, t }: { items: SubjectItem[]; onAll?
   );
 }
 
-/* ── Recommandé pour vous ──────────────────────────────────────────────── */
+/* ── Recommandé pour toi ──────────────────────────────────────────────── */
 export type RecommendedItem = {
   key: string; title: string; meta: string | null; uris: string[]; crop?: number; onPress: () => void;
 };
@@ -126,7 +126,7 @@ export function RecommendedPair({ items, t }: { items: RecommendedItem[]; t: T }
   const w = Math.floor((column - 12) / 2);
   return (
     <View>
-      <Header title={t('Recommandé pour vous', 'Rekòmande pou ou')} />
+      <Header title={t('Recommandé pour toi', 'Rekòmande pou ou')} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {items.slice(0, 2).map((it) => (
           <Press key={it.key} onPress={it.onPress} accessibilityRole="button"

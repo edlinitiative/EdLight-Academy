@@ -85,19 +85,19 @@ function Panel({ scheme, size, group }: { scheme: ColorScheme; size: TileSize; g
     <View style={{ backgroundColor: c.bg, paddingHorizontal: 16, paddingVertical: 20 }}>
       {group !== 'sections' ? (
         <>
-          <Text style={h}>Matières · {scheme}</Text>
+          <Text style={h}>Matières / {scheme}</Text>
           <Grid names={SUBJECTS} size={size} scheme={scheme} />
         </>
       ) : null}
       {group !== 'subjects' ? (
         <>
-          <Text style={[h, group === 'sections' ? null : { marginTop: 20 }]}>Sections · {scheme}</Text>
+          <Text style={[h, group === 'sections' ? null : { marginTop: 20 }]}>Sections / {scheme}</Text>
           <Grid names={SECTIONS} size={size} scheme={scheme} />
         </>
       ) : null}
       {group === 'covers' ? (
         <>
-          <Text style={h}>Couvertures · {scheme}</Text>
+          <Text style={h}>Couvertures / {scheme}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {(['math', 'physics', 'chemistry', 'history', 'bac', 'prefac', 'progress', 'school', 'arena', 'kreyol'] as IllustrationName[]).map((n, i) => (
               <IllustrationCover key={n} name={n} width={i % 3 === 2 ? 112 : 170} aspect={i % 3 === 2 ? 'square' : i % 3 === 1 ? 'card' : 'wide'} play={i % 3 === 0} duration={i % 3 === 0 ? '10:24' : undefined} scheme={scheme} />
@@ -119,7 +119,7 @@ export default function IllustrationCatalogScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: lightColors.bg }} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: lightColors.ink }}>Illustrations · {size}</Text>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 20, color: lightColors.ink }}>Illustrations / {size}</Text>
         <Pressable accessibilityRole="button" onPress={() => nav.goBack()} hitSlop={12}>
           <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: lightColors.azureInk }}>Fermer</Text>
         </Pressable>

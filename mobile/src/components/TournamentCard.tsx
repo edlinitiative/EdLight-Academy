@@ -73,7 +73,7 @@ export default function TournamentCard() {
 
   const headline = urgency === 'defending'
     ? t(`${place.name} est en tête`, `${place.name} alatèt`)
-    : t(`${place.rank}ᵉ · ${place.ahead!.gap} XP derrière`, `${place.rank}yèm · ${place.ahead!.gap} XP dèyè`);
+    : t(`${place.rank}ᵉ / ${place.ahead!.gap} XP derrière`, `${place.rank}yèm / ${place.ahead!.gap} XP dèyè`);
 
   // The line that does the work. Only claimed when the arithmetic supports it.
   const reason = urgency === 'defending'
@@ -100,7 +100,7 @@ export default function TournamentCard() {
     tapMedium();
     try {
       await shareScoreWhatsApp({
-        title: t(`le tournoi des écoles · ${place.name}`, `tounwa lekòl yo · ${place.name}`),
+        title: t(`le tournoi des écoles / ${place.name}`, `tounwa lekòl yo / ${place.name}`),
         score: place.xp,
         lang: isCreole ? 'ht' : 'fr',
       });

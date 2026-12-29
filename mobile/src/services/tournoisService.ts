@@ -425,7 +425,7 @@ export function errorMessage(
   switch (code) {
     case 'not_found':
       return t(
-        'Tournoi introuvable. Vérifiez le PIN.',
+        'Tournoi introuvable. Vérifie le PIN.',
         'Nou pa jwenn tounwa a. Verifye PIN nan.',
       );
     case 'managed_entry_required':
@@ -435,7 +435,7 @@ export function errorMessage(
       );
     case 'pin_required':
       return t(
-        'Ce tournoi est privé : entrez son PIN.',
+        'Ce tournoi est privé : entre son PIN.',
         'Tounwa sa a prive : antre PIN li.',
       );
     case 'closed':
@@ -444,7 +444,7 @@ export function errorMessage(
       return t('Ce tournoi est complet.', 'Tounwa sa a plen.');
     case 'school_required':
       return t(
-        'École contre école : indiquez votre école.',
+        'École contre école : indique ton école.',
         'Lekòl kont lekòl : di ki lekòl ou.',
       );
     case 'class_required':
@@ -454,31 +454,31 @@ export function errorMessage(
       );
     case 'grade_required':
       return t(
-        'Classe contre classe : indiquez votre classe.',
+        'Classe contre classe : indique ta classe.',
         'Klas kont klas : di ki klas ou.',
       );
     case 'name_required':
       return t(
-        'Choisissez un pseudo pour le classement.',
+        'Choisis un pseudo pour le classement.',
         'Chwazi yon non pou klasman an.',
       );
     case 'not_enough_questions':
       return t(
-        'Pas assez de questions dans ces catégories — ajoutez-en une.',
+        'Pas assez de questions dans ces catégories — ajoutes-en une.',
         'Pa gen ase kesyon nan kategori sa yo — ajoute youn.',
       );
     case 'invalid':
-      return t('Vérifiez les champs en rouge.', 'Verifye chan ki an wouj yo.');
+      return t('Vérifie les champs en rouge.', 'Verifye chan ki an wouj yo.');
     case 'rate_limit_exceeded':
       return t(
-        'Trop de tentatives. Réessayez plus tard.',
+        'Trop de tentatives. Réessaie plus tard.',
         'Twòp esè. Eseye ankò pita.',
       );
     case 'answers_closed':
       return t('Trop tard pour cette question.', 'Twò ta pou kesyon sa a.');
     case 'not_in_this_round':
       return t(
-        'Vous ne jouez pas cette manche (exempté ou éliminé).',
+        'Tu ne joues pas cette manche (exempté ou éliminé).',
         'Ou pa jwe manch sa a (egzante oswa elimine).',
       );
     case 'no_open_round':
@@ -487,15 +487,15 @@ export function errorMessage(
         'Pa gen manch ki louvri kounye a.',
       );
     case 'unauthorized':
-      return t('Connectez-vous pour continuer.', 'Konekte pou kontinye.');
+      return t('Connecte-toi pour continuer.', 'Konekte pou kontinye.');
     case 'receipt_unknown':
       return t(
-        'Confirmation en attente. Réessayez sans changer votre demande : une réponse déjà acceptée ne sera pas comptée deux fois.',
+        'Confirmation en attente. Réessaie sans changer ta demande : une réponse déjà acceptée ne sera pas comptée deux fois.',
         'Konfimasyon annatant. Eseye ankò san chanje demann ou : yon repons ki deja aksepte pa ap konte de fwa.',
       );
     case 'network':
       return t(
-        'Connexion perdue. Réessayez.',
+        'Connexion perdue. Réessaie.',
         'Koneksyon an koupe. Eseye ankò.',
       );
     default: {
@@ -503,7 +503,7 @@ export function errorMessage(
       const known = code ? COMPETITION_ERROR_MESSAGES[code] : undefined;
       if (known) return known[isCreole ? 1 : 0];
       return t(
-        'Une erreur est survenue. Réessayez.',
+        'Une erreur est survenue. Réessaie.',
         'Gen yon erè. Eseye ankò.',
       );
     }

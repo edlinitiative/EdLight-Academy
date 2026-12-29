@@ -60,10 +60,10 @@ export default function ExamOverview({
     if (!h.title) return { title: normalizeExamTitle(exam), subtitle: '' };
     if (!subj || h.title === subj) return h;
     const own = examHeading(exam, '', lang);
-    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' · ') };
+    return { title: own.title || h.title, subtitle: [subj, own.subtitle].filter(Boolean).join(' / ') };
   })();
   const levelLabel = normalizeLevel(String(exam?.level ?? ''));
-  const meta = [heading.subtitle, levelLabel].filter(Boolean).join(' · ');
+  const meta = [heading.subtitle, levelLabel].filter(Boolean).join(' / ');
 
   const durationMin = Number(exam?.duration_minutes) || 0;
   const totalPoints = Number(exam?.total_points) || 0;

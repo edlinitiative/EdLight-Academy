@@ -779,7 +779,7 @@ export default function ExamResultsScreen() {
         {contentChanged && (
           <Text style={[typeScale.meta, { color: colors.muted, marginTop: 16 }]}>
             {t(
-              'Cette épreuve a été corrigée après votre passage. Votre score est conservé, mais la correction question par question n’est plus disponible.',
+              'Cette épreuve a été corrigée après ton passage. Ton score est conservé, mais la correction question par question n’est plus disponible.',
               'Yo korije egzamen sa a apre ou te fè l. Nòt ou a rete, men koreksyon kesyon pa kesyon an pa disponib ankò.',
             )}
           </Text>

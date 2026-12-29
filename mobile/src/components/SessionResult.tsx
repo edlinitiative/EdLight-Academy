@@ -6,7 +6,7 @@
  *   ● Électricité        Maîtrisé       a chapter that just became mastered
  *   Optique         32 → 45 %          what moved (signed in)
  *   Optique              1/3           the weakest skills (guest, on this phone)
- *   Demain : Chimie  /  2 erreurs      the forward look
+ *   Demain : Chimie / 2 erreurs      the forward look
  *
  * "Voir la correction" works for everyone (a guest's is built on the phone
  * from the paper and the answers). Nothing answered never lands here: the
@@ -134,7 +134,7 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
       }))),
   ];
 
-  // "Demain : Chimie  /  2 erreurs": tomorrow's plan item (its subject when
+  // "Demain : Chimie / 2 erreurs": tomorrow's plan item (its subject when
   // it has one) and the mistakes due by then. Nothing true to say: no line.
   const tomorrowWhat = !tomorrow ? null
     : tomorrow.subject ? subjectDisplayName(tomorrow.subject) || tomorrow.subject

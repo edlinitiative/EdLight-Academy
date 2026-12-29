@@ -260,7 +260,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
   const metaFor = (item: SearchItem): string => {
     const context = displayCourseName(rowContext(item, isCreole));
     const d = mediaFor(item)?.duration;
-    return [context, d ? `${d} min` : null].filter(Boolean).join(' · ');
+    return [context, d ? `${d} min` : null].filter(Boolean).join(' / ');
   };
 
   // ── rows ─────────────────────────────────────────────────────────────────

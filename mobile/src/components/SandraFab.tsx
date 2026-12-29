@@ -105,7 +105,7 @@ export default function SandraFab({
         pressedScale={0.92}
         accessibilityRole="button"
         accessibilityLabel="Sandra"
-        accessibilityHint="Ta tutrice IA · Titris IA ou"
+        accessibilityHint="Ta tutrice IA / Titris IA ou"
         style={[
           {
             width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center',

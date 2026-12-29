@@ -114,7 +114,7 @@ export default function ReviewSession({
   );
 
   const scopeLine = activeScope?.label
-    ? t(`Tes erreurs · ${activeScope.label}`, `Erè ou yo · ${activeScope.label}`)
+    ? t(`Tes erreurs / ${activeScope.label}`, `Erè ou yo / ${activeScope.label}`)
     : t('Les questions que tu as ratées', 'Kesyon ou te rate yo');
 
   return (
@@ -217,7 +217,7 @@ function CaughtUp({ t, scoped, otherDue, onWide, onClose }: {
       <View style={{ marginTop: 24 }}>
         {scoped && otherDue > 0 ? (
           <>
-            <Button label={t(`Réviser mes autres erreurs · ${otherDue}`, `Revize lòt erè m yo · ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
+            <Button label={t(`Réviser mes autres erreurs / ${otherDue}`, `Revize lòt erè m yo / ${otherDue}`)} onPress={onWide} size="lg" fullWidth />
           </>
         ) : (
           <Button label={t('Fermer', 'Fèmen')} onPress={onClose} size="lg" fullWidth />

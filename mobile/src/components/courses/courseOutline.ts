@@ -149,7 +149,7 @@ export function joinNames(names: string[], isCreole: boolean): string {
   return `${list.slice(0, -1).join(', ')} ${and} ${list[list.length - 1]}`;
 }
 
-/** "5 leçons  /  52 min" / "5 leson  /  52 min" (META_SEP). */
+/** "5 leçons / 52 min" / "5 leson / 52 min" (META_SEP). */
 export function chapterMeta(card: Pick<ChapterCard, 'lessonCount' | 'minutes'>, isCreole: boolean): string {
   const lessons = isCreole ? `${card.lessonCount} leson` : `${card.lessonCount} leçon${card.lessonCount > 1 ? 's' : ''}`;
   const dur = formatMinutes(card.minutes);

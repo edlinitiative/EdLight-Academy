@@ -60,7 +60,7 @@ export default function PracticeEntry({
   const RULE_ICONS = [ListChecks, Lightbulb, Target, TimerOff];
   const startCount = mode === 'quiz' ? quizLength : pool;
   const startLabel = startCount > 0
-    ? `${t('Commencer', 'Kòmanse')} · ${questionsLabel(startCount, t)}`
+    ? `${t('Commencer', 'Kòmanse')} / ${questionsLabel(startCount, t)}`
     : t('Commencer', 'Kòmanse');
 
   const meta = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted } as const;
@@ -80,7 +80,7 @@ export default function PracticeEntry({
         </Text>
         <PageTitle style={{ marginTop: 6 }}>{scope.unit?.label || ''}</PageTitle>
         <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>
-          {[chapter, subjectLabel, wide ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`) : t(`${questionsLabel(pool, t)} dans ce chapitre`, `${pool} kesyon nan chapit sa a`)].filter(Boolean).join(' · ')}
+          {[chapter, subjectLabel, wide ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`) : t(`${questionsLabel(pool, t)} dans ce chapitre`, `${pool} kesyon nan chapit sa a`)].filter(Boolean).join(' / ')}
         </Text>
 
         {/* The plan: the mode, then what it means. Flat, no frame. */}
@@ -89,7 +89,7 @@ export default function PracticeEntry({
             <Seg<SessionMode>
               label={t('Comment veux-tu t’entraîner ?', 'Kijan ou vle antrene ?')}
               options={[
-                { key: 'quiz', label: `${t('Quiz noté', 'Kwiz ak nòt')} · ${quizLength}`, accessibilityLabel: `${t('Quiz', 'Kwiz')} · ${questionsLabel(quizLength, t)}` },
+                { key: 'quiz', label: `${t('Quiz noté', 'Kwiz ak nòt')} / ${quizLength}`, accessibilityLabel: `${t('Quiz', 'Kwiz')} / ${questionsLabel(quizLength, t)}` },
                 { key: 'practice', label: t('Entraînement libre', 'Pratik lib') },
               ]}
               value={mode}
@@ -121,7 +121,7 @@ export default function PracticeEntry({
           ) : null}
         </View>
 
-        {/* What is saved · what works offline */}
+        {/* What is saved / what works offline */}
         <View style={{ gap: 10, marginTop: 20 }}>
           <Text style={meta}>{saveNote(signedIn, t)}</Text>
           {!signedIn ? (
@@ -182,7 +182,7 @@ export function ScopeNotice({
         {onCourseWide && scope.status !== 'unknown-course' && wide > 0 ? (
           <TextLink
             small
-            label={t(`S’entraîner sur tout le cours · ${questionsLabel(wide, t)}`, `Pratike sou tout kou a · ${wide} kesyon`)}
+            label={t(`S’entraîner sur tout le cours / ${questionsLabel(wide, t)}`, `Pratike sou tout kou a / ${wide} kesyon`)}
             onPress={onCourseWide}
           />
         ) : null}

@@ -28,7 +28,7 @@ import { isDue, nextReviewAt, soonestReviewAt, type ReviewMap } from './review';
 import type { TodayKind } from './today';
 import { DIAGNOSTIC_QUESTIONS } from './today';
 
-const SEP = '  /  ';
+const SEP = ' / ';
 const DAY_MS = 86_400_000;
 
 export type RevisionRowKey = 'mistakes' | 'flashcards' | 'saved' | 'smart';

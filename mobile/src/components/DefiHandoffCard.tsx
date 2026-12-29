@@ -116,7 +116,7 @@ export default function DefiHandoffCard({
           {t('Continue sur ta lancée', 'Kontinye sou elan ou')}
         </Text>
         <Text style={[typeScale.caption, { color: sub, marginTop: 1 }]} numberOfLines={1}>
-          {t('Défi du jour · 10 questions · +50 XP', 'Defi jodi a · 10 kesyon · +50 XP')}
+          {t('Défi du jour / 10 questions / +50 XP', 'Defi jodi a / 10 kesyon / +50 XP')}
         </Text>
       </View>
       <View

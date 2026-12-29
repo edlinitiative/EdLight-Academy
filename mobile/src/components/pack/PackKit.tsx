@@ -55,7 +55,7 @@ export function PackSectionTitle({ title, action, onAction, actionLabel, first, 
   );
 }
 
-/** A hairline row led by a 44pt illustration tile (pack "Préparez-vous"). */
+/** A hairline row led by a 44pt illustration tile (pack "Prépare-toi"). */
 export function PackRow({ art, tone, tile, title, subtitle, badge, value, onPress, accessibilityLabel, last, testID }: {
   art?: IllustrationName; tone?: IllustrationTone; tile?: React.ReactNode;
   title: string; subtitle?: React.ReactNode; badge?: number; value?: React.ReactNode;

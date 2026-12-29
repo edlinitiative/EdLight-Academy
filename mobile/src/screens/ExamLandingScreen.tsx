@@ -3,13 +3,13 @@
  * data: the student's own exam, from the class (utils/monBac resolveMyExam):
  * Bac {série} / 9ᵉ AF / Concours {école}. Order:
  *   header "Examens" + the countdown line + Mes résultats + avatar (Profil)
- *   resume row  /  Tes objectifs (own exam, tap = setup sheet; Préfac or
- *   Autres examens)  /  Mon objectif bac (≈ n/20 "sans Français", ≈ n %, or
- *   the countdown; tap = Ma progression)  /  Cette semaine (week strip)  /
+ *   resume row / Tes objectifs (own exam, tap = setup sheet; Préfac or
+ *   Autres examens) / Mon objectif bac (≈ n/20 "sans Français", ≈ n %, or
+ *   the countdown; tap = Ma progression) / Cette semaine (week strip)  /
  *   Prépare-toi (Annales, Bac blanc or Examen blanc, Plan de révision,
  *   Mes points faibles = Révision + badge, Chapitres clés, Hors ligne)  /
  *   Ta progression (a bar per subject, tap = its readiness page, Tout
- *   voir = the Matières sheet)  /  Préfac (filière = setup sheet) + Autres
+ *   voir = the Matières sheet) / Préfac (filière = setup sheet) + Autres
  *   examens.
  * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) there is no
  * objective block, no week and no Examen blanc; Quiz rapides is a row. No

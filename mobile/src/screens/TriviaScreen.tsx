@@ -309,7 +309,7 @@ function RoundPicker({
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
       <PhaseHeader
         title={name}
-        subtitle={t(`Combien de questions ? ${totalQuestions} disponibles · 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib · 15 s chak`)}
+        subtitle={t(`Combien de questions ? ${totalQuestions} disponibles / 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib / 15 s chak`)}
         onBack={onBack}
         backLabel={t('Retour aux thèmes', 'Tounen nan tèm yo')}
         backText={backText ?? t('Thèmes', 'Tèm')}
@@ -322,7 +322,7 @@ function RoundPicker({
             <NightRow
               key={opt.count}
               title={opt.count === 0 ? `${t('Tout', 'Tout')} (${totalQuestions})` : (isCreole ? opt.labelHt : opt.label)}
-              meta={`${isCreole ? opt.descHt : opt.desc} · ${isCreole ? opt.timeHt : opt.time}`}
+              meta={`${isCreole ? opt.descHt : opt.desc} / ${isCreole ? opt.timeHt : opt.time}`}
               onPress={() => onPick(opt.count)}
             />
           );
@@ -545,7 +545,7 @@ export function QuizPlayer({
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${title ?? `Trivia · ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
+          accessibilityLabel={`${title ?? `Trivia / ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
           style={{ flex: 1, flexDirection: 'row', gap: 4 }}
         >
           {questions.map((_, i) => {
@@ -599,8 +599,8 @@ export function QuizPlayer({
         <StageEnter playKey={idx} index={0} springy>
           <View style={{ paddingVertical: 8, gap: 10 }}>
             {/* No category eyebrow here: every caller's header title already
-                names the round ("Défi du jour", "Trivia · Sciences",
-                "Défi · Sciences"), so a dot-label repeated it. */}
+                names the round ("Défi du jour", "Trivia / Sciences",
+                "Défi / Sciences"), so a dot-label repeated it. */}
             <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 31, letterSpacing: -0.4, color: C.ink }}>
               {questionText}
             </Text>
@@ -698,7 +698,7 @@ function TriviaResults({
   const shareRef = useRef<ShareCardCaptureHandle>(null);
   // Share by the canonical (FR) category name so the same card reads
   // consistently; the card localizes its own chrome via `lang`.
-  const shareSubject = `Trivia · ${category.name ?? categoryName}`;
+  const shareSubject = `Trivia / ${category.name ?? categoryName}`;
   const days = streak?.currentStreak ?? 0;
 
   useEffect(() => {
@@ -741,7 +741,7 @@ function TriviaResults({
       <ShareCardCapture ref={shareRef} />
       <NightResult
         title={t('Résultat', 'Rezilta')}
-        subtitle={isDaily ? categoryName : `Trivia · ${categoryName}`}
+        subtitle={isDaily ? categoryName : `Trivia / ${categoryName}`}
         onClose={onChooseCategory}
         closeLabel={t('Fermer', 'Fèmen')}
         me={{ seed: user?.uid || 'toi', label: t('Toi', 'Ou') }}
@@ -815,7 +815,7 @@ function TriviaResults({
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Aperçu du partage', 'Apèsi pataj la')}</Text>
-            <Text style={[arenaType.status, { color: C.muted }]}>Story · 9:16</Text>
+            <Text style={[arenaType.status, { color: C.muted }]}>Story / 9:16</Text>
           </View>
           <View accessible accessibilityLabel={t('Aperçu de la carte à partager', 'Apèsi kat pou pataje a')} style={{ alignSelf: 'center', borderRadius: CORNER, overflow: 'hidden' }}>
             <ShareCard data={{ mode: 'score', subject: shareSubject, score, total }} lang={isCreole ? 'ht' : 'fr'} width={previewW} />
@@ -1155,7 +1155,7 @@ export default function TriviaScreen() {
   }, [isDailyRound, selectedCategory, exitToHub]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const playTitle = selectedCategory
-    ? (isDailyRound ? t('Défi du jour', 'Defi jodi a') : `Trivia · ${isCreole ? (selectedCategory.nameHt ?? selectedCategory.name) : selectedCategory.name}`)
+    ? (isDailyRound ? t('Défi du jour', 'Defi jodi a') : `Trivia / ${isCreole ? (selectedCategory.nameHt ?? selectedCategory.name) : selectedCategory.name}`)
     : 'Trivia';
 
   return (

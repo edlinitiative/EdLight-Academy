@@ -77,9 +77,9 @@ describe('lessonForChapter', () => {
     expect(lessonForChapter('CHEM-NSIV:4', ns3)).toBeNull();
   });
   it('labels', () => {
-    expect(lessonLinkLabel(6)).toBe('Revoir la leçon  /  6 min');
+    expect(lessonLinkLabel(6)).toBe('Revoir la leçon / 6 min');
     expect(lessonLinkLabel(null)).toBe('Revoir la leçon');
-    expect(lessonLinkLabel(4, true)).toBe('Revize leson an  /  4 min');
+    expect(lessonLinkLabel(4, true)).toBe('Revize leson an / 4 min');
   });
 });
 

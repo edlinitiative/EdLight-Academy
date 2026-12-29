@@ -167,7 +167,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
           </View>
           <Text style={[typeScale.caption, { color: colors.muted, marginTop: -6 }]}>
             {t(
-              'Vous apparaissez avec un pseudo. Vous restez anonyme.',
+              'Tu apparais avec un pseudo. Tu restes anonyme.',
               'Ou parèt ak yon ti non. Ou rete anonim.',
             )}
           </Text>
@@ -178,14 +178,14 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               value={alias}
               onChangeText={setAlias}
               maxLength={24}
-              placeholder={t('Votre pseudo', 'Ti non ou')}
+              placeholder={t('Ton pseudo', 'Ti non ou')}
               placeholderTextColor={colors.faint}
               style={{ borderWidth: 1, borderColor: aliasOk || !alias ? colors.border : colors.warn, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />
             {!aliasOk && (
               <Text style={[typeScale.micro, { color: colors.warnInk }]}>
                 {t(
-                  'Choisissez un pseudo (au moins une lettre) pour apparaître dans le classement.',
+                  'Choisis un pseudo (au moins une lettre) pour apparaître dans le classement.',
                   'Chwazi yon ti non (omwen yon lèt) pou parèt nan klasman an.',
                 )}
               </Text>
@@ -198,7 +198,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
           <SelectField
             label={t('École (optionnel)', 'Lekòl (opsyonèl)')}
             value={school}
-            placeholder={t('Chercher votre école…', 'Chèche lekòl ou…')}
+            placeholder={t('Chercher ton école…', 'Chèche lekòl ou…')}
             onPress={() => setSchoolPicker(true)}
           />
 
@@ -223,7 +223,7 @@ export default function LeaderboardJoinModal({ visible, onClose }: { visible: bo
               value={customCity}
               onChangeText={setCustomCity}
               maxLength={60}
-              placeholder={t('Nom de votre ville', 'Non vil ou')}
+              placeholder={t('Nom de ta ville', 'Non vil ou')}
               placeholderTextColor={colors.faint}
               style={{ borderWidth: 1, borderColor: colors.border, borderRadius: CORNER, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, backgroundColor: colors.surfaceAlt, color: colors.ink }}
             />

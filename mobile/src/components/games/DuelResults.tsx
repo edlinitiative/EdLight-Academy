@@ -56,7 +56,7 @@ function DuelRow({ challenge, isCreole, isNew, onRematch }: {
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[nightType.cardTitle, { color: C.ink }]} numberOfLines={1}>{headline}</Text>
         <Text style={[arenaType.status, { color: C.muted }]}>
-          {t('Toi', 'Ou')} {challenge.challengerScore} · {who} {challenge.opponent?.score ?? 0} · {t('sur', 'sou')} {challenge.total}
+          {t('Toi', 'Ou')} {challenge.challengerScore} / {who} {challenge.opponent?.score ?? 0} / {t('sur', 'sou')} {challenge.total}
         </Text>
       </View>
       <Text style={[arenaType.name, { fontSize: 15, color: result === 'lost' ? C.coral : C.inkSoft }]}>{action}</Text>

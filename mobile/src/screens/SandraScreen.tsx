@@ -521,7 +521,7 @@ export default function SandraScreen({
           </View>
         </View>
         <Text numberOfLines={2} style={[typeScale.caption, { color: colors.muted }]}>
-          {t('Ta tutrice · répond en français ou en kreyòl', 'Titris ou · reponn an franse oswa an kreyòl')}
+          {t('Ta tutrice / répond en français ou en kreyòl', 'Titris ou / reponn an franse oswa an kreyòl')}
         </Text>
       </View>
       {user && messages.length > 0 ? (

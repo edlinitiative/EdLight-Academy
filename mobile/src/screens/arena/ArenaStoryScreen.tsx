@@ -41,9 +41,35 @@ type T = (fr: string, ht: string) => string;
 
 const BANKS = TRIVIA_QUESTIONS as Record<string, any[]>;
 
+/**
+ * The stage's banks with repeated questions dropped (same wording and same
+ * right answer), so a round never asks the same thing twice. The trivia banks
+ * carry a few copies (e.g. "Pic la Selle" twice in geo_haiti); a question
+ * already in an earlier theme of the stage is dropped too.
+ */
+const stageBankCache = new Map<string, Record<string, any[]>>();
+function uniqueBanks(themes: readonly string[]): Record<string, any[]> {
+  const key = themes.join('|');
+  const hit = stageBankCache.get(key);
+  if (hit) return hit;
+  const seen = new Set<string>();
+  const out: Record<string, any[]> = {};
+  for (const theme of themes) {
+    out[theme] = (BANKS[theme] || []).filter((q) => {
+      const k = `${q?.q}|${q?.options?.[q?.answer]}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+  stageBankCache.set(key, out);
+  return out;
+}
+
 /** A stage's round, ready for QuizPlayer. */
 export function prepareStoryRound(stage: StoryStage, rand: () => number = Math.random): PreparedQuestion[] {
-  return storyDraw(stage, BANKS, rand).map((p) => toPrepared(BANKS[p.theme][p.idx]));
+  const banks = uniqueBanks(stage.themes);
+  return storyDraw(stage, banks, rand).map((p) => toPrepared(banks[p.theme][p.idx]));
 }
 
 export default function ArenaStoryScreen() {
@@ -71,7 +97,7 @@ export default function ArenaStoryScreen() {
     const c = (TRIVIA_CATEGORIES as any[]).find((x) => x.id === id);
     return c ? (isCreole ? c.nameHt || c.name : c.name) : id;
   };
-  const stageLabel = (s: StoryStage) => s.themes.map(themeName).join(' · ');
+  const stageLabel = (s: StoryStage) => s.themes.map(themeName).join(' / ');
 
   const play = (chapterAt: number, i: number) => {
     if (!isUnlocked(progress, chapterAt, i)) return;
@@ -114,7 +140,7 @@ export default function ArenaStoryScreen() {
           questions={round}
           category={null}
           isCreole={isCreole}
-          title={isBoss ? t(`Boss · ${chapter.boss.name}`, `Bòs · ${chapter.boss.name}`) : `${chapter.dept} · ${t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}`}
+          title={isBoss ? t(`Boss / ${chapter.boss.name}`, `Bòs / ${chapter.boss.name}`) : `${chapter.dept} / ${t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}`}
           onQuit={() => setPhase('map')}
           onFinish={(score, total) => onFinish(score, total)}
         />
@@ -140,7 +166,7 @@ export default function ArenaStoryScreen() {
       <ArenaScreen occasion={finale ? 'championship' : 'everyday'}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
           {isBoss ? <Avatar seed={chapter.boss.name} size={88} mood={won ? 'recovering' : 'celebrating'} still={reduce} /> : null}
-          <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} · {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
+          <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} / {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
           <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>{headline}</Text>
           <View
             accessible
@@ -223,7 +249,7 @@ export default function ArenaStoryScreen() {
           <AppIcon as={Circle} color={C.gold} fill={C.gold} size="md" />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
             {t(`${stars} étoile${stars === 1 ? '' : 's'} sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
-            {' · '}
+            {' / '}
             {t(`${conqueredCount} département${conqueredCount === 1 ? '' : 's'} conquis sur ${STORY_CHAPTERS.length}`, `${conqueredCount} depatman konkeri sou ${STORY_CHAPTERS.length}`)}
           </Text>
         </View>
@@ -262,7 +288,7 @@ export default function ArenaStoryScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Text style={[arenaType.label, { color: C.muted }]}>
-                {t(`Chapitre ${chapterIdx + 1} sur ${STORY_CHAPTERS.length}`, `Chapit ${chapterIdx + 1} sou ${STORY_CHAPTERS.length}`)} · {chapter.capital}
+                {t(`Chapitre ${chapterIdx + 1} sur ${STORY_CHAPTERS.length}`, `Chapit ${chapterIdx + 1} sou ${STORY_CHAPTERS.length}`)} / {chapter.capital}
               </Text>
               <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink }]}>{chapter.dept}</Text>
             </View>
@@ -279,7 +305,7 @@ export default function ArenaStoryScreen() {
             const boss = i === 3;
             const cleared = !!row[i];
             const current = goStage === i;
-            const name = boss ? `${t('Boss', 'Bòs')} · ${chapter.boss.name}` : t(`Étape ${i + 1}`, `Etap ${i + 1}`);
+            const name = boss ? `${t('Boss', 'Bòs')} / ${chapter.boss.name}` : t(`Étape ${i + 1}`, `Etap ${i + 1}`);
             const detail = boss ? (isCreole ? chapter.boss.ht : chapter.boss.fr) : stageLabel(st);
             return (
               <PressableScale
@@ -309,7 +335,7 @@ export default function ArenaStoryScreen() {
                   <Text style={[arenaType.name, { color: open ? C.ink : C.muted }]}>{name}</Text>
                   <Text style={[arenaType.status, { color: C.muted }]}>{detail}</Text>
                   <Text style={[arenaType.status, { color: C.faint }]}>
-                    {st.count} {t('questions', 'kesyon')} · {t(`${st.pass} pour passer`, `${st.pass} pou pase`)}
+                    {st.count} {t('questions', 'kesyon')} / {t(`${st.pass} pour passer`, `${st.pass} pou pase`)}
                   </Text>
                 </View>
                 {cleared ? (

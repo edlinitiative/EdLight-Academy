@@ -152,10 +152,10 @@ describe('tile value and status', () => {
 });
 
 describe('compactStanding', () => {
-  const sep = '  /  ';
+  const sep = ' / ';
   it('folds each mode into one line', () => {
-    expect(compactStanding({ mode: 'estimate', estimate20: 12, daysLeft: 182 }, sep)).toBe('≈ 12/20  /  182 j');
-    expect(compactStanding({ mode: 'readiness', pct: 62, daysLeft: 182 }, sep)).toBe('62 %  /  182 j');
+    expect(compactStanding({ mode: 'estimate', estimate20: 12, daysLeft: 182 }, sep)).toBe('≈ 12/20 / 182 j');
+    expect(compactStanding({ mode: 'readiness', pct: 62, daysLeft: 182 }, sep)).toBe('62 % / 182 j');
     expect(compactStanding({ mode: 'countdown', daysLeft: 182 }, sep)).toBe('182 j');
     expect(compactStanding({ mode: 'readiness', pct: 40, daysLeft: null }, sep)).toBe('40 %');
     expect(compactStanding({ mode: 'none', daysLeft: 10 }, sep)).toBe('');

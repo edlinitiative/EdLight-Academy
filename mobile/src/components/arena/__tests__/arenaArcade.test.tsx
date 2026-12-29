@@ -189,7 +189,7 @@ describe('ArenaArcade', () => {
     const { root, tree } = await render();
     const text = textOf(root);
     expect(text).toContain('Moi');
-    expect(text).toContain('2/5 joueurs · il en manque 3');
+    expect(text).toContain('2/5 joueurs / il en manque 3');
     expect(text).toContain('Rival : Ana, 280 XP devant');
     // Signed in with a school: the school board tile + the compact championship row.
     expect(text).toContain('Dans mon école');

@@ -70,7 +70,7 @@ export default function ExamPreparationScreen() {
     ? [
       t(`${r.exams} examen${r.exams > 1 ? 's' : ''}`, `${r.exams} egzamen`),
       r.questions > 0 ? t(`${r.questions} questions`, `${r.questions} kesyon`) : '',
-    ].filter(Boolean).join('  /  ')
+    ].filter(Boolean).join(' / ')
     : undefined);
 
   return (

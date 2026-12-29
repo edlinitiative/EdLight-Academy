@@ -324,7 +324,7 @@ type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWid
 /* ── Metadata lines (R2: one separator app-wide) ──────────────────────────
  * Every meta line ("NS IV / SMP / Lycée X", "1.1 / 12 min", "58 sujets /
  * 2010–2025") joins its parts with META_SEP. Never " · ", never " — ". */
-export const META_SEP = '  /  ';
+export const META_SEP = ' / ';
 /** Join the non-empty parts of a meta line with META_SEP. */
 export function metaLine(...parts: Array<string | number | null | undefined | false>): string {
   return parts.filter((p) => p !== null && p !== undefined && p !== false && String(p).trim() !== '').map(String).join(META_SEP);

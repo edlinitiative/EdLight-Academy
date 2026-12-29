@@ -27,7 +27,7 @@ it('indexes lessons (they were read from l.lessonId and never indexed)', async (
   const lessons = idx.filter((i) => i.type === 'lesson');
   expect(lessons.map((l) => l.title)).toEqual(['Masse et Poids', 'Volume et Mole']);
   expect(lessons[0].nav).toMatchObject({ kind: 'lesson', courseId: 'chem-ns1', lessonId: 'CHEM-NSI-U1-L1' });
-  expect(lessons[0].subtitle).toBe('Chimie NS1 · Grandeurs et Mesures');
+  expect(lessons[0].subtitle).toBe('Chimie NS1 / Grandeurs et Mesures');
 });
 
 it('puts an exact lesson title first, ahead of actions and generic matches', async () => {
@@ -49,9 +49,9 @@ it('keyword-only matches never count as best results', () => {
 });
 
 it('gives each row subject and class context', () => {
-  expect(readableCourseMeta('CHEM · NSI', false)).toBe('Chimie · NS1');
-  expect(readableCourseMeta('CHEM · NSI', true)).toBe('Chimi · NS1');
-  expect(rowContext({ type: 'course', title: 'x', subtitle: 'MATH · NSIV', nav: { kind: 'course', courseId: 'm' } }, false)).toBe('Mathématiques · NS4');
+  expect(readableCourseMeta('CHEM · NSI', false)).toBe('Chimie / NS1');
+  expect(readableCourseMeta('CHEM · NSI', true)).toBe('Chimi / NS1');
+  expect(rowContext({ type: 'course', title: 'x', subtitle: 'MATH · NSIV', nav: { kind: 'course', courseId: 'm' } }, false)).toBe('Mathématiques / NS4');
 });
 
 it('reports a failed catalogue instead of caching "no courses"', async () => {

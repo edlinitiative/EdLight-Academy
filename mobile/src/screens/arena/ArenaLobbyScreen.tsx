@@ -549,7 +549,7 @@ function Rule({ text }: { text: string }) {
   const colors = useArenaColors();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Text style={[typeScale.body, { color: colors.faint }]}>·</Text>
+      <Text style={[typeScale.body, { color: colors.faint }]}>/</Text>
       <Text style={[typeScale.body, { color: colors.muted, flex: 1 }]}>{text}</Text>
     </View>
   );

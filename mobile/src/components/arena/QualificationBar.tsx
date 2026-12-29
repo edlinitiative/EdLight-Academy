@@ -20,10 +20,10 @@ import Icon from '../ui/Icon';
  *
  * Two states the design is emphatic about:
  *
- *  - Qualifying changes the card ONCE and permanently. `CODOSA EST QUALIFIÉ`
+ *  - Qualifying changes the card ONCE and permanently. `CODOSA est qualifié`
  *    is an event, and a card that oscillates between qualified and short as
  *    counts settle turns the biggest moment in the lobby into a flicker.
- *  - From doors open, BOTH numbers show — `5 inscrits · 3 présents` — with the
+ *  - From doors open, BOTH numbers show — `5 inscrits / 3 présents` — with the
  *    present count as the one that fills the segments. Qualification is judged
  *    at doors close on who actually turned up, so a school can be qualified on
  *    paper and short on the night, and finding that out at kick-off is a bad
@@ -65,7 +65,7 @@ export default function QualificationBar({
         <Text numberOfLines={1} style={[typeScale.title, { color: colors.ink, flexShrink: 1 }]}>
           {schoolName}
         </Text>
-        <Text style={[typeScale.label, { color: colors.faint }]}>·</Text>
+        <Text style={[typeScale.label, { color: colors.faint }]}>/</Text>
         <Text
           style={[typeScale.label, { color: accent, fontVariant: ['tabular-nums'] }]}
           // Read out as a fraction rather than as two stray numbers.
@@ -91,7 +91,7 @@ export default function QualificationBar({
 
       {qualified ? (
         <Text style={[typeScale.label, { color: colors.successFill }]}>
-          {t(`${schoolName} EST QUALIFIÉ`, `${schoolName} KALIFYE`)}
+          {t(`${schoolName} est qualifié`, `${schoolName} kalifye`)}
         </Text>
       ) : (
         <Text style={[typeScale.label, { color: shortOnTheNight ? colors.warn : colors.muted }]}>
@@ -112,8 +112,8 @@ export default function QualificationBar({
       {showBoth ? (
         <Text style={[arenaType.status, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>
           {t(
-            `${registered} inscrit${registered > 1 ? 's' : ''} · ${present} présent${present > 1 ? 's' : ''}`,
-            `${registered} enskri · ${present} prezan`,
+            `${registered} inscrit${registered > 1 ? 's' : ''} / ${present} présent${present > 1 ? 's' : ''}`,
+            `${registered} enskri / ${present} prezan`,
           )}
           {'  '}
           <Text style={[arenaType.status, { color: colors.faint }]}>

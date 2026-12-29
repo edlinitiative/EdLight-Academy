@@ -155,7 +155,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
 
   return (
     <View style={{ gap: 14 }}>
-      {arcade ? null : <ArenaButton variant="secondary" label={t("Mon activité · Équipes et compétitions", "Aktivite mwen · Ekip ak konpetisyon")} onPress={() => navigation.navigate("CompetitionWorkspace", { kind: "home" })} />}
+      {arcade ? null : <ArenaButton variant="secondary" label={t("Mon activité / Équipes et compétitions", "Aktivite mwen / Ekip ak konpetisyon")} onPress={() => navigation.navigate("CompetitionWorkspace", { kind: "home" })} />}
       {noEvent && !arcade ? playCard : null}
 
       {/* ── Who you compete for ───────────────────────────────────────── */}
@@ -166,7 +166,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           schoolName || t('Aucune école choisie', 'Ou poko chwazi lekòl'),
           standing && standing.rank > 0 ? t(`${standing.rank}e sur ${qualifiedCount} écoles cette semaine`, `${standing.rank}yèm sou ${qualifiedCount} lekòl semèn sa a`) : null,
           standing ? `${standing.teamXp} XP` : null,
-        ].filter(Boolean).join(' · ')}
+        ].filter(Boolean).join(' / ')}
         style={{ padding: 14, gap: 18, backgroundColor: C.surfaceRaised }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -179,7 +179,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           )}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[arenaType.label, { fontSize: 15, color: C.muted }]}>
-              {levelLabel ? t(`${levelLabel} · tu joues pour`, `${levelLabel} · w ap jwe pou`) : t('Tu joues pour', 'W ap jwe pou')}
+              {levelLabel ? t(`${levelLabel} / tu joues pour`, `${levelLabel} / w ap jwe pou`) : t('Tu joues pour', 'W ap jwe pou')}
             </Text>
             <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 21, letterSpacing: -0.4, color: C.ink }}>
               {schoolName || t('Aucune école pour l’instant', 'Poko gen lekòl')}
@@ -345,7 +345,7 @@ export default function ArenaHubPanel({ onPractice, onDuel, variant = 'full' }: 
           title={hub.lastFinished.state === 'final'
             ? t('Derniers résultats officiels', 'Dènye rezilta ofisyèl')
             : t('Derniers résultats (provisoires)', 'Dènye rezilta (pwovizwa)')}
-          sub={[hub.lastFinished.title, formatEventDate(hub.lastFinished.startsAt, isCreole)].filter(Boolean).join(' · ')}
+          sub={[hub.lastFinished.title, formatEventDate(hub.lastFinished.startsAt, isCreole)].filter(Boolean).join(' / ')}
           onPress={() => go('ArenaResult', { tournamentId: hub.lastFinished!.id })}
         />
       ) : null}

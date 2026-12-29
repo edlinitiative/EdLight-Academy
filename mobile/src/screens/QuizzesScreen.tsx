@@ -360,17 +360,17 @@ export default function QuizzesScreen() {
   // ── Labels ─────────────────────────────────────────────────────────────────
   const subjectLabelOf = useCallback((scope: ResolvedScope): string => {
     const c = scope.course;
-    if (c?.subject && c?.level) return displayCourseName(readableCourseMeta(`${c.subject} · ${c.level}`, isCreole));
+    if (c?.subject && c?.level) return displayCourseName(readableCourseMeta(`${c.subject} / ${c.level}`, isCreole));
     const code = String(scope.courseCode || '');
     const [subj, lvl] = code.split('-');
-    return displayCourseName(readableCourseMeta([subj, lvl].filter(Boolean).join(' · '), isCreole));
+    return displayCourseName(readableCourseMeta([subj, lvl].filter(Boolean).join(' / '), isCreole));
   }, [isCreole]);
   const contextOf = useCallback((scope: ResolvedScope) => {
     // Whole-course scope: the header title IS the course name ("Quiz ·
     // Mathématiques NS I"), so a "Mathématiques · NS I" line would repeat it.
     if (scope.unit?.value === COURSE_WIDE) return '';
     const chapter = scope.unitIndex ? t(`Chapitre ${scope.unitIndex}`, `Chapit ${scope.unitIndex}`) : '';
-    return [subjectLabelOf(scope), chapter].filter(Boolean).join(' · ');
+    return [subjectLabelOf(scope), chapter].filter(Boolean).join(' / ');
   }, [subjectLabelOf, t]);
 
   // ── Starting, answering, finishing ─────────────────────────────────────────
@@ -442,7 +442,7 @@ export default function QuizzesScreen() {
       subjectCode: entry.scope.courseCode,
       unitNo: wide ? null : entry.scope.unit?.no ?? null,
       ids: Array.from(scopeIds),
-      label: [subjectLabelOf(entry.scope), entry.scope.unit?.label].filter(Boolean).join(' · '),
+      label: [subjectLabelOf(entry.scope), entry.scope.unit?.label].filter(Boolean).join(' / '),
       source: 'result',
     };
   }, [entry, scopeIds, subjectLabelOf]);
@@ -536,7 +536,7 @@ export default function QuizzesScreen() {
         >
           {session.mode === 'quiz' && tl.scored > 0 && tl.total - tl.unanswered > 0 ? (
             <View style={{ gap: 12, marginTop: 8 }}>
-              <BeatMyScoreCard title={`${subjectLabelOf(entry.scope)} · ${entry.scope.unit?.label || ''}`} score={tl.correct} total={tl.scored} variant="surface" source="quiz" />
+              <BeatMyScoreCard title={`${subjectLabelOf(entry.scope)} / ${entry.scope.unit?.label || ''}`} score={tl.correct} total={tl.scored} variant="surface" source="quiz" />
               <DefiHandoffCard />
             </View>
           ) : null}
@@ -634,7 +634,7 @@ export default function QuizzesScreen() {
     .filter((x) => x.due > 0)
     .sort((a, b) => b.due - a.due)[0] ?? null;
   const courseName = activeLevel
-    ? displayCourseName(readableCourseMeta(`${activeBase?.baseName ?? ''} · ${activeLevel.levelLabel ?? ''}`, isCreole))
+    ? displayCourseName(readableCourseMeta(`${activeBase?.baseName ?? ''} / ${activeLevel.levelLabel ?? ''}`, isCreole))
     : '';
 
   const openChapter = (ch: BrowseChapter) => {
@@ -854,14 +854,14 @@ export default function QuizzesScreen() {
                     // r8: for guests a bare "10 questions" carries no progress —
                     // drop it (single-line 52pt row); keep the line when it
                     // says something about the student.
-                    const meta = !isAuthenticated && n > 0 && !dueLabel && !started ? '' : metaParts.join(' · ');
+                    const meta = !isAuthenticated && n > 0 && !dueLabel && !started ? '' : metaParts.join(' / ');
                     return (
                       <Pressable
                         key={ch.key}
                         onPress={n > 0 && !blockedQuiz ? () => openChapter(ch) : undefined}
                         disabled={n === 0 || blockedQuiz}
                         accessibilityRole="button"
-                        accessibilityLabel={`${act} · ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' · ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
+                        accessibilityLabel={`${act} / ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' / ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
                       >
                         {({ pressed }) => (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 56, paddingVertical: meta ? 12 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>

@@ -32,7 +32,7 @@ export default function LessonRevisitSheet({ lesson, onClose, isCreole, uid }: {
   const insets = useSafeAreaInsets();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const back = t('Revenir à la question', 'Retounen nan kesyon an');
-  const meta = [lesson?.courseName, lesson?.minutes ? `${lesson.minutes} min` : null].filter(Boolean).join(' · ');
+  const meta = [lesson?.courseName, lesson?.minutes ? `${lesson.minutes} min` : null].filter(Boolean).join(' / ');
   return (
     <Modal visible={!!lesson} animationType={modalAnimation(reduce, 'slide')} presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaProvider>

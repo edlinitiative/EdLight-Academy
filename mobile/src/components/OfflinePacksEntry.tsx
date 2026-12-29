@@ -37,7 +37,7 @@ export function usePackSummary(kind: 'exam' | 'practice') {
   const mine = packs.filter((p) => p.kind === kind);
   const used = mine.reduce((s, p) => s + p.sizeBytes, 0);
   const subtitle = mine.length
-    ? t(`${mine.length} paquet${mine.length > 1 ? 's' : ''} sur ce téléphone · ${formatPackSize(used)}`, `${mine.length} pake sou telefòn sa a · ${formatPackSize(used)}`)
+    ? t(`${mine.length} paquet${mine.length > 1 ? 's' : ''} sur ce téléphone / ${formatPackSize(used)}`, `${mine.length} pake sou telefòn sa a / ${formatPackSize(used)}`)
     : null;
   const waiting = pending > 0
     ? t(`${pending} résultat${pending > 1 ? 's' : ''} en attente d’envoi`, `${pending} rezilta ap tann pou voye`)

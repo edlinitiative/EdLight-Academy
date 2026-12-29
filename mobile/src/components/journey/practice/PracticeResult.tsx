@@ -129,7 +129,7 @@ export default function PracticeResult({
   const misses = shownItems
     .map((item, i) => ({ item, entry: shownLog[i], i, kind: statusOf(item, shownLog[i]) }))
     .filter((m) => m.kind === 'incorrect' || m.kind === 'partial');
-  const headerTitle = title ? `${mode === 'quiz' ? t('Quiz', 'Kwiz') : t('Pratique', 'Pratik')} · ${title}` : '';
+  const headerTitle = title ? `${mode === 'quiz' ? t('Quiz', 'Kwiz') : t('Pratique', 'Pratik')} / ${title}` : '';
 
   const pq = usePq();
   const stats = [
@@ -214,7 +214,7 @@ export default function PracticeResult({
         {/* À revoir: every miss, each with its correction one tap away. */}
         {misses.length > 0 ? (
           <View style={{ marginTop: 32 }}>
-            <SectionHead title={t(`À revoir · ${questionsLabel(misses.length, t)}`, `Pou revize · ${misses.length} kesyon`)} />
+            <SectionHead title={t(`À revoir / ${questionsLabel(misses.length, t)}`, `Pou revize / ${misses.length} kesyon`)} />
             <Sheet>
               {misses.map((m) => {
                 const isOpen = openMiss === m.i;

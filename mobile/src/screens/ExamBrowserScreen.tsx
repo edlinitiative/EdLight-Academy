@@ -62,7 +62,7 @@ const EXAM_LEVEL_TO_ROUTE: Record<string, string> = {
 const CURATED_LEVEL_LABEL: Record<string, [string, string]> = {
   terminale: ['Bac', 'Bak'],
   '9e': ['9ème année', '9yèm ane'],
-  university: ['Préfac  /  Concours', 'Prefak  /  Konkou'],
+  university: ['Préfac / Concours', 'Prefak / Konkou'],
 };
 
 /**
@@ -535,7 +535,7 @@ export default function ExamBrowserScreen() {
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       {headerRow(true)}
 
-      {/* Level context — grade-curated by default (e.g. "Préfac · Concours"),
+      {/* Level context — grade-curated by default (e.g. "Préfac / Concours"),
           with a one-tap escape to browse every level. Only shown when the
           student's grade implies a different pool than the default Bac papers. */}
       {curatedLevel ? (

@@ -97,7 +97,7 @@ export default function ProgressShareScreen({ navigation }: { navigation: any })
         {shares?.map((s) => (
           <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Créé le', 'Kreye')} {fmt(s.createdAt)} · {t(`expire dans ${daysLeft(s.expiresAt, Date.now())} j`, `ekspire nan ${daysLeft(s.expiresAt, Date.now())} jou`)}</Text>
+              <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Créé le', 'Kreye')} {fmt(s.createdAt)} / {t(`expire dans ${daysLeft(s.expiresAt, Date.now())} j`, `ekspire nan ${daysLeft(s.expiresAt, Date.now())} jou`)}</Text>
               <Text style={[muted, { marginTop: 2 }]}>{s.views === 0 ? t('Pas encore ouvert', 'Poko ouvri') : t(`Ouvert ${s.views} fois, dernière fois le ${fmt(s.lastViewedAt || s.createdAt)}`, `Ouvri ${s.views} fwa, dènye fwa ${fmt(s.lastViewedAt || s.createdAt)}`)}</Text>
             </View>
             <Button label={t('Désactiver', 'Dezaktive')} variant="ghost" size="sm" disabled={busy} onPress={() => revoke(s.id)} />

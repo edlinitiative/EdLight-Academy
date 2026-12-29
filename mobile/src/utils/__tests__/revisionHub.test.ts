@@ -19,7 +19,7 @@ const base = (over: Partial<RevisionHubInput> = {}): RevisionHubInput => ({
   savedSubjects: [],
   mastered: 2,
   masteryTotal: 21,
-  today: { kind: 'daily', label: 'Entraînement du jour', meta: '10 questions  /  15 min', variant: 'practice' },
+  today: { kind: 'daily', label: 'Entraînement du jour', meta: '10 questions / 15 min', variant: 'practice' },
   dailyCount: 10,
   deck: { lessonTitle: 'Nombres complexes (Partie 2)', cards: 5 },
   ...over,
@@ -42,7 +42,7 @@ describe('todayQuestionsOf', () => {
     expect(todayQuestionsOf({ kind: 'diagnostic', label: '', meta: null }, 10)).toBe(20);
   });
   it('counts what is left of a diagnostic in progress', () => {
-    expect(todayQuestionsOf({ kind: 'diagnostic-resume', label: 'Reprendre', meta: 'Q 7/20  /  18 min' }, 10)).toBe(14);
+    expect(todayQuestionsOf({ kind: 'diagnostic-resume', label: 'Reprendre', meta: 'Q 7/20 / 18 min' }, 10)).toBe(14);
   });
 });
 
@@ -92,13 +92,13 @@ describe('buildRevisionHub', () => {
       review: { a: missed(), b: missed() }, dueSubjects: ['Mathématiques', 'Mathématiques'],
       savedCount: 2, savedSubjects: ['Physique', 'Chimie'],
     }));
-    expect(meta(h, 'mistakes')).toBe('2 à revoir  /  Mathématiques');
-    expect(meta(h, 'flashcards')).toBe('5 cartes  /  Nombres complexes (Partie 2)');
-    expect(meta(h, 'saved')).toBe('2 questions  /  2 matières');
-    expect(meta(h, 'smart')).toBe('10 questions  /  15 min');
+    expect(meta(h, 'mistakes')).toBe('2 à revoir / Mathématiques');
+    expect(meta(h, 'flashcards')).toBe('5 cartes / Nombres complexes (Partie 2)');
+    expect(meta(h, 'saved')).toBe('2 questions / 2 matières');
+    expect(meta(h, 'smart')).toBe('10 questions / 15 min');
     // today.meta's single-spaced " / " is rejoined with the screen's separator
     const h2 = buildRevisionHub(base({ today: { kind: 'done', label: 'Mon plan', meta: 'Fait / 8/10' } }));
-    expect(meta(h2, 'smart')).toBe('Fait  /  8/10');
+    expect(meta(h2, 'smart')).toBe('Fait / 8/10');
   });
 
   it('empty piles say so in one line', () => {
@@ -123,14 +123,14 @@ describe('buildRevisionHub', () => {
   });
 
   it("primary: a guest's diagnostic keeps its own name", () => {
-    const h = buildRevisionHub(base({ today: { kind: 'diagnostic', label: 'Mesurer mon niveau', meta: '20 questions  /  25 min' } }));
+    const h = buildRevisionHub(base({ today: { kind: 'diagnostic', label: 'Mesurer mon niveau', meta: '20 questions / 25 min' } }));
     expect(h.primary).toMatchObject({ kind: 'today', label: 'Mesurer mon niveau' });
-    expect(meta(h, 'smart')).toBe('Mesurer mon niveau  /  20 questions');
+    expect(meta(h, 'smart')).toBe('Mesurer mon niveau / 20 questions');
     expect(stat(h, 'today')).toBe(20);
   });
 
   it('primary: saved questions once today is done; none when nothing is left', () => {
-    const done = { kind: 'done' as const, label: 'Mon plan', meta: 'Fait  /  8/10' };
+    const done = { kind: 'done' as const, label: 'Mon plan', meta: 'Fait / 8/10' };
     expect(buildRevisionHub(base({ today: done, savedCount: 2 })).primary).toMatchObject({ kind: 'saved' });
     const h = buildRevisionHub(base({ today: done }));
     expect(h.primary).toBeNull();
@@ -141,7 +141,7 @@ describe('buildRevisionHub', () => {
     const h = buildRevisionHub(base({ ht: true, review: { a: missed() }, dueSubjects: ['Matematik'] }));
     expect(h.stats.map((s) => s.label)).toEqual(['Pou revize', 'Metrize', 'Jodi a']);
     expect(h.rows.map((r) => r.title)).toEqual(['Erè mwen yo', 'Fich revizyon', 'Pou revize', 'Revizyon entelijan']);
-    expect(meta(h, 'mistakes')).toBe('1 pou revize  /  Matematik');
+    expect(meta(h, 'mistakes')).toBe('1 pou revize / Matematik');
     expect(h.primary?.label).toBe('Revize kounye a');
   });
 });

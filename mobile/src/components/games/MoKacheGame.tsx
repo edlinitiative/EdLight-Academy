@@ -224,7 +224,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const rows = evaluations.map((ev) =>
       ev.map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛')).join(''),
     );
-    const text = `Mo Kaché ${today} · ${state === 'won' ? guesses.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\nacademy.edlight.org/jeux`;
+    const text = `Mo Kaché ${today} / ${state === 'won' ? guesses.length : 'X'}/${MAX_GUESSES}\n${rows.join('\n')}\nacademy.edlight.org/jeux`;
     try { await Share.share({ message: text }); } catch {}
   };
 
@@ -238,7 +238,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           {isCreole ? 'Poko gen mo' : 'Aucun mot disponible'}
         </Text>
         <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
-          {isCreole ? 'Tounen pita, n ap ajoute mo.' : 'Revenez plus tard, des mots arrivent.'}
+          {isCreole ? 'Tounen pita, n ap ajoute mo.' : 'Reviens plus tard, des mots arrivent.'}
         </Text>
         <TouchableOpacity
           onPress={onExit}
@@ -293,7 +293,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           </View>
           {mode === 'daily' && (
             <Text style={[typeScale.caption, { color: colors.muted, marginTop: 6 }]}>
-              {isCreole ? 'Retounen demen pou yon nouvo mo !' : 'Revenez demain pour un nouveau mot !'}
+              {isCreole ? 'Retounen demen pou yon nouvo mo !' : 'Reviens demain pour un nouveau mot !'}
             </Text>
           )}
         </View>
