@@ -13,7 +13,7 @@
  * object ({ code, subject, name }) all land on the same accent.
  */
 import { useMemo } from 'react';
-import { normalizeSubject } from '../../../shared/examUtils';
+import { normalizeSubject } from '../utils/examUtils';
 import { lightColors, darkColors, useColorScheme, type ColorScheme } from './theme';
 
 export type SubjectAccentKey =

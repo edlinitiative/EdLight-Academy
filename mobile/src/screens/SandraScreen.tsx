@@ -21,10 +21,11 @@ import {
   Platform,
   Animated,
   Linking,
+  StyleSheet,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ChevronLeft, RotateCcw, Send, Lock, AlertTriangle, Lightbulb, BookOpen, Brain, Dumbbell, Feather,
+  ArrowLeft, RotateCcw, Send, Lock, AlertTriangle, Lightbulb, BookOpen, Brain, Dumbbell, Feather,
 } from 'lucide-react-native';
 import Markdown from 'react-native-markdown-display';
 import MathText, { HAS_MATH } from '../components/MathText';
@@ -70,13 +71,13 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 // ── markdown styles (Sandra bubbles) ─────────────────────────────────────────
 
 const markdownStylesFor = (colors: Palette, plate: string) => ({
-  body: { color: colors.ink, fontFamily: fonts.regular, fontSize: 17, lineHeight: 25 },
+  body: { color: colors.ink, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
   paragraph: { marginTop: 0, marginBottom: 10 },
-  heading1: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, color: colors.ink, marginBottom: 8 },
-  heading2: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: 6 },
-  heading3: { fontFamily: fonts.headingBold, fontSize: 17, lineHeight: 21, color: colors.ink, marginBottom: 4 },
+  heading1: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, marginBottom: 8 },
+  heading2: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.ink, marginBottom: 6 },
+  heading3: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.ink, marginBottom: 4 },
   // Key terms in azure bold, as in the design.
-  strong: { fontFamily: fonts.bold, color: colors.azureInk },
+  strong: { fontFamily: fonts.semibold, color: colors.azureInk },
   bullet_list: { marginBottom: 10 },
   ordered_list: { marginBottom: 10 },
   list_item: { marginBottom: 4 },
@@ -92,7 +93,7 @@ const markdownStylesFor = (colors: Palette, plate: string) => ({
   fence: { backgroundColor: plate, borderRadius: CORNER, borderWidth: 0, padding: 16, fontFamily: MONO, fontSize: 15, color: colors.ink, marginBottom: 10 },
   // A wash, never a coloured left stripe.
   blockquote: { backgroundColor: plate, borderLeftWidth: 0, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10 },
-  link: { color: colors.azureInk, fontFamily: fonts.bold, textDecorationLine: 'none' as const },
+  link: { color: colors.azureInk, fontFamily: fonts.medium, textDecorationLine: 'none' as const },
 });
 
 // ── sub-components ────────────────────────────────────────────────────────────
@@ -222,7 +223,7 @@ function UserBubble({ text, accessibilityLabel }: { text: string; accessibilityL
       accessible
       accessibilityLabel={accessibilityLabel}
     >
-      <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: colors.ink }}>{text}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }}>{text}</Text>
     </View>
   );
 }
@@ -244,7 +245,7 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
       }}
     >
       <AppIcon as={Icon} size="sm" color={colors.azure} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{label}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.5} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{label}</Text>
     </PressableScale>
   );
 }
@@ -504,10 +505,10 @@ export default function SandraScreen({
 
   const iconButton = { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center' as const, justifyContent: 'center' as const };
   const header = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: onClose ? 6 : 20, paddingRight: 12, paddingVertical: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: onClose ? 6 : 20, paddingRight: 12, paddingVertical: 8, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
       {onClose ? (
         <PressableScale onPress={onClose} haptic={false} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} style={iconButton}>
-          <AppIcon as={ChevronLeft} size="lg" color={colors.ink} />
+          <AppIcon as={ArrowLeft} size="lg" color={colors.ink} />
         </PressableScale>
       ) : null}
       <SandraFace size={40} online={!!user} />
@@ -544,13 +545,13 @@ export default function SandraScreen({
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
         {header}
-        <View style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 24 }}>
+        <View style={{ flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 24 }}>
           <Fill style={{ padding: 20 }}>
             <AppIcon as={Lock} size="lg" color={colors.azure} />
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink, marginTop: 12 }}>
               {t('Connecte-toi pour parler à Sandra', 'Konekte pou pale ak Sandra')}
             </Text>
-            <Text style={[typeScale.body, { color: colors.muted, marginTop: 6, marginBottom: 18 }]}>
+            <Text style={[typeScale.body, { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 6, marginBottom: 18 }]}>
               {t(
                 'Sandra est ta tutrice IA. Crée un compte gratuit pour lui poser tes questions.',
                 'Sandra se titris IA ou. Kreye yon kont gratis pou poze l kesyon ou yo.',
@@ -588,7 +589,7 @@ export default function SandraScreen({
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1, backgroundColor: colors.bg }}
-          contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }, centerColumn]}
+          contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 }, centerColumn]}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
           keyboardShouldPersistTaps="handled"
         >
@@ -669,13 +670,13 @@ export default function SandraScreen({
         </ScrollView>
 
         {/* Suggestions + composer, on the page ground. */}
-        <View style={{ backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 10), borderTopWidth: 1, borderTopColor: colors.border }}>
+        <View style={{ backgroundColor: colors.bg, paddingBottom: Math.max(insets.bottom, 10), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
           {chips.length > 0 ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingVertical: 10 }}
+              contentContainerStyle={{ gap: 10, paddingHorizontal: 20, paddingVertical: 10 }}
             >
               {chips.map((c) => (
                 <Chip key={c.label} label={c.label} Icon={c.Icon} disabled={sending} onPress={() => { tapLight(); deliver(c.label, true); }} />
@@ -683,7 +684,7 @@ export default function SandraScreen({
             </ScrollView>
           ) : null}
 
-          <View style={[{ paddingHorizontal: 16, paddingTop: chips.length ? 0 : 10 }, centerColumn]}>
+          <View style={[{ paddingHorizontal: 20, paddingTop: chips.length ? 0 : 10 }, centerColumn]}>
             <View
               style={{
                 borderRadius: CORNER, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg,
@@ -701,7 +702,7 @@ export default function SandraScreen({
                 style={{
                   flex: 1,
                   fontFamily: fonts.regular,
-                  fontSize: 17,
+                  fontSize: 15,
                   lineHeight: 21,
                   color: colors.ink,
                   paddingTop: 13,

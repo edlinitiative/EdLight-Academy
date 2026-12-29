@@ -18,7 +18,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, CircleCheck, ListChecks, UserPlus, RotateCcw, CalendarDays } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useTheme, fonts } from '../theme/theme';
-import { BackLink, StatNumber, Label, TextLink, ActionBar, actionBarSpace, metaLine, MiniBar } from './bd';
+import { StatNumber, Label, TextLink, ActionBar, actionBarSpace, metaLine, MiniBar } from './bd';
+import SubpageHeader from './exams/SubpageHeader';
 import SubjectIcon from './ui/SubjectIcon';
 import { IllustrationTile } from './illustrations';
 import { useReduceMotion } from '../utils/motion';
@@ -72,11 +73,9 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
   if (empty) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        <View style={{ paddingHorizontal: 20 }}>
-          <BackLink label={backLabel} onPress={onBack} />
-        </View>
-        <View style={[{ paddingHorizontal: 20, paddingTop: 16 }, column]}>
-          {title ? <Label size={15}>{title}</Label> : null}
+        <SubpageHeader crumb={backLabel} onBack={onBack} />
+        <View style={[{ paddingHorizontal: 20, paddingTop: 8 }, column]}>
+          {title ? <Label>{title}</Label> : null}
           <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, marginTop: 4 }}>
             {t('Aucune réponse', 'Pa gen repons')}
           </Text>
@@ -99,7 +98,7 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
   };
   const masteredIds = new Set(mastered.map((m) => m.skillId));
   const valueText = (node: React.ReactNode) => (
-    <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{node}</Text>
+    <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{node}</Text>
   );
   const rows = [
     ...mastered.map((m) => ({
@@ -107,7 +106,7 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
       label: m.label,
       a11y: `${m.label}, ${skillStateLabel('mastered', isCreole)}`,
       lead: <SkillDot state="mastered" /> as React.ReactNode,
-      value: <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.azure }}>{skillStateLabel('mastered', isCreole)}</Text>,
+      value: <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.azure }}>{skillStateLabel('mastered', isCreole)}</Text>,
     })),
     ...(guest
       ? weak.filter((w) => !masteredIds.has(w.skillId)).map((w) => ({
@@ -153,19 +152,17 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 20 }}>
-        <BackLink label={backLabel} onPress={onBack} />
-      </View>
+      <SubpageHeader crumb={backLabel} onBack={onBack} />
       <ScrollView
         alwaysBounceVertical={false}
-        contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: actionBarSpace(insets.bottom) }, column]}
+        contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom) }, column]}
       >
         {/* Design pass 12-28: the finish moment. A check and the run's name,
             the score, the track, what moved, the next step: one short
             orchestrated entrance (opacity + 8pt rise), off under Reduce Motion. */}
         <Animated.View entering={enter(0)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon as={CircleCheck} color={colors.azure} size="md" />
-          <Label size={15}>{title || t('Séance terminée', 'Seyans lan fini')}</Label>
+          <Label>{title || t('Séance terminée', 'Seyans lan fini')}</Label>
         </Animated.View>
         {/* P3: half or better earns the 96pt "Terminé" drawing beside the score
             (a medal on 2/10 would read as fake praise). Same row, no card. */}
@@ -174,30 +171,30 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
           <StatNumber
             value={correct}
             unit={`/${total}`}
-            size={44}
+            size={34}
             accessibilityLabel={`${correct} ${t('sur', 'sou')} ${total}`}
           />
           {approx20 != null ? (
             <Text
               accessibilityLabel={t(`environ ${approx20} sur 20`, `anviwon ${approx20} sou 20`)}
-              style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}
+              style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}
             >
               {`≈ ${approx20}/20`}
             </Text>
           ) : null}
         </View>
-        {total > 0 && correct * 2 >= total ? <IllustrationTile name="done" size={96} /> : null}
+        {total > 0 && correct * 2 >= total ? <IllustrationTile name="done" size={64} /> : null}
         </Animated.View>
         <Animated.View entering={enter(1)}>
           <SessionTrack marks={marks} style={{ marginTop: 16 }} />
         </Animated.View>
 
         {rows.length ? (
-          <Animated.View entering={enter(2)} style={{ marginTop: 32, gap: 4 }}>
+          <Animated.View entering={enter(2)} style={{ marginTop: 24, gap: 0 }}>
             {rows.map((r) => (
               <View key={r.key} accessible accessibilityLabel={r.a11y} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
                 {r.lead}
-                <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{r.label}</Text>
+                <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{r.label}</Text>
                 {r.value}
               </View>
             ))}
@@ -208,16 +205,16 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
             (or the calendar), "Demain : Chimie", the mistakes due under it. */}
         {tomorrowText ? (
           <Animated.View entering={enter(3)} accessible accessibilityLabel={tomorrowText.replace(/\s+\/\s+/g, ', ')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, marginTop: rows.length ? 16 : 32 }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, marginTop: rows.length ? 12 : 24 }}>
             {tomorrow?.subject
               ? <SubjectIcon subject={tomorrow.subject} />
               : <Icon as={CalendarDays} color={colors.azure} size="md" />}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
                 {tomorrowWhat ? t(`Demain : ${tomorrowWhat}`, `Demen : ${tomorrowWhat}`) : t('Demain', 'Demen')}
               </Text>
               {tomorrowErr ? (
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
                   {t(`${tomorrowErr} à revoir`, `${tomorrowErr} pou revize`)}
                 </Text>
               ) : null}

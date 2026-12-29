@@ -18,7 +18,7 @@ import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useStreak } from '../../hooks/useStreak';
 import { QuizPlayer, prepareMixedQuestions, type PreparedQuestion } from '../TriviaScreen';
-import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
+import { ArenaButton, ArenaScreen, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
@@ -85,12 +85,12 @@ export default function ArenaQuickScreen() {
   const good = score * 2 >= total;
   return (
     <ArenaScreen>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
-        <Text style={[arenaType.status, { color: C.muted }]}>{t('Partie rapide', 'Pati rapid')}</Text>
+      <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} crumb={t('Arène / Partie rapide', 'Arèn / Pati rapid')} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 24, paddingBottom: 48, gap: 16, alignItems: 'center' }}>
         <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>
           {good ? t('Bien joué !', 'Byen jwe !') : t('Rejoue, les questions changent', 'Rejwe, kesyon yo chanje')}
         </Text>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>
           {score}<Text style={[arenaType.title, { color: C.muted }]}> / {total}</Text>
         </Text>
         {isAuthed ? (

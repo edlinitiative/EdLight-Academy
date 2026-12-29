@@ -249,7 +249,7 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
             letter={key.toUpperCase()}
             // The prompt's math voice: "−4𝑖", not "-4i" (utils/optionMath).
             label={mathOptionLabel(String(label))}
-            labelNode={typesetGroup ? <OptionMath label={String(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} /> : undefined}
+            labelNode={typesetGroup ? <OptionMath label={String(label)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : undefined}
             accessibilityLabel={`${key.toUpperCase()}. ${String(label)}`}
             selected={selected}
             tone={toneOf?.(value, selected)}
@@ -279,9 +279,9 @@ function OpenQuestion({ answer, onAnswer, placeholder, minHeight = 120, isCreole
         // Filled field, no border (focus shows as the caret).
         backgroundColor: colors.surface,
         borderRadius: CORNER,
-        padding: 16,
-        fontSize: 17,
-        lineHeight: 23,
+        padding: 14,
+        fontSize: 16,
+        lineHeight: 22,
         color: colors.ink,
         minHeight,
       }}
@@ -368,7 +368,7 @@ function ExamHint({ hints, isCreole, shown: shownProp, onShown, onReveal }: {
       // (TextLink's own 10pt hitSlop keeps the touch target).
       <View style={{ marginTop: 12, alignSelf: 'flex-start' }}>
         <TextLink
-          style={{ fontSize: 17, lineHeight: 22 }}
+          style={{ fontSize: 15, lineHeight: 20 }}
           label={t('Indice', 'Endis')}
           accessibilityLabel={t('Voir un indice', 'Wè yon endis')}
           onPress={() => setShown(() => 1)}
@@ -1423,7 +1423,7 @@ export default function ExamTakeScreen() {
         <TouchableOpacity onPress={handleBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
           <Icon as={X} color={colors.azure} size="lg" />
         </TouchableOpacity>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, flex: 1 }} numberOfLines={1}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink, flex: 1 }} numberOfLines={1}>
           {exam ? normalizeExamTitle(exam) : t('Examen', 'Egzamen')}
         </Text>
       </View>
@@ -1701,7 +1701,7 @@ export default function ExamTakeScreen() {
     <Text
       accessibilityRole="header"
       accessibilityLabel={`${t(`Question ${safeIdx + 1}`, `Kesyon ${safeIdx + 1}`)}, ${points} pt${points > 1 ? 's' : ''}`}
-      style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}
+      style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}
     >
       {`${points} pt${points > 1 ? 's' : ''}`}
     </Text>
@@ -1778,9 +1778,9 @@ export default function ExamTakeScreen() {
           accessibilityRole="button"
           accessibilityLabel={t('Voir toutes les questions', 'Wè tout kesyon yo')}
         >
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{headerTitle}</Text>
           {route.params?.paperSub ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, textAlign: 'center' }} numberOfLines={1}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' }} numberOfLines={1}>
               {String(route.params.paperSub)}
             </Text>
           ) : null}
@@ -1859,7 +1859,7 @@ export default function ExamTakeScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView ref={questionScrollRef} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 32 }, centerColumn]}>
+        <ScrollView ref={questionScrollRef} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }, centerColumn]}>
           {/* Section context: part line, the consigne in full, the reading
               text folded to 4 lines. The text's open state lives here
               (openPassageKey), so it survives the per-question remount. */}
@@ -1880,9 +1880,9 @@ export default function ExamTakeScreen() {
               exam-take__question-card). Engine questions draw the same card
               themselves, with their blanks inside the sentence. */}
           {usesEngine || regexBlanks || qType === 'essay' ? null : (
-            <View style={{ gap: 14, marginBottom: 20 }}>
+            <View style={{ gap: 12, marginBottom: 16 }}>
               {questionHeader}
-              <MathText text={questionText} autoMath={autoMathOn} style={{ fontSize: 17, color: colors.ink, lineHeight: 26 }} />
+              <MathText text={questionText} autoMath={autoMathOn} style={{ fontSize: 16, color: colors.ink, lineHeight: 24 }} />
               {q?.has_figure && q?.figure_description ? (
                 <ExamFigure description={String(q.figure_description)} />
               ) : null}

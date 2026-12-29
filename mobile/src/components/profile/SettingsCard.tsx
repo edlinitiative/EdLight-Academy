@@ -16,6 +16,7 @@ import PressableScale from '../ui/PressableScale';
 import { Segmented } from '../bd';
 import { useTheme } from '../../theme/theme';
 import AppIcon from '../ui/Icon';
+import SectionTitle from '../ui/SectionTitle';
 
 export function SettingsCard({
   title,
@@ -26,16 +27,11 @@ export function SettingsCard({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors, fonts } = useTheme();
   return (
     <View style={style}>
       {title ? (
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginBottom: 8 }}
-        >
-          {title}
-        </Text>
+        // Sweep 12-29: the app's one section title (17 SemiBold).
+        <SectionTitle title={title} style={{ marginTop: 0, marginBottom: 4 }} />
       ) : null}
       <View>{children}</View>
     </View>
@@ -99,8 +95,8 @@ export function SettingsRow({
     >
       {Icon ? <AppIcon as={Icon} size="md" color={tone === 'danger' ? dangerInk : colors.azure} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        {/* R10: rows read in the body font (Source Sans); Plus Jakarta is for titles. */}
-        <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: ink }}>{label}</Text>
+        {/* Sweep 12-29: row titles 15 Medium (the lighter scale). */}
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: ink }}>{label}</Text>
         {sublabel ? (
           <Text
             style={{

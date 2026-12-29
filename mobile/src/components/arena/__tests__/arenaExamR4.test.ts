@@ -52,7 +52,7 @@ describe('Arène mode tiles and school row', () => {
   });
 });
 
-describe('Examens: ONE level, ONE today, ONE week strip', () => {
+describe('Examens: ONE level, ONE today, no Cette semaine', () => {
   const src = read('screens/ExamLandingScreen.tsx');
   it('reads the shared level and never offers a "Mesurer mon niveau" link on the Bac card', () => {
     expect(src).toMatch(/useMyLevel\(standing/);
@@ -65,9 +65,20 @@ describe('Examens: ONE level, ONE today, ONE week strip', () => {
     const call = src.slice(src.indexOf('<ExamFocalCard'), src.indexOf('/>', src.indexOf('<ExamFocalCard')));
     expect(call).not.toMatch(/Mesurer mon niveau/);
   });
-  it('P4-R5: the level ring reads the shared level, the objectif is its tick', () => {
+  it('P4-R5b: the level ring reads the shared level; the objectif is written, not an unlabeled tick', () => {
     expect(src).toMatch(/big: String\(myLevel\.value\)/);
-    expect(src).toMatch(/target: withTarget \?/);
+    expect(src).toMatch(/withTarget \? t\(`Objectif \$\{objectif\}`/);
+    expect(read('components/monbac/ExamensKit.tsx')).not.toMatch(/<Line\b/);
+  });
+  it('P4-R5b: no filled chips; the countdown is said ONCE (the focal meta line), not in the compact header', () => {
+    expect(src).not.toMatch(/countdownChip|FocalChip|chips=\{/);
+    expect(src).toMatch(/dans \$\{standing\.daysLeft\} j/);
+    const compact = src.slice(src.indexOf('testID="exam-compact-header"'), src.indexOf('</View>', src.indexOf('testID="exam-compact-header"')));
+    expect(compact).not.toMatch(/daysLeft/);
+  });
+  it('P4-R5b: section titles are the shared SectionTitle', () => {
+    expect(src).toMatch(/import SectionTitle from '\.\.\/components\/ui\/SectionTitle'/);
+    expect(src).not.toMatch(/ExamSectionTitle/);
   });
   it('P4-R5: Prépare-toi is one carousel keeping every door', () => {
     expect(src).toMatch(/<PrepCarousel cards=\{prepCards\}/);
@@ -82,14 +93,16 @@ describe('Examens: ONE level, ONE today, ONE week strip', () => {
   it('the Bac card has one target (readiness)', () => {
     expect(src).toMatch(/onPress=\{!own \|\| exam\.missing\.includes\('grade'\) \? openSheet : openProgress\}/);
   });
-  it("today's line uses the shared today task and start", () => {
+  it("a plan reminder still starts the shared today task", () => {
     expect(src).toMatch(/useTodayTask\(cal/);
-    expect(src).toMatch(/todayTask=\{today\.task\}/);
+    expect(src).toMatch(/today\.start\(navigation, \{ inExamsStack: true \}\)/);
     expect(src).not.toMatch(/cal\.targetFor\(/);
   });
-  it('the week strip is the shared one, hidden until a day is planned', () => {
-    expect(src).toMatch(/weekHasPlan\(vm\.plan\.week\)/);
-    expect(read('components/monbac/WeekPlan.tsx')).toMatch(/<WeekStrip /);
+  it('owner (P4-R5b): no "Cette semaine" on Examens — no week strip, no today card; the plan stays a Prépare-toi card', () => {
+    expect(src).not.toMatch(/Cette semaine|<WeekPlan|WeekStrip|weekHasPlan/);
+    expect(fs.existsSync(path.join(SRC, 'components/monbac/WeekPlan.tsx'))).toBe(false);
+    expect(src).toContain("testID: 'exam-row-plan'");
+    expect(src).toMatch(/onPress: openPlan/);
   });
   it('the section after the Bac is "Après le Bac", plan meta from the saved plan', () => {
     expect(src).toMatch(/t\('Après le Bac', 'Apre Bak la'\)/);

@@ -32,7 +32,7 @@ export default function ReportHero({ hero, t, daysLeft, report }: {
   const days = daysLeft != null && daysLeft >= 0 ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Icon as={Hourglass} color={colors.muted} size="sm" />
-      <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${daysLeft} j`}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${daysLeft} j`}</Text>
     </View>
   ) : null;
 
@@ -53,8 +53,8 @@ export default function ReportHero({ hero, t, daysLeft, report }: {
           </View>
         ) : null}
         <Text style={{ marginTop: 2 }}>
-          <StatNumber value={hero.done} size={34} />
-          <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{unit}</Text>
+          <StatNumber value={hero.done} size={28} />
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{unit}</Text>
         </Text>
         <Meter value={pct} height={4} style={{ marginTop: 8 }} />
       </HeroBlock>
@@ -79,9 +79,9 @@ export default function ReportHero({ hero, t, daysLeft, report }: {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 }}>
         <Text style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.muted }}>{'≈ '}</Text>
-          <StatNumber value={hero.value} size={34} />
-          <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted }}>{' /20'}</Text>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 17, color: colors.muted }}>{'≈ '}</Text>
+          <StatNumber value={hero.value} size={28} />
+          <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{' /20'}</Text>
         </Text>
         {hero.target20 != null ? <Label tone="accent">{t(`Objectif ${hero.target20}`, `Objektif ${hero.target20}`)}</Label> : null}
       </View>

@@ -12,6 +12,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert, BackHandler, Pressable } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { X, Check, ArrowRight, Flag, BarChart3 } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
 import SessionFooter from '../../question/SessionFooter';
@@ -37,7 +38,15 @@ export default function PracticeRunner({
   explainSurface,
   liveExplain = false,
   afterCorrection,
+  compact = false,
 }: {
+  /**
+   * P4-R5 (a lesson's practice sheet, handoff 03-quiz / 04-feedback): the
+   * question 17 semibold, options 15 in 52pt rows with the kit's 10pt corner,
+   * the verdict « Bonne réponse ! », and a 200ms fade between questions
+   * (none under Reduce Motion). Off = the original sizes for other hosts.
+   */
+  compact?: boolean;
   items: SessionItem[];
   mode: SessionMode;
   t: Tx;
@@ -168,8 +177,14 @@ export default function PracticeRunner({
           </Text>
         ) : null}
         {/* r8 rhythm: 24pt header → question, 24pt question → options. */}
-        <View accessibilityRole="header" style={{ marginBottom: 24 }}>
-          <Rich text={item.question} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }} />
+        <Animated.View key={`q-${idx}`} entering={compact && !reduceMotion ? FadeIn.duration(200) : undefined} exiting={compact && !reduceMotion ? FadeOut.duration(120) : undefined}>
+        <View accessibilityRole="header" style={{ marginBottom: compact ? 16 : 24 }}>
+          <Rich
+            text={item.question}
+            style={compact
+              ? { fontFamily: fonts.heading, fontSize: 17, lineHeight: 25, letterSpacing: -0.2, color: colors.ink }
+              : { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}
+          />
         </View>
 
         <View accessibilityRole="radiogroup">
@@ -183,9 +198,11 @@ export default function PracticeRunner({
               checked={checked}
               onPress={() => { if (!checked) { select(); setPending(i); } }}
               t={t}
+              compact={compact}
             />
           ))}
         </View>
+        </Animated.View>
 
         {checked ? (
           <View
@@ -203,6 +220,7 @@ export default function PracticeRunner({
           >
             <Correction
               live
+              compact={compact}
               item={item}
               entry={entry}
               t={t}

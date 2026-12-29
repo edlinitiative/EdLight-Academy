@@ -28,8 +28,8 @@ function useStyles() {
   return {
     colors, text,
     muted: { ...text, color: colors.muted } as TextStyle,
-    heading: { color: colors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 } as TextStyle,
-    sub: { ...text, fontFamily: fonts.bold } as TextStyle,
+    heading: { color: colors.ink, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 } as TextStyle,
+    sub: { ...text, fontFamily: fonts.medium } as TextStyle,
     card: { gap: 12, paddingTop: 20, borderTopWidth: 1, borderColor: colors.hairline } as ViewStyle,
     input: { ...text, backgroundColor: colors.surface, borderRadius: CORNER, padding: 14 } as TextStyle,
     row: { gap: 4, paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border } as ViewStyle,

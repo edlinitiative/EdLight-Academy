@@ -17,6 +17,7 @@
  */
 import type { Today } from './today';
 import { dailyMixLabel } from './today';
+import { subjectLabel } from './subjectName';
 
 type T = (fr: string, ht: string) => string;
 
@@ -56,7 +57,7 @@ export function resolveTodayFocus(input: {
   t?: T;
   nameOf?: (s: string) => string;
 }): TodayFocus {
-  const { today, mix, diagnosticTarget, titleOf, t = (fr) => fr, nameOf = (s) => s } = input;
+  const { today, mix, diagnosticTarget, titleOf, t = (fr) => fr, nameOf = subjectLabel } = input;
   if (!today) return NONE;
   if (today.kind === 'diagnostic' || today.kind === 'diagnostic-resume') {
     return { ...NONE, kind: 'diagnostic', label: today.title };

@@ -9,7 +9,7 @@ import { useArenaResult } from '../../hooks/useArena';
 import StageEnter from '../../components/trivia/StageEnter';
 import ScoreCounter from '../../components/trivia/ScoreCounter';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../../components/share/ShareCardCapture';
-import { ArenaScreen, ArenaPanel, ArenaButton, ArenaStateView, StatusPill, StaleBanner } from '../../components/arena/ArenaKit';
+import { ArenaScreen, ArenaPanel, ArenaButton, ArenaStateView, StatusPill, StaleBanner, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import SchoolCrest from '../../components/arena/art/crest/SchoolCrest';
 import { ParticipationBadge } from '../../components/arena/art/emblems/RankEmblem';
 import arenaHaptics from '../../components/arena/arenaHaptics';
@@ -49,12 +49,12 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
       accessible
       accessibilityLabel={`${value} ${label}`}
       style={{
-        flex: 1, padding: 14, gap: 5,
+        flex: 1, padding: 12, gap: 4, borderRadius: arenaRadius.card,
         backgroundColor: C.surface,
       }}
     >
       {icon}
-      <Text style={[arenaType.num, { color: C.ink, fontSize: 15 }]}>{value}</Text>
+      <Text style={[arenaType.num, { color: C.ink }]}>{value}</Text>
       <Text style={[arenaType.status, { color: C.muted }]}>{label}</Text>
     </View>
   );
@@ -262,7 +262,12 @@ export default function ArenaResultScreen() {
   return (
     <ArenaScreen occasion={occasion}>
       <ShareCardCapture ref={shareRef} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ArenaHeader
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : toHub())}
+        backLabel={t('Retour', 'Retounen')}
+        crumb={[t('Arène', 'Arèn'), tournament?.title || t('Championnat', 'Chanpyona')].join(' / ')}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 16, paddingBottom: 40 }}>
         {stale ? <StaleBanner t={t} onRetry={result.retry} /> : null}
 
         {/* ── The one headline ─────────────────────────────────────────── */}
@@ -272,12 +277,12 @@ export default function ArenaResultScreen() {
               <StatusPill kind={provisional ? 'provisional' : 'final'} t={t} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              {mySchool ? <SchoolCrest name={mySchool.label || school} size={58} /> : null}
+              {mySchool ? <SchoolCrest name={mySchool.label || school} size={44} /> : null}
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={[arenaType.hero, { color: earned ? C.gold : C.ink }]}>{head.title}</Text>
                 <Text style={[arenaType.status, { color: C.inkSoft }]}>{head.sub}</Text>
               </View>
-              {earned ? <Icon as={Trophy} color={C.gold} size="xl" /> : null}
+              {earned ? <Icon as={Trophy} color={C.gold} size="lg" /> : null}
             </View>
           </ArenaPanel>
         </StageEnter>
@@ -300,7 +305,7 @@ export default function ArenaResultScreen() {
             <StageEnter playKey="result" index={2}>
               <ArenaPanel style={{ alignItems: 'center', gap: 2 }}>
                 <Text style={[arenaType.label, { color: C.muted }]}>{t('Ton score', 'Nòt ou')}</Text>
-                <ScoreCounter value={me.score} style={{ ...(arenaType.score as object), color: C.ink }} />
+                <ScoreCounter value={me.score} style={{ ...(arenaType.score as object), fontSize: 34, lineHeight: 40, color: C.ink }} />
                 {me.rank > 0 ? (
                   <Text style={[arenaType.status, { color: C.muted }]}>
                     {t(`${me.rank}e au classement individuel`, `${me.rank}yèm nan klasman endividyèl la`)}

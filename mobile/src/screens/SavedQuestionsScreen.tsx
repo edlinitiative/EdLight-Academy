@@ -13,7 +13,9 @@ import { Bookmark, Play } from 'lucide-react-native';
 import { EmptyState } from '../components/StateViews';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
-import { BackLink, PageTitle, ActionBar, actionBarSpace, metaLine } from '../components/bd';
+import { ActionBar, actionBarSpace, metaLine } from '../components/bd';
+import SubpageHeader from '../components/exams/SubpageHeader';
+import UiSectionTitle from '../components/ui/SectionTitle';
 import MathText from '../components/MathText';
 import { MATH_SUBJECTS } from '../components/ScaffoldAnswer';
 import { chapterInfo } from '../data/questionChapters';
@@ -24,6 +26,7 @@ import { useSavedQuestions, prepareSavedSet, type SavedQuestion } from '../hooks
 import { usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import AppIcon from '../components/ui/Icon';
+import { artFor } from '../components/illustrations/slots';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'SavedQuestions'>;
 const GUTTER = 20;
@@ -76,10 +79,8 @@ export default function SavedQuestionsScreen() {
   };
 
   const header = (
-    <View style={{ paddingHorizontal: GUTTER, paddingBottom: 4 }}>
-      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} />
-      <PageTitle>{t('À revoir', 'Pou revize')}</PageTitle>
-    </View>
+    <SubpageHeader style={{ paddingBottom: 4 }} crumb={t('Examens', 'Egzamen')} onBack={() => { tapLight(); navigation.goBack(); }}
+      title={t('À revoir', 'Pou revize')} sub={count ? t(`${count} question${count > 1 ? 's' : ''}`, `${count} kesyon`) : null} />
   );
 
   if (!count) {
@@ -87,7 +88,7 @@ export default function SavedQuestionsScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {header}
         <View style={{ flex: 1, paddingBottom: 80 }}>
-          <EmptyState illustration="saved" title={t('Aucune question enregistrée', 'Pa gen kesyon ki anrejistre')} />
+          <EmptyState illustration={artFor('etat.enregistre')} title={t('Aucune question enregistrée', 'Pa gen kesyon ki anrejistre')} />
         </View>
       </SafeAreaView>
     );
@@ -104,10 +105,9 @@ export default function SavedQuestionsScreen() {
         renderSectionHeader={({ section }) => {
           const Icon = subjectIcon(section.title);
           return (
-            <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 4 }}>
-              {Icon ? <AppIcon as={Icon} color={accentOf(section.title)} size="md" /> : null}
-              <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{section.title}</Text>
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{section.data.length}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 24, marginBottom: 4 }}>
+              {Icon ? <AppIcon as={Icon} color={accentOf(section.title)} size="sm" /> : null}
+              <UiSectionTitle title={section.title} note={String(section.data.length)} style={{ flex: 1, marginTop: 0, marginBottom: 0 }} />
             </View>
           );
         }}
@@ -128,8 +128,8 @@ export default function SavedQuestionsScreen() {
               {({ pressed }) => (
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, opacity: pressed ? 0.6 : 1 }}>
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <MathText text={e.snippet} autoMath={MATH_SUBJECTS.has(e.subject)} style={{ fontSize: 15, lineHeight: 21, color: colors.ink }} />
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted }}>{meta}</Text>
+                <MathText text={e.snippet} autoMath={MATH_SUBJECTS.has(e.subject)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
               </View>
               <Pressable
                 onPress={() => { tapLight(); remove(e.key); }}

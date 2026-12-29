@@ -6,7 +6,7 @@ import { Avatar } from '../arena/art';
 import { useMyAvatar } from '../../hooks/useMyAvatar';
 import { ArenaButton } from '../arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
-import { fonts } from '../../theme/theme';
+import { fonts, CORNER } from '../../theme/theme';
 import { tapLight } from '../../utils/haptics';
 import type { Challenge } from '../../services/challengeService';
 import { duelViewerRole } from '../../utils/duels';
@@ -53,7 +53,7 @@ export default function ChallengeCard({
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ padding: 20, gap: 18, backgroundColor: C.surfaceRaised }}>
+      <View style={{ padding: 20, gap: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon as={Swords} color={C.coral} size="md" />
           <Text style={[nightType.meta, { color: C.muted, flex: 1 }]}>
@@ -80,7 +80,7 @@ export default function ChallengeCard({
             `${name} : ${challenge.challengerScore} sur ${challenge.total}. Toi : ${mine ?? 'pas encore joué'}`,
             `${name} : ${challenge.challengerScore} sou ${challenge.total}. Ou menm : ${mine ?? 'poko jwe'}`,
           )}
-          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, backgroundColor: C.surface }}
+          style={{ flexDirection: 'row', alignItems: 'center', padding: 14, borderRadius: CORNER, backgroundColor: C.bg }}
         >
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar seed={challenge.challengerUid || name} config={challenge.challengerAvatar} size={48} />

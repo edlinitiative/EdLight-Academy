@@ -21,7 +21,7 @@
 import React from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Check, X } from 'lucide-react-native';
-import { useTheme, fonts } from '../../../theme/theme';
+import { useTheme, fonts, CORNER } from '../../../theme/theme';
 import { MathText } from '../../MathText';
 import { needsKatex } from '../../../utils/mathRouting';
 import { answerStatusLabel, type Tx } from './copy';
@@ -97,8 +97,10 @@ export function VerdictStrip({ item, entry, t }: { item: SessionItem; entry?: Lo
  * student's wrong pick red, each with a mark and words for VoiceOver.
  */
 export function AnswerOption({
-  item, index, entry, selected, checked, onPress, t,
+  item, index, entry, selected, checked, onPress, t, compact = false,
 }: {
+  /** P4-R5 lesson sheet: 15pt option text in a 52pt row, 10pt corner, a quieter pick. */
+  compact?: boolean;
   item: SessionItem;
   index: number;
   entry?: LogEntry | null;
@@ -148,24 +150,30 @@ export function AnswerOption({
       accessibilityRole="radio"
       accessibilityState={{ checked: isPick, disabled: checked }}
       accessibilityLabel={`${letter}. ${opt}${state ? `. ${state}` : ''}`}
-      style={{ marginBottom: 10 }}
+      style={{ marginBottom: compact ? 8 : 10 }}
     >
       {({ pressed }) => (
         <View
           style={{
-            flexDirection: 'row', alignItems: 'center', gap: 14,
-            backgroundColor: bg, borderRadius: OPTION_RADIUS,
-            borderWidth: 1.5, borderColor: (!checked && (isPick || pressed)) ? colors.azure : 'transparent',
-            paddingVertical: 12, paddingHorizontal: 14, minHeight: 56,
+            flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 14,
+            // Compact: the pending pick is a soft azure fill + thin ring (quiet), not a heavy outline.
+            backgroundColor: compact && !checked && isPick ? colors.azureSoft : bg,
+            borderRadius: compact ? CORNER : OPTION_RADIUS,
+            borderWidth: compact ? 1 : 1.5,
+            borderColor: (!checked && (isPick || pressed)) ? colors.azure : 'transparent',
+            paddingVertical: compact ? 10 : 12, paddingHorizontal: 14, minHeight: compact ? 52 : 56,
+            transform: compact && pressed && !checked ? [{ scale: 0.99 }] : undefined,
           }}
         >
-          <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center', opacity: faded ? 0.6 : 1 }}>
+          <View style={{ width: compact ? 26 : 28, height: compact ? 26 : 28, borderRadius: 14, backgroundColor: circleBg, alignItems: 'center', justifyContent: 'center', opacity: faded ? 0.6 : 1 }}>
             {mark === 'ok' ? <Icon as={Check} color={pq.onKey} size="sm" />
               : mark === 'bad' ? <Icon as={X} color={pq.onKey} size="sm" />
-                : <Text style={{ fontFamily: fonts.heading, fontSize: 13, color: colors.ink }}>{letter}</Text>}
+                : <Text style={{ fontFamily: compact ? fonts.medium : fonts.heading, fontSize: 13, color: compact ? colors.muted : colors.ink }}>{letter}</Text>}
           </View>
           <View style={{ flex: 1, opacity: faded ? 0.6 : 1 }}>
-            <Rich text={opt} style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }} />
+            <Rich text={opt} style={compact
+              ? { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }
+              : { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }} />
           </View>
         </View>
       )}
@@ -191,8 +199,10 @@ function ValueRow({ label, value, color, bold }: { label: string; value: string;
  * fill (verdict first); otherwise it is bare and the caller owns the frame.
  */
 export function Correction({
-  item, entry, t, showQuestion = false, index, explainSurface, live = false,
+  item, entry, t, showQuestion = false, index, explainSurface, live = false, compact = false,
 }: {
+  /** P4-R5 lesson sheet: the verdict reads « Bonne réponse ! » (handoff 04-feedback), explanation 15/22. */
+  compact?: boolean;
   item: SessionItem;
   entry?: LogEntry | null;
   t: Tx;
@@ -223,7 +233,9 @@ export function Correction({
   // The verdict line already says right/wrong: drop an authored "Vrai." /
   // "Faux :" lead so the explanation doesn't repeat it.
   const explanation = stripVerdictLead(item.explanation);
-  const liveWords = kind === 'correct' ? t('Bravo !', 'Bravo !') : verdictWords;
+  const liveWords = kind === 'correct'
+    ? (compact ? t('Bonne réponse !', 'Bon repons !') : t('Bravo !', 'Bravo !'))
+    : verdictWords;
   const letterLine = kind === 'incorrect' && letter ? t(`La bonne réponse est ${letter}.`, `Bon repons lan se ${letter}.`) : '';
 
   const body = (
@@ -265,7 +277,7 @@ export function Correction({
         explanation ? (
           // r8: live, the explanation sits 8pt under the verdict — no hairline.
           <View style={live ? { marginTop: -6 } : undefined}>
-            <Rich text={explanation} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: live ? colors.muted : colors.ink }} />
+            <Rich text={explanation} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: compact ? 22 : 21, color: live ? colors.muted : colors.ink }} />
           </View>
         ) : (
           <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>

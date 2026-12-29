@@ -14,8 +14,10 @@ import { FileText, Calendar } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import {
-  BackLink, PageTitle, StatNumber, Label, Meter, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine,
+  StatNumber, Label, Meter, ActionBar, actionBarSpace, metaLine,
 } from '../components/bd';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import SubjectIcon from '../components/ui/SubjectIcon';
 import { useSubjectAccentFn } from '../theme/subjectAccent';
@@ -76,11 +78,10 @@ export default function ExamPreparationScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <BackLink label={t(myExam.title.fr, myExam.title.ht)} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
-        <PageTitle style={{ marginTop: 4 }}>{t('Ma progression', 'Pwogrè mwen')}</PageTitle>
+        <SubpageHeader inset={false} crumb={t(myExam.title.fr, myExam.title.ht)} onBack={() => { tapLight(); navigation.goBack(); }} title={t('Ma progression', 'Pwogrè mwen')} />
 
         {!exam ? (
-          <Label size={15} style={{ marginTop: 16 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>
+          <Label size={15} style={{ marginTop: 16, lineHeight: 22 }}>{t('Pas d’examen national pour ta classe.', 'Pa gen egzamen nasyonal pou klas ou.')}</Label>
         ) : prep.isLoading ? (
           <SkeletonGroup style={{ marginTop: 16 }}>
             <Skeleton height={80} radius={CORNER} />
@@ -104,8 +105,8 @@ export default function ExamPreparationScreen() {
                 <Label style={{ flex: 1 }}>{t(`Prêt pour ${examName}`, `Prè pou ${examName}`)}</Label>
                 {examDays != null ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <Icon as={Calendar} color={colors.azure} size="sm" />
-                    <StatNumber value={examDays} unit=" j" size={15} />
+                    <Icon as={Calendar} color={colors.muted} size="xs" />
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{exam === '9e' ? t(`9e dans ${examDays} j`, `9yèm nan ${examDays} j`) : t(`Bac dans ${examDays} j`, `Bak nan ${examDays} j`)}</Text>
                   </View>
                 ) : null}
               </View>
@@ -118,7 +119,7 @@ export default function ExamPreparationScreen() {
                   </View>
                 </View>
               ) : (
-                <Label size={15}>{t('Fais un examen blanc pour voir ton score', 'Fè yon egzamen blan pou wè nòt ou')}</Label>
+                <Label size={15} style={{ lineHeight: 22 }}>{t('Fais un examen blanc pour voir ton score', 'Fè yon egzamen blan pou wè nòt ou')}</Label>
               )}
             </View>
 
@@ -135,7 +136,7 @@ export default function ExamPreparationScreen() {
                 )}
               />
             ) : (
-              <Label size={15}>{t('Ta courbe apparaît après deux examens.', 'Koub ou parèt apre de egzamen.')}</Label>
+              <Label size={15} style={{ lineHeight: 22 }}>{t('Ta courbe apparaît après deux examens.', 'Koub ou parèt apre de egzamen.')}</Label>
             )}
 
             <SectionTitle title={t('Matières', 'Matyè')} />
@@ -145,7 +146,7 @@ export default function ExamPreparationScreen() {
               const readyLine = ready ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: r.pct != null ? 6 : 0 }}>
                   <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.azure }}>{t('Prêt pour un examen blanc', 'Pare pou yon egzamen blan')}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.azure }}>{t('Prêt pour un examen blanc', 'Pare pou yon egzamen blan')}</Text>
                 </View>
               ) : null;
               return (
@@ -164,7 +165,7 @@ export default function ExamPreparationScreen() {
                   value={r.pct != null ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <Sparkline points={prep.history.bySubject[r.subject] ?? []} />
-                      <Text style={{ minWidth: 44, textAlign: 'right', fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{r.pct} %</Text>
+                      <Text style={{ minWidth: 44, textAlign: 'right', fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{r.pct} %</Text>
                     </View>
                   ) : <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>—</Text>}
                   chevron

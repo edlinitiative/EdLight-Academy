@@ -14,9 +14,10 @@ import { formatCountdown, shareArenaInvite } from '../../services/arenaService';
 import { logInviteSent } from '../../services/referralService';
 import { deviceHash } from '../../utils/integrity';
 import { useTheme, typeScale } from '../../theme/theme';
-import { useArenaColors, arenaType } from '../../theme/arenaTheme';
+import { useArenaColors, arenaType, arenaBoard as C } from '../../theme/arenaTheme';
 import arenaHaptics from '../../components/arena/arenaHaptics';
-import { ArenaScreen, ArenaButton, ArenaStateView, StaleBanner, ArenaPanel } from '../../components/arena/ArenaKit';
+import { ArenaScreen, ArenaButton, ArenaStateView, StaleBanner, ArenaPanel, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
+import SectionTitle from '../../components/ui/SectionTitle';
 import SchoolCrest from '../../components/arena/art/crest/SchoolCrest';
 import type { School } from '../../../../shared/schools';
 import { GRADES } from '../../../../shared/trackConfig';
@@ -27,7 +28,10 @@ import ArenaGradeSheet from '../../components/arena/ArenaGradeSheet';
 import ArenaWarmUp from '../../components/arena/ArenaWarmUp';
 import ArenaDemoLoop from '../../components/arena/ArenaDemoLoop';
 import Icon from '../../components/ui/Icon';
-import { CORNER } from '../../theme/theme';
+import { CORNER, fonts } from '../../theme/theme';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 /**
  * The Lobby — from announcement to doors.
@@ -191,8 +195,14 @@ export default function ArenaLobbyScreen() {
 
   return (
     <ArenaScreen>
+      <ArenaHeader
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ArenaHub'))}
+        backLabel={t('Retour', 'Retounen')}
+        crumb={t('Arène / Championnat', 'Arèn / Chanpyona')}
+        title={tournament.title || t('Championnat', 'Chanpyona')}
+      />
       <ScrollView
-        contentContainerStyle={{ padding: 14, paddingBottom: 40, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 40, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
         {stale ? <StaleBanner t={t} onRetry={lobby.retry} /> : null}
@@ -215,7 +225,7 @@ export default function ArenaLobbyScreen() {
         ) : null}
         {/* ── The hero: how long until the room opens ─────────────────── */}
         <StageEnter playKey="lobby" index={0} springy>
-          <View style={{ alignItems: 'center', gap: 6, paddingVertical: 10 }}>
+          <View style={{ alignItems: 'center', gap: 4, paddingVertical: 12 }}>
             <Text style={[arenaType.label, { color: colors.muted }]}>
               {lobby.targetIsDoors
                 ? t('Ouverture des portes dans', 'Pòt yo ouvri nan')
@@ -227,9 +237,6 @@ export default function ArenaLobbyScreen() {
               accessibilityLabel={t(`Compte à rebours : ${countdown}`, `Kontè : ${countdown}`)}
             >
               {countdown}
-            </Text>
-            <Text numberOfLines={2} style={[typeScale.body, { color: colors.muted, textAlign: 'center' }]}>
-              {tournament.title}
             </Text>
           </View>
         </StageEnter>
@@ -403,7 +410,7 @@ export default function ArenaLobbyScreen() {
                   ? t('Appelle-les maintenant', 'Rele yo kounye a')
                   : t('Compléter l’équipe', 'Konplete ekip la')}
               onPress={invite}
-              icon={<Icon as={Share2} color={qualification.qualified || doorsOpen ? colors.ink : '#12213A'} size="sm" />}
+              icon={<Icon as={Share2} color={qualification.qualified || doorsOpen ? C.signal : C.onCoral} size="sm" />}
             />
           </StageEnter>
         ) : null}
@@ -416,7 +423,7 @@ export default function ArenaLobbyScreen() {
             <ArenaButton
               label={t('Entrer dans l’Arène', 'Antre nan Arèn nan')}
               onPress={() => { arenaHaptics.commit(); navigation.navigate('ArenaDoors', { tournamentId: tid }); }}
-              icon={<Icon as={Trophy} color="#12213A" size="sm" />}
+              icon={<Icon as={Trophy} color={C.onCoral} size="sm" />}
             />
           </StageEnter>
         ) : null}
@@ -522,7 +529,7 @@ function Counter({ icon, value, label }: { icon: React.ReactNode; value: number;
   const { radius } = useTheme();
   return (
     <View style={{
-      flex: 1, gap: 4, padding: 11, borderRadius: radius.card,
+      flex: 1, gap: 4, padding: 12, borderRadius: radius.card,
       backgroundColor: colors.surface,
     }}>
       {icon}
@@ -536,12 +543,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const colors = useArenaColors();
   const { radius } = useTheme();
   return (
-    <View style={{
-      gap: 9, padding: 14, borderRadius: radius.card,
-      backgroundColor: colors.surface,
-    }}>
-      <Text style={[arenaType.name, { color: colors.ink }]}>{title}</Text>
-      {children}
+    <View>
+      <SectionTitle title={title} style={{ marginTop: 8 }} />
+      <View style={{
+        gap: 10, padding: 16, borderRadius: radius.card,
+        backgroundColor: colors.surface,
+      }}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -550,8 +559,8 @@ function Rule({ text }: { text: string }) {
   const colors = useArenaColors();
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <Text style={[typeScale.body, { color: colors.faint }]}>/</Text>
-      <Text style={[typeScale.body, { color: colors.muted, flex: 1 }]}>{text}</Text>
+      <Text style={[BODY, { color: colors.faint }]}>/</Text>
+      <Text style={[BODY, { color: colors.muted, flex: 1 }]}>{text}</Text>
     </View>
   );
 }

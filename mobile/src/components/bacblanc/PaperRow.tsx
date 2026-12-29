@@ -91,13 +91,13 @@ export default function PaperRow({ paper: p, t, onPress, now = Date.now(), showD
     right = (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} />
-        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('En cours', 'Ap fèt')}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>{t('En cours', 'Ap fèt')}</Text>
       </View>
     );
   } else if (p.state === 'done' && p.note20 != null) {
     right = (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>
           {p.note20}
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{' /20'}</Text>
         </Text>
@@ -105,15 +105,15 @@ export default function PaperRow({ paper: p, t, onPress, now = Date.now(), showD
       </View>
     );
   } else if (word) {
-    right = <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted }}>{word}</Text>;
+    right = <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{word}</Text>;
   }
 
   const body = (pressed: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 56, opacity: pressed ? 0.6 : 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 52, opacity: pressed ? 0.6 : 1 }}>
       <AppIcon as={Icon} color={muted ? colors.muted : accentOf(p.subject)} size="md" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: muted ? colors.muted : colors.ink }}>{title}</Text>
-        {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: muted ? colors.muted : colors.ink }}>{title}</Text>
+        {meta ? <Text numberOfLines={2} style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
       </View>
       {right}
       {tappable && (p.state === 'todo' || p.state === 'running' || p.state === 'done' || p.state === 'pending' || p.state === 'unmarked')

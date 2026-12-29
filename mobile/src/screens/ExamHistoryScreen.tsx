@@ -7,7 +7,8 @@
 
 import React, { useCallback, useState } from 'react';
 import { View, FlatList } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BarChart3, FilePlus2, GraduationCap } from 'lucide-react-native';
@@ -20,7 +21,9 @@ import { normalizeSubject, normalizeLevel, normalizeExamTitle, subjectDisplayNam
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
 import { examStackRoot } from '../navigation/navHelpers';
 import { tapLight } from '../utils/haptics';
-import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, MiniBar } from '../components/bd';
+import { HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import { ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import SubjectIcon from '../components/ui/SubjectIcon';
 import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { isCustomExamId } from '../utils/customExam';
@@ -55,6 +58,7 @@ export default function ExamHistoryScreen() {
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const accentOf = useSubjectAccentFn();
 
   const [rows, setRows] = useState<HistoryRow[] | null>(null);
@@ -102,10 +106,7 @@ export default function ExamHistoryScreen() {
   );
 
   const header = (
-    <View style={{ paddingHorizontal: GUTTER, paddingBottom: 8 }}>
-      <BackLink label={t('Examens', 'Egzamen')} onPress={() => { tapLight(); navigation.goBack(); }} />
-      <PageTitle>{t('Mes résultats', 'Rezilta mwen yo')}</PageTitle>
-    </View>
+    <SubpageHeader style={{ paddingBottom: 8 }} crumb={t('Examens', 'Egzamen')} onBack={() => { tapLight(); navigation.goBack(); }} title={t('Mes résultats', 'Rezilta mwen yo')} />
   );
 
   // Closed Bac blancs, newest first: "Bac blanc / SMP / 14 juin   ≈ 12 /20".
@@ -172,26 +173,26 @@ export default function ExamHistoryScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.examId}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 110 }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: tabBarSpace(insets.bottom) + 24 }}
         ListHeaderComponent={average != null || sessionRows.length ? (
           <View>
           {average != null ? (
-          <HeroBlock style={{ marginTop: 8, marginBottom: 8 }}>
+          <HeroBlock style={{ marginTop: 8, marginBottom: 8, paddingVertical: 14, paddingHorizontal: 16 }}>
             <View accessible accessibilityLabel={t(`Moyenne ${average} %, ${rows.length} examens`, `Mwayèn ${average} %, ${rows.length} egzamen`)}
               style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
-                <Label size={15}>{t('Moyenne', 'Mwayèn')}</Label>
-                <StatNumber value={average} unit="%" size={44} style={{ marginTop: 4 }} />
+                <Label>{t('Moyenne', 'Mwayèn')}</Label>
+                <StatNumber value={average} unit="%" size={28} style={{ marginTop: 2 }} />
               </View>
               <View style={{ flexDirection: 'row', gap: 24 }}>
                 {best != null ? (
                   <View style={{ alignItems: 'flex-end' }}>
-                    <StatNumber value={best} unit="%" size={20} />
+                    <StatNumber value={best} unit="%" size={17} />
                     <Label>{t('Meilleur', 'Pi bon')}</Label>
                   </View>
                 ) : null}
                 <View style={{ alignItems: 'flex-end' }}>
-                  <StatNumber value={rows.length} size={20} />
+                  <StatNumber value={rows.length} size={17} />
                   <Label>{t(rows.length > 1 ? 'examens' : 'examen', 'egzamen')}</Label>
                 </View>
               </View>

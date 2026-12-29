@@ -199,11 +199,11 @@ export const fonts = {
  * at size needs negative letter-spacing, as on the web.
  */
 export const displayScale = {
-  hero:     { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
-  xl:       { fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.5 },
+  hero:     { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 }, // was 30 (off-scale)
+  xl:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35 }, // was 26 (off-scale)
   lg:       { fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.35 },
-  md:       { fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.25 },
-  quiet:    { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
+  md:       { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.3 }, // was 19 (off-scale)
+  quiet:    { fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15 }, // was 16 (off-scale)
 } as const;
 
 /**
@@ -216,7 +216,8 @@ export const typeScale = {
   //    the old scale too big. Essential text (status/action) stays at 14+. ──
   /** Page title: one per screen, top-left. PJS 600 28. */
   pageTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
-  /** Section heading ("Tes matières"). PJS 600 22. */
+  /** Sheet / modal heading. PJS 600 22. Tab-root SECTION titles are 17 and go
+   *  through components/ui/SectionTitle (P4-R5), not this token. */
   section:   { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
   /** Card title. PJS 600 17. */
   cardTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },

@@ -8,8 +8,8 @@ import { View, Text, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
-  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, BookOpen, Bell,
-  ChevronLeft,
+  GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, Bell,
+  Download,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -19,7 +19,11 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, SectionTitle, IconButton, PageTitle, META_SEP } from '../components/bd';
+import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, META_SEP } from '../components/bd';
+import SectionTitle from '../components/ui/SectionTitle';
+import SubpageHeader, { HeaderIconButton } from '../components/ui/SubpageHeader';
+import IllustrationTile from '../components/illustrations/IllustrationTile';
+import { artFor } from '../components/illustrations/slots';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
@@ -37,11 +41,12 @@ import { useSaveFullName } from '../hooks/useSaveFullName';
 import { TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { HAITI_DEPARTMENTS, citiesOf } from '../data/haitiGeo';
 import { SUBJECT_META } from '../utils/subjectMeta';
+import { subjectLabel } from '../utils/subjectName';
 import SubjectIcon from '../components/ui/SubjectIcon';
 import { Skeleton } from '../components/StateViews';
 import { knownSchools, schoolShortName } from '../utils/examSchools';
 import { resetTabToRoot } from '../navigation/navHelpers';
-import { useTheme } from '../theme/theme';
+import { useTheme, CORNER } from '../theme/theme';
 import { countLessonEvidence } from '../settings/profileEvidence';
 import { evidenceLabel } from '../utils/learningJourney';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -75,9 +80,9 @@ import Icon from '../components/ui/Icon';
  *   type       title 28, name 22, section 20, rows 17 in the body font (R10).
  */
 
-const GUTTER = 16;
-const GAP = 32;
-const AVATAR = 104;
+const GUTTER = 20;
+const GAP = 28;
+const AVATAR = 72;
 const GUEST_AVATAR = 48;
 
 // Bac séries only (PREFAC is a university track).
@@ -159,33 +164,22 @@ export default function ProfileScreen() {
     toggleAuthModal();
   }
 
-  // A solid sticky header: the page title and the gear to Réglages, a hairline
-  // once content scrolls beneath it.
+  // Sweep 12-29: the pushed-screen header (back arrow + compact title 22),
+  // share and the gear to Réglages on the right; a hairline once content scrolls.
   const header = (
-    <View
-      style={{
-        backgroundColor: colors.bg, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12,
-        borderBottomWidth: 1, borderBottomColor: scrolled ? colors.border : 'transparent',
-      }}
-    >
-      {/* The row lives one level in: the sticky-header wrapper owns the outer view's layout. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      {/* P4: Profil is a stack screen opened from the header avatar, so it
-          carries its own back chevron; the title stays the bd PageTitle, 28. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
-        {navigation.canGoBack?.() ? (
-          <IconButton icon={ChevronLeft} edge="left" size={26} color={colors.ink} accessibilityLabel={t('Retour', 'Retounen')} onPress={() => navigation.goBack()} />
-        ) : null}
-        <PageTitle>{t('Profil', 'Pwofil')}</PageTitle>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {isAuthenticated && user ? (
-          <IconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
-        ) : null}
-        <IconButton icon={SettingsIcon} edge="right" size={24} color={colors.ink} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
-      </View>
-      </View>
-    </View>
+    <SubpageHeader
+      title={t('Profil', 'Pwofil')}
+      back={!!navigation.canGoBack?.()}
+      rule={scrolled}
+      right={(
+        <>
+          {isAuthenticated && user ? (
+            <HeaderIconButton icon={Share2} accessibilityLabel={t('Partager ma progression', 'Pataje pwogrè mwen')} onPress={() => navigation.navigate('ProgressShare')} />
+          ) : null}
+          <HeaderIconButton icon={SettingsIcon} accessibilityLabel={t('Réglages', 'Paramèt')} onPress={() => navigation.navigate('Settings')} />
+        </>
+      )}
+    />
   );
 
   const gradeLabel = gradeShortLabel(grade, isCreole);
@@ -344,16 +338,15 @@ export default function ProfileScreen() {
   if (!isAuthenticated || !user) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+        <View style={centerColumn}>{header}</View>
         <ScrollView alwaysBounceVertical={false}
           ref={scrollRef}
           // The last row (Mon niveau) clears the bar's fade at rest (R18).
           contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
           showsVerticalScrollIndicator={false}
-          stickyHeaderIndices={[0]}
           onScroll={onScroll}
           scrollEventThrottle={16}
         >
-          {header}
 
           {/* R10: the guest identity is one compact row (empty face + "Invité").
               R16: a plain status row, not pressable: the bar below is the one sign-in. */}
@@ -367,7 +360,7 @@ export default function ProfileScreen() {
               <View style={{ width: GUEST_AVATAR, height: GUEST_AVATAR, borderRadius: GUEST_AVATAR / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon as={UserIcon} size="lg" color={colors.faint} />
               </View>
-              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
                 {t('Invité', 'Envite')}
               </Text>
             </View>
@@ -420,7 +413,8 @@ export default function ProfileScreen() {
   const displayName = user.name || user.displayName || firstName || t('Élève', 'Elèv');
   const photo: string | null = (user as any).picture || (user as any).photoURL || null;
   // R8: the class is the Classe row's; under the name only the school.
-  const identityMeta = school;
+  // Sweep 12-29 (pack 26): identity = name, then class / school on one muted line.
+  const identityMeta = [gradeShortLabel(grade, isCreole), school].filter(Boolean).join(META_SEP) || null;
   const fullName: string | null = user.name || user.displayName || null;
 
   // Lessons by EVIDENCE (learningJourney): a finished video is "Terminée",
@@ -449,7 +443,7 @@ export default function ProfileScreen() {
   const showTarget = grade === 'NS4' || grade === 'POSTBAC' || !!details.targetSchool;
   const placeLabel = [city, department && department !== city ? department : null].filter(Boolean).join(', ') || null;
   const subjectsLabel = details.subjects.length
-    ? details.subjects.map((c) => (SUBJECT_META[c] ? (isCreole ? SUBJECT_META[c].nameHt : SUBJECT_META[c].name) : c)).join(', ')
+    ? details.subjects.map((c) => (SUBJECT_META[c] ? (isCreole ? SUBJECT_META[c].nameHt : subjectLabel(SUBJECT_META[c].name)) : c)).join(', ')
     : null;
   const targetLabel = details.targetSchool ? schoolShortName(details.targetSchool) : null;
   const aboutRows: ProfileFieldRow[] = [
@@ -499,7 +493,7 @@ export default function ProfileScreen() {
 
   // R10: the numbers lead with what the student knows (chapters mastered,
   // the estimated /20), then the streak and the rank. Niveau / XP live in Arène.
-  const bodyRow = { fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink } as const;
+  const bodyRow = { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink } as const;
   const goPrep = () => navigation.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
   // While readiness loads, the level stat holds its slot with a pulsing
   // block instead of popping in later (never a premature number).
@@ -535,22 +529,21 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+      <View style={centerColumn}>{header}</View>
       <ScrollView alwaysBounceVertical={false}
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
         // Clears the floating tab bar with one 16pt step, no more (R14: no dead band).
         contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 16 }, centerColumn]}
         showsVerticalScrollIndicator={false}
-        stickyHeaderIndices={[0]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        {header}
 
-        {/* Identity: a large centred face with an edit badge, the name in 22,
-            class and school as one grey line. The face opens the avatar
-            editor; the badge and the name open "Modifier mon profil". */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 4, alignItems: 'center' }}>
+        {/* Identity (sweep 12-29, pack 26): the face at the left (opens the
+            avatar editor, the small badge opens "Modifier mon profil"), the name
+            in 22 and class / school as one muted 13 line. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={{ width: AVATAR, height: AVATAR }}>
             <PressableScale
               onPress={goAvatar}
@@ -569,37 +562,39 @@ export default function ProfileScreen() {
               onPress={() => setEditOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t('Modifier mon profil', 'Modifye pwofil mwen')}
-              hitSlop={8}
+              hitSlop={12}
               pressedScale={0.92}
               style={{
-                position: 'absolute', right: 0, bottom: 0, width: 34, height: 34, borderRadius: 17,
-                backgroundColor: colors.azureFill, borderWidth: 3, borderColor: colors.bg,
+                position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14,
+                backgroundColor: colors.azureFill, borderWidth: 2, borderColor: colors.bg,
                 alignItems: 'center', justifyContent: 'center',
               }}
             >
-              <Icon as={Pencil} size="sm" color="#FFFFFF" />
+              <Icon as={Pencil} size="xs" color="#FFFFFF" />
             </PressableScale>
           </View>
 
-          <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')} style={{ marginTop: 14 }}>
-            <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink, textAlign: 'center' }}>
-              {displayName}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Pressable onPress={() => setEditOpen(true)} accessibilityRole="button" accessibilityHint={t('Modifier mon profil', 'Modifye pwofil mwen')}>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
+                {displayName}
+              </Text>
+            </Pressable>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>
+              {identityMeta || user.email}
             </Text>
-          </Pressable>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2, textAlign: 'center' }}>
-            {identityMeta || user.email}
-          </Text>
-          {isAmbassador ? (
-            <View style={{ minHeight: 32, justifyContent: 'center', marginTop: 2 }}>
-              <TextLink small label={isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr} onPress={() => navigation.navigate('Ambassador')} />
-            </View>
-          ) : null}
+            {isAmbassador ? (
+              <View style={{ minHeight: 32, justifyContent: 'center', alignItems: 'flex-start' }}>
+                <TextLink small label={isCreole ? AMBASSADOR_LABEL.ht : AMBASSADOR_LABEL.fr} onPress={() => navigation.navigate('Ambassador')} />
+              </View>
+            ) : null}
+          </View>
         </View>
 
         {/* Stats: one row of numbers, no card. Niveau and XP open practice,
             Rang opens the leaderboard (only when there is one). */}
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
-          <View style={{ flexDirection: 'row' }}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: CORNER, paddingVertical: 14 }}>
             {stats.map((s) => {
               const body = (
                 <View style={{ alignItems: 'center' }}>
@@ -658,10 +653,11 @@ export default function ProfileScreen() {
         {/* Mes progrès (R4; R20: above Mon objectif, progress changes and
             settings don't): lessons finished. Nothing started: the page's one solid action. */}
         <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} />
+          <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} style={{ marginBottom: 0 }} />
           {hasEvidence ? (
             <ValueRow
-              icon={BookOpen}
+              compact
+              iconNode={<IllustrationTile name={artFor('profil.progression')} size={40} />}
               title={<Text numberOfLines={1} style={bodyRow}>{evidenceLabel('completed', isCreole)}</Text>}
               value={String(evidence.completed)}
               onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
@@ -692,20 +688,34 @@ export default function ProfileScreen() {
           </SettingsCard>
         </View>
 
-        {/* Succès: earned only; hidden until the first one. */}
+        {/* Succès: earned only; hidden until the first one. Sweep 12-29: each
+            one a 40pt picture (streak / quiz) with its label, two across. */}
         {earned.length > 0 ? (
-          <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
-            <SectionTitle title={t('Succès', 'Siksè')} style={{ marginTop: 0, marginBottom: 12 }} />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }}>
+          <View style={{ paddingHorizontal: GUTTER }}>
+            <SectionTitle title={t('Succès', 'Siksè')} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
               {earned.map((a) => (
-                <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }} accessible accessibilityLabel={a.label}>
-                  <Icon as={a.Icon} color={colors.azure} size="md" />
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{a.label}</Text>
+                <View key={a.key} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 8 }} accessible accessibilityLabel={a.label}>
+                  <IllustrationTile name={artFor(a.isQuiz ? 'profil.succesQuiz' : 'profil.succesSerie')} size={40} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{a.label}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{a.isQuiz ? 'Quiz' : t('Série', 'Seri')}</Text>
+                  </View>
                 </View>
               ))}
             </View>
           </View>
         ) : null}
+
+        {/* Mon espace (pack 26): the downloads and Réglages, one row each. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SettingsCard title={t('Mon espace', 'Espas mwen')}>
+            <SettingsRow icon={Download} label={t('Téléchargements', 'Telechajman')} sublabel={t('Hors ligne', 'San entènèt')}
+              onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'exam' }, initial: false })} />
+            <SettingsRow icon={SettingsIcon} label={t('Réglages', 'Paramèt')} sublabel={t('Langue, thème, compte, confidentialité', 'Lang, tèm, kont, konfidansyalite')}
+              onPress={() => navigation.navigate('Settings')} />
+          </SettingsCard>
+        </View>
       </ScrollView>
 
       <EditProfileSheet

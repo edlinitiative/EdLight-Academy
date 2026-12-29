@@ -1,5 +1,4 @@
 /** Native user-tournament journey, using the existing authoritative engine. */
-import { BackLink, PageTitle } from '../../components/bd';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -16,6 +15,8 @@ import {
   ArenaScreen,
   ArenaPanel,
   ArenaButton,
+  ArenaHeader,
+  ARENA_GUTTER,
 } from '../../components/arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import * as service from '../../services/tournoisService';
@@ -308,16 +309,18 @@ export default function TournoisScreen() {
     );
   return (
     <ArenaScreen world={false}>
+      {/* The shared pushed-screen header: back arrow + crumb, then a compact 22 title. */}
+      <ArenaHeader
+        onBack={() => navigation.goBack()}
+        backLabel={t('Arène', 'Arèn')}
+        crumb={tournament ? t('Arène / Tournois entre amis', 'Arèn / Tounwa ant zanmi') : t('Arène', 'Arèn')}
+        title={tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}
+      />
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 60, gap: 16 }}
       >
-        {/* The app's pushed-screen header: "‹ Arène", then the 28 title. */}
-        <View>
-          <BackLink label={t('Arène', 'Arèn')} onPress={() => navigation.goBack()} />
-          <PageTitle style={{ marginTop: 4 }}>{tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}</PageTitle>
-        </View>
         {error ? (
           <ArenaPanel tone="warn">
             <Text

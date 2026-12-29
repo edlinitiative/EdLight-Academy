@@ -7,7 +7,8 @@ import useStore from '../../contexts/store';
 import { useOpenArenaTournament, useActiveArenaTournament, useArenaMyRegistration } from '../../hooks/useArena';
 import { ValueRow } from '../bd';
 import type { ArenaTournament, ArenaRegistration } from '../../services/arenaService';
-import { HomeTitle } from './HomeSections';
+import SectionTitle from '../ui/SectionTitle';
+import { HOME_SECTION } from './HomeSections';
 import { tapLight } from '../../utils/haptics';
 import { arenaTile, reviewPlacesLine } from './homeLayout';
 
@@ -50,7 +51,7 @@ export default function TodayPair({ title, lead, school, hideArena = false, revi
   if (!lead && !review && !onStartMock && !arena) return null;
   return (
     <View>
-      {title ? <HomeTitle title={title} /> : null}
+      {title ? <SectionTitle style={HOME_SECTION} title={title} /> : null}
       {lead ?? null}
       {review ? <ReviewRow count={reviewDue} places={reviewPlaces} onOpen={onOpenReview!} /> : null}
       {onStartMock ? <MockRow onStart={onStartMock} meta={mockMeta ?? null} /> : null}

@@ -34,8 +34,13 @@ import Icon from '../../ui/Icon';
  */
 export default function ChapterOutline({
   lessons, currentId, progress, isCreole, onLessonPress, testReady, onChapterTest, rowHeight = 52, chapterNo, startIndex = 0,
-  chapterLength, indent = 0, ruleAbove = false, bleed = 16, bac, weak = false,
+  chapterLength, indent = 0, ruleAbove = false, bleed = 16, bac, weak = false, compact = false,
 }: {
+  /**
+   * P4-R5 (lesson page, owner: "sizes way too big"): titles 15, numbers and
+   * durations 13, 48pt rows — the handoff's compact list.
+   */
+  compact?: boolean;
   lessons: any[];
   currentId: string | null;
   progress: ProgressMap;
@@ -67,7 +72,11 @@ export default function ChapterOutline({
 }) {
   const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const minHeight = Math.max(44, rowHeight);
+  const minHeight = compact ? 48 : Math.max(44, rowHeight);
+  // Type steps: body (title) and meta (number, duration, notes).
+  const TITLE = compact ? { fontSize: 15, lineHeight: 21 } : { fontSize: 17, lineHeight: 22 };
+  const META = compact ? { fontSize: 13, lineHeight: 18 } : { fontSize: 15, lineHeight: 20 };
+  const chevronSize = compact ? 'sm' as const : 'md' as const;
   const numCol = { width: 32, justifyContent: 'center' as const, minHeight };
   const body = {
     flex: 1, minWidth: 0, minHeight, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10,
@@ -106,11 +115,11 @@ export default function ChapterOutline({
             style={{ flexDirection: 'row', alignItems: 'stretch' }}
           >
             <View style={numCol}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: current ? fonts.bold : fonts.regular, fontSize: 15, lineHeight: 20, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: current ? fonts.bold : fonts.regular, ...META, color: current ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{num}</Text>
             </View>
             <View style={body}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: current ? fonts.heading : fonts.regular, fontSize: 17, lineHeight: 22, letterSpacing: current ? -0.2 : 0, color: current ? colors.azure : colors.ink }}>
+                <Text numberOfLines={2} style={{ fontFamily: current ? fonts.heading : fonts.regular, ...TITLE, letterSpacing: current && !compact ? -0.2 : 0, color: current ? colors.azure : colors.ink }}>
                   {lesson.title}
                 </Text>
                 {sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, marginTop: 1 }}>{sub}</Text> : null}
@@ -120,9 +129,9 @@ export default function ChapterOutline({
               ) : null}
               {lesson.type && lesson.type !== 'video' && state !== 'done' ? <Icon as={ClipboardList} color={colors.muted} size="sm" /> : null}
               {dur ? (
-                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
+                <Text style={{ fontFamily: fonts.regular, ...META, color: colors.muted, fontVariant: ['tabular-nums'] }}>{dur}</Text>
               ) : null}
-              <Icon as={ChevronRight} color={colors.faint} size="md" />
+              <Icon as={ChevronRight} color={colors.faint} size={chevronSize} />
             </View>
           </PressableScale>
         );
@@ -147,17 +156,17 @@ export default function ChapterOutline({
         </View>
         <View style={body}>
           {/* Locked: the label stays ink (legible); only the lock is grey. */}
-          <Text style={{ flex: 1, fontFamily: testReady ? fonts.bold : fonts.regular, fontSize: 17, lineHeight: 22, color: testReady ? colors.azure : colors.ink }}>
+          <Text style={{ flex: 1, fontFamily: testReady ? fonts.bold : fonts.regular, ...TITLE, color: testReady ? colors.azure : colors.ink }}>
             {t('Test du chapitre', 'Tès chapit la')}
           </Text>
-          {testReady ? <Icon as={ChevronRight} color={colors.faint} size="md" /> : lastNo ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+          {testReady ? <Icon as={ChevronRight} color={colors.faint} size={chevronSize} /> : lastNo ? (
+            <Text style={{ fontFamily: fonts.regular, ...META, color: colors.muted, fontVariant: ['tabular-nums'] }}>
               {t(`Après ${lastNo}`, `Apre ${lastNo}`)}
             </Text>
           ) : null}
           {/* Locked: no chevron (not tappable), but the same right column so
               "Après 1.7" lines up with the durations above it. */}
-          {!testReady ? <View style={{ width: 18 }} /> : null}
+          {!testReady ? <View style={{ width: compact ? 16 : 18 }} /> : null}
         </View>
       </PressableScale>
 
@@ -174,15 +183,15 @@ export default function ChapterOutline({
             <Icon as={GraduationCap} color={colors.muted} size="sm" />
           </View>
           <View style={body}>
-            <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 17, lineHeight: 22, color: colors.ink }}>
+            <Text style={{ flex: 1, fontFamily: fonts.regular, ...TITLE, color: colors.ink }}>
               {t('Au Bac', 'Nan Bak')}
             </Text>
             {bac.busy ? <ActivityIndicator size="small" color={colors.muted} /> : (
-              <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ fontFamily: fonts.regular, ...META, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                 {t(`${bac.count} questions`, `${bac.count} kesyon`)}
               </Text>
             )}
-            <Icon as={ChevronRight} color={colors.faint} size="md" />
+            <Icon as={ChevronRight} color={colors.faint} size={chevronSize} />
           </View>
         </PressableScale>
       ) : null}

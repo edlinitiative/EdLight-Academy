@@ -15,7 +15,7 @@
 import React from 'react';
 import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { Check, CircleSlash, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
+import { ArrowLeft, Check, CircleSlash, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { arenaBoard as C, arenaType, arenaRadius, ARENA_TOUCH } from '../../theme/arenaTheme';
 import { fonts, useColorScheme } from '../../theme/theme';
@@ -55,6 +55,58 @@ export function ArenaScreen({
 }
 
 // ── Panel ───────────────────────────────────────────────────────────────────
+
+/** Page gutter for every Arène pushed screen (sweep, Dec 29). */
+export const ARENA_GUTTER = 20;
+
+/**
+ * The one pushed-screen header (sweep, Dec 29), the same shape as the
+ * redesigned chapter page: a 44pt back arrow, a 13pt muted crumb on the same
+ * row ("Arène / Salle d'attente"), an optional right slot, then an optional
+ * compact 22pt title. No oversized PageTitle on subpages.
+ */
+export function ArenaHeader({
+  onBack, backLabel, crumb, title, right, style,
+}: {
+  onBack?: () => void;
+  backLabel: string;
+  crumb?: string | null;
+  title?: string | null;
+  right?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ paddingBottom: title ? 8 : 0 }, style]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: ARENA_GUTTER - 12, gap: 4 }}>
+        {onBack ? (
+          <PressableScale
+            onPress={onBack}
+            pressedScale={0.94}
+            accessibilityRole="button"
+            accessibilityLabel={backLabel}
+            hitSlop={4}
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <AppIcon as={ArrowLeft} color={C.ink} size="lg" />
+          </PressableScale>
+        ) : <View style={{ width: 12 }} />}
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted }}>
+          {crumb ?? ''}
+        </Text>
+        {right}
+      </View>
+      {title ? (
+        <Text
+          accessibilityRole="header"
+          numberOfLines={2}
+          style={{ paddingHorizontal: ARENA_GUTTER, marginTop: 2, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: C.ink }}
+        >
+          {title}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export function ArenaPanel({
   children, style, tone = 'plain', accessibilityLabel,

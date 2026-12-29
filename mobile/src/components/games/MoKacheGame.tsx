@@ -21,8 +21,11 @@ import { success, warn } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import { useReduceMotion } from '../../utils/motion';
 import GameOverCard from './GameOverCard';
-import { CORNER } from '../../theme/theme';
+import { CORNER, fonts } from '../../theme/theme';
 import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const MAX_GUESSES = 6;
 const KEY_ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', '↵WXCVBN⌫'];
@@ -237,7 +240,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
         <Text style={[typeScale.h2, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen mo' : 'Aucun mot disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
           {isCreole ? 'Tounen pita, n ap ajoute mo.' : 'Reviens plus tard, des mots arrivent.'}
         </Text>
         <TouchableOpacity
@@ -263,10 +266,10 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     const finalScore = state === 'won' ? MAX_GUESSES - guesses.length + 1 : 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View style={{ marginHorizontal: 16, marginTop: 8, padding: 16, backgroundColor: C.surface }}>
+        <View style={{ marginHorizontal: 20, marginTop: 8, padding: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Text style={[typeScale.body, { color: colors.muted }]}>
+              <Text style={[BODY, { color: colors.muted }]}>
                 {state === 'won'
                   ? (isCreole ? 'Bravo !' : 'Bravo !')
                   : (isCreole ? 'Mo a te:' : 'Le mot était :')}{' '}

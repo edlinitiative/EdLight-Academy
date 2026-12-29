@@ -256,7 +256,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
     backgroundColor: colors.surface,
     borderColor: focused === key ? AZURE : 'transparent',
   });
-  const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 17 } as const;
+  const inputStyle = { flex: 1, height: FIELD_H - 4, color: INK, fontFamily: fonts.regular, fontSize: 15 } as const;
   // Social buttons share the fields' height and radius.
   const socialStyle = { height: FIELD_H, borderRadius: RADIUS, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 };
   // R8: the solid black Apple button out-weighed the blue "Se connecter".
@@ -287,11 +287,11 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
           <AuthBrandBand topInset={insets.top} isDark={isDark} />
 
           <View style={[{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 28 }, centerColumn]}>
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: gated ? 22 : 28, lineHeight: gated ? 28 : 34, letterSpacing: gated ? -0.35 : -0.6, color: INK }}>
+          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: INK }}>
             {title}
           </Text>
 
-          <View style={{ marginTop: 24, gap: 12 }}>
+          <View style={{ marginTop: 20, gap: 12 }}>
             {/* R2 (both reviews): the one-tap providers first — most students
                 sign in with Google or Apple — then the email form. */}
             <Press
@@ -307,7 +307,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
               })}
             >
               <GoogleG />
-              <Text style={{ color: INK, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
+              <Text style={{ color: INK, fontFamily: fonts.medium, fontSize: 15 }}>{t('Continuer avec Google', 'Kontinye ak Google')}</Text>
             </Press>
 
             {/* Sign in with Apple (App Store 4.8). Apple's native button only
@@ -326,7 +326,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                 style={({ pressed }) => ({ ...socialStyle, ...appleOutline, backgroundColor: appleGround, opacity: loading ? 0.6 : pressed ? 0.7 : 1 })}
               >
                 <AppleLogo color={appleInk} />
-                <Text style={{ color: appleInk, fontFamily: fonts.bold, fontSize: 17 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
+                <Text style={{ color: appleInk, fontFamily: fonts.medium, fontSize: 15 }}>{t('Continuer avec Apple', 'Kontinye ak Apple')}</Text>
               </Press>
             )}
             {/* "ou" on its own: spacing separates the providers from the form, no rules. */}
@@ -406,11 +406,11 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   {resetSent ? (
                     <View accessibilityRole="text" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 }}>
                       <Icon as={Check} color={colors.success} size="sm" />
-                      <Text style={{ color: colors.success, fontFamily: fonts.bold, fontSize: 13 }}>{t('Email envoyé', 'Imèl voye')}</Text>
+                      <Text style={{ color: colors.successInk, fontFamily: fonts.medium, fontSize: 13 }}>{t('Email envoyé', 'Imèl voye')}</Text>
                     </View>
                   ) : (
                     <Pressable onPress={handleReset} hitSlop={10} accessibilityRole="button" style={{ minHeight: 24, justifyContent: 'center' }}>
-                      <Text style={{ color: AZURE, fontFamily: fonts.bold, fontSize: 13 }}>{t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')}</Text>
+                      <Text style={{ color: AZURE, fontFamily: fonts.medium, fontSize: 13 }}>{t('Mot de passe oublié ?', 'Ou bliye modpas ou ?')}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -427,7 +427,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: showReferral }}
                 >
-                  <Text style={{ color: colors.azure, fontFamily: fonts.bold, fontSize: 15 }}>
+                  <Text style={{ color: colors.azure, fontFamily: fonts.medium, fontSize: 15 }}>
                     {t('Un ami t’a invité ? Entre son code', 'Yon zanmi envite w ? Antre kòd li')}
                   </Text>
                   {showReferral ? <Icon as={ChevronUp} color={colors.azure} size="sm" /> : <Icon as={ChevronDown} color={colors.azure} size="sm" />}
@@ -483,7 +483,7 @@ export default function AuthScreen({ gated = false }: { gated?: boolean }) {
             >
               <Text style={{ color: MUTED, fontFamily: fonts.regular, fontSize: 15, textAlign: 'center' }}>
                 {isSignIn ? t('Pas encore de compte ? ', 'Ou pa gen kont ? ') : t('Déjà un compte ? ', 'Ou deja gen yon kont ? ')}
-                <Text style={{ color: AZURE, fontFamily: fonts.bold }}>
+                <Text style={{ color: AZURE, fontFamily: fonts.medium }}>
                   {isSignIn ? t('Créer un compte', 'Kreye yon kont') : t('Se connecter', 'Konekte')}
                 </Text>
               </Text>

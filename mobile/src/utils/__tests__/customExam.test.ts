@@ -94,7 +94,7 @@ describe('buildCustomExam', () => {
     expect(exam.duration_minutes).toBe(60);
     expect(exam.level).toBe('baccalaureat');
     expect(exam.subject).toBe('Mathématiques, Chimie'); // ExamTake's multi-subject form
-    expect(exam.sections.map((s: any) => s.section_title)).toEqual(['Mathématiques', 'Chimie']);
+    expect(exam.sections.map((s: any) => s.section_title)).toEqual(['Maths', 'Chimie']); // display label; key stays in exam.subject
     // Balanced: 3 + 3 (Chemistry has only 2 drawable → 2, the rest from maths).
     expect(customExamSize(exam)).toBe(6);
     expect(exam.sections[1].questions).toHaveLength(2);

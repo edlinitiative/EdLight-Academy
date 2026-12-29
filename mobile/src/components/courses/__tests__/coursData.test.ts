@@ -72,8 +72,8 @@ describe('coursData', () => {
   });
 
   it('crumb always joins subject and level with "/"', () => {
-    expect(chapterCrumb('Mathématiques NS IV', 'NSIV', SEP)).toBe('Mathématiques / NS IV');
-    expect(chapterCrumb('Mathématiques NS4', undefined, SEP)).toBe('Mathématiques / NS IV');
+    expect(chapterCrumb('Mathématiques NS IV', 'NSIV', SEP)).toBe('Maths / NS IV');
+    expect(chapterCrumb('Mathématiques NS4', undefined, SEP)).toBe('Maths / NS IV');
     expect(chapterCrumb('Physique', 'NS3', SEP)).toBe('Physique / NS III');
     expect(chapterCrumb('Histoire', '', SEP)).toBe('Histoire');
   });

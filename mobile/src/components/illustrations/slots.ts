@@ -78,6 +78,20 @@ export const ART_SLOTS = {
   'ecole.champion': { art: 'medal', concept: 'champion' },
   'ecole.progression': { art: 'mountain', concept: 'own-climb' },
   'ecole.regularite': { art: 'streak', concept: 'streak' },
+  // Profil (sweep 12-29): earned achievements, "Mon espace".
+  'profil.succesSerie': { art: 'streak', concept: 'streak' },
+  'profil.succesQuiz': { art: 'quiz', concept: 'quick-quiz' },
+  'profil.horsLigne': { art: 'offline', concept: 'offline' },
+  'profil.progression': { art: 'mountain', concept: 'own-climb' },
+  // Bienvenue (first-run flow): the welcome scene, the two languages, the Bac séries.
+  'bienvenue.hero': { art: 'mapHaiti', concept: 'welcome' },
+  'bienvenue.kreyol': { art: 'kreyol', concept: 'language-kreyol' },
+  'bienvenue.francais': { art: 'french', concept: 'language-french' },
+  'bienvenue.serieSVT': { art: 'svt', concept: 'serie-svt' },
+  'bienvenue.serieSMP': { art: 'physics', concept: 'serie-smp' },
+  'bienvenue.serieSES': { art: 'economics', concept: 'serie-ses' },
+  'bienvenue.serieLET': { art: 'philosophy', concept: 'serie-lettres' },
+  'bienvenue.serieARTS': { art: 'art', concept: 'serie-arts' },
   // Shared states.
   'etat.vide': { art: 'empty', concept: 'empty' },
   'etat.horsLigne': { art: 'offline', concept: 'offline' },

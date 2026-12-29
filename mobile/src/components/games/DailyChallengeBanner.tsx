@@ -50,13 +50,13 @@ export default function DailyChallengeBanner({
       <>
         {/* Round 12: the game rows' 22pt line icon in the action ink blue. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Icon as={CalendarCheck} color={C.signal} size="lg" />
+          <Icon as={CalendarCheck} color={C.signal} size="md" />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>
             {done ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>{value}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted, fontVariant: ['tabular-nums'] }}>{value}</Text>
         </View>
         {done
           ? <Icon as={Check} color={C.success} size="md" />
@@ -95,7 +95,7 @@ export default function DailyChallengeBanner({
           <Text style={[nightType.cardTitle, { color: C.ink }]}>{t('Défi du jour terminé', 'Defi jodi a fini')}</Text>
           <Text style={[nightType.meta, { color: C.faint }]}>{t('Reviens demain', 'Tounen demen')}</Text>
         </View>
-        <Text style={[arenaType.num, { fontSize: 17, color: C.ink }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
+        <Text style={[arenaType.num, { color: C.ink }]}>{daily?.score ?? 0}/{daily?.total ?? 10}</Text>
         <Icon as={Check} color={C.success} size="md" />
       </View>
     );
@@ -104,8 +104,8 @@ export default function DailyChallengeBanner({
   return (
     <View style={[{ gap: compact ? 10 : 12 }, style]}>
       <View style={{ gap: 2 }}>
-        <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: C.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 19, color: C.faint, fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>{t('Défi du jour', 'Defi jodi a')}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted, fontVariant: ['tabular-nums'] }}>
           {t('10 questions / +50 XP', '10 kesyon / +50 XP')}
         </Text>
       </View>

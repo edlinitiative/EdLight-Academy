@@ -3,9 +3,9 @@ import { Linking, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import * as WebBrowser from 'expo-web-browser';
 import { ExternalLink, MonitorPlay, Trophy } from 'lucide-react-native';
-import { BackLink, PageTitle } from '../../components/bd';
 import useStore from '../../contexts/store';
-import { ArenaScreen, ArenaButton } from '../../components/arena/ArenaKit';
+import { ArenaScreen, ArenaButton, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
+import { CORNER } from '../../theme/theme';
 import ArenaArcade from '../../components/arena/ArenaArcade';
 import { ARENA_DEMO_URL } from '../../navigation/arenaLinks';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
@@ -42,11 +42,8 @@ export default function ArenaHubScreen() {
 
   return (
     <ArenaScreen world={false}>
-      {/* One back (bd BackLink), then the pushed-screen title (PageTitle). */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 4 }}>
-        <BackLink label={t('Retour', 'Retounen')} onPress={back} />
-        <PageTitle>{t('Arène', 'Arèn')}</PageTitle>
-      </View>
+      {/* The shared pushed-screen header: back arrow, then a compact 22 title. */}
+      <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} title={t('Arène', 'Arèn')} style={{ paddingBottom: 12 }} />
       {/* The arcade owns the scroll view and pins its primary at the
           bottom (round 6); the demo / championship note rides as its header. */}
       <ArenaArcade
@@ -57,7 +54,7 @@ export default function ArenaHubScreen() {
         header={
           <>
             {section === 'demo' || section === 'championnat' ? (
-              <View accessible={false} style={{ margin: 16, marginBottom: 0, padding: 16, gap: 10, backgroundColor: C.surface }}>
+              <View accessible={false} style={{ marginHorizontal: ARENA_GUTTER, marginTop: 8, padding: 16, gap: 10, borderRadius: CORNER, backgroundColor: C.surface }}>
                 {section === 'demo' ? (
                   <>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

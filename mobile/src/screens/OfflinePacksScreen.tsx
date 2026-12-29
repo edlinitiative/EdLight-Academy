@@ -20,7 +20,10 @@ import { Download, RefreshCw, Trash2, CircleCheck, Wifi } from 'lucide-react-nat
 import useStore from '../contexts/store';
 import { useColors, typeScale, fonts } from '../theme/theme';
 import { SettingsRow, SettingsSwitch } from '../components/profile/SettingsCard';
-import { Tabs, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, Segmented, SectionTitle } from '../components/bd';
+import { Tabs, TextLink, HeroBlock, StatNumber, Label, Meter, Segmented } from '../components/bd';
+import SectionTitle from '../components/ui/SectionTitle';
+import SubpageHeader from '../components/ui/SubpageHeader';
+import { SubjectTile } from '../components/illustrations/IllustrationTile';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { ListSkeleton, EmptyState } from '../components/StateViews';
 import { tapLight } from '../utils/haptics';
@@ -190,10 +193,12 @@ export default function OfflinePacksScreen() {
       t('Paquet prêt hors ligne.', 'Pake a pare pou san entènèt.'));
     const disabled = busy !== null;
     return (
-      <View key={entry.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+      <View key={entry.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+        {/* Sweep 12-29: the pack's subject art, 40pt, as on the pack's downloads page. */}
+        <SubjectTile subject={entry.subject} size={40} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{title}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
             {count} / {formatPackSize(entry.sizeBytes)}
           </Text>
           {status === 'update' ? (
@@ -232,12 +237,10 @@ export default function OfflinePacksScreen() {
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
-      <View style={[{ paddingHorizontal: 16 }, column]}>
-        <BackLink label={t('Retour', 'Retounen')} onPress={() => { tapLight(); navigation.goBack(); }} />
-      </View>
+      {/* Sweep 12-29: the pushed-screen header (back arrow + compact title 22). */}
+      <SubpageHeader title={t('Hors ligne', 'San entènèt')} onBack={() => { tapLight(); navigation.goBack(); }} style={column} />
 
-      <ScrollView contentContainerStyle={[{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 120, gap: 16 }, column]}>
-        <PageTitle>{t('Hors ligne', 'San entènèt')}</PageTitle>
+      <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 120, gap: 16 }, column]}>
 
         {/* Direction A: the one tonal hero — packs kept and the space they take. */}
         <HeroBlock>
@@ -245,10 +248,10 @@ export default function OfflinePacksScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
                 <Label size={15}>{t('Paquets', 'Pake')}</Label>
-                <StatNumber value={stored.length} size={44} style={{ marginTop: 2 }} />
+                <StatNumber value={stored.length} size={34} style={{ marginTop: 2 }} />
               </View>
               <View style={{ alignItems: 'flex-end', paddingBottom: 4 }}>
-                <StatNumber value={formatPackSize(used).replace('≈ ', '')} size={20} />
+                <StatNumber value={formatPackSize(used).replace('≈ ', '')} size={17} />
                 <Label>/ {formatPackSize(PACK_BUDGET_BYTES).replace('≈ ', '')}{packStorageKind === 'async-storage' ? '*' : ''}</Label>
               </View>
             </View>
@@ -279,7 +282,7 @@ export default function OfflinePacksScreen() {
           ) : null}
         </View>
 
-        <View style={{ marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ marginTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <Tabs<string>
             items={[
               { key: 'exam', label: t('Examens', 'Egzamen') },
@@ -322,10 +325,10 @@ export default function OfflinePacksScreen() {
         {retired.length > 0 ? (
           <View>
             <SectionTitle title={t('Plus publiés', 'Pa pibliye ankò')} style={{ marginTop: 8, marginBottom: 10 }} />
-            <View style={{ borderTopWidth: 1, borderTopColor: colors.border }} />
+            <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }} />
             {retired.map((p) => (
               <View key={p.id} style={{ paddingVertical: 14, gap: 6, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Text style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 22, color: colors.ink }}>{packTitle(p, ht)}</Text>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{packTitle(p, ht)}</Text>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint }}>
                   {formatPackSize(p.sizeBytes)}
                 </Text>

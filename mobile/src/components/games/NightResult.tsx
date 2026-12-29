@@ -52,7 +52,7 @@ export function RewardChip({ icon, label, earned = false }: { icon?: React.React
       flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32,
     }}>
       {icon}
-      <Text style={[arenaType.num, { fontSize: 15, color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
+      <Text style={[arenaType.num, { color: C.ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </View>
   );
 }
@@ -73,7 +73,7 @@ function Face({ person, size, winner, dim }: { person: ResultPerson; size: numbe
           </View>
         ) : null}
       </View>
-      <Text numberOfLines={1} style={[arenaType.name, { fontSize: 15, color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
+      <Text numberOfLines={1} style={[arenaType.name, { color: winner ? C.ink : C.inkSoft }]}>{person.label}</Text>
     </View>
   );
 }
@@ -114,17 +114,17 @@ export default function NightResult({
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
         {onClose ? <NightIconButton onPress={onClose} label={closeLabel ?? 'Fermer'} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.name, { fontSize: 17, lineHeight: 21, color: C.ink }]}>{title}</Text>
+          <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.title, { color: C.ink }]}>{title}</Text>
           {subtitle ? <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{subtitle}</Text> : null}
         </View>
         <View style={{ width: 44 }} />
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: hasBar ? barBottom + 52 + 32 : Math.max(insets.bottom, 20) + 24, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: hasBar ? barBottom + 52 + 32 : Math.max(insets.bottom, 20) + 24, gap: 16 }}
         showsVerticalScrollIndicator={false}
       >
         <PopIn from={0.96}>
@@ -134,22 +134,22 @@ export default function NightResult({
             style={{ padding: 20, gap: 12, backgroundColor: C.surface, borderRadius: radiusA.hero, alignItems: 'center' }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
-              <Face person={{ ...me, avatar: me.avatar ?? myAvatar }} size={opponent ? 76 : 92} winner={winner === 'me'} />
+              <Face person={{ ...me, avatar: me.avatar ?? myAvatar }} size={opponent ? 64 : 72} winner={winner === 'me'} />
               {opponent ? (
                 <>
                   <View style={{ marginBottom: 26 }}>
                     <Text style={[arenaType.status, { fontFamily: fonts.bold, color: C.inkSoft }]}>VS</Text>
                   </View>
-                  <Face person={opponent} size={76} winner={winner === 'opponent'} dim={winner === 'me'} />
+                  <Face person={opponent} size={64} winner={winner === 'opponent'} dim={winner === 'me'} />
                 </>
               ) : null}
             </View>
 
-            {headline ? <Text style={[nightType.section, { color: C.ink, textAlign: 'center' }]}>{headline}</Text> : null}
+            {headline ? <Text style={[arenaType.title, { color: C.ink, textAlign: 'center' }]}>{headline}</Text> : null}
             <Text style={[nightType.big, { fontFamily: fonts.numeral, color: C.ink }]} maxFontSizeMultiplier={1.2}>
-              {score}{total != null ? <Text style={{ fontFamily: fonts.heading, fontSize: 22, letterSpacing: -0.4, color: C.muted }}>{` / ${total}`}</Text> : null}
+              {score}{total != null ? <Text style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.3, color: C.muted }}>{` / ${total}`}</Text> : null}
             </Text>
-            {scoreLine ? <Text style={[arenaType.body, { fontSize: 17, lineHeight: 21, fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
+            {scoreLine ? <Text style={[arenaType.body, { fontFamily: fonts.medium, color: C.ink, textAlign: 'center' }]}>{scoreLine}</Text> : null}
             {chips ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 18, rowGap: 4 }}>{chips}</View> : null}
           </View>
         </PopIn>
@@ -190,7 +190,7 @@ export default function NightResult({
                 hitSlop={10}
                 style={({ pressed }) => ({ flexShrink: 1, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}
               >
-                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.signal }}>{link.label}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.signal }}>{link.label}</Text>
               </Press>
             ) : null}
             {primary ? (
@@ -203,7 +203,7 @@ export default function NightResult({
                 style={({ pressed }) => ({ flex: link ? undefined : 1, flexShrink: 0, height: 52, borderRadius: radiusA.button, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: C.coral, opacity: pressed || primary.busy ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
               >
                 {primary.icon}
-                <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>{primary.label}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.onCoral }}>{primary.label}</Text>
               </Press>
             ) : null}
           </View>

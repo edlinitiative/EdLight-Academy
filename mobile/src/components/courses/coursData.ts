@@ -14,6 +14,7 @@ import { courseCoverFor } from '../../utils/courseCovers';
 import { LESSON_STILL_FRAME } from '../../data/lessonStillFrames';
 import type { ProgressMap } from '../../utils/mastery';
 import { isBlankStill } from '../../utils/blankStill';
+import { displaySubjectText } from '../../utils/subjectName';
 
 /** A lesson this short is a "Révision express" video (catalogue: ~50 of 508). */
 export const EXPRESS_MAX_MIN = 5;
@@ -48,7 +49,7 @@ export function curatedCoverUris(course: any): string[] {
  * (NS4, NS IV, NSIV, "- NS IV").
  */
 export function chapterCrumb(courseName: string, level: string | null | undefined, sep: string): string {
-  const name = String(courseName ?? '').trim();
+  const name = displaySubjectText(courseName ?? '').trim();
   const LEVEL_RE = /\s*[·/-]?\s*NS\s*(IV|I{1,3}|[1-4])\s*$/i;
   const fromName = name.match(LEVEL_RE)?.[1];
   const subject = name.replace(LEVEL_RE, '').trim() || name;

@@ -34,7 +34,8 @@ import {
 import { getCachedCourses } from '../services/dataService';
 import SearchField from '../components/ui/SearchField';
 import PressableScale from '../components/ui/PressableScale';
-import { Tabs, SectionTitle, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
+import { Tabs, ValueRow, ActionBar, actionBarSpace } from '../components/bd';
+import SectionTitle from '../components/ui/SectionTitle';
 import { ListSkeleton, EmptyState, ErrorState } from '../components/StateViews';
 import SubjectIcon from '../components/ui/SubjectIcon';
 import VideoCover from '../components/ui/VideoCover';
@@ -46,7 +47,7 @@ import { SUBJECT_META, courseSubjectCode } from '../utils/subjectMeta';
 import { CORNER } from '../theme/theme';
 import AppIcon from '../components/ui/Icon';
 
-const GUTTER = 16;
+const GUTTER = 20;
 
 const TYPE_ICONS: Record<SearchItemType, any> = {
   course: BookOpen,
@@ -284,11 +285,11 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             radiusBottom={0}
           />
         </View>
-        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 12 }}>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink, marginTop: 10 }}>
           {displayCourseName(item.title)}
         </Text>
         {metaFor(item) ? (
-          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2 }}>{metaFor(item)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>{metaFor(item)}</Text>
         ) : null}
       </PressableScale>
     );
@@ -322,11 +323,11 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
           <AppIcon as={Icon} size="md" color={colors.azure} />
         )}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }} numberOfLines={2}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }} numberOfLines={2}>
             {displayCourseName(item.title)}
           </Text>
           {meta ? (
-            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1 }} numberOfLines={2}>{meta}</Text>
           ) : null}
         </View>
         <AppIcon as={ChevronRight} size="md" color={colors.faint} />
@@ -338,7 +339,7 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
     if (row.kind === 'header') {
       return (
         <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingBottom: 8 }}>
-          <SectionTitle title={row.label} meta={row.count ? String(row.count) : undefined} style={{ marginTop: i === 0 ? 16 : 28 }} />
+          <SectionTitle title={row.label} note={row.count ? String(row.count) : undefined} style={{ marginTop: i === 0 ? 16 : 28, marginBottom: 0 }} />
         </View>
       );
     }
@@ -385,13 +386,13 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
             accessibilityLabel={t('Annuler', 'Anile')}
             style={{ minHeight: touch.min, justifyContent: 'center' }}
           >
-            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Annuler', 'Anile')}</Text>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.azure }}>{t('Annuler', 'Anile')}</Text>
           </PressableScale>
         ) : null}
       </View>
 
       {hasQuery && ranked.length > 0 ? (
-        <View style={{ paddingHorizontal: GUTTER, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ paddingHorizontal: GUTTER, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <Tabs
             items={visibleFilters}
             value={activeFilter}
@@ -403,10 +404,10 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
 
       {!hasQuery ? (
         <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Suggestions', 'Sijesyon')} style={{ marginTop: 12 }} />
+          <SectionTitle title={t('Suggestions', 'Sijesyon')} first style={{ marginBottom: 4 }} />
           <View>
             {suggestions.map((s) => (
-              <ValueRow key={s.label} icon={s.icon} title={s.label} onPress={s.run} accessibilityLabel={s.label} />
+              <ValueRow key={s.label} compact icon={s.icon} title={s.label} onPress={s.run} accessibilityLabel={s.label} />
             ))}
           </View>
         </View>
@@ -444,9 +445,9 @@ export default function SearchScreen({ onClose, navigation }: { onClose?: () => 
               />
               {noResultSuggestions.length > 0 ? (
                 <>
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                    {t('Peut-être', 'Petèt')}
-                  </Text>
+                  <View style={{ paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+                    <SectionTitle title={t('Peut-être', 'Petèt')} style={{ marginTop: 16, marginBottom: 0 }} />
+                  </View>
                   {noResultSuggestions.map((it) => resultRow(it, itemKey(it)))}
                 </>
               ) : null}

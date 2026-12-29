@@ -33,12 +33,12 @@ export default function FocusChapters({ items, t, onOpen, busyId }: {
           <Pressable key={c.chapterId} onPress={() => onOpen(c)} accessibilityRole="button"
             accessibilityLabel={t(`${c.title}, ${Math.round(c.lost)} points perdus`, `${c.title}, ${Math.round(c.lost)} pwen pèdi`)}>
             {({ pressed }) => (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 52, opacity: pressed ? 0.6 : 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 48, opacity: pressed ? 0.6 : 1 }}>
                 <AppIcon as={Icon} color={accentOf(c.subject || chapterInfo(c.chapterId)?.subject || '')} size="md" />
-                <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{c.title}</Text>
+                <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{c.title}</Text>
                 {busyId === c.chapterId
                   ? <ActivityIndicator size="small" color={colors.azure} />
-                  : <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{lost}</Text>}
+                  : <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{lost}</Text>}
                 <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
               </View>
             )}

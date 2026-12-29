@@ -59,7 +59,7 @@ export default function LessonRevisitSheet({ lesson, onClose, isCreole, uid }: {
                 ) : null}
                 {meta ? <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted }}>{meta}</Text> : null}
                 {lesson.objectives ? (
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink, marginTop: 14 }}>{lesson.objectives}</Text>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink, marginTop: 14 }}>{lesson.objectives}</Text>
                 ) : null}
               </View>
             </ScrollView>

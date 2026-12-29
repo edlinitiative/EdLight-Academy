@@ -192,19 +192,24 @@ export const arenaType: Record<
   'score' | 'hero' | 'title' | 'name' | 'body' | 'status' | 'action' | 'label' | 'num',
   TextStyle
 > = {
-  /** The one big number on a screen: a countdown, a rank. */
-  score: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -1, fontVariant: TABULAR },
-  hero: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, letterSpacing: -0.35 },
-  title: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 21, letterSpacing: -0.2 },
-  name: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 },
-  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
-  /** Status, errors, rules. 14pt floor. */
-  status: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19 },
-  action: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 19 },
-  /** Small labels over a value ("Ton école"). Sentence case, never uppercase. */
-  label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17 },
+  /** The one big number on a screen: a countdown, a rank. 28 (sweep, Dec 29:
+   *  "sizes are way too big"); a lone hero number may override to 34. */
+  score: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, fontVariant: TABULAR },
+  /** Pushed-screen title / one headline: 22. */
+  hero: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35 },
+  /** Section title: 17 semibold (matches the shared SectionTitle). */
+  title: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+  /** Row title: 15 medium. */
+  name: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 },
+  /** Body: 15 regular, ~1.45 line height. */
+  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 },
+  /** Status, errors, rules: 14 regular (was medium — one bold level). */
+  status: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
+  action: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
+  /** Small labels / meta over a value ("Ton école"). Sentence case, never uppercase. */
+  label: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
   /** Tabular numbers in rows. */
-  num: { fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, fontVariant: TABULAR },
+  num: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, fontVariant: TABULAR },
 };
 
 /**
@@ -213,10 +218,10 @@ export const arenaType: Record<
  * capsules: status is a word, never a pill.
  */
 export const arenaRadius = {
-  card: 0, // Boards: the fill block is square
-  control: 8,
-  chip: 4,
-  tile: 8,
+  card: 10, // one corner app-wide (sweep, Dec 29) — boards are no longer square
+  control: 10,
+  chip: 10,
+  tile: 10,
 } as const;
 
 /** Minimum touch height for Arena controls. */

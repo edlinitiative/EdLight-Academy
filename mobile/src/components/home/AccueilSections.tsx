@@ -38,6 +38,7 @@ import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { IllustrationTile, SubjectTile, IllustrationCover, type IllustrationName, type TileSize } from '../illustrations';
 import LessonStill from '../ui/LessonStill';
+import SectionTitle from '../ui/SectionTitle';
 import Icon from '../ui/Icon';
 import StatusTag, { type StatusState } from '../ui/StatusTag';
 
@@ -63,16 +64,8 @@ export function AccSection({ title, action, onAction, children }: {
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ marginTop: 24 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-        {action && onAction ? (
-          <Press onPress={onAction} accessibilityRole="link" accessibilityLabel={action} hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>{action}</Text>
-          </Press>
-        ) : null}
-      </View>
+    <View>
+      <SectionTitle style={{ marginTop: 24 }} title={title} actionLabel={action} onAction={onAction} />
       {children}
     </View>
   );

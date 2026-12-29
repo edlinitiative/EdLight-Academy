@@ -16,8 +16,10 @@ import { Check, Play } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import {
-  BackLink, PageTitle, SectionTitle, ValueRow, HeroBlock, Label, ActionBar, actionBarSpace, TextLink, Press,
+  HeroBlock, Label, ActionBar, actionBarSpace, TextLink, Press,
 } from '../components/bd';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { tapLight } from '../utils/haptics';
@@ -52,9 +54,9 @@ function NumberOption({ label, unit, on, onPress, accessibilityLabel }: {
   return (
     <Press onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={accessibilityLabel} hitSlop={6}
       style={({ pressed }) => ({ minHeight: 44, justifyContent: 'flex-end', opacity: pressed ? 0.6 : 1 })}>
-      <Text style={{ fontFamily: on ? fonts.numeral : fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: on ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: on ? fonts.numeral : fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: on ? colors.ink : colors.faint, fontVariant: ['tabular-nums'] }}>
         {label}
-        {unit ? <Text style={{ fontFamily: fonts.heading, fontSize: 15, letterSpacing: 0 }}>{unit}</Text> : null}
+        {unit ? <Text style={{ fontFamily: fonts.medium, fontSize: 13, letterSpacing: 0 }}>{unit}</Text> : null}
       </Text>
       <View style={{ height: 2, marginTop: 4, borderRadius: 1, backgroundColor: on ? colors.azure : 'transparent' }} />
     </Press>
@@ -148,15 +150,16 @@ export default function ExamBuilderScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView className="flex-1" contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <BackLink label={t('Examens', 'Egzamen yo')} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} />
-        <PageTitle style={{ marginTop: 4 }} sub={school ? schoolShortName(school) : track ? (track === 'LET' ? t('Lettres', 'Lèt') : track === 'ARTS' ? 'Arts' : track) : undefined}>{t('Créer un examen', 'Kreye yon egzamen')}</PageTitle>
+        <SubpageHeader inset={false} crumb={t('Examens', 'Egzamen yo')} onBack={() => { tapLight(); navigation.goBack(); }}
+          title={t('Créer un examen', 'Kreye yon egzamen')}
+          sub={school ? schoolShortName(school) : track ? (track === 'LET' ? t('Lettres', 'Lèt') : track === 'ARTS' ? 'Arts' : track) : undefined} />
 
-        <SectionTitle title={t('Matières', 'Matyè')} meta={subjects.length ? String(subjects.length) : undefined} style={{ marginTop: 20 }} />
+        <SectionTitle title={t('Matières', 'Matyè')} meta={subjects.length ? String(subjects.length) : undefined} style={{ marginTop: 24 }} />
         {index == null ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-              <Skeleton width={20} height={20} />
-              <Skeleton width="45%" height={16} />
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, minHeight: 48, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Skeleton width={20} height={20} radius={10} />
+              <Skeleton width="45%" height={15} />
             </View>
           ))
         ) : failed && banks.length === 0 ? (
@@ -172,7 +175,7 @@ export default function ExamBuilderScreen() {
                 iconNode={<AppIcon as={Glyph} color={on ? accentOf(b.subject) : colors.muted} size="md" />}
                 title={name}
                 subtitle={t(`${b.papers} sujets`, `${b.papers} sijè`)}
-                value={<Icon as={Check} color={on ? colors.azure : 'transparent'} size="lg" />}
+                value={<Icon as={Check} color={on ? colors.azure : 'transparent'} size="md" />}
                 chevron={false}
                 onPress={() => toggleSubject(b.subject)}
                 accessibilityLabel={`${name}, ${t(`${b.papers} sujets`, `${b.papers} sijè`)}${on ? `, ${t('choisi', 'chwazi')}` : ''}`}
@@ -204,8 +207,8 @@ export default function ExamBuilderScreen() {
                         accessibilityLabel={`${th.theme}, ${t(`${th.papers} sujets`, `${th.papers} sijè`)}`}
                         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderBottomWidth: 1, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 })}
                       >
-                        <Text numberOfLines={1} style={{ flex: 1, fontFamily: on ? fonts.medium : fonts.regular, fontSize: 17, color: on ? colors.ink : colors.ink }}>{th.theme}</Text>
-                        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{th.papers}</Text>
+                        <Text numberOfLines={2} style={{ flex: 1, fontFamily: on ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 20, color: colors.ink }}>{th.theme}</Text>
+                        <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{th.papers}</Text>
                         <Icon as={Check} color={on ? colors.azure : 'transparent'} size="md" />
                       </Press>
                     );
@@ -226,14 +229,14 @@ export default function ExamBuilderScreen() {
 
         {/* Length and time — the screen's one tonal block, right above the action. */}
         <HeroBlock style={{ marginTop: 28 }}>
-          <Label size={15}>{t('Questions', 'Kesyon')}</Label>
+          <Label>{t('Questions', 'Kesyon')}</Label>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 28, marginTop: 4 }}>
             {CUSTOM_COUNTS.map((n) => (
               <NumberOption key={n} label={String(n)} on={count === n} onPress={() => { tapLight(); setCount(n); }}
                 accessibilityLabel={t(`${n} questions`, `${n} kesyon`)} />
             ))}
           </View>
-          <Label size={15} style={{ marginTop: 18 }}>{t('Durée', 'Dire')}</Label>
+          <Label style={{ marginTop: 16 }}>{t('Durée', 'Dire')}</Label>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 24, marginTop: 4, flexWrap: 'wrap' }}>
             {CUSTOM_DURATIONS.map((m) => {
               const label = m == null ? t('Libre', 'Lib') : m >= 60 ? String(m / 60) : String(m);
@@ -247,7 +250,7 @@ export default function ExamBuilderScreen() {
         </HeroBlock>
 
         {empty ? (
-          <Text accessibilityLiveRegion="polite" style={{ marginTop: 14, fontFamily: fonts.medium, fontSize: 15, color: colors.danger }}>
+          <Text accessibilityLiveRegion="polite" style={{ marginTop: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.danger }}>
             {t('Pas assez de questions pour ce choix. Ajoute une matière ou retire un thème.', 'Pa gen ase kesyon pou chwa sa a. Ajoute yon matyè oswa retire yon tèm.')}
           </Text>
         ) : null}

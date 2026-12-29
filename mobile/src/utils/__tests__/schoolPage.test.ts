@@ -1,4 +1,4 @@
-import { buildSchoolPage, schoolStatus, schoolStatusText, schoolPlaceShort, schoolUnlockText, schoolGoalTarget, schoolTotalIn, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
+import { buildSchoolPage, schoolStatus, schoolStatusText, schoolPlaceShort, schoolUnlockText, schoolSeats, schoolSeatsGoal, schoolGoalTarget, schoolTotalIn, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../../config/schoolPage';
 import { aggregateBy, type GroupRanking, type LeaderboardEntry } from '../../../../shared/leaderboardAgg';
 
@@ -222,5 +222,34 @@ describe('ONE ranking rule (schoolStatus): Mon école, Arène row and Accueil ro
     expect(schoolPlaceShort(schoolStatus(groups, 'lycee a')!, fr)).toBe('2e sur 2');
     expect(schoolUnlockText(3, fr)).toBe('Encore 3 élèves actifs pour ouvrir la page de l’école');
     expect(schoolUnlockText(3, fr)).not.toMatch(/classement/);
+  });
+});
+
+describe('R5: one threshold story on the locked page (seats)', () => {
+  const fr = (a: string) => a;
+  const groups = [group('lycee a', 7, [member('a', 300)]), group('lycee b', 12, [member('b', 900)]), group('lycee c', 3, [member('c', 50)])];
+
+  it('not ranked: the seats count down to the Arène rule, the same "encore N" as the Arène row', () => {
+    const page = buildSchoolPage({ school: 'lycee c', groups });
+    if (page.state !== 'locked') throw new Error('expected locked');
+    const seats = schoolSeats(page.status, page.active, page.min);
+    expect(seats).toEqual({ stage: 'rank', count: 3, target: 5, need: 2 });
+    expect(schoolStatusText(page.status, fr)).toBe('Encore 2 élèves actifs pour être classée');
+    expect(seats.need).toBe(page.status.playersNeeded);
+    expect(schoolSeatsGoal(seats.stage, fr)).toBe('pour classer l’école dans l’Arène');
+  });
+
+  it('absent school: 0 / 5', () => {
+    const page = buildSchoolPage({ school: 'Lycée Z', groups });
+    if (page.state !== 'locked') throw new Error('expected locked');
+    expect(schoolSeats(page.status, page.active, page.min)).toEqual({ stage: 'rank', count: 0, target: 5, need: 5 });
+  });
+
+  it('ranked but under the page gate: the seats target becomes the page (10)', () => {
+    const page = buildSchoolPage({ school: 'lycee a', groups });
+    if (page.state !== 'locked') throw new Error('expected locked');
+    const seats = schoolSeats(page.status, page.active, page.min);
+    expect(seats).toEqual({ stage: 'page', count: 7, target: SCHOOL_PAGE_MIN_ACTIVE, need: 3 });
+    expect(schoolSeatsGoal(seats.stage, fr)).toBe('pour ouvrir la page de l’école');
   });
 });

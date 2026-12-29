@@ -32,11 +32,12 @@ export const SCHOOL_FOREST = {
   ground: '#21453A',
   sun: '#264D41',
   far: '#28503F',
-  // R4: the house reads as a place, not a shadow: the wall about 18 % lighter
-  // than the ground (≈1.9:1), the roof a step darker, cream windows.
-  house: '#3F7562',
-  roof: '#607668',
-  window: 'rgba(244,234,213,0.6)',
+  // R5: the house reads as a place, not a shadow: the wall ≥ 2:1 against
+  // every layer behind it (ground 2.4, sun 2.1, far hills 2.1), the roof a
+  // muted sage, cream windows.
+  house: '#4A8370',
+  roof: '#6A8274',
+  window: 'rgba(244,234,213,0.92)',
   near: '#2B5547',
   cut: '#21453A',
   cream: '#F4EAD5',
@@ -55,13 +56,26 @@ const ART_ROOM = 172;
 /** The school's place (utils/schoolPage schoolStatusText): gold when ranked. */
 export type SchoolHeroPlace = { text: string; ranked: boolean };
 
-export default function SchoolHero({ title, meta, place, monogram, onBack, backLabel, testID }: {
+/**
+ * Where the flag's tip lands for a hero of width w (right edge, unscaled: a
+ * short hero only shrinks the house towards its centre), and the avatar
+ * ring's left edge. The flag stays ≥ 12pt clear of the avatar.
+ */
+export function heroArtGeometry(w: number) {
+  const hw = 120;
+  const cx = w - hw - 44 + hw / 2;
+  return { flagRight: cx + 15, avatarLeft: w - 20 - (34 + 4) };
+}
+
+export default function SchoolHero({ title, meta, place, monogram, onBack, backLabel, seamless, testID }: {
   title: string;
   meta?: string | null;
   place?: SchoolHeroPlace | null;
   monogram: string | null;
   onBack?: () => void;
   backLabel?: string;
+  /** A forest panel continues below (locked state): no dark-mode seam here. */
+  seamless?: boolean;
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
@@ -70,7 +84,7 @@ export default function SchoolHero({ title, meta, place, monogram, onBack, backL
   const long = title.length > LONG_NAME;
   return (
     <View testID={testID ?? 'school-hero'} style={{ backgroundColor: F.ground, paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 18, overflow: 'hidden',
-      borderBottomWidth: isDark ? 1 : 0, borderBottomColor: F.seam }}
+      borderBottomWidth: isDark && !seamless ? 1 : 0, borderBottomColor: F.seam }}
       onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== size.w || height !== size.h) setSize({ w: Math.round(width), h: Math.round(height) }); }}>
       {size.w > 0 ? <Scenery w={size.w} h={size.h} /> : null}
 

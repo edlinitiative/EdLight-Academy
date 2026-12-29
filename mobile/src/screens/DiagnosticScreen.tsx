@@ -5,16 +5,16 @@
  * button; when no paper can be built it says so in one line.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
 import { useDiagnostic } from '../hooks/usePracticeSessions';
 import type { ExamsParamList } from '../navigation/ExamsNavigator';
-import Icon from '../components/ui/Icon';
+import SubpageHeader from '../components/exams/SubpageHeader';
+import { Skeleton, SkeletonGroup } from '../components/StateViews';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'Diagnostic'>;
 
@@ -42,19 +42,20 @@ export default function DiagnosticScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingVertical: 6 }}>
-        <TouchableOpacity onPress={goBack} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}>
-          <Icon as={ChevronLeft} color={colors.azure} size="lg" />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink }} numberOfLines={1}>{t('Mesurer mon niveau', 'Mezire nivo mwen')}</Text>
-      </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+      <SubpageHeader crumb={t('Examens', 'Egzamen')} onBack={goBack} title={t('Mesurer mon niveau', 'Mezire nivo mwen')} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: failed ? 'center' : 'flex-start', paddingHorizontal: failed ? 32 : 20, paddingTop: failed ? 0 : 24 }}>
         {failed ? (
           <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted, textAlign: 'center' }}>
             {t('Pas encore de questions pour ta classe.', 'Poko gen kesyon pou klas ou.')}
           </Text>
         ) : (
-          <Text accessibilityLabel={t('Chargement', 'Chajman')} style={{ fontFamily: fonts.heading, fontSize: 22, letterSpacing: 4, color: colors.muted }}>•••</Text>
+          // The paper being assembled: a skeleton shaped like the question to come.
+          <SkeletonGroup style={{ alignSelf: 'stretch', gap: 12 }} label={t('Chargement', 'Chajman')}>
+            <Skeleton width="40%" height={13} />
+            <Skeleton width="100%" height={18} />
+            <Skeleton width="80%" height={18} />
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={48} radius={10} style={{ marginTop: i ? 0 : 8 }} />)}
+          </SkeletonGroup>
         )}
       </View>
     </SafeAreaView>

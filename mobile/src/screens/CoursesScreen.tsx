@@ -30,7 +30,8 @@ import { IllustrationTile, SubjectTile } from '../components/illustrations';
 import { artFor } from '../components/illustrations/slots';
 import LessonStill from '../components/ui/LessonStill';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CoursTabs, TextTabs, SectionHead, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import SectionTitle from '../components/ui/SectionTitle';
+import { CoursTabs, TextTabs, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
 import { CourseTile } from '../components/courses/CourseCards';
 import { boardCropFor } from '../components/courses/BoardCover';
 import {
@@ -89,7 +90,7 @@ function withoutLevel(name: string, levelLabel: string): string {
 
 function subjectName(code: string, isCreole: boolean) {
   const meta = SUBJECT_META[code];
-  return meta ? (isCreole ? meta.nameHt : meta.name) : code;
+  return meta ? (isCreole ? meta.nameHt : subjectDisplayName(meta.name)) : code;
 }
 
 function countLessons(course: any): number {
@@ -359,7 +360,7 @@ export default function CoursesScreen() {
    */
   const bacSubjectRow = (s: StudentSubject, last: boolean) => {
     const name = subjectDisplayName(s.subject);
-    const count = t(`${s.bacCount} questions du Bac`, `${s.bacCount} kesyon Bak`);
+    const count = t(`${s.bacCount} questions`, `${s.bacCount} kesyon`);
     return (
       <MediaRow
         key={s.subject}
@@ -511,7 +512,7 @@ export default function CoursesScreen() {
       .filter(Boolean).join(META_SEP);
     return (
       <>
-        <SectionHead title={t('Continuer à apprendre', 'Kontinye aprann')} style={{ marginTop: 24 }} />
+        <SectionTitle title={t('Continuer à apprendre', 'Kontinye aprann')} style={{ marginTop: 24 }} />
         <Press onPress={() => openLesson(course, ref.lesson.id)} accessibilityRole="button"
           accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${ref.lesson.title}, ${meta}`}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
@@ -537,20 +538,22 @@ export default function CoursesScreen() {
           class course yet (quiet rows to the subject's Bac page). */}
       {courseSubjects.length > 0 ? (
         <>
-          <SectionHead title={t('Mes matières', 'Matyè mwen')} note={classLabel || null} style={resumeBlock ? undefined : { marginTop: 24 }} />
+          <SectionTitle title={t('Mes matières', 'Matyè mwen')} note={classLabel || null} style={resumeBlock ? undefined : { marginTop: 24 }} />
           {grid(courseSubjects.map(subjectCard))}
         </>
       ) : null}
       {bacOnlySubjects.length > 0 ? (
         <>
-          <SectionHead title={t('Questions du Bac', 'Kesyon Bak')} style={resumeBlock || courseSubjects.length > 0 ? undefined : { marginTop: 24 }} />
+          <SectionTitle title={t('Questions du Bac', 'Kesyon Bak')} style={resumeBlock || courseSubjects.length > 0 ? undefined : { marginTop: 24 }} />
           {(subjectsAll ? bacOnlySubjects : bacOnlySubjects.slice(0, BAC_ROWS)).map((s, i, arr) =>
             bacSubjectRow(s, i === arr.length - 1 && (subjectsAll || bacOnlySubjects.length <= BAC_ROWS)))}
           {!subjectsAll && bacOnlySubjects.length > BAC_ROWS ? (
             <MediaRow
               leading={<IllustrationTile name={artFor('cours.auBac')} size={ROW_ART} />}
               title={t('Toutes les matières du Bac', 'Tout matyè Bak yo')}
-              meta={t(`${bacOnlySubjects.length - BAC_ROWS} de plus`, `${bacOnlySubjects.length - BAC_ROWS} anplis`)}
+              meta={bacOnlySubjects.length - BAC_ROWS > 1
+                ? t(`${bacOnlySubjects.length - BAC_ROWS} autres matières`, `${bacOnlySubjects.length - BAC_ROWS} lòt matyè`)
+                : t('1 autre matière', '1 lòt matyè')}
               onPress={() => setSubjectsAll(true)}
               last
             />
@@ -560,14 +563,14 @@ export default function CoursesScreen() {
 
       {originals.length > 0 ? (
         <>
-          <SectionHead title={t('Les séries originales', 'Seri orijinal yo')} action={t('Tout voir', 'Wè tout')} onAction={() => setSegment('series')} />
+          <SectionTitle title={t('Les séries originales', 'Seri orijinal yo')} actionLabel={t('Tout voir', 'Wè tout')} onAction={() => setSegment('series')} />
           {originals.slice(0, 2).map((c, i, arr) => seriesRow(c, i === arr.length - 1))}
         </>
       ) : null}
 
       {express.length > 0 ? (
         <>
-          <SectionHead
+          <SectionTitle
             title={t('Révision express', 'Revizyon ekspre')}
             {...(express.length > EXPRESS_ROWS ? { action: t('Tout voir', 'Wè tout'), onAction: () => setSegment('express') } : {})}
           />
@@ -575,7 +578,7 @@ export default function CoursesScreen() {
         </>
       ) : null}
 
-      <SectionHead title={t('S’entraîner', 'Egzèse w')} />
+      <SectionTitle title={t('S’entraîner', 'Egzèse w')} />
       {revisionRow(false)}
       <MediaRow
         leading={<IllustrationTile name={artFor('cours.banqueQuestions')} size={ROW_ART} />}
@@ -601,11 +604,11 @@ export default function CoursesScreen() {
     <>
       {originals.length > 0 ? (
         <>
-          <SectionHead title={t('Les séries originales', 'Seri orijinal yo')} />
+          <SectionTitle title={t('Les séries originales', 'Seri orijinal yo')} />
           {seriesShelf(originals)}
         </>
       ) : null}
-      <SectionHead title={t('Cours par classe', 'Kou pa klas')} />
+      <SectionTitle title={t('Cours par classe', 'Kou pa klas')} />
       {/* R4: plain text tabs (underline), never a second segmented control. */}
       {availableLevels.length > 1 ? (
         <TextTabs
@@ -621,14 +624,14 @@ export default function CoursesScreen() {
 
   const expressList = (
     <>
-      <SectionHead title={t('Révision express', 'Revizyon ekspre')} />
+      <SectionTitle title={t('Révision express', 'Revizyon ekspre')} />
       {express.map((it, i, arr) => expressRow(it, i === arr.length - 1))}
     </>
   );
 
   const downloads = (
     <>
-      <SectionHead title={t('Sur ce téléphone', 'Sou telefòn sa a')} />
+      <SectionTitle title={t('Sur ce téléphone', 'Sou telefòn sa a')} />
       {stored.length === 0 ? (
         <EmptyState
           inline

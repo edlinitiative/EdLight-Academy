@@ -142,8 +142,10 @@ export function SectionHead({ title, action, onAction, style }: { title: string;
 }
 
 /* ── Tabs ──────────────────────────────────────────────────────────────── */
-export function Tabs<K extends string>({ items, value, onChange, style }: {
+export function Tabs<K extends string>({ items, value, onChange, style, size = 17 }: {
   items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; style?: StyleProp<ViewStyle>;
+  /** Label size. 15 on the compact subpages (sweep 12-29); 17 stays the default. */
+  size?: 15 | 17;
 }) {
   const { colors } = useTheme();
   return (
@@ -153,7 +155,7 @@ export function Tabs<K extends string>({ items, value, onChange, style }: {
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderBottomWidth: 2, borderBottomColor: on ? colors.azure : 'transparent' }}>
-            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
+            <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: size, color: on ? colors.ink : colors.muted }}>{it.label}</Text>
           </Pressable>
         );
       })}

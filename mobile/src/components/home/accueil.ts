@@ -154,7 +154,7 @@ export function mySubjectsRail<R extends { course: any; summary: { completed: nu
 
 /**
  * P4-R3: Accueil names its level exactly as Examens (StandingBlock), for a
- * guest and a signed-in student alike: "Mon niveau estimé", plus the muted
+ * guest and a signed-in student alike: "Niveau" (owner 2026-12-29), plus
  * "hors français" only when the /20 actually leaves a subject out (estimate
  * mode with excluded subjects). Never "sans Français" (read like an error).
  */
@@ -163,7 +163,8 @@ export function homeLevelLabel(
   t: T,
   nameOf: (s: string) => string,
 ): { label: string; without: string | null } {
-  const label = t('Mon niveau estimé', 'Nivo mwen estime');
+  // Owner (2026-12-29): just "Niveau" + the number; "hors …" is spoken only.
+  const label = t('Niveau', 'Nivo');
   const ex = (standing?.excluded ?? []).filter(Boolean);
   if (standing?.mode !== 'estimate' || !ex.length) return { label, without: null };
   const ht = t('fr', 'ht') === 'ht';
@@ -207,17 +208,21 @@ export type TodayTask = {
   /** The bar button's words. */
   verb: string;
   done: boolean;
-  /** Parsed from meta for icon + number displays (Accueil cards), else null. */
+  /** The facts as numbers from the shared today (utils/today), for icon +
+   *  number displays (Accueil cards); null when absent. Never parsed from meta. */
   questions: number | null;
   minutes: number | null;
+  /** The real subject key the task works on, else null. */
+  subject: string | null;
   /** "Passer l'examen blanc : Mathématiques" for VoiceOver. */
   accessibilityLabel: string;
 };
 
-const numIn = (s: string | null, re: RegExp): number | null => { const m = s ? re.exec(s) : null; return m ? Number(m[1]) : null; };
-
 export function todayTaskOf(input: {
-  today: { kind: string; title: string; meta: string | null; variant?: 'practice' | 'mock' | 'bacBlanc' } | null | undefined;
+  today: {
+    kind: string; title: string; meta: string | null; variant?: 'practice' | 'mock' | 'bacBlanc';
+    questions?: number | null; minutes?: number | null; subject?: string | null;
+  } | null | undefined;
   item: Pick<CalendarItem, 'kind' | 'subject' | 'minutes'> | null | undefined;
   t: T;
   nameOf: (s: string) => string;
@@ -230,8 +235,10 @@ export function todayTaskOf(input: {
   const daily = t('Entraînement du jour', 'Antrènman jodi a');
   const make = (kind: TodayTaskKind, title: string, meta: string | null, verb: string, done = false): TodayTask => ({
     kind, title, meta: meta || null, verb, done,
-    questions: numIn(meta, /(\d+)\s*(?:questions|kesyon)/),
-    minutes: (() => { const h = numIn(meta, /(\d+)\s*h\b/); const m = numIn(meta, /(\d+)\s*min/); return h != null || m != null ? (h ?? 0) * 60 + (m ?? 0) : null; })(),
+    // Numbers come from the shared today, never parsed back out of the text.
+    questions: done ? null : (today.questions ?? null),
+    minutes: done ? null : (kind === 'mock' || kind === 'bacBlanc' ? (item?.minutes || today.minutes || null) : (today.minutes ?? null)),
+    subject: kind === 'bacBlanc' || kind === 'diagnostic' || kind === 'diagnostic-resume' ? null : (today.subject ?? item?.subject ?? null),
     accessibilityLabel: [verb === title ? verb : `${verb} : ${title}`, meta].filter(Boolean).join(', '),
   });
   switch (today.kind) {

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Zap } from 'lucide-react-native';
+import { Zap } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
 import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion } from './TriviaScreen';
@@ -10,12 +10,12 @@ import { useChallenge } from '../hooks/useChallenges';
 import { acceptChallenge, getChallenge, type AcceptOutcome } from '../services/challengeService';
 import { recoveredAcceptOutcome } from '../utils/duels';
 import useStore from '../contexts/store';
-import { arenaColors as C, arenaType } from '../theme/arenaTheme';
+import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import NightResult, { RewardChip } from '../components/games/NightResult';
-import { NightIconButton, nightType } from '../components/games/night';
-import { ArenaButton } from '../components/arena/ArenaKit';
+
+import { ArenaButton, ArenaHeader, ARENA_GUTTER } from '../components/arena/ArenaKit';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
-import { CORNER } from '../theme/theme';
+import { CORNER, useColorScheme } from '../theme/theme';
 import Icon from '../components/ui/Icon';
 
 type Phase = 'card' | 'playing' | 'done';
@@ -30,7 +30,8 @@ type Phase = 'card' | 'playing' | 'done';
  */
 export default function ChallengeScreen({ code, onClose }: { code: string; onClose: () => void }) {
   const { user, language, toggleAuthModal } = useStore();
-  useNightStatusBar();
+  useNightStatusBar(false);
+  useColorScheme(); // re-render on light / dark so the board palette follows
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
@@ -184,11 +185,8 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   // ── Card / loading / edge states ────────────────────────────────────────────
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}>
-        <NightIconButton onPress={onClose} label={t('Retour', 'Tounen')} icon={<Icon as={ChevronLeft} color={C.ink} size="lg" />} />
-      </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
-        <Text accessibilityRole="header" style={[nightType.page, { color: C.ink }]}>{t('Défi reçu', 'Defi ou resevwa')}</Text>
+      <ArenaHeader onBack={onClose} backLabel={t('Retour', 'Tounen')} crumb={t('Arène / Duel', 'Arèn / Duèl')} title={t('Défi reçu', 'Defi ou resevwa')} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         {!user ? (
           <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>

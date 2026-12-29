@@ -6,7 +6,9 @@ import { examHeading } from '../../../shared/examNaming';
 import useStore from '../contexts/store';
 import { useColors, fonts } from '../theme/theme';
 import { Play } from 'lucide-react-native';
-import { BackLink, PageTitle, SectionTitle, HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
+import { HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from './bd';
+import { SectionTitle } from './exams/kit';
+import SubpageHeader, { SUBPAGE_TITLE } from './exams/SubpageHeader';
 import { subjectIcon } from '../utils/subjectIcon';
 import { useSubjectAccentFn } from '../theme/subjectAccent';
 import { partTitle } from './ExamSectionContext';
@@ -79,20 +81,19 @@ export default function ExamOverview({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <View style={{ paddingHorizontal: 20 }}>
-        <BackLink label={backLabel || t('Examens', 'Egzamen')} onPress={onBack} />
-      </View>
+      <SubpageHeader crumb={backLabel || t('Examens', 'Egzamen')} onBack={onBack} />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom, false) }}>
-        <PageTitle sub={meta || undefined}>{heading.title}</PageTitle>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom, false) }}>
+        <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}>{heading.title}</Text>
+        {meta ? <Text style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text> : null}
 
         {/* The paper in numbers — the one tonal block (direction A). */}
-        <HeroBlock style={{ marginTop: 20 }}>
+        <HeroBlock style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
           <View accessible accessibilityLabel={stats.map((s) => `${s.value} ${s.label}`).join(', ')} style={{ flexDirection: 'row' }}>
             {stats.map((it) => (
               <View key={it.label} style={{ width: '33.333%' }}>
                 <Label>{it.label}</Label>
-                <StatNumber value={it.value} size={28} style={{ marginTop: 2 }} />
+                <StatNumber value={it.value} size={22} style={{ marginTop: 2 }} />
               </View>
             ))}
           </View>

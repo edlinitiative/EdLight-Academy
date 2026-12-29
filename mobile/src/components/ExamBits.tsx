@@ -84,7 +84,7 @@ export function OptionRow({
       accessibilityLabel={accessibilityLabel ?? (letter ? `${letter}. ${label}` : label)}
       style={({ pressed }) => ({
         flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14,
-        minHeight: 56, paddingVertical: 12, paddingHorizontal: 14, borderRadius: CORNER,
+        minHeight: 52, paddingVertical: 12, paddingHorizontal: 14, borderRadius: CORNER,
         backgroundColor: fill,
         borderWidth: 1.5, borderColor: !tone && (selected || pressed) ? colors.azure : 'transparent',
       })}
@@ -97,10 +97,10 @@ export function OptionRow({
         </View>
       ) : null}
       {labelNode ? <View style={{ flex: 1 }}>{labelNode}</View> : center ? (
-        <Text style={{ fontFamily: fonts.medium, fontSize: 17, color: colors.ink }}>{label}</Text>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
-          <MathText text={label} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
+          <MathText text={label} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
         </View>
       )}
     </Press>

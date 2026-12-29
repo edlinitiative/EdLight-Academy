@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { ChevronDown, ChevronUp, ChevronRight, Send, Flag, Ban, Trash2, MessageCircle } from 'lucide-react-native';
 import { addComment, subscribeToComments, reportComment, blockUser, deleteComment, getUserProfile } from '../services/firebase';
 import useStore from '../contexts/store';
@@ -113,10 +113,11 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
   };
   const sendDisabled = !text.trim() || posting;
 
-  const small = { fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.muted };
+  const small = { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.muted };
   return (
-    // Boards: one hairline row (web "Questions et discussion"), opening in place.
-    <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, marginBottom: 16 }}>
+    // P4-R5 (lesson page, handoff compactness): one quiet 48pt row, no rules
+    // around it (fewer dividers); it opens in place.
+    <View style={{ marginBottom: 16 }}>
       <TouchableOpacity
         onPress={onRowPress}
         accessibilityRole="button"
@@ -124,26 +125,27 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
         accessibilityLabel={empty
           ? (isCreole ? 'Kesyon ak diskisyon, ekri yon kòmantè' : 'Questions et discussion, écrire un commentaire')
           : `${isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}, ${visibleComments.length} ${isCreole ? 'mesaj' : visibleComments.length > 1 ? 'messages' : 'message'}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 }}
+        activeOpacity={0.6}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}
       >
         {/* A regular row (same face as Flashcards) with the count as its value. */}
         {/* r12: the small leading line icon; 10 + 4 = the bd Row's 14pt gap, aligned with Flashcards. */}
-        <Icon as={MessageCircle} size="md" color={colors.azure} style={{ marginRight: 4 }} />
-        <Text style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>
+        <Icon as={MessageCircle} size="md" color={colors.azure} />
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
           {isCreole ? 'Kesyon ak diskisyon' : 'Questions et discussion'}
         </Text>
         {!empty ? (
-          <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
             {visibleComments.length}
           </Text>
         ) : null}
         {expanded
-          ? <Icon as={ChevronUp} color={colors.faint} size="md" />
-          : empty ? <Icon as={ChevronRight} color={colors.faint} size="md" /> : <Icon as={ChevronDown} color={colors.faint} size="md" />}
+          ? <Icon as={ChevronUp} color={colors.faint} size="sm" />
+          : empty ? <Icon as={ChevronRight} color={colors.faint} size="sm" /> : <Icon as={ChevronDown} color={colors.faint} size="sm" />}
       </TouchableOpacity>
 
       {expanded ? (
-        <View style={{ paddingBottom: 16, gap: 16 }}>
+        <View style={{ paddingTop: 4, paddingBottom: 16, gap: 16 }}>
           {/* Composer / sign-in */}
           {isAuthenticated ? (
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
@@ -173,7 +175,7 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
               accessibilityRole="button"
               style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.azure }}>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>
                 {/* r8: no inline "Se connecter" — the action is the comment itself (sign-in follows). */}
                 {isCreole ? 'Ekri yon kòmantè' : 'Écrire un commentaire'}
               </Text>
@@ -187,16 +189,16 @@ export default function LessonComments({ threadKey, isCreole }: { threadKey: str
               return (
                 <View key={c.id}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                    <View style={{ width: 30, height: 30, borderRadius: 999, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontFamily: fonts.bold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
+                    <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: colors.azureSoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: colors.azureInk }}>
                         {String(c.authorName || '?').charAt(0).toUpperCase()}
                       </Text>
                     </View>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 18, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
+                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18, color: colors.ink }}>{c.authorName || (isCreole ? 'Elèv' : 'Élève')}</Text>
                     <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint }}>{timeAgo(c.created_at, isCreole)}</Text>
                   </View>
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, marginLeft: 40 }}>{c.text}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginLeft: 40, marginTop: 4 }}>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink, marginLeft: 38 }}>{c.text}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginLeft: 38, marginTop: 2 }}>
                     {isOwn ? (
                       <TouchableOpacity accessibilityRole="button" onPress={() => handleDelete(c)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}>
                         <Icon as={Trash2} color={colors.muted} size="xs" />

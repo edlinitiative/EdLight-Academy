@@ -21,7 +21,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Dumbbell, FileText } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts } from '../theme/theme';
-import { BackLink, StatNumber, Label, SectionTitle, ValueRow, ActionBar, actionBarSpace, metaLine, Meter } from '../components/bd';
+import { StatNumber, Label, ActionBar, actionBarSpace, metaLine, Meter } from '../components/bd';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import { useSubjectAccent } from '../theme/subjectAccent';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -193,24 +195,25 @@ export default function SubjectReadinessScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <BackLink
-          label={from === 'courses' ? t('Cours', 'Kou') : t(exam.title.fr, exam.title.ht)}
-          onPress={() => {
+        <SubpageHeader
+          inset={false}
+          crumb={from === 'courses' ? t('Cours', 'Kou') : t(exam.title.fr, exam.title.ht)}
+          onBack={() => {
+            tapLight();
             if (from === 'courses') { navigation.goBack(); (navigation as any).navigate('Courses'); return; }
             navigation.goBack();
           }}
-          style={{ marginTop: 4 }}
         />
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-          <AppIcon as={Glyph} color={accent} size="lg" />
-          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>{name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <AppIcon as={Glyph} color={accent} size="md" />
+          <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>{name}</Text>
         </View>
-        {header ? <Label size={15} style={{ marginTop: 2 }}>{header}</Label> : null}
+        {header ? <Label style={{ marginTop: 2 }}>{header}</Label> : null}
 
         {s.loading ? (
           <SkeletonGroup style={{ marginTop: 16 }}>
-            <Skeleton width={120} height={34} radius={4} />
+            <Skeleton width={120} height={34} radius={10} />
             <Skeleton height={6} radius={3} style={{ marginTop: 12 }} />
             <SkeletonRows rows={4} style={{ marginTop: 20 }} />
           </SkeletonGroup>
@@ -230,12 +233,12 @@ export default function SubjectReadinessScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
                   <Text style={{ flex: 1 }}>
                     {/* The "≈" quiet, as on Mon Bac's standing: the number carries the weight. */}
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 28, color: colors.muted }}>{'≈ '}</Text>
-                    <StatNumber value={mark.value.replace(/^≈\s*/, '')} size={44} />
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 20, color: colors.muted }}>{mark.unit}</Text>
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 20, color: colors.muted }}>{'≈ '}</Text>
+                    <StatNumber value={mark.value.replace(/^≈\s*/, '')} size={34} />
+                    <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{mark.unit}</Text>
                   </Text>
                   {s.trend != null && s.trend !== 0 ? (
-                    <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: s.trend > 0 ? pq.ok : pq.bad, fontVariant: ['tabular-nums'] }}>
+                    <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: s.trend > 0 ? pq.ok : pq.bad, fontVariant: ['tabular-nums'] }}>
                       {s.trend > 0 ? `▲ +${s.trend}` : `▼ −${Math.abs(s.trend)}`}
                       <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{t('  en 30 j', '  nan 30 j')}</Text>
                     </Text>
@@ -245,7 +248,7 @@ export default function SubjectReadinessScreen() {
                 {/* Status on the left, the tick's label on the right (MB4: the target is named, as on Mon Bac). */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
                   {status?.tone === 'warn' ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} /> : null}
-                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{status?.word ?? ''}</Text>
+                  <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{status?.word ?? ''}</Text>
                   {objectifLabel ? <Label tone="accent">{objectifLabel}</Label> : null}
                 </View>
               </View>
@@ -267,11 +270,11 @@ export default function SubjectReadinessScreen() {
                     <ValueRow
                       key={c.chapterId}
                       // Titles wrap to two lines: the count moved into the meta line.
-                      title={<Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{c.title}</Text>}
+                      title={<Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{c.title}</Text>}
                       subtitle={preparing ? t('Préparation…', 'N ap prepare…') : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
                           {justes && dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dot }} /> : null}
-                          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+                          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                             {metaLine(justes, q) || (word?.word ?? '')}
                           </Text>
                         </View>

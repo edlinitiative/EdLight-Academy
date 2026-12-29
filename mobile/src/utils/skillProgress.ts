@@ -18,6 +18,7 @@ import {
 } from './skills';
 import { chapterInfo } from '../data/questionChapters';
 import { courseSubjectCode, SUBJECT_META } from './subjectMeta';
+import { subjectLabel } from './subjectName';
 
 export type ChapterRef = {
   id: string;
@@ -68,7 +69,7 @@ export function skillTitle(
   if (info?.title) return (isCreole && info.titleHt) || info.title;
   const ref = ch ? index[ch] : undefined;
   if (ref?.title) return ref.title;
-  return skill.subject ?? (isSubjectSkillId(skill.skillId) ? skill.skillId.slice(SUBJECT_SKILL_PREFIX.length) : '');
+  return subjectLabel(skill.subject ?? (isSubjectSkillId(skill.skillId) ? skill.skillId.slice(SUBJECT_SKILL_PREFIX.length) : ''));
 }
 
 export type ChapterRow = {

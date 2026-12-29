@@ -90,7 +90,7 @@ export default function ProfileOptionSheet({
               <Icon as={ChevronLeft} size="lg" color={colors.ink} />
             </PressableScale>
           ) : null}
-          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4, color: colors.ink }}>{heading}</Text>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{heading}</Text>
           <PressableScale onPress={onClose} haptic={false} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} style={{ width: touch.min, height: touch.min, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}>
             <Icon as={X} size="lg" color={colors.muted} />
           </PressableScale>
@@ -114,7 +114,7 @@ export default function ProfileOptionSheet({
                 {({ pressed }) => (
                   <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 8, gap: 12, opacity: pressed ? 0.6 : 1 }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }}>{o.label}</Text>
+                      <Text style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>{o.label}</Text>
                       {o.sub ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{o.sub}</Text> : null}
                     </View>
                     {on ? <Icon as={Check} size="md" color={colors.azure} /> : null}

@@ -4,8 +4,8 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Users, School as SchoolIcon, Share2, Zap } from 'lucide-react-native';
 import { useTheme, typeScale, fonts } from '../../theme/theme';
-import { useArenaColors, arenaType } from '../../theme/arenaTheme';
-import { ArenaScreen, ArenaButton, ArenaStateView, StaleBanner } from '../../components/arena/ArenaKit';
+import { useArenaColors, arenaType, arenaBoard as C } from '../../theme/arenaTheme';
+import { ArenaScreen, ArenaButton, ArenaStateView, StaleBanner, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import useStore from '../../contexts/store';
 import { useArenaDoors } from '../../hooks/useArena';
@@ -19,6 +19,9 @@ import StageEnter from '../../components/trivia/StageEnter';
 import ScoreCounter from '../../components/trivia/ScoreCounter';
 import type { RootParamList } from '../../navigation/AppNavigator';
 import AppIcon from '../../components/ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 /**
  * The ten minutes before the first question.
@@ -101,14 +104,19 @@ export default function ArenaDoorsScreen() {
 
   return (
     <ArenaScreen occasion="match">
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}>
+      <ArenaHeader
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ArenaHub'))}
+        backLabel={t('Retour', 'Retounen')}
+        crumb={t('Arène / Salle d’attente', 'Arèn / Sal datant')}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 24, paddingBottom: 40 }}>
         {doors.stale ? <StaleBanner t={t} onRetry={doors.retry} /> : null}
 
         <StageEnter playKey="doors" index={0} springy>
           <Text style={[arenaType.label, { color: colors.muted }]}>
             {t('Première question dans', 'Premye kesyon an nan')}
           </Text>
-          <Text style={[arenaType.score, { color: colors.ink, fontSize: 44, lineHeight: 55, marginTop: 2 }]}>
+          <Text style={[arenaType.score, { color: colors.ink, fontSize: 34, lineHeight: 40, marginTop: 4 }]}>
             {formatCountdown(msToStart)}
           </Text>
         </StageEnter>
@@ -166,7 +174,7 @@ export default function ArenaDoorsScreen() {
                 <ArenaButton
                   label={t('Appeler mon école', 'Rele lekòl mwen')}
                   onPress={() => { void invite(); }}
-                  icon={<AppIcon as={Share2} color="#12213A" size="sm" />}
+                  icon={<AppIcon as={Share2} color={C.onCoral} size="sm" />}
                 />
               </View>
             ) : null}
@@ -216,7 +224,7 @@ export default function ArenaDoorsScreen() {
             <View style={{ gap: 6 }}>
               {arrivals.map((name, i) => (
                 <StageEnter key={`${name}-${i}`} playKey={name} index={i}>
-                  <Text style={[typeScale.body, { color: colors.ink }]}>
+                  <Text style={[BODY, { color: colors.ink }]}>
                     <Text style={{ fontFamily: fonts.bold }}>{name}</Text>
                     {t(' est entré dans l’Arène', ' antre nan Arèn nan')}
                   </Text>

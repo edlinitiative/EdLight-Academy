@@ -2,7 +2,7 @@
  * Révision ("Mon espace de révision", design pack screen 10): one place for
  * everything the student owes a second look.
  *
- *   Révision                                   ← PageTitle 28
+ *   ← Retour   Révision (22)                  ← SubpageHeader
  *   ┌───────────────────────────────────────┐
  *   │   18          4           11          │  ← one tonal block, corner 10
  *   │ À revoir   Maîtrisées  Aujourd'hui    │
@@ -27,13 +27,17 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { RotateCcw, Layers, Bookmark, Target, Play } from 'lucide-react-native';
 import { useTheme, fonts, CORNER } from '../theme/theme';
-import { BackLink, PageTitle, HeroBlock, StatNumber, Label, ValueRow, ActionBar, actionBarSpace, TextLink } from '../components/bd';
+import { HeroBlock, StatNumber, Label, ActionBar, actionBarSpace } from '../components/bd';
+import { ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
+import { EmptyState } from '../components/StateViews';
 import ReviewSession from '../components/ReviewSession';
 import LessonPractice from '../components/LessonPractice';
 import { tapLight } from '../utils/haptics';
 import { useRevisionHub } from '../hooks/useRevisionHub';
 import type { RevisionRowKey } from '../utils/revisionHub';
 import { IllustrationTile, type IllustrationName } from '../components/illustrations';
+import { artFor } from '../components/illustrations/slots';
 import AppIcon from '../components/ui/Icon';
 
 type LucideIcon = React.ComponentType<{ color?: string; size?: number; strokeWidth?: number }>;
@@ -54,7 +58,7 @@ export const REVISION_ART: Partial<Record<RevisionRowKey, IllustrationName>> = {
 /** The row's leading tile: the 48pt illustration, or a quiet 40pt fill with the line icon. */
 export function RevisionTile({ icon: Icon, art }: { icon: LucideIcon; art?: IllustrationName }) {
   const { colors } = useTheme();
-  if (art) return <IllustrationTile name={art} size={48} />;
+  if (art) return <IllustrationTile name={art} size={44} />;
   return (
     <View style={{ width: TILE, height: TILE, borderRadius: CORNER, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <AppIcon as={Icon} color={colors.azure} size="md" />
@@ -77,10 +81,9 @@ export default function RevisionScreen() {
         alwaysBounceVertical={false}
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: actionBarSpace(insets.bottom) }}
       >
-        <BackLink label={backLabel || t('Retour', 'Retounen')} onPress={() => { tapLight(); navigation.goBack(); }} />
-        <PageTitle>{t('Révision', 'Revizyon')}</PageTitle>
+        <SubpageHeader inset={false} crumb={backLabel || t('Examens', 'Egzamen')} onBack={() => { tapLight(); navigation.goBack(); }} title={t('Révision', 'Revizyon')} />
 
-        <HeroBlock style={{ marginTop: 20, paddingVertical: 16, paddingHorizontal: 8, flexDirection: 'row' }}>
+        <HeroBlock style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 8, flexDirection: 'row' }}>
           {vm.stats.map((s) => (
             <View key={s.key} accessible accessibilityLabel={s.accessibilityLabel} style={{ flex: 1, alignItems: 'center' }}>
               <StatNumber value={s.value == null ? LOADING : s.value} size={28} color={s.value == null ? colors.muted : colors.ink} />
@@ -104,13 +107,13 @@ export default function RevisionScreen() {
         </View>
 
         {vm.empty ? (
-          <View style={{ marginTop: 32, alignItems: 'center', gap: 12 }}>
-            <IllustrationTile name="done" size={96} />
-            <Text style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink, textAlign: 'center' }}>
-              {t('Rien à réviser pour le moment', 'Anyen pou revize kounye a')}
-            </Text>
-            <TextLink label={t('Ouvrir une leçon', 'Louvri yon leson')} onPress={() => { tapLight(); navigation.navigate('Courses'); }} />
-          </View>
+          <EmptyState
+            inline
+            illustration={artFor('etat.termine')}
+            title={t('Rien à réviser pour le moment', 'Anyen pou revize kounye a')}
+            ctaLabel={t('Ouvrir une leçon', 'Louvri yon leson')}
+            onCta={() => { tapLight(); navigation.navigate('Courses'); }}
+          />
         ) : null}
       </ScrollView>
 

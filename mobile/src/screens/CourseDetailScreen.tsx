@@ -17,7 +17,7 @@ import {
   Fill, PageTitle, BackLink, SECTION_GAP,
 } from '../components/bd';
 import { tabBarSpace } from '../navigation/tabBarSpace';
-import { StatNumber, MiniBar, SectionTitle, ValueRow, ActionBar, actionBarSpace, IconButton, META_SEP, metaLine, Press } from '../components/bd';
+import { StatNumber, MiniBar, ValueRow, ActionBar, actionBarSpace, IconButton, META_SEP, metaLine, Press } from '../components/bd';
 import BoardCover, { boardCropFor } from '../components/courses/BoardCover';
 import {
   summarize, lessonMastery, masteryNextStep,
@@ -48,11 +48,14 @@ import { displayCourseName } from '../utils/courseName';
 import { CoursesParamList } from '../navigation/CoursesNavigator';
 import { useTheme, courseTint } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useReduceMotion } from '../utils/motion';
 import { useBacCounts, prepareChapterBac, BAC_MIN } from '../components/courses/auBac';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { ArrowLeft } from 'lucide-react-native';
 import { IllustrationTile } from '../components/illustrations';
-import { CoursTabs, SectionHead, MediaRow, ThinBar, LessonTile, MetaStatus, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import SectionTitle from '../components/ui/SectionTitle';
+import { CoursTabs, MediaRow, ThinBar, LessonTile, MetaStatus, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
 import StatusTag from '../components/ui/StatusTag';
 import { subjectAccentKey } from '../theme/subjectAccent';
 import {
@@ -73,6 +76,9 @@ export type ParsedDescription = { intro: string; topics: DescriptionTopic[] };
 // clause ("Vous y étudierez A, B (b1, b2), ainsi que C.") listing the topics.
 // Rendered raw that is a six-line grey block nobody reads, so it gets split
 // into a short intro + a scannable topic list.
+/** P4-R5: the lesson page's side margin (handoff: 20pt). */
+const LESSON_GUTTER = 20;
+
 const ENUMERATION_MARKERS = [
   /vous\s+y\s+(?:étudierez|apprendrez|découvrirez|verrez)\s*/i,
   /vous\s+(?:étudierez|apprendrez|découvrirez|verrez)\s*/i,
@@ -318,6 +324,8 @@ export default function CourseDetailScreen() {
   const skillMap = useSkills(user?.uid ?? null);
 
   const [activeLesson, setActiveLesson] = useState<any | null>(null);
+  /** Lesson page: switching lessons fades the page in (200ms), never under Reduce Motion. */
+  const lessonReduceMotion = useReduceMotion();
   /** The lesson whose player starts without the facade (pressed play on the cover). */
   const [autoStartId, setAutoStartId] = useState<string | null>(null);
   const [practiceMode, setPracticeMode] = useState<'flashcards' | 'exercices' | null>(null);
@@ -683,6 +691,19 @@ export default function CourseDetailScreen() {
       return ev === 'completed' || ev === 'practised' || ev === 'mastered';
     }).length;
     const chapterPct = chapterLessons.length > 0 ? Math.round((chapterDone / chapterLessons.length) * 100) : 0;
+    // P4-R5: one 13pt meta line under the title — "Chapitre 1 / Leçon 2 sur 5 / 12 min".
+    const lessonMeta = [
+      activeRef ? chapterNoLabel : null,
+      pos ? t(`Leçon ${pos.n} sur ${pos.of}`, `Leson ${pos.n} sou ${pos.of}`) : null,
+      dur,
+    ].filter(Boolean).join(META_SEP);
+    /** The lesson's own objectives (course data), shown as « À retenir » only when real. */
+    // The catalogue fills empty objectives with a generated sentence
+    // ("Leçon « X » du cours de … — chapitre : …"): that is not a key point,
+    // so « À retenir » stays hidden for it.
+    const rawObjectives = typeof activeLesson.objectives === 'string' ? activeLesson.objectives.trim() : '';
+    const objectives = /^le[çc]on\s*«/i.test(rawObjectives) || /du cours de .*(chapitre|EdLight)/i.test(rawObjectives) ? '' : rawObjectives;
+    const showExercisesRow = primaryKind !== 'practice' && primaryKind !== 'loading';
 
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -698,64 +719,31 @@ export default function CourseDetailScreen() {
             if (past !== scrolled) setScrolled(past);
           }}
         >
-          {/* The lesson's board, edge to edge (mockup 09). */}
-          {activeLesson.videoUrl ? (
-            <LessonPlayer
-              videoUrl={activeLesson.videoUrl}
-              thumbnail={activeLesson.thumbnail}
-              isCreole={isCreole}
-              offline={offline}
-              durationLabel={dur}
-              autoStart={autoStartId === activeLesson.id}
-              positionKey={courseId && activeLesson.id ? `${courseId}:${activeLesson.id}` : undefined}
-              uid={uid}
-              crop={boardCropFor(course)}
-            />
-          ) : (
-            <Fill style={{ aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
-              <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center' }}>
-                {activeLesson.type === 'video'
-                  ? t('Vidéo non disponible', 'Videyo pa disponib')
-                  : t('Exercices', 'Egzèsis')}
-              </Text>
-            </Fill>
-          )}
-
-          <View style={{ paddingHorizontal: 16 }}>
-            {/* r11: title first (20pt under the hero, like the course page),
-                then "1.1 / 12 min" 6pt under it (15, like course/home), with
-                the finish check at the end of that line. The 44pt tick
-                overhangs the meta line (negative margins), adding no height. */}
+          {/* P4-R5 (Ted: "doesn't read premium … sizes way too big", handoff
+              02-video): title 22 semibold (2 lines), one 13pt meta line with
+              the finish tick at its end, then the 16:9 player inside the
+              margins (10pt corner) with its quiet caption. Body 15, meta 13,
+              section titles = the shared SectionTitle; 8/12/16/24 rhythm. */}
+          <Animated.View key={activeLesson.id} entering={lessonReduceMotion ? undefined : FadeIn.duration(200)}>
+          <View style={{ paddingHorizontal: LESSON_GUTTER, paddingTop: 8 }}>
             <Text
               accessible
               accessibilityRole="header"
               accessibilityLabel={`${lessonPlace ? `${lessonPlace}. ` : ''}${activeLesson.title}${dur ? `. ${dur}` : ''}`}
-              style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 36, letterSpacing: -0.7, color: colors.ink, marginTop: 20 }}
-              numberOfLines={4}
+              style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}
+              numberOfLines={2}
             >
               {activeLesson.title}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 20, marginTop: 6 }}>
-              {/* r12: the duration carries the line's one micro icon (Clock). */}
-              <View
-                importantForAccessibility="no-hide-descendants"
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 20, marginTop: 4 }}>
+              <Text
+                importantForAccessibility="no"
                 accessibilityElementsHidden
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 0 }}
+                numberOfLines={1}
+                style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}
               >
-                {lessonNo ? (
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-                    {dur ? `${lessonNo}${META_SEP}` : lessonNo}
-                  </Text>
-                ) : null}
-                {dur ? (
-                  <>
-                    <Icon as={Clock} size="sm" color={colors.muted} style={{ marginRight: 4 }} />
-                    <Text style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-                      {dur}
-                    </Text>
-                  </>
-                ) : null}
-              </View>
+                {lessonMeta}
+              </Text>
               {/* Signed out: no tick (nothing durable to mark). */}
               {uid ? <View style={{ marginVertical: -12 }}><LessonCompletionPanel
                 compact
@@ -774,53 +762,88 @@ export default function CourseDetailScreen() {
             </View>
           </View>
 
-          {/* The lesson's own tools, as rows: Flashcards always; the lesson's
-              exercises only when the chapter bank (the primary button) is absent. */}
-          <View ref={practiceRowRef} collapsable={false} style={{ marginTop: 16, paddingHorizontal: 16 }}>
-            <View>
-              <ValueRow
-                icon={Layers}
-                last
-                title={t('Flashcards', 'Kat etid')}
-                accessibilityLabel={t('Flashcards de cette leçon', 'Kat etid leson sa a')}
-                onPress={() => setPracticeMode('flashcards')}
+          <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 16 }}>
+            {activeLesson.videoUrl ? (
+              <LessonPlayer
+                inset
+                videoUrl={activeLesson.videoUrl}
+                thumbnail={activeLesson.thumbnail}
+                isCreole={isCreole}
+                offline={offline}
+                durationLabel={dur}
+                durationMinutes={lessonMinutes(activeLesson)}
+                autoStart={autoStartId === activeLesson.id}
+                positionKey={courseId && activeLesson.id ? `${courseId}:${activeLesson.id}` : undefined}
+                uid={uid}
+                crop={boardCropFor(course)}
               />
-              {primaryKind !== 'practice' && primaryKind !== 'loading' ? (
-                <ValueRow
-                  icon={ListChecks}
-                  last
-                  title={t('Exercices', 'Egzèsis')}
-                  value={typeof lessonBest === 'number' ? String(Math.round(lessonBest)) : undefined}
-                  valueSuffix={typeof lessonBest === 'number' ? ' %' : undefined}
-                  accessibilityLabel={typeof lessonBest === 'number'
-                    ? t(`Exercices de cette leçon, meilleur score ${Math.round(lessonBest)} %`, `Egzèsis leson sa a, pi bon nòt ${Math.round(lessonBest)} %`)
-                    : t('Exercices de cette leçon', 'Egzèsis leson sa a')}
-                  onPress={() => setPracticeMode('exercices')}
-                />
-              ) : null}
+            ) : (
+              <Fill style={{ aspectRatio: 16 / 9, borderRadius: CORNER, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
+                <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.muted, textAlign: 'center' }}>
+                  {activeLesson.type === 'video'
+                    ? t('Vidéo non disponible', 'Videyo pa disponib')
+                    : t('Exercices', 'Egzèsis')}
+                </Text>
+              </Fill>
+            )}
+          </View>
+
+          {/* À retenir: the lesson's own objectives, only when the course has them. */}
+          {objectives ? (
+            <View style={{ paddingHorizontal: LESSON_GUTTER }}>
+              <SectionTitle title={t('À retenir', 'Sa pou retni')} style={{ marginTop: 24 }} />
+              <View style={{ backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 12 }}>
+                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }}>{objectives}</Text>
+              </View>
             </View>
+          ) : null}
+
+          {/* Pour réviser: the lesson's real tools as compact rows — Flashcards
+              always; the lesson's exercises only when the chapter bank (the
+              primary button) is absent. */}
+          <View ref={practiceRowRef} collapsable={false} style={{ paddingHorizontal: LESSON_GUTTER }}>
+            <SectionTitle title={t('Pour réviser', 'Pou revize')} style={{ marginTop: 24, marginBottom: 4 }} />
+            <ValueRow
+              compact
+              icon={Layers}
+              last={!showExercisesRow}
+              title={t('Flashcards', 'Kat etid')}
+              accessibilityLabel={t('Flashcards de cette leçon', 'Kat etid leson sa a')}
+              onPress={() => setPracticeMode('flashcards')}
+            />
+            {showExercisesRow ? (
+              <ValueRow
+                compact
+                icon={ListChecks}
+                last
+                title={t('Exercices', 'Egzèsis')}
+                value={typeof lessonBest === 'number' ? String(Math.round(lessonBest)) : undefined}
+                valueSuffix={typeof lessonBest === 'number' ? ' %' : undefined}
+                accessibilityLabel={typeof lessonBest === 'number'
+                  ? t(`Exercices de cette leçon, meilleur score ${Math.round(lessonBest)} %`, `Egzèsis leson sa a, pi bon nòt ${Math.round(lessonBest)} %`)
+                  : t('Exercices de cette leçon', 'Egzèsis leson sa a')}
+                onPress={() => setPracticeMode('exercices')}
+              />
+            ) : null}
           </View>
 
           {/* No inline check here (Ted, 2026-12-27): exercises start from the
               bottom bar's « Faire les exercices » only. */}
-          {/* The chapter's lessons, all of them, current on a band (web "Contenu du cours"). */}
+          {/* The chapter's lessons (compact rows), its title via SectionTitle
+              with "2/5" as the quiet note. */}
           {chapterLessons.length > 0 ? (
-            <View style={{ marginTop: SECTION_GAP, paddingHorizontal: 16 }}>
-              {/* r11: the chapter's own title ("Le Mercantilisme"); when it
-                  only repeats the lesson title, "Dans ce chapitre". */}
-              {/* The chapter: its title, then one quiet line "2/5 leçons / 40 %". */}
-              <View accessible accessibilityRole="header" style={{ marginBottom: 8 }}
+            <View style={{ paddingHorizontal: LESSON_GUTTER }}>
+              <View accessible accessibilityRole="header"
                 accessibilityLabel={`${chapterTitle || chapterNoLabel}. ${t(`${chapterDone} leçons sur ${chapterLessons.length}`, `${chapterDone} leson sou ${chapterLessons.length}`)}${pageSkill ? `. ${skillStateLabel(pageSkill.state, isCreole)}` : ''}`}>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{chapterTitle || chapterNoLabel}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-                  {chapterTitle ? `${chapterNoLabel}${META_SEP}` : ''}
-                  <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{chapterDone}/{chapterLessons.length}</Text>
-                  {` ${t('leçons', 'leson')}`}
-                  {chapterDone > 0 ? <>{META_SEP}<Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{chapterPct} %</Text></> : null}
-                </Text>
-                {pageSkill ? <SkillStatus state={pageSkill.state} pct={pageSkill.pct} isCreole={isCreole} style={{ marginTop: 4 }} /> : null}
+                <SectionTitle
+                  title={chapterTitle || chapterNoLabel}
+                  note={`${chapterDone}/${chapterLessons.length}`}
+                  style={{ marginTop: 24, marginBottom: pageSkill ? 4 : 8 }}
+                />
+                {pageSkill ? <SkillStatus state={pageSkill.state} pct={pageSkill.pct} isCreole={isCreole} style={{ marginBottom: 8 }} /> : null}
               </View>
               <ChapterOutline
+                compact
                 lessons={chapterLessons}
                 currentId={activeLesson.id}
                 progress={progress as ProgressMap}
@@ -830,18 +853,19 @@ export default function CourseDetailScreen() {
                 onChapterTest={() => setTestUnit(activeRef?.unit ?? null)}
                 chapterNo={(activeRef?.unitIndex ?? 0) + 1}
                 chapterLength={chapterLessons.length}
+                bleed={LESSON_GUTTER}
                 bac={pageBac}
                 weak={pageSkill?.state === 'weak'}
               />
             </View>
           ) : null}
 
-          {/* Per-lesson discussion (shared thread with the web app). R2: one
-              row with its count (no 22pt section title competing with the
-              chapter list); it opens in place. */}
-          <View style={{ paddingHorizontal: 16, marginTop: SECTION_GAP }}>
+          {/* Per-lesson discussion (shared thread with the web app): one quiet
+              row with its count; it opens in place. */}
+          <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 16 }}>
             <LessonComments threadKey={`comments:${course.id}:${activeLesson.id}`} isCreole={isCreole} />
           </View>
+          </Animated.View>
         </ScrollView>
 
         {hasPrimary ? (
@@ -1065,7 +1089,10 @@ export default function CourseDetailScreen() {
                 <LessonStill size="hero" width={innerW} uris={heroStills(hero, course)} subject={course} topic={unit?.title}
                   crop={boardCropFor(course)} play={!!hero.videoUrl} duration={durationBadge(lessonMinutes(hero))} />
               </Press>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 10 }}>{rowTitle(hero)}</Text>
+              {/* R5: no caption when the first row already says it ("Partie 1" twice). */}
+              {unitLessons[0] && rowTitle(unitLessons[0]) === rowTitle(hero) ? null : (
+                <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 10 }}>{rowTitle(hero)}</Text>
+              )}
             </>
           ) : null}
 
@@ -1160,7 +1187,7 @@ export default function CourseDetailScreen() {
           {/* Every chapter of the course, this one marked: the plan stays one tap away. */}
           {units.length > 1 ? (
             <>
-              <SectionHead title={t('Chapitres', 'Chapit')} />
+              <SectionTitle title={t('Chapitres', 'Chapit')} />
               {units.map((u: any, i: number) => {
                 const p = chapterProgress(u, progress as ProgressMap);
                 const here = i === focusIndex;
@@ -1191,7 +1218,7 @@ export default function CourseDetailScreen() {
 
           {furtherCourse ? (
             <>
-              <SectionHead title={furtherIsReview ? t('Revoir les bases', 'Revize baz yo') : t('Pour aller plus loin', 'Pou ale pi lwen')} />
+              <SectionTitle title={furtherIsReview ? t('Revoir les bases', 'Revize baz yo') : t('Pour aller plus loin', 'Pou ale pi lwen')} />
               <MediaRow
                 leading={<RowStill uris={courseStills(furtherCourse)} subject={furtherCourse} crop={boardCropFor(furtherCourse)} />}
                 title={displayCourseName(furtherCourse.name)}
@@ -1207,7 +1234,7 @@ export default function CourseDetailScreen() {
 
           {express.length > 0 ? (
             <>
-              <SectionHead title={t('Révision express', 'Revizyon ekspre')} />
+              <SectionTitle title={t('Révision express', 'Revizyon ekspre')} />
               {express.map((it, i) => (
                 <MediaRow
                   key={it.lesson.id}

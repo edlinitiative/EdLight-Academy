@@ -211,8 +211,10 @@ function Flashcards({ cards, isCreole, onExercices, onRate }: {
 // never marked wrong, never sent to Révision, never counted in the score.
 
 export function Exercices({
-  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface, moreLikeThis,
+  cards, isCreole, onFinish, onAnswer, resultLevel, renderDone, onStart, explainSurface, moreLikeThis, compact = false,
 }: {
+  /** P4-R5: the lesson sheet's compact question type (PracticeRunner `compact`). */
+  compact?: boolean;
   cards: Card[];
   isCreole: boolean;
   /** Percent right among the GRADED cards; not called when none could be graded. */
@@ -294,6 +296,7 @@ export function Exercices({
       items={items}
       mode="quiz"
       chrome="minimal"
+      compact={compact}
       title=""
       t={t}
       explainSurface={explainSurface}
@@ -443,6 +446,7 @@ export default function LessonPractice({
           {side ? (
             <Exercices
               key={side.map((c) => c.id).join(',')}
+              compact
               cards={side}
               isCreole={isCreole}
               onAnswer={recordAnswer}
@@ -461,6 +465,7 @@ export default function LessonPractice({
           ) : null}
           <View style={{ flex: 1, display: side ? 'none' : 'flex' }}>
           <Exercices
+            compact
             cards={cards}
             isCreole={isCreole}
             resultLevel={lessonId ? level : undefined}
@@ -503,11 +508,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   faceBack: {},
   faceLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
-  cardText: { fontFamily: fonts.heading, fontSize: 22, color: colors.ink, textAlign: 'center', lineHeight: 30, letterSpacing: -0.3 },
+  // P4-R5 (owner: "sizes way too big"): the card's text 20/28, not 22.
+  cardText: { fontFamily: fonts.heading, fontSize: 20, color: colors.ink, textAlign: 'center', lineHeight: 28, letterSpacing: -0.3 },
   backQuestion: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, lineHeight: 20 },
-  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 21 },
+  cardExpl: { fontFamily: fonts.regular, fontSize: 15, color: colors.muted, textAlign: 'center', marginTop: 14, lineHeight: 22 },
   flipCorner: { position: 'absolute', right: 16, bottom: 16 },
-  bigBtn: { flex: 1, height: 52, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  bigBtnLabel: { fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2 },
+  bigBtn: { flex: 1, height: 48, borderRadius: radiusA.button, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  bigBtnLabel: { fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.1 },
   disabled: { opacity: 0.4 },
 });

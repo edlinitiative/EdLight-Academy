@@ -16,8 +16,11 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
-import { CORNER } from '../../theme/theme';
+import { CORNER, fonts } from '../../theme/theme';
 import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const ROUND_SECONDS = 60;
 // Volume guard: fewer than this many answers can't reach 100% XP accuracy.
@@ -106,7 +109,7 @@ export default function VraiFauxGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen kesyon' : 'Aucune question disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
           {isCreole ? 'Tounen pita, n ap ajoute kesyon.' : 'Reviens plus tard, des questions arrivent.'}
         </Text>
         <ArenaButton
@@ -190,7 +193,7 @@ export default function VraiFauxGame({
           {item.proposed}
         </Text>
         {feedback === 'wrong' && (
-          <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
+          <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginTop: 10 }]}>
             {isCreole ? 'Repons kòrèk la:' : 'La bonne réponse :'}{' '}
             <Text style={[typeScale.bodyMd, { color: colors.ink }]}>{item.correctAnswer}</Text>
           </Text>

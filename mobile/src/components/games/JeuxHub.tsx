@@ -50,7 +50,10 @@ import PressableScale from '../ui/PressableScale';
 import { tapLight } from '../../utils/haptics';
 import InviteSheet from '../InviteSheet';
 import { shareScore } from '../../services/scoreShare';
-import ArenaArcade from '../arena/ArenaArcade';
+import ArenaCompetitions, { BAND } from '../arena/ArenaCompetitions';
+import { AvatarButton } from '../ui/ScreenHeader';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { arenaBoard as C } from '../../theme/arenaTheme';
 import { fonts, useColorScheme, useTheme, CORNER } from '../../theme/theme';
 import { PackHeader, PackSectionTitle } from '../pack/PackKit';
@@ -90,10 +93,15 @@ const SHELF_MAX = 6;
 
 /** The hub's segments (design pack 05-arene): one flat track, the chosen
  *  option on the page colour, ink bold; the others muted. One 10pt corner. */
-function HubSegments({ options, value, onChange }: { options: { key: HubTab; label: string }[]; value: HubTab; onChange: (k: HubTab) => void }) {
+function HubSegments({ options, value, onChange, navy = false }: { options: { key: HubTab; label: string }[]; value: HubTab; onChange: (k: HubTab) => void; navy?: boolean }) {
   const { colors, isDark } = useTheme();
+  // On the Compétitions navy band: a translucent track, the chosen option white with navy ink.
+  const track = navy ? 'rgba(255,255,255,0.08)' : colors.surface;
+  const onBg = navy ? '#FFFFFF' : isDark ? colors.surfaceAlt : colors.bg;
+  const onInk = navy ? BAND.navy : colors.ink;
+  const offInk = navy ? 'rgba(255,255,255,0.72)' : colors.muted;
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, marginHorizontal: 20, padding: 4, borderRadius: CORNER, backgroundColor: colors.surface }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, marginHorizontal: 20, padding: 4, borderRadius: CORNER, backgroundColor: track, borderWidth: navy ? 1 : 0, borderColor: 'rgba(255,255,255,0.10)' }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -104,9 +112,9 @@ function HubSegments({ options, value, onChange }: { options: { key: HubTab; lab
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             accessibilityLabel={o.label}
-            style={{ flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: on ? (isDark ? colors.surfaceAlt : colors.bg) : 'transparent' }}
+            style={{ flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER - 2, backgroundColor: on ? onBg : 'transparent' }}
           >
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 13, lineHeight: 18, color: on ? colors.ink : colors.muted }}>{o.label}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: on ? fonts.bold : fonts.medium, fontSize: 13, lineHeight: 18, color: on ? onInk : offInk }}>{o.label}</Text>
           </PressableScale>
         );
       })}
@@ -127,6 +135,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   const weekXp = Number((myEntry as any)?.xp) || 0;
   const headerXp = !isAuthed ? null : totalXp > 0 ? `${groupDigits(totalXp)} XP` : weekXp > 0 ? t(`${groupDigits(weekXp)} XP cette semaine`, `${groupDigits(weekXp)} XP semèn sa a`) : null;
 
+  const navigation = useNavigation<any>();
   const [tab, setTab] = useState<HubTab>('jouer');
   // Whether the open segment's content has scrolled under the sticky tabs (r11).
   const [scrolled, setScrolled] = useState(false);
@@ -142,7 +151,16 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     const past = e.nativeEvent.contentOffset.y > 0;
     if (past !== scrolled) setScrolled(past);
   };
-  useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
+  const scheme = useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
+  // The Compétitions navy band runs under the status bar: light content while it shows.
+  const navy = tab === 'arene';
+  useFocusEffect(
+    React.useCallback(() => {
+      // After the host screen's own focus effect (it runs later, as the parent).
+      const id = setTimeout(() => setStatusBarStyle(navy || scheme === 'dark' ? 'light' : 'dark', true), 0);
+      return () => { clearTimeout(id); setStatusBarStyle(scheme === 'dark' ? 'light' : 'dark', true); };
+    }, [navy, scheme]),
+  );
   // Invite/referral sheet — the SAME component ProfileScreen opens.
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -187,31 +205,45 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header (design pack): the title, the student's XP (real data only, R4:
           no filler subtitle), the avatar. */}
-      <PackHeader
-        title={t('Arène', 'Arèn')}
-        subtitle={headerXp ?? undefined}
-        style={{ paddingBottom: 14 }}
-      />
+      {navy ? (
+        // Compétitions: the same header on the navy band (title white, the avatar).
+        <View style={{ backgroundColor: BAND.navy, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 }}>
+          {/* The navy runs up under the status bar (the host pads the safe area). */}
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top - 4, height: insets.top + 4, backgroundColor: BAND.navy }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12 }}>
+            <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: '#FFFFFF' }}>{t('Arène', 'Arèn')}</Text>
+            <AvatarButton />
+          </View>
+          {headerXp ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: BAND.soft, marginTop: 2 }}>{headerXp}</Text> : null}
+        </View>
+      ) : (
+        <PackHeader
+          title={t('Arène', 'Arèn')}
+          subtitle={headerXp ?? undefined}
+          style={{ paddingBottom: 14 }}
+        />
+      )}
 
       {/* r11 sticky tabs: an opaque white band; the full-width hairline shows only
           while content sits under it (scrolled), and a fixed 12pt white inset under
           the rule keeps scrolled content from ever touching it (the scroll views
           start below the band, so nothing half-cut shows above). */}
-      <View style={{ backgroundColor: C.bg, zIndex: 2 }}>
-        <HubSegments options={segs} value={tab} onChange={changeTab} />
-        <View testID="jeux-tabs-rule" style={{ height: 1, backgroundColor: scrolled ? C.hairline : 'transparent' }} />
+      <View style={{ backgroundColor: navy ? BAND.navy : C.bg, zIndex: 2 }}>
+        <HubSegments options={segs} value={tab} onChange={changeTab} navy={navy} />
+        <View testID="jeux-tabs-rule" style={{ height: 1, backgroundColor: scrolled && !navy ? C.hairline : 'transparent' }} />
         <View style={{ height: 12 }} />
       </View>
 
       {/* ── Arène — the hub ── */}
       {tab === 'arene' && (
-        // The arcade owns its scroll view and pins its primary at the bottom (round 6, r11).
-        <ArenaArcade
+        // Stitch "navy band" + season track (Ted 2026-12-29); owns its scroll view.
+        <ArenaCompetitions
           onPractice={() => onStartTrivia('practice')}
           onDuel={() => onStartTrivia('challenge')}
           onMiniGames={() => changeTab('jouer')}
           onOpenBoard={(scope) => { setBoardScope(scope); changeTab('classement'); }}
           onScroll={onScroll}
+          paddingBottom={barSpace + 24}
         />
       )}
 
@@ -250,7 +282,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                   name={name}
                   line={line}
                   lineTone={weekly ? 'accent' : 'muted'}
-                  align="left"
+                  align="center"
                   a11y={[name, record != null ? (isCreole ? `rekò ${record}` : `record ${record}`) : `${g.minutes} min`, weekly ? (isCreole ? `Jwèt semèn nan, XP ×${WEEKLY_GAME_XP_MULTIPLIER}` : `Jeu de la semaine, XP ×${WEEKLY_GAME_XP_MULTIPLIER}`) : null].filter(Boolean).join('. ')}
                   onPress={() => open(g.id)}
                 />
@@ -272,7 +304,9 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                     const name = isCreole ? (c.nameHt ?? c.name) : c.name;
                     const best = Number(byCategory[c.id]?.bestPct) || 0;
                     const count = (TRIVIA_QUESTIONS as Record<string, unknown[]>)[c.id]?.length ?? 0;
-                    const line = best > 0 ? `${isCreole ? 'Rekò' : 'Record'} ${best} %` : t(`${count} questions`, `${count} kesyon`);
+                    // Owner: no question count under the icon; a record shows once there is one.
+                    const line = best > 0 ? `${isCreole ? 'Rekò' : 'Record'} ${best} %` : undefined;
+                    const spoken = best > 0 ? line : t(`${count} questions`, `${count} kesyon`);
                     return (
                       <IconTile
                         key={c.id}
@@ -280,9 +314,9 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                         art={c.id}
                         name={name}
                         line={line}
-                        align="left"
+                        align="center"
                         width={RAIL_TILE_W}
-                        a11y={`${name}. ${line}`}
+                        a11y={`${name}. ${spoken}`}
                         onPress={() => (onStartTheme ? onStartTheme(c.id) : onStartTrivia('practice'))}
                       />
                     );
@@ -334,7 +368,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             <View style={{ gap: 24 }}>
               <SchoolRace isCreole={isCreole} />
               {/* r11: no "Tout le classement" link here — this tab IS the leaderboard. */}
-              <Leaderboard key={boardScope} compact={false} maxRows={25} tone="night" onViewChange={setBoardView} initialScope={boardScope} />
+              <Leaderboard key={boardScope} compact={false} maxRows={25} tone="night" onViewChange={setBoardView} initialScope={boardScope} onPlay={() => navigation.navigate('ArenaQuick')} />
             </View>
           </ScrollView>
           {/* Your own row, pinned above the tab bar when you are below the first screen. */}

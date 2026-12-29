@@ -29,7 +29,8 @@ import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonRows } from '.
 import SubjectIcon from '../components/ui/SubjectIcon';
 import { useSubjectAccent } from '../theme/subjectAccent';
 import { useColors, typeScale, fonts } from '../theme/theme';
-import { LargeTitle, PageTitle, Tabs, Sheet, BackLink, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import { Tabs, Sheet, Segmented, HeroBlock, StatNumber, Label, MiniBar } from '../components/bd';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Bar } from '../components/journey/practice/bdPractice';
 import { summarize, type ProgressMap } from '../utils/mastery';
 import { OfflinePacksHeaderButton } from '../components/OfflinePacksEntry';
@@ -713,24 +714,22 @@ export default function QuizzesScreen() {
             of the header (on the back row when there is one, else on the
             title row) — no longer a row in the topic list. */}
         {stackDepth > 1 ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 10 }}>
-            <BackLink label={backLabel} onPress={() => navigation.goBack()} />
-            {offlineButton}
-          </View>
+          <SubpageHeader crumb={backLabel} onBack={() => { tapLight(); navigation.goBack(); }} right={offlineButton} title={t('S’entraîner', 'Antrene')} />
         ) : null}
 
         {/* The title alone (r10: no level menu — the level comes from the
             caller or the student's grade). */}
-        <View style={{ paddingHorizontal: 20, paddingTop: stackDepth > 1 ? 4 : 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          {stackDepth > 1
-            ? <PageTitle>{t('S’entraîner', 'Antrene')}</PageTitle>
-            : <LargeTitle>{t('S’entraîner', 'Antrene')}</LargeTitle>}
-          {stackDepth > 1 ? null : <View style={{ marginRight: -10 }}>{offlineButton}</View>}
-        </View>
+        {stackDepth > 1 ? null : (
+          // Tab root (Quiz-primary students): the 28pt tab-root title.
+          <View style={{ paddingHorizontal: 20, paddingTop: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text accessibilityRole="header" style={[typeScale.pageTitle, { color: colors.ink }]}>{t('S’entraîner', 'Antrene')}</Text>
+            <View style={{ marginRight: -10 }}>{offlineButton}</View>
+          </View>
+        )}
 
         {/* r10: the mode is the first-level switch (17, bd Tabs) with the
             content-width hairline under it, like Cours and Examens. */}
-        <View accessibilityRole="tablist" style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View accessibilityRole="tablist" style={{ marginHorizontal: 20, marginTop: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <Tabs<SessionMode>
             items={[
               { key: 'practice', label: t('Libre', 'Lib') },
@@ -739,6 +738,7 @@ export default function QuizzesScreen() {
             value={mode}
             onChange={(k) => { if (k !== mode) { tapLight(); setMode(k); } }}
             style={{ marginBottom: -1 }}
+            size={15}
           />
         </View>
         {mode === 'quiz' ? (
@@ -824,8 +824,8 @@ export default function QuizzesScreen() {
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Label size={15}>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
-                      <StatNumber value={dueAll} size={34} style={{ marginTop: 2 }} />
+                      <Label>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
+                      <StatNumber value={dueAll} size={28} style={{ marginTop: 2 }} />
                       {reviewSubline || (reviewIsCourse && weakest) ? (
                         <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
                       ) : null}
@@ -864,13 +864,13 @@ export default function QuizzesScreen() {
                         accessibilityLabel={`${act} / ${t('Chapitre', 'Chapit')} ${ch.unitNo ?? i + 1}, ${ch.title}, ${metaParts.join(' / ')}${started ? `, ${mastery!.points} % ${t('maîtrisé', 'metrize')}` : ''}`}
                       >
                         {({ pressed }) => (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 64 : 56, paddingVertical: meta ? 12 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>
-                            <Text style={{ width: 32, fontFamily: fonts.heading, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: meta ? 60 : 52, paddingVertical: meta ? 10 : 8, borderBottomWidth: i === levelChapters.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 }}>
+                            <Text style={{ width: 28, fontFamily: fonts.medium, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{String(ch.unitNo ?? i + 1)}</Text>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                              <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
+                              <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: n ? colors.ink : colors.muted }}>{ch.title}</Text>
                               {/* "1 à revoir" muted like the rest of the line (r6): red is only for a wrong answer. */}
                               {meta ? (
-                                <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+                                <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
                                   {meta}
                                 </Text>
                               ) : null}
@@ -878,7 +878,7 @@ export default function QuizzesScreen() {
                             {/* Mastery as data on the right: % in ink over a 3pt bar. */}
                             {started && n > 0 ? (
                               <View style={{ alignItems: 'flex-end' }}>
-                                <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
+                                <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{mastery!.points} %</Text>
                                 <MiniBar value={mastery!.points} width={56} color={subjectAccentColor} style={{ marginTop: 5 }} />
                               </View>
                             ) : null}

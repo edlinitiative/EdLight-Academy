@@ -26,6 +26,7 @@ import { isListedExam, normalizeSubject } from './examUtils';
 import { compareSubjects, type Coefficients } from '../components/courses/subjectOrder';
 import { practisableCountsOfExam } from '../data/questionChapters';
 import { ESTIMATE_MIN_QUESTIONS } from './sessionSummary';
+import { subjectLabel } from './subjectName';
 
 // ── 1. Exam resolution ───────────────────────────────────────────────────────
 
@@ -413,7 +414,7 @@ export function subjectMark(s: { pct: number | null | undefined; questions: numb
 export const levelLabel = (t: T = FR) => t('Mon niveau', 'Nivo mwen');
 
 /** "sans Français" (several: "sans Français, Philosophie"), '' when nothing is left out. */
-export function excludedNote(excluded: string[] | null | undefined, t: T = FR, nameOf: (s: string) => string = (x) => x): string {
+export function excludedNote(excluded: string[] | null | undefined, t: T = FR, nameOf: (s: string) => string = subjectLabel): string {
   const list = (excluded ?? []).filter(Boolean);
   if (!list.length) return '';
   return `${t('sans', 'san')} ${list.map(nameOf).join(', ')}`;

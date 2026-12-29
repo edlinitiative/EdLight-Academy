@@ -7,16 +7,20 @@
  * plan, no bottom primary.
  */
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Zap, Plus, CloudDownload, ChevronDown } from 'lucide-react-native';
+import { FilePlus2, ChevronDown } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { examLandingLevel, TRACKS as ALL_TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 import { useTheme, fonts } from '../theme/theme';
-import { Tabs, PageTitle, Label, SectionTitle, ValueRow, BackLink, Press, IconButton, META_SEP, actionBarSpace } from '../components/bd';
+import { Tabs, Label, Press, IconButton, META_SEP, actionBarSpace } from '../components/bd';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
+import { IllustrationTile } from '../components/illustrations';
+import { artFor } from '../components/illustrations/slots';
 import { Skeleton, InlineError } from '../components/StateViews';
 import { usePackSummary } from '../components/OfflinePacksEntry';
 import { paperInTrack, trackPaperCounts } from '../utils/examTracks';
@@ -146,19 +150,24 @@ export default function OtherExamsScreen() {
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView alwaysBounceVertical={false} contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><BackLink label={t(backTitle.fr, backTitle.ht)} onPress={() => navigation.goBack()} style={{ marginTop: 4 }} /></View>
-          <IconButton icon={Plus} color={colors.ink} edge="right" accessibilityLabel={t('Créer un examen', 'Kreye yon egzamen')}
-            onPress={() => { tapLight(); navigation.navigate('ExamBuilder', { level, ...filterParam }); }} />
-        </View>
-        <PageTitle style={{ marginTop: 4 }}>{t('Autres examens', 'Lòt egzamen')}</PageTitle>
+        <SubpageHeader
+          inset={false}
+          crumb={t(backTitle.fr, backTitle.ht)}
+          onBack={() => { tapLight(); navigation.goBack(); }}
+          title={t('Autres examens', 'Lòt egzamen')}
+          right={(
+            <IconButton icon={FilePlus2} color={colors.ink} accessibilityLabel={t('Créer un examen', 'Kreye yon egzamen')}
+              onPress={() => { tapLight(); navigation.navigate('ExamBuilder', { level, ...filterParam }); }} />
+          )}
+        />
 
-        <View style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border }}>
+        <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
           <View accessibilityRole="tablist" style={{ flex: 1, minWidth: 0 }}>
             <Tabs<LevelId>
               items={LEVELS.map((l) => ({ key: l.id, label: t(l.label, l.labelHt) }))}
               value={level}
               onChange={(k) => { tapLight(); setLevel(k); setTrackOpen(false); }}
+              size={15}
             />
           </View>
           {level === 'terminale' && shownTracks.length > 0 ? (
@@ -210,12 +219,12 @@ export default function OtherExamsScreen() {
           </ScrollView>
         ) : null}
 
-        <SectionTitle title={t('Matières', 'Matyè')} style={{ marginTop: 24 }} />
+        <SectionTitle title={t('Matières', 'Matyè')} style={{ marginTop: 24 }} meta={subjects.length ? String(subjects.length) : undefined} />
         {catalog == null ? (
           Array.from({ length: 5 }).map((_, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16 }}>
-              <Skeleton width={20} height={20} />
-              <View style={{ flex: 1, gap: 6 }}><Skeleton width="50%" height={16} /><Skeleton width="30%" height={12} /></View>
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, minHeight: 52 }}>
+              <Skeleton width={20} height={20} radius={10} />
+              <View style={{ flex: 1, gap: 6 }}><Skeleton width="50%" height={15} /><Skeleton width="30%" height={13} /></View>
             </View>
           ))
         ) : catalogFailed && subjects.length === 0 ? (
@@ -258,10 +267,10 @@ export default function OtherExamsScreen() {
         ) : null}
 
         <View style={{ marginTop: 28 }}>
-          <ValueRow icon={Zap} title={t('Quiz rapides', 'Quiz rapid')} onPress={() => { tapLight(); navigation.navigate('Quizzes', undefined); }}
+          <ValueRow iconNode={<IllustrationTile name={artFor('examens.quizRapides')} size={40} />} title={t('Quiz rapides', 'Quiz rapid')} onPress={() => { tapLight(); navigation.navigate('Quizzes', undefined); }}
             accessibilityLabel={t('Quiz rapides', 'Quiz rapid')} last style={{ paddingVertical: 10, minHeight: 52 }} />
           <ValueRow
-            icon={CloudDownload}
+            iconNode={<IllustrationTile name={artFor('examens.horsLigne')} size={40} />}
             title={t('Hors ligne', 'San entènèt')}
             subtitle={packs.subtitle || undefined}
             onPress={() => navigation.navigate('OfflinePacks', {

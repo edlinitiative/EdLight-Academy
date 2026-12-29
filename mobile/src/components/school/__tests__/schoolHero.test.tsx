@@ -48,3 +48,17 @@ it('has a back button only when pushed', () => {
   expect(onBack).toHaveBeenCalledTimes(1);
   expect(render(<SchoolHero title="X" monogram="X" />).findAll((n) => n.props.accessibilityLabel === 'Retour à Accueil').length).toBe(0);
 });
+
+it('R5 art: the flag stays ≥ 12pt clear of the avatar; the wall reads against the ground (≥ 1.8:1)', () => {
+  const { heroArtGeometry, SCHOOL_FOREST } = require('../SchoolHero');
+  for (const w of [320, 375, 393, 430]) {
+    const g = heroArtGeometry(w);
+    expect(g.avatarLeft - g.flagRight).toBeGreaterThanOrEqual(12);
+  }
+  const lum = (hex: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  for (const behind of [SCHOOL_FOREST.ground, SCHOOL_FOREST.sun, SCHOOL_FOREST.far]) expect(ratio(SCHOOL_FOREST.house, behind)).toBeGreaterThanOrEqual(1.8);
+});

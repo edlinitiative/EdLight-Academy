@@ -16,7 +16,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ChevronRight, ChevronDown, ClipboardCheck, Play, RotateCcw, FileCheck } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
-import { Sheet, BackLink, PageTitle, SectionTitle, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
+import { Sheet, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
+import { SectionTitle } from '../components/exams/kit';
+import SubpageHeader, { SUBPAGE_TITLE } from '../components/exams/SubpageHeader';
 import { partTitle } from '../components/ExamSectionContext';
 import { ListSkeleton, ErrorState } from '../components/StateViews';
 import { fetchCatalogIndex, fetchSingleExam } from '../utils/examCatalog';
@@ -238,9 +240,7 @@ export default function ExamOverviewScreen() {
   ].filter(Boolean).join(META_SEP);
 
   const header = (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 4 }}>
-      <BackLink label={backLabel} onPress={() => { tapLight(); navigation.goBack(); }} />
-    </View>
+    <SubpageHeader crumb={backLabel} onBack={() => { tapLight(); navigation.goBack(); }} />
   );
 
   if (loading) {
@@ -293,26 +293,27 @@ export default function ExamOverviewScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {header}
       <ScrollView alwaysBounceVertical={false}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: actionBarSpace(insets.bottom) }}
+        contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom) }}
       >
         {/* Identity */}
-        <PageTitle sub={identity || undefined}>{title}</PageTitle>
+        <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}>{title}</Text>
+        {identity ? <Text style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{identity}</Text> : null}
 
         {/* The paper in numbers — the screen's one tonal block (direction A). */}
-        <HeroBlock style={{ marginTop: 20 }}>
+        <HeroBlock style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
           <View accessible accessibilityLabel={facts.map((f) => `${f.value} ${f.label}`).join(', ')} style={{ flexDirection: 'row' }}>
             {facts.map((f) => (
               <View key={f.label} style={{ flex: 1 }}>
                 <Label>{f.label}</Label>
-                <StatNumber value={f.value} size={28} style={{ marginTop: 2 }} />
+                <StatNumber value={f.value} size={22} style={{ marginTop: 2 }} />
               </View>
             ))}
           </View>
           {pct != null ? (
-            <View accessible accessibilityLabel={t(`Dernière tentative : ${pct} sur 100`, `Dènye tantativ : ${pct} sou 100`)} style={{ marginTop: 16 }}>
+            <View accessible accessibilityLabel={t(`Dernière tentative : ${pct} sur 100`, `Dènye tantativ : ${pct} sou 100`)} style={{ marginTop: 12 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Label>{t('Dernière tentative', 'Dènye tantativ')}{bestDate ? ` / ${bestDate}` : ''}</Label>
-                <StatNumber value={pct} unit="/100" size={17} />
+                <StatNumber value={pct} unit="/100" size={15} />
               </View>
               <MiniBar value={pct} onSurface style={{ marginTop: 6 }} />
             </View>
@@ -321,7 +322,7 @@ export default function ExamOverviewScreen() {
 
         {/* In progress — what is saved, as one quiet line. */}
         {hasDraft && (
-          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ marginTop: 12, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
             {t(
               `En cours${META_SEP}${draftAnswered} réponse${(draftAnswered || 0) > 1 ? 's' : ''} enregistrée${(draftAnswered || 0) > 1 ? 's' : ''}`,
               `An kou${META_SEP}${draftAnswered} repons anrejistre`,
@@ -368,7 +369,7 @@ export default function ExamOverviewScreen() {
                     {topicsOpen ? <Icon as={ChevronDown} color={colors.faint} size="md" /> : <Icon as={ChevronRight} color={colors.faint} size="md" />}
                   </TouchableOpacity>
                   {topicsOpen ? (
-                    <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                       {topics.join(META_SEP)}
                     </Text>
                   ) : null}

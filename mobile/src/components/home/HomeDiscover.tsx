@@ -17,20 +17,11 @@ import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { IllustrationTile, SubjectTile, ILLUSTRATIONS } from '../illustrations';
 import LessonStill from '../ui/LessonStill';
-import { QuietSectionTitle, HOME_SECTION, HOME_GUTTER } from './HomeSections';
+import SectionTitle from '../ui/SectionTitle';
+import { HOME_SECTION, HOME_GUTTER } from './HomeSections';
 import Icon from '../ui/Icon';
 
 type T = (fr: string, ht: string) => string;
-
-/** A plain 20pt section header (no link). */
-function Header({ title }: { title: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={HOME_SECTION}>
-      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>{title}</Text>
-    </View>
-  );
-}
 
 /* ── Tes objectifs ─────────────────────────────────────────────────────── */
 export type GoalKey = 'bac' | 'prefac' | 'progress';
@@ -44,7 +35,7 @@ export function GoalsRow({ items, active, onOpen, t }: {
   const { colors } = useTheme();
   return (
     <View>
-      <Header title={t('Tes objectifs', 'Objektif ou yo')} />
+      <SectionTitle style={HOME_SECTION} title={t('Tes objectifs', 'Objektif ou yo')} />
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {items.map((it) => {
           const on = it.key === active;
@@ -90,8 +81,8 @@ export function SubjectsRail({ items, onAll, t }: { items: SubjectItem[]; onAll?
   return (
     <View>
       {onAll ? (
-        <QuietSectionTitle title={t('Mes matières', 'Matyè mwen yo')} action={t('Tout voir', 'Wè tout')} onAction={onAll} />
-      ) : <Header title={t('Mes matières', 'Matyè mwen yo')} />}
+        <SectionTitle style={HOME_SECTION} title={t('Mes matières', 'Matyè mwen yo')} actionLabel={t('Tout voir', 'Wè tout')} onAction={onAll} />
+      ) : <SectionTitle style={HOME_SECTION} title={t('Mes matières', 'Matyè mwen yo')} />}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -HOME_GUTTER }}
         contentContainerStyle={{ paddingHorizontal: HOME_GUTTER, gap: 12 }} accessibilityLabel={t('Mes matières', 'Matyè mwen yo')}>
         {items.map((s) => (
@@ -126,7 +117,7 @@ export function RecommendedPair({ items, t }: { items: RecommendedItem[]; t: T }
   const w = Math.floor((column - 12) / 2);
   return (
     <View>
-      <Header title={t('Recommandé pour toi', 'Rekòmande pou ou')} />
+      <SectionTitle style={HOME_SECTION} title={t('Recommandé pour toi', 'Rekòmande pou ou')} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {items.slice(0, 2).map((it) => (
           <Press key={it.key} onPress={it.onPress} accessibilityRole="button"
@@ -156,7 +147,7 @@ export function ArenaRow({ rank, onQuick, onChallenge, onAll, t }: {
   const rankText = rank ? t(`${rank}${rank === 1 ? 'er' : 'e'} cette semaine`, `${rank}${rank === 1 ? 'ye' : 'yèm'} semèn sa a`) : null;
   return (
     <View>
-      <QuietSectionTitle title={t('Dans l’Arène', 'Nan Arèn nan')} action={t('Tout voir', 'Wè tout')} onAction={onAll} />
+      <SectionTitle style={HOME_SECTION} title={t('Dans l’Arène', 'Nan Arèn nan')} actionLabel={t('Tout voir', 'Wè tout')} onAction={onAll} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Press onPress={onQuick} accessibilityRole="button"
           accessibilityLabel={[t('Partie rapide', 'Pati rapid'), rankText].filter(Boolean).join(', ')}

@@ -45,7 +45,7 @@ export function MultiSelectAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 8 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, marginBottom: 2 }}>{t('Plusieurs réponses possibles', 'Plizyè repons posib')}</Text>
       {entries.map(({ key, label }) => (
         <OptionRow
           key={key}
@@ -93,7 +93,7 @@ export function MatchingAnswer({ question, value, onChange }: {
 
   return (
     <View style={{ gap: 14 }}>
-      <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint, fontVariant: ['tabular-nums'] }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
         {matched}/{leftItems.length} {t('associés', 'asosye')}
       </Text>
       {showLegend ? (

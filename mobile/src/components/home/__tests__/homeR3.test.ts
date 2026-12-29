@@ -8,13 +8,13 @@ const ht = (_f: string, h: string) => h;
 const nameOf = (s: string) => (s === 'Français' ? 'Français' : s);
 
 describe('homeLevelLabel: Examens’ words, one rule for guest and signed-in', () => {
-  it('says "Mon niveau estimé" with no note when nothing is left out', () => {
-    expect(homeLevelLabel({ mode: 'readiness', excluded: [] }, fr, nameOf)).toEqual({ label: 'Mon niveau estimé', without: null });
-    expect(homeLevelLabel({ mode: 'estimate', excluded: [] }, fr, nameOf)).toEqual({ label: 'Mon niveau estimé', without: null });
+  it('says "Niveau" with no note when nothing is left out', () => {
+    expect(homeLevelLabel({ mode: 'readiness', excluded: [] }, fr, nameOf)).toEqual({ label: 'Niveau', without: null });
+    expect(homeLevelLabel({ mode: 'estimate', excluded: [] }, fr, nameOf)).toEqual({ label: 'Niveau', without: null });
   });
   it('adds the muted "hors français" only when the /20 leaves French out', () => {
     expect(homeLevelLabel({ mode: 'estimate', excluded: ['Français'] }, fr, nameOf).without).toBe('hors français');
-    expect(homeLevelLabel({ mode: 'estimate', excluded: ['Français'] }, ht, nameOf)).toEqual({ label: 'Nivo mwen estime', without: 'san fransè' });
+    expect(homeLevelLabel({ mode: 'estimate', excluded: ['Français'] }, ht, nameOf)).toEqual({ label: 'Nivo', without: 'san fransè' });
   });
   it('never says "sans" and never notes a % (readiness) level', () => {
     const r = homeLevelLabel({ mode: 'readiness', excluded: ['Français'] }, fr, nameOf);

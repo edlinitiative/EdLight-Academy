@@ -18,7 +18,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Play, RotateCcw, Calendar, ListChecks } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
-import { BackLink, PageTitle, ActionBar, GuestBar, SectionTitle, actionBarSpace } from '../components/bd';
+import { ActionBar, GuestBar, actionBarSpace } from '../components/bd';
+import { SectionTitle } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { useBacBlanc } from '../hooks/useBacBlanc';
@@ -140,8 +142,7 @@ export default function BacBlancScreen() {
         contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: actionBarSpace(insets.bottom) + 24 }, column]}
         showsVerticalScrollIndicator={false}
       >
-        <BackLink label={v.track ? `Bac ${v.track}` : t('Examens', 'Egzamen')} onPress={goBack} />
-        <PageTitle>{t('Bac blanc', 'Bak blan')}</PageTitle>
+        <SubpageHeader inset={false} crumb={v.track ? `Bac ${v.track}` : t('Examens', 'Egzamen')} onBack={goBack} title={t('Bac blanc', 'Bak blan')} />
 
         {bb.loading && !hasRows ? (
           <SkeletonGroup style={{ marginTop: 16 }}>
@@ -149,12 +150,12 @@ export default function BacBlancScreen() {
             <SkeletonRows rows={4} value style={{ marginTop: 12 }} />
           </SkeletonGroup>
         ) : !hasRows ? (
-          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
+          <Text style={{ marginTop: 16, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted }}>
             {t('Choisis ta filière pour composer ton Bac blanc.', 'Chwazi filyè w pou konpoze Bak blan ou.')}
           </Text>
         ) : (
           <>
-            <View style={{ marginTop: 12 }}>
+            <View style={{ marginTop: 16 }}>
               <ReportHero hero={v.hero} t={t} report={report} daysLeft={v.mode === 'open' ? v.windowDaysLeft : null} />
             </View>
 

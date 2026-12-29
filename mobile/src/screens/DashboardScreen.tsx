@@ -34,7 +34,9 @@ import { prepareExamReview, prepareSkillPractice, usePracticeRunner, currentLeve
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSkills } from '../services/skillStore';
 import { weakestSkillsOf } from '../utils/skills';
-import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
+import { chapterIndexOf, skillTitle, chapterIdOfUnit } from '../utils/skillProgress';
+import { courseSubjectKey } from '../utils/studentSubjects';
+import type { SkillState } from '../utils/skills';
 import { TabParamList } from '../navigation/TabNavigator';
 import { resetTabToRoot, resetTabToStack } from '../navigation/navHelpers';
 import { useTheme } from '../theme/theme';
@@ -54,7 +56,8 @@ import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMonBac } from '../hooks/useMonBac';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { compositionMeta } from '../utils/bacBlanc';
-import { ExamHero, PlanHero, StillHero, LevelCard, ExploreRow, GamesRail, MySchoolRow, AddSchoolRow, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import { ExamHero, PlanHero, StillHero, LevelCard, ExploreRow, GamesRail, MySchoolRow, AddSchoolRow, HOME_SECTION, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
+import SectionTitle from '../components/ui/SectionTitle';
 import FinalWeek from '../components/home/FinalWeek';
 import SchoolPicker from '../components/SchoolPicker';
 import { useChangeSchool } from '../hooks/useChangeSchool';
@@ -135,7 +138,8 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
 
 
 /** R26: Home's fade ramp above the bar (BOTTOM_FADE is 28). */
-const HOME_FADE = 64;
+/** R5: a short dissolve (24) + 24pt more bottom padding, so nothing rests ghosted under the bar. */
+const HOME_FADE = 24;
 
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
@@ -375,9 +379,10 @@ export default function DashboardScreen() {
   const showCourseSection = coursesPending || (coursesFailed && !!nextStep) || rail.length > 0;
   const courseSection = (
     <View>
-      <QuietSectionTitle
+      <SectionTitle
+        style={HOME_SECTION}
         title={t('Mes cours', 'Kou mwen yo')}
-        action={t('Catalogue', 'Katalòg')}
+        actionLabel={t('Tout voir', 'Wè tout')}
         onAction={() => { tapLight(); goCourseList(); }}
       />
       {coursesPending ? (
@@ -884,6 +889,7 @@ export default function DashboardScreen() {
     <View style={{ paddingHorizontal: GUTTER }}>
       <LevelCard level={levelShown ? level : null} days={showStreakRow ? week : null}
         daysLeft={finalWeek ? null : (cal.daysLeft ?? examDays)}
+        examName={(cal.daysLeft != null ? cal.anchor.kind : readinessExam) === 'bac' ? 'Bac' : (cal.daysLeft != null ? cal.anchor.kind : readinessExam) === '9e' ? t('9e AF', '9yèm AF') : null}
         onPress={levelShown ? openLevel : undefined}
         onWeek={user?.uid || planLineShown ? openPlan : undefined} t={t} />
     </View>
@@ -893,11 +899,28 @@ export default function DashboardScreen() {
   // chapters to work. Mock / Arène / a saved activity stay rows under it.
   const leadIsStep = !!lead && !!nextStep && nextStep.kind !== 'review' && !!nextModel.title;
   const cards: TodayCard[] = [];
+  // R5 true data: the lesson's REAL subject key (its course's subject, never
+  // the course name) and its chapter id, to merge it with a weak chapter.
+  const lessonStep: any = leadIsStep && (nextStep as any)?.kind === 'lesson' ? nextStep : null;
+  const lessonCourse: any = lessonStep ? ((courses as any[]) ?? []).find((c) => c?.id === lessonStep.courseId) ?? null : null;
+  const lessonSubject = lessonCourse ? (courseSubjectKey(lessonCourse) || null) : null;
+  const lessonChapterId = lessonCourse && lessonStep.unitIndex != null
+    ? (chapterIdOfUnit(lessonCourse, lessonCourse.modules?.[lessonStep.unitIndex], lessonStep.unitIndex) || null) : null;
+  const evidenceOf = (r: WeakRow) => (r.mark === 'verify' ? t('À vérifier', 'Pou verifye') : r.mark === 'progress' ? t('En progrès', 'Ap pwogrese')
+    : r.n ? `${r.correct ?? 0}/${r.n}` : t('À travailler', 'Pou travay'));
+  const spokenEvidenceOf = (r: WeakRow) => (r.n && !r.mark ? t(`${r.correct ?? 0} sur ${r.n} justes`, `${r.correct ?? 0} sou ${r.n} bon`) : evidenceOf(r));
+  const stateOf = (r: WeakRow): SkillState => (r.mark === 'verify' ? 'weak' : r.mark === 'progress' ? 'learning' : r.state);
+  // A weak chapter that IS the lesson's chapter rides on the lesson card.
+  const mergedWeak = lessonChapterId ? weakList.find((r) => r.chapterId === lessonChapterId) ?? null : null;
   if (taskPending && task) {
-    const subj = task.kind === 'weak-set' ? (weakStart?.subject ?? null) : task.kind === 'practice' ? (todayItem?.subject ?? null) : null;
+    const subj = task.subject ?? null;
+    // A practice day is titled by its subject in Mon plan; on the card the
+    // title is the task and the subject is the line above it.
+    const subjectTitle = task.kind === 'practice' && subj && task.title === planDayTitle({ kind: 'practice', subject: subj } as any, t, subjectDisplayName);
     cards.push({
-      key: 'today', title: task.title, today: true, busy: today.busy,
-      subject: subj, art: task.kind === 'diagnostic' || task.kind === 'diagnostic-resume' ? 'gauge' : task.kind === 'mock' ? artFor('accueil.examenBlanc') : task.kind === 'bacBlanc' ? artFor('examens.bacBlanc') : 'quiz',
+      key: 'today', title: subjectTitle ? t('Entraînement du jour', 'Antrènman jodi a') : task.title, today: true, busy: today.busy,
+      subject: subj, subjectLabel: subj ? subjectDisplayName(subj) : null,
+      art: task.kind === 'diagnostic' || task.kind === 'diagnostic-resume' ? 'gauge' : task.kind === 'mock' ? artFor('accueil.examenBlanc') : task.kind === 'bacBlanc' ? artFor('examens.bacBlanc') : 'quiz',
       questions: task.questions, minutes: task.minutes, meta: task.meta,
       onPress: startToday, accessibilityLabel: [t('Aujourd’hui', 'Jodi a'), task.accessibilityLabel].join(', '),
     });
@@ -905,9 +928,11 @@ export default function DashboardScreen() {
   if (leadIsStep) {
     const mins = nextModel.remainingMin ?? nextModel.lessonDuration ?? null;
     cards.push({
-      key: 'lesson', title: nextModel.title, subject: nextModel.course ?? null, art: 'generic' as any,
+      key: 'lesson', title: nextModel.title, subject: lessonSubject, art: 'series',
       minutes: mins, meta: nextModel.course ? displayCourseName(nextModel.course) : null,
-      onPress: nextModel.press, accessibilityLabel: [nextModel.cta, nextModel.title, nextModel.course ? displayCourseName(nextModel.course) : null, mins ? `${mins} min` : null].filter(Boolean).join(', '),
+      state: mergedWeak ? stateOf(mergedWeak) : null, evidence: mergedWeak ? evidenceOf(mergedWeak) : null,
+      onPress: nextModel.press, accessibilityLabel: [nextModel.cta, nextModel.title, nextModel.course ? displayCourseName(nextModel.course) : null,
+        mergedWeak ? `${t('À travailler', 'Pou travay')}, ${spokenEvidenceOf(mergedWeak)}` : null, mins ? `${mins} min` : null].filter(Boolean).join(', '),
     });
   }
   const reviewCount = nextStep?.kind === 'review' ? 0 : dueReviewCount;
@@ -917,14 +942,16 @@ export default function DashboardScreen() {
       onPress: openReview, accessibilityLabel: [t(`${reviewCount} erreurs à revoir`, `${reviewCount} erè pou revize`), duePlaces.slice(0, 3).join(', ')].filter(Boolean).join(', '),
     });
   }
+  const todayChapter = weakStart?.chapterId ?? null;
   for (const r of weakList) {
-    const evidence = r.mark === 'verify' ? t('À vérifier', 'Pou verifye') : r.mark === 'progress' ? t('En progrès', 'Ap pwogrese')
-      : r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : t('À travailler', 'Pou travay');
+    if (mergedWeak && r.key === mergedWeak.key) continue;
+    // Today's weak set already is the focal card: no second card for its chapter.
+    if (taskPending && task?.kind === 'weak-set' && todayChapter && r.chapterId === todayChapter) continue;
     cards.push({
       key: `w:${r.key}`, title: r.title, subject: r.subject ?? null,
-      state: r.mark === 'verify' ? 'weak' : r.mark === 'progress' ? 'learning' : r.state, evidence,
+      state: stateOf(r), evidence: evidenceOf(r),
       busy: skillBusy === r.key, onPress: () => openWeakRow(r),
-      accessibilityLabel: [r.title, t('À travailler', 'Pou travay'), evidence].join(', '),
+      accessibilityLabel: [r.title, t('À travailler', 'Pou travay'), spokenEvidenceOf(r)].join(', '),
     });
   }
   const openTrivia = (params?: Record<string, unknown>) => (navigation as any).navigate('Trivia', params);
@@ -1017,7 +1044,7 @@ export default function DashboardScreen() {
         // P4-R3: the end of the list clears the bar by 16 (bar height + 16):
         // a scroll down hides the bar, so the last row never sits under it.
         // P4-R4: exactly the bar's top + 16 (ActionBar sits 4pt above the tab space).
-        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 4 + ACTION_BAR_HEIGHT + 16 }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 4 + ACTION_BAR_HEIGHT + 16 + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         onScroll={bottomBar.onScroll}
         scrollEventThrottle={16}

@@ -27,6 +27,7 @@
 import { isDue, nextReviewAt, soonestReviewAt, type ReviewMap } from './review';
 import type { TodayKind } from './today';
 import { DIAGNOSTIC_QUESTIONS } from './today';
+import { subjectLabel } from './subjectName';
 
 const SEP = ' / ';
 const DAY_MS = 86_400_000;
@@ -131,7 +132,7 @@ const uniq = (xs: string[]) => Array.from(new Set(xs.map((x) => String(x ?? '').
 function subjectsPart(subjects: string[], ht: boolean): string | null {
   const u = uniq(subjects);
   if (u.length === 0) return null;
-  if (u.length === 1) return u[0];
+  if (u.length === 1) return subjectLabel(u[0]);
   return ht ? `${u.length} matyè` : `${u.length} matières`;
 }
 

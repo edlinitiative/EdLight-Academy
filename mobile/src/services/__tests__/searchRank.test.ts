@@ -51,7 +51,7 @@ it('keyword-only matches never count as best results', () => {
 it('gives each row subject and class context', () => {
   expect(readableCourseMeta('CHEM · NSI', false)).toBe('Chimie / NS1');
   expect(readableCourseMeta('CHEM · NSI', true)).toBe('Chimi / NS1');
-  expect(rowContext({ type: 'course', title: 'x', subtitle: 'MATH · NSIV', nav: { kind: 'course', courseId: 'm' } }, false)).toBe('Mathématiques / NS4');
+  expect(rowContext({ type: 'course', title: 'x', subtitle: 'MATH · NSIV', nav: { kind: 'course', courseId: 'm' } }, false)).toBe('Maths / NS4');
 });
 
 it('reports a failed catalogue instead of caching "no courses"', async () => {

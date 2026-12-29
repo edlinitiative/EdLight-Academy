@@ -1,6 +1,8 @@
 /**
  * ONE level (P4-R4 lead decision): Accueil and Examens show the same
- * "Mon niveau estimé" from this selector, so one screen never shows "11/20"
+ * level from this selector (owner 2026-12-29: visible label just "Niveau" +
+ * the number, "Niveau 11" with a quiet "/20"; "estimé" and "hors français"
+ * live in the spoken label only), so one screen never shows "11/20"
  * while the other offers "Mesurer mon niveau".
  *
  *   1. Mon Bac's standing in estimate mode   "11/20"   (source 'estimate')
@@ -13,6 +15,7 @@
  * hedges). `spoken` reads "environ 11 sur 20".
  */
 import { useDiagnosticSummary, type DiagnosticSummary } from '../../utils/diagnosticSummary';
+import { subjectLabel } from '../../utils/subjectName';
 
 type T = (fr: string, ht: string) => string;
 
@@ -22,11 +25,14 @@ export type MyLevel = {
   unit: '/20' | '%';
   /** "11/20" or "51 %" (no ≈). */
   text: string;
-  /** "Mon niveau estimé" (Kreyòl: "Nivo mwen estime"). */
+  /** The number alone ("11", "51") and its quiet unit ("/20", " %"), for "Niveau 11 /20". */
+  number: string;
+  unitText: string;
+  /** "Niveau" (Kreyòl: "Nivo"). No "estimé" in the visible label. */
   label: string;
   /** "hors français" when the /20 leaves a subject out (estimate mode only), else null. */
   without: string | null;
-  /** Screen reader: "Mon niveau estimé, environ 11 sur 20". */
+  /** Screen reader: "Niveau estimé, environ 11 sur 20, hors français". */
   spoken: string;
 };
 
@@ -39,11 +45,13 @@ export function myLevel(input: {
   nameOf?: (subject: string) => string;
 }): MyLevel | null {
   const { standing, summary, t } = input;
-  const nameOf = input.nameOf ?? ((s: string) => s);
-  const label = t('Mon niveau estimé', 'Nivo mwen estime');
+  const nameOf = input.nameOf ?? subjectLabel;
+  const label = t('Niveau', 'Nivo');
+  // The nuance the visible label dropped stays for VoiceOver.
+  const spokenLabel = t('Niveau estimé', 'Nivo estime');
   const of20 = (v: number, source: MyLevel['source'], without: string | null): MyLevel => ({
-    source, value: v, unit: '/20', text: `${v}/20`, label, without,
-    spoken: [label, t(`environ ${v} sur 20`, `anviwon ${v} sou 20`), without].filter(Boolean).join(', '),
+    source, value: v, unit: '/20', text: `${v}/20`, number: String(v), unitText: '/20', label, without,
+    spoken: [spokenLabel, t(`environ ${v} sur 20`, `anviwon ${v} sou 20`), without].filter(Boolean).join(', '),
   });
   const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
@@ -57,7 +65,7 @@ export function myLevel(input: {
   }
   if (standing?.mode === 'readiness' && ok(standing.pct)) {
     const p = Math.round(standing.pct);
-    return { source: 'readiness', value: p, unit: '%', text: `${p} %`, label, without: null, spoken: `${label}, ${t(`environ ${p} pour cent`, `anviwon ${p} pousan`)}` };
+    return { source: 'readiness', value: p, unit: '%', text: `${p} %`, number: String(p), unitText: ' %', label, without: null, spoken: `${spokenLabel}, ${t(`environ ${p} pour cent`, `anviwon ${p} pousan`)}` };
   }
   if (ok(summary?.estimate20)) return of20(summary!.estimate20 as number, 'diagnostic', null);
   return null;

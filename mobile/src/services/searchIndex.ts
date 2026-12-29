@@ -11,6 +11,7 @@
 import { getCachedCourses, loadCoursesData } from './dataService';
 import { fetchCatalogIndex } from '../utils/examCatalog';
 import { GAMES } from '../data/games';
+import { displaySubjectText, subjectLabel } from '../utils/subjectName';
 
 export type SearchItemType = 'course' | 'lesson' | 'exam' | 'game' | 'action';
 
@@ -127,7 +128,8 @@ async function courseItems(): Promise<SearchItem[]> {
       title: c.name || c.id,
       // Raw codes ("CHEM · NSI"); SearchScreen shows them readable.
       subtitle: [c.subject, level].filter(Boolean).join(' / '),
-      keywords: `${c.subject || ''} ${level} cours kou`,
+      // The app's label too ("Maths"), so a student can search what they read.
+      keywords: `${c.subject || ''} ${level} ${displaySubjectText(c.name)} cours kou`,
       nav: { kind: 'course', courseId: c.id, courseName: c.name },
     });
     for (const m of c.modules || []) {
@@ -161,7 +163,7 @@ async function examItems(lang: Lang): Promise<SearchItem[]> {
           type: 'exam' as const,
           title: `${e.subject || e.exam_title || 'Examen'} — ${levelLabel} ${e.year || ''}`.trim(),
           subtitle: e.exam_title && e.exam_title !== e.subject ? e.exam_title : undefined,
-          keywords: `examen egzamen ${e.subject || ''} ${e.year || ''} ${levelLabel}`,
+          keywords: `examen egzamen ${e.subject || ''} ${subjectLabel(e.subject)} ${e.year || ''} ${levelLabel}`,
           nav: { kind: 'exam' as const, level: String(e.level), examId: String(e.exam_id) },
         };
       });
@@ -259,7 +261,7 @@ export function rankResults(index: SearchItem[], query: string): RankedGroup[] {
 const SUBJECTS: Record<string, [string, string]> = {
   CHEM: ['Chimie', 'Chimi'],
   PHYS: ['Physique', 'Fizik'],
-  MATH: ['Mathématiques', 'Matematik'],
+  MATH: ['Maths', 'Matematik'],
   ECON: ['Économie', 'Ekonomi'],
   BIO: ['SVT', 'SVT'],
   SVT: ['SVT', 'SVT'],

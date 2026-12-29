@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { Fill, Title, TextLink } from '../components/bd';
+import { Fill } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
+import SectionTitle from '../components/ui/SectionTitle';
 import Button from '../components/ui/Button';
 import { shareRequest } from '../services/progressShareService';
 import {
@@ -59,28 +61,26 @@ export default function ProgressShareScreen({ navigation }: { navigation: any })
 
   const text = { color: colors.ink, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 };
   const muted = { ...text, color: colors.muted, fontSize: 13, lineHeight: 18 };
-  const section = { color: colors.ink, fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 };
 
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 60 }}>
-    <View style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-      <TextLink label={`‹ ${t('Retour', 'Retounen')}`} accessibilityLabel={t('Retour', 'Retounen')} onPress={() => navigation.goBack()} />
-    </View>
-    <Title style={{ marginTop: 8 }}>{t('Partager mon suivi', 'Pataje swivi mwen')}</Title>
+  // Sweep 12-29: the pushed-screen header (back arrow + compact title 22).
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SubpageHeader title={t('Partager mon suivi', 'Pataje swivi mwen')} onBack={() => navigation.goBack()} />
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 0, paddingBottom: 60 }}>
     {!uid ? <View style={{ marginTop: 12, gap: 16 }}>
       <Text style={text}>{t('Connecte-toi pour partager tes progrès avec un parent.', 'Konekte pou pataje pwogrè ou ak yon paran.')}</Text>
       <Button label={t('Se connecter', 'Konekte')} onPress={() => useStore.getState().setShowAuthModal(true)} style={{ alignSelf: 'flex-start' }} />
     </View> : <>
-      <Text style={[text, { color: colors.muted, marginTop: 6 }]}>{t('Envoie à un parent un lien en lecture seule vers ton relevé de progression. Pas besoin de compte pour l’ouvrir.', 'Voye yon paran yon lyen pou li sèlman sou relve pwogrè ou. Li pa bezwen kont pou l ouvri l.')}</Text>
+      <Text style={[text, { color: colors.muted, marginTop: 4 }]}>{t('Envoie à un parent un lien en lecture seule vers ton relevé de progression. Pas besoin de compte pour l’ouvrir.', 'Voye yon paran yon lyen pou li sèlman sou relve pwogrè ou. Li pa bezwen kont pou l ouvri l.')}</Text>
       {error != null && <View style={{ marginTop: 16 }}>
         <Text accessibilityRole="alert" style={{ ...text, color: colors.dangerInk }}>{shareErrorMessage(error, language)}</Text>
         <Button label={t('Réessayer', 'Eseye ankò')} variant="ghost" size="sm" disabled={busy} onPress={() => load()} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
       </View>}
       {!!notice && <Text accessibilityLiveRegion="polite" style={[text, { marginTop: 16 }]}>{notice}</Text>}
 
-      <Fill style={{ marginTop: 20, padding: 18, gap: 12 }}>
-        <Text accessibilityRole="header" style={section}>{t('Nouveau lien', 'Nouvo lyen')}</Text>
+      <Fill style={{ marginTop: 20, padding: 16, gap: 12 }}>
+        <SectionTitle title={t('Nouveau lien', 'Nouvo lyen')} style={{ marginTop: 0, marginBottom: 0 }} />
         <Text style={muted}>{SHARE_PRIVACY[isCreole ? 'ht' : 'fr']}</Text>
-        <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Durée du lien', 'Dire lyen an')}</Text>
+        <Text style={{ ...text, fontFamily: fonts.medium }}>{t('Durée du lien', 'Dire lyen an')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {SHARE_DURATIONS.map((d) => (
             <Button key={d} size="sm" label={`${d} ${t('jours', 'jou')}`} variant={days === d ? 'secondary' : 'ghost'} onPress={() => setDays(d)}
@@ -90,14 +90,14 @@ export default function ProgressShareScreen({ navigation }: { navigation: any })
         <Button label={t('Créer et partager le lien', 'Kreye epi pataje lyen an')} disabled={busy} onPress={create} fullWidth style={{ marginTop: 4 }} />
       </Fill>
 
-      <Text accessibilityRole="header" style={[section, { marginTop: 32, marginBottom: 10 }]}>{t('Liens actifs', 'Lyen ki aktif')}</Text>
-      <View style={{ borderTopWidth: 1, borderTopColor: colors.border }}>
+      <SectionTitle title={t('Liens actifs', 'Lyen ki aktif')} style={{ marginBottom: 4 }} />
+      <View>
         {shares == null && error == null && <Text style={[text, { paddingVertical: 14 }]}>{t('Chargement…', 'Ap chaje…')}</Text>}
-        {shares?.length === 0 && <Text style={[text, { color: colors.muted, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }]}>{t('Aucun lien actif.', 'Pa gen lyen ki aktif.')}</Text>}
+        {shares?.length === 0 && <Text style={[text, { color: colors.muted, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline }]}>{t('Aucun lien actif.', 'Pa gen lyen ki aktif.')}</Text>}
         {shares?.map((s) => (
-          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+          <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ ...text, fontFamily: fonts.bold }}>{t('Créé le', 'Kreye')} {fmt(s.createdAt)} / {t(`expire dans ${daysLeft(s.expiresAt, Date.now())} j`, `ekspire nan ${daysLeft(s.expiresAt, Date.now())} jou`)}</Text>
+              <Text style={{ ...text, fontFamily: fonts.medium }}>{t('Créé le', 'Kreye')} {fmt(s.createdAt)} / {t(`expire dans ${daysLeft(s.expiresAt, Date.now())} j`, `ekspire nan ${daysLeft(s.expiresAt, Date.now())} jou`)}</Text>
               <Text style={[muted, { marginTop: 2 }]}>{s.views === 0 ? t('Pas encore ouvert', 'Poko ouvri') : t(`Ouvert ${s.views} fois, dernière fois le ${fmt(s.lastViewedAt || s.createdAt)}`, `Ouvri ${s.views} fwa, dènye fwa ${fmt(s.lastViewedAt || s.createdAt)}`)}</Text>
             </View>
             <Button label={t('Désactiver', 'Dezaktive')} variant="ghost" size="sm" disabled={busy} onPress={() => revoke(s.id)} />

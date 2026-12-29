@@ -8,7 +8,10 @@ import { useTheme, typeScale } from '../../theme/theme';
 import { useArenaColors, arenaType } from '../../theme/arenaTheme';
 import { select, success, warn } from '../../utils/haptics';
 import Icon from '../ui/Icon';
-import { CORNER } from '../../theme/theme';
+import { CORNER, fonts } from '../../theme/theme';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 /**
  * The warm-up — the wait, made into practice.
@@ -141,7 +144,7 @@ export default function ArenaWarmUp({ isCreole, onExit }: { isCreole: boolean; o
                   : colors.bg,
               }}
             >
-              <Text style={[typeScale.body, { color: colors.ink, flex: 1 }]}>{opt}</Text>
+              <Text style={[BODY, { color: colors.ink, flex: 1 }]}>{opt}</Text>
               {show ? (
                 isAnswer
                   ? <Icon as={Check} color={colors.success} size="sm" />

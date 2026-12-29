@@ -92,7 +92,7 @@ describe('buildRevisionHub', () => {
       review: { a: missed(), b: missed() }, dueSubjects: ['Mathématiques', 'Mathématiques'],
       savedCount: 2, savedSubjects: ['Physique', 'Chimie'],
     }));
-    expect(meta(h, 'mistakes')).toBe('2 à revoir / Mathématiques');
+    expect(meta(h, 'mistakes')).toBe('2 à revoir / Maths');
     expect(meta(h, 'flashcards')).toBe('5 cartes / Nombres complexes (Partie 2)');
     expect(meta(h, 'saved')).toBe('2 questions / 2 matières');
     expect(meta(h, 'smart')).toBe('10 questions / 15 min');

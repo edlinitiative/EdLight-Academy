@@ -1,22 +1,18 @@
 /**
- * Examens tab root (Ted's design pack 04-examens, 2026-12-28) on Mon Bac's
- * data: the student's own exam, from the class (utils/monBac resolveMyExam):
- * Bac {série} / 9ᵉ AF / Concours {école}. Order:
- *   header "Examens" + the countdown line + Mes résultats + avatar (Profil);
- *   it scrolls away and a 48pt bar (title, Mes résultats, avatar) pins on
- *   scroll (R2: ≤ 64pt, iOS large-title behaviour)
- *   resume row / Tes objectifs (own exam, tap = setup sheet; Préfac or
- *   Autres examens) / Ton objectif bac (≈ n/20 "hors français", ≈ n %, or
- *   the countdown; tap = Ma progression) / Cette semaine (week strip)  /
- *   Prépare-toi (Annales, Bac blanc or Examen blanc, Plan de révision,
- *   Mes points faibles = Révision + badge, Chapitres clés, Hors ligne)  /
- *   Ta progression (a bar per subject, tap = its readiness page, Tout
- *   voir = the Matières sheet) / Préfac (filière = setup sheet) + Autres
- *   examens.
- * Below the first national exam (7ᵉ–8ᵉ, NS I–III, no class yet) there is no
- * objective block, no week and no Examen blanc; Quiz rapides is a row. No
- * floating bar (design pack): today's line in Cette semaine is the start.
- * Annales by year live in the paper list's own year filter.
+ * Examens tab root (Ted's design pack 04-examens, 2026-12-28; owner R5b) on
+ * Mon Bac's data: the student's own exam, from the class (utils/monBac
+ * resolveMyExam): Bac {série} / 9ᵉ AF / Concours {école}. Order:
+ *   header "Examens" + Mes résultats + avatar (Profil); it scrolls away and a
+ *   48pt bar (title only, Mes résultats, avatar) pins on scroll;
+ *   resume row / the focal card (the exam, ONE plain meta line "SES /
+ *   Session 2027 / Bac dans 181 j" — the page's only countdown — the level
+ *   ring; tap = Ma progression) / Prépare-toi (a carousel of ≤ 100pt cards:
+ *   Annales, Bac blanc or Examen blanc, Plan de révision, Points faibles,
+ *   Chapitres clés, Hors ligne) / Ta progression (a carousel, one number per
+ *   subject) / Après le Bac (Préfac + Autres examens, plain rows).
+ * Owner: no week strip and no today card here — today's task lives on
+ * Accueil; the plan opens from its Prépare-toi card. A plan reminder
+ * (startToday) still starts the shared today task.
  */
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
@@ -25,7 +21,7 @@ import { tabBarSpace } from '../navigation/tabBarSpace';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation, useScrollToTop, useFocusEffect, useRoute, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { X, History, FileText, Clock, RotateCcw, Download } from 'lucide-react-native';
+import { X, History } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import {
@@ -36,7 +32,6 @@ import { usePackSummary } from '../components/OfflinePacksEntry';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
 import { useTodayTask } from '../components/home/useTodayTask';
 import { useMyLevel } from '../components/home/myLevel';
-import { weekHasPlan } from '../components/ui/WeekStrip';
 import { useMonBac } from '../hooks/useMonBac';
 import { DAILY_PRACTICE_ENABLED } from '../utils/dailyPractice';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -48,7 +43,6 @@ import { displayLevel } from '../utils/courseName';
 import { ExamsParamList } from '../navigation/ExamsNavigator';
 import type { LastActivity } from '../contexts/store';
 import { isOtherAccountDraft } from '../../../shared/examDraft';
-import WeekPlan from '../components/monbac/WeekPlan';
 import { durationLabel } from '../components/monbac/MockRow';
 import SubjectRows from '../components/monbac/SubjectRows';
 import MonBacSheet from '../components/monbac/MonBacSheet';
@@ -56,9 +50,10 @@ import FrequentChaptersSheet from '../components/monbac/FrequentChaptersSheet';
 import MonBacSetupSheet from '../components/monbac/MonBacSetupSheet';
 import { tileValue, subjectStatus } from '../components/monbac/monBacView';
 import {
-  ExamFocalCard, ExamSectionTitle, PrepCarousel, SubjectRingRail, MiniTiles, countdownChip,
-  type FocalChip, type PrepCard, type SubjectRingCard, type MiniTile,
+  ExamFocalCard, PrepCarousel, SubjectRingRail, ExamLinkRows,
+  type PrepCard, type SubjectRingCard, type ExamLink,
 } from '../components/monbac/ExamensKit';
+import SectionTitle from '../components/ui/SectionTitle';
 import { useSavedQuestions } from '../hooks/useSavedQuestions';
 import { useBacBlanc } from '../hooks/useBacBlanc';
 import { compositionMeta } from '../utils/bacBlanc';
@@ -70,6 +65,9 @@ import { useStudentSubjects } from '../hooks/useStudentSubjects';
 import Icon from '../components/ui/Icon';
 
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamLanding'>;
+
+/** The tab bar's fade band: the last row must clear it at rest (R5). */
+const BOTTOM_FADE = 24;
 
 // ─── "Continuer" (unfinished exam) ──────────────────────────────────────────
 //
@@ -300,13 +298,7 @@ export default function ExamLandingScreen() {
   const cal = useStudyCalendar();
   // ONE today (R4): the task Accueil's row and bar name, opened by the same start.
   const today = useTodayTask(cal, { is9e: exam.kind === '9e' });
-  const tk = today.today?.kind ?? null;
-  const diagnosticFirst = tk === 'diagnostic' || tk === 'diagnostic-resume';
-  const startTodayShared = () => { tapLight(); void today.start(navigation, { inExamsStack: true }); };
   const todayItem = cal.todayItem;
-  // Today's line starts what Accueil's row and bar start (useTodayTask.start:
-  // cal.targetFor for a plan day, the weak set on the diagnostic's day).
-  const startPlanItem = startTodayShared;
   const todayIsDone = todayItem && (todayItem.kind === 'mock' || todayItem.kind === 'bacBlanc') ? cal.isDone(todayItem.date) : !!cal.daily.done;
 
   // A tapped plan reminder opens today's item (App.tsx: plan-* → { startToday }).
@@ -334,8 +326,8 @@ export default function ExamLandingScreen() {
   const packs = usePackSummary('exam');
   const openOffline = () => { tapLight(); navigation.navigate('OfflinePacks', { kind: 'exam', level: exam.catalogLevel }); };
 
-  // No floating bar (design pack): the start is inline. Own exam with a
-  // plan: today's line in Cette semaine. Otherwise Quiz rapides is a row.
+  // No floating bar (design pack). Without an own exam with a daily plan,
+  // Quiz rapides is a Prépare-toi card.
   const hasDaily = DAILY_PRACTICE_ENABLED && own;
   const quizRow = !own || !vm.plan || !hasDaily;
 
@@ -386,8 +378,7 @@ export default function ExamLandingScreen() {
   const blancRow = bacBlancOn
     ? { title: t('Bac blanc', 'Bak blan'), meta: bacBlancLine?.meta ?? t('Entraînement chronométré', 'Antrènman ak revèy'), live: !!bacBlancLine?.live, onPress: openBacBlanc }
     : own && vm.mock ? { title: t('Examen blanc', 'Egzamen blan'), meta: mockMeta, live: false, onPress: openMock } : null;
-  // R3: the week row above already says today's questions and minutes; the
-  // plan row says how the week is going (sessions done / planned).
+  // The plan card says how the week is going (sessions done / planned).
   const weekDone = vm.plan ? vm.plan.week.filter((d) => d.state === 'done' || d.state === 'todayDone').length : 0;
   const weekPlanned = vm.plan ? vm.plan.week.filter((d) => d.state !== 'rest').length : 0;
   // R4: counts only from the saved plan (its persisted start), never from a
@@ -428,24 +419,34 @@ export default function ExamLandingScreen() {
   // ── The focal card (P4-R5): chips, the exam, the level ring ─────────────
   const levelState: 'none' | 'loading' | 'measured' | 'unmeasured' = !own ? 'none' : measuredLevel ? 'measured' : vm.loading.readiness ? 'loading' : 'unmeasured';
   const missingGrade = exam.missing.includes('grade');
-  const chips: FocalChip[] = missingGrade ? [] : [
-    exam.kind === 'bac' && exam.track ? { key: 'track', label: exam.track } : gradeName && exam.kind !== 'bac' ? { key: 'grade', label: gradeName } : null,
-    sessionYear ? { key: 'session', label: t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) } : null,
-    headerHasDays ? countdownChip(standing.daysLeft!) : null,
-  ].filter(Boolean) as FocalChip[];
+  // ONE plain meta line, no chips (R5b): "SES / Session 2027 / Bac dans 181 j".
+  // The countdown is said here only (not in the header, not in the pinned bar).
+  const examShort = exam.kind === '9e' ? t('9ᵉ AF', '9yèm AF') : exam.kind === 'concours' ? t('Concours', 'Konkou') : t('Bac', 'Bak');
+  const countdown = headerHasDays ? t(`${examShort} dans ${standing.daysLeft} j`, `${examShort} nan ${standing.daysLeft} j`) : '';
+  const focalMeta = missingGrade ? '' : metaLine(
+    exam.kind === 'bac' && exam.track ? exam.track : exam.kind !== 'bac' ? gradeName : '',
+    sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : '',
+    countdown,
+  );
   // The ring and objectif need Mon Bac's standing; a diagnostic-only level has no objectif.
   const withTarget = myLevel?.source === 'estimate' || myLevel?.source === 'readiness';
   const est = myLevel ? myLevel.unit === '/20' : standing.mode === 'estimate';
   const objectif = est ? (standing.target20 ?? Math.round(standing.targetPct / 5)) : standing.targetPct;
   const ring = levelState === 'measured' && myLevel
-    ? { value: est ? myLevel.value * 5 : myLevel.value, target: withTarget ? (est ? objectif * 5 : objectif) : null, big: String(myLevel.value), unit: est ? '/20' : '%' }
+    ? { value: est ? myLevel.value * 5 : myLevel.value, big: String(myLevel.value), unit: est ? '/20' : '%' }
     : levelState === 'unmeasured' ? { value: null, empty: true } : null;
+  // "Objectif 16" on its own line; "hors français" is spoken only (R5: no orphan word).
   const levelDetail = levelState === 'measured' && myLevel
-    ? [withTarget ? t(`Objectif ${objectif}`, `Objektif ${objectif}`) : '', myLevel.without ?? ''].filter(Boolean).join(META_SEP) : '';
-  const focalTitle = missingGrade ? t('Choisis ta classe', 'Chwazi klas ou') : goalName;
-  const focalSpoken = [focalTitle, metaLine(...chips.map((c) => c.key === 'days' ? t(`${standing.daysLeft} jours avant ${examWord}`, `${standing.daysLeft} jou anvan ${examWord}`) : c.label)),
-    levelState === 'measured' && myLevel ? [myLevel.spoken, withTarget ? t(`objectif ${objectif}`, `objektif ${objectif}`) : ''].filter(Boolean).join(', ')
-      : levelState === 'unmeasured' ? t('Mon niveau : pas encore mesuré', 'Nivo mwen : poko mezire') : ''].filter(Boolean).join(', ') || examName;
+    ? (withTarget ? t(`Objectif ${objectif}`, `Objektif ${objectif}`) : '') : '';
+  // Owner (Ted): one line says it all — "Bac 2027 / SES"; no separate meta line.
+  const focalOneLine = exam.kind === 'bac'
+    ? metaLine(sessionYear ? `${examShort} ${sessionYear}` : examShort, exam.track ?? '')
+    : metaLine(sessionYear ? `${examShort} ${sessionYear}` : examShort, gradeName);
+  const focalTitle = missingGrade ? t('Choisis ta classe', 'Chwazi klas ou') : focalOneLine;
+  const focalSpoken = [focalTitle,
+    metaLine(focalMeta.replace(countdown, '').replace(/[\s/]+$/, ''), headerHasDays && !missingGrade ? t(`${standing.daysLeft} jours avant ${examWord}`, `${standing.daysLeft} jou anvan ${examWord}`) : ''),
+    levelState === 'measured' && myLevel ? [myLevel.spoken, myLevel.without ?? '', withTarget ? t(`objectif ${objectif}`, `objektif ${objectif}`) : ''].filter(Boolean).join(', ')
+      : levelState === 'unmeasured' ? t('Niveau à mesurer', 'Nivo pou mezire') : ''].filter(Boolean).join(', ') || examName;
 
   // ── Prépare-toi carousel cards (every door of the old rows, real numbers) ──
   const packCount = Number(/^(\d+)/.exec(packs.subtitle ?? '')?.[1] ?? 0);
@@ -453,35 +454,32 @@ export default function ExamLandingScreen() {
   const prepCards: PrepCard[] = [
     quizRow ? { key: 'quiz', testID: 'exam-row-quiz', art: artFor('examens.quizRapides'), title: t('Quiz rapides', 'Quiz rapid'), meta: t('Par notion', 'Pa nosyon'), onPress: openQuizzes } : null,
     !scopeEmpty ? { key: 'annales', testID: 'exam-row-annales', art: artFor('examens.annales'), title: t('Annales', 'Ansyen egzamen'),
-      meta: vm.annales.total > 0 ? t(`${vm.annales.total} sujets`, `${vm.annales.total} sijè`) : t('Années passées', 'Ane pase yo'), icon: vm.annales.total > 0 ? FileText : undefined,
+      meta: vm.annales.total > 0 ? t(`${vm.annales.total} sujets`, `${vm.annales.total} sijè`) : t('Années passées', 'Ane pase yo'),
       accessibilityLabel: [t('Annales officielles', 'Ansyen egzamen ofisyèl'), annalesMeta].filter(Boolean).join(', '), onPress: openAll } : null,
     blancRow ? { key: 'blanc', testID: 'exam-row-blanc', art: artFor('examens.bacBlanc'), title: blancRow.title,
       live: blancRow.live ? t('En cours', 'Ap fèt') : null,
       meta: blancRow.live ? blancRow.meta : bacBlancOn
         ? (bb.composition ? t(`${bb.composition.papers.length} épreuves`, `${bb.composition.papers.length} eprev`) : t('Chronométré', 'Ak revèy'))
         : durationLabel(vm.mock?.minutes) || (vm.mock ? subjectDisplayName(vm.mock.subject) : ''),
-      icon: !blancRow.live && !bacBlancOn && vm.mock?.minutes ? Clock : undefined,
       accessibilityLabel: [blancRow.title, blancRow.meta, blancRow.live ? t('En cours', 'Ap fèt') : ''].filter(Boolean).join(', '), onPress: blancRow.onPress } : null,
     { key: 'plan', testID: 'exam-row-plan', art: artFor('examens.plan'), title: t('Plan de révision', 'Plan revizyon'),
       meta: !own || !vm.plan || !cal.planStart || weekPlanned === 0 ? t('À organiser', 'Pou òganize')
-        : t(`${weekDone} / ${weekPlanned} séances`, `${weekDone} / ${weekPlanned} sesyon`),
+        : t(`${weekDone}/${weekPlanned} séances`, `${weekDone}/${weekPlanned} sesyon`),
       accessibilityLabel: [t('Plan de révision', 'Plan revizyon'), planMeta].join(', '), onPress: openPlan },
     { key: 'revision', testID: 'exam-row-revision', art: artFor('examens.pointsFaibles'), title: t('Points faibles', 'Pwen fèb'),
-      meta: revisionDue > 0 ? t(`${revisionDue} à revoir`, `${revisionDue} pou revize`) : t('Tes erreurs', 'Erè ou yo'), icon: revisionDue > 0 ? RotateCcw : undefined,
+      meta: revisionDue > 0 ? t(`${revisionDue} à revoir`, `${revisionDue} pou revize`) : t('Tes erreurs', 'Erè ou yo'),
       accessibilityLabel: revisionDue > 0 ? t(`Tes points faibles, ${revisionDue} à revoir`, `Pwen fèb ou yo, ${revisionDue} pou revize`) : t('Tes points faibles', 'Pwen fèb ou yo'), onPress: openRevision },
     { key: 'frequent', testID: 'exam-row-frequent', art: artFor('examens.chapitresCles'), title: t('Chapitres clés', 'Chapit kle'),
       meta: t('D’après les sujets', 'Dapre sijè yo'), accessibilityLabel: [t('Chapitres clés', 'Chapit kle'), frequentMeta].join(', '), onPress: () => setFrequentOpen(true) },
     { key: 'offline', testID: 'exam-row-offline', art: artFor('examens.horsLigne'), title: t('Hors ligne', 'San entènèt'),
       meta: waitingCount > 0 ? t(`${waitingCount} en attente`, `${waitingCount} ap tann`)
         : packCount > 0 ? t(`${packCount} paquet${packCount > 1 ? 's' : ''}`, `${packCount} pake`) : t('À télécharger', 'Pou telechaje'),
-      icon: waitingCount > 0 ? undefined : packCount > 0 ? Download : undefined,
       accessibilityLabel: [t('Hors ligne', 'San entènèt'), packs.subtitle, packs.waiting].filter(Boolean).join('. '), onPress: openOffline },
   ].filter(Boolean) as PrepCard[];
 
-  // ── Ta progression: one small card per measured subject ──────────────────
+  // ── Ta progression: one small card per measured subject, ONE number (the ring, %) ──
   const subjectCards: SubjectRingCard[] = measuredAll.map(({ s, m }) => ({
     key: s.subject, subject: s.subject, name: subjectDisplayName(s.subject), bar: m!.bar,
-    value: String(m!.value).replace(/^(≈\s*)+/, '').trim(), unit: m!.unit.trim(),
     status: subjectStatus(s, standing.target20, standing.targetPct, valueMode, t),
     spoken: m!.spoken, onPress: () => openSubject(s.subject),
   }));
@@ -489,13 +487,13 @@ export default function ExamLandingScreen() {
   // ── Après le Bac / Ton examen tiles ─────────────────────────────────────
   const setupTitle = exam.kind === 'bac' ? (exam.track ? t('Changer de série', 'Chanje seri') : t('Choisir ta filière', 'Chwazi filyè ou'))
     : exam.kind === 'concours' ? t('École visée', 'Lekòl ou vize') : t('Ma classe', 'Klas mwen');
-  const afterTiles: MiniTile[] = [
+  const afterTiles: ExamLink[] = [
     prefacTile ? { key: 'prefac', testID: 'exam-row-prefac', art: artFor('examens.prefac'), title: 'Préfac', meta: t('Université', 'Inivèsite'),
       accessibilityLabel: t('Préfac, entrée à l’université', 'Prefak, antre nan inivèsite'), onPress: openPrefac } : null,
     !prefacTile ? { key: 'setup', testID: 'exam-row-setup', art: exam.kind === 'concours' ? artFor('examens.ecoleVisee') : artFor('examens.filiere'), title: setupTitle,
       meta: metaLine(examName, gradeName), onPress: openSheet } : null,
     { key: 'other', testID: 'exam-row-other', art: artFor('examens.autres'), title: t('Autres examens', 'Lòt egzamen'), meta: t('Toutes les classes', 'Tout klas yo'), onPress: openOther },
-  ].filter(Boolean) as MiniTile[];
+  ].filter(Boolean) as ExamLink[];
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -507,7 +505,6 @@ export default function ExamLandingScreen() {
         }]}>
           <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, color: colors.ink }}>
             {t('Examens', 'Egzamen')}
-            {headerHasDays ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{`   ${standing.daysLeft} j`}</Text> : null}
           </Text>
           <IconButton icon={History} color={colors.muted} accessibilityLabel={t('Mes résultats', 'Rezilta mwen yo')} onPress={() => { tapLight(); navigation.navigate('ExamHistory'); }} />
           <AvatarButton size={30} />
@@ -518,7 +515,7 @@ export default function ExamLandingScreen() {
         alwaysBounceVertical={false}
         ref={scrollRef}
         className="flex-1"
-        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + BOTTOM_FADE + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}
         onScroll={(e) => {
@@ -526,7 +523,7 @@ export default function ExamLandingScreen() {
           const c = y > 56; if (c !== compact) setCompact(c);
         }}
       >
-        {/* P4-R5: no subtitle line — the focal card's chip carries the countdown. */}
+        {/* No subtitle line when the focal card's meta says the countdown. */}
         <PackHeader
           title={t('Examens', 'Egzamen')}
           subtitle={headerHasDays ? null : subtitle}
@@ -558,16 +555,16 @@ export default function ExamLandingScreen() {
             </View>
           ) : null}
 
-          {/* The one focal card (R3/R5): the student's own exam — série /
-              session / countdown chips, "Mon niveau estimé" and the level
-              ring with the objectif as its tick (the same level Accueil reads).
+          {/* The one focal card: the student's own exam — one plain meta
+              line, the shared level label (myLevel.label, owner: "Niveau"),
+              "Objectif 16" and the level ring (the same level Accueil reads).
               Always drawn, so nothing pops in; only its level waits.
               ONE tap target (R4): the card opens the readiness page. */}
           <View style={{ marginTop: resume ? 4 : 12 }}>
             <ExamFocalCard
               title={focalTitle}
-              chips={chips}
-              levelLabel={levelState === 'measured' && myLevel ? myLevel.label : levelState === 'unmeasured' ? t('Niveau pas encore mesuré', 'Nivo poko mezire') : null}
+              meta=""
+              levelLabel={levelState === 'measured' && myLevel ? myLevel.label : levelState === 'unmeasured' ? t('Niveau à mesurer', 'Nivo pou mezire') : null}
               levelDetail={levelDetail}
               ring={missingGrade ? null : ring}
               art={exam.kind === 'concours' ? artFor('examens.prefac') : artFor('examens.bac')}
@@ -577,25 +574,14 @@ export default function ExamLandingScreen() {
             />
           </View>
 
-          {/* This week of the plan: tap a day, read its card. */}
-          {/* R4: hidden until the week holds at least one planned day (no strip of empty rings). */}
-          {own && vm.plan && weekHasPlan(vm.plan.week) ? (
-            <WeekPlan plan={vm.plan} ht={isCreole} t={t} onToday={startPlanItem} onPlan={openPlan} is9e={exam.kind === '9e'}
-              todayTask={today.task}
-              todayFirst={diagnosticFirst && today.today ? { label: today.today.title, meta: today.today.meta, Icon: today.today.Icon } : null}
-              todayDone={todayIsDone} busy={today.busy}
-              mockPaper={vm.mock ? { subject: vm.mock.subject, minutes: vm.mock.minutes } : null}
-              bacBlanc={bacBlancLine} onBacBlanc={bacBlancOn ? openBacBlanc : undefined} planLink={false} />
-          ) : null}
-
-          {/* Prépare-toi (P4-R5): every door as a small card in one carousel. */}
-          <ExamSectionTitle title={t('Prépare-toi', 'Prepare ou')} />
+          {/* Prépare-toi: every door as a ≤ 100pt card in one carousel. */}
+          <SectionTitle title={t('Prépare-toi', 'Prepare ou')} />
           <PrepCarousel cards={prepCards} gutter={PACK_GUTTER} />
 
           {/* Ta progression: one card per measured subject (ring + status), tap = its readiness page. */}
           {vm.loading.catalog ? (
             <>
-              <ExamSectionTitle title={t('Ta progression', 'Pwogrè ou')} />
+              <SectionTitle title={t('Ta progression', 'Pwogrè ou')} />
               <SkeletonGroup>
                 <Skeleton width="100%" height={112} radius={CORNER} />
               </SkeletonGroup>
@@ -613,22 +599,22 @@ export default function ExamLandingScreen() {
             null
           ) : (
             <>
-              <ExamSectionTitle title={t('Ta progression', 'Pwogrè ou')}
-                action={vm.subjects.length > subjectCards.length ? t('Tout voir', 'Wè tout') : undefined}
-                actionLabel={t(`Toutes les matières, ${vm.subjects.length}`, `Tout matyè yo, ${vm.subjects.length}`)}
-                onAction={() => setListOpen(true)} />
+              <SectionTitle title={t('Ta progression', 'Pwogrè ou')}
+                actionLabel={vm.subjects.length > subjectCards.length ? t('Tout voir', 'Wè tout') : undefined}
+                actionAccessibilityLabel={t(`Toutes les matières, ${vm.subjects.length}`, `Tout matyè yo, ${vm.subjects.length}`)}
+                onAction={() => { tapLight(); setListOpen(true); }} />
               <SubjectRingRail cards={subjectCards} gutter={PACK_GUTTER} />
             </>
           )}
 
-          {/* Après le Bac: Préfac + every other exam as two small tiles; the
+          {/* Après le Bac: Préfac + every other exam as plain rows; the
               filière (setup sheet) is the section's link. Other exams: the
               class / école visée + every other exam. */}
-          <ExamSectionTitle title={prefacTile ? t('Après le Bac', 'Apre Bak la') : t('Ton examen', 'Egzamen ou')}
-            action={prefacTile ? setupTitle : undefined}
-            actionLabel={exam.track ? t(`Série ${exam.track}, changer`, `Seri ${exam.track}, chanje`) : setupTitle}
+          <SectionTitle title={prefacTile ? t('Après le Bac', 'Apre Bak la') : t('Ton examen', 'Egzamen ou')}
+            actionLabel={prefacTile ? setupTitle : undefined}
+            actionAccessibilityLabel={exam.track ? t(`Série ${exam.track}, changer`, `Seri ${exam.track}, chanje`) : setupTitle}
             onAction={prefacTile ? openSheet : undefined} />
-          <MiniTiles tiles={afterTiles} />
+          <ExamLinkRows links={afterTiles} />
         </View>
       </ScrollView>
 

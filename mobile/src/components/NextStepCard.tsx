@@ -258,7 +258,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       break;
     case 'lesson': {
       eyebrow = lessonEyebrow(step);
-      title = step.lessonTitle || step.unitTitle || step.courseName;
+      title = step.lessonTitle || step.unitTitle || (step.courseName ? displayCourseName(step.courseName) : step.courseName);
       course = step.courseName || null;
       place = placeOf(step) || null;
       meta = statusOf(step) || null;
@@ -294,7 +294,7 @@ export function useNextStepModel(stepIn: NextStep | null | undefined, { onOpenRe
       const s = step.suggestion;
       if (s) {
         secondary.push({
-          label: `${t('Voir', 'Gade')} ${s.courseName}${s.courseLevel ? ` (${t('autre niveau', 'lòt nivo')})` : ''}`,
+          label: `${t('Voir', 'Gade')} ${displayCourseName(s.courseName)}${s.courseLevel ? ` (${t('autre niveau', 'lòt nivo')})` : ''}`,
           onPress: () => openLesson(s, 'uncovered-suggestion'),
         });
       }

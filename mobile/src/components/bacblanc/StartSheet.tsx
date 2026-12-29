@@ -31,10 +31,10 @@ export default function StartSheet({ paper, t, busy, onStart, onClose }: {
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
             <Icon as={Timer} color={colors.muted} size="sm" />
-            <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
           </View>
           {p.minutes ? (
-            <Text style={{ marginTop: 12, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.ink }}>
+            <Text style={{ marginTop: 12, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }}>
               {t('Le chrono ne s’arrête pas.', 'Kwonomèt la p ap kanpe.')}
             </Text>
           ) : null}
@@ -43,10 +43,10 @@ export default function StartSheet({ paper, t, busy, onStart, onClose }: {
             accessibilityRole="button"
             accessibilityLabel={t(`Commencer ${paperTitle(p.subject, p.year)}`, `Kòmanse ${paperTitle(p.subject, p.year)}`)}
             accessibilityState={{ busy: !!busy }}
-            style={({ pressed }) => ({ marginTop: 20, height: 48, borderRadius: CORNER, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.88 : 1 })}
+            style={({ pressed }) => ({ marginTop: 20, height: 48, borderRadius: CORNER, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
             {busy ? <ActivityIndicator color="#FFFFFF" /> : (
-              <Text style={{ fontFamily: fonts.heading, fontSize: 17, color: '#FFFFFF', letterSpacing: -0.2 }}>{t('Commencer', 'Kòmanse')}</Text>
+              <Text style={{ fontFamily: fonts.headingBold, fontSize: 15, color: '#FFFFFF' }}>{t('Commencer', 'Kòmanse')}</Text>
             )}
           </Press>
           <View style={{ alignItems: 'center', marginTop: 8 }}>

@@ -15,8 +15,11 @@ import { useArenaColors, arenaBoard as C } from '../../theme/arenaTheme';
 import { ArenaButton } from '../arena/ArenaKit';
 import PressableScale from '../ui/PressableScale';
 import { success, warn } from '../../utils/haptics';
-import { CORNER } from '../../theme/theme';
+import { CORNER, fonts } from '../../theme/theme';
 import Icon from '../ui/Icon';
+
+/** Body copy on the sweep scale: 15 regular, ~1.45 line height. */
+const BODY = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 22 } as const;
 
 const PAIRS = 6;
 // The night has one accent (coral); the cards speak in tonal steps.
@@ -135,7 +138,7 @@ export default function MemoireGame({
         <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 8 }]}>
           {isCreole ? 'Poko gen pè kat' : 'Aucune paire disponible'}
         </Text>
-        <Text style={[typeScale.body, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
+        <Text style={[BODY, { color: colors.muted, textAlign: 'center', marginBottom: 16 }]}>
           {isCreole ? 'Tounen pita, n ap ajoute kontni.' : 'Reviens plus tard, du contenu arrive.'}
         </Text>
         <ArenaButton

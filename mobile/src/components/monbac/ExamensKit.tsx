@@ -1,26 +1,25 @@
 /**
- * Examens, P4-R5 (owner: "do something similar [to Accueil] — a carousel and
- * other features that make the page more premium"). The pieces the Examens
- * root draws, in Accueil's lighter type: section titles 17 (the page's one
- * bold level), card titles 15 medium, meta 13 regular muted, icons where the
- * meaning is obvious, one 10pt corner, flat fills.
+ * Examens root pieces, P4-R5b (owner: keep the carousels, but every card is
+ * ≤ 100pt except the one Bac focal card; no filled pills; no Cette semaine —
+ * today's task lives on Accueil). Accueil's lighter type: card titles 15
+ * medium, meta 13 regular muted, one 10pt corner, flat fills. Section titles
+ * are the shared components/ui/SectionTitle.
  *
- *   ExamSectionTitle  17 title + optional muted link
- *   ExamFocalCard     the Baccalauréat card (≤ 112pt): chips (série, session,
- *                     countdown), the title, "Mon niveau estimé" and a level
- *                     ring whose tick marks the objectif
- *   LevelRing         the ring itself (value arc + objectif tick)
- *   PrepCarousel      Prépare-toi as a horizontal carousel of 140×120 cards
- *                     (snap, the next card peeking)
- *   SubjectRingRail   Ta progression: one small card per measured subject
- *   DayCard           Cette semaine's day card (Accueil's first-card style)
- *   MiniTiles         Après le Bac: two or three small tiles in one row
+ *   ExamFocalCard     the Baccalauréat card, the page's one larger element:
+ *                     the exam (17), ONE plain meta line "SES / Session 2027 /
+ *                     Bac dans 181 j", the shared level label, "Objectif 16",
+ *                     and the level ring
+ *   LevelRing         the ring itself (value arc, the number and its unit)
+ *   PrepCarousel      Prépare-toi: a carousel of 132×96 cards (the next one peeks)
+ *   SubjectRingRail   Ta progression: a carousel of 132×96 cards, one number
+ *                     per subject (the ring, in %)
+ *   ExamLinkRows      Après le Bac: plain 64pt rows
  */
 import React from 'react';
-import { View, Text, ScrollView, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Line } from 'react-native-svg';
-import { Hourglass, Gauge, type LucideIcon } from 'lucide-react-native';
-import { Press, ProgressRing } from '../bd';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { Gauge, ChevronRight } from 'lucide-react-native';
+import { Press, ProgressRing, quietGrey } from '../bd';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
 import { IllustrationTile, SubjectTile, type IllustrationName } from '../illustrations';
 import { Skeleton } from '../StateViews';
@@ -32,36 +31,19 @@ const TITLE_17 = { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, lett
 const ROW_15 = { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20 } as const;
 const META_13 = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 } as const;
 
-/* ── Section title ─────────────────────────────────────────────────────── */
+/** Every small card on the page (owner: ≤ 100pt; only the focal card is larger). */
+export const EXAM_CARD = { w: 132, h: 96, gap: 10 } as const;
 
-export function ExamSectionTitle({ title, action, onAction, actionLabel, first, style }: {
-  title: string; action?: string; onAction?: () => void; actionLabel?: string; first?: boolean; style?: StyleProp<ViewStyle>;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: first ? 16 : 28, marginBottom: 10, minHeight: 28 }, style]}>
-      <Text accessibilityRole="header" style={[TITLE_17, { flexShrink: 1, color: colors.ink }]}>{title}</Text>
-      {action && onAction ? (
-        <Press onPress={() => { tapLight(); onAction(); }} accessibilityRole="button" accessibilityLabel={actionLabel ?? action}
-          hitSlop={{ top: 8, bottom: 8, left: 12, right: 8 }}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>{action}</Text>
-        </Press>
-      ) : null}
-    </View>
-  );
-}
-
-/* ── Level ring (value arc + objectif tick) ────────────────────────────── */
+/* ── Level ring ────────────────────────────────────────────────────────── */
 
 /**
- * `value` / `target` are 0–100 shares of the scale (n/20 × 5, or the %).
- * The objectif is a short ink tick across the track at its angle, so the
- * gap between the arc and the goal reads at a glance (shape, not colour).
- * `empty`: the track alone with the gauge glyph (level not measured yet).
+ * `value` is a 0–100 share of the scale (n/20 × 5, or the %). No objectif
+ * mark on the ring (R5 reviews: an unlabeled tick read as a glitch); the
+ * card writes "Objectif 16" in words. `empty`: the track alone with the
+ * gauge glyph (level not measured yet).
  */
-export function LevelRing({ value, target, size = 72, stroke = 6, big, unit, empty }: {
-  value: number | null; target?: number | null; size?: number; stroke?: number;
+export function LevelRing({ value, size = 72, stroke = 6, big, unit, empty }: {
+  value: number | null; size?: number; stroke?: number;
   big?: string; unit?: string; empty?: boolean;
 }) {
   const { colors, isDark } = useTheme();
@@ -70,23 +52,14 @@ export function LevelRing({ value, target, size = 72, stroke = 6, big, unit, emp
   const cx = size / 2;
   const p = value == null ? 0 : Math.max(0, Math.min(100, value)) / 100;
   const track = isDark ? '#24324A' : '#DCE4F0';
-  let tick: React.ReactNode = null;
-  if (target != null && Number.isFinite(target)) {
-    const a = (Math.max(0, Math.min(100, target)) / 100) * 2 * Math.PI - Math.PI / 2;
-    const r1 = r - stroke / 2 - 3;
-    const r2 = r + stroke / 2 + 2;
-    tick = <Line x1={cx + r1 * Math.cos(a)} y1={cx + r1 * Math.sin(a)} x2={cx + r2 * Math.cos(a)} y2={cx + r2 * Math.sin(a)}
-      stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" />;
-  }
   return (
-    <View style={{ width: size, height: size }} testID="exam-level-ring">
+    <View style={{ width: size, height: size }} testID="exam-level-ring" importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size}>
         <Circle cx={cx} cy={cx} r={r} fill="none" stroke={track} strokeWidth={stroke} />
         {p > 0 ? (
           <Circle cx={cx} cy={cx} r={r} fill="none" stroke={colors.azure} strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={`${c * p} ${c}`} transform={`rotate(-90 ${cx} ${cx})`} />
         ) : null}
-        {tick}
       </Svg>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         {empty ? <AppIcon as={Gauge} color={colors.muted} size="md" /> : (
@@ -102,56 +75,41 @@ export function LevelRing({ value, target, size = 72, stroke = 6, big, unit, emp
 
 /* ── Focal card ────────────────────────────────────────────────────────── */
 
-export type FocalChip = { key: string; label: string; icon?: LucideIcon; accent?: boolean };
-
-function Chip({ c }: { c: FocalChip }) {
-  const { colors } = useTheme();
-  const ink = c.accent ? colors.azureInk : colors.ink;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 24, paddingHorizontal: 8, borderRadius: CORNER,
-      backgroundColor: c.accent ? colors.azureSoft : colors.bg }}>
-      {c.icon ? <AppIcon as={c.icon} color={ink} size="xs" /> : null}
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: ink, fontVariant: ['tabular-nums'] }}>{c.label}</Text>
-    </View>
-  );
-}
-
-/** The countdown chip: an hourglass + "182 j" (the page's one countdown). */
-export const countdownChip = (days: number): FocalChip => ({ key: 'days', label: `${days} j`, icon: Hourglass, accent: true });
-
 /**
- * The Baccalauréat card: ≤ 112pt, the page's one focal element. Left: chips,
- * the exam (17), the level label line (13). Right: the level ring (or the
- * exam's drawing when there is no own exam yet). One tap target.
+ * The Baccalauréat card, the page's one focal element. Left: the exam (17),
+ * one plain 13 muted meta line (série / session / countdown — the page's
+ * only countdown), then the level label and the objectif, each on its own
+ * line. Right: the level ring (or the exam's drawing without an own exam).
+ * One tap target.
  */
-export function ExamFocalCard({ title, chips, levelLabel, levelDetail, ring, art, loading, onPress, accessibilityLabel }: {
-  title: string; chips: FocalChip[];
-  /** "Mon niveau estimé" / "Niveau pas encore mesuré". */
+export function ExamFocalCard({ title, meta, levelLabel, levelDetail, ring, art, loading, onPress, accessibilityLabel }: {
+  title: string;
+  /** "SES / Session 2027 / Bac dans 181 j" — plain text, never chips. */
+  meta?: string | null;
+  /** The shared level label (myLevel.label, "Niveau") / "Niveau à mesurer". */
   levelLabel?: string | null;
-  /** "Objectif 14 / hors français" (13 muted, after the label). */
+  /** "Objectif 16" (its own 13 muted line under the label). */
   levelDetail?: string | null;
-  ring?: { value: number | null; target?: number | null; big?: string; unit?: string; empty?: boolean } | null;
+  ring?: { value: number | null; big?: string; unit?: string; empty?: boolean } | null;
   art?: IllustrationName; loading?: boolean;
   onPress: () => void; accessibilityLabel: string;
 }) {
   const { colors } = useTheme();
+  const measured = !!ring && !ring.empty;
   return (
     <Press testID="exam-goal-card" onPress={() => { tapLight(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: CORNER, paddingVertical: 12, paddingLeft: 16, paddingRight: 14, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: CORNER, paddingVertical: 14, paddingLeft: 16, paddingRight: 14, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {chips.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 }} testID="exam-goal-chips">
-              {chips.map((c) => <Chip key={c.key} c={c} />)}
-            </View>
-          ) : null}
-          <Text numberOfLines={1} style={[TITLE_17, { lineHeight: 20, color: colors.ink }]}>{title}</Text>
-          {loading ? <Skeleton width="70%" height={14} radius={CORNER} style={{ marginTop: 4 }} />
+          <Text numberOfLines={1} style={[TITLE_17, { color: colors.ink }]}>{title}</Text>
+          {meta ? <Text testID="exam-goal-meta" numberOfLines={1} style={[META_13, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{meta}</Text> : null}
+          {loading ? <Skeleton width="60%" height={14} radius={CORNER} style={{ marginTop: 10 }} />
             : levelLabel ? (
-              <Text testID={ring && !ring.empty ? 'exam-goal-level' : 'exam-goal-unmeasured'} numberOfLines={2} style={[META_13, { marginTop: 2, color: colors.muted }]}>
-                <Text style={{ fontFamily: fonts.medium, color: ring && !ring.empty ? colors.ink : colors.muted }}>{levelLabel}</Text>
-                {levelDetail ? ` / ${levelDetail}` : ''}
-              </Text>
+              <View style={{ marginTop: 8 }}>
+                <Text testID={measured ? 'exam-goal-level' : 'exam-goal-unmeasured'} numberOfLines={1}
+                  style={[META_13, { fontFamily: fonts.medium, color: measured ? colors.ink : colors.muted }]}>{levelLabel}</Text>
+                {levelDetail ? <Text testID="exam-goal-target" numberOfLines={1} style={[META_13, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{levelDetail}</Text> : null}
+              </View>
             ) : null}
         </View>
         {loading ? <Skeleton width={72} height={72} radius={36} />
@@ -164,15 +122,12 @@ export function ExamFocalCard({ title, chips, levelLabel, levelDetail, ring, art
 
 /* ── Prépare-toi carousel ──────────────────────────────────────────────── */
 
-export const PREP_CARD_W = 140;
-const PREP_GAP = 10;
+export const PREP_CARD_W = EXAM_CARD.w;
 
 export type PrepCard = {
   key: string; title: string; art: IllustrationName;
-  /** One 13pt line with a real number ("324 sujets", "2 / 6 séances"). */
+  /** One 13pt line with a real number ("324 sujets", "2/6 séances"). */
   meta?: string | null;
-  /** A small icon before the meta when its meaning is obvious. */
-  icon?: LucideIcon;
   /** A live state replaces the meta ("En cours" dot + "4 / 11"). */
   live?: string | null;
   /** A count badge (mistakes due), top-right. */
@@ -185,25 +140,26 @@ function PrepTile({ c }: { c: PrepCard }) {
   return (
     <Press testID={c.testID} onPress={() => { tapLight(); c.onPress(); }} accessibilityRole="button"
       accessibilityLabel={c.accessibilityLabel ?? [c.title, c.live, c.meta].filter(Boolean).join(', ')}
-      style={({ pressed }) => ({ width: PREP_CARD_W, height: 120, padding: 12, borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ width: EXAM_CARD.w, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
+        borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <IllustrationTile name={c.art} size={44} />
+        <IllustrationTile name={c.art} size={40} />
         {c.badge != null && c.badge > 0 ? (
-          <View style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: CORNER, backgroundColor: colors.azureFill, alignItems: 'center', justifyContent: 'center' }}>
             <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 13, color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>{c.badge > 99 ? '99+' : String(c.badge)}</Text>
           </View>
         ) : null}
       </View>
       <View style={{ flex: 1 }} />
-      <Text numberOfLines={1} style={[ROW_15, { color: colors.ink }]}>{c.title}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[ROW_15, { color: colors.ink }]}>{c.title}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 18 }}>
         {c.live ? (
           <>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} />
-            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.successInk }}>{c.live}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.successInk }}>{c.live}</Text>
           </>
-        ) : c.icon ? <AppIcon as={c.icon} color={colors.muted} size="xs" /> : null}
-        {c.meta ? <Text numberOfLines={1} style={[META_13, { flexShrink: 1, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{c.live ? ` ${c.meta}` : c.meta}</Text> : null}
+        ) : null}
+        {c.meta ? <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[META_13, { flexShrink: 1, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{c.live ? ` ${c.meta}` : c.meta}</Text> : null}
       </View>
     </Press>
   );
@@ -213,9 +169,9 @@ export function PrepCarousel({ cards, gutter = EXAM_GUTTER }: { cards: PrepCard[
   if (!cards.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
-      snapToInterval={PREP_CARD_W + PREP_GAP} snapToAlignment="start"
+      snapToInterval={EXAM_CARD.w + EXAM_CARD.gap} snapToAlignment="start"
       style={{ marginHorizontal: -gutter }}
-      contentContainerStyle={{ paddingHorizontal: gutter, gap: PREP_GAP }} testID="exam-prep-carousel">
+      contentContainerStyle={{ paddingHorizontal: gutter, gap: EXAM_CARD.gap }} testID="exam-prep-carousel">
       {cards.map((c) => <PrepTile key={c.key} c={c} />)}
     </ScrollView>
   );
@@ -223,45 +179,40 @@ export function PrepCarousel({ cards, gutter = EXAM_GUTTER }: { cards: PrepCard[
 
 /* ── Ta progression rail ───────────────────────────────────────────────── */
 
-export const SUBJECT_CARD_W = 144;
+export const SUBJECT_CARD_W = EXAM_CARD.w;
 
 export type SubjectRingCard = {
   key: string; name: string; subject: string;
-  /** 0–100 share of the scale. */
+  /** 0–100 share of the scale; the ring's arc AND its one number ("62 %"). */
   bar: number;
-  /** The number in the ring ("12" or "62"). */
-  value: string;
-  /** "/20" or "%". */
-  unit: string;
-  /** "1 à travailler" (amber) / "À jour" (green), else the unit line. */
-  status?: { tone: 'warn' | 'ok'; word: string } | null;
+  /** The spoken mark ("environ 12 sur 20") and status, for the label. */
   spoken: string;
+  status?: { tone: 'warn' | 'ok'; word: string } | null;
   onPress: () => void;
 };
+
+/** The one number a subject card shows: the ring's share, in %. */
+export const subjectPct = (bar: number) => `${Math.round(Math.max(0, Math.min(100, bar)))}%`;
 
 export function SubjectRingRail({ cards, gutter = EXAM_GUTTER }: { cards: SubjectRingCard[]; gutter?: number }) {
   const { colors } = useTheme();
   if (!cards.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
-      snapToInterval={SUBJECT_CARD_W + PREP_GAP} snapToAlignment="start"
+      snapToInterval={EXAM_CARD.w + EXAM_CARD.gap} snapToAlignment="start"
       style={{ marginHorizontal: -gutter }}
-      contentContainerStyle={{ paddingHorizontal: gutter, gap: PREP_GAP }} testID="exam-progress-rail">
+      contentContainerStyle={{ paddingHorizontal: gutter, gap: EXAM_CARD.gap }} testID="exam-progress-rail">
       {cards.map((c) => (
         <Press key={c.key} onPress={() => { tapLight(); c.onPress(); }} accessibilityRole="button" accessibilityLabel={[c.name, c.spoken, c.status?.word].filter(Boolean).join(', ')}
-          style={({ pressed }) => ({ width: SUBJECT_CARD_W, padding: 12, gap: 8, borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
+          style={({ pressed }) => ({ width: EXAM_CARD.w, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
+            borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <SubjectTile subject={c.subject} size={40} />
-            <ProgressRing value={c.bar} size={40} stroke={4} label={c.value} />
+            <View testID="exam-progress-value"><ProgressRing value={c.bar} size={40} stroke={4} label={subjectPct(c.bar)} /></View>
           </View>
-          <View style={{ flex: 1, justifyContent: 'space-between' }}>
-            <Text numberOfLines={2} style={[ROW_15, { color: colors.ink }]}>{c.name}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 18 }}>
-              {c.status ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.status.tone === 'warn' ? colors.warn : colors.success }} /> : null}
-              <Text testID="exam-progress-value" numberOfLines={1} style={[META_13, { flexShrink: 1, color: colors.muted, fontVariant: ['tabular-nums'] }]}>
-                {c.status ? c.status.word : `≈ ${c.value}${c.unit === '%' ? ' %' : ' /20'}`}
-              </Text>
-            </View>
+          <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+            {/* Two lines: "Histoire-Géographie" never truncates in the peeking card. */}
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.ink }}>{c.name}</Text>
           </View>
         </Press>
       ))}
@@ -269,62 +220,26 @@ export function SubjectRingRail({ cards, gutter = EXAM_GUTTER }: { cards: Subjec
   );
 }
 
-/* ── Day card (Cette semaine) ──────────────────────────────────────────── */
+/* ── Après le Bac rows ─────────────────────────────────────────────────── */
 
-/**
- * Accueil's first-card language at full width: the subject's art (40), the
- * title (15 medium), one 13pt line; today = azure wash + "Aujourd'hui" chip.
- * A day that cannot be started is quiet (no chevron, no wash).
- */
-export function DayCard({ title, meta, subject, art, today, todayWord, quiet, status, onPress, accessibilityLabel, testID }: {
-  title: string; meta?: React.ReactNode; subject?: string | null; art: IllustrationName;
-  today?: boolean; todayWord: string; quiet?: boolean; status?: React.ReactNode;
-  onPress?: () => void; accessibilityLabel: string; testID?: string;
-}) {
-  const { colors } = useTheme();
-  const body = (pressed: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: CORNER, marginTop: 10,
-      backgroundColor: today ? colors.azureSoft : colors.surface, opacity: pressed ? 0.8 : 1 }}>
-      <View style={{ opacity: quiet ? 0.6 : 1 }}>
-        {subject ? <SubjectTile subject={subject} topic={title} size={40} /> : <IllustrationTile name={art} size={40} />}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={[ROW_15, { color: colors.ink }]}>{title}</Text>
-        {status ?? (meta ? (typeof meta === 'string'
-          ? <Text numberOfLines={1} style={[META_13, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{meta}</Text> : meta) : null)}
-      </View>
-      {today ? (
-        <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: CORNER, backgroundColor: colors.azureFill }}>
-          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: '#FFFFFF' }}>{todayWord}</Text>
-        </View>
-      ) : null}
-    </View>
-  );
-  if (!onPress) return <View testID={testID} accessible accessibilityLabel={accessibilityLabel}>{body(false)}</View>;
+export type ExamLink = { key: string; title: string; meta?: string | null; art: IllustrationName; onPress: () => void; accessibilityLabel?: string; testID?: string };
+
+/** Plain 64pt rows (no tinted card): 40 art, 15 title, 13 meta, a quiet chevron. */
+export function ExamLinkRows({ links }: { links: ExamLink[] }) {
+  const { colors, isDark } = useTheme();
   return (
-    <Press testID={testID} onPress={() => { tapLight(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
-      {({ pressed }: { pressed: boolean }) => body(pressed)}
-    </Press>
-  );
-}
-
-/* ── Après le Bac tiles ────────────────────────────────────────────────── */
-
-export type MiniTile = { key: string; title: string; meta?: string | null; art: IllustrationName; onPress: () => void; accessibilityLabel?: string; testID?: string };
-
-export function MiniTiles({ tiles }: { tiles: MiniTile[] }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: 10 }}>
-      {tiles.map((x) => (
+    <View>
+      {links.map((x, i) => (
         <Press key={x.key} testID={x.testID} onPress={() => { tapLight(); x.onPress(); }} accessibilityRole="button"
           accessibilityLabel={x.accessibilityLabel ?? [x.title, x.meta].filter(Boolean).join(', ')}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, padding: 12, gap: 8, borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12,
+            borderBottomWidth: i < links.length - 1 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
           <IllustrationTile name={x.art} size={40} />
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={[ROW_15, { color: colors.ink }]}>{x.title}</Text>
             {x.meta ? <Text numberOfLines={1} style={[META_13, { color: colors.muted }]}>{x.meta}</Text> : null}
           </View>
+          <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
         </Press>
       ))}
     </View>

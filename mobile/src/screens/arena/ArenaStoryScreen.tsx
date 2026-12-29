@@ -25,7 +25,7 @@ import {
 } from '../../../../shared/arenaStory';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../../data/triviaData';
 import { QuizPlayer, toPrepared, type PreparedQuestion } from '../TriviaScreen';
-import { ArenaButton, ArenaScreen } from '../../components/arena/ArenaKit';
+import { ArenaButton, ArenaScreen, ArenaHeader, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import arenaHaptics from '../../components/arena/arenaHaptics';
 import Avatar from '../../components/arena/art/avatars/Avatar';
 import StoryMapArt from '../../components/arena/city/StoryMapArt';
@@ -165,7 +165,7 @@ export default function ArenaStoryScreen() {
         : won ? t('Étape réussie !', 'Etap la pase !') : t('Pas cette fois…', 'Pa fwa sa a…');
     return (
       <ArenaScreen occasion={finale ? 'championship' : 'everyday'}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 28, paddingBottom: 48, gap: 18, alignItems: 'center' }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 28, paddingBottom: 48, gap: 16, alignItems: 'center' }}>
           {isBoss ? <Avatar seed={chapter.boss.name} size={88} mood={won ? 'recovering' : 'celebrating'} still={reduce} /> : null}
           <Text style={[arenaType.status, { color: C.muted }]}>{chapter.dept} / {isBoss ? chapter.boss.name : t(`Étape ${stageIdx + 1}`, `Etap ${stageIdx + 1}`)}</Text>
           <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>{headline}</Text>
@@ -177,11 +177,11 @@ export default function ArenaStoryScreen() {
           >
             {[0, 1, 2].map((i) => {
               const on = i < result.stars;
-              const star = <AppIcon as={Circle} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 64 : 50} />;
+              const star = <AppIcon as={Circle} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 44 : 36} />;
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 35, color: C.ink, fontVariant: ['tabular-nums'] }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>
             {result.score}<Text style={[arenaType.title, { color: C.muted }]}> / {result.total}</Text>
           </Text>
           <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
@@ -228,24 +228,18 @@ export default function ArenaStoryScreen() {
   const chapterOpen = isUnlocked(progress, chapterIdx, 0);
   const goStage = chapterGoStage(progress, chapterIdx);
   const prevDept = STORY_CHAPTERS[Math.max(0, chapterIdx - 1)].dept;
-  const mapW = Math.min(width - 32, 560);
+  const mapW = Math.min(width - ARENA_GUTTER * 2, 560);
 
   return (
     <ArenaScreen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
-        <PressableScale
-          onPress={back}
-          accessibilityRole="button"
-          accessibilityLabel={t('Retour', 'Retounen')}
-          pressedScale={0.94}
-          style={{ width: 44, height: 44, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceRaised }}
-        >
-          <AppIcon as={ChevronLeft} color={C.inkSoft} size="lg" />
-        </PressableScale>
-        <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, flex: 1 }]}>{t('Le tour d’Ayiti', 'Tou Ayiti a')}</Text>
-      </View>
+      <ArenaHeader
+        onBack={back}
+        backLabel={t('Retour', 'Retounen')}
+        crumb={t('Arène / Mode histoire', 'Arèn / Mòd istwa')}
+        title={t('Le tour d’Ayiti', 'Tou Ayiti a')}
+      />
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <AppIcon as={Circle} color={C.gold} fill={C.gold} size="md" />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
@@ -350,7 +344,7 @@ export default function ArenaStoryScreen() {
         </View>
 
         {!chapterOpen ? (
-          <View style={{ gap: 10, padding: 16, backgroundColor: C.surface }}>
+          <View style={{ gap: 10, padding: 16, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>{t(`Bats le boss de ${prevDept} pour ouvrir ce chapitre.`, `Bat bòs ${prevDept} pou w louvri chapit sa a.`)}</Text>
             {next ? <ArenaButton variant="secondary" label={t('Chapitre en cours', 'Chapit k ap fèt la')} onPress={() => setPicked(next.chapter)} /> : null}
           </View>

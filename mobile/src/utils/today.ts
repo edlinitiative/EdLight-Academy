@@ -27,6 +27,7 @@
  */
 import type { DiagnosticSummary, DiagnosticWeak } from './diagnosticSummary';
 import { isDiagnosticDay } from './diagnosticSummary';
+import { subjectLabel } from './subjectName';
 import type { CalendarItem } from './studyCalendar';
 import { dailyMinutesFor, localDateKey, todayDailySize, type DailySize } from './dailyPractice';
 import { weakestChapterTitle } from './reminderFocus';
@@ -52,6 +53,12 @@ export type Today = {
   icon: TodayIcon;
   /** One data line ("Q 7/20 / 18 min", "10 questions / 15 min", "Fait / 8/10"), or null. */
   meta: string | null;
+  /** The same facts as numbers, for icon displays (Accueil cards): never
+   *  parse `meta` back. Null when the line has no such fact. */
+  questions?: number | null;
+  minutes?: number | null;
+  /** The subject key the task works on (weak set, practice / mock day), else null. */
+  subject?: string | null;
   /** 'daily' only: which plan item today is. */
   variant?: 'practice' | 'mock' | 'bacBlanc';
   start: TodayStart;
@@ -114,6 +121,7 @@ export function resolveToday(input: TodayInput): Today | null {
   if (draft && !input.diagnosticDone && !((draft.answered || 0) > 0)) {
     return make({
       kind: 'diagnostic', label: diagTitle, title: diagTitle, icon: 'gauge', meta: diagMeta,
+      questions: DIAGNOSTIC_QUESTIONS, minutes: DIAGNOSTIC_TOTAL_MINUTES,
       start: { action: 'resume', examId: draft.examId, level: draft.level },
     });
   }
@@ -124,6 +132,7 @@ export function resolveToday(input: TodayInput): Today | null {
     const meta = `Q ${Math.min(answered + 1, total)}/${total}${SEP}${diagnosticMinutesLeft(answered, total)} min`;
     return make({
       kind: 'diagnostic-resume', label: tr('Reprendre', 'Kontinye'), title: diagTitle, icon: 'gauge', meta,
+      questions: Math.max(0, total - answered), minutes: diagnosticMinutesLeft(answered, total),
       start: { action: 'resume', examId: draft.examId, level: draft.level },
     });
   }
@@ -132,6 +141,7 @@ export function resolveToday(input: TodayInput): Today | null {
   if (!input.isAuthenticated && !input.diagnosticDone) {
     return make({
       kind: 'diagnostic', label: diagTitle, title: diagTitle, icon: 'gauge', meta: diagMeta,
+      questions: DIAGNOSTIC_QUESTIONS, minutes: DIAGNOSTIC_TOTAL_MINUTES,
       start: { action: 'diagnostic' },
     });
   }
@@ -159,6 +169,7 @@ export function resolveToday(input: TodayInput): Today | null {
       return make({
         kind: 'weak-set', label: dailyTitle, title, icon: 'target',
         meta: tr(`${count} questions${SEP}${minutes} min`, `${count} kesyon${SEP}${minutes} min`),
+        questions: count, minutes, subject: target.subject ?? null,
         start: { action: 'weak-set', chapterId: target.chapterId, subject: target.subject, title, count, check },
       });
     }
@@ -175,6 +186,7 @@ export function resolveToday(input: TodayInput): Today | null {
     return make({
       kind: 'daily', variant, label, title: label, icon: 'file',
       meta: mins >= 60 ? tr(`${Math.round(mins / 60)} h`, `${Math.round(mins / 60)} è`) : `${mins} min`,
+      minutes: mins, subject: variant === 'mock' ? (item?.subject ?? null) : null,
       start: { action: 'daily', item },
     });
   }
@@ -182,6 +194,7 @@ export function resolveToday(input: TodayInput): Today | null {
   return make({
     kind: 'daily', variant, label: dailyTitle, title: dailyTitle, icon: 'target',
     meta: tr(`${size.count} questions${SEP}${size.minutes} min`, `${size.count} kesyon${SEP}${size.minutes} min`),
+    questions: size.count, minutes: size.minutes, subject: item?.kind === 'practice' ? (item.subject ?? null) : null,
     start: { action: 'daily', item },
   });
 }
@@ -220,7 +233,7 @@ export function tomorrowPreview(
   const tomorrow = localDateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
   const item = (cal.items ?? []).find((c) => c.date === tomorrow);
   if (!item || item.kind === 'rest') return null;
-  const name = (s: string) => (opts.subjectName ? opts.subjectName(s) : s);
+  const name = (s: string) => (opts.subjectName ? opts.subjectName(s) : subjectLabel(s));
   if (item.kind === 'bacBlanc') return { kind: 'bacBlanc', chapterTitle: null, isChapter: false, subject: null, count: null, minutes: item.minutes || null };
   const subject = item.subject ?? null;
   if (item.kind === 'mock') return { kind: 'mock', chapterTitle: subject ? name(subject) : null, isChapter: false, subject, count: null, minutes: item.minutes || null };
@@ -247,7 +260,7 @@ export function dailyMixLabel(
   lead: string | null | undefined,
   subjects: readonly string[] | null | undefined,
   t: (fr: string, ht: string) => string = (fr) => fr,
-  nameOf: (s: string) => string = (s) => s,
+  nameOf: (s: string) => string = subjectLabel,
 ): string {
   const list = Array.from(new Set((subjects ?? []).filter(Boolean)));
   const head = lead || list[0] || '';

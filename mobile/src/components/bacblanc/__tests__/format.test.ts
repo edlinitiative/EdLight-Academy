@@ -31,7 +31,7 @@ describe('Bac blanc format', () => {
   });
 
   it('titles, points and the sans line', () => {
-    expect(paperTitle('Mathématiques', 2024)).toBe('Mathématiques 2024');
+    expect(paperTitle('Mathématiques', 2024)).toBe('Maths 2024');
     expect(paperTitle('Français', null)).toBe('Français');
     expect(ptsLabel(100, ht)).toBe('100 pwen');
     expect(withoutLabel(['Français'], fr)).toBe('sans Français');

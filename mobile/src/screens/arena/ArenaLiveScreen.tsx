@@ -19,7 +19,7 @@ import { useColors, typeScale, fonts } from '../../theme/theme';
 import { useArenaColors, arenaType, arenaBoard as C } from '../../theme/arenaTheme';
 import { warn } from '../../utils/haptics';
 import arenaHaptics from '../../components/arena/arenaHaptics';
-import { ArenaScreen, ArenaStateView, ArenaPanel, StaleBanner } from '../../components/arena/ArenaKit';
+import { ArenaScreen, ArenaStateView, ArenaPanel, StaleBanner, ARENA_GUTTER } from '../../components/arena/ArenaKit';
 import { phaseLine } from '../../components/arena/arenaPhaseCopy';
 import { useReduceMotion } from '../../utils/motion';
 import { spring, duration, easing } from '../../theme/motion';
@@ -235,7 +235,7 @@ export default function ArenaLiveScreen() {
   return (
     <ArenaScreen world={false} edges={['top', 'bottom']}>
       {/* ── Head: where we are, and what this answer is worth ───────────── */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12 }}>
+      <View style={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 10, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={[arenaType.name, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>
@@ -265,9 +265,19 @@ export default function ArenaLiveScreen() {
 
           <TierRing ring={ring} active={answerable && !locked} isCreole={isCreole} />
         </View>
+        {/* Progress through the round: a thin calm track, like the lesson quiz. */}
+        {tournament?.questionCount ? (
+          <View
+            accessible={false}
+            importantForAccessibility="no-hide-descendants"
+            style={{ height: 4, borderRadius: 2, marginTop: 22, backgroundColor: C.surfaceRaised, overflow: 'hidden' }}
+          >
+            <View style={{ height: 4, borderRadius: 2, backgroundColor: C.signal, width: `${Math.min(100, Math.round((((index ?? 0) + 1) / tournament.questionCount) * 100))}%` }} />
+          </View>
+        ) : null}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         {stale || phase === 'reconnecting' ? (
           <View style={{ marginBottom: 12 }}><StaleBanner t={t} onRetry={live.retry} /></View>
         ) : null}
@@ -308,10 +318,10 @@ export default function ArenaLiveScreen() {
                   <MathText text={prompt} />
                 </View>
               ) : (
-                <View style={{ padding: 14, gap: 10, backgroundColor: C.surfaceRaised }}>
+                <View style={{ paddingVertical: 4 }}>
                   {/* The category already sits under "Question n / N" in the
-                      head, so the card carries the prompt alone. */}
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: C.ink }}>{prompt}</Text>
+                      head; the question reads as plain text, no box (sweep). */}
+                  <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: C.ink }}>{prompt}</Text>
                 </View>
               )}
             </StageEnter>
@@ -541,13 +551,13 @@ function AnswerOption({
     if (!revealed || reduceMotion) return;
     if (isCorrectOpt) {
       scale.value = withSequence(
-        withTiming(1.06, { duration: 130, easing: Easing.out(Easing.quad) }),
+        withTiming(1.03, { duration: 150, easing: Easing.out(Easing.quad) }),
         withSpring(1, spring.select),
       );
     } else if (isSelected) {
       shake.value = withSequence(
-        withTiming(-6, { duration: 50, easing: Easing.linear }),
-        withRepeat(withTiming(6, { duration: 70, easing: Easing.linear }), 4, true),
+        withTiming(-3, { duration: 60, easing: Easing.linear }),
+        withRepeat(withTiming(3, { duration: 80, easing: Easing.linear }), 2, true),
         withTiming(0, { duration: 50, easing: Easing.linear }),
       );
     }
@@ -571,7 +581,7 @@ function AnswerOption({
       bgColor = C.dangerSoft; labelBg = C.danger; labelText = C.marine;
     }
   } else if (isSelected) {
-    bgColor = C.coral; labelBg = C.marine; labelText = C.ink; textColor = C.onCoral;
+    bgColor = C.coral; labelBg = 'rgba(255,255,255,0.22)'; labelText = C.onCoral; textColor = C.onCoral;
   }
 
   return (
@@ -583,13 +593,13 @@ function AnswerOption({
         accessibilityRole="button"
         accessibilityState={{ disabled: locked, selected: isSelected }}
         style={{
-          flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72,
+          flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56,
           paddingHorizontal: 14, paddingVertical: 12, backgroundColor: bgColor, borderRadius: CORNER,
           opacity: locked && !isSelected && !revealed ? 0.6 : 1,
         }}
       >
         <View style={{
-          width: 44, height: 44, borderRadius: CORNER,
+          width: 32, height: 32, borderRadius: CORNER,
           alignItems: 'center', justifyContent: 'center', backgroundColor: labelBg,
         }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: labelText }}>{label}</Text>
@@ -597,12 +607,10 @@ function AnswerOption({
         <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: textColor, flex: 1 }}>
           {opt}
         </Text>
-        {revealed && isCorrectOpt ? <Icon as={Check} color={C.success} size="lg" /> : null}
-        {revealed && isSelected && !isCorrectOpt ? <Icon as={X} color={C.danger} size="lg" /> : null}
+        {revealed && isCorrectOpt ? <Icon as={Check} color={C.success} size="md" /> : null}
+        {revealed && isSelected && !isCorrectOpt ? <Icon as={X} color={C.danger} size="md" /> : null}
         {!revealed && isSelected ? (
-          <View style={{ width: 28, height: 28, borderRadius: CORNER, backgroundColor: C.marine, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon as={Check} color={C.ink} size="sm" />
-          </View>
+          <Icon as={Check} color={C.onCoral} size="md" />
         ) : null}
       </TouchableOpacity>
     </Animated.View>
@@ -637,13 +645,13 @@ function SchoolPosition({ line, isCreole }: {
 
   return (
     <View style={{
-      gap: 10, padding: 14, borderRadius: CORNER,
+      gap: 8, padding: 16, borderRadius: CORNER,
       backgroundColor: colors.surface, alignItems: 'center',
     }}>
       <Text style={[arenaType.label, { color: colors.muted }]}>
         {t('Ton école', 'Lekòl ou')}
       </Text>
-      <Text numberOfLines={1} style={[typeScale.h1, { color: colors.ink }]}>{line.short}</Text>
+      <Text numberOfLines={1} style={[arenaType.title, { color: colors.ink }]}>{line.short}</Text>
       {/* `rank` is 0 for a school that cannot compete — "0e" is a number we
           would be inventing, so it is simply not shown. */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
@@ -660,13 +668,9 @@ function SchoolPosition({ line, isCreole }: {
         </Text>
       </View>
 
-      <View style={{
-        flexDirection: 'row', alignItems: 'center', gap: 7,
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: CORNER,
-        backgroundColor: line.inFive ? colors.successSoft : colors.warnSoft,
-      }}>
-        {line.inFive ? <Icon as={Check} color={colors.success} size="sm" /> : <Icon as={Zap} color={colors.warn} size="sm" />}
-        <Text style={[typeScale.label, { color: line.inFive ? colors.success : colors.warn }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: line.inFive ? colors.success : colors.warn }} />
+        <Text style={[arenaType.status, { color: colors.ink }]}>
           {line.inFive
             ? t(`Tu es dans les ${line.teamSize}`, `Ou nan ${line.teamSize} yo`)
             : t(`Pas encore dans les ${line.teamSize}`, `Ou poko nan ${line.teamSize} yo`)}

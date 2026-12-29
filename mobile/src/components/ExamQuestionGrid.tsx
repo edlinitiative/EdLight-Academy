@@ -88,10 +88,10 @@ export default function ExamQuestionGrid({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(11,18,32,0.4)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
-      <View style={{ maxHeight: '80%', backgroundColor: colors.bg, paddingBottom: insets.bottom + 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
+      <View style={{ maxHeight: '80%', backgroundColor: colors.bg, borderTopLeftRadius: 10, borderTopRightRadius: 10, overflow: 'hidden', paddingBottom: insets.bottom + 16 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 10, paddingTop: 14, paddingBottom: 8 }}>
           <View style={{ flex: 1 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 20, letterSpacing: -0.4, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Ta progression', 'Pwogrè ou')}</Text>
             <Text style={[typeScale.meta, { color: colors.faint, fontVariant: ['tabular-nums'] }]}>
               {plannedTotal - unanswered.length}/{plannedTotal} {t('répondues', 'reponn')}
             </Text>
@@ -101,7 +101,7 @@ export default function ExamQuestionGrid({
           </PressableScale>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8, gap: 18 }}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 18 }}>
           {groups.map((g, gi) => {
             const cells: number[] = [];
             for (let i = g.start; i <= g.end; i++) if (counted(i)) cells.push(i);

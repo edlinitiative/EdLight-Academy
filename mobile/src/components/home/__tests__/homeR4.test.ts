@@ -21,13 +21,16 @@ describe('myLevel: one selector for Accueil and Examens', () => {
     expect(myLevel({ standing: { mode: 'none' }, summary: null, t: fr })).toBeNull();
     expect(myLevel({ standing: { mode: 'estimate' }, summary: { estimate20: null }, t: fr })).toBeNull();
   });
-  it('is labelled "Mon niveau estimé" with no ≈ in the value', () => {
+  it('is labelled just "Niveau" (owner), no ≈ in the value; the nuance is spoken', () => {
     const l = myLevel({ standing: { mode: 'estimate', estimate20: 11, excluded: ['Français'] }, summary: null, t: fr })!;
-    expect(l.label).toBe('Mon niveau estimé');
+    expect(l.label).toBe('Niveau');
+    expect(l).toMatchObject({ number: '11', unitText: '/20' });
+    expect(l.spoken).toMatch(/Niveau estimé/);
+    expect(l.spoken).toMatch(/hors français/);
     expect(l.text).not.toMatch(/≈/);
     expect(l.without).toBe('hors français');
     expect(l.spoken).toMatch(/environ 11 sur 20/);
-    expect(myLevel({ standing: { mode: 'estimate', estimate20: 11, excluded: ['Français'] }, summary: null, t: ht })!.label).toBe('Nivo mwen estime');
+    expect(myLevel({ standing: { mode: 'estimate', estimate20: 11, excluded: ['Français'] }, summary: null, t: ht })!.label).toBe('Nivo');
   });
 });
 
@@ -43,8 +46,9 @@ describe('todayTaskOf: the row, the bar and Examens name the same task', () => {
   });
   it('a practice day is titled as Mon plan / Examens title the day (the subject)', () => {
     const item = { kind: 'practice' as const, subject: 'economie', minutes: 15 };
-    const task = todayTaskOf({ today: { kind: 'daily', variant: 'practice', title: 'Entraînement du jour', meta: '10 questions / 15 min' }, item, t: fr, nameOf })!;
+    const task = todayTaskOf({ today: { kind: 'daily', variant: 'practice', title: 'Entraînement du jour', meta: '10 questions / 15 min', questions: 10, minutes: 15, subject: 'economie' }, item, t: fr, nameOf })!;
     expect(task.title).toBe('Économie');
+    expect(task.subject).toBe('economie');
     expect(task.title).toBe(planDayTitle(item, fr, nameOf));
     expect(task.meta).toBe('10 questions / 15 min');
     expect(task).toMatchObject({ questions: 10, minutes: 15 });
@@ -64,6 +68,15 @@ describe('todayTaskOf: the row, the bar and Examens name the same task', () => {
     expect(todayTaskOf({ today: { kind: 'diagnostic-resume', title: 'Mesurer mon niveau', meta: 'Q 7/20 / 18 min' }, item: null, t: fr, nameOf })!.verb).toBe('Reprendre le test');
     const done = todayTaskOf({ today: { kind: 'done', title: 'Entraînement du jour', meta: 'Fait / 8/10' }, item: { kind: 'practice', subject: 'economie', minutes: 15 }, t: fr, nameOf })!;
     expect(done).toMatchObject({ done: true, title: 'Économie', verb: 'Mon plan', meta: 'Fait / 8/10' });
+  });
+  it('R5: numbers come from the shared today, never parsed out of the meta text', () => {
+    // A Kreyòl / reworded meta must not change the numbers.
+    const task = todayTaskOf({ today: { kind: 'daily', variant: 'practice', title: 'Antrènman jodi a', meta: 'dis kesyon, yon ti kras tan', questions: 10, minutes: 15 }, item: null, t: fr, nameOf })!;
+    expect(task).toMatchObject({ questions: 10, minutes: 15 });
+    const bare = todayTaskOf({ today: { kind: 'daily', variant: 'practice', title: 'x', meta: '10 questions / 15 min' }, item: null, t: fr, nameOf })!;
+    expect(bare).toMatchObject({ questions: null, minutes: null });
+    const done = todayTaskOf({ today: { kind: 'done', title: 'x', meta: 'Fait', questions: 10, minutes: 15 }, item: null, t: fr, nameOf })!;
+    expect(done).toMatchObject({ questions: null, minutes: null });
   });
   it('null without a today', () => {
     expect(todayTaskOf({ today: null, item: mockItem, t: fr, nameOf })).toBeNull();

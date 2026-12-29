@@ -10,7 +10,7 @@ import {
 } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme } from '../theme/theme';
-import { BackLink } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../components/profile/SettingsCard';
 import ReleaseLine from '../components/profile/ReleaseLine';
 import InviteSheet from '../components/InviteSheet';
@@ -36,8 +36,8 @@ import {
   scheduleEngagementReminders,
 } from '../services/notificationService';
 
-const GUTTER = 16;
-const GAP = 32;
+const GUTTER = 20;
+const GAP = 28;
 const ABOUT_URL = 'https://edlight.org';
 
 /**
@@ -74,6 +74,7 @@ export default function SettingsScreen() {
   const [arenaAnnouncementsEnabled, setArenaAnnouncementsEnabled] = useState(true);
   const [moreNotifs, setMoreNotifs] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   // Public-board visibility. Everyone appears by default (auto-alias); this
   // switch is the opt-out. Local override for instant feedback.
@@ -255,15 +256,11 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}>
-        <View style={{ paddingHorizontal: GUTTER, paddingTop: 8 }}>
-          <BackLink label={t('Profil', 'Pwofil')} onPress={() => navigation.goBack()} />
-          <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -1, color: colors.ink, marginTop: 8 }}>
-            {t('Réglages', 'Paramèt')}
-          </Text>
-        </View>
-
-        <View style={{ paddingHorizontal: GUTTER, marginTop: 24 }}>
+      {/* Sweep 12-29: the pushed-screen header (back arrow + compact title 22). */}
+      <SubpageHeader title={t('Réglages', 'Paramèt')} backLabel={t('Profil', 'Pwofil')} rule={scrolled} />
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={[{ paddingBottom: 80 }, centerColumn]} showsVerticalScrollIndicator={false}
+        onScroll={(e) => { const next = e.nativeEvent.contentOffset.y > 4; if (next !== scrolled) setScrolled(next); }} scrollEventThrottle={16}>
+        <View style={{ paddingHorizontal: GUTTER, marginTop: 8 }}>
           <SettingsCard title={t('Préférences', 'Preferans')}>
             {/* Notifications + the daily study reminder's hour: for guests
                 too (Mon plan's reminders are scheduled on the phone). */}
@@ -354,7 +351,7 @@ export default function SettingsScreen() {
         {signedIn ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP, alignItems: 'flex-start' }}>
             <Pressable onPress={handleLogout} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{t('Se déconnecter', 'Dekonekte')}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Se déconnecter', 'Dekonekte')}</Text>
             </Pressable>
             <Pressable onPress={handleDeleteAccount} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: dangerInk }}>{t('Supprimer mon compte', 'Efase kont mwen')}</Text>

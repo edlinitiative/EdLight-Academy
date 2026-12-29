@@ -106,6 +106,30 @@ export function schoolUnlockText(need: number, t: T): string {
   return t(`Encore ${activeStudents(need, t)} pour ouvrir la page de l’école`, `Ankò ${activeStudents(need, t)} pou louvri paj lekòl la`);
 }
 
+/**
+ * R5 (one threshold story): the seats the locked page shows. Until the
+ * school is classée, the target is the Arène rule (TEAM_SIZE active students,
+ * the same number the Arène "Ton école" row counts down), so the two tabs say
+ * the same thing in the same session. Once classée, the target becomes the
+ * page gate (SCHOOL_PAGE_MIN_ACTIVE).
+ */
+export type SchoolSeats = { stage: 'rank' | 'page'; count: number; target: number; need: number };
+export function schoolSeats(status: SchoolStatus, active: number, min: number): SchoolSeats {
+  if (!status.ranked) {
+    const target = status.teamSize;
+    const count = Math.max(0, status.members);
+    return { stage: 'rank', count, target, need: Math.max(0, status.playersNeeded) };
+  }
+  const count = Math.max(0, active);
+  return { stage: 'page', count, target: min, need: Math.max(0, min - count) };
+}
+/** The line under the seats headline: what the target opens (no number: the headline has it). */
+export function schoolSeatsGoal(stage: SchoolSeats['stage'], t: T): string {
+  return stage === 'rank'
+    ? t('pour classer l’école dans l’Arène', 'pou lekòl la klase nan Arèn nan')
+    : t('pour ouvrir la page de l’école', 'pou louvri paj lekòl la');
+}
+
 type Head = { name: string; monogram: string; city: string | null };
 type Place = {
   /** 1-based among qualified schools this week; null when unranked. */

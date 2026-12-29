@@ -28,7 +28,7 @@ import {
 import useStore from '../contexts/store';
 import { useTheme, touch } from '../theme/theme';
 import {
-  HeroBlock, StatNumber, Label, ValueRow, SectionTitle, Segmented, ActionBar, actionBarSpace, IconButton, TextLink, META_SEP,
+  HeroBlock, StatNumber, Label, Segmented, ActionBar, actionBarSpace, IconButton, TextLink, META_SEP,
 } from '../components/bd';
 import { Skeleton, SkeletonGroup, SkeletonRows } from '../components/StateViews';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
@@ -40,6 +40,8 @@ import { monthGrid, addDays, type CalendarItem, type DayState } from '../utils/s
 import { subjectDisplayName } from '../utils/examUtils';
 import { tapLight } from '../utils/haptics';
 import Icon from '../components/ui/Icon';
+import { SectionTitle, ValueRow } from '../components/exams/kit';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { durationLabel } from '../components/home/accueil';
 
 const GUTTER = 20;
@@ -151,17 +153,15 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   };
 
   const header = (
-    <View style={{ paddingHorizontal: GUTTER, paddingTop: onClose ? 4 : 20 }}>
-      {onClose ? (
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')}
-          style={{ width: touch.min, height: touch.min, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon as={ChevronLeft} size="lg" color={colors.ink} />
-        </Pressable>
-      ) : null}
-      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.7, color: colors.ink }}>
-        {t('Mon plan', 'Plan mwen')}
-      </Text>
-    </View>
+    onClose ? (
+      <SubpageHeader onBack={() => { tapLight(); onClose(); }} title={t('Mon plan', 'Plan mwen')} />
+    ) : (
+      <View style={{ paddingHorizontal: GUTTER, paddingTop: 20 }}>
+        <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
+          {t('Mon plan', 'Plan mwen')}
+        </Text>
+      </View>
+    )
   );
 
   const loading = cal.items.length === 0;
@@ -190,7 +190,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
         value={done ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Dot state="done" size={8} />
-            <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{t('Fait', 'Fèt')}</Text>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.ink }}>{t('Fait', 'Fèt')}</Text>
           </View>
         ) : markable ? (
           <TextLink small label={t('Marquer fait', 'Make fèt')} style={{ color: colors.muted, fontFamily: fonts.medium }}
@@ -224,23 +224,23 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                 ].filter(Boolean).join('. ')}>
                 {cal.daysLeft != null && examWord ? (
                   <View>
-                    <StatNumber value={cal.daysLeft} unit=" j" size={34} />
+                    <StatNumber value={cal.daysLeft} unit=" j" size={28} />
                     <Label>{examWord}</Label>
                   </View>
                 ) : (
                   <View>
-                    <StatNumber value={8} unit={t(' sem.', ' sem.')} size={34} />
+                    <StatNumber value={8} unit={t(' sem.', ' sem.')} size={28} />
                     <Label>{t('plan glissant', 'plan k ap glise')}</Label>
                   </View>
                 )}
                 <View style={{ alignItems: 'flex-end' }}>
-                  <StatNumber value={cal.progress.done} unit={`/${cal.progress.total}`} size={20} />
+                  <StatNumber value={cal.progress.done} unit={`/${cal.progress.total}`} size={17} />
                   <Label>{t('cette semaine', 'semèn sa a')}</Label>
                 </View>
               </View>
 
               {/* Week strip, Monday → Sunday. */}
-              <View style={{ flexDirection: 'row', marginTop: 16 }} accessibilityRole="tablist">
+              <View style={{ flexDirection: 'row', marginTop: 12 }} accessibilityRole="tablist">
                 {cal.week.map((d, i) => {
                   const on = d.date === day;
                   const isToday = d.date === today;
@@ -251,7 +251,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                       accessibilityRole="tab"
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={`${dayName(d.date)}${d.item ? `, ${titleOf(d.item)}` : ''}${d.state === 'done' || d.state === 'todayDone' ? `, ${t('fait', 'fèt')}` : d.state === 'missed' ? `, ${t('manqué', 'rate')}` : ''}`}
-                      style={{ flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                      style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4 }}
                     >
                       <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 13, color: isToday ? colors.azure : colors.muted }}>{LETTERS[i]}</Text>
                       <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: on ? fonts.heading : fonts.medium, fontSize: 15, color: on ? colors.ink : colors.muted, fontVariant: ['tabular-nums'] }}>{parse(d.date).getDate()}</Text>
@@ -284,16 +284,20 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                   return (
                     <Pressable key={it.date} onPress={() => setSelected(it.date)} accessibilityRole="button"
                       accessibilityLabel={[dayName(it.date), rowTitle, rowMeta].filter(Boolean).join(', ')}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8 }}>
+                      style={{ minHeight: 52 }}>
+                      {({ pressed }) => (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingVertical: 8, opacity: pressed ? 0.6 : 1 }}>
                       <View style={{ width: 36, alignItems: 'center' }}>
                         <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{(ht ? DAYS_HT : DAYS_FR)[dIdx]}</Text>
-                        <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.heading, fontSize: 17, color: colors.ink, fontVariant: ['tabular-nums'] }}>{parse(it.date).getDate()}</Text>
+                        <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{parse(it.date).getDate()}</Text>
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ fontFamily: rest ? fonts.regular : fonts.heading, fontSize: rest ? 15 : 17, color: rest ? colors.muted : colors.ink }}>{rowTitle}</Text>
-                        {!rest ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>{rowMeta}</Text> : null}
+                        <Text numberOfLines={1} style={{ fontFamily: rest ? fonts.regular : fonts.medium, fontSize: 15, lineHeight: 20, color: rest ? colors.muted : colors.ink }}>{rowTitle}</Text>
+                        {!rest ? <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{rowMeta}</Text> : null}
                       </View>
                       {it.kind === 'mock' || it.kind === 'bacBlanc' ? <Dot state="mock" size={8} /> : null}
+                      </View>
+                      )}
                     </Pressable>
                   );
                 })}
@@ -302,7 +306,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
               <View style={{ marginTop: 12 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <IconButton icon={ChevronLeft} edge="left" onPress={() => shiftMonth(-1)} accessibilityLabel={t('Mois précédent', 'Mwa anvan')} />
-                  <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontFamily: fonts.heading, fontSize: 17, color: colors.ink }}>
+                  <Text accessibilityRole="header" style={{ flex: 1, textAlign: 'center', fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>
                     {`${(ht ? MONTHS_HT : MONTHS_FR)[month.m]} ${month.y}`}
                   </Text>
                   <IconButton icon={ChevronRight} edge="right" onPress={() => shiftMonth(1)} accessibilityLabel={t('Mois suivant', 'Mwa apre')} />
