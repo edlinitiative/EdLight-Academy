@@ -16,14 +16,16 @@ import { View, Text, type DimensionValue } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Row, Press, metaLine } from '../bd';
 import { useTheme } from '../../theme/theme';
-import { courseVideoThumbs } from '../../utils/videoThumb';
 import { displayCourseName } from '../../utils/courseName';
 import { useSubjectLikeAccent } from '../ui/SubjectIcon';
-import BoardCover, { Bar, boardCropFor, withBoardCover, LIST_THUMB_W, LIST_THUMB_H } from './BoardCover';
+import { courseStills } from './coursData';
+import BoardCover, { Bar, boardCropFor, LIST_THUMB_W, LIST_THUMB_H } from './BoardCover';
 import Icon from '../ui/Icon';
 
-export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width, title }: {
+export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCreole, mine, onPress, width, title, status }: {
   course: any;
+  /** A StatusTag (or any node) shown instead of the plain meta line. */
+  status?: React.ReactNode;
   /** Shown instead of the course name (the class grid drops the level the tab already says). */
   title?: string;
   levelLabel: string;
@@ -39,7 +41,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
 }) {
   const { colors, fonts } = useTheme();
   const name = displayCourseName(course.name);
-  const uris = React.useMemo(() => withBoardCover(course, courseVideoThumbs(course)), [course]);
+  const uris = React.useMemo(() => courseStills(course), [course]);
   const unit = isCreole ? 'leson' : (lessons > 1 ? 'leçons' : 'leçon');
   const meta = done > 0
     ? (isCreole ? `${done} leson sou ${lessons}` : `${done} ${done > 1 ? 'leçons' : 'leçon'} sur ${lessons}`)
@@ -62,14 +64,14 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: done > 0 ? 8 : 10 }}>
         {title ?? name}
       </Text>
-      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+      {status ? <View style={{ marginTop: 2 }}>{status}</View> : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
         {done > 0 ? (
           <>
             <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{`${done}/${lessons}`}</Text>
             {` ${unit}`}
           </>
         ) : meta}
-      </Text>
+      </Text>}
     </Press>
   );
 }
@@ -77,7 +79,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
 /** The one list thumbnail: the shared 16:9 96×54 frame, the still filling it. */
 function ListThumb({ course }: { course: any }) {
   const { colors } = useTheme();
-  const uris = React.useMemo(() => withBoardCover(course, courseVideoThumbs(course)), [course]);
+  const uris = React.useMemo(() => courseStills(course), [course]);
   return (
     <View style={{ width: LIST_THUMB_W, height: LIST_THUMB_H, backgroundColor: colors.surface, overflow: 'hidden' }}>
       <BoardCover uris={uris} crop={boardCropFor(course)} style={{ width: LIST_THUMB_W, height: LIST_THUMB_H, aspectRatio: undefined }} />

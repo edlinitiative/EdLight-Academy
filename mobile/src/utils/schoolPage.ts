@@ -5,7 +5,8 @@
  * week's school collectives (members, team rank, XP, top members) and the
  * public weekly entries of the school's top few students, this week and last
  * week. Nothing is estimated except the shared goal, which is derived from
- * those same numbers and says so in code.
+ * last week's school total (same entries, same aggregation as the board) and
+ * says so in code.
  *
  * Below SCHOOL_PAGE_MIN_ACTIVE active students the page is 'locked': the
  * count, how many are missing, and the invite. Nothing else.
@@ -14,7 +15,7 @@
  * and is visible (valid alias, not `hidden`), the leaderboard's opt-out rule.
  * The collectives payload alone is not trusted for names.
  */
-import { rankTeams, teamStandingFor, normalizeName, type GroupRanking } from '../../../shared/leaderboardAgg';
+import { rankTeams, teamStandingFor, normalizeName, aggregateBy, type GroupRanking, type LeaderboardEntry } from '../../../shared/leaderboardAgg';
 import { schoolKey, seedSchoolByKey } from '../../../shared/schools';
 import { displaySchoolName } from '../components/arena/schoolName';
 import { SCHOOL_PAGE_MIN_ACTIVE, SCHOOL_PAGE_CANDIDATES } from '../config/schoolPage';
@@ -31,8 +32,13 @@ export type SchoolPageInput = {
   visible?: Record<string, VisibleEntry | null>;
   /** Last week's XP of the checked students, by uid (0 = no entry last week). */
   lastWeekXp?: Record<string, number>;
-  /** The goal frozen for this school and week (useSchoolPage keeps it, see freezeGoalTarget). */
-  frozenGoal?: number | null;
+  /**
+   * Last week's total XP of the whole school, aggregated from last week's
+   * board entries exactly as the collectives endpoint aggregates this week's
+   * (schoolLastWeekTotal). Same scope as `group.totalXp`, and the same number
+   * on every phone. null/0 = no base: the goal is hidden.
+   */
+  lastWeekTotal?: number | null;
   minActive?: number;
 };
 
@@ -66,7 +72,7 @@ export function monogramOf(name: string): string {
 
 /**
  * The week's shared goal, in XP (the board counts XP, not questions): last
- * week's XP of the checked students plus 10 %, rounded up to 100, never
+ * week's total XP of the whole school plus 10 %, rounded up to 100, never
  * under 100. Never this week's XP (R1 bug: a goal derived from what the
  * students are earning moved with them and always read ~90 %).
  */
@@ -149,28 +155,28 @@ export function buildSchoolPage(input: SchoolPageInput): SchoolPage {
     honours.push({ kind: 'regular', uid: reg.uid, alias: shown(reg.uid)!.alias, avatar: shown(reg.uid)!.avatar, value: reg.days });
   }
 
-  const lastSum = checked.reduce((n, m) => n + Math.max(0, Number(last[m.uid]) || 0), 0);
-  const frozen = Number(input.frozenGoal);
-  const target = Number.isFinite(frozen) && frozen > 0 ? frozen : lastSum > 0 ? schoolGoalTarget(lastSum) : null;
-  const goal = target != null ? { target, done: weekXp } : null;
+  // Target and progress share one scope (the whole school on the board) and
+  // one source (the board entries), so every phone shows the same goal.
+  // R2 bug: the target summed only the few students whose entries were read
+  // while progress summed everyone, so the goal was met on day one.
+  const base = Number(input.lastWeekTotal);
+  const goal = Number.isFinite(base) && base > 0 ? { target: schoolGoalTarget(base), done: weekXp } : null;
 
   return { ...head, state: 'open', active, rank: mine?.qualified ? mine.rank : null, of, weekXp, goal, honours };
 }
 
-export type FrozenGoal = { school: string; week: string; target: number };
-
 /**
- * The goal is fixed once per school and week: the first target computed from
- * last week's XP is kept (the set of students checked can change during the
- * week, the finish line must not). Returns the target to use and what to
- * store, or null when there is no base yet.
+ * Last week's total XP of one school, from last week's board entries,
+ * aggregated with the same function the collectives endpoint uses for this
+ * week's `totalXp` (entries without a valid alias are dropped by the caller,
+ * as the endpoint does). Last week is closed, so every phone that reads the
+ * same entries gets the same number. 0 when the school was not on the board.
  */
-export function freezeGoalTarget(stored: FrozenGoal | null | undefined, school: string, week: string, candidate: number | null | undefined): { target: number; store: FrozenGoal | null } | null {
-  const key = normalizeName(school);
-  if (stored && stored.school === key && stored.week === week && Number(stored.target) > 0) return { target: Number(stored.target), store: null };
-  if (!(Number(candidate) > 0)) return null;
-  const next = { school: key, week, target: Number(candidate) };
-  return { target: next.target, store: next };
+export function schoolLastWeekTotal(entries: LeaderboardEntry[] | null | undefined, school: string | null | undefined): number {
+  const key = normalizeName(String(school ?? ''));
+  if (!key) return 0;
+  const g = aggregateBy(entries ?? [], 'school', 0).find((x) => x.key === key);
+  return g ? Math.max(0, Number(g.totalXp) || 0) : 0;
 }
 
 /** The uids whose weekly entries the hook reads (top students by XP). */
@@ -211,5 +217,5 @@ export function previewSchoolInput(): SchoolPageInput {
   });
   const visible: Record<string, VisibleEntry> = Object.fromEntries(members.map((m, i) => [m.uid, { alias: m.displayName, activeDays: [5, 4, 7, 3, 6, 2, 4, 1][i] }]));
   const lastWeekXp: Record<string, number> = { 'demo-a': 1100, 'demo-b': 360, 'demo-c': 500, 'demo-d': 600, 'demo-e': 650, 'demo-f': 700, 'demo-g': 500, 'demo-h': 400 };
-  return { school: 'École Exemple', groups: [...others, mine], visible, lastWeekXp };
+  return { school: 'École Exemple', groups: [...others, mine], visible, lastWeekXp, lastWeekTotal: 5200 };
 }

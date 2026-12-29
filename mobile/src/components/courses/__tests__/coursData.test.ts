@@ -1,7 +1,8 @@
 import {
   chapterCount, chapterProgress, heroLesson, expressLessons, isOriginalSeries, lessonRowMeta, durationBadge, videoCount, EXPRESS_MAX_MIN,
-  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt,
+  EXPRESS_MIN_MIN, nearDuplicateTitles, chapterCrumb, curatedCoverUris, lessonArt, chapterLessonsLabel, isBadStill, courseStills, lessonStills,
 } from '../coursData';
+import { LESSON_STILL_FRAME } from '../../../data/lessonStillFrames';
 
 const SEP = ' / ';
 const v = (id: string, duration: number | null) => ({ id, title: id, type: 'video', videoUrl: `https://youtu.be/${id}`, duration });
@@ -81,9 +82,22 @@ describe('coursData', () => {
   });
 
   it('row art varies by lesson type and state', () => {
-    expect(lessonArt(v('a', 8), {} as any)).toBe('series');
-    expect(lessonArt(q('c', 12), {} as any)).toBe('bac');
-    expect(lessonArt({ id: 'z', type: 'activity' }, {} as any)).toBe('progress');
+    expect(lessonArt(v('a', 8), {} as any)).toBe('subject');
+    expect(lessonArt(q('c', 12), {} as any)).toBe('progress');
+    expect(lessonArt({ id: 'z', type: 'activity' }, {} as any)).toBe('subject');
+  });
+
+  it('chapter lesson count says how far once begun or in progress', () => {
+    expect(chapterLessonsLabel({ done: 3, total: 7, pct: 43 }, false, false)).toBe('3/7 leçons');
+    expect(chapterLessonsLabel({ done: 0, total: 6, pct: 0 }, true, false)).toBe('0/6 leçons');
+    expect(chapterLessonsLabel({ done: 0, total: 6, pct: 0 }, false, false)).toBe('6 leçons');
+    expect(chapterLessonsLabel({ done: 0, total: 1, pct: 0 }, false, false)).toBe('1 leçon');
+    expect(chapterLessonsLabel({ done: 2, total: 6, pct: 33 }, false, true)).toBe('2/6 leson');
+  });
+
+  it('row meta can leave "Terminé" to the StatusTag', () => {
+    const done = { x: { completed: true } } as any;
+    expect(lessonRowMeta(v('x', 8), done, false, SEP, false)).toBe('Vidéo / 8 min');
   });
 
   it('row meta uses "/" and sentence case', () => {
@@ -96,5 +110,53 @@ describe('coursData', () => {
     expect(durationBadge(8)).toBe('8 min');
     expect(durationBadge(null)).toBeUndefined();
     expect(durationBadge(0)).toBeUndefined();
+  });
+});
+
+describe('real stills (owner direction: thumbnails as main showed them)', () => {
+  const bad = { id: 'l1', type: 'video', videoUrl: 'https://www.youtube-nocookie.com/embed/4IDBpPt0DMQ' };
+  const good = { id: 'l2', type: 'video', videoUrl: 'https://www.youtube-nocookie.com/embed/abcDEF12345' };
+  const mathNs1 = { id: 'math-ns1', modules: [{ lessons: [bad, good] }] };
+
+  it('denylists every frame of a known-bad video', () => {
+    expect(isBadStill('https://i.ytimg.com/vi/4IDBpPt0DMQ/sd2.jpg')).toBe(true);
+    expect(isBadStill('https://i.ytimg.com/vi/4IDBpPt0DMQ/hq720.jpg')).toBe(true);
+    expect(isBadStill('https://i.ytimg.com/vi/abcDEF12345/hq720.jpg')).toBe(false);
+    expect(isBadStill(null)).toBe(false);
+  });
+
+  it('a good lesson keeps its own frames, mid-video first', () => {
+    const s = lessonStills(good, mathNs1);
+    expect(s[0]).toBe('https://i.ytimg.com/vi/abcDEF12345/sd2.jpg');
+    expect(s.every((u) => !isBadStill(u))).toBe(true);
+  });
+
+  it('a bad lesson falls back to the course cover, never its own frames', () => {
+    const s = lessonStills(bad, mathNs1);
+    expect(s[0]).toBe('https://i.ytimg.com/vi/eLmxna326QM/maxresdefault.jpg');
+    expect(s.some((u) => u.includes('4IDBpPt0DMQ'))).toBe(false);
+  });
+
+  it('a scanned video shows only its chosen frame; one with none gives way to the course', () => {
+    const entries = Object.entries(LESSON_STILL_FRAME);
+    const chosen = entries.find(([, f]) => !!f);
+    const none = entries.find(([, f]) => f === null);
+    if (chosen) {
+      const [id, f] = chosen;
+      const l = { id: 'c', type: 'video', videoUrl: `https://www.youtube-nocookie.com/embed/${id}` };
+      expect(lessonStills(l)[0]).toBe(`https://i.ytimg.com/vi/${id}/${f}.jpg`);
+      const other = f === 'sd2' ? 'sd1' : 'sd2';
+      expect(isBadStill(`https://i.ytimg.com/vi/${id}/${other}.jpg`)).toBe(true);
+    }
+    if (none) {
+      const l = { id: 'n', type: 'video', videoUrl: `https://www.youtube-nocookie.com/embed/${none[0]}` };
+      expect(lessonStills(l, mathNs1)[0]).toBe('https://i.ytimg.com/vi/eLmxna326QM/maxresdefault.jpg');
+    }
+  });
+
+  it('a course without a picked cover skips a bad first lesson; no video → no still', () => {
+    const c = { id: 'x-ns9', modules: [{ lessons: [bad, good] }] };
+    expect(courseStills(c)[0]).toBe('https://i.ytimg.com/vi/abcDEF12345/sd2.jpg');
+    expect(lessonStills({ id: 'q', type: 'quiz' }, c)).toEqual([]);
   });
 });

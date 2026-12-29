@@ -9,6 +9,11 @@ import {
   ILLUSTRATIONS,
   SUBJECT_ILLUSTRATIONS,
   SECTION_ILLUSTRATIONS,
+  MATH_VARIANTS,
+  ILLUSTRATION_MEANING,
+  mathArtFor,
+  subjectArtFor,
+  MATH_ARTS,
   IllustrationTile,
   IllustrationCover,
   SubjectTile,
@@ -45,10 +50,29 @@ const names = Object.keys(ILLUSTRATIONS) as IllustrationName[];
 afterEach(() => { act(() => { useStore.setState({ theme: 'light' } as any); }); });
 
 describe('illustration set', () => {
-  it('covers the 14 subjects and 20 sections (with the question bank and régularité)', () => {
+  it('covers the 14 subjects, 3 maths variants and 26 sections', () => {
     expect(Object.keys(SUBJECT_ILLUSTRATIONS)).toHaveLength(14);
-    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(20);
-    for (const n of ['citadel', 'mountain', 'duel', 'quiz', 'survival', 'interschool', 'cards', 'streak']) expect(ILLUSTRATIONS[n as IllustrationName]).toBeDefined();
+    expect(Object.keys(MATH_VARIANTS)).toHaveLength(3);
+    expect(Object.keys(SECTION_ILLUSTRATIONS)).toHaveLength(26);
+    for (const n of ['citadel', 'mountain', 'duel', 'quiz', 'survival', 'interschool', 'cards', 'streak', 'signpost', 'annales', 'ladder', 'gauge', 'goal', 'mapHaiti']) expect(ILLUSTRATIONS[n as IllustrationName]).toBeDefined();
+  });
+
+  it('gives every name exactly one meaning, and no meaning to two names', () => {
+    const meanings = ILLUSTRATION_MEANING as Record<string, string>;
+    expect(Object.keys(meanings).sort()).toEqual([...names].sort());
+    for (const n of names) expect(typeof meanings[n] === 'string' && meanings[n].trim().length > 3).toBe(true);
+    const norm = (m: string) => m.trim().toLowerCase().replace(/\s+/g, ' ');
+    const seen = new Map<string, string>();
+    for (const n of names) {
+      const m = norm(meanings[n]);
+      expect(seen.get(m) ?? n).toBe(n);
+      seen.set(m, n);
+    }
+  });
+
+  it('keeps every drawing a distinct component (no name aliases another)', () => {
+    expect(new Set(names.map((n) => ILLUSTRATIONS[n])).size).toBe(names.length);
+    expect(new Set(names.map((n) => ILLUSTRATIONS[n].illustrationName)).size).toBe(names.length);
   });
 
   it('gives Histoire, Économie, Mon école and Arène four different accents', () => {
@@ -175,5 +199,47 @@ describe('SubjectTile', () => {
     const r = render(<SubjectTile subject={subject} size={48} />);
     expect(r.root.findAll((n) => n.props.testID === `illustration-${expected}`).length).toBeGreaterThan(0);
     r.unmount();
+  });
+});
+
+describe('maths variants', () => {
+  it('picks a drawing that fits the chapter', () => {
+    expect(mathArtFor('Les fonctions logarithmes')).toBe('mathCurve');
+    expect(mathArtFor('Dérivées et tangentes')).toBe('mathCurve');
+    expect(mathArtFor('Le Barycentre')).toBe('mathCompass');
+    expect(mathArtFor('Produit scalaire et vecteurs')).toBe('mathCompass');
+    expect(mathArtFor('Nombres complexes (partie 4)')).toBe('mathFraction');
+    expect(mathArtFor('Calcul des probabilités')).toBe('math');
+    expect(mathArtFor('Géométrie dans l\'espace')).toBe('mathCompass');
+  });
+
+  it('is deterministic and spreads unknown keys over all four', () => {
+    const keys = Array.from({ length: 60 }, (_, i) => `chapitre-${i}`);
+    const got = keys.map(mathArtFor);
+    expect(keys.map(mathArtFor)).toEqual(got);
+    expect(new Set(got)).toEqual(new Set(MATH_ARTS));
+  });
+
+  it('subjectArtFor varies maths by topic only', () => {
+    expect(subjectArtFor('Mathématiques')).toBe('math');
+    expect(subjectArtFor('Mathématiques', 'Les fonctions')).toBe('mathCurve');
+    expect(subjectArtFor('Chimie', 'Les fonctions')).toBe('chemistry');
+    const r = render(<SubjectTile subject="Maths" topic="Le Barycentre" size={44} />);
+    expect(r.root.findAll((n) => n.props.testID === 'illustration-mathCompass').length).toBeGreaterThan(0);
+    r.unmount();
+    const c = render(<IllustrationCover subject="Maths" topic="Nombres complexes" width={160} />);
+    expect(c.root.findAll((n) => n.props.testID === 'illustration-mathFraction').length).toBeGreaterThan(0);
+    c.unmount();
+  });
+});
+
+describe('frame marks', () => {
+  const plusCount = (r: ReturnType<typeof renderer.create>) =>
+    new Set(r.root.findAll((n) => typeof n.props.d === 'string' && /^M[\d.]+ [\d.]+h[\d.]+M[\d.]+ [\d.]+v[\d.]+$/.test(n.props.d)).map((n) => n.props.d)).size;
+  it('draws no "+" mark on any tile or cover, at any size (Ted, 2026-12-28)', () => {
+    for (const name of names) {
+      for (const size of TILE_SIZES) { const r = render(<IllustrationTile name={name} size={size} />); expect(plusCount(r)).toBe(0); r.unmount(); }
+      for (const aspect of ['square', 'wide', 'card'] as const) { const c = render(<IllustrationCover name={name} width={240} aspect={aspect} />); expect(plusCount(c)).toBe(0); c.unmount(); }
+    }
   });
 });

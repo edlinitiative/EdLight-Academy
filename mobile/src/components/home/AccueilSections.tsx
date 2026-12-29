@@ -18,16 +18,17 @@
  *                  the next action), hairline between rows
  *   GoalTiles      3 square covers: Baccalauréat / Préfac / Progresser, all
  *                  labels ink; the student's own goal gets a 6pt accent dot
- *   SchoolCard     Ton établissement: school, learners, rank (real only)
+ *   SchoolCard     Ton établissement: one 44pt row, "N apprenants / École 3e
+ *                  cette semaine" (real parts only)
  *   SubjectGrid    4 square subject covers
- *   RecommendedGrid 2 wide covers; a single lesson is a full-width row (never
- *                  an orphan tile in a 2-up grid). Curated covers only when
- *                  BOTH have one, else both IllustrationCover (one art language)
+ *   RecommendedGrid 2 wide covers, or nothing (the screen hides the section
+ *                  below 2). A still only when BOTH lessons have their OWN
+ *                  (lesson-specific) cover, else both IllustrationCover
  *   ProgressCard   "78 %" / "Précision cette semaine / +12 points" / bar
  *
- * Raw whiteboard frames never show here: the screen passes only curated
- * course covers in `uris` (courseCoverFor / withBoardCover), and dark mode
- * dims them so they are not glaring white slabs.
+ * Raw whiteboard frames never show here: the screen passes a curated still
+ * in `uris` only when it is a frame of THAT lesson's video (lessonCoverUris),
+ * never the course's cover on another lesson; dark mode dims it.
  */
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
@@ -38,6 +39,7 @@ import { useSubjectAccentFn } from '../../theme/subjectAccent';
 import { IllustrationTile, SubjectTile, IllustrationCover, type IllustrationName, type TileSize } from '../illustrations';
 import BoardCover from '../courses/BoardCover';
 import Icon from '../ui/Icon';
+import StatusTag, { type StatusState } from '../ui/StatusTag';
 
 export const ACC_GUTTER = 20;
 const COLUMN_MAX = 680;
@@ -91,21 +93,21 @@ export function SearchBar({ label, onPress }: { label: string; onPress: () => vo
   );
 }
 
-/* ── Progress bar (5pt, the pack's .bar) ───────────────────────────────── */
+/* ── Progress bar (4pt, the pack's .bar; radius 2) ─────────────────────── */
 export function Bar({ pct, color, style }: { pct: number; color?: string; style?: object }) {
   const { colors, isDark } = useTheme();
   return (
-    <View style={[{ height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: isDark ? colors.surfaceAlt : colors.border, marginTop: 8 }, style]}>
-      <View style={{ height: 5, borderRadius: 3, width: `${Math.max(3, Math.min(100, pct))}%`, backgroundColor: color ?? colors.azure }} />
+    <View testID="acc-bar" style={[{ height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: isDark ? colors.surfaceAlt : colors.border, marginTop: 8 }, style]}>
+      <View style={{ height: 4, borderRadius: 2, width: `${Math.max(3, Math.min(100, pct))}%`, backgroundColor: color ?? colors.azure }} />
     </View>
   );
 }
 
 /* ── Row art (44) ──────────────────────────────────────────────────────── */
-export function RowArt({ name, subject }: { name?: IllustrationName; subject?: unknown }) {
+export function RowArt({ name, subject, topic }: { name?: IllustrationName; subject?: unknown; topic?: string | null }) {
   // 44 is the pack's row size; the tile scales its drawing to any size.
   const size = ROW_ART as TileSize;
-  return subject != null && !name ? <SubjectTile subject={subject} size={size} /> : <IllustrationTile name={name ?? 'generic'} size={size} />;
+  return subject != null && !name ? <SubjectTile subject={subject} topic={topic} size={size} /> : <IllustrationTile name={name ?? 'generic'} size={size} />;
 }
 
 /** Dark mode: a curated still is a white board; dim it so it sits in the page. */
@@ -129,6 +131,8 @@ export type ResumeLessonProps = {
   pct: number | null;
   /** "12 min" on the still. */
   duration: string | null;
+  /** Lesson / chapter title: picks the maths variant of the cover (subjectArtFor). */
+  topic?: string | null;
   onPress: () => void;
   accessibilityLabel: string;
 };
@@ -148,7 +152,7 @@ export function ResumeLesson(p: ResumeLessonProps) {
         {p.uris.length ? (
           <BoardCover uris={p.uris} crop={p.crop ?? 0} play playSize={30} style={{ width: W, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface }}><DarkDim />{badge}</BoardCover>
         ) : (
-          <IllustrationCover subject={p.subject} width={W} aspect="wide" play duration={p.duration ?? undefined} />
+          <IllustrationCover subject={p.subject} topic={p.topic} width={W} aspect="wide" play duration={p.duration ?? undefined} />
         )}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -164,8 +168,12 @@ export function ResumeLesson(p: ResumeLessonProps) {
 }
 
 /* ── A plain row: tile, title, meta, chevron ───────────────────────────── */
-export function LineRow({ tile, title, meta, onPress, accessibilityLabel, last, right, busy, pct }: {
-  tile: React.ReactNode; title: string; meta?: string | null; onPress?: () => void; accessibilityLabel?: string;
+export type RowStatus = { state: StatusState; detail?: string | null; isCreole?: boolean };
+export function LineRow({ tile, title, meta, status, onPress, accessibilityLabel, last, right, busy, pct }: {
+  tile: React.ReactNode; title: string; meta?: string | null;
+  /** A state shows as the shared StatusTag (dot + word, then " / detail"), in place of the meta line. */
+  status?: RowStatus | null;
+  onPress?: () => void; accessibilityLabel?: string;
   last?: boolean; right?: React.ReactNode; busy?: boolean; pct?: number | null;
 }) {
   const { colors } = useTheme();
@@ -179,7 +187,9 @@ export function LineRow({ tile, title, meta, onPress, accessibilityLabel, last, 
       {tile}
       <View style={{ flex: 1, minWidth: 0, marginRight: 4 }}>
         <Text numberOfLines={1} style={{ ...TITLE, color: colors.ink }}>{title}</Text>
-        {meta ? <Text numberOfLines={1} style={{ ...META, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+        {status ? (
+          <StatusTag state={status.state} detail={status.detail ?? undefined} isCreole={status.isCreole} style={{ marginTop: 1 }} />
+        ) : meta ? <Text numberOfLines={1} style={{ ...META, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
         {pct != null ? <Bar pct={pct} style={{ marginTop: 6 }} /> : null}
       </View>
       {right ?? (onPress ? <Icon as={ChevronRight} size="md" color={colors.muted} /> : null)}
@@ -203,9 +213,10 @@ export function GoalTiles({ items, active, onOpen }: {
           <Press key={it.key} onPress={() => onOpen(it.key)} accessibilityRole="button" accessibilityLabel={it.label}
             accessibilityState={{ selected: on }} style={({ pressed }) => ({ width: w, opacity: pressed ? 0.75 : 1 })}>
             <IllustrationCover name={(it.key === 'progress' ? 'mountain' : it.key) as IllustrationName} width={w} aspect="square" />
+            {/* Label flush with its tile (x = tile x); the goal's dot trails it. */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-              {on ? <View testID={`goal-active-${it.key}`} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} /> : null}
               <Text numberOfLines={1} style={{ ...TITLE, color: colors.ink, flexShrink: 1 }}>{it.label}</Text>
+              {on ? <View testID={`goal-active-${it.key}`} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure }} /> : null}
             </View>
           </Press>
         );
@@ -215,33 +226,17 @@ export function GoalTiles({ items, active, onOpen }: {
 }
 
 /* ── Ton établissement ─────────────────────────────────────────────────── */
+/** One 44pt row like every other on Accueil: school, then "N apprenants / 3e cette semaine" (real parts only). */
+export function schoolRowMeta(members: number | null, rank: number | null, t: (fr: string, ht: string) => string): string | null {
+  const membersLine = members != null ? t(`${members} apprenants`, `${members} elèv`) : null;
+  const rankText = rank != null ? (rank === 1 ? t('1re', '1ye') : t(`${rank}e`, `${rank}yèm`)) : null;
+  const rankLine = rankText ? t(`École ${rankText} cette semaine`, `Lekòl ${rankText} semèn sa a`) : null;
+  return [membersLine, rankLine].filter(Boolean).join(' / ') || null;
+}
 export function SchoolCard({ name, members, rank, onPress, t }: {
   name: string; members: number | null; rank: number | null; onPress: () => void; t: (fr: string, ht: string) => string;
 }) {
-  const { colors } = useTheme();
-  const membersLine = members != null ? t(`${members} apprenants`, `${members} elèv`) : null;
-  const rankText = rank != null ? (rank === 1 ? t('1re', '1ye') : t(`${rank}e`, `${rank}yèm`)) : null;
-  return (
-    <Press onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={[name, membersLine, rankText ? t(`École ${rankText} cette semaine`, `Lekòl ${rankText} semèn sa a`) : null].filter(Boolean).join(', ')}
-      style={({ pressed }) => ({ backgroundColor: colors.surface, borderRadius: CORNER, padding: 12, opacity: pressed ? 0.75 : 1 })}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <RowArt name="school" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={{ ...TITLE, color: colors.ink }}>{name}</Text>
-          {membersLine ? <Text numberOfLines={1} style={{ ...META, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{membersLine}</Text> : null}
-        </View>
-        <Icon as={ChevronRight} size="md" color={colors.muted} />
-      </View>
-      {rankText ? (
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
-          <Text style={{ ...META, color: colors.muted }}>
-            {t('École ', 'Lekòl ')}<Text style={{ fontFamily: fonts.heading, color: colors.ink }}>{rankText}</Text>{t(' cette semaine', ' semèn sa a')}
-          </Text>
-        </View>
-      ) : null}
-    </Press>
-  );
+  return <LineRow last tile={<RowArt name="school" />} title={name} meta={schoolRowMeta(members, rank, t)} onPress={onPress} />;
 }
 
 /* ── Mes matières ──────────────────────────────────────────────────────── */
@@ -268,18 +263,16 @@ export type RecommendedCell = {
   key: string; title: string; meta: string | null; uris: string[]; crop?: number; subject: unknown; onPress: () => void;
   /** "12 min", for the Reprendre fallback's badge. */
   duration?: string | null;
+  /** Lesson / chapter title, for the cover's maths variant and composition. */
+  topic?: string | null;
 };
 export function RecommendedGrid({ items }: { items: RecommendedCell[] }) {
   const { colors } = useTheme();
   const col = useColumnWidth();
   const w = Math.floor((col - GAP) / 2);
   const shown = items.slice(0, 2);
-  if (shown.length === 1) {
-    // One lesson: a full-width row, never an orphan tile in a 2-up grid.
-    const it = shown[0];
-    return <LineRow last tile={<RowArt subject={it.subject} />} title={it.title} meta={it.meta} onPress={it.onPress}
-      accessibilityLabel={[it.title, it.meta].filter(Boolean).join('. ')} />;
-  }
+  // Two 16:9 cards or nothing (P4-R2): a lone row under a section title read as an empty state.
+  if (shown.length < 2) return null;
   // One art language per row: curated covers only when every tile has one.
   const curated = shown.every((it) => it.uris.length > 0);
   return (
@@ -290,7 +283,7 @@ export function RecommendedGrid({ items }: { items: RecommendedCell[] }) {
           {curated ? (
             <BoardCover uris={it.uris} crop={it.crop ?? 0} style={{ width: w, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface }}><DarkDim /></BoardCover>
           ) : (
-            <IllustrationCover subject={it.subject} width={w} aspect="wide" />
+            <IllustrationCover subject={it.subject} topic={it.topic} seed={it.key} width={w} aspect="wide" />
           )}
           <Text numberOfLines={2} style={{ ...TITLE, marginTop: 8, color: colors.ink }}>{it.title}</Text>
           {it.meta ? <Text numberOfLines={1} style={{ ...META, marginTop: 2, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text> : null}

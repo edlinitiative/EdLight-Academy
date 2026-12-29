@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, ScrollView, RefreshControl, ActivityIndicator, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useRoute, RouteProp } from '@react-navigation/native';
@@ -10,17 +10,10 @@ import { useSavedQuestions } from '../hooks/useSavedQuestions';
 import { useMasteryScope } from '../hooks/useMasteryScope';
 import { useCourses, usePracticeQuizzes } from '../hooks/useData';
 import { SUBJECT_META } from '../utils/subjectMeta';
-import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
-import { useBacSubjects, prepareSubjectBac } from '../components/courses/auBacSubjects';
-import { useExamPreparation } from '../hooks/useExamPreparation';
-import { useSkills } from '../services/skillStore';
-import { chapterIndexOf, chapterRows } from '../utils/skillProgress';
-import { workCountBySubject, verifyCountBySubject, useDiagnosticSummary } from '../utils/diagnosticSummary';
-import { skillStateLabel, type SkillState } from '../utils/skills';
-import { useSkillDotColor } from '../components/ui/SkillStatus';
-import { TRACK_LEVEL } from '../config/trackConfig';
-import { usePracticeRunner } from '../hooks/usePracticeSessions';
-import { trackJourney } from '../utils/learningJourney';
+import { subjectDisplayName } from '../utils/examUtils';
+import { useStudentSubjects } from '../hooks/useStudentSubjects';
+import type { StudentSubject } from '../utils/studentSubjects';
+import StatusTag from '../components/ui/StatusTag';
 import useStore from '../contexts/store';
 import { ErrorState, EmptyState, SkeletonGrid, SkeletonRows } from '../components/StateViews';
 import { summarize, courseLessonIds, chapterTestReady, type ProgressMap } from '../utils/mastery';
@@ -34,10 +27,11 @@ import { compareCourseNames, courseSubjectName } from '../components/home/homeLa
 import { trackCoefficients, bankQuestionCount, chapterTestCount } from '../components/courses/subjectOrder';
 import { locateLesson } from '../components/journey/home/homeJourney';
 import { IllustrationTile, SubjectTile } from '../components/illustrations';
-import IllustrationCover from '../components/illustrations/IllustrationCover';
-import { CoursTabs, TextTabs, SectionHead, Still, Poster, MediaRow, ThinBar, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { CoursTabs, ClassChips, SectionHead, Still, Poster, MediaRow, ThinBar, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import { CourseTile } from '../components/courses/CourseCards';
+import { boardCropFor } from '../components/courses/BoardCover';
 import {
-  chapterCount, chapterProgress, expressLessons, isOriginalSeries, videoCount, durationBadge, curatedCoverUris, type ExpressItem,
+  chapterProgress, expressLessons, isOriginalSeries, videoCount, durationBadge, courseStills, lessonStills, isLessonDone, type ExpressItem,
 } from '../components/courses/coursData';
 import { lessonMinutes } from '../components/courses/courseOutline';
 import { packLibrary } from '../services/offlinePacks';
@@ -53,10 +47,10 @@ type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseList'>;
  * Header (title, "Ton programme / NS IV", avatar → Profil), the search bar
  * (opens the app-wide search, which finds courses AND lessons), then four
  * segments:
- *   Mes cours    Mes matières (2-up subject covers, real chapter counts),
+ *   Mes cours    Mes matières (utils/studentSubjects: the one subject list, 2 × 2 + Tout voir),
  *                Continuer à apprendre (the real last lesson), Les séries
  *                originales (EdLight's story series), Révision express (short
- *                videos), S'entraîner (+ the Révision hub), Au Bac par matière.
+ *                videos), S'entraîner (+ the Révision hub).
  * Imagery: the pastel covers; a real image only when the catalogue carries a
  * designed cover (never a frame auto-picked from a recording).
  *   Séries       the original series, then every class's courses (NS I–IV).
@@ -72,15 +66,8 @@ const LEVELS = [
   { code: 'NSIV', label: 'NS IV' },
 ];
 
-/** The student's grade (store) → the catalogue level that is "their" class. */
-const GRADE_TO_LEVEL: Record<string, string> = {
-  NS1: 'NSI', NS2: 'NSII', NS3: 'NSIII', NS4: 'NSIV',
-  // Post-Bac students revise Terminale material.
-  POSTBAC: 'NSIV',
-};
-
-/** "Au Bac par matière" shows this many subjects before "Toutes les matières". */
-const BAC_ROWS = 4;
+/** Bac-only subject rows under the boards before "Toutes les matières du Bac". */
+const BAC_ROWS = 3;
 /** Révision express rows on Mes cours before "Tout voir". */
 const EXPRESS_ROWS = 2;
 
@@ -111,7 +98,6 @@ export default function CoursesScreen() {
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
   const { language, progress } = useStore();
-  const grade = useStore((s) => s.grade);
   // The lesson the student was last in (the same record Home resumes from).
   const lastActivity = useStore((s) => s.lastActivity);
   const lastLesson = lastActivity?.type === 'lesson' && lastActivity.path ? lastActivity : null;
@@ -166,10 +152,12 @@ export default function CoursesScreen() {
     () => LEVELS.filter((l) => all.some((c) => c.level === l.code && !c.comingSoon)),
     [all],
   );
-  const myLevel = GRADE_TO_LEVEL[grade ?? ''] ?? null;
-  const myLevelAvailable = myLevel !== null && availableLevels.some((l) => l.code === myLevel);
-  // 7e–9e students have no NS class yet: NS I (what they're headed into) leads.
-  const classLevel = myLevelAvailable ? myLevel : availableLevels[0]?.code ?? null;
+  // THE student's subjects and class (utils/studentSubjects): the same list,
+  // in the same order, as Accueil "Tes matières" and Examens (R2).
+  const { subjects: mySubjects, classLevel } = useStudentSubjects();
+  const [subjectsAll, setSubjectsAll] = useState(false);
+  const courseSubjects = useMemo(() => mySubjects.filter((s) => !!s.course), [mySubjects]);
+  const bacOnlySubjects = useMemo(() => mySubjects.filter((s) => !s.course), [mySubjects]);
   const classLabel = classLevel ? levelLabelOf(classLevel) : '';
   const seriesLevel = levelChoice ?? classLevel;
 
@@ -240,50 +228,9 @@ export default function CoursesScreen() {
     : testCounts.open === testCounts.total || testCounts.open === 0 ? t(`${testCounts.total} tests`, `${testCounts.total} tès`)
     : t(`${testCounts.open} prêts / ${testCounts.total} tests`, `${testCounts.open} pare / ${testCounts.total} tès`);
 
-  // Au Bac par matière: on NS IV, the filière's Bac subjects, heaviest first.
-  const uid = useStore((s) => s.user?.uid ?? null);
-  const bacTrack = storeTrack && TRACK_LEVEL[storeTrack] === 'baccalaureat' ? storeTrack : null;
-  const bacOn = classLevel === 'NSIV';
-  const bacSubjects = useBacSubjects(bacTrack, bacOn);
-  const [bacAll, setBacAll] = useState(false);
-  const prep = useExamPreparation(bacOn ? 'bac' : null);
-  const skillMap = useSkills(uid);
-  const diag = useDiagnosticSummary();
-  const skillDotColor = useSkillDotColor();
-  const bacState = useMemo(() => {
-    const out = new Map<string, { pct: number | null; weak: number; verify: number; worst: SkillState | null }>();
-    if (!bacOn || !bacSubjects) return out;
-    const index = chapterIndexOf(courses as any[]);
-    const work = workCountBySubject(diag.summary, skillMap, normalizeSubject);
-    const verify = verifyCountBySubject(diag.summary, skillMap, normalizeSubject);
-    for (const { subject } of bacSubjects) {
-      const rows = chapterRows(skillMap, index, { subject });
-      const pct = prep.rows.find((r) => r.subject === subject)?.pct ?? null;
-      out.set(subject, { pct, weak: work.get(normalizeSubject(subject)) ?? 0, verify: verify.get(normalizeSubject(subject)) ?? 0, worst: rows[0]?.state ?? null });
-    }
-    return out;
-  }, [bacOn, bacSubjects, courses, skillMap, prep.rows, diag.summary]);
-  const bacRun = usePracticeRunner();
-  const [bacBusy, setBacBusy] = useState<string | null>(null);
-  const openBacSubject = (subject: string, count: number) => {
-    if (bacRun.busy) return;
-    const st = bacState.get(subject);
-    if (st && (st.pct != null || st.worst)) {
-      trackJourney('practice_handoff_opened', { subject, count, from: 'au-bac-subject-readiness' });
-      (navigation as any).navigate('Exams', { screen: 'SubjectReadiness', initial: false, params: { subject, from: 'courses' } });
-      return;
-    }
-    const name = subjectDisplayName(subject);
-    setBacBusy(subject);
-    trackJourney('practice_handoff_opened', { subject, count, from: 'au-bac-subject' });
-    void bacRun.run(
-      () => prepareSubjectBac(subject, name, undefined, bacTrack),
-      (examId) => (navigation as any).navigate('Exams', {
-        screen: 'ExamTake', initial: false,
-        params: { level: 'terminale', examId, autostart: true, feedbackMode: 'immediate', paperName: t('Au Bac', 'Nan Bak'), paperSub: name },
-      }),
-    ).finally(() => setBacBusy(null));
-  };
+  // "Au Bac par matière" left the Cours tab in R2: its subjects are Mes
+  // matières now (one source), and each subject's Bac status and practice
+  // live on Examens › the subject page (SubjectReadiness).
 
   // Téléchargés: the packs on this phone, live.
   const [stored, setStored] = useState<StoredPack[]>([]);
@@ -358,38 +305,77 @@ export default function CoursesScreen() {
 
   /* ── Pieces ────────────────────────────────────────────────────────── */
   const grid = (children: React.ReactNode) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16 }}>{children}</View>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 22 }}>{children}</View>
   );
 
-  /** A subject card: the subject's pastel cover, its name, "8 chapitres". */
-  const subjectCard = (course: any) => {
-    const title = withoutLevel(displayCourseName(course.name), levelLabelOf(course.level));
-    const chapters = chapterCount(course);
-    const meta = t(`${chapters} ${chapters > 1 ? 'chapitres' : 'chapitre'}`, `${chapters} chapit`);
+  /** Lessons done in a course (watched or more), for the board's bar and "3/24 leçons". */
+  const doneIn = (course: any) => (lessonIdsByCourse.get(course.id) ?? []).filter((id) => isLessonDone(id, progress as ProgressMap)).length;
+
+  /**
+   * A subject with a class course (one subject source), as main showed it:
+   * the course's real board still, its name in bold, "3/24 leçons" + bar;
+   * "● À travailler" first when the subject has chapters to work on.
+   */
+  const subjectCard = (s: StudentSubject) => {
+    const course = s.course;
+    const lessons = countLessons(course);
+    const done = doneIn(course);
+    const count = done > 0 ? `${done}/${lessons} ${t('leçons', 'leson')}` : t(`${lessons} ${lessons > 1 ? 'leçons' : 'leçon'}`, `${lessons} leson`);
     return (
-      <Press key={course.id} onPress={() => openCourse(course)} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`}
-        style={({ pressed }) => ({ width: halfW, opacity: pressed ? 0.7 : 1 })}>
-        <IllustrationCover subject={course} width={halfW} aspect="wide" />
-        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 7 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
-      </Press>
+      <CourseTile
+        key={s.subject}
+        course={course}
+        levelLabel={levelLabelOf(course.level)}
+        showLevel={false}
+        title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
+        lessons={lessons}
+        done={done}
+        isCreole={isCreole}
+        width={halfW}
+        onPress={() => openCourse(course)}
+        status={s.weak > 0 ? <StatusTag state="weak" detail={count} isCreole={isCreole} /> : undefined}
+      />
     );
   };
 
-  /** A class course card (Séries > Toutes les classes): 16:9 cover, title, count. */
-  const courseCard = (course: any) => {
-    const title = withoutLevel(displayCourseName(course.name), levelLabelOf(course.level));
-    const n = videoCount(course) || countLessons(course);
-    const meta = t(`${n} vidéos`, `${n} videyo`);
+  /**
+   * A subject with Bac questions but no class course: a quiet row (44pt
+   * subject tile, no pastel cover grid), to the subject's Bac page.
+   */
+  const bacSubjectRow = (s: StudentSubject, last: boolean) => {
+    const name = subjectDisplayName(s.subject);
+    const count = t(`${s.bacCount} questions du Bac`, `${s.bacCount} kesyon Bak`);
     return (
-      <Press key={course.id} onPress={() => openCourse(course)} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`}
-        style={({ pressed }) => ({ width: halfW, opacity: pressed ? 0.7 : 1 })}>
-        <Still uris={curatedCoverUris(course)} subject={course} width={halfW} aspect="wide" />
-        <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 7 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
-      </Press>
+      <MediaRow
+        key={s.subject}
+        leading={<SubjectTile subject={s.subject} size={ROW_ART} />}
+        title={name}
+        meta={s.weak > 0 ? <View style={{ marginTop: 2 }}><StatusTag state="weak" detail={count} isCreole={isCreole} /></View> : count}
+        accessibilityLabel={[name, s.weak > 0 ? t('À travailler', 'Pou travay') : '', count].filter(Boolean).join(', ')}
+        onPress={() => {
+          tapLight();
+          (navigation as any).navigate('Exams', { screen: 'SubjectReadiness', initial: false, params: { subject: s.subject, from: 'courses' } });
+        }}
+        last={last}
+      />
     );
   };
+
+  /** A class course (Séries > Cours par classe): main's board tile. */
+  const courseCard = (course: any) => (
+    <CourseTile
+      key={course.id}
+      course={course}
+      levelLabel={levelLabelOf(course.level)}
+      showLevel={false}
+      title={withoutLevel(displayCourseName(course.name), levelLabelOf(course.level))}
+      lessons={countLessons(course)}
+      done={doneIn(course)}
+      isCreole={isCreole}
+      width={halfW}
+      onPress={() => openCourse(course)}
+    />
+  );
 
   /** A series poster (3:4, series only): "Histoire d'Haïti", "NS I / 7 épisodes". */
   const seriesCard = (course: any) => {
@@ -400,30 +386,39 @@ export default function CoursesScreen() {
     return (
       <Press key={course.id} onPress={() => openCourse(course)} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`}
         style={({ pressed }) => ({ width: halfW, opacity: pressed ? 0.7 : 1 })}>
-        <Poster uris={curatedCoverUris(course)} subject={course} width={halfW} />
+        <Poster uris={courseStills(course)} subject={course} width={halfW} />
         <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 7 }}>{title}</Text>
         <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
       </Press>
     );
   };
 
-  /** Express tab tile (handoff 06-express): 16:9 cover + duration, title below. */
-  const expressTile = (it: ExpressItem) => (
-    <Press key={`${it.course.id}:${it.lesson.id}`} onPress={() => openLesson(it.course, it.lesson.id)} accessibilityRole="button"
-      accessibilityLabel={`${it.lesson.title}, ${subjectName(it.course.subject, isCreole)}, ${Math.round(it.minutes)} min`}
-      style={({ pressed }) => ({ width: halfW, opacity: pressed ? 0.7 : 1 })}>
-      <Still uris={curatedCoverUris(it.course)} subject={it.course} width={halfW} aspect="wide" duration={durationBadge(it.minutes)} />
-      <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 7 }}>{it.lesson.title}</Text>
-      <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{subjectName(it.course.subject, isCreole)}</Text>
-    </Press>
-  );
+  /**
+   * One series alone (R2): a full-width 16:9 banner, title and meta below,
+   * never a half-width poster beside an empty half. Posters (3:4) from two up.
+   */
+  const seriesBanner = (course: any) => {
+    const level = levelLabelOf(course.level);
+    const title = withoutLevel(displayCourseName(course.name), level);
+    const n = videoCount(course) || countLessons(course);
+    const meta = [level, t(`${n} ${n > 1 ? 'épisodes' : 'épisode'}`, `${n} epizòd`)].filter(Boolean).join(META_SEP);
+    return (
+      <Press key={course.id} onPress={() => openCourse(course)} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`}
+        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+        <Still uris={courseStills(course)} subject={course} width={innerW} aspect="wide" crop={boardCropFor(course)} />
+        <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 21, color: colors.ink, marginTop: 10 }}>{title}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+      </Press>
+    );
+  };
+  const seriesShelf = (list: any[]) => (list.length === 1 ? seriesBanner(list[0]) : grid(list.map(seriesCard)));
 
   const expressRow = (it: ExpressItem, last: boolean) => (
     <MediaRow
       key={`${it.course.id}:${it.lesson.id}`}
-      leading={<SubjectTile subject={it.course} size={ROW_ART} />}
+      leading={<RowStill uris={lessonStills(it.lesson, it.course)} subject={it.course} topic={it.course?.modules?.[it.unitIndex]?.title || it.lesson.title} crop={boardCropFor(it.course)} />}
       title={it.lesson.title}
-      meta={`${Math.round(it.minutes)} min${META_SEP}${subjectName(it.course.subject, isCreole)}`}
+      meta={`${Math.round(it.minutes)} min${META_SEP}${withoutLevel(displayCourseName(it.course.name), levelLabelOf(it.course.level))}`}
       onPress={() => openLesson(it.course, it.lesson.id)}
       last={last}
     />
@@ -446,10 +441,27 @@ export default function CoursesScreen() {
   );
 
   /* ── Segments ──────────────────────────────────────────────────────── */
-  const mine = openCourses.length === 0 ? empty : (
+  const mine = openCourses.length === 0 && mySubjects.length === 0 ? empty : (
     <>
-      <SectionHead title={t('Mes matières', 'Matyè mwen')} />
-      {grid(openCourses.map(subjectCard))}
+      {/* One subject source (utils/studentSubjects): the class courses as
+          boards, then the Bac-only subjects as quiet rows, same order. */}
+      <SectionHead title={t('Mes matières', 'Matyè mwen')} style={{ marginTop: 24 }} />
+      {courseSubjects.length > 0 ? grid(courseSubjects.map(subjectCard)) : null}
+      {bacOnlySubjects.length > 0 ? (
+        <View style={{ marginTop: courseSubjects.length > 0 ? 18 : 0 }}>
+          {(subjectsAll ? bacOnlySubjects : bacOnlySubjects.slice(0, BAC_ROWS)).map((s, i, arr) =>
+            bacSubjectRow(s, i === arr.length - 1 && (subjectsAll || bacOnlySubjects.length <= BAC_ROWS)))}
+          {!subjectsAll && bacOnlySubjects.length > BAC_ROWS ? (
+            <MediaRow
+              leading={<IllustrationTile name="bac" size={ROW_ART} />}
+              title={t('Toutes les matières du Bac', 'Tout matyè Bak yo')}
+              meta={t(`${bacOnlySubjects.length - BAC_ROWS} de plus`, `${bacOnlySubjects.length - BAC_ROWS} anplis`)}
+              onPress={() => setSubjectsAll(true)}
+              last
+            />
+          ) : null}
+        </View>
+      ) : null}
 
       {resume?.course && resume.ref ? (() => {
         const { course, ref } = resume;
@@ -462,7 +474,7 @@ export default function CoursesScreen() {
             <Press onPress={() => openLesson(course, ref.lesson.id)} accessibilityRole="button"
               accessibilityLabel={`${t('Continuer', 'Kontinye')} : ${ref.lesson.title}, ${meta}`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
-              <Still uris={curatedCoverUris(course)} subject={course}
+              <Still uris={lessonStills(ref.lesson, course)} subject={course} topic={ref.unit?.title} crop={boardCropFor(course)}
                 width={128} aspect="wide" play playSize={30} duration={durationBadge(lessonMinutes(ref.lesson))} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{ref.lesson.title}</Text>
@@ -477,7 +489,7 @@ export default function CoursesScreen() {
       {originals.length > 0 ? (
         <>
           <SectionHead title={t('Les séries originales', 'Seri orijinal yo')} action={t('Tout voir', 'Wè tout')} onAction={() => setSegment('series')} />
-          {grid(originals.slice(0, 2).map(seriesCard))}
+          {seriesShelf(originals.slice(0, 2))}
         </>
       ) : null}
 
@@ -510,63 +522,6 @@ export default function CoursesScreen() {
         />
       ) : null}
 
-      {bacSubjects && bacSubjects.length > 0 ? (
-        <>
-          <SectionHead title={t('Au Bac par matière', 'Nan Bak pa matyè')} />
-          {(() => {
-            const shown = bacAll ? bacSubjects : bacSubjects.slice(0, BAC_ROWS);
-            const more = bacSubjects.length > BAC_ROWS && !bacAll;
-            return (
-              <>
-                {shown.map(({ subject, count }, i) => {
-                  const name = subjectDisplayName(subject);
-                  const busy = bacBusy === subject;
-                  const st = bacState.get(subject);
-                  const known = !!st && (st.pct != null || !!st.worst);
-                  const upToDate = st?.pct != null && st.weak === 0 && st.verify === 0 && diag.loaded;
-                  const stateWords = st?.weak ? skillStateLabel('weak', isCreole)
-                    : st?.verify ? t('À vérifier', 'Pou verifye')
-                    : upToDate ? t('À jour', 'Ajou')
-                    : st?.worst ? skillStateLabel(st.worst, isCreole) : '';
-                  const dot = st?.weak || st?.verify ? { color: colors.warn, opacity: 1 }
-                    : upToDate ? { color: colors.success, opacity: 1 }
-                    : st?.worst ? skillDotColor(st.worst) : null;
-                  const countWords = t(`${count} questions`, `${count} kesyon`);
-                  const meta = dot && stateWords ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-                      <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: dot.color, opacity: dot.opacity }} />
-                      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${stateWords}${META_SEP}${countWords}`}</Text>
-                    </View>
-                  ) : countWords;
-                  return (
-                    <MediaRow
-                      key={subject}
-                      leading={<SubjectTile subject={subject} size={ROW_ART} />}
-                      title={name}
-                      meta={meta}
-                      right={busy ? <ActivityIndicator size="small" color={colors.muted} /> : undefined}
-                      onPress={busy ? undefined : () => openBacSubject(subject, count)}
-                      accessibilityLabel={known
-                        ? [`${name} ${t('au Bac', 'nan Bak')}`, countWords, stateWords].filter(Boolean).join(', ')
-                        : t(`${name} au Bac, ${count} questions. S’entraîner sur 10`, `${name} nan Bak, ${count} kesyon. Antrene w sou 10`)}
-                      last={!more && i === shown.length - 1}
-                    />
-                  );
-                })}
-                {more ? (
-                  <MediaRow
-                    leading={<IllustrationTile name="bac" size={ROW_ART} />}
-                    title={t('Toutes les matières', 'Tout matyè yo')}
-                    meta={t(`${bacSubjects.length} matières`, `${bacSubjects.length} matyè`)}
-                    onPress={() => { tapLight(); setBacAll(true); }}
-                    last
-                  />
-                ) : null}
-              </>
-            );
-          })()}
-        </>
-      ) : null}
     </>
   );
 
@@ -575,16 +530,16 @@ export default function CoursesScreen() {
       {originals.length > 0 ? (
         <>
           <SectionHead title={t('Les séries originales', 'Seri orijinal yo')} />
-          {grid(originals.map(seriesCard))}
+          {seriesShelf(originals)}
         </>
       ) : null}
-      <SectionHead title={t('Toutes les classes', 'Tout klas yo')} />
+      <SectionHead title={t('Cours par classe', 'Kou pa klas')} />
       {availableLevels.length > 1 ? (
-        <TextTabs
+        <ClassChips
           options={availableLevels.map((l) => ({ key: l.code, label: l.label }))}
           value={seriesLevel ?? availableLevels[0].code}
           onChange={(k) => setLevelChoice(k)}
-          style={{ marginBottom: 16 }}
+          style={{ marginBottom: 14, marginTop: -2 }}
         />
       ) : null}
       {seriesCourses.length > 0 ? grid(seriesCourses.map(courseCard)) : empty}
@@ -594,7 +549,7 @@ export default function CoursesScreen() {
   const expressList = (
     <>
       <SectionHead title={t('Révision express', 'Revizyon ekspre')} />
-      {grid(express.map(expressTile))}
+      {express.map((it, i, arr) => expressRow(it, i === arr.length - 1))}
     </>
   );
 

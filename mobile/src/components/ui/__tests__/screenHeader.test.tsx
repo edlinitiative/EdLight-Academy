@@ -59,4 +59,25 @@ describe('ScreenHeader', () => {
     const root = render(<ScreenHeader wordmark />);
     expect(root.findAll((n) => n.type === 'Text' && n.props.accessibilityLabel === 'EdLight').length).toBe(1);
   });
+
+  it('signed in without a name: the e-mail initial, never the guest glyph (P4-R2: initials on every tab)', () => {
+    useStore.setState({ language: 'fr', theme: 'light', user: { uid: 'u1', email: 'ted@example.org' } } as any);
+    const root = render(<ScreenHeader title="Examens" />);
+    expect(texts(root)).toContain('T');
+  });
+
+  it('a guest gets the glyph (no initial), which still opens Profil', () => {
+    useStore.setState({ language: 'fr', theme: 'light', user: null } as any);
+    const root = render(<ScreenHeader wordmark />);
+    expect(texts(root).filter((x) => /^[A-Z]$/.test(x))).toEqual([]);
+    const avatar = root.findAll((n) => n.props?.accessibilityLabel === 'Profil' && typeof n.props.onPress === 'function')[0];
+    act(() => avatar.props.onPress());
+    expect(mockNavigate).toHaveBeenCalledWith('Profile');
+  });
+
+  it('every font size is on the type scale (no 14)', () => {
+    const src: string = require('fs').readFileSync(require('path').join(__dirname, '..', 'ScreenHeader.tsx'), 'utf8');
+    const sizes = Array.from(src.matchAll(/fontSize:\s*(\d+)/g)).map((m) => Number(m[1]));
+    for (const n of sizes) expect([13, 15, 17, 20, 22, 28, 34, 44]).toContain(n);
+  });
 });

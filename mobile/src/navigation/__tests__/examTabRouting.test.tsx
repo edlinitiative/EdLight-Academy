@@ -87,13 +87,31 @@ describe('tab bar: Accueil / Cours / Arène / Examens / Mon école', () => {
     useStore.setState({ language: 'fr' });
   });
 
-  it('JS bar is flat: full width on the bottom edge, hairline top, no pill radius, no shadow', () => {
+  // Ted, 2026-12-28: the shipped FLOATING bar is back (not the pack's flat one).
+  it('JS bar floats: a detached opaque pill above the bottom edge, with its soft shadow', () => {
     navProps.length = 0;
     tabsFor('NS4', 'js');
     const style = navProps[navProps.length - 1].screenOptions.tabBarStyle;
-    expect(style).toMatchObject({ position: 'absolute', left: 0, right: 0, bottom: 0, shadowOpacity: 0, elevation: 0 });
-    expect(style.borderRadius).toBeUndefined();
-    expect(style.borderTopWidth).toBeGreaterThan(0);
+    expect(style).toMatchObject({ position: 'absolute', height: 58, borderRadius: 29, borderTopWidth: 0 });
+    expect(style.left).toBeGreaterThanOrEqual(20);
+    expect(style.bottom).toBeGreaterThanOrEqual(12);
+    expect(style.shadowOpacity).toBeGreaterThan(0);
+  });
+
+  it('focus mode hides the JS bar', () => {
+    navProps.length = 0;
+    useStore.setState({ focusMode: true });
+    let r: any;
+    const Comp = require('../TabNavigator').default;
+    act(() => { r = renderer.create(<Comp />); });
+    act(() => r.unmount());
+    expect(navProps[navProps.length - 1].screenOptions.tabBarStyle).toEqual({ display: 'none' });
+    useStore.setState({ focusMode: false });
+  });
+
+  it('native bar keeps the shipped SF Symbols, Mon école in the same outline family', () => {
+    const tabs = tabsFor('NS4', 'native');
+    expect(tabs.map((s) => s.options.tabBarIcon().sfSymbol)).toEqual(['house', 'book', 'gamecontroller', 'doc.text', 'building.columns']);
   });
 });
 

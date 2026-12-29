@@ -13,7 +13,7 @@
  *   soft    distant hills, the shaded face of a light shape (~20 %)
  *   mid     back planes, near hills (~35 %)
  *   half    a second plane over `mid` (~50 %)
- *   strong  liquid, near mountains, the small "+" marks (~65 %)
+ *   strong  liquid, near mountains (~65 %)
  *   deep    the accent itself: solid silhouettes, outlines
  *   paper   the light face of a shape (a page, a flask). White in light mode;
  *           in dark mode the accent washed into the navy surface, so pages

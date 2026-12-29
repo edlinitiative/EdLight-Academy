@@ -2,10 +2,13 @@
  * Arène › Jouer, the design pack's top half (05-arene, 2026-12-28), on real
  * data only:
  *
- *   À la une            the screen's one navy hero: the championship when one
- *                       is happening now (doors, live, results); hidden otherwise
- *   Choisis ton défi    2×2: Duel, Quiz express (Partie rapide), Mode
- *                       Histoire, Inter-écoles (Compétitions)
+ *   À la une            the screen's one navy/gold focal card: the championship
+ *                       when one is happening now (doors, live, results);
+ *                       otherwise the Défi du jour in the same slot and shape
+ *                       (R2 / Ted: one focal point, the pack's banner)
+ *   Choisis ton défi    2×2 tinted tiles like the pack (card = the drawing's
+ *                       pastel, 48pt art): Duel, Quiz express, Mode Histoire
+ *                       (the pack's Survie slot), Inter-écoles (Compétitions)
  *   Ton école dans l'Arène  the school's real rank among qualified schools
  *                       (no row without a school; no rank while it forms)
  *   Le podium           the week's top three (aliases, initials circles) and
@@ -18,9 +21,9 @@
 import React, { useMemo } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, Timer } from 'lucide-react-native';
 import useStore from '../../contexts/store';
-import { useTheme, fonts, CORNER } from '../../theme/theme';
+import { useTheme, fonts } from '../../theme/theme';
 import { useArenaHub, useNow } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useCollectives, useLeaderboard } from '../../hooks/useLeaderboard';
@@ -28,10 +31,11 @@ import { rankTeams, teamStandingFor } from '../../../../shared/leaderboardAgg';
 import { groupDigits } from '../games/night';
 import { hubEventCopy, formatEventDate } from './arenaHubCopy';
 import { displaySchoolName } from './schoolName';
-import { PackSectionTitle, PackRow, PackCard, Initials, PACK_ROW_ART } from '../pack/PackKit';
+import { PackSectionTitle, PackRow, PackCard, Initials, PACK_HERO_RADIUS, PACK_CARD_RADIUS } from '../pack/PackKit';
 import { metaLine } from '../bd';
 import { QUICK_ROUND_SIZE } from '../../screens/arena/ArenaQuickScreen';
-import { IllustrationTile, illustrationPalette, type IllustrationName } from '../illustrations';
+import { IllustrationTile, illustrationPalette, useIllustrationPalette, type IllustrationName, type IllustrationTone } from '../illustrations';
+import { GameArt } from '../games/gameArt';
 import arenaHaptics from './arenaHaptics';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import Icon from '../ui/Icon';
@@ -40,7 +44,22 @@ type T = (fr: string, ht: string) => string;
 
 /** The Arène mood (handoff brief: navy / cobalt / gold), the one navy hero
  *  of the pack's 05-arene (refined handoff colours). Used on this block only. */
-const HERO = { ground: '#192F5B', gold: '#E5B450', text: '#FFFFFF', soft: '#E0EAFF' } as const;
+const HERO = { ground: '#192F5B', gold: '#E5B450', text: '#FFFFFF', soft: '#E0EAFF', track: 'rgba(255,255,255,0.22)' } as const;
+
+/** Défi du jour (TriviaScreen's daily): 10 questions, +50 XP, resets at local midnight. */
+export const DAILY_ROUND = 10;
+export const DAILY_XP = 50;
+
+/** "6 h 12" until local midnight (the daily round resets on the local date, streakService.todayStr). */
+export function untilMidnight(now: Date): string {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const mins = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 60000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
+}
+
+export type DailyState = { completedToday?: boolean; score?: number | null; total?: number | null; xpEarned?: number } | null;
 
 export interface ArenaPlaySectionsProps {
   onStartTrivia: (intent?: TriviaIntent) => void;
@@ -48,17 +67,22 @@ export interface ArenaPlaySectionsProps {
   onCompetitions: () => void;
   /** Switch the hub to Classements (national, or the school race). */
   onBoard: (scope: 'national' | 'school') => void;
+  /** Today's Défi du jour (useTrivia daily) and its start. */
+  daily?: DailyState;
+  onStartDaily?: () => void;
 }
 
-/** The pack's mode tile: a neutral card, the drawing on its own pastel (one
- *  art per mode in both themes), title, one meta line. */
-function ModeTile({ art, title, meta, onPress, testID }: { art: IllustrationName; title: string; meta: string; onPress: () => void; testID: string }) {
+/** The pack's mode tile (05-arene .mode): the card IS the drawing's pastel,
+ *  48pt art on it, title (15 semibold) and one meta line. Same art per mode
+ *  in both themes; dark mode takes the palette's dark tile. */
+function ModeTile({ art, tone, title, meta, onPress, testID }: { art: IllustrationName; tone: IllustrationTone; title: string; meta: string; onPress: () => void; testID: string }) {
   const { colors } = useTheme();
+  const pal = useIllustrationPalette(tone);
   return (
     <Pressable testID={testID} onPress={() => { arenaHaptics.choose(); onPress(); }} accessibilityRole="button" accessibilityLabel={`${title}, ${meta}`} style={{ flex: 1, minWidth: 0 }}>
       {({ pressed }) => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, minHeight: 60, borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }}>
-          <IllustrationTile name={art} size={PACK_ROW_ART} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, minHeight: 64, borderRadius: PACK_CARD_RADIUS, backgroundColor: pal.tile, opacity: pressed ? 0.7 : 1 }}>
+          <IllustrationTile name={art} tone={tone} size={48} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{title}</Text>
             <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
@@ -69,9 +93,43 @@ function ModeTile({ art, title, meta, onPress, testID }: { art: IllustrationName
   );
 }
 
+/** The navy/gold focal card (pack "À la une"): copy left, art right, one action. */
+function FocalCard({ testID, kicker, title, meta, action, art, onPress, accessibilityLabel, footer }: {
+  testID: string; kicker: string; title: string; meta?: React.ReactNode; action?: string; art: React.ReactNode;
+  onPress?: () => void; accessibilityLabel: string; footer?: React.ReactNode;
+}) {
+  const body = (pressed: boolean) => (
+    <View style={{ minHeight: 132, padding: 18, borderRadius: PACK_HERO_RADIUS, backgroundColor: HERO.ground, overflow: 'hidden', opacity: pressed ? 0.85 : 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+          <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: HERO.gold }}>{kicker}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: HERO.text, marginTop: 4 }}>{title}</Text>
+          {meta ? (typeof meta === 'string'
+            ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            : meta) : null}
+          {action ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: HERO.text }}>{action}</Text>
+              <Icon as={ArrowRight} color={HERO.text} size="sm" />
+            </View>
+          ) : null}
+        </View>
+        {art}
+      </View>
+      {footer}
+    </View>
+  );
+  if (!onPress) return <View testID={testID} accessible accessibilityLabel={accessibilityLabel}>{body(false)}</View>;
+  return (
+    <Pressable testID={testID} onPress={() => { arenaHaptics.choose(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      {({ pressed }) => body(pressed)}
+    </Pressable>
+  );
+}
+
 const ordinal = (n: number, t: T) => t(n === 1 ? '1er' : `${n}e`, n === 1 ? '1ye' : `${n}yèm`);
 
-export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoard }: ArenaPlaySectionsProps) {
+export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoard, daily, onStartDaily }: ArenaPlaySectionsProps) {
   const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
   const scheme = isDark ? 'dark' : 'light';
@@ -107,6 +165,54 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
     copy?.countdown ?? '',
   ) : '';
 
+  // ── Défi du jour (the focal card when no championship is on) ─────────────
+  const dDone = !!daily?.completedToday;
+  const dTotal = dDone ? Math.max(1, Number(daily?.total) || DAILY_ROUND) : DAILY_ROUND;
+  const dScore = dDone ? Math.max(0, Math.min(dTotal, Number(daily?.score) || 0)) : 0;
+  const dXp = dDone ? Number(daily?.xpEarned) || 0 : DAILY_XP;
+  const dLeft = untilMidnight(new Date(now));
+  const dailyA11y = dDone
+    ? t(`Défi du jour terminé : ${dScore} sur ${dTotal}. Nouveau défi dans ${dLeft}.`, `Defi jodi a fini : ${dScore} sou ${dTotal}. Nouvo defi nan ${dLeft}.`)
+    : t(`Défi du jour. ${DAILY_ROUND} questions, plus ${DAILY_XP} XP. Encore ${dLeft}.`, `Defi jodi a. ${DAILY_ROUND} kesyon, plis ${DAILY_XP} XP. Rete ${dLeft}.`);
+  const dailyMeta = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, fontVariant: ['tabular-nums'] }}>
+        {dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`)}
+      </Text>
+      <Text style={{ fontSize: 13, color: HERO.soft, opacity: 0.6 }}>/</Text>
+      <Icon as={Timer} color={HERO.soft} size="xs" />
+      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, fontVariant: ['tabular-nums'] }}>{dLeft}</Text>
+    </View>
+  );
+  const dailyCard = daily !== undefined ? (
+    <FocalCard
+      testID="daily-hero"
+      kicker={dXp > 0 ? `+${dXp} XP` : t('Défi du jour', 'Defi jodi a')}
+      title={dDone ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
+      meta={dailyMeta}
+      action={dDone ? undefined : t('Jouer', 'Jwe')}
+      // The pack's gold trophy on navy (the night tile), same as the championship card.
+      art={<IllustrationTile name="arena" size={96} scheme="dark" style={{ backgroundColor: "transparent" }} />}
+      onPress={dDone || !onStartDaily ? undefined : onStartDaily}
+      accessibilityLabel={dailyA11y}
+      // Segments only once the round has a score (R2: no empty 0/10 stripe).
+      footer={dDone && dScore > 0 ? (
+        <View style={{ flexDirection: 'row', gap: 4, marginTop: 14 }}>
+          {Array.from({ length: dTotal }, (_, i) => (
+            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < dScore ? HERO.gold : HERO.track }} />
+          ))}
+        </View>
+      ) : null}
+    />
+  ) : null;
+  // With a championship on, the daily keeps a quiet row under the défis.
+  const dailyRow = daily !== undefined && hero ? (
+    <PackRow testID="daily-row" tile={<GameArt gameId="daily" size={44} />}
+      title={dDone ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
+      subtitle={metaLine(dDone ? `${dScore}/${dTotal}` : t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`), dLeft, dXp > 0 ? `+${dXp} XP` : '')}
+      onPress={dDone || !onStartDaily ? undefined : onStartDaily} accessibilityLabel={dailyA11y} last />
+  ) : null;
+
   const podium = (entries as any[]).slice(0, 3);
   const myRank = myEntry ? Number((myEntry as any).rank) : null;
 
@@ -115,36 +221,30 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
       {hero && tour && copy ? (
         <>
           <PackSectionTitle title={t('À la une', 'Alaune')} first />
-          <Pressable testID="arena-hero" onPress={openEvent} accessibilityRole="button" accessibilityLabel={[tour.title, heroMeta, copy.action].filter(Boolean).join(', ')}>
-            {({ pressed }) => (
-              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 132, padding: 16, borderRadius: CORNER, backgroundColor: HERO.ground, overflow: 'hidden', opacity: pressed ? 0.85 : 1 }}>
-                <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
-                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: HERO.gold }}>{t('Compétition nationale', 'Konpetisyon nasyonal')}</Text>
-                  <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: HERO.text, marginTop: 4 }}>{tour.title}</Text>
-                  {heroMeta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>{heroMeta}</Text> : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: HERO.text }}>{copy.action}</Text>
-                    <Icon as={ArrowRight} color={HERO.text} size="sm" />
-                  </View>
-                </View>
-                <IllustrationTile name="arena" size={96} scheme="dark" />
-              </View>
-            )}
-          </Pressable>
+          <FocalCard testID="arena-hero" kicker={t('Compétition nationale', 'Konpetisyon nasyonal')} title={tour.title}
+            meta={heroMeta || undefined} action={copy.action} onPress={openEvent}
+            art={<IllustrationTile name="arena" size={96} scheme="dark" style={{ backgroundColor: "transparent" }} />}
+            accessibilityLabel={[tour.title, heroMeta, copy.action].filter(Boolean).join(', ')} />
+        </>
+      ) : dailyCard ? (
+        <>
+          <PackSectionTitle title={t('À la une', 'Alaune')} first />
+          {dailyCard}
         </>
       ) : null}
 
-      <PackSectionTitle title={t('Choisis ton défi', 'Chwazi defi ou')} first={!hero} />
+      <PackSectionTitle title={t('Choisis ton défi', 'Chwazi defi ou')} first={!hero && !dailyCard} />
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ModeTile testID="mode-duel" art="duel" title="Duel" meta={t('1 contre 1', '1 kont 1')} onPress={() => onStartTrivia('challenge')} />
-          <ModeTile testID="mode-quick" art="quiz" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
+          <ModeTile testID="mode-duel" art="duel" tone="physics" title="Duel" meta={t('1 contre 1', '1 kont 1')} onPress={() => onStartTrivia('challenge')} />
+          <ModeTile testID="mode-quick" art="quiz" tone="physics" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ModeTile testID="mode-story" art="mountain" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
-          <ModeTile testID="mode-schools" art="interschool" title={t('Inter-écoles', 'Ant lekòl')} meta={t('Joue en équipe', 'Jwe an ekip')} onPress={onCompetitions} />
+          <ModeTile testID="mode-story" art="ladder" tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
+          <ModeTile testID="mode-schools" art="interschool" tone="gold" title={t('Inter-écoles', 'Ant lekòl')} meta={t('Joue en équipe', 'Jwe an ekip')} onPress={onCompetitions} />
         </View>
       </View>
+      {dailyRow ? <View style={{ marginTop: 8 }}>{dailyRow}</View> : null}
 
       {schoolName ? (
         <>
@@ -184,7 +284,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
                   <Initials name={alias} size={place === 1 ? 40 : 34} tint={pal.tile} ink={pal.deep} />
                   <Text numberOfLines={1} style={{ marginTop: 6, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{alias}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${groupDigits(Number(e?.xp) || 0)} XP`}</Text>
-                  <View style={{ alignSelf: 'stretch', height: place === 1 ? 64 : place === 2 ? 44 : 30, marginTop: 6, borderRadius: CORNER, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ alignSelf: 'stretch', height: place === 1 ? 64 : place === 2 ? 44 : 30, marginTop: 6, borderRadius: 12, backgroundColor: pal.tile, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: colors.ink }}>{place}</Text>
                   </View>
                 </View>

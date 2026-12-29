@@ -16,7 +16,7 @@ import Svg, { Path } from 'react-native-svg';
 import { radius, type ColorScheme } from '../../theme/theme';
 import { subjectAccentKey } from '../../theme/subjectAccent';
 import { ILLUSTRATIONS, type IllustrationName } from './registry';
-import { subjectIllustrationName } from './subjectIllustration';
+import { subjectArtFor } from './subjectIllustration';
 import { useIllustrationPalette, type IllustrationTone } from './palette';
 
 export type CoverAspect = 'square' | 'wide' | 'card';
@@ -25,7 +25,12 @@ const RATIO: Record<CoverAspect, number> = { square: 1, wide: 9 / 16, card: 3 / 
 export type IllustrationCoverProps = {
   name?: IllustrationName;
   subject?: unknown;
+  /** Chapter / lesson title or id: varies the maths drawing (mathArtFor) and the
+   *  cover's composition (which side the motif sits), so a grid of covers differs. */
+  topic?: string | null;
   width: number;
+  /** Composition key when `name` is given (e.g. the chapter id): which side the motif sits. */
+  seed?: string;
   aspect?: CoverAspect;
   duration?: string;
   play?: boolean;
@@ -36,9 +41,9 @@ export type IllustrationCoverProps = {
 };
 
 export default function IllustrationCover({
-  name, subject, width, aspect = 'wide', duration, play, tone, scheme, style, testID,
+  name, subject, topic, seed, width, aspect = 'wide', duration, play, tone, scheme, style, testID,
 }: IllustrationCoverProps) {
-  const resolved: IllustrationName = name ?? (subject !== undefined ? subjectIllustrationName(subject) : 'generic');
+  const resolved: IllustrationName = name ?? (subject !== undefined ? subjectArtFor(subject, topic) : 'generic');
   const Art = ILLUSTRATIONS[resolved] ?? ILLUSTRATIONS.generic;
   const t: IllustrationTone = tone ?? (subject !== undefined && !name ? subjectAccentKey(subject) ?? 'general' : Art.defaultTone);
   const p = useIllustrationPalette(t, scheme);
@@ -54,7 +59,7 @@ export default function IllustrationCover({
         style,
       ]}
     >
-      <Art width={width} height={height} tone={t} scheme={scheme} cover />
+      <Art width={width} height={height} tone={t} scheme={scheme} seed={seed ?? topic ?? undefined} cover />
       {play ? (
         <View
           style={{ position: 'absolute', width: disc, height: disc, borderRadius: disc / 2, backgroundColor: 'rgba(14,26,51,0.55)', alignItems: 'center', justifyContent: 'center' }}

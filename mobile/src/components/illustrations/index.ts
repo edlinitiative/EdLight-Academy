@@ -8,7 +8,7 @@
  * Review the whole set in the dev catalogue: edlight://dev/illustrations.
  */
 export * from './registry';
-export { subjectIllustrationName } from './subjectIllustration';
+export { subjectIllustrationName, subjectArtFor, mathArtFor, MATH_ARTS, type MathArtName } from './subjectIllustration';
 export { default as IllustrationTile, SubjectTile, TILE_SIZES, type TileSize } from './IllustrationTile';
 export { default as IllustrationCover, SubjectCover, type CoverAspect, type IllustrationCoverProps } from './IllustrationCover';
 export { illustrationPalette, useIllustrationPalette, type IllustrationTone, type IllustrationPalette } from './palette';

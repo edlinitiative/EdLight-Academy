@@ -115,6 +115,25 @@ export function useBacSubjects(track: string | null | undefined, enabled = true)
 }
 
 /**
+ * subject → practisable Bac questions for the filière (papers of the série
+ * plus the common ones), the counts behind useBacSubjects; null while the
+ * catalogue loads or when disabled. Feeds utils/studentSubjects.
+ */
+export function useBacSubjectCounts(track: string | null | undefined, enabled = true): Record<string, number> | null {
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (!enabled) { setCounts(null); return; }
+    let live = true;
+    loadBacPapers().then((papers) => {
+      if (!live) return;
+      setCounts(bacSubjectCounts(papers.filter((p) => paperInTrack({ tracks: p.tracks }, track))));
+    });
+    return () => { live = false; };
+  }, [track, enabled]);
+  return counts;
+}
+
+/**
  * The first `n` of `items` (already in a seeded order) spread across their
  * chapters: one auto-graded question of each chapter in turn (chapters in
  * the order they first appear; untagged questions form one group of their

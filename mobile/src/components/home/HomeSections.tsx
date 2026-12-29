@@ -11,15 +11,16 @@ import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { Press, ProgressRing, StatNumber, Meter, Label, SectionTitle, MiniBar, HeroBlock, ValueRow, quietGrey, META_SEP } from '../bd';
 import { SkillDot } from '../ui/SkillStatus';
+import StatusTag from '../ui/StatusTag';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
 import { useTheme, fonts } from '../../theme/theme';
-import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, BookOpen, ListChecks, Trophy, Gamepad2, ChevronRight, RotateCcw } from 'lucide-react-native';
+import { Target, FileText, Gauge, Calendar, CircleCheck, Check, Hourglass, ChevronRight } from 'lucide-react-native';
 import GameArt from '../games/gameArt';
 import { GAMES } from '../../data/games';
 import { subjectIcon } from '../../utils/subjectIcon';
 import SubjectIcon from '../ui/SubjectIcon';
 import { useSubjectAccentFn } from '../../theme/subjectAccent';
-import { IllustrationTile } from '../illustrations';
+import { IllustrationTile, type IllustrationName } from '../illustrations';
 import { formatPercent } from '../../utils/percent';
 import AppIcon from '../ui/Icon';
 
@@ -314,9 +315,11 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
               ? t('Préparation…', 'N ap prepare…')
               : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                  {/* "En progrès" keeps the app-wide learning dot, so one label never has two colours. */}
-                  <SkillDot state={r.mark === 'progress' ? 'learning' : r.state} size={8} />
-                  <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{evidence}</Text>
+                  {/* The shared StatusTag (dot + word, then the evidence): one status look app-wide. */}
+                  <StatusTag size={15} isCreole={isCreole}
+                    state={r.mark === 'verify' ? 'verify' : r.mark === 'progress' ? 'learning' : r.state}
+                    detail={!r.mark && r.n ? t(`${r.correct ?? 0}/${r.n} justes`, `${r.correct ?? 0}/${r.n} bon`) : null}
+                    style={{ flexShrink: 1 }} />
                   {r.today ? (
                     // The daily's app-wide icon: this row IS today's set.
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 8 }}>
@@ -338,8 +341,9 @@ export function WeakSkills({ rows, busyKey, todayMeta, onOpen, isCreole, t }: {
 
 /* ── Explorer: five quiet shortcuts (bare line icons over labels) ──────── */
 export type ExploreKey = 'cours' | 'quiz' | 'revision' | 'examens' | 'arene' | 'jeux';
-const EXPLORE_ICON: Record<ExploreKey, typeof Target> = {
-  cours: BookOpen, quiz: ListChecks, revision: RotateCcw, examens: FileText, arene: Trophy, jeux: Gamepad2,
+/** One meaning per picture (illustrations ILLUSTRATION_MEANING): Questions = the bank, Jeux = partie rapide. */
+export const EXPLORE_ART: Record<ExploreKey, IllustrationName> = {
+  cours: 'generic', quiz: 'cards', revision: 'revision', examens: 'bac', arene: 'arena', jeux: 'quiz',
 };
 
 export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: string; onPress: () => void }[]; t: T }) {
@@ -349,13 +353,12 @@ export function ExploreRow({ items, t }: { items: { key: ExploreKey; label: stri
       <SectionTitle title={t('Explorer', 'Eksplore')} style={HOME_SECTION} />
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {items.map((it) => {
-          const Icon = EXPLORE_ICON[it.key];
           return (
             <Press key={it.key} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={it.label}
-              // R14: a bare 22pt line icon over its 13pt label, no tile, so the
-              // Jeux art below is Home's only filled squares. 60×52 target.
+              // Owner (2026-12-28): the shipped Explorer's illustrations, kept
+              // restrained: a 40pt tile of the one-meaning set over a 13pt label.
               style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 52, opacity: pressed ? 0.6 : 1 })}>
-              <AppIcon as={Icon} color={colors.azure} size="lg" />
+              <IllustrationTile name={EXPLORE_ART[it.key]} size={40} />
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>{it.label}</Text>
             </Press>
           );

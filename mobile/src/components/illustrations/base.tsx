@@ -2,8 +2,8 @@
  * Shared frame + construction kit for every illustration.
  *
  * Two parents (P4 R1, 2026-12-28):
- *  - the design pack's FRAME: a pastel ground, a soft disc behind the motif,
- *    two small "+" marks (64pt and up only);
+ *  - the design pack's FRAME: a pastel ground, a soft disc behind the motif
+ *    (no "+" marks: removed at every size on Ted's request, 2026-12-28);
  *  - EdLight Code's CONSTRUCTION (~/code/src/components/art/ArtKit.tsx,
  *    CoverPattern.tsx): flat shapes, one crisp outline on every drawn object,
  *    a hard offset (no blur) under the 1-3 hero shapes only, backing shapes
@@ -45,12 +45,15 @@ export type IllustrationProps = {
   tone?: IllustrationTone;
   /** Force a scheme instead of following the app theme. */
   scheme?: ColorScheme;
-  /** Drop the frame (disc, marks, cover backing): the motif alone. */
+  /** Drop the frame (disc, cover backing): the motif alone. */
   bare?: boolean;
   /** Legacy, ignored. */
   halo?: boolean;
   /** Drawn as a cover composition (IllustrationCover). */
   cover?: boolean;
+  /** Cover only: a key (chapter, topic) that picks the composition (motif
+   *  left or right of centre, backing side), so neighbouring covers differ. */
+  seed?: string;
   testID?: string;
 };
 
@@ -145,17 +148,12 @@ export function makeKit(p: IllustrationPalette, o: number, ext: { x0: number; x1
   };
 }
 
-/** A small "+" mark. */
-function plus(x: number, y: number, arm: number, w: number, c: string, key: number) {
-  return <Path key={key} d={`M${r2(x - arm)} ${r2(y)}h${r2(arm * 2)}M${r2(x)} ${r2(y - arm)}v${r2(arm * 2)}`} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" />;
-}
-
 export function defineIllustration(
   name: string,
   defaultTone: IllustrationTone,
   draw: (k: Kit) => React.ReactNode,
 ): IllustrationComponent {
-  const C = ({ size = 64, width, height, tone, scheme, bare = false, cover = false, testID }: IllustrationProps) => {
+  const C = ({ size = 64, width, height, tone, scheme, bare = false, cover = false, seed, testID }: IllustrationProps) => {
     const p = useIllustrationPalette(tone ?? defaultTone, scheme);
     const w = width ?? size;
     const h = height ?? size;
@@ -165,43 +163,46 @@ export function defineIllustration(
     if (!isCover) {
       const o = r2(outlinePt(w) * (MOTIF / w));
       const k = makeKit(p, o, { x0: 0, x1: MOTIF, y1: MOTIF }, false);
-      const marks = !bare && w >= 64;
       viewBox = `0 0 ${MOTIF} ${MOTIF}`;
       body = (
         <>
           {bare ? null : <Circle cx={65} cy={65} r={54} fill={p.halo} />}
           {draw(k)}
-          {marks ? <G>{[plus(13, 15, 4, r2(o * 0.7), p.strong, 0), plus(118, 112, 4, r2(o * 0.7), p.strong, 1)]}</G> : null}
         </>
       );
     } else {
-      // Cover: 130 units tall, as wide as the box; the motif scaled in.
+      // Cover: 130 units tall, as wide as the box. Wide boxes are RECOMPOSED:
+      // the motif at ~72% of the height, offset to 58% (or 42%, by seed) of
+      // the width, its soft disc behind it, a ground band across the whole
+      // width and a half-disc + dot field on the open side. Near-square boxes
+      // keep the motif centred.
       const CW = r2((MOTIF * w) / h);
       const ratio = w / h;
-      const sc = ratio > 1.5 ? 0.84 : ratio > 1.15 ? 0.8 : 0.74;
-      const tx = (CW - MOTIF * sc) / 2;
-      const ty = (MOTIF - MOTIF * sc) / 2 + 3;
+      const wide = ratio > 1.15;
+      const sc = ratio > 1.5 ? 0.72 : wide ? 0.74 : 0.74;
+      const hh = hashName(seed ?? name);
+      const right = wide ? (hh & 1) === 0 : true; // motif right of centre
+      const cx = wide ? CW * (right ? 0.58 : 0.42) : CW / 2;
+      const tx = cx - (MOTIF * sc) / 2;
+      const ty = (MOTIF - MOTIF * sc) / 2 + 4;
       const upp = MOTIF / (h * sc); // motif units per point
       const o = r2(outlinePt(h * sc) * upp);
       const k = makeKit(p, o, { x0: -tx / sc, x1: (CW - tx) / sc, y1: (MOTIF - ty) / sc }, true);
-      const hh = hashName(name);
-      const left = (hh & 1) === 0; // which side gets the half-disc
-      const discX = left ? CW * 0.12 : CW * 0.88;
-      const dotsX = left ? CW - 14 - 3 * 9 : 14;
+      const openX = right ? CW * 0.16 : CW * 0.84; // the side the motif leaves open
       const dots: React.ReactNode[] = [];
-      if (ratio > 1.15) {
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) dots.push(<Circle key={`${i}-${j}`} cx={r2(dotsX + i * 9)} cy={16 + j * 9} r={1.8} fill={p.half} />);
+      if (wide) {
+        const dx0 = right ? 16 : CW - 16 - 3 * 9;
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) dots.push(<Circle key={`${i}-${j}`} cx={r2(dx0 + i * 9)} cy={18 + j * 9} r={1.8} fill={p.half} />);
       }
-      const mw = r2(((outlinePt(h) * MOTIF) / h) * 0.7);
       viewBox = `0 0 ${CW} ${MOTIF}`;
       body = (
         <>
           {bare ? null : (
             <G>
-              <Path d={`M${r2(discX - 40)} 130A40 40 0 0 1 ${r2(discX + 40)} 130Z`} fill={p.soft} />
-              <Circle cx={r2(CW / 2)} cy={68} r={58} fill={p.halo} />
+              {wide ? <Path d={`M0 ${116}Q${r2(CW / 2)} ${104} ${CW} 116V130H0Z`} fill={p.halo} /> : null}
+              {wide ? <Path d={`M${r2(openX - 34)} 130A34 34 0 0 1 ${r2(openX + 34)} 130Z`} fill={p.soft} /> : null}
+              <Circle cx={r2(cx)} cy={68} r={56} fill={p.halo} />
               {dots}
-              {[plus(left ? CW * 0.1 : CW * 0.9, 20, 4, mw, p.strong, 0), plus(left ? CW * 0.92 : CW * 0.08, 110, 3.5, mw, p.strong, 1)]}
             </G>
           )}
           <G transform={`translate(${r2(tx)} ${r2(ty)}) scale(${sc})`}>{draw(k)}</G>

@@ -1,13 +1,15 @@
 /**
  * Mon Bac (a): where the student stands. One tonal block, three modes chosen
  * by useMonBac (utils/monBac standingOf):
- *   estimate   ≈ 12 /20, Mon niveau / sans Français, objectif = Note visée
- *   readiness  62 %, Mon niveau, objectif = Note visée × 5
+ *   estimate   ≈ 12 /20, Mon niveau estimé / hors français, objectif = Note visée
+ *   readiness  62 %, Mon niveau estimé, objectif = Note visée × 5
  *   countdown  182 j, Avant le Bac (no data yet)
  * Mode none renders nothing. Tap → Ma progression. Design pack (04-examens
  * "Mon objectif bac"): one quiet fill, accent meta line, the number, the
- * objectif / days line, the meter. No drawing: the number is the hero and
- * the Tes objectifs tile above already shows the exam's art.
+ * objectif / days line, the meter. R2: the label is plain ("Mon niveau
+ * estimé", ink) and the honest limit a muted note after it ("hors
+ * français"), never an accent kicker that reads like a link or an error;
+ * the `gauge` drawing (niveau, NAMES.md) sits on the right.
  */
 import React from 'react';
 import { View, Text } from 'react-native';
@@ -17,7 +19,7 @@ import { StatNumber, Meter, quietGrey, META_SEP } from '../bd';
 import { PackCard } from '../pack/PackKit';
 import { subjectDisplayName } from '../../utils/examUtils';
 import type { MonBac } from '../../hooks/useMonBac';
-import { levelLabel } from '../../utils/monBac';
+import { IllustrationTile } from '../illustrations';
 import Icon from '../ui/Icon';
 
 type Standing = MonBac['standing'];
@@ -38,7 +40,7 @@ export default function StandingBlock({ standing, kind, t, onPress, sessionYear,
 
   // MB2 (3): one name for this number everywhere (Home, Mon Bac, Profil).
   const label = mode === 'estimate' || mode === 'readiness'
-    ? levelLabel(t)
+    ? t('Mon niveau estimé', 'Nivo mwen estime')
     : kind === '9e' ? t('Avant le 9ᵉ AF', 'Anvan 9yèm AF') : kind === 'concours' ? t('Avant le concours', 'Anvan konkou a') : t('Avant le Bac', 'Anvan Bak la');
 
   // Meter: the number and its objectif on one 0–100 line.
@@ -51,7 +53,7 @@ export default function StandingBlock({ standing, kind, t, onPress, sessionYear,
     : mode === 'readiness' ? standing.targetPct : null;
   // The one allowed caption: the honest limit of the /20 (no Bac Français paper).
   const without = mode === 'estimate' && standing.excluded.length > 0
-    ? t(`sans ${standing.excluded.map(subjectDisplayName).join(', ')}`, `san ${standing.excluded.map(htSubject).join(', ')}`)
+    ? t(`hors ${standing.excluded.map((x) => subjectDisplayName(x).toLowerCase()).join(', ')}`, `san ${standing.excluded.map((x) => htSubject(x).toLowerCase()).join(', ')}`)
     : '';
 
   const a11y = [
@@ -68,9 +70,10 @@ export default function StandingBlock({ standing, kind, t, onPress, sessionYear,
   return (
     <PackCard onPress={onPress} accessibilityLabel={a11y} testID="standing-block" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        {/* Sentence-case meta in the accent (no caps kicker); the one allowed caption rides on it. */}
-        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.azure }}>
-          {mode === 'countdown' ? (sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : label) : without ? `${label}${META_SEP}${without}` : label}
+        {/* Plain label (ink), the one allowed caption muted after it (R2: no accent kicker). */}
+        <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink }}>
+          {mode === 'countdown' ? (sessionYear ? t(`Session ${sessionYear}`, `Sesyon ${sessionYear}`) : label) : label}
+          {mode !== 'countdown' && without ? <Text style={{ fontFamily: fonts.regular, color: colors.muted }}>{`${META_SEP}${without}`}</Text> : null}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', marginTop: 2 }}>
           {mode === 'estimate' ? (
@@ -99,6 +102,7 @@ export default function StandingBlock({ standing, kind, t, onPress, sessionYear,
         ) : null}
         {meterValue != null ? <Meter value={meterValue} target={meterTarget} height={5} style={{ marginTop: 10 }} /> : null}
       </View>
+      {mode !== 'countdown' ? <IllustrationTile name="gauge" size={44} /> : null}
       {onPress ? <Icon as={ChevronRight} color={quietGrey(isDark)} size="md" style={{ marginLeft: -4 }} /> : null}
     </PackCard>
   );

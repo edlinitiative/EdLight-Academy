@@ -7,21 +7,31 @@
  * week (the same leaderboards/{week}/entries docs Classement lists), to check
  * that a name may be shown and to measure progress.
  *
+ * The shared goal: last week's board entries (top SCHOOL_GOAL_SCAN by XP),
+ * aggregated exactly as the collectives endpoint aggregates this week, give
+ * the school's last-week total. Last week is closed, so every classmate's
+ * phone reads the same entries and shows the same goal: no per-device
+ * storage, no server write.
+ *
  * `preview` (dev only, see schoolPagePreviewOn) swaps in the obviously fake
  * sample for screenshots.
  */
-import { useEffect, useMemo, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import useStore from '../contexts/store';
 import { useTrivia } from './useTrivia';
 import { useLeaderboard, useCollectives } from './useLeaderboard';
-import { getUserWeeklyEntry, isValidAlias, weekId, prevWeekId } from '../services/leaderboardService';
-import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolInput, freezeGoalTarget, type SchoolPage, type VisibleEntry, type FrozenGoal } from '../utils/schoolPage';
+import { getUserWeeklyEntry, getWeeklyTop, isValidAlias, weekId, prevWeekId } from '../services/leaderboardService';
+import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolInput, schoolLastWeekTotal, type SchoolPage, type VisibleEntry } from '../utils/schoolPage';
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../config/schoolPage';
 
-const GOAL_KEY = 'edlight:school-goal';
+/**
+ * How many of last week's entries (by XP) are read for the goal's base. A
+ * closed week ranked by XP: every phone reads the same docs, so the goal is
+ * identical everywhere; a student below this rank adds little to the total.
+ */
+const SCHOOL_GOAL_SCAN = 500;
 
 export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean } {
   const dev = typeof __DEV__ !== 'undefined' && __DEV__;
@@ -67,30 +77,22 @@ export function useSchoolPage(params: { preview?: unknown; school?: unknown } = 
     },
   });
 
-  // The week's goal, fixed at the first target computed this week (utils/schoolPage freezeGoalTarget).
-  const [stored, setStored] = useState<FrozenGoal | null | undefined>(undefined);
-  useEffect(() => {
-    let on = true;
-    AsyncStorage.getItem(GOAL_KEY).then((raw) => { if (on) setStored(raw ? JSON.parse(raw) : null); }).catch(() => { if (on) setStored(null); });
-    return () => { on = false; };
-  }, []);
+  // Last week's school total: same entries, same aggregation as the board.
+  const { data: lastWeekTotal, isLoading: lastLoading } = useQuery({
+    queryKey: ['school-page-last-week-total', lastWeek, normalizeName(school ?? '')],
+    enabled: !preview && open,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const rows = await getWeeklyTop(SCHOOL_GOAL_SCAN, lastWeek);
+      return schoolLastWeekTotal(rows.filter((e: any) => isValidAlias(e.displayName)), school);
+    },
+  });
 
   const page = useMemo<SchoolPage>(() => {
     if (preview) return buildSchoolPage(previewSchoolInput());
-    const built = buildSchoolPage({ school, groups, visible: entries?.visible, lastWeekXp: entries?.lastWeekXp });
-    if (built.state !== 'open' || !school || stored === undefined) return built;
-    const fz = freezeGoalTarget(stored, school, thisWeek, built.goal?.target ?? null);
-    return { ...built, goal: fz ? { target: fz.target, done: built.weekXp } : null };
-  }, [preview, school, groups, entries, stored, thisWeek]);
+    return buildSchoolPage({ school, groups, visible: entries?.visible, lastWeekXp: entries?.lastWeekXp, lastWeekTotal: lastWeekTotal ?? null });
+  }, [preview, school, groups, entries, lastWeekTotal]);
 
-  const toStore = page.state === 'open' && school && stored !== undefined && entries
-    ? freezeGoalTarget(stored, school, thisWeek, page.goal?.target ?? null)?.store ?? null : null;
-  useEffect(() => {
-    if (!toStore) return;
-    setStored(toStore);
-    AsyncStorage.setItem(GOAL_KEY, JSON.stringify(toStore)).catch(() => {});
-  }, [toStore?.school, toStore?.week, toStore?.target]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const isLoading = !preview && (triviaLoading || groupsLoading || (uids.length > 0 && entriesLoading));
+  const isLoading = !preview && (triviaLoading || groupsLoading || (uids.length > 0 && entriesLoading) || (open && lastLoading));
   return { page, isLoading, preview };
 }

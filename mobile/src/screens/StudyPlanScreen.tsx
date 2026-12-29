@@ -40,6 +40,7 @@ import { monthGrid, addDays, type CalendarItem, type DayState } from '../utils/s
 import { subjectDisplayName } from '../utils/examUtils';
 import { tapLight } from '../utils/haptics';
 import Icon from '../components/ui/Icon';
+import { durationLabel } from '../components/home/accueil';
 
 const GUTTER = 20;
 const AGENDA_DAYS = 14;
@@ -90,10 +91,13 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
     : it.kind === 'mock' ? t('Examen blanc', 'Egzamen blan')
       : it.kind === 'bacBlanc' ? (is9e ? t('Examen blanc du 9e', 'Egzamen blan 9yèm') : t('Bac blanc', 'Bak blan'))
         : t('Repos', 'Repo'));
+  const countOf = (it: CalendarItem) => (typeof it.questions === 'number' && it.questions > 0 ? t(`${it.questions} questions`, `${it.questions} kesyon`) : null);
+  const minutesOf = (it: CalendarItem) => (typeof it.minutes === 'number' && it.minutes > 0 ? durationLabel(it.minutes) : null);
   const metaOf = (it: CalendarItem) => {
     const s = it.subject ? subjectDisplayName(it.subject) : '';
-    if (it.kind === 'practice') return [s, t(`${it.questions ?? 10} questions`, `${it.questions ?? 10} kesyon`), `${it.minutes} min`].filter(Boolean).join(META_SEP);
-    if (it.kind === 'mock') return [s, '2 h'].filter(Boolean).join(META_SEP);
+    // Only known values (FIX-R1/R2): no invented "10 questions" or "2 h".
+    if (it.kind === 'practice') return [s, countOf(it), minutesOf(it)].filter(Boolean).join(META_SEP);
+    if (it.kind === 'mock') return [s, minutesOf(it)].filter(Boolean).join(META_SEP);
     if (it.kind === 'bacBlanc') {
       // Phase 2: the série's real count, from the session or the composition.
       if (hubOn && bb.view.mode === 'open' && bb.view.hero.kind === 'count') return `${bb.view.hero.done} / ${bb.view.hero.total}`;
@@ -169,7 +173,7 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
   // Practice rows lead with the subject: it is the datum that differs.
   const rowTitleOf = (it: CalendarItem) => (it.kind === 'practice' && it.subject ? subjectDisplayName(it.subject) : titleOf(it));
   const rowMetaOf = (it: CalendarItem) => (it.kind === 'practice' && it.subject
-    ? [t(`${it.questions ?? 10} questions`, `${it.questions ?? 10} kesyon`), `${it.minutes} min`].join(META_SEP) : metaOf(it));
+    ? ([countOf(it), minutesOf(it)].filter(Boolean).join(META_SEP) || null) : metaOf(it));
 
   const dayRow = (iso: string, item: CalendarItem | null) => {
     const done = cal.isDone(iso);

@@ -3,8 +3,8 @@
  *
  * P4 (Ted's design pack, 2026-12-28): the glossy gradient app icons are gone.
  * Every game now speaks the pack's illustration language, the same as the
- * subject and section art: a pastel tile, the soft disc, dashed ring and "+"
- * marks, and one filled duotone motif in a single accent. The construction
+ * subject and section art: a pastel tile and the soft disc (no "+" marks),
+ * and one filled duotone motif in a single accent. The construction
  * idea still comes from the EdLight Code app's game-art.tsx (one composition
  * per game, crisp outline, hero shapes, whole-number coordinates); the ground
  * and palette come from the pack, so the games sit quietly next to the rest
@@ -43,7 +43,7 @@ export const GAME_ART: Record<string, GameArtSpec> = {
   currencies: { art: 'coins', tone: 'economics' },
   flags: { art: 'flag', tone: 'health' },
   histoire_haiti: { art: 'citadel', tone: 'history' },
-  geo_haiti: { art: 'mountain', tone: 'languages' },
+  geo_haiti: { art: 'mapHaiti', tone: 'languages' },
   culture_haiti: { art: 'art', tone: 'art' },
   personnalites_haiti: { art: 'medal', tone: 'gold' },
   proverbes_haiti: { art: 'kreyol', tone: 'kreyol' },
@@ -54,7 +54,7 @@ export const GAME_ART: Record<string, GameArtSpec> = {
   'arena-quick': { art: 'quiz', tone: 'math' },
   'arena-duel': { art: 'duel', tone: 'physics' },
   'arena-room': { art: 'key', tone: 'languages' },
-  'arena-story': { art: 'progress', tone: 'chemistry' },
+  'arena-story': { art: 'ladder', tone: 'history' },
   'arena-school': { art: 'school', tone: 'forest' },
   'arena-activity': { art: 'economics', tone: 'informatics' },
   'arena-champ': { art: 'arena', tone: 'gold' },

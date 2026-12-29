@@ -1,4 +1,4 @@
-import { homeTodayTask, planDayTitle, weekAccuracy, greetingLine, schoolClassLine, MIN_ANSWERS, durationLabel, weakRowMeta } from '../accueil';
+import { homeTodayTask, planDayTitle, weekAccuracy, greetingLine, schoolClassLine, MIN_ANSWERS, durationLabel, weakRowMeta, mySubjectsRail } from '../accueil';
 import { resolveTodayFocus } from '../../../utils/todayFocus';
 import type { CalendarItem } from '../../../utils/studyCalendar';
 
@@ -99,5 +99,16 @@ describe('greeting + school line', () => {
     expect(schoolClassLine('Collège Saint-Louis', 'NS IV')).toBe('Collège Saint-Louis / NS IV');
     expect(schoolClassLine(null, 'NS IV')).toBe('NS IV');
     expect(schoolClassLine('', null)).toBeNull();
+  });
+});
+
+describe('mySubjectsRail: Accueil "Mes cours" from the one subject source', () => {
+  const row = (id: string, completed = 0) => ({ course: { id }, summary: { completed } });
+  it('keeps only the student\'s subject courses, started first, then the subject order', () => {
+    const out = mySubjectsRail([row('econ-ns4'), row('math-ns4'), row('phys-ns1', 3), row('chem-ns4', 2)], ['math-ns4', 'econ-ns4', 'chem-ns4']);
+    expect(out.map((r) => r.course.id)).toEqual(['chem-ns4', 'math-ns4', 'econ-ns4']);
+  });
+  it('no subject list yet: unchanged', () => {
+    expect(mySubjectsRail([row('a'), row('b')], []).map((r) => r.course.id)).toEqual(['a', 'b']);
   });
 });

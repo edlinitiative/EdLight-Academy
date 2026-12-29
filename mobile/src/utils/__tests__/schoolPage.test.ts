@@ -1,4 +1,4 @@
-import { buildSchoolPage, schoolGoalTarget, freezeGoalTarget, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
+import { buildSchoolPage, schoolGoalTarget, schoolLastWeekTotal, schoolPagePreviewOn, previewSchoolInput, schoolCandidates, monogramOf, type SchoolPageInput } from '../schoolPage';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../../config/schoolPage';
 import type { GroupRanking } from '../../../../shared/leaderboardAgg';
 
@@ -38,6 +38,7 @@ describe('open page', () => {
     groups: [group('lycee test', 12, top), group('autre', 6, top.map((m) => ({ ...m, uid: `z${m.uid}`, xp: m.xp * 2 })))],
     visible: Object.fromEntries(top.map((m) => [m.uid, { alias: m.displayName }])),
     lastWeekXp: { a: 800, b: 100, c: 450, d: 300, e: 200 },
+    lastWeekTotal: 2400,
     ...over,
   });
 
@@ -72,13 +73,18 @@ describe('open page', () => {
     expect(all.honours.find((h: any) => h.kind === 'regular')).toMatchObject({ uid: 'b', value: 5 });
   });
 
-  it('goal: last week of the checked students + 10 %, rounded up to 100', () => {
-    expect((buildSchoolPage(base()) as any).goal).toEqual({ target: 2100, done: 2600 });
+  it('goal: last week\'s whole-school total + 10 %, rounded up to 100; progress = this week\'s whole-school total', () => {
+    expect((buildSchoolPage(base()) as any).goal).toEqual({ target: 2700, done: 2600 });
   });
 
-  it('goal never derives from this week (R1: a target that ran away with the XP); no base → hidden', () => {
-    expect((buildSchoolPage(base({ lastWeekXp: {} })) as any).goal).toBeNull();
-    // More XP this week moves the progress, never the finish line.
+  it('target and progress share one scope: reading fewer students never moves the goal (R2 bug)', () => {
+    // R2: target = last week of the few checked students, done = everyone → met on day one.
+    const few: any = buildSchoolPage(base({ lastWeekXp: { c: 450 } }));
+    const all: any = buildSchoolPage(base());
+    expect(few.goal).toEqual(all.goal);
+  });
+
+  it('goal never derives from this week (R1: a target that ran away with the XP)', () => {
     const a: any = buildSchoolPage(base());
     const more = base();
     more.groups = (more.groups ?? []).map((g) => ({ ...g, totalXp: g.totalXp + 5000 }));
@@ -87,18 +93,34 @@ describe('open page', () => {
     expect(b.goal.done).toBeGreaterThan(a.goal.done);
   });
 
-  it('a frozen goal wins over the recomputed one', () => {
-    expect((buildSchoolPage(base({ frozenGoal: 1500 })) as any).goal).toEqual({ target: 1500, done: 2600 });
+  it('no base (school absent last week, unread, 0) → goal hidden', () => {
+    for (const lastWeekTotal of [null, undefined, 0, NaN]) {
+      expect((buildSchoolPage(base({ lastWeekTotal })) as any).goal).toBeNull();
+    }
   });
 
-  it('freezeGoalTarget: first target of the school-week is kept, a new week starts over', () => {
-    const first = freezeGoalTarget(null, 'Lycée Test', '2026-W52', 2100)!;
-    expect(first.target).toBe(2100);
-    expect(first.store).toMatchObject({ week: '2026-W52', target: 2100 });
-    expect(freezeGoalTarget(first.store, 'Lycée Test', '2026-W52', 3400)).toEqual({ target: 2100, store: null });
-    expect(freezeGoalTarget(first.store, 'Lycée Test', '2026-W53', 3400)!.target).toBe(3400);
-    expect(freezeGoalTarget(first.store, 'Autre école', '2026-W52', 900)!.target).toBe(900);
-    expect(freezeGoalTarget(null, 'Lycée Test', '2026-W52', null)).toBeNull();
+  it('same inputs → same goal: nothing per device decides it', () => {
+    expect((buildSchoolPage(base()) as any).goal).toEqual((buildSchoolPage(base()) as any).goal);
+  });
+});
+
+describe('schoolLastWeekTotal (same aggregation as the board)', () => {
+  const e = (uid: string, school: string, xp: number, displayName = 'Ana B.') => ({ uid, school, xp, displayName });
+  it('sums every spelling of the school, by the board\'s key', () => {
+    const rows = [e('a', 'Lycée Test', 500), e('b', 'LYCEE TEST', 300), e('c', 'Lycée-Test', 200), e('d', 'Autre', 900)];
+    expect(schoolLastWeekTotal(rows, 'lycée test')).toBe(1000);
+  });
+  it('entries without an alias do not count (as on the board)', () => {
+    expect(schoolLastWeekTotal([e('a', 'Lycée Test', 500, ''), e('b', 'Lycée Test', 300)], 'Lycée Test')).toBe(300);
+  });
+  it('0 when the school was not on last week\'s board or no school', () => {
+    expect(schoolLastWeekTotal([e('a', 'Autre', 500)], 'Lycée Test')).toBe(0);
+    expect(schoolLastWeekTotal(null, 'Lycée Test')).toBe(0);
+    expect(schoolLastWeekTotal([e('a', 'Autre', 500)], '')).toBe(0);
+  });
+  it('order of the rows does not change the total (every phone agrees)', () => {
+    const rows = [e('a', 'Lycée Test', 500), e('b', 'Lycée Test', 300), e('c', 'X', 1)];
+    expect(schoolLastWeekTotal([...rows].reverse(), 'Lycée Test')).toBe(schoolLastWeekTotal(rows, 'Lycée Test'));
   });
 });
 

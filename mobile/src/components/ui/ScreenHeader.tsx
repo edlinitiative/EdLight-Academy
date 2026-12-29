@@ -28,6 +28,10 @@
  * AvatarButton (also exported) — 34pt circle: the student's photo, else their
  * chosen Arène face, else their initial on azureSoft (guest: a person glyph).
  * Pressing it opens the 'Profile' root stack screen.
+ *
+ * One rule on all five tab roots (P4-R2): signed in → the initial (or photo /
+ * face); guest → the person glyph, which opens Profil (its GuestBar holds the
+ * one "Se connecter"). No tab swaps the avatar for a text link.
  */
 import React from 'react';
 import { View, Text, Pressable, Image, type StyleProp, type ViewStyle } from 'react-native';
@@ -96,7 +100,8 @@ export function AvatarButton({ size = AVATAR_BUTTON_SIZE, onPress }: { size?: nu
   const openProfile = useOpenProfile();
   const [photoFailed, setPhotoFailed] = React.useState(false);
 
-  const name: string = (user?.name || user?.displayName || user?.firstName || '').trim();
+  // Signed in: the initial on every tab, from the name, else the e-mail (never the guest glyph).
+  const name: string = String(user?.name || user?.displayName || user?.firstName || (user?.uid ? user?.email : '') || '').trim();
   const initial = name ? name[0].toLocaleUpperCase('fr-FR') : '';
   const rawPhoto: unknown = user?.picture || user?.photoURL;
   const chosen = cleanAvatar(avatar);
@@ -156,7 +161,7 @@ function ActionButton({ action }: { action: HeaderAction }) {
     >
       <AppIcon as={Icon} color={colors.ink} size="md" />
       {action.badge != null ? (
-        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] }}>
+        <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>
           {action.badge}
         </Text>
       ) : null}

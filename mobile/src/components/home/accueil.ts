@@ -134,3 +134,20 @@ export function weakRowMeta(row: { pct?: number | null; n?: number | null; subje
   if (row.pct != null && (row.n ?? 0) > 0) return t(`${row.pct} % de réussite`, `${row.pct} % reyisit`);
   return row.subject ? nameOf(row.subject) : null;
 }
+
+/**
+ * Accueil "Mes cours" from the one subject source (P4-R2): keep only the rail
+ * rows whose course is the student's course for that subject (utils/studentSubjects
+ * order), courses already started first, then that order. With no subject
+ * list yet (still loading), the rail is returned unchanged.
+ */
+export function mySubjectsRail<R extends { course: any; summary: { completed: number } }>(
+  rows: readonly R[], subjectCourseIds: readonly string[],
+): R[] {
+  if (!subjectCourseIds.length) return [...rows];
+  const rank = new Map(subjectCourseIds.map((id, i) => [id, i] as const));
+  return rows
+    .filter((r) => rank.has(String(r.course?.id)))
+    .sort((a, b) => Number(b.summary.completed > 0) - Number(a.summary.completed > 0)
+      || (rank.get(String(a.course.id)) as number) - (rank.get(String(b.course.id)) as number));
+}

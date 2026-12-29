@@ -51,12 +51,13 @@ import { useContentContainerStyle } from '../components/ui/ContentContainer';
 import { useBacCounts, prepareChapterBac, BAC_MIN } from '../components/courses/auBac';
 import { usePracticeRunner } from '../hooks/usePracticeSessions';
 import { ArrowLeft } from 'lucide-react-native';
-import { IllustrationTile, SubjectTile } from '../components/illustrations';
-import { CoursTabs, SectionHead, Still, MediaRow, ThinBar, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
-import { useSkillDotColor } from '../components/ui/SkillStatus';
+import { IllustrationTile } from '../components/illustrations';
+import { CoursTabs, SectionHead, Still, MediaRow, ThinBar, LessonTile, MetaStatus, RowStill, COURS_GUTTER, ROW_ART } from '../components/courses/CoursParts';
+import StatusTag from '../components/ui/StatusTag';
+import { subjectAccentKey } from '../theme/subjectAccent';
 import {
   chapterProgress, heroLesson, lessonKind, lessonRowMeta, expressLessons, durationBadge, videoCount,
-  chapterCrumb, curatedCoverUris, lessonArt,
+  chapterCrumb, lessonArt, isLessonDone, chapterLessonsLabel, lessonStills, courseStills,
 } from '../components/courses/coursData';
 import Icon from '../components/ui/Icon';
 
@@ -313,7 +314,6 @@ export default function CourseDetailScreen() {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const offline = useOffline();
   const skillMap = useSkills(user?.uid ?? null);
-  const skillDotColor = useSkillDotColor();
 
   const [activeLesson, setActiveLesson] = useState<any | null>(null);
   /** The lesson whose player starts without the facade (pressed play on the cover). */
@@ -976,7 +976,24 @@ export default function CourseDetailScreen() {
 
   // Row art by what the row is (watched video / video / quiz / activity),
   // one 44pt size so every row's text starts at the same x.
-  const lessonTile = (lesson: any) => <IllustrationTile name={lessonArt(lesson, progress as ProgressMap)} size={ROW_ART} />;
+  // Owner direction (main's look): a video lesson shows its REAL still
+  // (78 × 44, the denylisted colour-picker frames fall back to the course
+  // cover), a quiz the staircase in the subject's tone; a watched lesson dims
+  // with a small check, never a big green disc.
+  const subjectTone = subjectAccentKey(course) ?? 'general';
+  const lessonTile = (lesson: any) => {
+    const done = isLessonDone(lesson.id, progress as ProgressMap);
+    if (lessonArt(lesson) === 'progress') return <LessonTile name="progress" tone={subjectTone} done={done} />;
+    return <RowStill uris={lessonStills(lesson, course)} subject={course} topic={unit?.title} done={done} crop={boardCropFor(course)} />;
+  };
+  const lessonMeta = (lesson: any) => (
+    <MetaStatus
+      text={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP, false)}
+      state={isLessonDone(lesson.id, progress as ProgressMap) ? 'done' : null}
+      isCreole={isCreole}
+    />
+  );
+  const lessonLabel = (lesson: any) => [lesson.title, lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)].filter(Boolean).join(', ');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
@@ -1012,11 +1029,10 @@ export default function CourseDetailScreen() {
           <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink, marginTop: 2 }}>
             {unit?.title || name}
           </Text>
-          <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>
-            {unitSkill
-              ? `${chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)}${META_SEP}${skillStateLabel(unitSkill.state, isCreole)}`
-              : chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)}
-          </Text>
+          {/* One status rendering everywhere (R2): dot + word after the size. */}
+          <View style={{ marginTop: 1 }}>
+            <MetaStatus text={chapterMeta({ lessonCount: unitLessons.length, minutes: unitMinutes }, isCreole)} state={unitSkill?.state ?? null} isCreole={isCreole} />
+          </View>
 
           {/* "3 leçons sur 8 terminées" + bar + % */}
           <View accessible accessibilityLabel={t(`${cp.done} leçons sur ${cp.total} terminées, ${cp.pct} %`, `${cp.done} leson sou ${cp.total} fini, ${cp.pct} %`)}
@@ -1035,7 +1051,7 @@ export default function CourseDetailScreen() {
                 style={({ pressed }) => ({ marginTop: 16, opacity: pressed ? 0.92 : 1 })}>
                 {/* The pastel cover (or a designed course cover), never a frame
                     auto-picked from the recording (it showed the recorder's UI). */}
-                <Still uris={curatedCoverUris(course)} subject={course}
+                <Still uris={lessonStills(hero, course)} subject={course} topic={unit?.title} crop={boardCropFor(course)}
                   width={innerW} aspect="wide" play={!!hero.videoUrl} playSize={48} duration={durationBadge(lessonMinutes(hero))} />
               </Press>
               <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink, marginTop: 16 }}>{hero.title}</Text>
@@ -1055,7 +1071,8 @@ export default function CourseDetailScreen() {
               key={lesson.id}
               leading={lessonTile(lesson)}
               title={lesson.title}
-              meta={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)}
+              meta={lessonMeta(lesson)}
+              accessibilityLabel={lessonLabel(lesson)}
               onPress={() => onLessonPress(lesson)}
               last={i === unitLessons.length - 1}
             />
@@ -1066,9 +1083,11 @@ export default function CourseDetailScreen() {
               <MediaRow
                 leading={<IllustrationTile name="progress" size={ROW_ART} />}
                 title={t('Test du chapitre', 'Tès chapit la')}
-                meta={unitTestReady
-                  ? (unitSkill ? `${skillStateLabel(unitSkill.state, isCreole)}${unitSkill.pct != null ? `${META_SEP}${unitSkill.pct} %` : ''}` : t('Prêt', 'Pare'))
-                  : t(`Après la leçon ${lastNo}`, `Apre leson ${lastNo}`)}
+                meta={unitTestReady && unitSkill
+                  ? <View style={{ marginTop: 1 }}><StatusTag state={unitSkill.state} detail={unitSkill.pct != null ? `${unitSkill.pct} %` : null} isCreole={isCreole} /></View>
+                  : unitTestReady ? t('Prêt', 'Pare') : t(`Après la leçon ${lastNo}`, `Apre leson ${lastNo}`)}
+                accessibilityLabel={[t('Test du chapitre', 'Tès chapit la'),
+                  unitTestReady ? (unitSkill ? `${skillStateLabel(unitSkill.state, isCreole)}${unitSkill.pct != null ? `, ${unitSkill.pct} %` : ''}` : t('Prêt', 'Pare')) : t(`Après la leçon ${lastNo}`, `Apre leson ${lastNo}`)].join(', ')}
                 onPress={() => setTestUnit(unit)}
                 disabled={!unitTestReady}
               />
@@ -1084,9 +1103,10 @@ export default function CourseDetailScreen() {
               {unitLessons.filter((l) => lessonKind(l) === 'quiz').map((lesson) => (
                 <MediaRow
                   key={lesson.id}
-                  leading={<IllustrationTile name="quiz" size={ROW_ART} />}
+                  leading={lessonTile(lesson)}
                   title={lesson.title}
-                  meta={lessonRowMeta(lesson, progress as ProgressMap, isCreole, META_SEP)}
+                  meta={lessonMeta(lesson)}
+                  accessibilityLabel={lessonLabel(lesson)}
                   onPress={() => onLessonPress(lesson)}
                 />
               ))}
@@ -1126,19 +1146,11 @@ export default function CourseDetailScreen() {
                 const p = chapterProgress(u, progress as ProgressMap);
                 const here = i === focusIndex;
                 const sk = chapterSkill(skillMap, chapterIdOfUnit(course, u, i));
-                // Always the lessons (done/total once begun); the skill state,
-                // when there is one, as a dot + word after it.
-                const count = p.done > 0 ? t(`${p.done}/${p.total} leçons`, `${p.done}/${p.total} leson`)
-                  : t(`${p.total} ${p.total > 1 ? 'leçons' : 'leçon'}`, `${p.total} leson`);
+                // Always the lessons ("3/7 leçons" once begun or in progress),
+                // then the skill state as the one StatusTag (R2).
+                const count = chapterLessonsLabel(p, sk?.state === 'learning', isCreole);
                 const state = sk ? skillStateLabel(sk.state, isCreole) : '';
-                const dot = sk ? skillDotColor(sk.state) : null;
-                const meta = dot ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 1 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{count}{META_SEP}</Text>
-                    <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: dot.color, opacity: dot.opacity, marginRight: 6 }} />
-                    <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{state}</Text>
-                  </View>
-                ) : count;
+                const meta = sk ? <MetaStatus text={count} state={sk.state} isCreole={isCreole} /> : count;
                 return (
                   <MediaRow
                     key={u.id ?? i}
@@ -1162,7 +1174,7 @@ export default function CourseDetailScreen() {
             <>
               <SectionHead title={t('Pour aller plus loin', 'Pou ale pi lwen')} />
               <MediaRow
-                leading={<SubjectTile subject={furtherCourse} size={ROW_ART} />}
+                leading={<RowStill uris={courseStills(furtherCourse)} subject={furtherCourse} crop={boardCropFor(furtherCourse)} />}
                 title={displayCourseName(furtherCourse.name)}
                 meta={[
                   `${furtherCourse.modules.length} ${t(furtherCourse.modules.length > 1 ? 'chapitres' : 'chapitre', 'chapit')}`,
@@ -1180,7 +1192,7 @@ export default function CourseDetailScreen() {
               {express.map((it, i) => (
                 <MediaRow
                   key={it.lesson.id}
-                  leading={<IllustrationTile name="quiz" size={ROW_ART} />}
+                  leading={<RowStill uris={lessonStills(it.lesson, course)} subject={course} topic={(units[it.unitIndex]?.title ?? '') || it.lesson.title} crop={boardCropFor(course)} />}
                   title={it.lesson.title}
                   meta={`${Math.round(it.minutes)} min${META_SEP}${t(`Chapitre ${it.unitIndex + 1}`, `Chapit ${it.unitIndex + 1}`)}`}
                   onPress={() => onLessonPress(it.lesson)}

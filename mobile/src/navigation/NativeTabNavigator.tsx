@@ -1,7 +1,9 @@
 /**
  * NativeTabNavigator — the REAL iOS tab bar (UITabBarController).
- * P4 (2026-12-28): NOT MOUNTED by default — TabNavigator runs the flat JS bar
- * on iOS too (USE_NATIVE_IOS_BAR). Kept in step: same five tabs, same order.
+ * 2026-12-28 (Ted: "use the icons and the premium floating design we
+ * shipped"): mounted again on iOS — the iOS 26 Liquid Glass floating capsule
+ * with the shipped outline SF Symbols, now over the five P4 tabs
+ * (Accueil / Cours / Arène / Examens / Mon école).
  * ---------------------------------------------------------------------------
  * The reference (Ted's Ledger app) is a stock SwiftUI `TabView` with nothing but
  * `.tint(Ink.brass)` — verified: zero tab-bar customisation in that codebase. So
@@ -35,11 +37,12 @@ const DOUBLE_TAP_MS = 350;
 /** Direction A (Ted, 2026-12-28): OUTLINE SF Symbols, the closest match to the
  *  Lucide line icons of the mockup (House, BookOpen, FileText, Gamepad, User).
  *  Selected stays outline; the ink tint + system capsule mark it. */
+// Shipped glyphs (main, c88c1f0) + Mon école in the same outline family.
 const SF = {
   dashboard: 'house',
   courses: 'book',
-  games: 'figure.fencing',
-  exams: 'checklist',
+  games: 'gamecontroller',
+  exams: 'doc.text',
   school: 'building.columns',
 } as const;
 

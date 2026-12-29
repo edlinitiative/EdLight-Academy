@@ -10,10 +10,13 @@
  *               the threshold, what unlocks, and the invite. No stats.
  *   open        scene (2:1), crest, name, city; three stats (Classement, Actifs / sem.,
  *               XP / sem.); Cette semaine (the Arène and the school race, no
- *               number repeated from the stats); Notre objectif collectif;
- *               À l'honneur (aliases, initials on drawings, never faces);
- *               then the invite, inline. Mood (handoff brief): forest / sage
- *               (the success tokens) on the stats strip and the goal line.
+ *               number repeated from the stats); Notre objectif collectif
+ *               (`goal` art; the bar is ink blue and turns green only at
+ *               100 %: green means done); À l'honneur (aliases, initials
+ *               beside the name, never on the drawing, never faces); then the
+ *               invite as a quiet fill, inline. Mood (handoff brief): sage on
+ *               the stats strip and the goal card (one surface for both).
+ * Header subtitle: the student's class line (else "Ton école dans l'Arène").
  * "Actualités" waits for a real news source; nothing is invented.
  * Data: hooks/useSchoolPage → utils/schoolPage.
  */
@@ -23,7 +26,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { UserPlus, School as SchoolIcon, LogIn } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, fonts, CORNER } from '../theme/theme';
+import { useTheme, fonts } from '../theme/theme';
+import { classLabel } from './ExamLandingScreen';
 import { BackLink, metaLine } from '../components/bd';
 import { IllustrationCover, IllustrationTile, type IllustrationName } from '../components/illustrations';
 import { SkeletonRows } from '../components/StateViews';
@@ -33,7 +37,7 @@ import { logInviteSent } from '../services/referralService';
 import { useSchoolPage } from '../hooks/useSchoolPage';
 import { useChangeSchool } from '../hooks/useChangeSchool';
 import { SCHOOL_INVITE_URL } from '../config/schoolPage';
-import { PackHeader, PackSectionTitle, PackRow, PackCard, PackBar, PackAction, Initials, PACK_GUTTER } from '../components/pack/PackKit';
+import { PackHeader, PackSectionTitle, PackRow, PackCard, PackBar, PackAction, Initials, PACK_GUTTER, PACK_HERO_RADIUS } from '../components/pack/PackKit';
 import type { Honour } from '../utils/schoolPage';
 
 const nf = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
@@ -45,6 +49,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const uid = useStore((s: any) => s.user?.uid ?? null);
+  const grade = useStore((s: any) => s.grade);
   const toggleAuthModal = useStore((s: any) => s.toggleAuthModal);
   const setActiveTab = useStore((s: any) => s.setActiveTab);
   const { page, isLoading } = useSchoolPage({ preview: route?.params?.preview, school: route?.params?.school });
@@ -55,6 +60,9 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const [scrolled, setScrolled] = React.useState(false);
 
   const schoolName = page.state === 'none' ? '' : page.name;
+  // Same title block as the other four roots: the class when known (the town
+  // is already under the school's name), else what the page is.
+  const headerSub = classLabel(grade, t) || t('Ton école dans l’Arène', 'Lekòl ou nan Arèn nan');
   const invite = async () => {
     tapLight();
     const message = schoolName
@@ -79,11 +87,11 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const hero = page.state === 'none' ? null : (
     <View style={{ marginTop: 12 }}>
       {/* The pack's cover is close to 2:1: the 16:9 scene, centred in a 2:1 frame. */}
-      <View style={{ height: w > 0 ? Math.round(w / 2) : undefined, aspectRatio: w > 0 ? undefined : 2, borderRadius: CORNER, overflow: 'hidden', backgroundColor: colors.surface, justifyContent: 'center' }}>
+      <View style={{ height: w > 0 ? Math.round(w / 2) : undefined, aspectRatio: w > 0 ? undefined : 2, borderRadius: PACK_HERO_RADIUS, overflow: 'hidden', backgroundColor: colors.surface, justifyContent: 'center' }}>
         {w > 0 ? <IllustrationCover name="school" width={w} aspect="wide" testID="school-hero" /> : null}
         {/* Crest bottom-left, 8pt inset, on the page colour with a 2pt ring (pack .crest). */}
-        <View style={{ position: 'absolute', left: 8, bottom: 8, width: 44, height: 44, borderRadius: CORNER, borderWidth: 2, borderColor: colors.bg, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.3, color: colors.azureInk }}>{page.monogram}</Text>
+        <View style={{ position: 'absolute', left: 8, bottom: 8, width: 44, height: 44, borderRadius: 12, borderWidth: 2, borderColor: colors.bg, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 15, letterSpacing: -0.3, color: colors.ink }}>{page.monogram}</Text>
         </View>
       </View>
       <Text accessibilityRole="header" numberOfLines={2} style={{ marginTop: 14, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{page.name}</Text>
@@ -97,13 +105,21 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const honourValue = (h: Honour) => h.kind === 'champion' ? `${nf(h.value)} XP`
     : h.kind === 'progress' ? `+${nf(h.value)} XP` : t(`${h.value} j sur 7`, `${h.value} j sou 7`);
   const honourArt = (h: Honour): IllustrationName => h.kind === 'champion' ? 'arena' : h.kind === 'progress' ? 'mountain' : 'streak';
+  // Green = done (rule 6): a bar stays ink blue until it is full.
+  const barColor = (pct: number) => (pct >= 100 ? colors.successFill : colors.azure);
 
   let body: React.ReactNode = null;
   if (page.state === 'none') {
     body = (
       <View style={{ marginTop: 12 }} testID="school-add">
-        {w > 0 ? <IllustrationCover name="school" width={w} aspect="wide" /> : null}
-        <Text accessibilityRole="header" style={{ marginTop: 16, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>{t('Ajoute ton école', 'Ajoute lekòl ou')}</Text>
+        {/* 2:1 like the open page's scene (not a 16:9 block over two lines). */}
+        <View style={{ height: w > 0 ? Math.round(w / 2) : undefined, aspectRatio: w > 0 ? undefined : 2, borderRadius: PACK_HERO_RADIUS, overflow: 'hidden', backgroundColor: colors.surface, justifyContent: 'center' }}>
+          {w > 0 ? <IllustrationCover name="school" width={w} aspect="wide" /> : null}
+        </View>
+        {/* The headline says what the one button does (R2). */}
+        <Text accessibilityRole="header" style={{ marginTop: 16, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}>
+          {uid ? t('Ajoute ton école', 'Ajoute lekòl ou') : t('Connecte-toi pour retrouver ton école', 'Konekte pou jwenn lekòl ou')}
+        </Text>
         <Text style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
           {t('Tes parties comptent pour elle dans l’Arène.', 'Pati ou yo konte pou li nan Arèn nan.')}
         </Text>
@@ -129,7 +145,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
               </Text>
             </View>
           </View>
-          <PackBar value={(page.active / page.min) * 100} color={colors.successFill} style={{ marginTop: 12 }} />
+          <PackBar value={(page.active / page.min) * 100} color={barColor((page.active / page.min) * 100)} style={{ marginTop: 12 }} />
           <Text style={{ marginTop: 10, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{unlock}</Text>
         </View>
       </PackCard>
@@ -166,7 +182,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
         {goal ? (
           <>
         <PackSectionTitle title={t('Notre objectif collectif', 'Objektif kolektif nou')} />
-        <PackCard testID="school-goal" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <PackCard testID="school-goal" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.successSoft }}>
           <View style={{ flex: 1, minWidth: 0 }}
             accessible accessibilityLabel={t(`${nf(goal.target)} XP ensemble : ${nf(goal.done)} sur ${nf(goal.target)}, ${goalPct} %`, `${nf(goal.target)} XP ansanm : ${nf(goal.done)} sou ${nf(goal.target)}, ${goalPct} %`)}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>
@@ -176,9 +192,9 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
               <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${nf(goal.done)} / ${nf(goal.target)}`}</Text>
               <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>{`${goalPct} %`}</Text>
             </View>
-            <PackBar value={goalPct} color={colors.successFill} style={{ marginTop: 8 }} />
+            <PackBar value={goalPct} color={barColor(goalPct)} style={{ marginTop: 8 }} />
           </View>
-          <IllustrationTile name="citadel" size={64} />
+          <IllustrationTile name="goal" size={44} />
         </PackCard>
           </>
         ) : null}
@@ -191,13 +207,12 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
                 const tileW = w > 0 ? Math.floor((w - 24) / 3) : 0;
                 return (
                   <View key={h.kind} accessible accessibilityLabel={`${honourLabel(h)}, ${h.alias}, ${honourValue(h)}`} style={{ width: tileW || undefined, flex: tileW ? undefined : 1 }}>
-                    <View>
-                      {tileW > 0 ? <IllustrationCover name={honourArt(h)} width={tileW} aspect="square" /> : null}
-                      <View style={{ position: 'absolute', left: 6, bottom: 6 }}>
-                        <Initials name={h.alias} size={30} tint={colors.bg} />
-                      </View>
+                    {tileW > 0 ? <IllustrationCover name={honourArt(h)} width={tileW} aspect="square" /> : null}
+                    {/* Initials beside the name, never over the drawing (R2). */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                      <Initials name={h.alias} size={24} />
+                      <Text numberOfLines={1} style={{ flex: 1, minWidth: 0, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{h.alias}</Text>
                     </View>
-                    <Text numberOfLines={1} style={{ marginTop: 8, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink }}>{h.alias}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{honourLabel(h)}</Text>
                     <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.ink, fontVariant: ['tabular-nums'] }}>{honourValue(h)}</Text>
                   </View>
@@ -206,7 +221,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
             </View>
           </>
         ) : null}
-        <PackAction testID="school-invite" outline icon={UserPlus} style={{ marginTop: 28 }} onPress={invite} label={t('Inviter mes camarades', 'Envite kamarad mwen')} />
+        <PackAction testID="school-invite" quiet icon={UserPlus} style={{ marginTop: 28 }} onPress={invite} label={t('Inviter mes camarades', 'Envite kamarad mwen')} />
       </>
     );
   }
@@ -226,7 +241,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
           <BackLink label={t('Accueil', 'Akèy')} onPress={() => { tapLight(); navigation.goBack(); }} />
         </View>
       ) : null}
-      <PackHeader title={t('Mon école', 'Lekòl mwen')} style={[{
+      <PackHeader title={t('Mon école', 'Lekòl mwen')} subtitle={headerSub} style={[{
         paddingBottom: 8, backgroundColor: colors.bg, zIndex: 1,
         borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: scrolled ? colors.border : 'transparent',
       }, !isTabRoot ? { paddingTop: 0 } : null]} />

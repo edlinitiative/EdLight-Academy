@@ -16,6 +16,7 @@ import {
   IllustrationCover,
   SUBJECT_ILLUSTRATIONS,
   SECTION_ILLUSTRATIONS,
+  MATH_VARIANTS,
   TILE_SIZES,
   type IllustrationName,
   type TileSize,
@@ -49,16 +50,25 @@ const LABELS: Record<IllustrationName, string> = {
   done: 'Terminé',
   plan: 'Plan',
   citadel: 'Citadelle',
-  mountain: 'Défi',
+  mountain: 'Progresser',
   duel: 'Duel',
   quiz: 'Quiz express',
   survival: 'Survie',
   interschool: 'Inter-écoles',
   cards: 'Banque de questions',
   streak: 'Régularité',
+  mathCurve: 'Maths / fonctions',
+  mathCompass: 'Maths / géométrie',
+  mathFraction: 'Maths / nombres',
+  signpost: 'Filière',
+  annales: 'Annales',
+  ladder: 'Mode Histoire',
+  gauge: 'Niveau',
+  goal: 'Objectif collectif',
+  mapHaiti: "Géographie d'Haïti",
 };
 
-const SUBJECTS = Object.keys(SUBJECT_ILLUSTRATIONS) as IllustrationName[];
+const SUBJECTS = [...Object.keys(SUBJECT_ILLUSTRATIONS), ...Object.keys(MATH_VARIANTS)] as IllustrationName[];
 const SECTIONS = Object.keys(SECTION_ILLUSTRATIONS) as IllustrationName[];
 
 function Grid({ names, size, scheme }: { names: IllustrationName[]; size: TileSize; scheme: ColorScheme }) {

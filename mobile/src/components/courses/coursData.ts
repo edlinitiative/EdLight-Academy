@@ -6,7 +6,11 @@
  * show returns an empty list and the screen does not render it.
  */
 import { lessonEvidence } from '../journey/home/homeJourney';
-import { lessonMinutes } from './courseOutline';
+import { lessonMinutes, chapterStills } from './courseOutline';
+import { withBoardCover } from './BoardCover';
+import { extractYouTubeId } from '../../utils/videoThumb';
+import { courseCoverFor } from '../../utils/courseCovers';
+import { LESSON_STILL_FRAME } from '../../data/lessonStillFrames';
 import type { ProgressMap } from '../../utils/mastery';
 
 /** A lesson this short is a "Révision express" video (catalogue: ~50 of 508). */
@@ -146,20 +150,20 @@ export function lessonKind(lesson: any): LessonKind {
 }
 
 /**
- * A chapter row's 44pt art, by what the row is (the pack: video, exercise
- * sheet, activity), so a chapter of seven videos isn't seven identical
- * subject drawings: a watched video shows the check, an unwatched one the
- * video stack, a quiz the exam sheet, anything else the progress climb.
+ * A chapter row's 44pt art (R2, one meaning per picture): a video or an
+ * activity shows the course's subject drawing (the pack's lesson rows; the
+ * video-stack drawing means "Séries originales" only), a quiz the staircase
+ * (tests); the screen draws both in the subject's tone. A watched lesson
+ * keeps its art, dimmed with a small check (CoursParts LessonTile), never a
+ * separate green "done" drawing.
  */
-export function lessonArt(lesson: any, progress: ProgressMap): 'done' | 'series' | 'bac' | 'progress' {
-  const kind = lessonKind(lesson);
-  if (kind === 'video') return isLessonDone(lesson.id, progress) ? 'done' : 'series';
-  if (kind === 'quiz') return 'bac';
-  return 'progress';
+export function lessonArt(lesson: any, _progress?: ProgressMap): 'subject' | 'progress' {
+  return lessonKind(lesson) === 'quiz' ? 'progress' : 'subject';
 }
 
-/** "Vidéo / 8 min / Terminé", "12 questions", in the given separator. */
-export function lessonRowMeta(lesson: any, progress: ProgressMap, isCreole: boolean, sep: string): string {
+/** "Vidéo / 8 min / Terminé", "12 questions", in the given separator.
+ * `withDone` false: the screen shows "Terminé" itself (StatusTag). */
+export function lessonRowMeta(lesson: any, progress: ProgressMap, isCreole: boolean, sep: string, withDone = true): string {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const kind = lessonKind(lesson);
   const parts: string[] = [];
@@ -173,7 +177,7 @@ export function lessonRowMeta(lesson: any, progress: ProgressMap, isCreole: bool
   } else {
     parts.push(t('Activité', 'Aktivite'));
   }
-  if (isLessonDone(lesson.id, progress)) parts.push(t('Terminé', 'Fini'));
+  if (withDone && isLessonDone(lesson.id, progress)) parts.push(t('Terminé', 'Fini'));
   return parts.join(sep);
 }
 
@@ -181,4 +185,91 @@ export function lessonRowMeta(lesson: any, progress: ProgressMap, isCreole: bool
 export function durationBadge(minutes: number | null | undefined): string | undefined {
   if (minutes == null || !(minutes > 0)) return undefined;
   return `${Math.round(minutes)} min`;
+}
+
+/**
+ * A chapter's lesson count: "3/7 leçons" once a lesson is done OR the
+ * chapter is "En progrès" (R2: a state that claims progress says how far),
+ * else "7 leçons". Pure.
+ */
+export function chapterLessonsLabel(p: ChapterProgress, inProgress: boolean, isCreole: boolean): string {
+  const unit = isCreole ? 'leson' : (p.total > 1 ? 'leçons' : 'leçon');
+  return p.done > 0 || inProgress ? `${p.done}/${p.total} ${isCreole ? 'leson' : 'leçons'}` : `${p.total} ${unit}`;
+}
+
+/* ── Real stills (owner direction 2026-12-28: thumbnails as main showed them) ── */
+
+/**
+ * Videos whose every YouTube still is unusable (app UI instead of the
+ * board): Math NS I "Règles de Calcul" (the iPad colour-picker menu for its
+ * whole length). Kept on top of the scanned table below so a re-scan can't
+ * bring it back. Their rows fall back to the course's hand-picked cover.
+ */
+export const BAD_STILL_VIDEO_IDS: ReadonlySet<string> = new Set(['4IDBpPt0DMQ']);
+
+const YT_ID = /i\.ytimg\.com\/vi(?:_webp)?\/([^/]+)\/([^/.]+)/;
+
+/**
+ * A still URL we must not show: a denylisted video, or a frame the scan
+ * found bad (colour picker, blank board) when the table chose another. Pure.
+ */
+export function isBadStill(uri: string | null | undefined): boolean {
+  const m = String(uri ?? '').match(YT_ID);
+  if (!m) return false;
+  const [, id, frame] = m;
+  if (BAD_STILL_VIDEO_IDS.has(id)) return true;
+  // maxres* frames are the hand-picked covers (checked by eye), never auto.
+  if (/^maxres/.test(frame) || !(id in LESSON_STILL_FRAME)) return false;
+  const good = LESSON_STILL_FRAME[id];
+  // The table's frame (and the 16:9 safe floor that backs up hq720) only.
+  return good == null || !(frame === good || (good === 'hq720' && frame === 'mqdefault'));
+}
+
+/**
+ * A lesson video's own usable frames: the scanned good frame
+ * (data/lessonStillFrames), else, for a video the scan has not seen, the
+ * mid-video frame then the sharp-to-safe walk. [] = no usable frame.
+ */
+function ownStills(lesson: any): string[] {
+  const id = extractYouTubeId(lesson?.videoUrl);
+  if (!id || BAD_STILL_VIDEO_IDS.has(id)) return [];
+  if (id in LESSON_STILL_FRAME) {
+    const f = LESSON_STILL_FRAME[id];
+    if (!f) return [];
+    const u = `https://i.ytimg.com/vi/${id}/${f}.jpg`;
+    return f === 'hq720' ? [u, `https://i.ytimg.com/vi/${id}/mqdefault.jpg`] : [u];
+  }
+  return chapterStills(lesson).filter((u) => !isBadStill(u));
+}
+
+/** A course's picked cover (utils/courseCovers, BoardCover EXTRA_COVERS), or null. */
+function pickedCover(course: any): string | null {
+  return courseCoverFor(course) ?? withBoardCover(course, [])[0] ?? null;
+}
+
+/**
+ * A course's board stills: the hand-picked cover first, then the first
+ * lesson whose scanned frame is usable (never an opening colour-picker or a
+ * blank board). Pure.
+ */
+export function courseStills(course: any): string[] {
+  const cover = pickedCover(course);
+  for (const unit of Array.isArray(course?.modules) ? course.modules : []) {
+    for (const l of Array.isArray(unit?.lessons) ? unit.lessons : []) {
+      const own = l?.videoUrl ? ownStills(l) : [];
+      if (own.length > 0) return cover ? [cover, ...own.filter((u) => u !== cover)] : own;
+    }
+  }
+  return cover ? [cover] : [];
+}
+
+/**
+ * A lesson's stills: its own usable frame; a video with none gives way to
+ * the course's stills. [] = no real image (the caller draws the pastel
+ * IllustrationCover). Pure.
+ */
+export function lessonStills(lesson: any, course?: any): string[] {
+  const own = lesson?.videoUrl ? ownStills(lesson) : [];
+  if (own.length > 0) return own;
+  return lesson?.videoUrl && course ? courseStills(course) : [];
 }

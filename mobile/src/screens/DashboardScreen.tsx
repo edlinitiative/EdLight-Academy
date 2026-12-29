@@ -1,178 +1,252 @@
-/**
- * Accueil — Ted's design pack 01-accueil (P4, 2026-12-28).
- *
- *   header        "edlight." wordmark, the real streak (flame + count) and the
- *                 avatar (Profil). A guest gets ONE sign-in affordance: the
- *                 "Se connecter" link, and no avatar on Accueil.
- *   greeting      "Bonjour, <prénom>." + "<école> / <classe>" (parts that exist)
- *   search        opens the Search screen
- *   Reprendre     the lesson in progress (real still, watched bar), else the
- *                 next recommended lesson; a paper left mid-run; today's plan
- *                 task, read from Mon plan's own selector (cal.todayItem) so the
- *                 two always agree. A guest's first task is "Mesurer mon niveau".
- *   Tes objectifs Baccalauréat / Préfac / Progresser
- *   Ton établissement  school + active learners + rank (real only); else
- *                 "Ajoute ton école"
- *   Tes matières  4 subject covers
- *   Recommandé pour toi  2 lessons (recommended.ts); one lesson = one row
- *   Dans l'Arène  one row (a live event when there is one)
- *   Ta progression  accuracy this week (+ change) and the targeted next
- *                 action: the diagnostic day's weak set or the weakest
- *                 chapter; mistakes to review when due.
- *
- * Removed with the pack: Explorer, Jeux rail, Mes cours list, the bottom bar.
- * Voice: "tu" (Ted, 2026-12-28). Covers: a curated course cover or the
- * IllustrationCover, never an auto frame from the recording.
- */
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Flame } from 'lucide-react-native';
-import { Fill, TextLink } from '../components/bd';
-import { tabBarSpace } from '../navigation/tabBarSpace';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw, Dumbbell } from 'lucide-react-native';
+import { Fill, TextLink, LargeTitle, SectionTitle, StreakDots, IconStat, ActionBar, GuestBar, actionBarSpace, type StreakDay } from '../components/bd';
+import { courseVideoThumbs, lessonVideoThumbs } from '../utils/videoThumb';
 import { courseCoverFor } from '../utils/courseCovers';
-import { withBoardCover, boardCropFor } from '../components/courses/BoardCover';
+import { withBoardCover } from '../components/courses/BoardCover';
 import useStore from '../contexts/store';
 import { useCourses } from '../hooks/useData';
 import { useStreak } from '../hooks/useStreak';
 import { useAllProgress } from '../hooks/useProgress';
-import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
+import { useLeaderboard } from '../hooks/useLeaderboard';
+import PressableScale from '../components/ui/PressableScale';
 import { type ProgressMap } from '../utils/mastery';
+import HomeReadiness, { useMockExamStart } from '../components/home/HomeReadiness';
+import { profileLevel } from '../components/profile/levelValue';
 import { gradeProfile, TRACK_COEFFICIENTS } from '../config/trackConfig';
-import { useNextStepModel, sentenceCaseTitle } from '../components/NextStepCard';
+import Leaderboard from '../components/Leaderboard';
+import ResumeBanner from '../components/ResumeBanner';
+import { useFirstRunDialogVisible } from '../components/NavTour';
+import NextStepCard, { nextStepHasImagery, useNextStepModel } from '../components/NextStepCard';
+import { practicePackLabel } from '../services/dataService';
+import TournamentCard from '../components/TournamentCard';
 import ReviewSession from '../components/ReviewSession';
 import { computeNextStep } from '../utils/nextStep';
 import { dueQuestionIds, dueExamQuestionIds, dueReviewCount as countDueReviews } from '../utils/review';
 import { prepareExamReview, prepareSkillPractice, usePracticeRunner, currentLevelId } from '../hooks/usePracticeSessions';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSkills } from '../services/skillStore';
 import { weakestSkillsOf } from '../utils/skills';
 import { chapterIndexOf, skillTitle } from '../utils/skillProgress';
 import { TabParamList } from '../navigation/TabNavigator';
-import { resetTabToRoot } from '../navigation/navHelpers';
-import { useTheme, fonts } from '../theme/theme';
+import { resetTabToRoot, resetTabToStack } from '../navigation/navHelpers';
+import { useTheme } from '../theme/theme';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
-import ScreenHeader from '../components/ui/ScreenHeader';
 import { tapLight } from '../utils/haptics';
-import { completedByCourse as toCompletedByCourse } from '../components/journey/home/homeJourney';
-import ClassPickerCard from '../components/home/ClassPickerCard';
-import { railCourses, courseSubjectName, courseTitleWithoutLevel } from '../components/home/homeLayout';
-import { READINESS_ROUTE, type WeakRow } from '../components/home/HomeSections';
-import { recommendedLessons } from '../components/home/recommended';
-import { readinessExamForGrade } from '../utils/examReadiness';
+import {
+  completedByCourse as toCompletedByCourse, locateLesson,
+} from '../components/journey/home/homeJourney';
+import TodayPair from '../components/home/TodayPair';
+import CourseRail, { CourseRailSkeleton } from '../components/home/CourseRail';
+import CourseHero from '../components/home/CourseHero';
+import ClassPickerCard, { HowItWorksCard } from '../components/home/ClassPickerCard';
+import { railCourses, reviewPlaces, tomorrowLine } from '../components/home/homeLayout';
+import { readinessExamForGrade, daysUntilExam } from '../utils/examReadiness';
+import { useExamPreparation } from '../hooks/useExamPreparation';
 import { useMonBac } from '../hooks/useMonBac';
-import { tileValue } from '../components/monbac/monBacView';
+import { useBacBlanc } from '../hooks/useBacBlanc';
+import { compositionMeta } from '../utils/bacBlanc';
+import { ExamHero, PlanHero, PlanLine, ExploreRow, ReadinessStrip, GamesRail, MySchoolRow, AddSchoolRow, WeakSkills, DiagnosticResultHero, QuietSectionTitle, READINESS_ROUTE, type PlanHeroKind, type WeakRow } from '../components/home/HomeSections';
 import FinalWeek from '../components/home/FinalWeek';
 import SchoolPicker from '../components/SchoolPicker';
 import { useChangeSchool } from '../hooks/useChangeSchool';
+import { durationLabel } from '../components/monbac/MockRow';
 import { useStudyCalendar } from '../hooks/useStudyCalendar';
-import { isDailyExamId, todayDailySize, localDateKey } from '../utils/dailyPractice';
+import { DAILY_MINUTES, isDailyExamId, todayDailySize } from '../utils/dailyPractice';
 import { practiceKindOf } from '../utils/similarQuestions';
+import { useReadinessTarget } from '../hooks/useProfileDetails';
 import { maybeAskAfterFirstSession, maybeAskOnDiagnosticDay } from '../services/notificationService';
-import { subjectDisplayName } from '../utils/examUtils';
+import { subjectDisplayName, normalizeSubject } from '../utils/examUtils';
 import { useTrivia } from '../hooks/useTrivia';
+import { useCollectives } from '../hooks/useLeaderboard';
 import { rankTeams, teamStandingFor, normalizeName } from '../../../shared/leaderboardAgg';
 import { displaySchoolName } from '../components/arena/schoolName';
 import { displayCourseName } from '../utils/courseName';
-import { spotlightCopy } from '../components/home/SpotlightCard';
+import SpotlightCard, { type SpotlightTarget } from '../components/home/SpotlightCard';
 import { useHomeSpotlight } from '../components/home/useHomeSpotlight';
+import { recapVisible, lastWeekRecap, type RecapSeen } from '../components/home/weekRecap';
+import { localDateKey } from '../utils/dailyPractice';
 import { useToday } from '../hooks/useToday';
-import { workList } from '../utils/diagnosticSummary';
-import { homeMoment, schoolRowFacts, moreLabel } from '../utils/homeDay';
+import { estimateLabel, workList, isDiagnosticDay } from '../utils/diagnosticSummary';
+import { useDayStart } from '../hooks/useDayStart';
+import { doneDayChange, progressedToday, doneBarChoice, homeMoment, schoolRowFacts, shownLevelChange, doneDayFacts, moreLabel } from '../utils/homeDay';
+import { levelLabel, excludedNote } from '../utils/monBac';
 import { useExamScope } from '../hooks/useAskedChapters';
-import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
-import {
-  ACC_GUTTER, AccSection, SearchBar, ResumeLesson, LineRow, RowArt, GoalTiles, SchoolCard, SubjectGrid, RecommendedGrid, ProgressCard,
-  type GoalKey, type SubjectCell, type RecommendedCell,
-} from '../components/home/AccueilSections';
-import { homeTodayTask, weekAccuracy, greetingLine, schoolClassLine, weakRowMeta } from '../components/home/accueil';
-import Icon from '../components/ui/Icon';
+import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
+import { planDayTitle, durationLabel as planDuration, mySubjectsRail } from '../components/home/accueil';
+import { AvatarButton } from '../components/ui/ScreenHeader';
+import { useStudentSubjects } from '../hooks/useStudentSubjects';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
-/** A course's hand-picked cover (courseCovers + BoardCover's extra table), or []. */
-export function curatedCoverUris(course: any): string[] {
-  const cover = courseCoverFor(course);
-  return withBoardCover(course, cover ? [cover] : []);
+/** Page gutter (Direction A: 20). Sections carry their own 28pt top (SectionTitle). */
+const GUTTER = 20;
+
+const DAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const DAYS_HT = ['Dimanch', 'Lendi', 'Madi', 'Mèkredi', 'Jedi', 'Vandredi', 'Samdi'];
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
+/** "Dimanche 28 déc." — the date line over the greeting. */
+export function homeDateLine(d: Date, isCreole: boolean): string {
+  const days = isCreole ? DAYS_HT : DAYS_FR;
+  const months = isCreole ? MONTHS_HT : MONTHS_FR;
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
 }
-const GUTTER = ACC_GUTTER;
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** This week, Monday first, from the streak's active days (YYYY-MM-DD, local). */
+export function weekDots(activeDays: string[] | undefined, frozenDays: string[] | undefined, now: Date): StreakDay[] {
+  const on = new Set([...(activeDays ?? []), ...(frozenDays ?? [])]);
+  const todayIdx = (now.getDay() + 6) % 7;
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIdx);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const done = on.has(ymd(d));
+    if (i === todayIdx) return done ? 'todayDone' : 'today';
+    return done ? 'done' : 'off';
+  });
+}
 
-/** Tile labels on Home's subject grid: the long names shortened. */
-const SHORT_SUBJECT: Record<string, string> = { 'Mathématiques': 'Maths', 'Philosophie': 'Philo', 'Informatique': 'Info', 'Histoire-Géo': 'Histoire', 'Histoire-Géographie': 'Histoire', 'Sciences sociales': 'Sc. sociales' };
-export function shortSubjectName(name: string): string { return SHORT_SUBJECT[name] ?? name; }
-
-/** A course section that could not load: said locally, with its own retry. */
+/**
+ * A course section that could not load (audit #5): said locally, with its own
+ * retry — the rest of Home (daily activity, Arena, review, shortcuts) stays.
+ */
 function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole: boolean }) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   return (
-    <Fill>
+    <Fill style={{ marginHorizontal: GUTTER }}>
       <View accessibilityLiveRegion="polite">
         <Text style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20, color: colors.ink }}>
           {t('Les cours n’ont pas pu se charger', 'Kou yo pa t ka chaje')}
         </Text>
-        <View style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-          <TextLink label={t('Réessayer', 'Eseye ankò')} accessibilityLabel={t('Réessayer de charger les cours', 'Eseye chaje kou yo ankò')} onPress={onRetry} />
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 4 }}>
+          {t(
+            'Vérifie ta connexion. Le reste de ton accueil fonctionne toujours.',
+            'Verifye koneksyon ou. Rès paj lakay ou a toujou mache.',
+          )}
+        </Text>
+        <View style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 4 }}>
+          <TextLink
+            label={t('Réessayer', 'Eseye ankò')}
+            accessibilityLabel={t('Réessayer de charger les cours', 'Eseye chaje kou yo ankò')}
+            onPress={onRetry}
+          />
         </View>
       </View>
     </Fill>
   );
 }
 
+// ---------------------------------------------------------------------------
+// Main screen
+// ---------------------------------------------------------------------------
+
+
+/** R26: Home's fade ramp above the bar (BOTTOM_FADE is 28). */
+const HOME_FADE = 64;
+
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const { user, language, enrolledCourses, lastActivity, grade, gradeChosen, progress: lessonProgress, review, isAuthenticated, track } = useStore();
-  const centerColumn = useContentContainerStyle('readable');
+  const firstRunDialog = useFirstRunDialogVisible();
+  const centerColumn = useContentContainerStyle('readable'); // iPad: center a capped column
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const nav = navigation as any;
 
   const { data: courses, isLoading, isError, refetch, isFetching } = useCourses();
   const { streak } = useStreak();
   const { progress: allProgress } = useAllProgress();
   const { myEntry, showingLastWeek, myRank } = useLeaderboard(25);
+  // Something time-sensitive the student can act on now (the Arène event, a
+  // tournament they are in) — when present it is the FIRST content card.
   const spotlight = useHomeSpotlight();
+
+  // The Instagram follow prompt no longer sits in the study feed (R1 reviews):
+  // it belongs to Réglages / À propos.
   const completedMap = React.useMemo(() => toCompletedByCourse(allProgress), [allProgress]);
 
-  // ── Mistakes to review (quiz bank + past exams) ─────────────────────
+  // The one dominant "what now?" answer — resume, review, or the next rung of
+  // the mastery ladder (utils/nextStep). Recomputed as the inputs change; the
+  // card below the hero renders it.
+  // "Erreurs à revoir · N" counts every due mistake, quiz bank AND past exams.
   const dueIds = React.useMemo(() => dueQuestionIds(review), [review]);
   const dueExamIds = React.useMemo(() => dueExamQuestionIds(review), [review]);
   const dueReviewCount = React.useMemo(() => countDueReviews(review), [review]);
+  // Where the due mistakes are (chapters; an exam mistake gives its subject),
+  // for the review row's value line.
+  const duePlaces = React.useMemo(() => {
+    // All of them: the row says "3 chapitres" when there are several.
+    const out = reviewPlaces(dueIds, review as any, courses, (c) => displayCourseName(c?.name ?? ''), (code) => practicePackLabel(code).title);
+    for (const id of dueExamIds) {
+      const subj = (review as any)?.[id]?.subject;
+      const name = subj ? subjectDisplayName(subj) : '';
+      if (name && !out.includes(name)) out.push(name);
+    }
+    return out;
+  }, [dueIds, dueExamIds, review, courses]);
+  // The quiz-bank mistakes open the Révision sheet; when only past-exam
+  // mistakes are due they open in the take flow (immediate feedback).
   const examReview = usePracticeRunner();
   const openReview = () => {
     if (dueIds.length > 0 || dueExamIds.length === 0) { setReviewOpen(true); return; }
-    void examReview.run(prepareExamReview, (examId) => nav.navigate('Exams', {
+    void examReview.run(prepareExamReview, (examId) => (navigation as any).navigate('Exams', {
       screen: 'ExamTake', initial: false,
       params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: t('Mes erreurs', 'Erè mwen yo') },
     }));
   };
-
-  // ── The next lesson / paper (utils/nextStep) ────────────────────────
+  // `courses` is undefined while loading / after a failure: the engine then
+  // still resolves exam, review and the saved lesson activity (audit #5).
   const nextStep = React.useMemo(
     () => computeNextStep({
-      courses, enrolledCourses, progress: lessonProgress as ProgressMap, lastActivity, dueReviewCount,
-      now: Date.now(), grade, gradeChosen, completedByCourse: completedMap,
+      courses,
+      enrolledCourses,
+      progress: lessonProgress as ProgressMap,
+      lastActivity,
+      dueReviewCount,
+      now: Date.now(),
+      grade,
+      gradeChosen,
+      completedByCourse: completedMap,
     }),
     [courses, enrolledCourses, lessonProgress, lastActivity, dueReviewCount, grade, gradeChosen, completedMap],
   );
-  const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
-  const lessonTarget = nextModel.lessonTarget;
-  const lessonCourse = React.useMemo(
-    () => (lessonTarget && courses ? courses.find((x: any) => x.id === lessonTarget.courseId) ?? null : null),
-    [lessonTarget, courses],
-  );
-  // The course's curated cover only (P4 R1): an auto frame from the recording
-  // (white board, the recorder's colour picker) never leads; without a
-  // curated cover the row draws the subject's IllustrationCover.
-  const lessonThumbs = React.useMemo(() => (lessonCourse ? curatedCoverUris(lessonCourse) : []), [lessonCourse]);
 
-  const rail = React.useMemo(
+  // The next-step card leads with the LESSON's own still (DIRECTION §0.4:
+  // the real thumbnail of what the tap opens), then the course's chosen cover.
+  const nextStepThumb = React.useMemo(() => {
+    if (!nextStep || !courses) return [];
+    const ls = nextStep.kind === 'lesson'
+      ? nextStep
+      : nextStep.kind === 'welcome-back'
+        ? (nextStep.target ?? null)
+        : nextStep.kind === 'choose-class' || nextStep.kind === 'uncovered'
+          ? (nextStep.suggestion ?? null)
+          : null;
+    const c = ls?.courseId ? courses.find((x) => x.id === ls.courseId) : null;
+    if (!c) return [];
+    const at = locateLesson(c, ls?.lessonId);
+    const own = at ? lessonVideoThumbs(at.lesson?.videoUrl, at.lesson?.thumbnail) : [];
+    // The course's hand-picked chalkboard leads: a lesson's first frame is often
+    // a scanned page or a blank board (r8 tried own-still-first; it looked worse).
+    const course = courseVideoThumbs(c);
+    const cover = courseCoverFor(c);
+    const lead = cover ? [cover] : [];
+    return withBoardCover(c, [...lead, ...own.filter((u) => u !== cover), ...course.filter((u) => u !== cover && !own.includes(u))]);
+  }, [nextStep, courses]);
+
+  // "Mes cours": enrolled, worked-in, then the rest of the class, listed by
+  // the filière's coefficient (R16).
+  const railAll = React.useMemo(
     () => railCourses({
       courses,
       enrolledIds: enrolledCourses.map((c: any) => c.id),
@@ -183,63 +257,195 @@ export default function DashboardScreen() {
     }),
     [courses, enrolledCourses, lessonProgress, completedMap, grade, track],
   );
+  // "Mes cours" draws WHICH subjects and their ORDER from the one subject
+  // source (utils/studentSubjects, as Cours "Mes matières"); a course already
+  // started still leads, so the rail stays a "continue" list.
+  const { subjects: mySubjects } = useStudentSubjects();
+  const rail = React.useMemo(
+    () => mySubjectsRail(railAll, mySubjects.filter((x) => x.course).map((x) => String(x.course.id))),
+    [railAll, mySubjects],
+  );
+  // ---------------------------------------------------------------------------
+  // Guards
+  // ---------------------------------------------------------------------------
+
+  // No full-screen guards: the shell, daily activity, Arena and shortcuts
+  // never depend on the course feed. Course sections load/fail locally.
   const coursesPending = !courses && isLoading;
   const coursesFailed = !courses && isError;
+  // No class yet (skipped the question): Stitch 02's first-visit layout.
   const isNew = !grade;
 
-  const goCourse = (course: any, lessonId?: string) => nav.navigate('Courses', {
-    screen: 'CourseDetail', initial: false,
-    params: { courseId: course.id, courseName: course.name, autoplay: true, ...(lessonId ? { lessonId } : {}) },
-  });
-  // "Tout voir" lands on the course LIST ROOT (navHelpers: RN7 navigate pushes).
-  const goCourseList = () => resetTabToRoot(navigation, 'Courses', 'CourseList', { resetAt: Date.now() });
+  // initial:false keeps CourseList mounted beneath CourseDetail, so back pops
+  // to the course list (not the Home tab) and the Cours tab's pop-to-top works.
+  // autoplay opens the first unfinished lesson so the tap lands on a playable page.
+  const goCourse = (course: any) =>
+    (navigation as any).navigate('Courses', {
+      screen: 'CourseDetail',
+      initial: false,
+      params: { courseId: course.id, courseName: course.name, autoplay: true },
+    });
+  // "Voir tout" must always land on the course LIST ROOT. React Navigation 7's
+  // `navigate` no longer pops back to a screen already in the stack — it pushes
+  // a SECOND CourseList on top of the retained CourseDetail — so we reset the
+  // tab's stack instead (see navHelpers). The nonce clears CourseList's own
+  // level/subject drill-down too.
+  const goCourseList = () =>
+    resetTabToRoot(navigation, 'Courses', 'CourseList', { resetAt: Date.now() });
+  // PressableScale already gives the tap its haptic.
+  const openSpotlight = (target: SpotlightTarget) =>
+    (navigation as any).navigate(target.screen, target.params);
+  // Owner feedback (build 61): an open/live event is "the main thing on the
+  // page" — a content card, first in the flow (memory: no-hero-bands).
+  const spotlightBlock = spotlight ? (
+    <SpotlightCard item={spotlight} isCreole={isCreole} onOpen={openSpotlight} />
+  ) : null;
 
-  // ── Today (Mon plan's selector) ──────────────────────────────────────
+  // Require a KNOWN grade: gradeProfile(null) falls through to the NS4/Bac
+  // default, so a student who tapped "Passer" was shown Bac readiness.
+  const isBacTrack = !!grade && gradeProfile(grade).examLevel === 'baccalaureat';
+  // No mock exam scored yet: "Commencer un examen blanc" is a row of "Pour
+  // aujourd’hui" (no section of its own); once scored, the readiness section.
+  const mockStart = useMockExamStart(isBacTrack);
+  // "Examen blanc" never lands on an empty list (Ted, 2026-12-28): the exam
+  // worker's resolver picks a subject with papers, a specific paper, or the
+  // landing (utils/examReadiness mockExamTarget).
+  const mockExam = readinessExamForGrade(grade);
+  // R20: Home's readiness is Examens' and Profil's (one number, one unit):
+  // the same useExamPreparation, which counts the skills kept on the phone,
+  // so a guest's diagnostic and dailies move it too.
+  const homePrep = useExamPreparation(mockExam);
+  const { mockTarget } = homePrep;
+  const readinessLoading = homePrep.isLoading;
+  const readinessScored = homePrep.overall != null;
+  const readinessOverall = homePrep.overall;
+  // One language across tabs: Mon Bac's switch (≈ n/20 when the evidence is
+  // good enough, % otherwise), computed by the same hook. The result hero,
+  // the done hero's change and the strip all follow it.
+  // Mon Bac's own view model: the standing, and the examen blanc entry the
+  // Bac blanc day opens (one paper, the same as Examens' MockRow).
+  const monBac = useMonBac();
+  const homeStanding = monBac.standing;
+  const home20 = homeStanding.mode === 'estimate' && typeof homeStanding.estimate20 === 'number' ? homeStanding.estimate20 : null;
+  const openMockExam = () => {
+    const level = mockExam === '9e' ? '9e' : 'terminale';
+    const nav = navigation as any;
+    if (mockTarget.kind === 'browser') nav.navigate('Exams', { screen: 'ExamBrowser', params: { level, subject: mockTarget.subject, explicit: true }, initial: false });
+    else if (mockTarget.kind === 'overview') nav.navigate('Exams', { screen: 'ExamOverview', params: { level, examId: mockTarget.examId }, initial: false });
+    else nav.navigate('Exams', { screen: 'ExamLanding' });
+  };
+  const openExamBrowser = (subject: string) =>
+    // initial:false keeps ExamLanding mounted beneath ExamBrowser.
+    (navigation as any).navigate('Exams', {
+      screen: 'ExamBrowser',
+      initial: false,
+      params: { level: 'terminale', subject },
+    });
+
+  // ---------------------------------------------------------------------------
+  // Blocks
+  // ---------------------------------------------------------------------------
+
+  // THE next action (LJ-01) — resume the exact lesson / exam / review / a real
+  // first lesson. It survives a course-feed failure when saved state can
+  // answer (audit #5); when it can't, the region says so locally.
+  // Missed questions are a row of "Pour aujourd'hui" below, so the block
+  // carries no review link of its own (except for a new student, who has no list).
+  // Without imagery the answer is a plain row: for a returning student it is
+  // the FIRST row of "Pour aujourd’hui" (r7) — no orphan block above the
+  // first header. With the lesson board it stays the hero above.
+  const nextStepInline = !isNew && (nextStep ? !nextStepHasImagery(nextStep, nextStepThumb) : (!coursesPending && !coursesFailed && !!lastActivity));
+  const todayLead = !nextStepInline ? null : nextStep ? (
+    <NextStepCard inline step={nextStep} thumbs={nextStepThumb} reviewDue={0} onOpenReview={openReview} />
+  ) : (
+    <ResumeBanner inline />
+  );
+  const nextStepBlock = nextStep ? (
+    <NextStepCard step={nextStep} thumbs={nextStepThumb} reviewDue={isNew ? dueReviewCount : 0} onOpenReview={openReview} />
+  ) : coursesPending ? (
+    <View>
+      <View style={{ aspectRatio: 16 / 9, backgroundColor: colors.surface }} />
+      <View style={{ paddingHorizontal: GUTTER, paddingTop: 16, gap: 10 }}>
+        <View style={{ height: 22, width: '70%', backgroundColor: colors.surface }} />
+        <View style={{ height: 52, backgroundColor: colors.surface }} />
+      </View>
+    </View>
+  ) : coursesFailed ? (
+    <CourseFeedError onRetry={() => refetch()} isCreole={isCreole} />
+  ) : lastActivity ? (
+    <ResumeBanner />
+  ) : null;
+
+  // The continue hero falls back to the course in progress (else the first of the class).
+  const heroCourse = rail.find((r) => r.summary.completed > 0) ?? rail[0] ?? null;
+  const showCourseSection = coursesPending || (coursesFailed && !!nextStep) || rail.length > 0;
+  const courseSection = (
+    <View>
+      <QuietSectionTitle
+        title={t('Mes cours', 'Kou mwen yo')}
+        action={t('Catalogue', 'Katalòg')}
+        onAction={() => { tapLight(); goCourseList(); }}
+      />
+      {coursesPending ? (
+        <CourseRailSkeleton />
+      ) : coursesFailed ? (
+        nextStep ? <View style={{ marginHorizontal: -GUTTER }}><CourseFeedError onRetry={() => refetch()} isCreole={isCreole} /></View> : null
+      ) : (
+        <CourseRail rows={rail.slice(0, 3)} isCreole={isCreole} onOpenCourse={goCourse} />
+      )}
+    </View>
+  );
+
+  // Greeting: "Bonjour, <prénom>" on the same large-title spec as the other
+  // tabs (bd Title), then the real stats.
+  const firstName = String(user?.name || user?.displayName || '').trim().split(/\s+/)[0] || '';
+  const streakDays = streak?.currentStreak ?? 0;
+  // Streak row (A): this week's dots, the flame count, and the weekly rank
+  // when the board holds this week's entry — real data only, never a guess.
+  const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
+  const dateLine = homeDateLine(new Date(), isCreole);
+  // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
+  const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
+  const goLeaderboard = () => { tapLight(); (navigation as any).navigate('Leaderboard'); };
+  const { profile: triviaProfile, isLoading: triviaLoading } = useTrivia();
+  const { groups: schoolWeek } = useCollectives('school', 'week', !!user?.uid);
+
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
+
+  const iconButton = (onPress: () => void, label: string, child: React.ReactNode) => (
+    <TouchableOpacity
+      onPress={() => { tapLight(); onPress(); }}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      // 22pt glyphs on full 44×44 targets (WCAG 2.5.5).
+      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {child}
+    </TouchableOpacity>
+  );
+
+  // ── Home's headline is curriculum work (Ted, 2026-12-28) ─────────────
+  // exam in progress → today's plan item (Entraînement du jour / Examen
+  // blanc; a guest gets "Mesurer mon niveau") → lesson in progress → course.
+  // The trivia Défi du jour lives in Arène / Jeux only.
   const cal = useStudyCalendar();
-  const today = useToday(cal);
-  const tk = today.today?.kind ?? null;
+  // Ask for notifications after the first finished session, but only once the
+  // student is back on Home: asking while a results screen is on top opens a
+  // modal that swallows its taps.
   const homeFocused = useIsFocused();
   useEffect(() => {
     if (!homeFocused || !cal.daily.done) return undefined;
     const id = setTimeout(() => { maybeAskAfterFirstSession().catch(() => {}); }, 600);
     return () => clearTimeout(id);
   }, [homeFocused, cal.daily.done]);
-  const diagAskedRef = React.useRef(false);
-  useEffect(() => {
-    if (!homeFocused || tk !== 'weak-set' || diagAskedRef.current) return undefined;
-    const id = setTimeout(() => { diagAskedRef.current = true; maybeAskOnDiagnosticDay().catch(() => {}); }, 600);
-    return () => clearTimeout(id);
-  }, [homeFocused, tk]);
-
-  const diagnosticToday = tk === 'diagnostic' || tk === 'diagnostic-resume';
-  const guestPlan = !isAuthenticated && !!tk && !diagnosticToday;
-  const todayItem = cal.todayItem;
-  const todayDone = todayItem ? cal.isDone(todayItem.date) : false;
-  const dailyRun = cal.daily.done as { correct: number; total: number } | null | undefined;
-  // The SAME item and title as Mon plan's "Aujourd'hui" row (components/home/accueil).
-  const task = homeTodayTask({
-    item: todayItem, done: todayDone,
-    result: dailyRun && dailyRun.total > 0 ? { correct: dailyRun.correct, total: dailyRun.total } : null,
-    size: todayDailySize(cal.daily), t, nameOf: subjectDisplayName, is9e: cal.anchor.kind === '9e',
-  });
-  const showTask = !diagnosticToday && !!task && (isAuthenticated || guestPlan);
-  const openPlan = () => { tapLight(); nav.navigate('StudyPlan'); };
-  // Mon plan's Commencer, verbatim: cal.targetFor(today's item).
-  const [planBusy, setPlanBusy] = React.useState(false);
-  const startPlanItem = async () => {
-    if (!todayItem || planBusy) return;
-    tapLight();
-    setPlanBusy(true);
-    try {
-      const target = await cal.targetFor(todayItem, t('Entraînement du jour', 'Antrènman jodi a'));
-      if (target) nav.navigate('Exams', { screen: target.screen, params: target.params, initial: false });
-    } finally {
-      setPlanBusy(false);
-    }
-  };
-  const startToday = () => { tapLight(); void today.start(navigation, { inExamsStack: false }); };
-
-  // A paper left mid-run (never the diagnostic: useToday owns it).
+  // A paper left mid-run. Practice sets (daily, mistakes, "3 de plus") are
+  // titled by what they are, never "Examen en cours" or a joined list of
+  // subjects. The diagnostic is never this hero (R14): useToday owns it
+  // ("Reprendre / Mesurer mon niveau" in the plan hero and the bar). A guest
+  // keeps no draft of other practice sets, so those would only restart.
   const resumeStep = nextStep?.kind === 'resume-exam' ? nextStep : null;
   const resumePath = resumeStep ? String(resumeStep.resume.path ?? '') : '';
   const resumeKind = resumeStep ? (practiceKindOf(resumePath) ?? (isDailyExamId(resumePath) ? 'daily' : null)) : null;
@@ -253,229 +459,501 @@ export default function DashboardScreen() {
       case 'mistakes': return t('Mes erreurs', 'Erè mwen yo');
       case 'review': return t('Révision', 'Revizyon');
       case 'similar': return single || moreLabel(t);
-      default: return single || t('Mon examen', 'Egzamen mwen');
+      default: return raw.includes(',') ? t('Mon examen', 'Egzamen mwen') : nextModel.title;
     }
   })();
-
-  // ── À travailler (diagnostic + skill model), for the next action ────
-  const uid = user?.uid ?? null;
-  const skillMap = useSkills(uid);
-  const work = React.useMemo(() => workList(today.summary, skillMap), [today.summary, skillMap]);
-  const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
-  const inExamScope = useExamScope();
-  const weakRows: WeakRow[] = React.useMemo(() => {
-    const scoped = work.work.filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject }));
-    if (scoped.length) {
-      return scoped.map((w) => {
-        const named = skillTitle({ skillId: w.skillId, chapterId: w.chapterId, subject: w.subject }, chapterIdx, isCreole);
-        return {
-          key: w.skillId,
-          title: (w.kind === 'chapter' && w.label && (!named || named === w.subject) ? w.label : named) || w.label || w.skillId,
-          subject: w.subject, state: w.state === 'new' ? 'weak' : w.state,
-          pct: w.total ? Math.round((w.correct / w.total) * 100) : null, chapterId: w.chapterId, correct: w.correct, n: w.total,
-        } as WeakRow;
-      });
-    }
-    return weakestSkillsOf(skillMap, 6).filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject })).slice(0, 2).map((w) => ({
-      key: w.skillId, title: skillTitle(w, chapterIdx, isCreole), subject: w.subject, state: w.state, pct: w.pct,
-      chapterId: w.chapterId, correct: (skillMap as any)?.[w.skillId]?.correct ?? 0, n: w.answered,
-    } as WeakRow));
-  }, [work, skillMap, chapterIdx, isCreole, inExamScope]);
-  const skillRun = usePracticeRunner();
-  const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
-  const openWeak = (row: { key: string; chapterId?: string | null; subject?: string | null; title: string }) => {
-    tapLight();
-    if (skillRun.busy) return;
-    setSkillBusy(row.key);
-    void skillRun.run(
-      () => prepareSkillPractice({ chapterId: row.chapterId ?? undefined, subject: row.subject ?? undefined, title: row.title } as any),
-      (examId) => nav.navigate('Exams', {
-        screen: 'ExamTake', initial: false,
-        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: row.title },
-      }),
-    ).finally(() => setSkillBusy(null));
-  };
-  const weakStart = today.today?.start.action === 'weak-set' ? today.today.start : null;
-  const accuracy = React.useMemo(() => weekAccuracy(skillMap as any, Date.now()), [skillMap]);
-
-  // ── Final week (the countdown + most-asked chapters) ────────────────
-  const monBac = useMonBac();
-  const momentDays = monBac.standing.daysLeft ?? cal.daysLeft;
+  // R12: ONE "today" (hooks/useToday) for the hero and the bar, the same
+  // resolver the Examens tab reads: Mesurer mon niveau → Reprendre (Q 7/20)
+  // → the weakest chapter on the diagnostic's day → the daily → Mon plan.
+  const today = useToday(cal);
+  const tk = today.today?.kind ?? null;
+  // Adaptive Home (Ted, 2026-12-29): the same sections, ordered by the
+  // student's moment (utils/homeDay homeMoment).
+  const momentDays = homeStanding.daysLeft ?? cal.daysLeft;
   const moment = homeMoment({
-    todayKind: todayItem?.kind ?? null,
+    todayKind: cal.todayItem?.kind ?? null,
     todayDone: !!((cal as any).doneDates ?? {})[localDateKey()],
     dailyDone: !!cal.daily.done,
     daysLeft: momentDays,
   });
   const finalWeek = moment === 'final-week' && momentDays != null && monBac.exam.own;
-
-  // ── Header facts ─────────────────────────────────────────────────────
-  const firstName = isAuthenticated ? String(user?.name || user?.displayName || '').trim().split(/\s+/)[0] || '' : '';
-  const streakDays = streak?.currentStreak ?? 0;
-  const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
-  const { profile: triviaProfile, isLoading: triviaLoading } = useTrivia();
-  const { groups: schoolWeek } = useCollectives('school', 'week', !!uid);
-  const mySchool: string | null = uid
-    ? (((triviaProfile as any)?.leaderboard?.school || (myEntry as any)?.school || null) as string | null)
-    : null;
-  const schoolLine = schoolClassLine(mySchool ? displaySchoolName(mySchool) : null, gradeShortLabel(grade, isCreole));
-  const school = React.useMemo(() => {
-    if (!mySchool) return null;
-    const mine = teamStandingFor(rankTeams(schoolWeek ?? []), mySchool);
-    const group = (schoolWeek ?? []).find((g: any) => g.key === normalizeName(mySchool));
-    // Learners and rank only past the "≥ 3 active this week" gate (homeDay).
-    const facts = schoolRowFacts({ school: mySchool, members: group ? Number(group.members) : null, rank: mine?.qualified ? mine.rank : null });
-    return { name: displaySchoolName(mySchool), members: facts?.members ?? null, rank: facts?.rank ?? null };
-  }, [mySchool, schoolWeek]);
-  const askSchool = !mySchool && !(uid && triviaLoading);
-  const [schoolPickerOpen, setSchoolPickerOpen] = React.useState(false);
-  const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(mySchool);
-  const toggleAuthModal = useStore((s) => s.toggleAuthModal);
-  const setActiveTab = useStore((s) => s.setActiveTab);
-  const openSignIn = () => { tapLight(); setActiveTab('signin'); toggleAuthModal(); };
-  // Mon école is a tab (P4 nav).
-  const openSchool = () => { tapLight(); nav.navigate('School'); };
-
-  // ── Tes objectifs ────────────────────────────────────────────────────
-  const readinessExam = readinessExamForGrade(grade);
-  const examLevel = grade ? gradeProfile(grade).examLevel : null;
-  const goalActive: GoalKey | null = !grade ? null : examLevel === 'baccalaureat' || examLevel === '9eme_af' ? 'bac' : examLevel === 'universite' ? 'prefac' : 'progress';
-  const goals: { key: GoalKey; label: string }[] = [
-    { key: 'bac', label: examLevel === '9eme_af' ? t('9e AF', '9yèm AF') : t('Baccalauréat', 'Bakaloreya') },
-    { key: 'prefac', label: t('Préfac', 'Prefak') },
-    { key: 'progress', label: t('Progresser', 'Pwogrese') },
-  ];
-  const openGoal = (key: GoalKey) => {
+  // The week's dots. Signed in: the streak's days. R18: a guest who has
+  // started (the diagnostic is behind them) gets them too, from the plan's
+  // done days kept on the phone, without the flame / rank (account stats).
+  // A fresh guest still sees none: an empty week looked bare.
+  const guestDays = React.useMemo(() => {
+    if (user?.uid) return null;
+    const keys = Object.keys(((cal as any).doneDates ?? {}) as Record<string, unknown>);
+    return cal.daily.done ? [...keys, localDateKey()] : keys;
+  }, [user?.uid, cal]);
+  const week = React.useMemo(
+    () => (guestDays ? weekDots(guestDays, [], new Date()) : weekDots(streak?.activeDays, streak?.frozenDays, new Date())),
+    [guestDays, streak?.activeDays, streak?.frozenDays],
+  );
+  const guestDots = !user?.uid && !!tk && tk !== 'diagnostic' && tk !== 'diagnostic-resume';
+  const showStreakRow = !!user?.uid || guestDots;
+  // Monday recap (R8): the first open of a week shows last week's line for that day.
+  const [recapOn, setRecapOn] = React.useState(false);
+  useEffect(() => {
+    if (!homeFocused) return;
+    const key = `edlight:weekRecapSeen:${user?.uid || 'guest'}`;
+    AsyncStorage.getItem(key)
+      .then((raw) => {
+        const seen: RecapSeen | null = raw ? JSON.parse(raw) : null;
+        const r = recapVisible(seen && typeof seen.week === 'string' ? seen : null, localDateKey());
+        if (r.next) AsyncStorage.setItem(key, JSON.stringify(r.next)).catch(() => {});
+        setRecapOn(r.show);
+      })
+      .catch(() => setRecapOn(false));
+  }, [homeFocused, user?.uid]);
+  const todayItem = cal.todayItem;
+  const dailyRun = cal.daily.done;
+  const itemKind: PlanHeroKind | null = !todayItem ? null
+    : todayItem.kind === 'mock' && todayItem.subject ? 'mock'
+      : todayItem.kind === 'bacBlanc' ? 'bacBlanc' : 'practice';
+  // A guest starts with the diagnostic; once it is done, today's plan item
+  // (the daily and the plan run on the phone for guests too).
+  const diagnosticToday = tk === 'diagnostic' || tk === 'diagnostic-resume';
+  const guestPlan = !isAuthenticated && !!tk && !diagnosticToday;
+  const planKind: PlanHeroKind | null = diagnosticToday ? 'diagnostic'
+    : !isAuthenticated && !tk ? null
+      : itemKind;
+  const planShort = planKind === 'practice' || planKind === 'diagnostic';
+  const planRun = planKind === 'diagnostic' ? null : dailyRun;
+  const planDone = tk === 'done';
+  // R4: the hero is titled by what is worked (the subject when known); the
+  // kind, size and minutes are one meta line.
+  // MB2 (5): a mixed daily says so ("Économie + 2 matières").
+  // MB4 (2): ONE today (hooks/useTodayFocus): the hero meta, Mon Bac's today
+  // line and the "Aujourd'hui" tags below all read this focus.
+  const focus = useTodayFocus(today.today, planKind === 'practice' ? todayItem?.subject ?? null : null);
+  // Titled exactly as Mon plan's day row (accueil planDayTitle): the subject,
+  // never the focus chapter (bug 2026-12-28: Home "Nombres complexes" vs Mon
+  // plan "Aujourd'hui: Économie"). The focus shows on the rows below.
+  const planSubject = planKind === 'practice' && todayItem?.subject ? planDayTitle(todayItem, t, subjectDisplayName)
+    : planKind === 'mock' && todayItem?.subject ? subjectDisplayName(todayItem.subject) : null;
+  const planKindLabel = planKind === 'diagnostic' ? t('Mesurer mon niveau', 'Mezire nivo mwen')
+    : planKind === 'mock' ? t('Examen blanc', 'Egzamen blan')
+      : planKind === 'bacBlanc' ? t('Bac blanc', 'Bak blan')
+        : t('Entraînement du jour', 'Antrènman jodi a');
+  // R20: the diagnostic's hero is status, not the bar's words: "Mon niveau"
+  // over its data; "Mesurer mon niveau" is the bar's alone.
+  const planTitle = planKind === 'diagnostic' ? levelLabel(t) : (planSubject ?? planKindLabel);
+  const planMinutes = planKind === 'practice' ? todayDailySize(cal.daily).minutes : (todayItem?.minutes || null);
+  // Real minutes only ("1 h 30", never a rounded "2 h").
+  const duration = planMinutes == null ? null : planDuration(planMinutes);
+  // The diagnostic's meta is data (useToday): "20 questions / 25 min", or
+  // "Q 7/20 / 18 min" once started; the verb lives on the button.
+  // R20: + the days to the plan's exam ("Bac dans 182 j"), the one date a
+  // fresh guest has.
+  const examIn = cal.daysLeft != null && cal.daysLeft >= 0 ? (() => {
+    const name = cal.anchor.kind === 'bac' ? 'Bac' : cal.anchor.kind === '9e' ? t('9e AF', '9yèm AF') : t('Examen', 'Egzamen');
+    return t(`${name} dans ${cal.daysLeft} j`, `${name} nan ${cal.daysLeft} j`);
+  })() : null;
+  const planMeta = diagnosticToday ? [today.today?.meta ?? null, examIn].filter(Boolean).join(' / ') || null : [
+    planSubject ? planKindLabel : planKind === 'bacBlanc' ? t('Toutes les matières', 'Tout matyè yo') : null,
+    planKind === 'practice' ? t(`${todayDailySize(cal.daily).count} questions`, `${todayDailySize(cal.daily).count} kesyon`) : null,
+    duration,
+  ].filter(Boolean).join(' / ') || null;
+  const openPlan = () => { tapLight(); (navigation as any).navigate('StudyPlan'); };
+  // Bac blanc day: the timed paper Mon Bac picked (its examen blanc entry),
+  // when it is today's subject (any subject on a Bac blanc). Hero and bar
+  // open its overview, which starts the timed paper.
+  // Phase 2: a Bac with a filière sits the Bac blanc as a série (the hub);
+  // the meta is the session's ("11 épreuves / 7 jours", then "4 / 11").
+  const dayHub = planKind === 'bacBlanc' && monBac.exam.kind === 'bac' && !!monBac.exam.track;
+  const bacBlanc = useBacBlanc();
+  const dayHubMeta = !dayHub ? null
+    : bacBlanc.view.mode === 'open' && bacBlanc.view.hero.kind === 'count' ? `${bacBlanc.view.hero.done} / ${bacBlanc.view.hero.total}`
+      : bacBlanc.composition ? compositionMeta(bacBlanc.composition.papers.length, t) : null;
+  const dayMock = !dayHub && moment === 'bac-blanc-day' && monBac.mock && monBac.mock.examId
+    && (planKind === 'bacBlanc' || (planKind === 'mock' && !!todayItem?.subject && normalizeSubject(todayItem.subject) === monBac.mock.subject))
+    ? monBac.mock : null;
+  const dayMockMeta = dayMock ? [
+    [dayMock.subject ? subjectDisplayName(dayMock.subject) : '', dayMock.year ? String(dayMock.year) : ''].filter(Boolean).join(' '),
+    durationLabel(dayMock.minutes),
+    dayMock.points ? t(`${dayMock.points} pts`, `${dayMock.points} pwen`) : '',
+  ].filter(Boolean).join(' / ') : null;
+  const openDayMock = () => {
+    if (dayHub) { tapLight(); (navigation as any).navigate('Exams', { screen: 'BacBlanc', initial: false }); return; }
+    if (!dayMock) return;
     tapLight();
-    if (key === 'bac') resetTabToRoot(navigation, 'Exams', 'ExamLanding');
-    else if (key === 'prefac') nav.navigate('Exams', { screen: 'ExamBrowser', initial: false, params: { level: 'university' } });
-    else if (readinessExam) nav.navigate('Exams', { screen: READINESS_ROUTE, initial: false });
-    else nav.navigate('Profile');
+    (navigation as any).navigate('Exams', { screen: 'ExamOverview', params: { level: monBac.exam.level, examId: dayMock.examId }, initial: false });
   };
-
-  // ── Mes matières: the exam's subjects, else the class's courses ─────
-  const subjectItems: SubjectCell[] = React.useMemo(() => {
-    if (monBac.subjects.length) {
-      return monBac.subjects.map((s) => {
-        const v = tileValue(s, 'readiness', t);
+  // Hero and bar start the same thing (useToday, shared with Examens).
+  const startToday = () => {
+    tapLight();
+    void today.start(navigation, { inExamsStack: false });
+  };
+  const lessonHero = !!nextStep && nextStepHasImagery(nextStep, nextStepThumb);
+  // R10: the diagnostic's payoff. For the rest of the day it was taken the
+  // hero is its result ("≈ 11/20 / 3 chapitres à travailler", the weakest
+  // chapter as the action); tomorrow it is the daily again.
+  const skillRun = usePracticeRunner();
+  const [skillBusy, setSkillBusy] = React.useState<string | null>(null);
+  const diagResult = tk === 'weak-set' ? today.summary : null;
+  // R20: one level, one unit: the readiness % once it exists (the diagnostic's
+  // answers give one on its day), else "≈ 11/20"; labelled "Mon niveau".
+  const diagLevel = diagResult ? profileLevel({ summary: diagResult, readiness: { hasData: readinessScored && !readinessLoading, overall: readinessOverall }, standing: readinessLoading ? null : homeStanding, ht: isCreole }) : null;
+  const weakStart = today.today?.start.action === 'weak-set' ? today.today.start : null;
+  // R14: the reminder ask on the diagnostic's result day, with the concrete
+  // reminder ("Demain 18 h : <chapitre>"). The same modal safety as the
+  // daily-done ask: only while Home is focused (never over the results
+  // screen), once per mount; the helper itself asks once in the app's life.
+  const diagAskedRef = React.useRef(false);
+  useEffect(() => {
+    if (!homeFocused || tk !== 'weak-set' || diagAskedRef.current) return undefined;
+    const id = setTimeout(() => {
+      diagAskedRef.current = true;
+      maybeAskOnDiagnosticDay().catch(() => {});
+    }, 600);
+    return () => clearTimeout(id);
+  }, [homeFocused, tk]);
+  const skillMap = useSkills(user?.uid ?? null);
+  // ONE "à travailler" list (workList): the diagnostic's chapters as they
+  // stand now unioned with the skill model's weak ones. The hero counts it,
+  // the À travailler list shows it, Examens / Cours count it per subject.
+  const work = React.useMemo(() => workList(today.summary, skillMap), [today.summary, skillMap]);
+  // À travailler: workList (diagnostic + skill-model weak chapters), so the
+  // rows match the hero's count. Without any, the 1–2 skills most worth
+  // practising (a skill needs 3 answers before it has a state).
+  const chapterIdx = React.useMemo(() => chapterIndexOf(courses), [courses]);
+  // MB2 (6): only chapters of the student's own exam (no SMP physics for SES).
+  const inExamScope = useExamScope();
+  const weakRows: WeakRow[] = React.useMemo(() => {
+    const scoped = work.work.filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject }));
+    if (scoped.length) {
+      return scoped.map((w) => {
+        // skillTitle falls back to the subject; the diagnostic's label is better.
+        const named = skillTitle({ skillId: w.skillId, chapterId: w.chapterId, subject: w.subject }, chapterIdx, isCreole);
         return {
-          key: s.subject, subject: s.subject, name: shortSubjectName(subjectDisplayName(s.subject)), spoken: v?.spoken ?? null,
-          onPress: () => { tapLight(); nav.navigate('Exams', { screen: 'SubjectReadiness', params: { subject: s.subject }, initial: false }); },
+        key: w.skillId,
+        title: (w.kind === 'chapter' && w.label && (!named || named === w.subject) ? w.label : named) || w.label || w.skillId,
+        subject: w.subject,
+        state: w.state === 'new' ? 'weak' : w.state,
+        pct: w.total ? Math.round((w.correct / w.total) * 100) : null,
+        chapterId: w.chapterId,
+        correct: w.correct,
+        n: w.total,
         };
       });
     }
-    return rail.map((r) => ({
-      key: String(r.course.id), subject: r.course,
-      name: shortSubjectName(courseSubjectName(r.course) ?? courseTitleWithoutLevel(displayCourseName(r.course.name))),
-      onPress: () => { tapLight(); goCourse(r.course); },
+    return weakestSkillsOf(skillMap, 6).filter((w) => inExamScope({ chapterId: w.chapterId, subject: w.subject })).slice(0, 2).map((w) => ({
+      key: w.skillId,
+      title: skillTitle(w, chapterIdx, isCreole),
+      subject: w.subject,
+      state: w.state,
+      pct: w.pct,
+      chapterId: w.chapterId,
+      correct: (skillMap as any)?.[w.skillId]?.correct ?? 0,
+      n: w.answered,
     }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monBac.subjects, rail, isCreole]);
-  const openSubjectsAll = () => { tapLight(); if (monBac.subjects.length) resetTabToRoot(navigation, 'Exams', 'ExamLanding'); else goCourseList(); };
+  }, [work, skillMap, chapterIdx, isCreole, inExamScope]);
+  // R22: where the student stood before today's work (the first % and the
+  // day's "à travailler" chapters), for the done hero's "51 → 54 %" and the
+  // "En progrès" rows below.
+  const listedNow = React.useMemo(() => {
+    const out = new Set<string>();
+    for (const w of work.work) { out.add(w.skillId); if (w.chapterId) out.add(w.chapterId); }
+    return out;
+  }, [work]);
+  const dayStart = useDayStart({
+    owner: user?.uid ?? null,
+    readiness: readinessScored && !readinessLoading ? Number(readinessOverall) : null,
+    estimate20: readinessLoading ? null : home20,
+    dailyDone: !!cal.daily.done,
+    work: weakRows.filter((r) => work.work.some((w) => w.skillId === r.key)).map((r) => ({ key: r.key, title: r.title, subject: r.subject, chapterId: r.chapterId })),
+    ready: !readinessLoading,
+  });
+  // "3 chapitres à travailler / 1 à vérifier" (verify alone: "1 chapitre à vérifier").
+  const diagMeta = (() => {
+    if (!diagResult) return '';
+    const unitOf = (set: { kind: 'chapter' | 'subject' }[]) => {
+      const chapters = set.filter((w) => w.kind === 'chapter').length;
+      const n = chapters || set.length;
+      return chapters
+        ? (n === 1 ? t('1 chapitre', '1 chapit') : t(`${n} chapitres`, `${n} chapit`))
+        : (n === 1 ? t('1 matière', '1 matyè') : t(`${n} matières`, `${n} matyè`));
+    };
+    const { work: w, verify: v } = work;
+    if (!w.length && !v.length) return t('Tout juste', 'Tout bon');
+    if (!w.length) return `${unitOf(v)} ${t('à vérifier', 'pou verifye')}`;
+    const head = `${unitOf(w)} ${t('à travailler', 'pou travay')}`;
+    return v.length ? `${head} / ${v.length} ${t('à vérifier', 'pou verifye')}` : head;
+  })();
+  const heroKind: 'exam' | 'diagResult' | 'plan' | 'lesson' | 'course' | 'pending' | 'failed' | null =
+    examStep ? 'exam'
+      : diagResult ? 'diagResult'
+      : !isAuthenticated && !tk ? null
+      : planKind && !planDone ? 'plan'
+        // After the daily (homeMoment 'after-daily', also in the final week):
+        // the day's gain + "Demain" lead; the lesson becomes a row.
+        : planKind && !!cal.daily.done ? 'plan'
+        : lessonHero ? 'lesson'
+          : heroCourse && heroCourse.summary.completed > 0 ? 'course'
+            : planKind ? 'plan'
+              : heroCourse ? 'course'
+                : coursesPending ? 'pending'
+                  : coursesFailed ? 'failed' : null;
+  // R16: when the hero and the bar's primary start the same thing (today's
+  // diagnostic / its resume / the weak set / the daily), the hero is a status
+  // block: same size, no chevron, not pressable. The bar is the one start.
+  const barStartsToday = !(firstRunDialog && !isAuthenticated)
+    && (tk === 'diagnostic' || tk === 'diagnostic-resume' || tk === 'weak-set' || tk === 'daily');
+  const heroIsStatus = barStartsToday && ((heroKind === 'plan' && !planDone) || heroKind === 'diagResult');
+  // MB2 (4): the done hero leads with what the student did ("8/10 justes");
+  // the level change shows beside it only when it rose past the noise
+  // (≥ 1 point /20, ≥ 3 points %), never a drop (homeDay shownLevelChange).
+  const doneLevel = (() => {
+    if (!planDone || !planRun || !(planRun.total > 0)) return null;
+    // R26: the day's gain stays through extra sets (doneDayChange).
+    const unit: 'pct' | '20' = home20 != null ? '20' : 'pct';
+    const raw = unit === '20'
+      ? doneDayChange(dayStart, readinessLoading ? null : home20, '20')
+      : doneDayChange(dayStart, readinessScored && !readinessLoading ? Number(readinessOverall) : null);
+    const facts = doneDayFacts({ done: { correct: planRun.correct, total: planRun.total }, change: shownLevelChange(raw, unit), unit, t });
+    return {
+      text: facts.did ?? t(`${planRun.correct}/${planRun.total} justes`, `${planRun.correct}/${planRun.total} bon`),
+      // The hero already says "Fait, 8 sur 10": only the change is added.
+      spoken: facts.change?.spoken ?? '',
+      gain: facts.change?.text ?? null,
+      change: !!facts.change,
+    };
+  })();
+  const planHero = planKind ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <PlanHero
+        kind={planKind}
+        // Done: titled by the step ("Entraînement du jour", the ring says
+        // 6/10); the meta names tomorrow, which may be another subject.
+        title={planDone && planShort && planRun && planRun.total > 0 ? planKindLabel : planTitle}
+        meta={dayMockMeta ?? dayHubMeta ?? planMeta}
+        result={planDone && planShort && planRun && planRun.total > 0 ? { correct: planRun.correct, total: planRun.total } : null}
+        tomorrow={planDone ? tomorrowLine(today.tomorrow, isCreole) : null}
+        level={planDone && planShort && planRun && planRun.total > 0 ? doneLevel : null}
+        busy={today.busy}
+        onPress={planDone ? openPlan : heroIsStatus ? undefined : dayMock || dayHub ? openDayMock : startToday}
+        t={t}
+      />
+    </View>
+  ) : null;
+  const hero = heroKind === 'exam' && examStep ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <ExamHero
+        subject={examStep.resume.title}
+        title={resumeTitle}
+        practice={!!resumeKind}
+        icon={resumeKind === 'mistakes' ? RotateCcw : undefined}
+        done={nextModel.examProgress?.done ?? null}
+        total={nextModel.examProgress?.total ?? null}
+        onPress={nextModel.press}
+        t={t}
+      />
+    </View>
+  ) : heroKind === 'diagResult' && diagResult ? (
+    <View style={{ paddingHorizontal: GUTTER }}>
+      <DiagnosticResultHero
+        score={diagLevel?.value ?? estimateLabel(diagResult, isCreole)}
+        spoken={diagLevel?.spoken ?? null}
+        // MB4 (4): the À travailler list below names the chapters; the hero
+        // keeps a line only when there is nothing to list ("Tout juste").
+        meta={work.work.length || work.verify.length ? '' : diagMeta}
+        // MB4 (3): "Mon niveau / sans Français" beside the /20, as on Mon Bac.
+        without={diagLevel?.source === 'estimate' && homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
+        weakestTitle={weakStart?.title ?? null}
+        busy={today.busy}
+        onPress={heroIsStatus ? undefined : startToday}
+        t={t}
+      />
+    </View>
+  ) : heroKind === 'plan' ? planHero
+    : heroKind === 'lesson' ? nextStepBlock
+      : heroKind === 'course' && heroCourse ? <CourseHero row={heroCourse} isCreole={isCreole} onOpen={() => { tapLight(); goCourse(heroCourse.course); }} />
+        : heroKind === 'pending' || heroKind === 'failed' ? nextStepBlock : null;
+  // The resume / next-lesson row leads "Pour aujourd’hui" unless the hero is
+  // it. Under the plan hero, a lesson with a still becomes a plain row too.
+  // R10, one "today": under "Mesurer mon niveau" (or its result) no
+  // competing first-lesson row; the courses sit lower in "Mes cours".
+  const diagnosticHero = heroKind === 'diagResult' || (heroKind === 'plan' && planKind === 'diagnostic');
+  const lead = heroKind === 'exam' || heroKind === 'lesson' || diagnosticHero || (resumeStep && !examStep) ? null
+    : heroKind === 'plan' && nextStep && nextStep.kind !== 'resume-exam' ? (
+      <NextStepCard inline step={nextStep} thumbs={[]} reviewDue={0} onOpenReview={openReview} />
+    ) : todayLead;
+  // The plan's week in one quiet line (signed in, with a plan).
+  // "Semaine N" counts from the day the plan started (useStudyCalendar).
+  const planWeekNo: number | null = cal.weekNo;
 
-  // ── Recommandé (weak chapters first, then the rail's next lessons) ──
-  const heroLessonId = lessonTarget?.lessonId ?? null;
-  const recommended: RecommendedCell[] = React.useMemo(() => {
-    const recs = recommendedLessons({
-      courses, weakChapterIds: weakRows.map((r) => r.chapterId), chapterIndex: chapterIdx as any,
-      railCourseIds: rail.map((r) => String(r.course.id)), completedByCourse: completedMap,
-      mastery: lessonProgress as ProgressMap, skipLessonId: heroLessonId,
-    });
-    return recs.map(({ ref }) => {
-      const c = ref.course;
-      const subject = courseSubjectName(c) ?? courseTitleWithoutLevel(displayCourseName(c?.name ?? ''));
-      const mins = typeof ref.lesson?.duration === 'number' && ref.lesson.duration > 0 ? `${Math.round(ref.lesson.duration)} min` : null;
+  const weekRecap = React.useMemo(() => (recapOn ? lastWeekRecap({
+    today: localDateKey(),
+    done: (cal as any).doneDates ?? {},
+    planStart: (cal as any).planStart ?? null,
+    skills: skillMap,
+    title: (id) => {
+      const rec: any = (skillMap as any)?.[id];
+      return skillTitle({ skillId: id, chapterId: rec?.chapterId, subject: rec?.subject }, chapterIdx, isCreole);
+    },
+  }) : null), [recapOn, cal, skillMap, chapterIdx, isCreole]);
+  const openWeak = (row: WeakRow) => {
+    tapLight();
+    if (skillRun.busy) return;
+    setSkillBusy(row.key);
+    void skillRun.run(
+      () => prepareSkillPractice({ chapterId: row.chapterId, subject: row.subject, title: row.title }),
+      (examId) => (navigation as any).navigate('Exams', {
+        screen: 'ExamTake', initial: false,
+        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: row.title },
+      }),
+    ).finally(() => setSkillBusy(null));
+  };
+  // R18: the list matches the hero's count. On the result day every "à
+  // travailler" chapter is listed; the one today's set works on comes first,
+  // marked "Aujourd'hui", and opens that set (the bar's start), not a side set.
+  const isTodayRow = (r: WeakRow) => !!weakStart && ((!!r.chapterId && r.chapterId === weakStart.chapterId) || r.title === weakStart.title);
+  // R22: on the diagnostic's day each "à vérifier" chapter is a row of its
+  // own (amber dot + "À vérifier"; a tap opens its 5-question check), so the
+  // hero's "/ 1 à vérifier" has something to open.
+  const verifyRows: WeakRow[] = React.useMemo(() => {
+    if (!today.summary || !isDiagnosticDay(today.summary)) return [];
+    return work.verify.map((v) => {
+      const named = skillTitle({ skillId: v.skillId, chapterId: v.chapterId, subject: v.subject }, chapterIdx, isCreole);
       return {
-        key: String(ref.lesson.id),
-        title: sentenceCaseTitle(String(ref.lesson?.title ?? '').trim()) || subject,
-        meta: [subject, mins].filter(Boolean).join(' / ') || null,
-        uris: curatedCoverUris(c),
-        crop: boardCropFor(c), subject: c, duration: mins,
-        onPress: () => { tapLight(); goCourse(c, ref.lesson.id); },
+        key: `verify:${v.skillId}`,
+        title: (v.kind === 'chapter' && v.label && (!named || named === v.subject) ? v.label : named) || v.label || v.skillId,
+        subject: v.subject, chapterId: v.chapterId, state: 'weak' as const, pct: null, mark: 'verify' as const,
       };
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courses, weakRows, chapterIdx, rail, completedMap, lessonProgress, heroLessonId]);
+  }, [today.summary, work, chapterIdx, isCreole]);
+  // R22: a chapter practised today that has left "à travailler" stays listed
+  // for the rest of the day as "En progrès" (green dot), then drops off.
+  const progressRows: WeakRow[] = React.useMemo(
+    () => progressedToday(dayStart, listedNow, skillMap as any).map((p) => ({
+      key: `progress:${p.key}`, title: p.title, subject: p.subject, chapterId: p.chapterId, state: 'learning' as const, pct: null, mark: 'progress' as const,
+    })),
+    [dayStart, listedNow, skillMap],
+  );
+  // MB4 (2): before today's daily, the chapters in today's set lead and are
+  // tagged "Aujourd'hui" (one chapter, several for a mix, none if no listed
+  // chapter is in the set); after it, no tag.
+  const inTodaysDaily = (r: WeakRow) => planKind === 'practice' && !planDone && isTodayChapter(focus, r);
+  const workRowsShown: WeakRow[] = heroKind === 'diagResult' && weakStart
+    ? [...weakRows.filter(isTodayRow).slice(0, 1).map((r) => ({ ...r, today: true })), ...weakRows.filter((r) => !isTodayRow(r))]
+    : [...weakRows.filter(inTodaysDaily).map((r) => ({ ...r, today: true })), ...weakRows.filter((r) => !inTodaysDaily(r))].slice(0, 3);
+  // When only "à vérifier" chapters exist, the first check IS today's set.
+  const verifyShown = verifyRows.map((r, i) => (i === 0 && heroKind === 'diagResult' && weakStart?.check && isTodayRow(r) ? { ...r, today: true } : r));
+  const weakList: WeakRow[] = [...workRowsShown, ...verifyShown, ...progressRows];
+  // A tagged row of a one-chapter day IS today's set (the bar's start); a
+  // chapter of a mixed daily opens its own 5 questions.
+  const openWeakRow = (row: WeakRow) => (row.today && (heroKind === 'diagResult' || focus.kind === 'chapter') ? startToday() : openWeak(row));
+  // À travailler: the weakest chapters, one tap = 5 targeted questions.
+  const weakBlock = (
+    <WeakSkills rows={weakList} busyKey={today.busy ? weakList.find((r) => r.today)?.key ?? skillBusy : skillBusy} todayMeta={weakStart ? t(`${weakStart.count} questions`, `${weakStart.count} kesyon`) : null} onOpen={openWeakRow} isCreole={isCreole} t={t} />
+  );
 
-  // ── Reprendre ────────────────────────────────────────────────────────
-  // The lesson in progress; with none, the next recommended lesson leads
-  // (and leaves the Recommandé pair).
-  const lessonRow = lessonTarget ? {
-    uris: lessonThumbs, crop: lessonCourse ? boardCropFor(lessonCourse) : 0, subject: lessonCourse ?? lessonTarget.courseName,
-    subjectName: lessonCourse ? (courseSubjectName(lessonCourse) ?? null) : null,
-    title: sentenceCaseTitle(nextModel.title || lessonTarget.lessonTitle),
-    meta: nextModel.remainingMin != null ? t(`${nextModel.remainingMin} min restantes`, `${nextModel.remainingMin} min ki rete`) : null,
-    pct: nextModel.watchPct, duration: nextModel.lessonDuration ? `${nextModel.lessonDuration} min` : null,
-    onPress: nextModel.press,
-  } : null;
-  const fallbackRec = !lessonRow && !examStep ? recommended[0] ?? null : null;
-  const recShown = fallbackRec ? recommended.slice(1, 3) : recommended.slice(0, 2);
-  const taskTile = (() => {
-    if (!task) return <RowArt name="plan" />;
-    if (task.kind === 'practice' && todayItem?.subject) return <RowArt subject={todayItem.subject} />;
-    if (task.kind === 'mock' || task.kind === 'bacBlanc') return <RowArt name="bac" />;
-    return <RowArt name="plan" />;
-  })();
-  const reprendreRows: React.ReactNode[] = [];
-  if (examStep) {
-    const p = nextModel.examProgress;
-    reprendreRows.push(
-      <LineRow key="exam" tile={<RowArt name="revision" />} title={resumeTitle}
-        meta={p ? t(`Question ${Math.min(p.done + 1, p.total)} sur ${p.total}`, `Kesyon ${Math.min(p.done + 1, p.total)} sou ${p.total}`) : null}
-        pct={p && p.total > 0 ? Math.round((p.done / p.total) * 100) : null} onPress={nextModel.press} />,
-    );
-  }
-  if (diagnosticToday && today.today) {
-    reprendreRows.push(
-      <LineRow key="diag" tile={<RowArt name="progress" />} title={today.today.title} meta={today.today.meta}
-        busy={today.busy} onPress={startToday} />,
-    );
-  } else if (showTask && task) {
-    reprendreRows.push(
-      <LineRow key="task" tile={taskTile} title={task.title} meta={task.meta}
-        accessibilityLabel={[t('Aujourd’hui', 'Jodi a'), task.title, task.meta].filter(Boolean).join(', ')}
-        busy={planBusy} onPress={task.done || task.kind === 'rest' ? openPlan : startPlanItem} />,
-    );
-  }
-  const hasReprendre = !!lessonRow || !!fallbackRec || reprendreRows.length > 0 || coursesPending || coursesFailed;
+  // Grade-aware (utils/examReadiness, shared with the Examens tab): NS4 → Bac,
+  // 9e → 9e AF, everyone else sees no readiness at all.
+  const readinessExam = readinessExamForGrade(grade);
+  // homeStanding (above): Mon Bac's switch, ≈ n/20 or %.
+  const readinessTarget = useReadinessTarget();
+  const examDays = daysUntilExam(readinessExam);
+  // The result hero already shows the readiness % as "Mon niveau": no second one.
+  const heroShowsReadiness = heroKind === 'diagResult' && (diagLevel?.source === 'readiness' || diagLevel?.source === 'estimate');
+  // The plan line already says "182 j" when it is shown.
+  const planLineShown = (isAuthenticated || guestPlan) && cal.items.length > 0;
+  const readinessStrip = readinessExam && readinessScored && !readinessLoading && !heroShowsReadiness ? (
+    <ReadinessStrip
+      // MB2 (3): one name for this number everywhere, "Mon niveau".
+      label={levelLabel(t)}
+      without={homeStanding.mode === 'estimate' ? excludedNote(homeStanding.excluded, t, subjectDisplayName) || null : null}
+      overall={Number(readinessOverall) || 0}
+      estimate20={homeStanding.mode === 'estimate' ? homeStanding.estimate20 ?? null : null}
+      target20={homeStanding.target20}
+      target={readinessTarget}
+      daysLeft={finalWeek || (planLineShown && cal.daysLeft != null) ? null : examDays}
+      onPress={() => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); }}
+      t={t}
+    />
+  ) : null;
 
-  // ── Ta progression: the next action ──────────────────────────────────
-  const nextAction = weakStart ? {
-    key: 'weak-set', title: weakStart.title, meta: t(`${weakStart.count} questions ciblées`, `${weakStart.count} kesyon sible`),
-    subject: weakStart.subject ?? null, busy: today.busy, onPress: startToday,
-  } : weakRows[0] ? {
-    key: weakRows[0].key, title: weakRows[0].title, meta: weakRowMeta(weakRows[0], t, subjectDisplayName),
-    subject: weakRows[0].subject ?? null, busy: skillBusy === weakRows[0].key, onPress: () => openWeak(weakRows[0]),
-  } : null;
-  const reviewDue = nextStep?.kind === 'review' ? nextStep.dueCount : dueReviewCount;
-  const progressRows: React.ReactNode[] = [];
-  if (nextAction) {
-    progressRows.push(
-      <LineRow key="next" tile={nextAction.subject ? <RowArt subject={nextAction.subject} /> : <RowArt name="progress" />}
-        title={nextAction.title} meta={nextAction.meta} busy={nextAction.busy} onPress={nextAction.onPress} />,
-    );
-  }
-  if (reviewDue > 0) {
-    progressRows.push(
-      <LineRow key="review" tile={<RowArt name="revision" />} title={t('Mes erreurs', 'Erè mwen yo')}
-        meta={reviewDue === 1 ? t('1 question à revoir', '1 kesyon pou revize') : t(`${reviewDue} questions à revoir`, `${reviewDue} kesyon pou revize`)}
-        onPress={() => { tapLight(); openReview(); }} />,
-    );
-  }
+  const readinessSoon = !!readinessStrip && examDays != null && examDays < 60;
+  const openTrivia = (params?: Record<string, unknown>) => (navigation as any).navigate('Trivia', params);
+  const openJeux = () => openTrivia({ hub: 'jouer', nonce: Date.now() });
+  const explore = [
+    { key: 'cours' as const, label: t('Cours', 'Kou'), onPress: () => { tapLight(); goCourseList(); } },
+    // The question bank for every class (for NS IV / 9e openPractice lands on
+    // Examens, which the next tile already opens).
+    { key: 'quiz' as const, label: t('Questions', 'Kesyon'), onPress: () => { tapLight(); resetTabToStack(navigation, 'Exams', [{ name: 'ExamLanding' }, { name: 'Quizzes' }]); } },
+    { key: 'examens' as const, label: t('Examens', 'Egzamen'), onPress: () => { tapLight(); resetTabToRoot(navigation, 'Exams', 'ExamLanding'); } },
+    { key: 'arene' as const, label: t('Arène', 'Arèn'), onPress: () => { tapLight(); openTrivia(); } },
+    { key: 'jeux' as const, label: t('Jeux', 'Jwèt'), onPress: () => { tapLight(); openJeux(); } },
+  ];
 
-  // ── Dans l'Arène ─────────────────────────────────────────────────────
-  const spot = spotlight ? spotlightCopy(spotlight, t) : null;
-  const myRankLine = rank ? t(`Tu es ${ordinal(rank, false)} cette semaine`, `Ou se ${ordinal(rank, true)} semèn sa a`) : null;
-  const arena = spot ? {
-    title: spot.eyebrow, meta: spot.pill, onPress: () => { tapLight(); nav.navigate(spot.target.screen, spot.target.params); },
-  } : school?.rank ? {
-    title: t(`Ton école est ${ordinal(school.rank, false)}`, `Lekòl ou se ${ordinal(school.rank, true)}`),
-    meta: myRankLine, onPress: () => { tapLight(); nav.navigate('Trivia'); },
-  } : {
-    title: t('Partie rapide', 'Pati rapid'), meta: myRankLine, onPress: () => { tapLight(); nav.navigate('ArenaQuick'); },
+  // Mon école (signed in, Ted 2026-12-29): one row, only with a school set
+  // and ≥ 3 active students on this week's board (the same collectives the
+  // Arène reads). The rank shows only when the school is ranked this week.
+  const mySchool: string | null = user?.uid
+    ? (((triviaProfile as any)?.leaderboard?.school || (myEntry as any)?.school || null) as string | null)
+    : null;
+  const schoolRow = React.useMemo(() => {
+    if (!mySchool) return null;
+    const mine = teamStandingFor(rankTeams(schoolWeek ?? []), mySchool);
+    const group = (schoolWeek ?? []).find((g: any) => g.key === normalizeName(mySchool));
+    const facts = schoolRowFacts({ school: mySchool, members: group ? Number(group.members) : null, rank: mine?.qualified ? mine.rank : null });
+    return facts ? { name: displaySchoolName(mySchool), ...facts } : null;
+  }, [mySchool, schoolWeek]);
+  // No school set (Ted, 2026-12-28): one row that opens the school picker.
+  // The school lives on the account, so a guest's tap goes to sign-in.
+  // Signed in, it waits for the profile so a set school never flashes the prompt.
+  const askSchool = !mySchool && !(user?.uid && triviaLoading);
+  const [schoolPickerOpen, setSchoolPickerOpen] = React.useState(false);
+  const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(mySchool);
+
+  const toggleAuthModal = useStore((s) => s.toggleAuthModal);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+  const openSignIn = () => { setActiveTab('signin'); toggleAuthModal(); };
+  // The bar's primary is useToday's action (the same words, icon and start
+  // as Examens), except under a paper left mid-run or once today is done,
+  // where the next step (Reprendre / the lesson) leads.
+  const todayAction = today.today;
+  // R22: once today is done the bar says what it resumes ("Reprendre la
+  // leçon"), or, with nothing in progress, offers "3 de plus" on the chapter
+  // practised today (else the first "à travailler").
+  const moreRow = progressRows[0] ?? weakRows[0] ?? null;
+  const openMore = () => {
+    if (!moreRow || skillRun.busy) return;
+    tapLight();
+    void skillRun.run(
+      () => prepareSkillPractice({ chapterId: moreRow.chapterId, subject: moreRow.subject, title: moreRow.title }, 3),
+      (examId) => (navigation as any).navigate('Exams', {
+        screen: 'ExamTake', initial: false,
+        params: { level: currentLevelId(), examId, autostart: true, feedbackMode: 'immediate', paperName: moreLabel(t) },
+      }),
+    );
   };
-
-  const lastOf = (rows: React.ReactNode[]) => rows.map((r, i) => (i === rows.length - 1 && React.isValidElement(r) ? React.cloneElement(r as React.ReactElement<any>, { last: true }) : r));
+  const doneBar = heroKind !== 'exam' && todayAction?.kind === 'done' ? (() => {
+    const c = doneBarChoice(nextStep, !!moreRow);
+    switch (c.kind) {
+      case 'lesson': return {
+        label: t('Reprendre la leçon', 'Kontinye leson an'), icon: Play, onPress: nextModel.press,
+        accessibilityLabel: c.title ? t(`Reprendre la leçon : ${c.title}`, `Kontinye leson an : ${c.title}`) : undefined,
+      };
+      case 'exam': return {
+        label: t('Reprendre l’examen', 'Kontinye egzamen an'), icon: Play, onPress: nextModel.press,
+        accessibilityLabel: c.title ? t(`Reprendre l’examen : ${subjectDisplayName(c.title)}`, `Kontinye egzamen an : ${subjectDisplayName(c.title)}`) : undefined,
+      };
+      case 'more': return {
+        label: moreLabel(t), icon: Dumbbell, onPress: openMore, loading: skillRun.busy,
+        accessibilityLabel: moreRow ? t(`3 questions de plus : ${moreRow.title}`, `3 lòt kesyon : ${moreRow.title}`) : undefined,
+      };
+      default: return undefined;
+    }
+  })() : undefined;
+  const barPrimary = heroKind !== 'exam' && todayAction && todayAction.kind !== 'done'
+    ? {
+        // R16: one label per step on every tab, the full useToday label.
+        label: todayAction.label,
+        icon: todayAction.Icon, onPress: (dayMock || dayHub) && heroKind === 'plan' ? openDayMock : startToday, loading: today.busy, accessibilityLabel: todayAction.accessibilityLabel,
+      }
+    : doneBar ?? (!nextModel.none && nextModel.actionLabel ? { label: nextModel.actionLabel, icon: Play, onPress: nextModel.press } : undefined);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.bg }} edges={['top']}>
@@ -483,120 +961,146 @@ export default function DashboardScreen() {
         ref={scrollRef}
         style={{ backgroundColor: colors.bg }}
         className="flex-1"
-        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 16 }, centerColumn]}
+        // The last row (the Jeux rail) clears the bottom fade at rest (WCAG 1.4.3).
+        // R26: + HOME_FADE, so the last row also clears the taller fade.
+        contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 + HOME_FADE }, centerColumn]}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />}
+        refreshControl={
+          <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
+        }
       >
-        <ScreenHeader
-          wordmark
-          // A guest gets one sign-in affordance (the link), not link + avatar.
-          showAvatar={isAuthenticated}
-          // The streak shows once there is one (a flame beside "0" is noise).
-          right={uid && streakDays > 0 ? (
-            <View accessible accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 44, paddingHorizontal: 4 }}>
-              <Icon as={Flame} size="md" color={colors.ink} />
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{streakDays}</Text>
+        {/* 1. Header (Ted: no greeting): the date left, Sandra + search + the avatar right, then the week. */}
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{dateLine}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -11 }}>
+              {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.ink} strokeWidth={1.75} />)}
+              {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.ink} strokeWidth={1.75} />)}
+              {/* Profil lives behind the avatar on every tab (initial signed in, glyph for a guest). */}
+              <View style={{ marginLeft: 11, marginRight: 11 }}><AvatarButton /></View>
             </View>
-          ) : !isAuthenticated ? (
-            <TextLink small label={t('Se connecter', 'Konekte')} onPress={openSignIn} />
-          ) : null}
-        >
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3}
-            style={{ marginTop: 16, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: colors.ink }}>
-            {greetingLine(firstName, t)}
-          </Text>
-          {schoolLine ? (
-            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>{schoolLine}</Text>
-          ) : null}
-          <SearchBar label={t('Que veux-tu apprendre ?', 'Kisa ou vle aprann ?')} onPress={() => { tapLight(); navigation.getParent()?.navigate('Search' as never); }} />
-        </ScreenHeader>
-
-        <View style={{ paddingHorizontal: GUTTER }}>
-          {finalWeek ? (
-            <View style={{ marginTop: 24 }}>
-              <FinalWeek daysLeft={momentDays as number} busyKey={skillBusy} onOpen={(r) => openWeak({ key: r.chapterId, title: r.title, subject: r.subject, chapterId: r.chapterId })} t={t} />
+          </View>
+          {showStreakRow ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <StreakDots days={week} />
+              {user?.uid ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+                <IconStat
+                  icon={Flame}
+                  value={streakDays}
+                  accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)}
+                />
+                {rank ? (
+                  <IconStat
+                    icon={Trophy}
+                    value={rank}
+                    unit={rank === 1 ? (isCreole ? 'ye' : 'er') : (isCreole ? 'yèm' : 'e')}
+                    onPress={goLeaderboard}
+                    accessibilityLabel={t(`Classement : ${rank}e cette semaine`, `Klasman : ${rank}yèm semèn sa a`)}
+                  />
+                ) : null}
+              </View> : null}
             </View>
-          ) : null}
-
-          {isNew ? <View style={{ marginTop: 24 }}><ClassPickerCard /></View> : null}
-
-          {hasReprendre ? (
-            <AccSection title={t('Reprendre', 'Kontinye')}
-              action={showTask ? t('Mon plan', 'Plan mwen') : t('Tout voir', 'Wè tout')}
-              onAction={showTask ? openPlan : () => { tapLight(); goCourseList(); }}>
-              {lessonRow ? (
-                <ResumeLesson {...lessonRow} accessibilityLabel={[t('Reprendre', 'Kontinye'), lessonRow.title, lessonRow.subjectName, lessonRow.meta].filter(Boolean).join(', ')} />
-              ) : fallbackRec ? (
-                <ResumeLesson uris={fallbackRec.uris} crop={fallbackRec.crop} subject={fallbackRec.subject}
-                  subjectName={courseSubjectName(fallbackRec.subject) ?? null} title={fallbackRec.title}
-                  meta={null} pct={null} duration={fallbackRec.duration ?? null} onPress={fallbackRec.onPress}
-                  accessibilityLabel={[t('Commencer', 'Kòmanse'), fallbackRec.title, fallbackRec.meta].filter(Boolean).join(', ')} />
-              ) : coursesPending ? (
-                <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                  <View style={{ width: 128, height: 72, borderRadius: 10, backgroundColor: colors.surface }} />
-                  <View style={{ flex: 1, gap: 8 }}>
-                    <View style={{ height: 14, width: '70%', borderRadius: 4, backgroundColor: colors.surface }} />
-                    <View style={{ height: 12, width: '40%', borderRadius: 4, backgroundColor: colors.surface }} />
-                  </View>
-                </View>
-              ) : coursesFailed ? (
-                <CourseFeedError onRetry={() => refetch()} isCreole={isCreole} />
-              ) : null}
-              {reprendreRows.length ? (
-                <View style={{ marginTop: lessonRow || fallbackRec || coursesPending || coursesFailed ? 8 : 0 }}>{lastOf(reprendreRows)}</View>
-              ) : null}
-            </AccSection>
-          ) : null}
-
-          <AccSection title={t('Tes objectifs', 'Objektif ou yo')}>
-            <GoalTiles items={goals} active={goalActive} onOpen={openGoal} />
-          </AccSection>
-
-          {school ? (
-            <AccSection title={t('Ton établissement', 'Lekòl ou')} action={t('Mon école', 'Lekòl mwen')} onAction={openSchool}>
-              <SchoolCard name={school.name} members={school.members} rank={school.rank} onPress={openSchool} t={t} />
-            </AccSection>
-          ) : null}
-
-          {subjectItems.length ? (
-            <AccSection title={t('Tes matières', 'Matyè ou yo')} action={t('Tout voir', 'Wè tout')} onAction={openSubjectsAll}>
-              <SubjectGrid items={subjectItems} />
-            </AccSection>
-          ) : null}
-
-          {recShown.length ? (
-            <AccSection title={t('Recommandé pour toi', 'Rekòmande pou ou')}>
-              <RecommendedGrid items={recShown} />
-            </AccSection>
-          ) : null}
-
-          {/* No school yet: an optional offer, placed after the learning
-              sections so it never becomes the page's focal point (handoff
-              brief: "optional school selection, not a blocked homepage"). */}
-          {!school && askSchool ? (
-            <AccSection title={t('Ton établissement', 'Lekòl ou')}>
-              <LineRow last tile={<RowArt name="school" />} title={t('Ajoute ton école', 'Ajoute lekòl ou')}
-                meta={t('Pour la représenter dans l’Arène', 'Pou reprezante l nan Arèn nan')}
-                onPress={() => { tapLight(); if (!uid) openSignIn(); else if (!savingSchool) setSchoolPickerOpen(true); }} />
-            </AccSection>
-          ) : null}
-
-          <AccSection title={t('Dans l’Arène', 'Nan Arèn nan')}>
-            <LineRow last tile={<RowArt name="arena" />} title={arena.title} meta={arena.meta} onPress={arena.onPress} />
-          </AccSection>
-
-          {accuracy || progressRows.length ? (
-            <AccSection title={t('Ta progression', 'Pwogrè ou')}>
-              {accuracy ? <ProgressCard pct={accuracy.pct} delta={accuracy.delta} t={t} /> : null}
-              {progressRows.length ? <View style={{ marginTop: accuracy ? 4 : 0 }}>{lastOf(progressRows)}</View> : null}
-            </AccSection>
           ) : null}
         </View>
+
+        {isNew ? (
+          // A brand-new learner with no class: the class picker is the hero.
+          <View style={{ marginTop: 24, gap: 28 }}>
+            {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER }}>{spotlightBlock}</View> : null}
+            <View style={{ paddingHorizontal: GUTTER }}><ClassPickerCard /></View>
+            {nextStepBlock}
+            <View style={{ paddingHorizontal: GUTTER }}>
+              <ExploreRow items={explore} t={t} />
+            </View>
+            <View style={{ paddingHorizontal: GUTTER }}><HowItWorksCard /></View>
+          </View>
+        ) : (
+          <>
+            {/* Final week: the countdown + the most-asked chapters first. */}
+            {finalWeek ? (
+              <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>
+                <FinalWeek daysLeft={momentDays as number} busyKey={skillBusy} onOpen={(r) => openWeak({ key: r.chapterId, title: r.title, subject: r.subject, chapterId: r.chapterId, state: 'weak', pct: null })} t={t} />
+              </View>
+            ) : null}
+            {spotlightBlock ? <View style={{ paddingHorizontal: GUTTER, marginTop: 20 }}>{spotlightBlock}</View> : null}
+            {/* 2. The one big element (on a Bac blanc day, the timed paper). */}
+            {hero ? <View style={{ marginTop: finalWeek ? 32 : 16 }}>{hero}</View> : null}
+            {planLineShown ? (
+              <View style={{ paddingHorizontal: GUTTER }}>
+                <PlanLine week={planWeekNo} done={cal.progress.done} total={cal.progress.total} daysLeft={finalWeek ? null : cal.daysLeft} recap={weekRecap} onPress={openPlan} t={t} />
+              </View>
+            ) : null}
+            {/* After the daily: the gain above, then À travailler. */}
+            {moment === 'after-daily' ? <View style={{ paddingHorizontal: GUTTER }}>{weakBlock}</View> : null}
+            {/* Under 60 days to the exam, readiness moves right under the hero. */}
+            {readinessSoon ? <View style={{ paddingHorizontal: GUTTER }}>{readinessStrip}</View> : null}
+
+            <View style={{ paddingHorizontal: GUTTER }}>
+              {/* 3. Pour aujourd'hui: two or three plain rows. */}
+              <TodayPair
+                title={t('Pour aujourd’hui', 'Pou jodi a')}
+                lead={lead}
+                school={(myEntry as any)?.school ?? null}
+                hideArena={spotlight?.kind === 'arena'}
+                reviewDue={nextStep?.kind === 'review' ? 0 : dueReviewCount}
+                reviewPlaces={duePlaces}
+                onOpenReview={openReview}
+                onStartMock={isAuthenticated && mockStart && planKind !== 'mock' && planKind !== 'bacBlanc' ? () => { tapLight(); openMockExam(); } : null}
+                // Known values only: the subject (no invented "2 h").
+                mockMeta={mockTarget.kind !== 'landing' ? subjectDisplayName(mockTarget.subject) : undefined}
+              />
+
+              {/* 3b. À travailler (before the daily: here, below today's set). */}
+              {moment === 'after-daily' ? null : weakBlock}
+
+              {/* 4. Mes cours (max 3). */}
+              {showCourseSection ? courseSection : null}
+
+              {/* 5. Readiness, for the grades that sit a national exam. */}
+              {readinessSoon ? null : readinessStrip}
+
+              {/* 6. Explorer: every part of the app, quiet shortcuts. */}
+              <ExploreRow items={explore} t={t} />
+
+              {/* 7. Mon école: one row (signed in, school set, ≥ 3 active this week). */}
+              {schoolRow ? (
+                <MySchoolRow name={schoolRow.name} rank={schoolRow.rank} members={schoolRow.members} onPress={() => { tapLight(); (navigation as any).navigate('MySchool'); }} t={t} />
+              ) : askSchool ? (
+                <AddSchoolRow onPress={() => { tapLight(); if (!user?.uid) openSignIn(); else if (!savingSchool) setSchoolPickerOpen(true); }} t={t} />
+              ) : null}
+
+              {/* 8. Jeux, last (the défi lives in Arène / Jeux). */}
+              <GamesRail
+                isCreole={isCreole}
+                highScores={((triviaProfile as any)?.games?.highScores || {}) as Record<string, number>}
+                onGame={(id) => { tapLight(); openTrivia(id === 'trivia' ? { intent: 'practice', nonce: Date.now() } : { game: id, nonce: Date.now() }); }}
+                onAll={() => { tapLight(); openJeux(); }}
+                t={t}
+              />
+            </View>
+          </>
+        )}
       </ScrollView>
 
       <SchoolPicker visible={schoolPickerOpen} onSelect={(sc) => chooseSchool(sc.name)} onClose={() => setSchoolPickerOpen(false)} />
       <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
+
+      {/* R8: the hero's start is the primary. Guests: "Se connecter" beside
+          it (alone when there is nothing to start). Signed in: "Mon plan". */}
+      {firstRunDialog && !isAuthenticated ? null : !isAuthenticated && !barPrimary ? (
+        <GuestBar />
+      ) : (
+        <ActionBar
+          // R26: a taller dissolve on Home, so a row resting under the bar
+          // fades out instead of showing as a half-cut ghost (Mes cours).
+          fade={HOME_FADE}
+          secondary={isAuthenticated
+            ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan }
+            // Compact beside the primary (R16); still the screen's one sign-in.
+            : { label: t('Connexion', 'Koneksyon'), icon: LogIn, onPress: openSignIn, accessibilityLabel: t('Se connecter', 'Konekte') }}
+          primary={barPrimary}
+        />
+      )}
     </SafeAreaView>
   );
 }

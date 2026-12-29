@@ -35,8 +35,7 @@
 import React, { useEffect, useState } from 'react';
 import type { TriviaIntent } from '../../utils/triviaIntent';
 import { View, Text, ScrollView } from 'react-native';
-import { Share2, Timer, UserPlus, ChevronRight } from 'lucide-react-native';
-import { GameArt } from './gameArt';
+import { Share2, UserPlus } from 'lucide-react-native';
 import { IconGrid, IconTile } from './IconGrid';
 import { GAMES } from '../../data/games';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../../data/triviaData';
@@ -53,13 +52,12 @@ import { shareScore } from '../../services/scoreShare';
 import ArenaArcade from '../arena/ArenaArcade';
 import { arenaBoard as C } from '../../theme/arenaTheme';
 import { fonts, useColorScheme, useTheme, CORNER } from '../../theme/theme';
-import { PackHeader } from '../pack/PackKit';
+import { PackHeader, PackSectionTitle } from '../pack/PackKit';
 import ArenaPlaySections from '../arena/ArenaPlaySections';
 import { groupDigits } from './night';
-import { HeroBlock, StatNumber, Label, SectionTitle, ValueRow, metaLine, quietGrey } from '../bd';
+import { SectionTitle, ValueRow, metaLine } from '../bd';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../../navigation/tabBarSpace';
-import Icon from '../ui/Icon';
 
 const SIDE = 16;
 type HubTab = 'jouer' | 'arene' | 'classement';
@@ -77,82 +75,17 @@ interface JeuxHubProps {
   request?: { tab: HubTab; scope?: 'game'; nonce: number } | null;
 }
 
-/* ─── Défi du jour: the screen's one tonal hero block, 10 segments ─── */
-const DAILY_ROUND = 10;
-const DAILY_XP = 50;
+/* Défi du jour: the Arène's navy/gold focal card now (ArenaPlaySections, R2).
+   Re-exported for Home's Arène row. */
+export { DAILY_ROUND, DAILY_XP, untilMidnight } from '../arena/ArenaPlaySections';
 
-/** "6 h 12" until local midnight (the daily round resets on the local date, streakService.todayStr). */
-export function untilMidnight(now: Date): string {
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const mins = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 60000));
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
-}
-
-function useMinuteClock(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
-function DailyHero({
-  daily, isCreole, onStart,
-}: { daily: { completedToday?: boolean; score?: number | null; total?: number | null; xpEarned?: number } | null; isCreole: boolean; onStart: () => void }) {
-  const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const { colors, isDark } = useTheme();
-  const now = useMinuteClock();
-  const done = !!daily?.completedToday;
-  const total = done ? Math.max(1, Number(daily?.total) || DAILY_ROUND) : DAILY_ROUND;
-  const score = done ? Math.max(0, Math.min(total, Number(daily?.score) || 0)) : 0;
-  const xp = done ? Number(daily?.xpEarned) || 0 : DAILY_XP;
-  const left = untilMidnight(now);
-  const a11y = done
-    ? t(`Défi du jour terminé : ${score} sur ${total}. Nouveau défi dans ${left}.`, `Defi jodi a fini : ${score} sou ${total}. Nouvo defi nan ${left}.`)
-    : t(`Défi du jour. ${DAILY_ROUND} questions, plus ${DAILY_XP} XP. Encore ${left}.`, `Defi jodi a. ${DAILY_ROUND} kesyon, plis ${DAILY_XP} XP. Rete ${left}.`);
-  // Compact (Ted 2026-12-28: "no cards that are too big"): one row — the
-  // daily cover, title + count/time, XP — then
-  // the 10 segments.
-  return (
-    <HeroBlock onPress={done ? undefined : onStart} accessibilityLabel={a11y} style={{ marginTop: 4, paddingVertical: 14 }}>
-      <View testID="daily-hero" accessible={done} accessibilityLabel={done ? a11y : undefined}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          {/* Flat cover, no sticker: the title already says "Défi du jour". */}
-          <GameArt gameId="daily" size={48} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink }}>
-              {done ? t('Défi du jour terminé', 'Defi jodi a fini') : t('Défi du jour', 'Defi jodi a')}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-              <Label size={15} style={{ fontVariant: ['tabular-nums'] }}>{`${score}/${total}`}</Label>
-              <Text style={{ color: C.muted, opacity: 0.45, fontSize: 15 }}>/</Text>
-              <Icon as={Timer} color={C.muted} size="xs" />
-              <Label size={15} style={{ fontVariant: ['tabular-nums'] }}>{left}</Label>
-            </View>
-          </View>
-          {xp > 0 ? (
-            <View style={{ alignItems: 'flex-end' }}>
-              <StatNumber value={`+${xp}`} size={20} color={done ? C.gold : C.signal} />
-              <Label>XP</Label>
-            </View>
-          ) : null}
-          {/* The card is the start (no floating bar on the Arène, design pack). */}
-          {!done ? <Icon as={ChevronRight} color={quietGrey(isDark)} size="md" style={{ marginLeft: -4 }} /> : null}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 4, marginTop: 14 }}>
-          {Array.from({ length: total }, (_, i) => (
-            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < score ? C.signal : colors.border }} />
-          ))}
-        </View>
-      </View>
-    </HeroBlock>
-  );
-}
-
-
+/** Quiz à thème, grouped into shelves (R2: no 15-tile wall, ≤ 6 shown each). */
+const THEME_SHELVES: { key: string; fr: string; ht: string; ids: string[] }[] = [
+  { key: 'matieres', fr: 'Matières', ht: 'Matyè', ids: ['maths_eclair', 'chimie_symboles', 'bio_corps', 'sciences', 'anglais_vocab'] },
+  { key: 'haiti', fr: 'Haïti', ht: 'Ayiti', ids: ['histoire_haiti', 'geo_haiti', 'culture_haiti', 'personnalites_haiti', 'proverbes_haiti', 'symboles_haiti', 'sport_haiti'] },
+  { key: 'monde', fr: 'Le monde', ht: 'Lemonn', ids: ['capitals', 'currencies', 'flags'] },
+];
+const SHELF_MAX = 6;
 
 /** The hub's segments (design pack 05-arene): one flat track, the chosen
  *  option on the page colour, ink bold; the others muted. One 10pt corner. */
@@ -203,6 +136,8 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     if (past !== scrolled) setScrolled(past);
   };
   useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
+  // Shelves opened with "Tout voir".
+  const [openShelves, setOpenShelves] = useState<Record<string, boolean>>({});
   // Invite/referral sheet — the SAME component ProfileScreen opens.
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -248,7 +183,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
       {/* Header (design pack): the title, "À toi de jouer / 1 250 XP", the avatar. */}
       <PackHeader
         title={t('Arène', 'Arèn')}
-        subtitle={isAuthed
+        subtitle={isAuthed && Number(level.xp) > 0
           ? metaLine(t('À toi de jouer', 'Se tou pa w'), `${groupDigits(level.xp)} XP`)
           : t('À toi de jouer', 'Se tou pa w')}
         style={{ paddingBottom: 14 }}
@@ -284,19 +219,18 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
             onStartTrivia={onStartTrivia}
             onCompetitions={() => changeTab('arene')}
             onBoard={(scope) => { setBoardScope(scope); changeTab('classement'); }}
+            daily={daily ?? null}
+            onStartDaily={onStartDaily}
           />
 
           {/* What came back from the duels you sent — nothing until an
               opponent has actually played one. */}
-          <View style={{ height: 28 }} />
           <DuelResults isCreole={isCreole} onRematch={onRematch} />
 
-          {/* Direction A: the Défi du jour is the one tonal hero block, then the
-              games as illustrated cover tiles (Ted, TestFlight 2026-12-28). */}
-          <DailyHero daily={daily} isCreole={isCreole} onStart={onStartDaily} />
-
-          <SectionTitle title={t('Jeux', 'Jwèt')} />
-          <IconGrid testID="games-grid">
+          {/* Below the pack's sections: the games, then the themes as left-aligned
+              shelves (R2 / Ted: ≤ 6 per shelf, "Tout voir" for the rest). */}
+          <PackSectionTitle title={t('Jeux', 'Jwèt')} />
+          <IconGrid testID="games-grid" style={{ marginTop: 4 }}>
             {GAMES.map((g) => {
               const name = isCreole ? g.nameHt : g.name;
               const weekly = g.id === featuredId;
@@ -312,6 +246,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
                   name={name}
                   line={line}
                   lineTone={weekly ? 'accent' : 'muted'}
+                  align="left"
                   a11y={[name, record != null ? (isCreole ? `rekò ${record}` : `record ${record}`) : `${g.minutes} min`, weekly ? (isCreole ? `Jwèt semèn nan, XP ×${WEEKLY_GAME_XP_MULTIPLIER}` : `Jeu de la semaine, XP ×${WEEKLY_GAME_XP_MULTIPLIER}`) : null].filter(Boolean).join('. ')}
                   onPress={() => open(g.id)}
                 />
@@ -320,26 +255,40 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
           </IconGrid>
 
           {/* Every trivia theme is a game of its own (Ted: "we have way more games than is shown"). */}
-          <SectionTitle title={t('Quiz à thème', 'Quiz pa tèm')} style={{ marginTop: 32 }} />
-          <IconGrid testID="themes-grid">
-            {(TRIVIA_CATEGORIES as any[]).map((c) => {
-              const name = isCreole ? (c.nameHt ?? c.name) : c.name;
-              const best = Number(byCategory[c.id]?.bestPct) || 0;
-              const count = (TRIVIA_QUESTIONS as Record<string, unknown[]>)[c.id]?.length ?? 0;
-              const line = best > 0 ? `${isCreole ? 'Rekò' : 'Record'} ${best} %` : t(`${count} questions`, `${count} kesyon`);
-              return (
-                <IconTile
-                  key={c.id}
-                  tid={`theme-tile-${c.id}`}
-                  art={c.id}
-                  name={name}
-                  line={line}
-                  a11y={`${name}. ${line}`}
-                  onPress={() => (onStartTheme ? onStartTheme(c.id) : onStartTrivia('practice'))}
-                />
-              );
-            })}
-          </IconGrid>
+          {THEME_SHELVES.map((shelf) => {
+            const cats = shelf.ids.map((id) => (TRIVIA_CATEGORIES as any[]).find((c) => c.id === id)).filter(Boolean);
+            if (!cats.length) return null;
+            const opened = !!openShelves[shelf.key];
+            const shown = opened ? cats : cats.slice(0, SHELF_MAX);
+            return (
+              <View key={shelf.key} testID={`themes-${shelf.key}`}>
+                <PackSectionTitle title={t(shelf.fr, shelf.ht)}
+                  action={cats.length > SHELF_MAX ? (opened ? t('Moins', 'Mwens') : t('Tout voir', 'Wè tout')) : undefined}
+                  actionLabel={opened ? t('Afficher moins', 'Montre mwens') : t(`Tout voir, ${cats.length} quiz`, `Wè tout, ${cats.length} quiz`)}
+                  onAction={() => setOpenShelves((o) => ({ ...o, [shelf.key]: !opened }))} />
+                <IconGrid style={{ marginTop: 4 }}>
+                  {shown.map((c: any) => {
+                    const name = isCreole ? (c.nameHt ?? c.name) : c.name;
+                    const best = Number(byCategory[c.id]?.bestPct) || 0;
+                    const count = (TRIVIA_QUESTIONS as Record<string, unknown[]>)[c.id]?.length ?? 0;
+                    const line = best > 0 ? `${isCreole ? 'Rekò' : 'Record'} ${best} %` : t(`${count} questions`, `${count} kesyon`);
+                    return (
+                      <IconTile
+                        key={c.id}
+                        tid={`theme-tile-${c.id}`}
+                        art={c.id}
+                        name={name}
+                        line={line}
+                        align="left"
+                        a11y={`${name}. ${line}`}
+                        onPress={() => (onStartTheme ? onStartTheme(c.id) : onStartTrivia('practice'))}
+                      />
+                    );
+                  })}
+                </IconGrid>
+              </View>
+            );
+          })}
 
           {/* The four défis sit at the top (ArenaPlaySections); Tournoi privé is in Compétitions. */}
           {/* Round 7: one place per feature. What stays here: invite and share (signed in). */}

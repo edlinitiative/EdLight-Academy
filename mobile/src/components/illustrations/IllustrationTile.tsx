@@ -14,7 +14,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { radius, type ColorScheme } from '../../theme/theme';
 import { subjectAccentKey } from '../../theme/subjectAccent';
 import { ILLUSTRATIONS, type IllustrationName } from './registry';
-import { subjectIllustrationName } from './subjectIllustration';
+import { subjectArtFor } from './subjectIllustration';
 import { useIllustrationPalette, type IllustrationTone } from './palette';
 
 export const TILE_SIZES = [40, 44, 48, 64, 96] as const;
@@ -51,18 +51,21 @@ export default function IllustrationTile({ name, size = 64, tone, scheme, style,
 /** A subject's tile: drawing and accent both resolved from the subject. */
 export function SubjectTile({
   subject,
+  topic,
   size = 64,
   scheme,
   style,
   testID,
 }: {
   subject: unknown;
+  /** Chapter / lesson title or id: varies the maths drawing (mathArtFor). */
+  topic?: string | null;
   size?: TileSize;
   scheme?: ColorScheme;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const name = subjectIllustrationName(subject);
+  const name = subjectArtFor(subject, topic);
   const key = subjectAccentKey(subject);
   return <IllustrationTile name={name} tone={key ?? 'general'} size={size} scheme={scheme} style={style} testID={testID} />;
 }
