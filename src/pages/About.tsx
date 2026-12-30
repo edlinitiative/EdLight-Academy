@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSiteStatCards } from '../hooks/useSiteStats';
+import { useStudentsTotal, useExamTotals } from '../hooks/useCatalogFacts';
+import { useT, useCatalogSummary } from './home/content';
 import useStore from '../contexts/store';
 import '../styles/bd-static.css';
 
 const APPROACH_ITEMS = [
   {
     titleFr: 'Vidéos courtes et ciblées',
-    descFr: 'Chaque concept est expliqué dans une vidéo claire et concise, pour apprendre à votre rythme.',
+    descFr: 'Chaque concept est expliqué dans une vidéo claire et concise, pour apprendre à ton rythme.',
     titleHt: 'Videyo kout, byen klè',
     descHt: 'Nou eksplike chak konsèp nan yon videyo kout e klè, pou ou aprann nan ritm pa ou.',
   },
@@ -19,7 +20,7 @@ const APPROACH_ITEMS = [
   },
   {
     titleFr: 'Suivi de progression personnalisé',
-    descFr: 'Voyez clairement où vous en êtes, par leçon, unité et matière.',
+    descFr: 'Vois clairement où tu en es, par leçon, unité et matière.',
     titleHt: 'Swivi pwogrè pèsonalize',
     descHt: 'Konnen egzakteman kote ou ye, pa leson, pa inite, pa matyè.',
   },
@@ -41,26 +42,26 @@ const VALUES = [
 const STEPS = [
   {
     n: '1',
-    titleFr: 'Apprenez', titleHt: 'Aprann',
-    descFr: 'Regardez des leçons vidéo courtes, organisées par matière, niveau et unité.',
+    titleFr: 'Apprends', titleHt: 'Aprann',
+    descFr: 'Regarde des leçons vidéo courtes, organisées par matière, niveau et unité.',
     descHt: 'Gade leson videyo kout, ki òganize pa matyè, nivo ak inite.',
   },
   {
     n: '2',
-    titleFr: 'Pratiquez', titleHt: 'Pratike',
-    descFr: 'Renforcez chaque leçon avec des exercices ciblés et des indices progressifs.',
+    titleFr: 'Pratique', titleHt: 'Pratike',
+    descFr: 'Renforce chaque leçon avec des exercices ciblés et des indices progressifs.',
     descHt: 'Ranfòse chak leson ak egzèsis ki byen vize epi endis pwogresif.',
   },
   {
     n: '3',
-    titleFr: 'Évaluez-vous', titleHt: 'Evalye tèt ou',
-    descFr: 'Passez de vrais examens officiels (9e, Bac, université) avec correction automatique.',
+    titleFr: 'Évalue-toi', titleHt: 'Evalye tèt ou',
+    descFr: 'Passe de vrais examens officiels (9e, Bac, université) avec correction automatique.',
     descHt: 'Pase vrè egzamen ofisyèl (9yèm, Bak, inivèsite) ak koreksyon otomatik.',
   },
   {
     n: '4',
-    titleFr: 'Progressez', titleHt: 'Avanse',
-    descFr: 'Suivez vos résultats en temps réel et voyez exactement quoi réviser ensuite.',
+    titleFr: 'Progresse', titleHt: 'Avanse',
+    descFr: 'Suis tes résultats en temps réel et vois exactement quoi réviser ensuite.',
     descHt: 'Swiv rezilta ou an tan reyèl epi wè egzakteman kisa pou revize apre sa.',
   },
 ];
@@ -84,7 +85,7 @@ const OFFERINGS = [
   {
     to: '/quizzes',
     titleFr: 'Exercices & quiz', titleHt: 'Egzèsis & quiz',
-    descFr: 'Entraînez-vous par unité avec des indices, trois essais et des explications complètes.',
+    descFr: 'Entraîne-toi par unité avec des indices, trois essais et des explications complètes.',
     descHt: 'Antrene pa inite ak endis, twa esè ak eksplikasyon konplè.',
     ctaFr: 'Commencer un quiz', ctaHt: 'Kòmanse yon quiz',
   },
@@ -94,7 +95,18 @@ export default function About() {
   const navigate = useNavigate();
   const language = useStore((s) => s.language);
   const isCreole = language === 'ht';
-  const { cards, counts } = useSiteStatCards();
+  const t = useT();
+  const { summary } = useCatalogSummary(t);
+  const { papers, questions } = useExamTotals();
+  const students = useStudentsTotal();
+  // fr-FR groups with U+202F, which the display font lacks: use a no-break space.
+  const nf = (n: number) => new Intl.NumberFormat('fr-FR').format(n).replace(/\u202f/g, '\u00a0');
+  const facts = [
+    { key: 'lessons', n: summary?.lessons || 0, label: t('leçons filmées', 'leson filme') },
+    { key: 'papers', n: papers, label: t('sujets d’examen', 'sijè egzamen') },
+    { key: 'questions', n: questions, label: t('questions corrigées', 'kesyon korije') },
+    { key: 'students', n: students, label: t('élèves inscrits', 'elèv enskri') },
+  ].filter((fact) => fact.n > 0);
 
   return (
     <div className="bd-wrap bd-page">
@@ -117,12 +129,12 @@ export default function About() {
         </div>
       </header>
 
-      {cards.length > 0 && (
+      {facts.length > 0 && (
         <dl className="bd-stats bd-about-stats">
-          {cards.map((stat) => (
-            <div key={stat.key} className="bd-stat">
-              <dt className="bd-stat__label">{isCreole && stat.labelHt ? stat.labelHt : stat.label}</dt>
-              <dd className="bd-stat__value" style={{ margin: 0 }}>{stat.value}</dd>
+          {facts.map((fact) => (
+            <div key={fact.key} className="bd-stat">
+              <dt className="bd-stat__label">{fact.label}</dt>
+              <dd className="bd-stat__value" style={{ margin: 0 }}>{nf(fact.n)}</dd>
             </div>
           ))}
         </dl>
@@ -147,7 +159,7 @@ export default function About() {
       {/* What you get: one sheet of rows, each a link. */}
       <section className="bd-sec">
         <div className="bd-sech">
-          <h2 className="bd-h2">{isCreole ? 'Sa ou jwenn' : 'Ce que vous obtenez'}</h2>
+          <h2 className="bd-h2">{isCreole ? 'Sa ou jwenn' : 'Ce que tu obtiens'}</h2>
         </div>
         <div className="bd-sheet">
           {OFFERINGS.map((o) => (
@@ -199,16 +211,12 @@ export default function About() {
         <div>
           <h2 className="bd-h2">{isCreole ? 'Pare pou kòmanse ?' : 'Prêt à commencer ?'}</h2>
           <p className="bd-mute" style={{ margin: 0 }}>
-            {Number.isFinite(counts?.activeStudentsThisTerm) && counts.activeStudentsThisTerm >= 1000
-              ? (isCreole
-                ? `Vin jwenn plis pase ${new Intl.NumberFormat('fr-FR').format(Math.round(counts.activeStudentsThisTerm))} elèv k ap aprann ak EdLight Academy.`
-                : `Rejoignez plus de ${new Intl.NumberFormat('fr-FR').format(Math.round(counts.activeStudentsThisTerm))} élèves qui apprennent avec EdLight Academy.`)
-              : (isCreole
-                ? 'Vin jwenn elèv atravè Ayiti k ap aprann ak EdLight Academy.'
-                : 'Rejoignez des élèves à travers Haïti qui apprennent avec EdLight Academy.')}
+            {students >= 1000
+              ? t(`Rejoins plus de ${nf(students)} élèves qui apprennent avec EdLight Academy.`, `Vin jwenn plis pase ${nf(students)} elèv k ap aprann ak EdLight Academy.`)
+              : t('Rejoins des élèves à travers Haïti qui apprennent avec EdLight Academy.', 'Vin jwenn elèv atravè Ayiti k ap aprann ak EdLight Academy.')}
           </p>
         </div>
-        <button type="button" className="bd-btn bd-btn--quiet" onClick={() => navigate('/courses')}>
+        <button type="button" className="bd-btn bd-btn--primary" onClick={() => navigate('/courses')}>
           {isCreole ? 'Eksplore kou yo' : 'Explorer les cours'}
         </button>
       </section>

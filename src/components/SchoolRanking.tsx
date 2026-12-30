@@ -61,10 +61,6 @@ export default function SchoolRanking({ max: _max = 10, showAllLink = true }: { 
           </Link>
         )}
       </div>
-      <p className="school-rank__rule">
-        {t(`Chaque école compte ses ${TEAM_SIZE} meilleurs joueurs.`, `Chak lekòl konte ${TEAM_SIZE} pi bon jwè li yo.`)}
-      </p>
-
       {isLoading ? (
         <p className="school-rank__empty">{t('Chargement…', 'N ap chaje…')}</p>
       ) : race.length === 0 ? (

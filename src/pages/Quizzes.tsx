@@ -22,6 +22,7 @@ import { subjectThumbs } from './home/content';
 import { loadDueReviewIds } from '../services/reviewService';
 import { summarize, type MasterySummary, type ProgressMap } from '../../shared/mastery';
 import '../styles/bd-practice.css';
+import SubjectArtImg from '../components/SubjectArtImg';
 
 /**
  * Two activities live on this page, and §6.4 requires them to be told apart:
@@ -344,6 +345,21 @@ const Quizzes = () => {
   // was interrupted, not finished (LJ audit #7). Scoring is unchanged.
   const [quizEndedEarly, setQuizEndedEarly] = useState(false);
   const nextRef = useRef<HTMLButtonElement>(null);
+  // A deep link can select a subject that sits off-screen in the phone's chip
+  // row: bring it into view by scrolling the row alone, never the page.
+  const chipsRef = useRef<HTMLDivElement>(null);
+  // Scrolls the row only, and clears the 32px edge fade.
+  const revealChip = (chip: Element | null | undefined) => {
+    const row = chipsRef.current;
+    if (!row || !chip) return;
+    const r = row.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    if (c.left < r.left) row.scrollLeft += c.left - r.left;
+    else if (c.right > r.right - 32 && row.scrollWidth > row.clientWidth) row.scrollLeft += Math.min(c.right - r.right + 32, c.left - r.left);
+  };
+  useEffect(() => {
+    revealChip(chipsRef.current?.querySelector('.is-on'));
+  }, [subjectBase, subjectOptions.length]);
 
   // Practice: an open run, logged the same way so it can end on a summary.
   const [practiceDeck, setPracticeDeck] = useState<any[]>([]);
@@ -872,14 +888,6 @@ const Quizzes = () => {
   const showNotice = !!scope && ['unknown-course', 'unknown-unit', 'empty-unit'].includes(scope.status);
   const courseEmpty = hubReady && (unitRows.length === 0 || unitRows.every((r) => !r.count));
   const courseName = [subjectLabel, levelLabel].filter(Boolean).join(' ');
-  const lead = mode === 'quiz'
-    ? tx(`Choisis un chapitre. ${quizLength} questions à la suite, ${MAX_ATTEMPTS} essais par question, et ton score à la fin. Pas de chrono.`,
-      `Chwazi yon chapit. ${quizLength} kesyon youn apre lòt, ${MAX_ATTEMPTS} esè pou chak kesyon, epi nòt ou nan fen. Pa gen kwonomèt.`)
-    : userId
-      ? tx('Choisis un chapitre. Les questions sont corrigées tout de suite, et tes erreurs reviennent plus tard.',
-        'Chwazi yon chapit. Kesyon yo korije touswit, epi erè ou yo ap tounen pita.')
-      : tx('Choisis un chapitre. Les questions sont corrigées tout de suite, avec un indice après chaque erreur.',
-        'Chwazi yon chapit. Kesyon yo korije touswit, ak yon endis apre chak erè.');
   const startRow = (value: string) => {
     setUnit(value);
     if (mode === 'quiz') startQuiz(courseCode, value, source);
@@ -892,7 +900,6 @@ const Quizzes = () => {
       <header className="bd-practice-head">
         <div>
           <h1 className="bd-h1">{tx('S’entraîner', 'Antrene')}</h1>
-          <p className="bd-practice-head__lead">{lead}</p>
         </div>
         <div className="bd-practice-mode">
           <div className="bd-seg" role="radiogroup" aria-label={tx('Activité', 'Aktivite')}>
@@ -924,12 +931,14 @@ const Quizzes = () => {
       )}
 
       <div className="bd-practice-bar">
-        <div className="bd-tabs" role="group" aria-label={t('quizzes.course', 'Matière')}>
+        <div ref={chipsRef} className="bd-practice-subjects" role="group" aria-label={t('quizzes.course', 'Matière')}>
           {subjectOptions.map((o) => (
-            <button key={o.value} type="button" aria-pressed={subjectBase === o.value} className={`bd-tab${subjectBase === o.value ? ' is-on' : ''}`} onClick={() => setSubjectBase(o.value)}>{o.label}</button>
+            <button key={o.value} type="button" aria-pressed={subjectBase === o.value} className={`bd-practice-subject${subjectBase === o.value ? ' is-on' : ''}`} onClick={() => setSubjectBase(o.value)} onFocus={(e) => revealChip(e.currentTarget)}>
+              <SubjectArtImg subject={o.label} />{o.label}
+            </button>
           ))}
         </div>
-        {levelOptions.length > 0 && (
+        {levelOptions.length > 1 && (
           <div className="bd-seg" role="group" aria-label={t('quizzes.gradeLevel', 'Niveau')}>
             {levelOptions.map((o) => (
               <button key={o.value} type="button" aria-pressed={level === o.value} className={`bd-seg__opt${level === o.value ? ' is-on' : ''}`} onClick={() => setLevel(o.value)}>
@@ -996,7 +1005,7 @@ const Quizzes = () => {
             {!userId ? (
               <>
                 <h2 id="qz-diag-title" className="bd-practice-side__title">{tx('Garde tes erreurs', 'Kenbe erè ou yo')}</h2>
-                <p className="bd-practice-side__text">{tx('Connecte-toi : les questions que tu rates reviennent après 1, 3 puis 7 jours, jusqu’à ce que tu les réussisses.', 'Konekte : kesyon ou rate yo tounen apre 1, 3 epi 7 jou, jiskaske ou reyisi yo.')}</p>
+                <p className="bd-practice-side__text">{tx('Tes erreurs reviennent après 1, 3 puis 7 jours.', 'Erè ou yo tounen apre 1, 3 epi 7 jou.')}</p>
                 <button type="button" className="bd-btn bd-btn--primary bd-btn--block" onClick={toggleAuthModal}>{tx('Se connecter', 'Konekte')}</button>
               </>
             ) : courseDue === null ? (
@@ -1030,8 +1039,6 @@ const Quizzes = () => {
           </section>
 
           <p className="bd-practice-side__note">
-            {tx('Un quiz n’est pas un examen : pas de chrono, et le score n’est pas enregistré.', 'Yon kwiz se pa yon egzamen : pa gen kwonomèt, epi nòt la pa anrejistre.')}
-            <br />
             <Link to={examHref} className="bd-link">
               {examsRelevant ? tx('Passer un examen blanc', 'Pase yon egzamen blan') : tx('Voir les épreuves officielles', 'Wè eprèv ofisyèl yo')}
               <ChevronRight size={15} aria-hidden="true" />

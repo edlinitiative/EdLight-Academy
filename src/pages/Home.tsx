@@ -6,27 +6,13 @@ import SchoolBuilding from '../components/arena/SchoolBuilding';
 import useStore from '../contexts/store';
 import { warmAuth } from '../services/authService';
 import { courseCover, courseCoverStyle } from '../utils/courseCovers';
-import { normalizeExamCatalog } from '../utils/examCatalog';
+import { useStudentsTotal, useExamTotals } from '../hooks/useCatalogFacts';
 import { resolveExamCountdown } from '../components/ExamCountdown';
 import { useT, useCatalogSummary, type TFn } from './home/content';
 import '../styles/bd-home.css';
 
 /** Registered students, counted hourly by api/cron-public-stats into
  *  siteStats/public.students_total. Firestore loads only when this runs. */
-function useStudentsTotal(): number {
-  const { data } = useQuery({
-    queryKey: ['home', 'studentsTotal'],
-    staleTime: 30 * 60 * 1000,
-    queryFn: async () => {
-      const [{ doc, getDoc }, { db }] = await Promise.all([import('firebase/firestore'), import('../services/firebase')]);
-      const snap = await getDoc(doc(db, 'siteStats', 'public'));
-      const n = Number(snap.exists() ? snap.data().students_total : 0);
-      return Number.isFinite(n) && n > 0 ? n : 0;
-    },
-  });
-  return data || 0;
-}
-
 /**
  * Marketing landing page, "Boards" redesign (Ted, 2026-12-27).
  *
@@ -90,26 +76,6 @@ function useHeroLesson(): { cover: string | null; lesson: HeroLesson | null } {
     }
     return { cover, lesson: null };
   }, [data]);
-}
-
-function useExamTotals() {
-  const q = useQuery({
-    queryKey: ['exam-catalog-index'],
-    queryFn: async () => {
-      const res = await fetch('/exam_catalog_index.json');
-      if (!res.ok) throw new Error('catalog index unavailable');
-      return normalizeExamCatalog(await res.json());
-    },
-    staleTime: Infinity,
-  });
-  return useMemo(() => {
-    if (!q.data) return { papers: 0, questions: 0 };
-    // The marketing counts: every visible paper of the index, and the sum of
-    // their questions — computed at runtime, never written into the page.
-    const visible = (q.data as any[]).filter((e) => e && !e.hidden);
-    const questions = visible.reduce((n, e) => n + (Number(e._questionCount) || 0), 0);
-    return { papers: visible.length, questions };
-  }, [q.data]);
 }
 
 /** The one large lesson board. Pressing it (or its player bar) plays the
