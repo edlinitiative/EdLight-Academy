@@ -18,7 +18,7 @@ import { calendarParts } from '../../components/arena/ArenaCompetitions';
 import SectionTitle from '../../components/ui/SectionTitle';
 import PressableScale from '../../components/ui/PressableScale';
 import AppIcon from '../../components/ui/Icon';
-import { GameArt, gameArtSpec, gameMotif } from '../../components/games/gameArt';
+import { GameArt } from '../../components/games/gameArt';
 import { fonts, useTheme } from '../../theme/theme';
 import useStore from '../../contexts/store';
 import {
@@ -28,6 +28,9 @@ import {
   ArenaHeader,
   ARENA_GUTTER,
 } from '../../components/arena/ArenaKit';
+import PlayLayout from '../../components/games/PlayLayout';
+import { DoorCard } from '../../components/arena/CompetitionsHome';
+import JoinPage from '../../components/arena/TournoisJoinPage';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import * as service from '../../services/tournoisService';
 import { setStatusBarStyle } from 'expo-status-bar';
@@ -37,7 +40,7 @@ import TournoisCreateForm, {
   type CreationMemory,
 } from '../../components/arena/TournoisCreateForm';
 import TournamentPoster from '../../components/arena/TournamentPoster';
-import { TOURNAMENT_TEMPLATES, templateFor, type TournamentTemplate } from '../../../../shared/tournois/themes';
+import { templateFor, type TournamentTemplate } from '../../../../shared/tournois/themes';
 import type { TournamentDraft } from '../../../../shared/tournois/creationInput';
 import { useTrivia } from '../../hooks/useTrivia';
 import {
@@ -60,7 +63,7 @@ import { CORNER } from '../../theme/theme';
 
 export default function TournoisScreen() {
   const insets = useSafeAreaInsets();
-  const { isDark } = useTheme(); // also repaints the board palette on a theme switch
+  useTheme(); // repaints the board palette on a theme switch
   const navigation = useNavigation<any>(),
     route = useRoute<any>();
   const uid = useStore((s) => s.user?.uid);
@@ -92,6 +95,8 @@ export default function TournoisScreen() {
   const [now, setNow] = useState(Date.now()),
     [offset, setOffset] = useState(0);
   const [creating, setCreating] = useState(false);
+  // Joining with a PIN is its own page; a PIN link opens it prefilled.
+  const [joining, setJoining] = useState(!route.params?.tournamentId && !!route.params?.pin);
   /** What was typed on the creation page, kept while it is closed. */
   const kept = useRef<CreationMemory>({ current: null }).current;
   const [createFields, setCreateFields] = useState<string[]>([]);
@@ -148,6 +153,7 @@ export default function TournoisScreen() {
   useEffect(() => {
     setTid(route.params?.tournamentId ?? null);
     setPin(route.params?.pin ?? '');
+    setJoining(!route.params?.tournamentId && !!route.params?.pin);
   }, [route.params?.tournamentId, route.params?.pin]);
   useEffect(() => {
     // Nothing on the creation page counts down; do not redraw it 4 times a second.
@@ -295,6 +301,7 @@ export default function TournoisScreen() {
           { displayName: user?.displayName, grade: useStore.getState().grade },
         ),
       );
+      setJoining(false);
       setTid(out.tid);
       navigation.setParams({ tournamentId: out.tid, pin: undefined });
       await synchronize();
@@ -335,6 +342,129 @@ export default function TournoisScreen() {
     setCreating(false);
     setStatusBarStyle('light');
   };
+  const openJoin = () => {
+    if (!uid) {
+      signIn();
+      return;
+    }
+    setError('');
+    setJoining(true);
+  };
+  const closeJoin = () => {
+    setError('');
+    setJoining(false);
+    setStatusBarStyle('light');
+  };
+  const over = tournament?.state === 'finished' || tournament?.state === 'cancelled';
+  // A question being played right now takes the whole screen, answers at the bottom.
+  const playing =
+    !!tid && !!tournament && joined && !teamPlay && !over && !!question &&
+    (tournament.format === 'live'
+      ? tournament.state === 'running' && (live?.phase === 'question' || live?.phase === 'reveal')
+      : !!step && !step.done);
+  const questionKey = tournament?.format === 'live' ? live?.index : `${step?.round}-${step?.pos}`;
+  const shownOptions = question
+    ? (ht && question.optionsHt?.length ? question.optionsHt : question.options)
+    : [];
+  const questionHead = question ? (
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="header" style={[arenaType.name, { color: C.ink }]}>
+        {ht ? question.qHt || question.q : question.q}
+      </Text>
+      {/* No live region: a counter that changes every second would
+          talk over the question for a screen-reader user. */}
+      <Text style={[arenaType.num, { color: C.muted }]}>
+        {Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000))} s
+      </Text>
+    </View>
+  ) : null;
+  const options = (
+    <View style={{ gap: 10 }}>
+      {shownOptions.map((option, i) => (
+        <ArenaButton
+          key={`${i}-${option}`}
+          variant={choice === i ? 'primary' : 'choice'}
+          selected={choice === i}
+          label={`${String.fromCharCode(65 + i)}. ${option}`}
+          disabled={!joined || !active || busy || accepted}
+          onPress={() => setChoice(i)}
+          style={{ minHeight: 52 }}
+        />
+      ))}
+    </View>
+  );
+  const validate = joined && !accepted && question ? (
+    <ArenaButton
+      label={t('Valider la réponse', 'Valide repons lan')}
+      disabled={choice === null || !active}
+      busy={busy}
+      style={{ minHeight: 52 }}
+      onPress={() =>
+        run(async () => {
+          if (choice === null || !tid) return;
+          if (tournament?.format === 'live') {
+            check(await service.liveAnswer(tid, live!.index, choice, shownAt.current));
+            setAccepted(true);
+            arenaCue('locked');
+          } else if (step) {
+            const next = check(await service.answerRound(tid, step.round, step.pos, choice));
+            setStep(next);
+            setOffset(next.serverNow - Date.now());
+          }
+        })
+      }
+    />
+  ) : null;
+  const verdict = (
+    <>
+      {accepted && live?.phase !== 'reveal'
+        ? label('Réponse enregistrée', 'Repons anrejistre')
+        : null}
+      {live?.phase === 'reveal' && live.reveal && question ? (
+        <>
+          {joined ? (
+            <Animated.View
+              entering={motion.reveal}
+              accessible
+              accessibilityLiveRegion="polite"
+              style={{
+                paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
+                backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
+                  : accepted ? C.dangerSoft : C.surfaceRaised,
+              }}
+            >
+              <Text style={[arenaType.name, {
+                color: accepted && choice === live.reveal.answer ? C.success : accepted ? C.danger : C.inkSoft,
+              }]}>
+                {accepted && choice === live.reveal.answer
+                  ? t('✓ Bonne réponse !', '✓ Bon repons !')
+                  : accepted
+                    ? t('✗ Raté', '✗ Rate')
+                    : t('Pas de réponse', 'Pa gen repons')}
+              </Text>
+            </Animated.View>
+          ) : null}
+          <Text style={[arenaType.body, { color: C.ink }]}>
+            {t('Bonne réponse : ', 'Bon repons : ')}
+            {shownOptions[live.reveal.answer]}
+            {'\n'}
+            {ht
+              ? live.reveal.explanationHt || live.reveal.explanation
+              : live.reveal.explanation}
+          </Text>
+        </>
+      ) : null}
+    </>
+  );
+  const standings = board ? (
+    <TournoisBoard
+      board={board}
+      uid={uid}
+      ht={ht}
+      teamRule={tournament?.teamRule ?? null}
+      nameOf={nameText}
+    />
+  ) : null;
   if (viewUid !== uid)
     return (
       <ArenaScreen world={false}>
@@ -372,54 +502,67 @@ export default function TournoisScreen() {
     );
   };
   const landing = !tid;
-  // TF 66 item 18: what this is in one line, joining with a PIN right in it.
   const band = landing ? (
-        <ArenaBandHeader
-          testID="tournois-band"
-          onBack={() => navigation.goBack()}
-          backLabel={t('Arène', 'Arèn')}
-          title={t('Tournois entre amis', 'Tounwa ant zanmi')}
-          line={t('Ta classe, un PIN, un classement', 'Klas ou, yon PIN, yon klasman')}
-          art="arena-room"
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, paddingLeft: 14, borderRadius: CORNER, backgroundColor: ARENA_BAND.well }}>
-            <TextInput
-              testID="tournois-pin"
-              accessibilityLabel={t('PIN du tournoi', 'PIN tounwa a')}
-              placeholder={t('PIN à 6 chiffres', 'PIN 6 chif')}
-              placeholderTextColor={ARENA_BAND.soft}
-              value={pin}
-              onChangeText={setPin}
-              keyboardType="number-pad"
-              maxLength={6}
-              style={{ flex: 1, minHeight: 44, fontFamily: pin ? fonts.semibold : fonts.regular, fontSize: pin ? 17 : 15, letterSpacing: pin ? 2 : 0, color: ARENA_BAND.text }}
-            />
-            <PressableScale
-              testID="tournois-join"
-              onPress={join}
-              disabled={busy}
-              pressedScale={0.97}
-              accessibilityRole="button"
-              accessibilityLabel={t('Rejoindre', 'Antre')}
-              accessibilityState={{ busy }}
-              style={{ minHeight: 44, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.gold, opacity: busy ? 0.7 : 1 }}
-            >
-              <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.navy }}>{t('Rejoindre', 'Antre')}</Text>
-            </PressableScale>
-          </View>
-        </ArenaBandHeader>
+    <ArenaBandHeader
+      testID="tournois-band"
+      onBack={() => navigation.goBack()}
+      backLabel={t('Arène', 'Arèn')}
+      title={t('Tournois entre amis', 'Tounwa ant zanmi')}
+    />
   ) : null;
+  if (playing && tournament)
+    return (
+      <ArenaScreen world={false} edges={['top']}>
+        <ArenaHeader
+          onBack={() => (tournament.format === 'live' ? navigation.goBack() : setStep(null))}
+          backLabel={t('Retour', 'Retounen')}
+          title={tournament.title}
+        />
+        <PlayLayout
+          gutter={ARENA_GUTTER}
+          reserveFooter
+          header={tournament.format === 'live' ? (
+            <View style={{ paddingHorizontal: ARENA_GUTTER }}>
+              <TournoisPhaseBar state={tournament.state} live={live} now={now} t={t} />
+            </View>
+          ) : null}
+          question={questionHead}
+          feedback={(
+            <>
+              {error ? <InlineError message={service.errorMessage(error, ht)} /> : null}
+              {verdict}
+            </>
+          )}
+          answers={<Animated.View key={`q-${questionKey}`} entering={motion.enter}>{options}</Animated.View>}
+          after={live?.phase === 'reveal' ? standings : null}
+          // A round question that timed out: the way on stays at the bottom.
+          footer={tournament.format !== 'live' && !active ? (
+            <ArenaButton
+              label={t('Continuer', 'Kontinye')}
+              busy={busy}
+              style={{ minHeight: 52 }}
+              onPress={() =>
+                run(async () => {
+                  const next = check(await service.startRound(tournament.id));
+                  setStep(next);
+                  setOffset(next.serverNow - Date.now());
+                })
+              }
+            />
+          ) : validate}
+        />
+      </ArenaScreen>
+    );
   return (
     <ArenaScreen world={false} edges={landing ? [] : ['top']}>
       {landing ? (
         // The band scrolls with the page; only the navy under the status bar stays.
         <View style={{ height: insets.top, backgroundColor: ARENA_BAND.navy }} />
       ) : (
-        /* The shared pushed-screen header: back arrow + crumb, then a compact 22 title. */
+        /* The shared pushed-screen header: back arrow, then a compact 22 title. */
         <ArenaHeader
           onBack={() => navigation.goBack()}
           backLabel={t('Arène', 'Arèn')}
-          crumb={tournament ? t('Arène / Tournois entre amis', 'Arèn / Tounwa ant zanmi') : t('Arène', 'Arèn')}
           title={tournament ? t('Tournoi', 'Tounwa') : t('Tournois entre amis', 'Tounwa ant zanmi')}
         />
       )}
@@ -430,7 +573,7 @@ export default function TournoisScreen() {
       >
         {band ? <View style={{ marginHorizontal: -ARENA_GUTTER, marginTop: -insets.top, marginBottom: 4 }}>{band}</View> : null}
         {/* Landing: a PIN / create failure is one compact inline row (R7). */}
-        {error && !tid ? <InlineError message={service.errorMessage(error, ht)} /> : null}
+        {error && !tid && !joining ? <InlineError message={service.errorMessage(error, ht)} /> : null}
         {error && tid ? (
           <ArenaPanel tone="warn">
             <Text
@@ -477,26 +620,33 @@ export default function TournoisScreen() {
         ) : null}
         {!tid ? (
           <>
-            {/* Create: the screen's main action; it opens the dedicated page. */}
-            <PressableScale
-              testID="tournois-create"
-              onPress={() => (uid ? openCreate() : signIn())}
-              pressedScale={0.98}
-              accessibilityRole="button"
-              accessibilityLabel={t('Créer un tournoi ou une salle privée', 'Kreye yon tounwa oswa yon sal prive')}
-              style={{ gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: isDark ? ARENA_BAND.raised : ARENA_BAND.navy }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: ARENA_BAND.text }}>{t('Créer un tournoi', 'Kreye yon tounwa')}</Text>
-                <AppIcon as={ChevronRight} color={ARENA_BAND.text} size="sm" />
-              </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                {TOURNAMENT_TEMPLATES.map((tpl) => {
-                  const Motif = gameMotif(tpl.art);
-                  return <Motif key={tpl.id} size={44} tone={gameArtSpec(tpl.art).tone} />;
-                })}
-              </View>
-            </PressableScale>
+            <View style={{ gap: 10 }}>
+              <DoorCard
+                testID="tournois-create"
+                art="arena-room"
+                title={t('Créer un tournoi', 'Kreye yon tounwa')}
+                onPress={() => (uid ? openCreate() : signIn())}
+              />
+              <DoorCard
+                testID="tournois-join-open"
+                art="arena-duel"
+                title={t('Rejoindre avec un PIN', 'Antre ak yon PIN')}
+                onPress={openJoin}
+              />
+            </View>
+            <Modal visible={joining} animationType="slide" onRequestClose={closeJoin}>
+              {joining ? (
+                <JoinPage
+                  ht={ht}
+                  pin={pin}
+                  onPin={setPin}
+                  busy={busy}
+                  error={error ? service.errorMessage(error, ht) : null}
+                  onJoin={join}
+                  onClose={closeJoin}
+                />
+              ) : null}
+            </Modal>
             <Modal visible={creating} animationType="slide" onRequestClose={closeCreate}>
               {creating ? (
                 <TournoisCreateForm
@@ -593,49 +743,25 @@ export default function TournoisScreen() {
                 template={templateFor(tournament)}
                 title={tournament.title}
                 lines={[
-                  t(`${service.formatLabel(tournament.format, ht)} / ${tournament.questionCount} questions / ${tournament.secondsPerQuestion} s`, `${service.formatLabel(tournament.format, ht)} / ${tournament.questionCount} kesyon / ${tournament.secondsPerQuestion} s`),
-                  haitiDate(tournament.startsAt)[ht ? 1 : 0],
+                  `${tournament.questionCount} ${t('questions', 'kesyon')} · ${tournament.secondsPerQuestion} s`,
+                  `${haitiDate(tournament.startsAt)[ht ? 1 : 0]} · ${enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]}`,
                 ]}
               />
             ) : null}
+            {over ? standings : null}
             {tournament ? (
-              <ArenaPanel>
-                <Text style={[arenaType.status, { color: C.muted }]}>
-                  {haitiDate(tournament.startsAt)[ht ? 1 : 0]} /{' '}
-                  {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} /{' '}
-                  {roster.length}/{tournament.maxPlayers}
-                </Text>
-                {tournament.teamRule === 'class'
-                  ? label(
-                      'Équipes : classes vérifiées par leur professeur. Seuls les meilleurs scores comptent.',
-                      'Ekip yo : klas pwofesè yo verifye. Se sèlman pi bon nòt yo ki konte.',
-                    )
-                  : tournament.teamRule !== 'solo'
-                  ? label(
-                      'Groupes déclarés par les joueurs, non vérifiés. Seuls les meilleurs scores comptent.',
-                      'Gwoup jwè yo deklare, ki pa verifye. Se sèlman pi bon nòt yo ki konte.',
-                    )
-                  : null}
-                {!joined &&
-                tournament.schemaVersion !== 2 &&
-                tournament.state !== 'finished' &&
-                tournament.state !== 'cancelled' ? (
+              <View style={{ gap: 10 }}>
+                {!joined && tournament.schemaVersion !== 2 && !over ? (
                   <ArenaButton
-                    label={t(
-                      'Confirmer mon inscription',
-                      'Konfime enskripsyon mwen',
-                    )}
+                    label={t('Confirmer mon inscription', 'Konfime enskripsyon mwen')}
                     busy={busy}
                     onPress={join}
                   />
                 ) : null}
                 {tournament.competitionEventId ? (
                   <ArenaButton
-                    variant="secondary"
-                    label={t(
-                      'Inscription et équipe de cet événement',
-                      'Enskripsyon ak ekip evènman sa a',
-                    )}
+                    variant="choice"
+                    label={t('Mon équipe pour cet événement', 'Ekip mwen pou evènman sa a')}
                     onPress={() =>
                       navigation.navigate('CompetitionWorkspace', {
                         kind: 'event',
@@ -644,10 +770,7 @@ export default function TournoisScreen() {
                     }
                   />
                 ) : null}
-                {joined
-                  ? label('Inscription confirmée', 'Enskripsyon konfime')
-                  : null}
-                {tournament.visibility === 'private' && !joined ? (
+                {tournament.visibility === 'private' && !joined && !over ? (
                   <TextInput
                     accessibilityLabel="PIN"
                     placeholder="PIN"
@@ -659,27 +782,14 @@ export default function TournoisScreen() {
                     style={inputStyle}
                   />
                 ) : null}
-                <ArenaButton
-                  variant="secondary"
-                  label={t('Partager l’invitation', 'Pataje envitasyon an')}
-                  onPress={() => {
-                    // A bare URL arrived with no context; one sentence + link.
-                    void Share.share({
-                      message: t(
-                        `Rejoins le tournoi « ${tournament.title} » sur EdLight : ${service.shareUrl(tournament)}`,
-                        `Vin jwe nan tounwa "${tournament.title}" sou EdLight : ${service.shareUrl(tournament)}`,
-                      ),
-                    });
-                  }}
-                />
                 {joined &&
                 !teamPlay &&
                 tournament.format !== 'live' &&
                 tournament.state === 'running' ? (
                   <ArenaButton
                     label={t(
-                      step ? 'Reprendre ma manche' : 'Commencer / reprendre',
-                      step ? 'Reprann manch mwen' : 'Kòmanse / reprann',
+                      step ? 'Reprendre ma manche' : 'Commencer',
+                      step ? 'Reprann manch mwen' : 'Kòmanse',
                     )}
                     busy={busy}
                     onPress={() =>
@@ -691,7 +801,22 @@ export default function TournoisScreen() {
                     }
                   />
                 ) : null}
-              </ArenaPanel>
+                {!over ? (
+                  <ArenaButton
+                    variant="choice"
+                    label={t('Partager l’invitation', 'Pataje envitasyon an')}
+                    onPress={() => {
+                      // A bare URL arrived with no context; one sentence + link.
+                      void Share.share({
+                        message: t(
+                          `Rejoins le tournoi « ${tournament.title} » sur EdLight : ${service.shareUrl(tournament)}`,
+                          `Vin jwe nan tounwa "${tournament.title}" sou EdLight : ${service.shareUrl(tournament)}`,
+                        ),
+                      });
+                    }}
+                  />
+                ) : null}
+              </View>
             ) : null}
             {teamPlay && tournament && uid ? (
               <TeamModePanel
@@ -703,134 +828,26 @@ export default function TournoisScreen() {
                 nameOf={(v) => nameText(v)}
               />
             ) : null}
-            {tournament?.format === 'live' && tournament.state !== 'cancelled' && !teamPlay ? (
+            {tournament?.format === 'live' && !over && !teamPlay ? (
               <TournoisPhaseBar state={tournament.state} live={live} now={now} t={t} />
             ) : null}
-            {question && !teamPlay ? (
+            {question && !teamPlay && !over ? (
               <Animated.View
-                key={`q-${tournament?.format === 'live' ? live?.index : `${step?.round}-${step?.pos}`}`}
+                key={`q-${questionKey}`}
                 entering={motion.enter}
               >
-              <ArenaPanel>
-                <Text
-                  accessibilityRole="header"
-                  style={[arenaType.name, { color: C.ink }]}
-                >
-                  {ht ? question.qHt || question.q : question.q}
-                </Text>
-                {/* No live region: a counter that changes every second would
-                    talk over the question for a screen-reader user. */}
-                <Text style={[arenaType.num, { color: C.muted }]}>
-                  {Math.max(0, Math.ceil(((deadline ?? now) - now) / 1000))} s
-                </Text>
-                {(ht
-                  ? question.optionsHt?.length
-                    ? question.optionsHt
-                    : question.options
-                  : question.options
-                ).map((option, i) => (
-                  <ArenaButton
-                    key={`${i}-${option}`}
-                    variant={choice === i ? 'primary' : 'secondary'}
-                    selected={choice === i}
-                    label={`${String.fromCharCode(65 + i)}. ${option}`}
-                    disabled={!joined || !active || busy || accepted}
-                    onPress={() => setChoice(i)}
-                  />
-                ))}
-                {joined && !accepted ? (
-                  <ArenaButton
-                    label={t('Valider la réponse', 'Valide repons lan')}
-                    disabled={choice === null || !active}
-                    busy={busy}
-                    onPress={() =>
-                      run(async () => {
-                        if (choice === null) return;
-                        if (tournament?.format === 'live') {
-                          check(
-                            await service.liveAnswer(
-                              tid,
-                              live!.index,
-                              choice,
-                              shownAt.current,
-                            ),
-                          );
-                          setAccepted(true);
-                          arenaCue('locked');
-                        } else if (step) {
-                          const next = check(
-                            await service.answerRound(
-                              tid,
-                              step.round,
-                              step.pos,
-                              choice,
-                            ),
-                          );
-                          setStep(next);
-                          setOffset(next.serverNow - Date.now());
-                        }
-                      })
-                    }
-                  />
-                ) : null}
-                {accepted
-                  ? label(
-                      'Réponse enregistrée. Révélation à la fin du temps.',
-                      'Repons anrejistre. Repons kòrèk la ap parèt lè tan an fini.',
-                    )
-                  : null}
-                {live?.phase === 'reveal' && live.reveal ? (
-                  <>
-                    {joined ? (
-                      <Animated.View
-                        entering={motion.reveal}
-                        accessible
-                        accessibilityLiveRegion="polite"
-                        style={{
-                          paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER,
-                          backgroundColor: accepted && choice === live.reveal.answer ? C.successSoft
-                            : accepted ? C.dangerSoft : C.surfaceRaised,
-                        }}
-                      >
-                        <Text style={[arenaType.name, {
-                          color: accepted && choice === live.reveal.answer ? C.success : accepted ? C.danger : C.inkSoft,
-                        }]}>
-                          {accepted && choice === live.reveal.answer
-                            ? t('✓ Bonne réponse !', '✓ Bon repons !')
-                            : accepted
-                              ? t('✗ Raté', '✗ Rate')
-                              : t('Pas de réponse', 'Pa gen repons')}
-                        </Text>
-                      </Animated.View>
-                    ) : null}
-                    <Text style={[arenaType.body, { color: C.ink }]}>
-                      {t('Bonne réponse : ', 'Bon repons : ')}
-                      {(ht && question.optionsHt?.length ? question.optionsHt : question.options)[live.reveal.answer]}
-                      {'\n'}
-                      {ht
-                        ? live.reveal.explanationHt || live.reveal.explanation
-                        : live.reveal.explanation}
-                    </Text>
-                  </>
-                ) : null}
-              </ArenaPanel>
+                <ArenaPanel>
+                  {questionHead}
+                  {options}
+                  {validate}
+                  {verdict}
+                </ArenaPanel>
               </Animated.View>
             ) : null}
+            {!over ? standings : null}
             {step?.done
-              ? label(
-                  'Manche terminée. Les corrections seront disponibles après la fermeture de la manche.',
-                  'Manch lan fini. Koreksyon yo ap disponib lè manch lan fèmen.',
-                )
+              ? label('Manche terminée', 'Manch lan fini')
               : null}
-            {board ? (
-              <TournoisBoard
-                board={board}
-                uid={uid}
-                ht={ht}
-                teamRule={tournament?.teamRule ?? null}
-                nameOf={nameText}
-              />
-            ) : null}
             {matches.length ? (
               <ArenaPanel>
                 {matches.map((m) => {
@@ -874,7 +891,7 @@ export default function TournoisScreen() {
                 })}
               </ArenaPanel>
             ) : null}
-            {joined && tournament ? (
+            {joined && tournament && (tournament.format !== 'live' || tournament.state === 'finished') ? (
               <ArenaPanel>
                 {tournament.format !== 'live' ? (
                   <TextInput
@@ -891,11 +908,8 @@ export default function TournoisScreen() {
                   />
                 ) : null}
                 <ArenaButton
-                  variant="secondary"
-                  label={t(
-                    'Voir les corrections disponibles',
-                    'Gade koreksyon ki disponib yo',
-                  )}
+                  variant="choice"
+                  label={t('Voir les corrections', 'Gade koreksyon yo')}
                   busy={busy}
                   onPress={() =>
                     run(async () => {
@@ -932,7 +946,7 @@ export default function TournoisScreen() {
             tournament.creatorUid === uid &&
             tournament.state === 'scheduled' ? (
               <ArenaButton
-                variant="secondary"
+                variant="choice"
                 label={t('Annuler le tournoi', 'Anile tounwa a')}
                 busy={busy}
                 onPress={() =>
@@ -943,7 +957,7 @@ export default function TournoisScreen() {
               />
             ) : null}
             <ArenaButton
-              variant="secondary"
+              variant="choice"
               label={t('Trouver un autre tournoi', 'Chèche yon lòt tounwa')}
               onPress={() => {
                 setTid(null);

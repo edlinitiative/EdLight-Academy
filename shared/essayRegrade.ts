@@ -29,6 +29,7 @@ import {
   leanEssayFeedback,
   stripUndefined,
 } from './essayGradeCore';
+import { gradeTask } from './question/task';
 
 // ── Which items need the grader ─────────────────────────────────────────────
 
@@ -61,6 +62,7 @@ export function essayModelReference(q: any): string {
  */
 export function isAiGradable(q: any, answer: unknown): boolean {
   if (!isEssayType(q) || !isPlainTextAnswer(answer)) return false;
+  if (gradeTask(q, answer)) return false; // already marked exactly
   if (hasOnlyPlaceholderKey(q)) return false;
   if (q.type === 'short_answer' && !essayModelReference(q)) return false;
   return true;

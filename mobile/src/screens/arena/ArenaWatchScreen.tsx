@@ -151,7 +151,7 @@ export default function ArenaWatchScreen() {
   const back = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ArenaHub'));
 
   const header = (
-    <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} crumb={t('Arène / Regarder', 'Arèn / Gade')} />
+    <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} title={t('Regarder', 'Gade')} />
   );
 
   if (w.nothingLive) {

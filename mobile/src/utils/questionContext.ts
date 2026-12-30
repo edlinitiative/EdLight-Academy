@@ -15,6 +15,8 @@
  * Pure.
  */
 import { parseConsignes, stripExamHallBoilerplate } from './examUtils';
+import { splitEnumerations } from '../../../shared/question/layout';
+import { sharedStemOf } from '../../../shared/question/sharedStem';
 
 export type QuestionContext = {
   /** The section's task, exam-hall rules and generic lines removed (practiceTask). */
@@ -23,6 +25,9 @@ export type QuestionContext = {
   passage?: string;
   /** The source section's own title ("Grammar 2"). */
   sectionTitle?: string;
+  /** The statement the question shares with its group's first one. */
+  stem?: string;
+  stemFigure?: string;
 };
 
 /**
@@ -79,7 +84,7 @@ export function practiceTask(raw: unknown): string {
       kept.push(sentence);
     }
   }
-  return kept.join(' ').trim();
+  return splitEnumerations(kept.join(' ').trim());
 }
 
 /** The section's reading text, or '' (none, or exam-hall boilerplate). */
@@ -118,7 +123,11 @@ export function sectionContextOf(sec: any): QuestionContext | null {
  */
 export function withSectionContext<T = any>(q: T, sec: any): T {
   if (!q || typeof q !== 'object' || (q as any).context) return q;
-  const context = sectionContextOf(sec);
+  const own = sharedStemOf(q, sec);
+  const base = sectionContextOf(sec);
+  const context = own
+    ? { ...(base ?? {}), stem: own.stem, ...(own.figure ? { stemFigure: own.figure } : {}) }
+    : base;
   return context ? ({ ...(q as any), context } as T) : q;
 }
 
@@ -128,12 +137,16 @@ export function contextOf(q: any): QuestionContext | null {
   if (!c || typeof c !== 'object') return null;
   const instruction = typeof c.instruction === 'string' ? c.instruction.trim() : '';
   const passage = typeof c.passage === 'string' ? c.passage.trim() : '';
-  if (!instruction && !passage) return null;
+  const stem = typeof c.stem === 'string' ? c.stem.trim() : '';
+  if (!instruction && !passage && !stem) return null;
+  const stemFigure = typeof c.stemFigure === 'string' ? c.stemFigure.trim() : '';
   const sectionTitle = typeof c.sectionTitle === 'string' ? c.sectionTitle.trim() : '';
   return {
     ...(instruction ? { instruction } : {}),
     ...(passage ? { passage } : {}),
     ...(sectionTitle ? { sectionTitle } : {}),
+    ...(stem ? { stem } : {}),
+    ...(stemFigure ? { stemFigure } : {}),
   };
 }
 

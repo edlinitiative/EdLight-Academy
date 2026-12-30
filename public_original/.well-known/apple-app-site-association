@@ -6,6 +6,7 @@
         "appID": "DCS7MLAM3X.com.edlightacademy",
         "paths": [
           "/defi/*",
+          "/amis/*",
           "/arena",
           "/arena/",
           "/arena/championnat*",

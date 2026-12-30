@@ -6,6 +6,7 @@
  * Hint unlocks after 2 guesses; win shares as an emoji grid (native share sheet).
  */
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View, Text, TouchableOpacity, ScrollView, Dimensions, Animated, Share,
@@ -92,6 +93,7 @@ interface MoKacheGameProps {
 }
 
 export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = null }: MoKacheGameProps) {
+  const insets = useSafeAreaInsets();
   const colors = useArenaColors();
   const tileColors = TILE_COLORS;
   const today = todayStr();
@@ -322,7 +324,7 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
     <ScrollView
       className="flex-1"
       style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 12, paddingBottom: 28 }}
+      contentContainerStyle={{ flexGrow: 1, alignItems: 'center', paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) }}
       showsVerticalScrollIndicator={false}
     >
       {/* Mode tabs */}
@@ -416,6 +418,9 @@ export default function MoKacheGame({ isCreole, onExit, onRecord, highScore = nu
           </TouchableOpacity>
         )
       )}
+
+      {/* The keyboard rests in the thumb zone. */}
+      <View style={{ flexGrow: 1 }} />
 
       {/* On-screen AZERTY keyboard */}
       {!over && (

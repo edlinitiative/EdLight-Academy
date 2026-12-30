@@ -85,7 +85,7 @@ export default function ArenaQuickScreen() {
   const good = score * 2 >= total;
   return (
     <ArenaScreen>
-      <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} crumb={t('Arène / Partie rapide', 'Arèn / Pati rapid')} />
+      <ArenaHeader onBack={back} backLabel={t('Retour', 'Retounen')} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 24, paddingBottom: 48, gap: 16, alignItems: 'center' }}>
         <Text accessibilityRole="header" style={[arenaType.hero, { color: C.ink, textAlign: 'center' }]}>
           {good ? t('Bien joué !', 'Byen jwe !') : t('Rejoue, les questions changent', 'Rejwe, kesyon yo chanje')}
@@ -96,9 +96,6 @@ export default function ArenaQuickScreen() {
         {isAuthed ? (
           <>
             {result?.xp ? <Text style={[arenaType.title, { color: C.success }]}>+{result.xp} XP</Text> : null}
-            <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
-              {t('Tes points comptent pour ton école cette semaine.', 'Pwen ou yo konte pou lekòl ou semèn sa a.')}
-            </Text>
           </>
         ) : (
           <Text style={[arenaType.status, { color: C.muted, textAlign: 'center' }]}>{t('Connecte-toi pour garder tes XP.', 'Konekte pou w kenbe XP ou.')}</Text>

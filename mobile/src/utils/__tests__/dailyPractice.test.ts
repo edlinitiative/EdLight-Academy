@@ -474,8 +474,8 @@ describe('one answer log for every practice set (R24)', () => {
   const ids = (exam: any) => all(exam).map((x) => questionKey(x));
   const HOUR = 3_600_000;
 
-  it('rules version 14 (section context carried): papers built before rebuild when untouched', () => {
-    expect(DAILY_RULES_VERSION).toBe(14);
+  it('rules version 15 (shared statements carried): papers built before rebuild when untouched', () => {
+    expect(DAILY_RULES_VERSION).toBe(15);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 })).toBe(true);
     expect(dailyNeedsRebuild({ sections: [{ questions: [{}] }], rules_version: 10 }, { started: true })).toBe(false);
   });

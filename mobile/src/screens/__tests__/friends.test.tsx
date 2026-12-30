@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, Pressable } from 'react-native';
+import { Text, Pressable, Alert, Linking } from 'react-native';
 import useStore from '../../contexts/store';
 import FriendsScreen from '../FriendsScreen';
 import FriendsHeaderButton from '../../components/friends/FriendsHeaderButton';
@@ -19,7 +19,12 @@ jest.mock('../../services/friendsService', () => {
   const actual = jest.requireActual('../../services/friendsService');
   return { ...actual, answerFriendRequest: jest.fn(async () => ({ ok: true })), sendFriendRequest: jest.fn(async () => ({ outcome: 'sent' })), findFriendByCode: jest.fn(), shareFriendInvite: jest.fn() };
 });
-jest.mock('../../services/contactsImport', () => ({ contactsImportAvailable: () => false, importContacts: jest.fn() }));
+const mockContacts = { available: false, granted: false, importContacts: jest.fn() };
+jest.mock('../../services/contactsImport', () => ({
+  contactsImportAvailable: () => mockContacts.available,
+  hasContactsPermission: async () => mockContacts.granted,
+  importContacts: (...a: unknown[]) => mockContacts.importContacts(...a),
+}));
 jest.mock('../../components/ui/Avatar', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../components/illustrations/IllustrationTile', () => ({ __esModule: true, default: () => null }));
 jest.setTimeout(60000);
@@ -77,6 +82,53 @@ it('hides empty sections and shows one action when there are no friends', async 
   expect(all).not.toContain('Tes contacts'); // no expo-contacts in this build
   expect(all).toContain('Ajoute tes amis pour vous défier.');
   await act(async () => view.unmount());
+});
+
+describe('contacts', () => {
+  const press = async (view: any, label: string) => {
+    const b = view.root.findAll((n: any) => n.props?.accessibilityLabel === label && typeof n.props.onPress === 'function');
+    await act(async () => { b[0].props.onPress(); });
+  };
+  const mount = async () => { let view: any; await act(async () => { view = renderer.create(<FriendsScreen />); }); return view; };
+  beforeEach(() => { mockContacts.available = true; mockContacts.granted = false; });
+  afterEach(() => { mockContacts.available = false; jest.restoreAllMocks(); });
+
+  it('reads nothing until the student taps, then agrees', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockContacts.importContacts.mockResolvedValue({ status: 'ok', matches: [], scanned: 3 });
+    const view = await mount();
+    expect(mockContacts.importContacts).not.toHaveBeenCalled();
+    await press(view, 'Trouver mes amis');
+    expect(mockContacts.importContacts).not.toHaveBeenCalled();
+    await act(async () => { (alert.mock.calls[0][2] as any)[1].onPress(); });
+    expect(mockContacts.importContacts).toHaveBeenCalledTimes(1);
+    expect(texts(view)).toContain('Aucun nouvel ami dans tes contacts.');
+    expect(texts(view)).toContain('Inviter un ami');
+    await act(async () => view.unmount());
+  });
+
+  it('offers the settings when permission is refused', async () => {
+    mockContacts.granted = true;
+    mockContacts.importContacts.mockResolvedValue({ status: 'denied' });
+    const open = jest.spyOn(Linking, 'openSettings').mockImplementation(async () => undefined);
+    const view = await mount();
+    await press(view, 'Trouver mes amis');
+    await press(view, 'Ouvrir les réglages');
+    expect(open).toHaveBeenCalled();
+    await act(async () => view.unmount());
+  });
+
+  it('adds a match as a contact request', async () => {
+    mockContacts.granted = true;
+    mockContacts.importContacts.mockResolvedValue({ status: 'ok', matches: [{ ...card('zoe', 'Zoé'), relation: 'none' }], scanned: 1 });
+    (sendFriendRequest as jest.Mock).mockResolvedValue({ outcome: 'sent' });
+    const view = await mount();
+    await press(view, 'Trouver mes amis');
+    const row = view.root.findAll((n: any) => n.props?.testID === 'contact-zoe')[0];
+    await press({ root: row }, 'Ajouter');
+    expect(sendFriendRequest).toHaveBeenCalledWith('zoe', 'contact');
+    await act(async () => view.unmount());
+  });
 });
 
 it('header icon carries the pending badge; Profil row shows the count', async () => {

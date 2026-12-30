@@ -143,7 +143,6 @@ export default function ArenaStoryScreen() {
 
   // ── Play ────────────────────────────────────────────────────────────────
   if (phase === 'play') {
-    const stage = stageOf(chapterIdx, stageIdx)!;
     return (
       <ArenaScreen world={false} edges={['top']}>
         <QuizPlayer
@@ -155,9 +154,6 @@ export default function ArenaStoryScreen() {
           onQuit={() => setPhase('map')}
           onFinish={(score, total) => onFinish(score, total)}
         />
-        <Text style={[arenaType.status, { color: C.muted, textAlign: 'center', paddingBottom: 8 }]}>
-          {t(`${stage.pass} bonnes réponses sur ${stage.count} pour passer`, `${stage.pass} bon repons sou ${stage.count} pou pase`)}
-        </Text>
       </ArenaScreen>
     );
   }
@@ -194,13 +190,13 @@ export default function ArenaStoryScreen() {
           <Text style={{ fontFamily: fonts.heading, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>
             {result.score}<Text style={[arenaType.title, { color: C.muted }]}> / {result.total}</Text>
           </Text>
-          <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
-            {won
-              ? (finale
-                ? t('Tu as traversé les dix départements. Ton école peut être fière : rendez-vous au championnat national.', 'Ou travèse dis depatman yo. Lekòl ou ka fyè : randevou nan chanpyona nasyonal la.')
-                : t('Chaque bonne réponse a aussi fait gagner des XP à ton école.', 'Chak bon repons fè lekòl ou genyen XP tou.'))
-              : t(`Il fallait ${stage.pass} bonnes réponses. Rejoue : les questions changent.`, `Ou te bezwen ${stage.pass} bon repons. Rejwe : kesyon yo chanje.`)}
-          </Text>
+          {finale || !won ? (
+            <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
+              {finale
+                ? t('Rendez-vous au championnat national.', 'Randevou nan chanpyona nasyonal la.')
+                : t(`Il fallait ${stage.pass} bonnes réponses`, `Ou te bezwen ${stage.pass} bon repons`)}
+            </Text>
+          ) : null}
           {result.xp && isAuthed ? <Text style={[arenaType.title, { color: C.success }]}>+{result.xp} XP</Text> : null}
           {!isAuthed ? (
             <Text style={[arenaType.status, { color: C.muted, textAlign: 'center' }]}>{t('Connecte-toi pour garder tes XP.', 'Konekte pou w kenbe XP ou.')}</Text>
@@ -248,7 +244,6 @@ export default function ArenaStoryScreen() {
       <ArenaHeader
         onBack={back}
         backLabel={t('Retour', 'Retounen')}
-        crumb={t('Arène / Mode histoire', 'Arèn / Mòd istwa')}
         title={t('Le tour d’Ayiti', 'Tou Ayiti a')}
         rule={rule}
       />

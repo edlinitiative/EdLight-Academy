@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text } from 'react-native';
 import Flag from './Flag';
+import PlayLayout from './PlayLayout';
 import { X, Check, Timer, Flame } from 'lucide-react-native';
 import { buildVraiFauxItems } from '../../utils/gameGen';
 import GameOverCard, { GameReward } from './GameOverCard';
@@ -147,7 +148,10 @@ export default function VraiFauxGame({
   const cardBg = feedback === 'right' ? C.successSoft : feedback === 'wrong' ? C.dangerSoft : C.surfaceRaised;
 
   return (
-    <View className="flex-1 px-4 pt-3" style={{ backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PlayLayout
+        header={(
+          <View className="px-4 pt-3">
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-1.5">
@@ -169,10 +173,11 @@ export default function VraiFauxGame({
 
       {/* Time bar */}
       <TimeBar timeLeft={timeLeft} total={ROUND_SECONDS} color={urgent ? C.danger : C.coral} />
-
-      {/* Question card */}
+          </View>
+        )}
+        question={(
       <View
-        className="px-4 py-5 mt-4 items-center"
+        className="px-4 py-5 items-center"
         style={{
           borderRadius: CORNER,
           backgroundColor: cardBg,
@@ -199,15 +204,15 @@ export default function VraiFauxGame({
           </Text>
         )}
       </View>
-
-      {/* Actions */}
-      <View className="flex-row gap-3 mt-4">
+        )}
+        answers={(
+      <View className="flex-row gap-3">
         <PressableScale
           onPress={() => answer(false)}
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan fo' : 'La réponse est fausse'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 64, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           {/* Neutral answer fills: red/green only carry the verdict (round 5). */}
           <Icon as={X} color={C.ink} size="md" />
@@ -218,16 +223,14 @@ export default function VraiFauxGame({
           disabled={!!feedback}
           accessibilityRole="button"
           accessibilityLabel={isCreole ? 'Repons lan vre' : 'La réponse est vraie'}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 64, borderRadius: CORNER, backgroundColor: C.secondary, opacity: feedback ? 0.55 : 1 }}
         >
           <Icon as={Check} color={C.ink} size="md" />
           <Text style={[typeScale.title, { color: C.ink }]}>{isCreole ? 'Vre' : 'Vrai'}</Text>
         </PressableScale>
       </View>
-
-      <Text style={[typeScale.label, { color: colors.muted, textAlign: 'center', marginTop: 12 }]}>
-        {isCreole ? 'Èske repons ki pwopoze a kòrèk ?' : 'La réponse proposée est-elle correcte ?'}
-      </Text>
+        )}
+      />
     </View>
   );
 }

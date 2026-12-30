@@ -265,7 +265,7 @@ export default function ArenaResultScreen() {
       <ArenaHeader
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : toHub())}
         backLabel={t('Retour', 'Retounen')}
-        crumb={[t('Arène', 'Arèn'), tournament?.title || t('Championnat', 'Chanpyona')].join(' / ')}
+        title={tournament?.title || t('Championnat', 'Chanpyona')}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 16, paddingBottom: 40 }}>
         {stale ? <StaleBanner t={t} onRetry={result.retry} /> : null}

@@ -4,6 +4,7 @@
  * skips but counts as an attempt so skipping isn't free.
  */
 
+import PlayLayout from './PlayLayout';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Timer, Delete, CornerDownLeft, Flame } from 'lucide-react-native';
@@ -134,12 +135,10 @@ export default function CalculGame({
   const okDisabled = input === '' || input === '-';
 
   return (
-    // Column layout: HUD and timer at the top, the problem taking the free
-    // space in the middle, keypad and actions anchored at the BOTTOM. It was
-    // all top-packed, which left a third of a tall phone empty below the
-    // buttons and put the keypad out of thumb reach ("fix the layout and
-    // positioning").
-    <View className="flex-1 px-4 pt-3 pb-4" style={{ backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PlayLayout
+        header={(
+          <View className="px-4 pt-3">
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="flex-row items-center gap-1.5">
@@ -159,14 +158,13 @@ export default function CalculGame({
 
       {/* Time bar */}
       <TimeBar timeLeft={timeLeft} total={ROUND_SECONDS} color={urgent ? C.danger : C.coral} />
-
-      {/* Problem */}
+          </View>
+        )}
+        question={(
       <View
-        className="px-4 py-5 mt-4 flex-row items-center justify-center gap-3"
+        className="px-4 py-5 flex-row items-center justify-center gap-3"
         style={{
-          // Absorbs the slack so nothing is stranded at the top of a tall phone.
-          flexGrow: 1,
-          maxHeight: 220,
+          minHeight: 120,
           borderRadius: CORNER,
           backgroundColor: problemBg,
         }}
@@ -189,9 +187,11 @@ export default function CalculGame({
           </Text>
         </View>
       </View>
-
+        )}
+        answers={(
+          <View>
       {/* Keypad */}
-      <View className="flex-row flex-wrap justify-center mt-4" style={{ gap: 8 }}>
+      <View className="flex-row flex-wrap justify-center" style={{ gap: 8 }}>
         {PAD_KEYS.map((k) => (
           <PressableScale
             key={k}
@@ -243,6 +243,9 @@ export default function CalculGame({
           <Text style={[typeScale.title, { color: C.onCoral }]}>OK</Text>
         </TouchableOpacity>
       </View>
+          </View>
+        )}
+      />
     </View>
   );
 }

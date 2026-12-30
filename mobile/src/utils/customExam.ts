@@ -20,6 +20,7 @@
  * Pure except `generateCustomExam`, which takes the paper fetcher as an
  * argument (tests pass a stub; the screen passes fetchSingleExam).
  */
+import { lostItsStatement } from '../../../shared/question/sharedStem';
 import { normalizeSubject, normalizeYear, isListedExam, subjectDisplayName } from './examUtils';
 import { contextOf, passageReliable, sectionPassage, withSectionContext } from './questionContext';
 import { hashSeed, mulberry32, seededShuffle } from './seededDraw';
@@ -129,6 +130,8 @@ export function isStandaloneQuestion(q: any, section?: any): boolean {
   const ownPassage = section ? sectionPassage(section) : '';
   if (ownPassage && !passageReliable(section)) return false;
   const hasPassage = !!(ownPassage || contextOf(q)?.passage);
+  // Its data sits in another question and can't be brought along.
+  if (lostItsStatement(q, section)) return false;
   if (LETTERED_NUMBER.test(String(q.number ?? '').trim())) return false;
   if (OUTSIDE_REF.test(hasPassage ? text.replace(TEXT_REF, ' ') : text)) return false;
   if (MULTI_PART.test(text)) return false;

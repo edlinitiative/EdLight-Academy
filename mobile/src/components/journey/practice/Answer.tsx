@@ -27,6 +27,7 @@ import { needsKatex } from '../../../utils/mathRouting';
 import { answerStatusLabel, type Tx } from './copy';
 import { isGradable, statusOf, type AnswerStatusKind, type LogEntry, type SessionItem } from './session';
 import ExplainButton from '../../sandra/ExplainButton';
+import { quantityLabel, splitEnumerations } from '../../../../../shared/question/layout';
 import type { ExplainSurface } from '../../../../../shared/explainContext';
 import { Status, usePq } from './bdPractice';
 import Icon from '../../ui/Icon';
@@ -171,7 +172,7 @@ export function AnswerOption({
                 : <Text style={{ fontFamily: compact ? fonts.medium : fonts.heading, fontSize: 13, color: compact ? colors.muted : colors.ink }}>{letter}</Text>}
           </View>
           <View style={{ flex: 1, opacity: faded ? 0.6 : 1 }}>
-            <Rich text={opt} style={compact
+            <Rich text={quantityLabel(opt) ?? opt} style={compact
               ? { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }
               : { fontFamily: fonts.medium, fontSize: 17, lineHeight: 22, color: colors.ink }} />
           </View>
@@ -257,7 +258,7 @@ export function Correction({
           <AnswerStatus kind={kind} t={t} />
         </View>
       )}
-      {showQuestion ? <Rich text={item.question} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: colors.ink }} /> : null}
+      {showQuestion ? <Rich text={splitEnumerations(item.question)} style={{ fontFamily: fonts.bold, fontSize: 17, lineHeight: 23, color: colors.ink }} /> : null}
 
       {/* Live, the options above carry both answers; the result list repeats them. */}
       {yours != null && !live ? (

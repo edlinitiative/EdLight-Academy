@@ -107,7 +107,7 @@ export default function ArenaDoorsScreen() {
       <ArenaHeader
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ArenaHub'))}
         backLabel={t('Retour', 'Retounen')}
-        crumb={t('Arène / Salle d’attente', 'Arèn / Sal datant')}
+        title={t('Salle d’attente', 'Sal datant')}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 24, paddingBottom: 40 }}>
         {doors.stale ? <StaleBanner t={t} onRetry={doors.retry} /> : null}

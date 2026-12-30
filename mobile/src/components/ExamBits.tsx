@@ -1,3 +1,4 @@
+import { quantityLabel } from '../../../shared/question/layout';
 import { Press } from './bd';
 /**
  * Small Boards pieces shared by the exam screens (taking, overview, results).
@@ -100,7 +101,7 @@ export function OptionRow({
         <Text style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}>{label}</Text>
       ) : (
         <View style={{ flex: 1 }}>
-          <MathText text={label} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
+          <MathText text={quantityLabel(label) ?? label} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
         </View>
       )}
     </Press>

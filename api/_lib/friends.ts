@@ -733,7 +733,10 @@ export async function suggestions(db: Db, uid: string, now: number = Date.now())
 
 /**
  * Match hashed address-book identifiers. The uploaded hashes are used for this
- * lookup only and never written anywhere (not logged either). A match needs
+ * lookup only and never written anywhere (not logged either). They are NOT
+ * anonymous: addresses and numbers are guessable, so treat them as personal
+ * data; the protections are opt-in, the batch cap and the daily rate limit.
+ * A match needs
  * the index entry AND the owner's live opt-in carrying that same hash, so a
  * stale index row can never out someone who opted out.
  */

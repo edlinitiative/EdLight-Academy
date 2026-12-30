@@ -59,3 +59,9 @@ it('reads the opt-in identity from the verified auth record', async () => {
   expect(out.body).toEqual({ email: 'a@b.org', emailVerified: true, phoneNumber: null });
   expect(mockGetUser).toHaveBeenCalledWith('caller');
 });
+
+it('refuses a contact lookup without auth: nothing is metered or read', async () => {
+  mockAuth.mockResolvedValue(null);
+  await call({ action: 'contacts', hashes: ['a'.repeat(64)] });
+  expect(mockLimit).not.toHaveBeenCalled();
+});

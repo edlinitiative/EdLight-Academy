@@ -5,9 +5,7 @@ import {
   Linking,
   ScrollView,
   Text,
-  TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import useStore from '../../contexts/store';
@@ -21,8 +19,8 @@ import {
 import {
   TaskForm,
   WorkspacePanel,
-  arenaInputStyle,
 } from '../../components/arena/WorkspaceKit';
+import CompetitionsHome, { DoorCard } from '../../components/arena/CompetitionsHome';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { competitionRequest } from '../../services/competitionService';
 import {
@@ -44,8 +42,6 @@ export default function CompetitionWorkspaceScreen() {
     route = useRoute<any>();
   const kind = (route.params?.kind || 'home') as WorkspaceTarget['kind'],
     id = route.params?.id || '';
-  // Shortcut pills sit side by side, and stack once large text needs the width.
-  const { fontScale } = useWindowDimensions();
   const uid = useStore((s) => s.user?.uid),
     ht = useStore((s) => s.language) === 'ht';
   const [data, setData] = useState<any>(null),
@@ -53,10 +49,7 @@ export default function CompetitionWorkspaceScreen() {
     [error, setError] = useState(''),
     [mineError, setMineError] = useState(''),
     [notice, setNotice] = useState('');
-  const [school, setSchool] = useState(''),
-    [department, setDepartment] = useState('');
-  const [appliedSchool, setAppliedSchool] = useState(''),
-    [appliedDepartment, setAppliedDepartment] = useState('');
+  const [appliedDepartment, setAppliedDepartment] = useState('');
   const serial = useRef(0);
   const [dataUid, setDataUid] = useState<string | undefined>(uid);
   const visibleData = dataUid === uid ? data : null;
@@ -68,7 +61,6 @@ export default function CompetitionWorkspaceScreen() {
         kind === 'home' ? 'directory' : kind,
         kind === 'home'
           ? {
-              schoolKey: appliedSchool || undefined,
               department: appliedDepartment || undefined,
             }
           : { [`${kind}Id`]: id },
@@ -85,7 +77,7 @@ export default function CompetitionWorkspaceScreen() {
       setMine(personal.value);
       setMineError('');
     } else setMineError(workspaceError(personal.reason?.code || 'network', ht));
-  }, [kind, id, uid, ht, appliedSchool, appliedDepartment]);
+  }, [kind, id, uid, ht, appliedDepartment]);
   useEffect(() => {
     setData(null);
     setMine(null);
@@ -143,6 +135,15 @@ export default function CompetitionWorkspaceScreen() {
       open(`/arena/ligues/${out.leagueId}`);
     else await refresh();
   };
+  const renderTask = (task: Task) => (
+    <TaskForm
+      key={`${uid}:${task.id}`}
+      task={task}
+      ht={ht}
+      uid={uid}
+      execute={execute}
+    />
+  );
   const target: WorkspaceTarget = kind === 'home' ? { kind } : { kind, id };
   const page = visibleData
     ? workspacePage(target, visibleData, visibleMine, Date.now())
@@ -152,7 +153,6 @@ export default function CompetitionWorkspaceScreen() {
       <ArenaHeader
         onBack={() => navigation.goBack()}
         backLabel={ht ? 'Retounen' : 'Retour'}
-        crumb={kind === 'home' ? (ht ? 'Arèn' : 'Arène') : ht ? 'Arèn / Konpetisyon' : 'Arène / Compétitions'}
         title={page ? copyFor(page.title, ht) : ht ? 'Konpetisyon' : 'Compétitions'}
       />
       <ScrollView
@@ -160,69 +160,27 @@ export default function CompetitionWorkspaceScreen() {
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, gap: 16, paddingBottom: 64 }}
       >
-        {/* Two shortcuts side by side; they wrap onto two lines with large text. */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <ArenaButton
-            variant="secondary"
-            label={ht ? 'Jwe yon pati' : 'Jouer une partie'}
-            onPress={() => navigation.navigate('Main', { screen: 'Trivia' })}
-            style={{ flexGrow: 1, flexBasis: fontScale > 1.35 ? '100%' : 150 }}
-          />
-          <ArenaButton
-            variant="secondary"
-            label={ht ? 'Tounwa ant zanmi' : 'Tournois entre amis'}
-            onPress={() => navigation.push('Tournois', {})}
-            style={{ flexGrow: 1, flexBasis: fontScale > 1.35 ? '100%' : 150 }}
-          />
-        </View>
+        {kind === 'home' ? (
+          <View style={{ gap: 10 }}>
+            <DoorCard
+              art="arena-room"
+              title={ht ? 'Tounwa ant zanmi' : 'Tournois entre amis'}
+              onPress={() => navigation.push('Tournois', {})}
+            />
+            <DoorCard
+              art="arena-live"
+              title={ht ? 'Jwe yon pati' : 'Jouer une partie'}
+              onPress={() => navigation.navigate('Main', { screen: 'Trivia' })}
+            />
+          </View>
+        ) : null}
         {!uid ? (
           <ArenaButton
             label={ht ? 'Konekte pou patisipe' : 'Se connecter pour participer'}
             onPress={() => useStore.getState().toggleAuthModal()}
           />
         ) : null}
-        {kind === 'home' ? (
-          <ArenaPanel style={{ gap: 12 }}>
-            <Text
-              accessibilityRole="header"
-              style={[arenaType.name, { color: C.ink }]}
-            >
-              {ht ? 'Chèche evènman' : 'Parcourir les événements'}
-            </Text>
-            <TextInput
-              accessibilityLabel={
-                ht ? 'Kòd lekòl pou dekouvri' : 'Code école à parcourir'
-              }
-              value={school}
-              onChangeText={setSchool}
-              placeholder={ht ? 'Kòd lekòl' : 'Code école'}
-              placeholderTextColor={C.muted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={arenaInputStyle}
-            />
-            <TextInput
-              accessibilityLabel={
-                ht ? 'Depatman pou dekouvri' : 'Département à parcourir'
-              }
-              value={department}
-              onChangeText={setDepartment}
-              placeholder={ht ? 'Depatman' : 'Département'}
-              placeholderTextColor={C.muted}
-              autoCorrect={false}
-              style={arenaInputStyle}
-            />
-            <ArenaButton
-              variant="secondary"
-              label={ht ? 'Aplike' : 'Parcourir'}
-              onPress={() => {
-                setAppliedSchool(school);
-                setAppliedDepartment(department);
-              }}
-            />
-          </ArenaPanel>
-        ) : null}
-        {error || mineError || data?.errors?.length ? (
+        {error || mineError || (kind !== 'home' && data?.errors?.length) ? (
           <ArenaPanel tone="warn">
             <Text
               accessibilityRole="alert"
@@ -270,23 +228,31 @@ export default function CompetitionWorkspaceScreen() {
             </Text>
           </View>
         ) : null}
-        {page?.panels.map((panel, index) => (
-          <WorkspacePanel
-            key={`${uid}:${kind}:${id}:${index}`}
-            panel={panel}
+        {page && kind === 'home' ? (
+          <CompetitionsHome
+            key={`${uid}`}
+            panels={page.panels}
             ht={ht}
+            inviteCode={visibleMine?.inviteCode}
+            schools={visibleData?.schools || []}
+            failed={!!visibleData?.errors?.length}
+            onRetry={() => { void refresh(); }}
             onOpen={open}
-            renderTask={(task) => (
-              <TaskForm
-                key={`${uid}:${task.id}`}
-                task={task}
-                ht={ht}
-                uid={uid}
-                execute={execute}
-              />
-            )}
+            renderTask={renderTask}
+            department={appliedDepartment}
+            onDepartment={setAppliedDepartment}
           />
-        ))}
+        ) : (
+          page?.panels.map((panel, index) => (
+            <WorkspacePanel
+              key={`${uid}:${kind}:${id}:${index}`}
+              panel={panel}
+              ht={ht}
+              onOpen={open}
+              renderTask={renderTask}
+            />
+          ))
+        )}
         {data?.cursor ? (
           <ArenaButton
             variant="secondary"
@@ -296,7 +262,6 @@ export default function CompetitionWorkspaceScreen() {
               // whatever is half-typed in the browse fields).
               void competitionRequest('directory', {
                 cursor: data.cursor,
-                schoolKey: appliedSchool || undefined,
                 department: appliedDepartment || undefined,
               })
                 .then((next) =>

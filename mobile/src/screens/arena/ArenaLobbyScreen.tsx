@@ -198,7 +198,6 @@ export default function ArenaLobbyScreen() {
       <ArenaHeader
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ArenaHub'))}
         backLabel={t('Retour', 'Retounen')}
-        crumb={t('Arène / Championnat', 'Arèn / Chanpyona')}
         title={tournament.title || t('Championnat', 'Chanpyona')}
       />
       <ScrollView
