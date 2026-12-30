@@ -8,6 +8,7 @@ import { typeScale, useTheme, CORNER } from '../../../theme/theme';
 import { extractYouTubeId, lessonVideoThumbs, youTubeEmbedUrl } from '../../../utils/videoThumb';
 import { formatResume, resumeSecondsFor, saveVideoPosition } from '../../../utils/videoPositions';
 import Icon from '../../ui/Icon';
+import LessonStill from '../../ui/LessonStill';
 
 /** The shell document's origin (baseUrl below) — also the jsapi `origin`. */
 const SHELL_ORIGIN = 'https://edlight-academy.web.app';
@@ -54,8 +55,17 @@ export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
  */
 export default function LessonPlayer({
   videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0,
-  inset = false, durationMinutes,
+  inset = false, durationMinutes, poster,
 }: {
+  /**
+   * R6 (Ted: "the colour-picker frame still shows on the lesson player"):
+   * the facade's still, chosen by the same rules as every other lesson
+   * still (coursData heroStills: the scanned good frame, never the opening
+   * colour picker or a blank board). When given, the facade is the shared
+   * LessonStill frame (pastel IllustrationCover fallback) instead of the raw
+   * ytimg walk. `subject` / `topic` pick the fallback art.
+   */
+  poster?: { uris: readonly string[]; subject?: unknown; topic?: string | null };
   /**
    * P4-R5 (lesson page, handoff 02-video): the player sits inside the page
    * margins with the kit's 10pt corner, and a quiet 13pt line under it says
@@ -197,6 +207,17 @@ export default function LessonPlayer({
     );
   }
 
+  if (!started && poster && inset) {
+    return wrap(
+      <PosterFacade
+        poster={poster}
+        crop={crop}
+        onPress={() => setStarted(true)}
+        accessibilityLabel={`${resumeAt > 0 ? t(`Reprendre la vidéo à ${formatResume(resumeAt)}`, `Kontinye videyo a nan ${formatResume(resumeAt)}`) : t('Lire la vidéo', 'Jwe videyo a')}${durationLabel ? `, ${durationLabel}` : ''}`}
+      />,
+    );
+  }
+
   if (!started) {
     return wrap(
       <BoardCover
@@ -243,5 +264,28 @@ export default function LessonPlayer({
         onHttpError={() => setFailed(true)}
       />
     </View>,
+  );
+}
+
+/** The facade as the shared LessonStill (hero, 16:9, 10pt corner, play disc), sized to its column. */
+function PosterFacade({ poster, crop, onPress, accessibilityLabel }: {
+  poster: { uris: readonly string[]; subject?: unknown; topic?: string | null };
+  crop: number; onPress: () => void; accessibilityLabel: string;
+}) {
+  const [width, setWidth] = useState(0);
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      pressedScale={0.99}
+      style={{ width: '100%', aspectRatio: 16 / 9 }}
+    >
+      <View style={{ flex: 1 }} onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== width) setWidth(w); }}>
+        {width > 0 ? (
+          <LessonStill size="hero" width={width} uris={poster.uris} subject={poster.subject} topic={poster.topic} crop={crop} play />
+        ) : null}
+      </View>
+    </PressableScale>
   );
 }

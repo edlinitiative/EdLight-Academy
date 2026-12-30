@@ -142,7 +142,7 @@ export function ResumeLesson(p: ResumeLessonProps) {
           <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: accentOf(p.subject) || colors.azure }}>{p.subjectName}</Text>
         ) : null}
         <Text numberOfLines={2} style={{ ...TITLE, color: colors.ink }}>{p.title}</Text>
-        {p.meta ? <Text numberOfLines={1} style={{ ...META, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>{p.meta}</Text> : null}
+        {p.meta ? <Text numberOfLines={2} style={{ ...META, color: colors.muted, marginTop: 2, fontVariant: ['tabular-nums'] }}>{p.meta}</Text> : null}
         {p.pct != null ? <Bar pct={p.pct} /> : null}
       </View>
     </Press>
@@ -168,10 +168,10 @@ export function LineRow({ tile, title, meta, status, onPress, accessibilityLabel
       })}>
       {tile}
       <View style={{ flex: 1, minWidth: 0, marginRight: 4 }}>
-        <Text numberOfLines={1} style={{ ...TITLE, color: colors.ink }}>{title}</Text>
+        <Text numberOfLines={2} style={{ ...TITLE, color: colors.ink }}>{title}</Text>
         {status ? (
           <StatusTag state={status.state} detail={status.detail ?? undefined} isCreole={status.isCreole} style={{ marginTop: 1 }} />
-        ) : meta ? <Text numberOfLines={1} style={{ ...META, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+        ) : meta ? <Text numberOfLines={2} style={{ ...META, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
         {pct != null ? <Bar pct={pct} style={{ marginTop: 6 }} /> : null}
       </View>
       {right ?? (onPress ? <Icon as={ChevronRight} size="md" color={colors.muted} /> : null)}
@@ -269,7 +269,7 @@ export function RecommendedGrid({ items }: { items: RecommendedCell[] }) {
             <IllustrationCover subject={it.subject} topic={it.topic} seed={it.key} width={w} aspect="wide" />
           )}
           <Text numberOfLines={2} style={{ ...TITLE, marginTop: 8, color: colors.ink }}>{it.title}</Text>
-          {it.meta ? <Text numberOfLines={1} style={{ ...META, marginTop: 2, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text> : null}
+          {it.meta ? <Text numberOfLines={2} style={{ ...META, marginTop: 2, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text> : null}
         </Press>
       ))}
     </View>
@@ -284,7 +284,7 @@ export function ProgressCard({ pct, delta, t }: { pct: number; delta: number | n
   return (
     <View accessible accessibilityLabel={`${pct} %, ${line}`} style={{ backgroundColor: colors.surface, borderRadius: CORNER, padding: 12 }}>
       <Text style={{ fontFamily: fonts.numeral, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: colors.ink, fontVariant: ['tabular-nums'] }}>{`${pct} %`}</Text>
-      <Text numberOfLines={1} style={{ ...META, color: colors.muted }}>{line}</Text>
+      <Text numberOfLines={2} style={{ ...META, color: colors.muted }}>{line}</Text>
       <Bar pct={pct} />
     </View>
   );

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackLink, PageTitle, GuestBar, actionBarSpace } from '../components/bd';
+import { GuestBar, actionBarSpace } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import Leaderboard, { MyRankRow, type BoardPeriod, type BoardScope } from '../components/Leaderboard';
 import SchoolRace from '../components/trivia/SchoolRace';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
@@ -32,10 +33,7 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       {/* Header — back + title, no band. */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 4 }}>
-        <BackLink label={t('Retour', 'Tounen')} onPress={onClose} />
-        <PageTitle>{t('Classement', 'Klasman')}</PageTitle>
-      </View>
+      <SubpageHeader onBack={onClose} title={t('Classement', 'Klasman')} style={{ backgroundColor: C.bg }} />
 
       <ScrollView
         style={{ flex: 1 }}

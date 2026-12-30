@@ -64,6 +64,14 @@ const LIMITS: Record<string, Limit> = {
   // accept's real one-attempt protection is the transaction in the endpoint.
   'challenge-create': { max: 30, windowSec: 3600 },
   'challenge-accept': { max: 30, windowSec: 3600 },
+  // "Mes amis" (api/friends). Not paid — fail OPEN. `friends-find` bounds
+  // friend-code guessing (31^6 codes); `friends-contacts` is per DAY and each
+  // call carries at most 400 hashes, so ~3,200 address-book entries a day: a
+  // real phone fits, a phone-number sweep does not.
+  'friends-read': { max: 300, windowSec: 3600 },
+  'friends-write': { max: 120, windowSec: 3600 },
+  'friends-find': { max: 30, windowSec: 3600 },
+  'friends-contacts': { max: 8, windowSec: 86400 },
   // Public volunteer-instructor application intake (api/instructor-apply),
   // keyed by IP rather than uid (no auth wall). Not paid — fails OPEN; the
   // honeypot in the endpoint is the first line against bots.

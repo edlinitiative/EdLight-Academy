@@ -13,10 +13,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChevronRight, ChevronDown, ClipboardCheck, Play, RotateCcw, FileCheck } from 'lucide-react-native';
+import { ChevronRight, ChevronDown, Play, RotateCcw, FileCheck } from 'lucide-react-native';
 import useStore from '../contexts/store';
-import { useTheme, typeScale, fonts } from '../theme/theme';
-import { Sheet, Segmented, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
+import { useTheme, typeScale, fonts, CORNER } from '../theme/theme';
+import { Sheet, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
 import { SectionTitle } from '../components/exams/kit';
 import SubpageHeader, { SUBPAGE_TITLE } from '../components/exams/SubpageHeader';
 import { partTitle } from '../components/ExamSectionContext';
@@ -233,7 +233,10 @@ export default function ExamOverviewScreen() {
   const shortLevel = /^bac/i.test(levelLabel) ? 'Bac' : levelLabel;
   const identity = [
     shortLevel,
-    shortSession(ownSub || session || (yearNum ? String(yearNum) : '')),
+    // R6: the paper's own subtitle uses "·" and repeats the subject (the
+    // title): "/" only, and the subject once.
+    shortSession((ownSub || session || (yearNum ? String(yearNum) : ''))
+      .split(/\s*·\s*/).map((x) => x.trim()).filter((x) => x && x !== subjLabel && x !== title).join(META_SEP)),
     essayExam ? t('Rédaction', 'Redaksyon') : '',
     langLabel && slim?.language !== 'fr' ? langLabel : '',
     diff ? t(diff.fr, diff.ht) : '',
@@ -383,28 +386,38 @@ export default function ExamOverviewScreen() {
             lives inside the Structure group — it describes the paper). */}
         {!hasDraft ? (
           <View style={{ marginTop: SECTION_GAP }}>
-            {/* Correction (web parity) — only for a fresh start: ONE row, the
-                label and a text-option switch (r6), centred on each other. */}
-            {!hasDraft ? (
-              <View
-                accessibilityLabel={feedbackMode === 'immediate'
-                  ? t('Résultat immédiat : la correction après chaque question ; une réponse vérifiée est verrouillée.', 'Rezilta touswit : koreksyon an apre chak kesyon ; yon repons ou verifye pa ka chanje.')
-                  : t('Résultat à la fin : tous les résultats après la remise ; les réponses restent modifiables jusque-là.', 'Rezilta alafen : tout rezilta yo apre ou remèt ; ou ka chanje repons yo jiskaske ou remèt.')}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: 1, borderBottomColor: colors.border }}
-              >
-                <Icon as={ClipboardCheck} color={colors.azure} size="md" />
-                <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{t('Correction', 'Koreksyon')}</Text>
-                <Segmented<'immediate' | 'end'>
-                  items={[
-                    { key: 'immediate', label: t('Après chaque question', 'Apre chak kesyon') },
-                    { key: 'end', label: t('À la fin', 'Alafen') },
-                  ]}
-                  value={feedbackMode}
-                  onChange={(k) => { tapLight(); setFeedbackMode(k); }}
-                  style={{ alignSelf: 'center' }}
-                />
-              </View>
-            ) : null}
+            {/* R6 (Ted: "should be bullets to select"): Correction is a
+                SectionTitle over two radio rows — a 20pt ring (filled dot
+                when chosen), the option in 15 medium and what it means in
+                13 muted. Filled ground on the chosen row, never an outline. */}
+            <SectionTitle title={t('Correction', 'Koreksyon')} style={{ marginTop: 0 }} />
+            <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+              {([
+                { key: 'immediate' as const, label: t('Après chaque question', 'Apre chak kesyon'), sub: t('Une réponse vérifiée est verrouillée.', 'Yon repons ou verifye pa ka chanje.') },
+                { key: 'end' as const, label: t('À la fin', 'Alafen'), sub: t('Tu peux modifier tes réponses jusqu’à la remise.', 'Ou ka chanje repons ou jiskaske ou remèt.') },
+              ]).map((o) => {
+                const on = feedbackMode === o.key;
+                return (
+                  <TouchableOpacity
+                    key={o.key}
+                    activeOpacity={0.7}
+                    onPress={() => { if (!on) { tapLight(); setFeedbackMode(o.key); } }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={`${o.label}. ${o.sub}`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER, backgroundColor: on ? colors.azureSoft : colors.surface }}
+                  >
+                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.azure : colors.faint, alignItems: 'center', justifyContent: 'center' }}>
+                      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.azure }} /> : null}
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{o.label}</Text>
+                      <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1 }}>{o.sub}</Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         ) : null}
 

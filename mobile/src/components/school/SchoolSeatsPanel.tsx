@@ -19,6 +19,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { UserPlus } from 'lucide-react-native';
 import { fonts, CORNER, useTheme } from '../../theme/theme';
 import PopIn from '../ui/PopIn';
+import Animated, { useSharedValue, useAnimatedStyle, withDelay, withRepeat, withSequence, withTiming, cancelAnimation } from 'react-native-reanimated';
+import { useReduceMotion } from '../../utils/motion';
 import { SCHOOL_FOREST as F } from './SchoolHero';
 
 export const SEAT_SIZE = 28;
@@ -31,6 +33,20 @@ export function SeatFigure({ on, size = SEAT_SIZE }: { on: boolean; size?: numbe
       <Path d="M4.75 25.25c0-5.4 4.15-9 9.25-9s9.25 3.6 9.25 9Z" fill={on ? F.gold : 'none'} stroke={on ? F.gold : F.cream} strokeWidth={1.5} strokeLinejoin="round" />
     </Svg>
   );
+}
+
+/** The next seat to fill breathes softly (R6: an empty state that moves); still under Reduce Motion. */
+function NextSeat() {
+  const reduce = useReduceMotion();
+  const k = useSharedValue(0);
+  React.useEffect(() => {
+    if (reduce) { k.value = 0; return undefined; }
+    k.value = withDelay(600, withRepeat(withSequence(withTiming(1, { duration: 1100 }), withTiming(0, { duration: 1100 })), -1, false));
+    return () => cancelAnimation(k);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduce]);
+  const st = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * k.value, transform: [{ scale: 1 + 0.08 * k.value }] }));
+  return <Animated.View testID="school-seat-next" style={st}><SeatFigure on={false} /></Animated.View>;
 }
 
 export default function SchoolSeatsPanel({ headline, count, target, goal, accessibilityLabel, inviteLabel, inviteA11y, onInvite }: {
@@ -66,7 +82,7 @@ export default function SchoolSeatsPanel({ headline, count, target, goal, access
                 <View testID="school-seat-on"><SeatFigure on /></View>
               </PopIn>
             ) : (
-              <View key={i} testID="school-seat"><SeatFigure on={false} /></View>
+              <View key={i} testID="school-seat">{i === filled ? <NextSeat /> : <SeatFigure on={false} />}</View>
             )
           ))}
         </View>

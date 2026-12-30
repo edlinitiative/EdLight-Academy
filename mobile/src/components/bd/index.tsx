@@ -541,10 +541,10 @@ export function ValueRow({
       {iconNode ?? (Icon ? <AppIcon as={Icon} color={colors.azure} size="md" /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === 'string'
-          ? <Text numberOfLines={1} style={compact ? { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink } : { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+          ? <Text numberOfLines={2} style={compact ? { fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink } : { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
           : title}
         {subtitle ? (typeof subtitle === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
+          ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: compact ? 13 : 15, lineHeight: compact ? 18 : 20, color: colors.muted, marginTop: 1 }}>{subtitle}</Text>
           : subtitle) : null}
         {below ? <View style={{ marginTop: 8 }}>{below}</View> : null}
       </View>
@@ -662,7 +662,7 @@ export function Tile({ icon: Icon, title, meta, value, onPress, accessibilityLab
       </View>
       <View style={{ marginTop: 18 }}>
         <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{title}</Text>
-        {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>{meta}</Text> : null}
+        {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 }}>{meta}</Text> : null}
         {extra}
       </View>
     </>

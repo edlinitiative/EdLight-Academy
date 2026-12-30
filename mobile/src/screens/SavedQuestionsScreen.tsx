@@ -129,7 +129,7 @@ export default function SavedQuestionsScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 12, opacity: pressed ? 0.6 : 1 }}>
               <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                 <MathText text={e.snippet} autoMath={MATH_SUBJECTS.has(e.subject)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} />
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
               </View>
               <Pressable
                 onPress={() => { tapLight(); remove(e.key); }}

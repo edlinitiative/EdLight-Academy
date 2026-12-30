@@ -210,11 +210,11 @@ export default function SessionResult({ session, title, guest, backLabel, isCreo
               ? <SubjectIcon subject={tomorrow.subject} />
               : <Icon as={CalendarDays} color={colors.azure} size="md" />}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
                 {tomorrowWhat ? t(`Demain : ${tomorrowWhat}`, `Demen : ${tomorrowWhat}`) : t('Demain', 'Demen')}
               </Text>
               {tomorrowErr ? (
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
                   {t(`${tomorrowErr} à revoir`, `${tomorrowErr} pou revize`)}
                 </Text>
               ) : null}

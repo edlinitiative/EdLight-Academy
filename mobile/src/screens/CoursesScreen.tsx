@@ -408,7 +408,7 @@ export default function CoursesScreen() {
         style={({ pressed }) => ({ width: halfW, opacity: pressed ? 0.7 : 1 })}>
         <Poster uris={courseStills(course)} subject={course} width={halfW} />
         <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink, marginTop: 7 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
       </Press>
     );
   };
@@ -442,7 +442,7 @@ export default function CoursesScreen() {
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 14, right: 14, bottom: 12 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.3, color: '#FFFFFF' }}>{title}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.86)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: 'rgba(255,255,255,0.86)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text>
           </View>
         </View>
       </Press>
@@ -520,7 +520,7 @@ export default function CoursesScreen() {
             duration={durationBadge(lessonMinutes(ref.lesson))} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink }}>{ref.lesson.title}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
             {cp.done > 0 ? <ThinBar pct={cp.pct} style={{ marginTop: 8 }} /> : null}
           </View>
         </Press>

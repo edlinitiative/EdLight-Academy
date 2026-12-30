@@ -84,6 +84,7 @@ const Ambassadeur = lazyWithRetry(() => import('./pages/Ambassadeur'));
 const AdminGrowth = lazyWithRetry(() => import('./pages/admin/AdminGrowth'));
 const Classement = lazyWithRetry(() => import('./pages/Classement'));
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
+const AmiInvite = lazyWithRetry(() => import('./pages/AmiInvite'));
 const FigureEmbed = lazyWithRetry(() => import('./pages/FigureEmbed'));
 const Download = lazyWithRetry(() => import('./pages/Download'));
 const TournoisHub = lazyWithRetry(() => import('./pages/tournois/TournoisHub'));
@@ -145,6 +146,7 @@ export default function App() {
                 <Route path="delete-account" element={<DeleteAccount />} />
                 <Route path="terms" element={<Terms />} />
                 <Route path="defi/:code" element={<Defi />} />
+                <Route path="amis/:code" element={<AmiInvite />} />
                 <Route path="exams" element={<ExamLanding />} />
                 {/* Static segment must be declared before :level (router ranks it higher anyway) */}
                 <Route path="exams/resultats" element={<ExamHistory />} />

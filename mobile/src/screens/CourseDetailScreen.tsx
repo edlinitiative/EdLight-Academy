@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { CORNER } from '../theme/theme';
 import { View, Text, ScrollView, Share, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -14,10 +15,10 @@ import CourseInstructorCard from '../components/CourseInstructorCard';
 import ChapterTest from '../components/ChapterTest';
 import PressableScale from '../components/ui/PressableScale';
 import {
-  Fill, PageTitle, BackLink, SECTION_GAP,
+  Fill, PageTitle, SECTION_GAP,
 } from '../components/bd';
 import { tabBarSpace } from '../navigation/tabBarSpace';
-import { StatNumber, MiniBar, ValueRow, ActionBar, actionBarSpace, IconButton, META_SEP, metaLine, Press } from '../components/bd';
+import { StatNumber, MiniBar, ValueRow, IconButton, META_SEP, metaLine, Press } from '../components/bd';
 import BoardCover, { boardCropFor } from '../components/courses/BoardCover';
 import {
   summarize, lessonMastery, masteryNextStep,
@@ -65,6 +66,7 @@ import {
 import LessonStill from '../components/ui/LessonStill';
 import { artFor } from '../components/illustrations/slots';
 import Icon from '../components/ui/Icon';
+import Button from '../components/ui/Button';
 
 type Route = RouteProp<CoursesParamList, 'CourseDetail'>;
 type Nav = NativeStackNavigationProp<CoursesParamList, 'CourseDetail'>;
@@ -536,13 +538,8 @@ export default function CourseDetailScreen() {
   // clipped short of it and never touches the rule.
   const topBar = (label: string, right?: React.ReactNode, rule = false) => (
     <View style={{ zIndex: 2, backgroundColor: colors.bg }}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: rule ? colors.border : 'transparent' }, centerColumn]}>
-        <View style={{ flexShrink: 1 }}>
-          <BackLink label={label} onPress={goBack} />
-        </View>
-        <View style={{ flex: 1 }} />
-        {right}
-      </View>
+      {/* R6: the shared pushed-screen header (back arrow + 13pt crumb). */}
+      <SubpageHeader crumb={label} onBack={goBack} right={right} rule={rule} style={centerColumn} />
       {rule ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: 12, backgroundColor: colors.bg }} />
       ) : null}
@@ -691,11 +688,13 @@ export default function CourseDetailScreen() {
       return ev === 'completed' || ev === 'practised' || ev === 'mastered';
     }).length;
     const chapterPct = chapterLessons.length > 0 ? Math.round((chapterDone / chapterLessons.length) * 100) : 0;
-    // P4-R5: one 13pt meta line under the title — "Chapitre 1 / Leçon 2 sur 5 / 12 min".
+    // R6 (Ted crossed the old "Chapitre 1 / Leçon 2 sur 7 / 13 min"): the
+    // chapter is the section below and the length is the player's caption,
+    // so the line says only the place — "Leçon 2 sur 7" (the length only
+    // when there is no video to carry it).
     const lessonMeta = [
-      activeRef ? chapterNoLabel : null,
       pos ? t(`Leçon ${pos.n} sur ${pos.of}`, `Leson ${pos.n} sou ${pos.of}`) : null,
-      dur,
+      activeLesson.videoUrl ? null : dur,
     ].filter(Boolean).join(META_SEP);
     /** The lesson's own objectives (course data), shown as « À retenir » only when real. */
     // The catalogue fills empty objectives with a generated sentence
@@ -708,10 +707,12 @@ export default function CourseDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
         {topBar(name, undefined, scrolled)}
-        <ScrollView alwaysBounceVertical={false}
+        {/* R6 (Ted: "it allows me to scroll like this"): the page stops at
+            its last row — no rubber-band pull past it into empty space. */}
+        <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never"
           ref={scrollRef}
           style={{ flex: 1 }}
-          contentContainerStyle={[{ paddingBottom: hasPrimary ? actionBarSpace(insets.bottom) : tabBarSpace(insets.bottom) + 16 }, centerColumn]}
+          contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={32}
           onScroll={(e) => {
@@ -776,6 +777,7 @@ export default function CourseDetailScreen() {
                 positionKey={courseId && activeLesson.id ? `${courseId}:${activeLesson.id}` : undefined}
                 uid={uid}
                 crop={boardCropFor(course)}
+                poster={{ uris: heroStills(activeLesson, course), subject: course, topic: chapterTitle || activeLesson.title }}
               />
             ) : (
               <Fill style={{ aspectRatio: 16 / 9, borderRadius: CORNER, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
@@ -795,6 +797,46 @@ export default function CourseDetailScreen() {
               <View style={{ backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 14, paddingVertical: 12 }}>
                 <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }}>{objectives}</Text>
               </View>
+            </View>
+          ) : null}
+
+          {/* R6 (Ted: "oversize buttons, not premium"; handoff 02-video): the
+              lesson's ONE action sits in the page after the player — a
+              compact 44pt primary (15 semibold) with « Suivante » as the
+              quiet text link beside it. No pinned bottom bar, so the page
+              also ends where its content ends (no tall empty tail). */}
+          {hasPrimary ? (
+            <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <Button
+                size="sm"
+                style={{ flex: 1, minHeight: 44 }}
+                {...(primaryKind === 'test' ? {
+                  label: t('Test du chapitre', 'Tès chapit la'),
+                  icon: <Icon as={Flag} color="#FFFFFF" size="sm" />,
+                  onPress: () => setTestUnit(activeRef?.unit ?? null),
+                } : primaryKind === 'next' ? {
+                  label: t('Leçon suivante', 'Pwochen leson'),
+                  icon: <Icon as={ArrowRight} color="#FFFFFF" size="sm" />,
+                  onPress: goNext,
+                  accessibilityLabel: `${t('Leçon suivante', 'Pwochen leson')} : ${nextLessonObj?.title ?? ''}`,
+                } : {
+                  label: t('Faire les exercices', 'Fè egzèsis yo'),
+                  icon: <Icon as={PencilLine} color="#FFFFFF" size="sm" />,
+                  onPress: startPractice,
+                  loading: primaryKind === 'loading',
+                  accessibilityLabel: practice.status === 'ready'
+                    ? `${t('Faire les exercices', 'Fè egzèsis yo')}, ${practice.count} ${t('questions du chapitre', 'kesyon chapit la')}`
+                    : t('Faire les exercices', 'Fè egzèsis yo'),
+                })}
+              />
+              {showNextLink ? (
+                <Press onPress={goNext} accessibilityRole="button" hitSlop={8}
+                  accessibilityLabel={`${t('Leçon suivante', 'Pwochen leson')} : ${nextLessonObj!.title}`}
+                  style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.55 : 1 })}>
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Suivante', 'Pwochen')}</Text>
+                  <Icon as={ArrowRight} color={colors.azure} size="sm" />
+                </Press>
+              ) : null}
             </View>
           ) : null}
 
@@ -828,7 +870,7 @@ export default function CourseDetailScreen() {
           </View>
 
           {/* No inline check here (Ted, 2026-12-27): exercises start from the
-              bottom bar's « Faire les exercices » only. */}
+              lesson's « Faire les exercices » only. */}
           {/* The chapter's lessons (compact rows), its title via SectionTitle
               with "2/5" as the quiet note. */}
           {chapterLessons.length > 0 ? (
@@ -868,34 +910,6 @@ export default function CourseDetailScreen() {
           </Animated.View>
         </ScrollView>
 
-        {hasPrimary ? (
-          <ActionBar
-            secondary={showNextLink ? {
-              label: t('Suivante', 'Pwochen'),
-              icon: ArrowRight,
-              onPress: goNext,
-              accessibilityLabel: `${t('Leçon suivante', 'Pwochen leson')} : ${nextLessonObj!.title}`,
-            } : undefined}
-            primary={primaryKind === 'test' ? {
-              label: t('Test du chapitre', 'Tès chapit la'),
-              icon: Flag,
-              onPress: () => setTestUnit(activeRef?.unit ?? null),
-            } : primaryKind === 'next' ? {
-              label: t('Leçon suivante', 'Pwochen leson'),
-              icon: ArrowRight,
-              onPress: goNext,
-              accessibilityLabel: `${t('Leçon suivante', 'Pwochen leson')} : ${nextLessonObj?.title ?? ''}`,
-            } : {
-              label: t('Faire les exercices', 'Fè egzèsis yo'),
-              icon: PencilLine,
-              onPress: startPractice,
-              loading: primaryKind === 'loading',
-              accessibilityLabel: practice.status === 'ready'
-                ? `${t('Faire les exercices', 'Fè egzèsis yo')}, ${practice.count} ${t('questions du chapitre', 'kesyon chapit la')}`
-                : t('Faire les exercices', 'Fè egzèsis yo'),
-            }}
-          />
-        ) : null}
 
         <LessonPractice
           visible={practiceMode != null}
@@ -988,15 +1002,8 @@ export default function CourseDetailScreen() {
   const tab = tabs.some((x) => x.key === chapterTab) ? chapterTab : 'lessons';
 
   const chapterBar = (
-    <View style={{ zIndex: 2, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: scrolled ? colors.border : 'transparent' }}>
-      <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: COURS_GUTTER - 10, gap: 4 }, centerColumn]}>
-        <Press onPress={goBack} accessibilityRole="button" accessibilityLabel={t('Retour', 'Retounen')} hitSlop={4}
-          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-          <Icon as={ArrowLeft} color={colors.ink} size="lg" />
-        </Press>
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{crumb}</Text>
-        {shareButton}
-      </View>
+    <View style={{ zIndex: 2, backgroundColor: colors.bg }}>
+      <SubpageHeader crumb={crumb} onBack={goBack} right={shareButton} rule={scrolled} style={centerColumn} />
     </View>
   );
 
@@ -1038,7 +1045,7 @@ export default function CourseDetailScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       {chapterBar}
-      <ScrollView alwaysBounceVertical={false}
+      <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never"
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}

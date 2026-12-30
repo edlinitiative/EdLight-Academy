@@ -11,7 +11,8 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, Pressable } from 'react-native';
 import { ChevronDown, ChevronUp, RotateCcw, ArrowRight, Play, LayoutList } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { Sheet, SectionHead, TextLink, BackLink, PageTitle, HeroBlock, StatNumber, Label, Meter, ValueRow } from '../../bd';
+import { Sheet, SectionHead, TextLink, PageTitle, HeroBlock, StatNumber, Label, Meter, ValueRow } from '../../bd';
+import SubpageHeader from '../../ui/SubpageHeader';
 import SessionFooter from '../../question/SessionFooter';
 import { usePq } from './bdPractice';
 import { AnswerStatus, Correction } from './Answer';
@@ -144,7 +145,7 @@ export default function PracticeResult({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 28 }}>
         {onClose ? (
-          <BackLink label={t('Fermer', 'Fèmen')} onPress={onClose} />
+          <SubpageHeader inset={false} backIcon="close" onBack={onClose} style={{ backgroundColor: 'transparent', paddingTop: 0 }} />
         ) : null}
 
         {/* Score (quiz) or what happened (practice) */}

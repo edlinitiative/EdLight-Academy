@@ -36,6 +36,7 @@ import { checkRateLimit } from '../_lib/rateLimit';
 import { getDb } from '../_lib/firebaseAdmin';
 import { cleanAvatar } from '../../src/arena-art/avatars/avatarConfig';
 import { sendExpoPushToUser } from '../_lib/expoPush';
+import { isBlockedEitherWay } from '../_lib/friends';
 import { decideDuelScore } from '../../shared/duelGrading';
 import { serverDuelBank } from '../_lib/duelBank';
 
@@ -138,6 +139,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const c = snap.data() as any;
       if (c.challengerUid === uid) return { error: 400 as const, code: 'self_challenge' };
       if (c.opponent || c.status === 'played') return { error: 409 as const };
+      // Mes amis › Bloquer: neither side of a block can play the other's duel.
+      if (await isBlockedEitherWay(db, String(c.challengerUid || ''), uid)) return { error: 403 as const, code: 'blocked' };
       const expMs = c.expiresAt instanceof Timestamp ? c.expiresAt.toMillis() : Number(c.expiresAt) || 0;
       if (expMs && Date.now() > expMs) return { error: 410 as const };
 
@@ -176,6 +179,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const messages: Record<number, string> = {
         404: 'not_found',
         400: outcome.code || 'bad_request',
+        403: outcome.code || 'forbidden',
         409: outcome.code || 'already_played',
         410: 'expired',
       };

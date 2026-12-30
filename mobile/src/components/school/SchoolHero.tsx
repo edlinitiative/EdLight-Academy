@@ -53,6 +53,12 @@ const LONG_NAME = 22;
 /** Room kept on the right for the house + palm (eave at w − 164, 8pt air): the title never runs over them. */
 const ART_ROOM = 172;
 
+/** The crest's type size: 17 for initials, smaller as a short name grows (one line, max 8 chars). */
+export function crestFontSize(monogram: string): number {
+  const n = monogram.length;
+  return n <= 3 ? 17 : n <= 5 ? 15 : 14;
+}
+
 /** The school's place (utils/schoolPage schoolStatusText): gold when ranked. */
 export type SchoolHeroPlace = { text: string; ranked: boolean };
 
@@ -96,9 +102,11 @@ export default function SchoolHero({ title, meta, place, monogram, onBack, backL
           </Pressable>
         ) : null}
         <View testID="school-crest" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ width: 44, height: 44, borderRadius: CORNER, backgroundColor: F.cream, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ minWidth: 44, height: 44, paddingHorizontal: monogram && monogram.length > 3 ? 10 : 0, borderRadius: CORNER, backgroundColor: F.cream, alignItems: 'center', justifyContent: 'center' }}>
+          {/* R6 (Ted: "COD/OSA" broke over two lines): one line always; a
+              short name (CODOSA) widens the crest instead of wrapping. */}
           {monogram
-            ? <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.3, color: F.ground }}>{monogram}</Text>
+            ? <Text testID="school-crest-text" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontFamily: fonts.heading, fontSize: crestFontSize(monogram), letterSpacing: monogram.length > 3 ? 0.2 : -0.3, color: F.ground }}>{monogram}</Text>
             : <SchoolHouseGlyph color={F.ground} size={24} strokeWidth={1.9} />}
         </View>
         <View style={{ flex: 1 }} />
@@ -134,7 +142,7 @@ export default function SchoolHero({ title, meta, place, monogram, onBack, backL
  * the near hill in front. Nothing sits behind the title zone (R4: the small
  * town roofs are gone), and the flag stays left of the avatar.
  */
-function Scenery({ w, h }: { w: number; h: number }) {
+export function Scenery({ w, h }: { w: number; h: number }) {
   // The house: 120 wide, its base on the near hill, the palm in the 44pt
   // to its right. Its left eave is the title's limit (ART_ROOM).
   const hw = 120;

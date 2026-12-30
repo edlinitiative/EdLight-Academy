@@ -378,7 +378,7 @@ function HubRow({ icon, title, sub, badge, onPress }: { icon: React.ReactNode; t
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[arenaType.name, { color: C.ink }]}>{title}</Text>
-        {sub ? <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{sub}</Text> : null}
+        {sub ? <Text numberOfLines={2} style={[arenaType.status, { color: C.muted }]}>{sub}</Text> : null}
       </View>
       {badge ? (
         <View style={{}}>

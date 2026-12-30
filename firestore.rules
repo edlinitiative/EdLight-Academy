@@ -79,6 +79,14 @@ service cloud.firestore {
       match /reminders/{reminderId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
+
+      // Mes amis: one doc per friend, mutual. Created / deleted ONLY by
+      // /api/friends (Admin SDK) — accepting writes both students' trees in one
+      // transaction, which client rules cannot do safely. Owner reads only.
+      match /friends/{friendUid} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
       
       // Notification preferences
       match /settings/{settingId} {
@@ -144,6 +152,18 @@ service cloud.firestore {
     match /siteStats/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Mon école aggregates (api/cron-school-stats.ts, Admin SDK only):
+    // counts gated at ≥ 5 students, public aliases only, no marks. Public read
+    // so a school's page and its region open for guests too; no client write.
+    match /schoolStats/{schoolId} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /regionStats/{regionId} {
+      allow read: if true;
+      allow write: if false;
     }
 
     // Weekly XP leaderboard (leaderboards/{weekId}/entries/{uid}).
@@ -371,6 +391,38 @@ service cloud.firestore {
       allow list: if request.auth != null
                   && resource.data.challengerUid == request.auth.uid;
       allow write: if false;
+    }
+
+    // ── Mes amis (api/friends.ts, api/_lib/friends.ts) ──────────────────────
+    // Friend requests: readable by the two students they concern (a list query
+    // must filter on from == or to == your own uid, or it is rejected), never
+    // writable by a client — the API enforces "Qui peut m'inviter", limits and
+    // the silent decline.
+    match /friendRequests/{requestId} {
+      allow read: if request.auth != null
+                  && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow write: if false;
+    }
+    // Your friend code and privacy settings: you may read yours, nobody else's.
+    match /friendProfiles/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // Code → student and contact-hash → student lookups: server only. Listing
+    // either would be a directory of minors.
+    match /friendCodes/{code} {
+      allow read, write: if false;
+    }
+    match /contactIndex/{hash} {
+      allow read, write: if false;
+    }
+    // Blocks and the friend-push daily cap: server only. Who blocked whom is
+    // never readable — the blocked student must not learn it.
+    match /friendBlocks/{blockId} {
+      allow read, write: if false;
+    }
+    match /friendPushLog/{logId} {
+      allow read, write: if false;
     }
 
     // Schools students add when theirs is not in the bundled seed. The list is

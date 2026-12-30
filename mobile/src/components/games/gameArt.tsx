@@ -67,6 +67,11 @@ export function gameArtSpec(id: string): GameArtSpec {
   return GAME_ART[id] ?? FALLBACK;
 }
 
+/** A game's bare motif (no tile), for drawing it on a band (ArenaBandHeader). */
+export function gameMotif(id: string): IllustrationComponent {
+  return motif(gameArtSpec(id).art);
+}
+
 function motif(art: GameArtSpec['art']): IllustrationComponent {
   return (GAME_MOTIFS as Record<string, IllustrationComponent>)[art] ?? ILLUSTRATIONS[art as IllustrationName] ?? ILLUSTRATIONS.generic;
 }

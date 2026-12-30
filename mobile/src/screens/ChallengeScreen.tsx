@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Zap } from 'lucide-react-native';
+import { RefreshCw, Zap } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { bankHash } from '../../../shared/duelGrading';
-import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion } from './TriviaScreen';
+import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion, type RoundMistake } from './TriviaScreen';
 import ChallengeCard from '../components/games/ChallengeCard';
 import { useChallenge } from '../hooks/useChallenges';
 import { acceptChallenge, getChallenge, type AcceptOutcome } from '../services/challengeService';
@@ -13,7 +14,9 @@ import useStore from '../contexts/store';
 import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import NightResult, { RewardChip } from '../components/games/NightResult';
 
-import { ArenaButton, ArenaHeader, ARENA_GUTTER } from '../components/arena/ArenaKit';
+import { ArenaButton, ARENA_GUTTER } from '../components/arena/ArenaKit';
+import ArenaBandHeader from '../components/arena/ArenaBandHeader';
+import DuelReview from '../components/games/DuelReview';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { CORNER, useColorScheme } from '../theme/theme';
 import Icon from '../components/ui/Icon';
@@ -43,6 +46,14 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   const [busy, setBusy] = useState(false);
   // Your own count, shown while the server confirms (or if it never answers).
   const [myLocalScore, setMyLocalScore] = useState(0);
+  // What you got wrong (the result's "Revoir mes erreurs").
+  const [mistakes, setMistakes] = useState<RoundMistake[]>([]);
+  const [review, setReview] = useState(false);
+  const navigation = useNavigation<any>();
+  // "Revanche": a duel round in the same theme, sent back as a new link.
+  const rematch = useCallback((categoryId: string) => {
+    navigation.navigate('Main', { screen: 'Trivia', params: { intent: 'challenge', duelTheme: categoryId, nonce: Date.now() } });
+  }, [navigation]);
 
   const category = useMemo(
     () => TRIVIA_CATEGORIES.find((c: any) => c.id === challenge?.categoryId) ?? null,
@@ -108,7 +119,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           questions={questions}
           category={category ?? { id: challenge.categoryId, name: categoryLabel }}
           isCreole={isCreole}
-          onFinish={(score, _total, _mistakes, picks) => handleFinish(score, picks)}
+          onFinish={(score, _total, roundMistakes, picks) => { setMistakes(roundMistakes ?? []); handleFinish(score, picks); }}
           title={t(`Défi / ${categoryLabel}`, `Defi / ${categoryLabel}`)}
           opponent={{
             seed: challenge.challengerUid || challenge.challengerName || 'ami',
@@ -174,10 +185,19 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           ) : null}
           // A score that did not reach the server can be sent again (same
           // score — the round is over); the one-shot server makes it safe.
+          // Once decided: "Revanche" leads (a new duel in the same theme).
           primary={!outcome && !busy && acceptError === 'network'
             ? { label: t('Réessayer l’envoi', 'Eseye voye ankò'), onPress: () => handleFinish(myLocalScore) }
-            : { label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }}
-        />
+            : outcome
+              ? { label: t('Revanche', 'Revanj'), icon: <Icon as={RefreshCw} color={C.onCoral} size="md" />, onPress: () => rematch(challenge.categoryId) }
+              : { label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }}
+          secondary={outcome ? [{ label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }] : []}
+          link={mistakes.length > 0
+            ? { label: review ? t('Masquer mes erreurs', 'Kache erè m yo') : t(`Revoir mes erreurs (${mistakes.length})`, `Revize erè m yo (${mistakes.length})`), onPress: () => setReview((r) => !r) }
+            : null}
+        >
+          {review && mistakes.length > 0 ? <DuelReview mistakes={mistakes} isCreole={isCreole} /> : null}
+        </NightResult>
       </SafeAreaView>
     );
   }
@@ -185,8 +205,20 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   // ── Card / loading / edge states ────────────────────────────────────────────
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
-      <ArenaHeader onBack={onClose} backLabel={t('Retour', 'Tounen')} crumb={t('Arène / Duel', 'Arèn / Duèl')} title={t('Défi reçu', 'Defi ou resevwa')} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ArenaBandHeader
+        hostPadsTop
+        testID="duel-received-band"
+        onBack={onClose}
+        backLabel={t('Retour', 'Tounen')}
+        art="arena-duel"
+        title={challenge && user && challenge.challengerUid === user.uid ? t('Ton défi', 'Defi ou') : challenge?.status === 'played' ? t('Résultat du duel', 'Rezilta duèl la') : t('Défi reçu', 'Defi ou resevwa')}
+        line={challenge
+          ? challenge.challengerUid === user?.uid
+            ? t(`${categoryLabel} / ${challenge.total} questions`, `${categoryLabel} / ${challenge.total} kesyon`)
+            : t(`${challenge.challengerName || 'Un élève'} te défie / ${categoryLabel}`, `${challenge.challengerName || 'Yon elèv'} defye w / ${categoryLabel}`)
+          : t('Le meilleur score gagne', 'Pi bon nòt la genyen')}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 20, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         {!user ? (
           <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={[arenaType.body, { color: C.inkSoft }]}>
@@ -210,6 +242,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
             categoryLabel={categoryLabel}
             busy={busy}
             onAccept={startDuel}
+            onRematch={rematch}
           />
         )}
       </ScrollView>

@@ -47,6 +47,12 @@ import { schoolPlaceShort, schoolSeats, schoolSeatsGoal, activeStudents, type Ho
 import SectionTitle from '../components/ui/SectionTitle';
 import SchoolSeatsPanel from '../components/school/SchoolSeatsPanel';
 import SchoolLockedPreview, { lockedSections } from '../components/school/SchoolLockedPreview';
+import SchoolInsights from '../components/school/SchoolInsights';
+import SchoolShareSheet from '../components/school/SchoolShareSheet';
+import { useSchoolInsights } from '../hooks/useSchoolInsights';
+import { useSchoolStats } from '../hooks/useSchoolStats';
+import { schoolStory, type StoryState } from '../utils/schoolInsights';
+import { schoolRankWord } from '../utils/schoolPage';
 
 const nf = (n: number) => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
 
@@ -59,7 +65,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const uid = useStore((s: any) => s.user?.uid ?? null);
   const toggleAuthModal = useStore((s: any) => s.toggleAuthModal);
   const setActiveTab = useStore((s: any) => s.setActiveTab);
-  const { page, isLoading, myWeekXp } = useSchoolPage({ preview: route?.params?.preview, school: route?.params?.school });
+  const { page, isLoading, myWeekXp, school: rawSchool } = useSchoolPage({ preview: route?.params?.preview, school: route?.params?.school });
   // A tab root has no back; pushed from Home it keeps one.
   const isTabRoot = navigation?.getState?.()?.type === 'tab';
   const grade = useStore((s: any) => s.grade);
@@ -79,7 +85,23 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const heroMeta = page.state === 'none' ? null : metaLine(page.city ?? '', classLabel ?? '') || null;
   const heroPlace: SchoolHeroPlace | null = page.state === 'none' ? null
     : { text: schoolPlaceShort(page.status, t), ranked: page.status.ranked };
+  // R6 item 13: the school's insights and the premade story post.
+  const insights = useSchoolInsights(page.state === 'none' ? null : rawSchool);
+  // The nightly public aggregate: subjects, games, classes, Bac, tournaments, best, region.
+  const schoolStats = useSchoolStats(page.state === 'none' ? null : rawSchool, { preview: route?.params?.preview });
+  const [shareOpen, setShareOpen] = React.useState(false);
+  const storyState: StoryState | null = page.state === 'none' ? null
+    : page.status.ranked && page.status.rank ? { kind: 'ranked', rank: page.status.rank, of: page.status.of }
+      : { kind: 'forming', need: Math.max(1, page.status.playersNeeded) };
+  const story = page.state !== 'none' && storyState
+    ? schoolStory({ school: page.name, short: page.monogram.length > 2 ? page.monogram : null, name: insights.myName, weekXp: myWeekXp, state: storyState, url: SCHOOL_INVITE_URL }, t)
+    : null;
+  const openShare = () => { tapLight(); setShareOpen(true); };
+  // Dev only (screenshots): edlight://ecole?share=1 style param opens the sheet.
+  const devShare = typeof __DEV__ !== 'undefined' && __DEV__ && route?.params?.share === '1';
+  React.useEffect(() => { if (devShare && story) setShareOpen(true); }, [devShare, !!story]); // eslint-disable-line react-hooks/exhaustive-deps
   const invite = async () => {
+    if (story) { openShare(); return; }
     tapLight();
     const message = schoolName
       ? t(`Rejoins ${schoolName} sur EdLight Academy : ${SCHOOL_INVITE_URL}`, `Vin rejwenn ${schoolName} sou EdLight Academy : ${SCHOOL_INVITE_URL}`)
@@ -139,9 +161,13 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
         ) : null}
         {showMine ? (
           <PackRow art={artFor('ecole.progression')} title={t('Ta contribution', 'Kontribisyon ou')}
-            subtitle={t(`${nf(myWeekXp)} XP cette semaine`, `${nf(myWeekXp)} XP semèn sa a`)} last testID="school-row-mine"
+            subtitle={insights.myPlace
+              ? t(`${schoolRankWord(insights.myPlace.place, t)} sur ${insights.myPlace.of} / ${nf(myWeekXp)} XP cette semaine`, `${schoolRankWord(insights.myPlace.place, t)} sou ${insights.myPlace.of} / ${nf(myWeekXp)} XP semèn sa a`)
+              : t(`${nf(myWeekXp)} XP cette semaine`, `${nf(myWeekXp)} XP semèn sa a`)} last testID="school-row-mine"
             accessibilityLabel={t(`Ta contribution, ${nf(myWeekXp)} XP cette semaine`, `Kontribisyon ou, ${nf(myWeekXp)} XP semèn sa a`)} />
         ) : null}
+        {/* The forest panel above carries the share action (Inviter): no second one here. */}
+        <SchoolInsights records={insights.records} nearby={insights.nearby} onShare={openShare} t={t} lang={isCreole ? 'ht' : 'fr'} withAction={false} stats={schoolStats.view} onHideMe={() => { schoolStats.hideMe().catch(() => {}); }} />
         <SectionTitle title={t('La page de l’école', 'Paj lekòl la')} />
         <SchoolLockedPreview sections={lockedSections(t)} lockedLabel={lockedWord} />
       </View>
@@ -207,6 +233,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
             </View>
           </>
         ) : null}
+        <SchoolInsights records={insights.records} nearby={insights.nearby} onShare={openShare} t={t} lang={isCreole ? 'ht' : 'fr'} stats={schoolStats.view} onHideMe={() => { schoolStats.hideMe().catch(() => {}); }} />
         <PackAction testID="school-invite" quiet icon={UserPlus} style={{ marginTop: 28 }} onPress={invite} label={t('Inviter mes camarades', 'Envite kamarad mwen')} />
       </>
     );
@@ -244,6 +271,11 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
       </ScrollView>
       {/* The status bar always sits on the forest, even once the hero has scrolled away. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top, backgroundColor: SCHOOL_FOREST.ground }} />
+      {story && page.state !== 'none' ? (
+        <SchoolShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} lang={isCreole ? 'ht' : 'fr'} captions={story.captions}
+          story={{ school: page.name, monogram: page.monogram, headline: story.headline, mine: story.mine,
+            seats: storyState?.kind === 'ranked' ? null : { count: page.status.members, target: page.status.teamSize } }} />
+      ) : null}
       <SchoolPicker visible={pickerOpen} onSelect={(sc) => choose(sc.name)} onClose={() => setPickerOpen(false)} />
     </View>
   );

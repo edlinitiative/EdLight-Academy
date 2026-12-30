@@ -4,8 +4,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, LogIn, Calendar, RotateCcw, Dumbbell } from 'lucide-react-native';
-import { Fill, TextLink, IconStat, ActionBar, GuestBar, ACTION_BAR_HEIGHT } from '../components/bd';
+import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, RotateCcw, Dumbbell } from 'lucide-react-native';
+import { Fill, TextLink, IconStat } from '../components/bd';
+import FloatingPrimary, { FLOATING_PRIMARY_HEIGHT } from '../components/ui/FloatingPrimary';
+import GuestPrompt from '../components/ui/GuestPrompt';
 import { weekStripDays } from '../components/ui/WeekStrip';
 import { useMyLevel } from '../components/home/myLevel';
 import { useTodayTask } from '../components/home/useTodayTask';
@@ -85,6 +87,7 @@ import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
 import { planDayTitle, durationLabel as planDuration, mySubjectsRail } from '../components/home/accueil';
 import { AvatarButton } from '../components/ui/ScreenHeader';
 import { useStudentSubjects } from '../hooks/useStudentSubjects';
+import FriendsHeaderButton from '../components/friends/FriendsHeaderButton';
 
 type Nav = BottomTabNavigationProp<TabParamList>;
 
@@ -137,9 +140,6 @@ function CourseFeedError({ onRetry, isCreole }: { onRetry: () => void; isCreole:
 // ---------------------------------------------------------------------------
 
 
-/** R26: Home's fade ramp above the bar (BOTTOM_FADE is 28). */
-/** R5: a short dissolve (24) + 24pt more bottom padding, so nothing rests ghosted under the bar. */
-const HOME_FADE = 24;
 
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
@@ -961,8 +961,8 @@ export default function DashboardScreen() {
     // The question bank for every class.
     { key: 'questions' as const, label: t('Questions', 'Kesyon'), onPress: () => { tapLight(); resetTabToStack(navigation, 'Exams', [{ name: 'ExamLanding' }, { name: 'Quizzes' }]); } },
     { key: 'revision' as const, label: t('Révision', 'Revizyon'), onPress: () => { tapLight(); (navigation as any).navigate('Exams', { screen: 'Revision', params: { backLabel: t('Accueil', 'Akèy') }, initial: false }); } },
-    // P4-R4: signed in, "Mon plan" is the bar's secondary: no second door here.
-    ...(isAuthenticated ? [] : [{ key: 'plan' as const, label: t('Mon plan', 'Plan mwen'), onPress: openPlan }]),
+    // R6: Mon plan is a door here for everyone (the bottom bar that carried it is gone).
+    { key: 'plan' as const, label: t('Mon plan', 'Plan mwen'), onPress: openPlan },
     { key: 'horsLigne' as const, label: t('Hors ligne', 'San entènèt'), onPress: () => { tapLight(); (navigation as any).navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'exam', level: monBac.exam.catalogLevel }, initial: false }); } },
   ];
 
@@ -982,7 +982,8 @@ export default function DashboardScreen() {
   // No school set (Ted, 2026-12-28): one row that opens the school picker.
   // The school lives on the account, so a guest's tap goes to sign-in.
   // Signed in, it waits for the profile so a set school never flashes the prompt.
-  const askSchool = !mySchool && !(user?.uid && triviaLoading);
+  // R6: signed in only; a guest has the one GuestPrompt (no second sign-in door).
+  const askSchool = !!user?.uid && !mySchool && !triviaLoading;
   const [schoolPickerOpen, setSchoolPickerOpen] = React.useState(false);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(mySchool);
 
@@ -1044,7 +1045,7 @@ export default function DashboardScreen() {
         // P4-R3: the end of the list clears the bar by 16 (bar height + 16):
         // a scroll down hides the bar, so the last row never sits under it.
         // P4-R4: exactly the bar's top + 16 (ActionBar sits 4pt above the tab space).
-        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 4 + ACTION_BAR_HEIGHT + 16 + 24 }, centerColumn]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + FLOATING_PRIMARY_HEIGHT + 16 + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         onScroll={bottomBar.onScroll}
         scrollEventThrottle={16}
@@ -1072,6 +1073,8 @@ export default function DashboardScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -11 }}>
               {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.ink} strokeWidth={1.75} />)}
               {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.ink} strokeWidth={1.75} />)}
+              {/* Mes amis (R6): signed-in only, badge = requests waiting. */}
+              <FriendsHeaderButton />
               {/* Profil lives behind the avatar on every tab (initial signed in, glyph for a guest). */}
               <View style={{ marginLeft: 11, marginRight: 11 }}><AvatarButton /></View>
             </View>
@@ -1087,6 +1090,7 @@ export default function DashboardScreen() {
             <View style={{ paddingHorizontal: GUTTER }}>
               <ExploreRow items={explore} t={t} />
             </View>
+            {!isAuthenticated ? <View style={{ paddingHorizontal: GUTTER }}><GuestPrompt testID="home-guest-prompt" /></View> : null}
             <View style={{ paddingHorizontal: GUTTER }}><HowItWorksCard /></View>
           </View>
         ) : (
@@ -1123,6 +1127,9 @@ export default function DashboardScreen() {
 
               {/* 3b. À travailler (before the daily: here, below today's set). */}
 
+              {/* R6: the one sign-in ask, quiet and in the content (no bar). */}
+              {!isAuthenticated ? <GuestPrompt testID="home-guest-prompt" style={{ marginTop: 28 }} /> : null}
+
               {/* 4. Mes cours (max 3). */}
               {showCourseSection ? courseSection : null}
 
@@ -1152,26 +1159,22 @@ export default function DashboardScreen() {
       <SchoolPicker visible={schoolPickerOpen} onSelect={(sc) => chooseSchool(sc.name)} onClose={() => setSchoolPickerOpen(false)} />
       <ReviewSession visible={reviewOpen} onClose={() => setReviewOpen(false)} isCreole={isCreole} />
 
-      {/* R8: the hero's start is the primary. Guests: "Se connecter" beside
-          it (alone when there is nothing to start). Signed in: "Mon plan". */}
-      {firstRunDialog && !isAuthenticated ? null : (
-      <Animated.View pointerEvents={bottomBar.hidden ? 'none' : 'box-none'} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, bottomBar.style]}>
-      {!isAuthenticated && !barPrimary ? (
-        <GuestBar />
-      ) : (
-        <ActionBar
-          // R26: a taller dissolve on Home, so a row resting under the bar
-          // fades out instead of showing as a half-cut ghost (Mes cours).
-          fade={HOME_FADE}
-          secondary={isAuthenticated
-            ? { label: t('Mon plan', 'Plan mwen'), icon: Calendar, onPress: openPlan }
-            // Compact beside the primary (R16); still the screen's one sign-in.
-            : { label: t('Connexion', 'Koneksyon'), icon: LogIn, onPress: openSignIn, accessibilityLabel: t('Se connecter', 'Konekte') }}
-          primary={barPrimary}
-        />
-      )}
-      </Animated.View>
-      )}
+      {/* R6 (Ted: the "Mon plan / Reprendre" bar looked odd): the next step is
+          ONE compact button floating above the tab bar, no band, no second
+          action (Mon plan lives in Explorer). Guests get no sign-in bar: one
+          quiet GuestPrompt sits in the content instead. */}
+      {firstRunDialog && !isAuthenticated ? null : barPrimary ? (
+        <Animated.View pointerEvents={bottomBar.hidden ? 'none' : 'box-none'} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, bottomBar.style]}>
+          <FloatingPrimary
+            testID="home-primary"
+            label={barPrimary.label}
+            icon={barPrimary.icon}
+            onPress={barPrimary.onPress}
+            loading={(barPrimary as any).loading}
+            accessibilityLabel={barPrimary.accessibilityLabel}
+          />
+        </Animated.View>
+      ) : null}
     </SafeAreaView>
   );
 }

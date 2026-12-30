@@ -26,7 +26,7 @@ import { buildSchoolPage, schoolCandidates, schoolPagePreviewOn, previewSchoolIn
 import { normalizeName } from '../../../shared/leaderboardAgg';
 import { SCHOOL_PAGE_MIN_ACTIVE } from '../config/schoolPage';
 
-export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean; myWeekXp: number } {
+export function useSchoolPage(params: { preview?: unknown; school?: unknown } = {}): { page: SchoolPage; isLoading: boolean; preview: boolean; myWeekXp: number; school: string | null } {
   const dev = typeof __DEV__ !== 'undefined' && __DEV__;
   const preview = schoolPagePreviewOn(dev, params.preview);
   // Dev only: look at a real school's live week without its account (screenshots).
@@ -96,5 +96,5 @@ export function useSchoolPage(params: { preview?: unknown; school?: unknown } = 
   }, [preview, school, groups, entries, lastWeekTotal]);
 
   const isLoading = !preview && (triviaLoading || groupsLoading || (uids.length > 0 && entriesLoading) || (open && lastLoading));
-  return { page, isLoading, preview, myWeekXp };
+  return { page, isLoading, preview, myWeekXp, school: preview ? null : school };
 }

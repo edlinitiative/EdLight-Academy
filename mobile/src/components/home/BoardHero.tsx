@@ -43,7 +43,7 @@ export default function BoardHero({
           <View style={{ flex: 1, minWidth: 0 }}>
             {tag ? <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.85)' }}>{tag}</Text> : null}
             <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: '#FFFFFF' }}>{title}</Text>
-            {meta ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+            {meta ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.85)', marginTop: 1, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
           </View>
           {started ? <ProgressRing value={pct!} label={formatPercent(pct!)} onDark /> : null}
         </View>

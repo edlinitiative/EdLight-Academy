@@ -36,7 +36,7 @@ export default function MockRow({ mock, t, onPress }: {
       title={title}
       subtitle={mock.ready ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-          <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{meta}</Text>
+          <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{meta}</Text>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.azure, marginLeft: 4 }} />
           <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Prêt', 'Pare')}</Text>
         </View>

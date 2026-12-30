@@ -269,11 +269,12 @@ export default function ArenaStoryScreen() {
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
                   minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: CORNER,
-                  backgroundColor: here ? C.ink : C.surface,
+                  // Selected: the app's ink-blue fill with a white label (C.marine on C.ink was navy on navy).
+                  backgroundColor: here ? C.coral : C.surface,
                 }}
               >
-                {done ? <AppIcon as={Crown} color={here ? C.marine : C.gold} size="sm" /> : open ? null : <AppIcon as={Lock} color={here ? C.marine : C.muted} size="xs" />}
-                <Text style={[arenaType.status, { fontFamily: fonts.bold, color: here ? C.marine : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
+                {done ? <AppIcon as={Crown} color={here ? C.onCoral : C.gold} size="sm" /> : !open ? <AppIcon as={Lock} color={here ? C.onCoral : C.muted} size="xs" /> : here ? <View accessibilityElementsHidden style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.onCoral }} /> : null}
+                <Text style={[arenaType.status, { fontFamily: fonts.bold, color: here ? C.onCoral : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
               </PressableScale>
             );
           })}

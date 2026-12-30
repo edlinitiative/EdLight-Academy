@@ -31,6 +31,7 @@ import { useAmbassadorUids } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
 import { CORNER } from '../theme/theme';
 import Icon from './ui/Icon';
+import BoardCategories from './leaderboard/BoardCategories';
 
 /**
  * Two worlds share this board: the Jeux tab / full Classement page draw it on
@@ -1025,6 +1026,8 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
         </View>
       ) : null}
       {joinFooter}
+      {/* R6 (Ted: "all types of classement"): the category boards, under the main board. */}
+      {!compact ? <BoardCategories /> : null}
     </View>
   );
 }

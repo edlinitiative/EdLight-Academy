@@ -112,3 +112,15 @@ describe('create + accept', () => {
     expect((mockDb.store.get(`challenges/${c.body.code}`) as any).opponent).toBeNull();
   });
 });
+
+describe('Mes amis › Bloquer', () => {
+  it('a blocked student can not play the blocker’s duel', async () => {
+    mockUid = 'chal';
+    const c = await call(createHandler, { categoryId: 'capitals', questionIdxs: idxs, score: 1, answers: ['Paris', 'faux', null], bankHash: HASH });
+    mockDb.store.set('friendBlocks/chal_opp', { blocker: 'chal', blocked: 'opp', createdAt: 1 });
+    mockUid = 'opp';
+    const a = await call(acceptHandler, { code: c.body.code, score: 3, answers: ['Paris', '4', null], bankHash: HASH });
+    expect(a).toEqual({ status: 403, body: { error: 'blocked' } });
+    expect((mockDb.store.get(`challenges/${c.body.code}`) as any).opponent).toBeNull();
+  });
+});

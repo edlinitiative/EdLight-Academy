@@ -27,6 +27,7 @@ import { queryKeys } from '../lifecycle/queryKeys';
 import { usePreference } from '../settings/preferences';
 import { select as hapticSelect } from '../utils/haptics';
 import { useContentContainerStyle } from '../components/ui/ContentContainer';
+import FriendsPrivacySection from '../components/friends/FriendsPrivacySection';
 import {
   areNotificationsEnabled,
   setNotificationsEnabled as persistNotificationsEnabled,
@@ -72,6 +73,7 @@ export default function SettingsScreen() {
   const [emailRemindersEnabled, setEmailRemindersEnabled] = useState(true);
   const [competitionUpdatesEnabled, setCompetitionUpdatesEnabled] = useState(true);
   const [arenaAnnouncementsEnabled, setArenaAnnouncementsEnabled] = useState(true);
+  const [friendUpdatesEnabled, setFriendUpdatesEnabled] = useState(true);
   const [moreNotifs, setMoreNotifs] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -114,11 +116,12 @@ export default function SettingsScreen() {
         setEmailRemindersEnabled(p.emailNotifications !== false);
         setCompetitionUpdatesEnabled(p.competitionUpdates !== false);
         setArenaAnnouncementsEnabled(p.arenaAnnouncements !== false);
+        setFriendUpdatesEnabled(p.friendUpdates !== false);
       })
       .catch(() => {});
   }, [user?.uid]);
 
-  async function savePref(key: 'emailNotifications' | 'competitionUpdates' | 'arenaAnnouncements', value: boolean, set: (v: boolean) => void) {
+  async function savePref(key: 'emailNotifications' | 'competitionUpdates' | 'arenaAnnouncements' | 'friendUpdates', value: boolean, set: (v: boolean) => void) {
     set(value);
     if (!user?.uid) return;
     try {
@@ -309,6 +312,12 @@ export default function SettingsScreen() {
                   label={t('Championnats de l’Arène', 'Chanpyona Arèn nan')}
                   accessory={<SettingsSwitch value={arenaAnnouncementsEnabled} onValueChange={(v) => savePref('arenaAnnouncements', v, setArenaAnnouncementsEnabled)} accessibilityLabel={t('Championnats de l’Arène', 'Chanpyona Arèn nan')} />}
                 />
+                {/* Server-side: api/_lib/friendsNotify.ts skips request / accepted pushes when false. */}
+                <SettingsRow
+                  icon={UserPlus}
+                  label={t('Demandes d’amis', 'Demann zanmi')}
+                  accessory={<SettingsSwitch value={friendUpdatesEnabled} onValueChange={(v) => savePref('friendUpdates', v, setFriendUpdatesEnabled)} accessibilityLabel={t('Demandes d’amis', 'Demann zanmi')} />}
+                />
               </>
             ) : null}
             <SettingsRow icon={Languages} label={t('Langue', 'Lang')} accessory={languageControl} />
@@ -329,6 +338,13 @@ export default function SettingsScreen() {
               <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
               <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
             </SettingsCard>
+          </View>
+        ) : null}
+
+        {/* Mes amis: contact opt-in + who may invite me (server-side, api/friends). */}
+        {signedIn ? (
+          <View style={{ paddingHorizontal: GUTTER }}>
+            <FriendsPrivacySection style={{ marginTop: GAP }} />
           </View>
         ) : null}
 

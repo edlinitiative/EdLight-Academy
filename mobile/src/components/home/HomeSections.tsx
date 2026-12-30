@@ -74,7 +74,7 @@ export function StillHero({ uris, crop, subject, topic, title, meta, pct, onPres
         <LessonStill size="row" uris={uris} crop={crop} subject={subject} topic={topic ?? title} progress={pct ?? null} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{title}</Text>
-          {meta ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
+          {meta ? <Text numberOfLines={2} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text> : null}
         </View>
         <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
       </View>
@@ -106,7 +106,7 @@ export function ExamHero({ subject, title, practice = false, icon, done, total, 
       accessibilityLabel={[practice ? t('Reprendre', 'Kontinye') : t('Reprendre l’examen', 'Kontinye egzamen an'), title, q].filter(Boolean).join('. ')}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
+          <Text numberOfLines={2} style={[HERO_TITLE, { color: colors.ink }]}>{title}</Text>
           <HeroMeta icon={Icon} text={meta} color={!icon && !practice ? accentOf(subject) : colors.azure} />
         </View>
         {pct != null ? <ProgressRing value={pct} label={formatPercent(pct)} size={44} /> : null}
@@ -240,7 +240,7 @@ export function DiagnosticResultHero({ score, spoken, meta, label, without, weak
           <Text style={[HERO_TITLE, { color: colors.ink, fontVariant: ['tabular-nums'] }]}>{title}</Text>
           {/* No Gauge here (Gauge = the diagnostic itself, R10) and no count
               the list below repeats: a plain line only when it adds something. */}
-          {line ? <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text> : null}
+          {line ? <Text numberOfLines={2} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text> : null}
         </View>
         {tappable ? <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" /> : null}
       </View>
@@ -292,7 +292,7 @@ export function PlanLine({ line, onPress }: { line: { text: string; spoken: stri
   return (
     <Press onPress={onPress} accessibilityRole="button" hitSlop={{ top: 8, bottom: 8 }} accessibilityLabel={line.spoken}
       style={({ pressed }) => ({ minHeight: 32, justifyContent: 'center', marginTop: 8, opacity: pressed ? 0.6 : 1 })}>
-      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{line.text}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{line.text}</Text>
     </Press>
   );
 }

@@ -1,26 +1,41 @@
 /**
- * SubpageHeader — the one header of a PUSHED screen (P4 sweep, 2026-12-29).
+ * SubpageHeader — THE header of every pushed screen (R6, 2026-12-29).
  * ---------------------------------------------------------------------------
- * Matches the redesigned chapter / lesson pages: a 44pt back arrow at the left
- * edge, then either a compact title (22, SemiBold) or a crumb (13 muted), and
- * optional icon actions on the right. No oversized page title on subpages.
+ * One component for the whole app. It replaces the three near-copies that had
+ * drifted apart (ui/SubpageHeader, exams/SubpageHeader, ArenaKit ArenaHeader);
+ * those paths now re-export this file so old imports keep working.
+ *
+ * Shape (premium spacing pass, Ted R6 item 10):
+ *   ┌───────────────────────────────────────────────┐
+ *   │ ←  crumb 13 muted                    [a]  [b] │  bar, 6pt air above
+ *   │ Title 22 SemiBold, tracking -0.4 (2 lines)    │  when a crumb is given
+ *   │ subtitle 13 muted (2 lines)                   │
+ *   └───────────────────────────────────────────────┘
+ *   Without a crumb the title sits in the bar, beside the back arrow.
  *
  * Props
- *   title?     string   Compact title (22). Ignored when `crumb` is given.
- *   crumb?     string   A muted 13pt crumb instead of a title ("Profil / Réglages").
- *   onBack?    () => void  Default: navigation.goBack(). Hidden when `back` is false.
- *   back?      boolean  Default true. False on a root that cannot go back.
- *   backIcon?  'arrow' | 'close'   'close' for modals (Recherche, Sandra).
- *   backLabel? string   Accessibility label of the back button (default Retour / Retounen).
- *   right?     ReactNode  Icon buttons (use HeaderIconButton) after the title.
- *   rule?      boolean  Hairline under the bar (pass true once content scrolls under it).
- *   style?     ViewStyle
+ *   title?     Compact title (22 / 28, 2 lines max — never ellipsed).
+ *   crumb?     13pt muted line in the bar ("Arène / Duel"). When given, the
+ *              title moves under the bar.
+ *   sub? / subtitle?  13pt muted line under the title.
+ *   onBack?    Default: navigation.goBack().
+ *   back?      Default true. False on a root that cannot go back.
+ *   backIcon?  'arrow' | 'close' ('close' for modals).
+ *   backLabel? Accessibility label of the back button.
+ *   right?     Icon buttons (HeaderIconButton); laid out 12pt apart.
+ *   rule?      Hairline under the header (pair with useScrollRule()).
+ *   inset?     Default true (pads the 20pt gutter). false when the parent
+ *              already pads 20pt.
+ *   children?  Extra content under the title block (filters, a meter…).
  *
  * The header does not handle the top safe area: place it inside a SafeAreaView
- * (edges top), as the screens already do.
+ * (edges top), as every screen already does.
  */
 import React from 'react';
-import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  View, Text, Pressable, StyleSheet,
+  type StyleProp, type ViewStyle, type NativeSyntheticEvent, type NativeScrollEvent,
+} from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import { ArrowLeft, X, type LucideIcon } from 'lucide-react-native';
 import useStore from '../../contexts/store';
@@ -30,10 +45,12 @@ import AppIcon, { ICON_BUTTON } from './Icon';
 const FALLBACK_NAV = React.createContext<any>(undefined);
 
 export const SUBPAGE_GUTTER = 20;
-export const SUBPAGE_TITLE = { size: 22, lineHeight: 28 } as const;
+export const SUBPAGE_TITLE = { size: 22, lineHeight: 28, tracking: -0.4 } as const;
+/** Space between two right-side actions (each a 44pt target). */
+export const SUBPAGE_ACTION_GAP = 12;
 
-export function HeaderIconButton({ icon, onPress, accessibilityLabel, disabled, testID }: {
-  icon: LucideIcon; onPress: () => void; accessibilityLabel: string; disabled?: boolean; testID?: string;
+export function HeaderIconButton({ icon, onPress, accessibilityLabel, disabled, testID, color }: {
+  icon: LucideIcon; onPress: () => void; accessibilityLabel: string; disabled?: boolean; testID?: string; color?: string;
 }) {
   const { colors } = useTheme();
   return (
@@ -43,53 +60,87 @@ export function HeaderIconButton({ icon, onPress, accessibilityLabel, disabled, 
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={({ pressed }) => ({
-        width: ICON_BUTTON.hit, height: ICON_BUTTON.hit, alignItems: 'center', justifyContent: 'center',
-        opacity: disabled ? ICON_BUTTON.disabledOpacity : pressed ? ICON_BUTTON.pressedOpacity : 1,
-      })}
+      style={{ width: ICON_BUTTON.hit, height: ICON_BUTTON.hit }}
     >
-      <AppIcon as={icon} color={colors.ink} size="md" />
+      {({ pressed }) => (
+        // Static Pressable style (NativeWind drops function styles); feedback on the inner view.
+        <View style={{
+          flex: 1, alignItems: 'center', justifyContent: 'center',
+          opacity: disabled ? ICON_BUTTON.disabledOpacity : pressed ? ICON_BUTTON.pressedOpacity : 1,
+        }}>
+          <AppIcon as={icon} color={color ?? colors.ink} size="md" />
+        </View>
+      )}
     </Pressable>
   );
 }
 
+/** Hairline-on-scroll: spread `scrollProps` on the ScrollView, pass `rule` to the header. */
+export function useScrollRule(threshold = 4) {
+  const [rule, setRule] = React.useState(false);
+  const onScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = e.nativeEvent.contentOffset.y > threshold;
+    setRule((prev) => (prev === next ? prev : next));
+  }, [threshold]);
+  return { rule, scrollProps: { onScroll, scrollEventThrottle: 16 } } as const;
+}
+
 export interface SubpageHeaderProps {
-  title?: string;
-  crumb?: string;
+  title?: string | null;
+  crumb?: string | null;
+  sub?: string | null;
+  subtitle?: string | null;
   onBack?: () => void;
   back?: boolean;
   backIcon?: 'arrow' | 'close';
   backLabel?: string;
   right?: React.ReactNode;
   rule?: boolean;
+  inset?: boolean;
   style?: StyleProp<ViewStyle>;
+  children?: React.ReactNode;
   testID?: string;
 }
 
 export default function SubpageHeader({
-  title, crumb, onBack, back = true, backIcon = 'arrow', backLabel, right, rule = false, style, testID,
+  title, crumb, sub, subtitle, onBack, back = true, backIcon = 'arrow', backLabel, right,
+  rule = false, inset = true, style, children, testID,
 }: SubpageHeaderProps) {
   const { colors } = useTheme();
   // Context, not useNavigation: renders outside a navigator too (modals, tests).
-  // (A test may mock the module without the context: fall back to an empty one.)
   const navigation = React.useContext(NavigationContext ?? FALLBACK_NAV) as any;
   const ht = useStore((s: any) => s.language) === 'ht';
-  const label = backLabel ?? (backIcon === 'close' ? (ht ? 'Fèmen' : 'Fermer') : (ht ? 'Retounen' : 'Retour'));
+  const baseLabel = backIcon === 'close' ? (ht ? 'Fèmen' : 'Fermer') : (ht ? 'Retounen' : 'Retour');
+  const label = backLabel ?? (crumb ? `${baseLabel}, ${crumb}` : baseLabel);
   const goBack = onBack ?? (() => { if (navigation?.canGoBack?.()) navigation.goBack(); });
+  const line = sub ?? subtitle;
+  const titleInBar = !!title && !crumb;
+  const below = (!!title && !titleInBar) || !!line || !!children;
+
+  // The 44pt back target's glyph lands on the 20pt gutter; so does the last action's.
+  const pad = inset ? SUBPAGE_GUTTER : 0;
+
+  // Flatten a fragment so the 12pt gap applies between the real buttons.
+  const rightNodes = React.Children.toArray(
+    React.isValidElement(right) && right.type === React.Fragment ? (right.props as any).children : right,
+  ).filter(Boolean);
+
   return (
     <View
       testID={testID}
       style={[{
         backgroundColor: colors.bg,
+        paddingTop: 6,
+        paddingBottom: below ? 12 : 4,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: rule ? colors.border : 'transparent',
       }, style]}
     >
       <View style={{
-        flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 4,
-        // The 44pt back target's glyph lands on the 20pt gutter.
-        paddingLeft: back ? SUBPAGE_GUTTER - 12 : SUBPAGE_GUTTER,
-        paddingRight: right ? SUBPAGE_GUTTER - 12 : SUBPAGE_GUTTER,
+        flexDirection: 'row', alignItems: 'center', minHeight: 50, gap: 4,
+        // Negative margins (not padding): the glyphs, not the 44pt targets, sit on the gutter.
+        marginLeft: pad - (back ? 12 : 0),
+        marginRight: pad - (rightNodes.length ? 12 : 0),
       }}>
         {back ? (
           <Pressable
@@ -97,9 +148,13 @@ export default function SubpageHeader({
             accessibilityRole="button"
             accessibilityLabel={label}
             hitSlop={4}
-            style={({ pressed }) => ({ width: ICON_BUTTON.hit, height: ICON_BUTTON.hit, alignItems: 'center', justifyContent: 'center', opacity: pressed ? ICON_BUTTON.pressedOpacity : 1 })}
+            style={{ width: ICON_BUTTON.hit, height: ICON_BUTTON.hit }}
           >
-            <AppIcon as={backIcon === 'close' ? X : ArrowLeft} color={colors.ink} size="lg" />
+            {({ pressed }) => (
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', opacity: pressed ? ICON_BUTTON.pressedOpacity : 1, transform: [{ scale: pressed ? 0.94 : 1 }] }}>
+                <AppIcon as={backIcon === 'close' ? X : ArrowLeft} color={colors.ink} size="lg" />
+              </View>
+            )}
           </Pressable>
         ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -107,19 +162,39 @@ export default function SubpageHeader({
             <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
               {crumb}
             </Text>
-          ) : title ? (
+          ) : titleInBar ? (
             <Text
               accessibilityRole="header"
-              numberOfLines={1}
+              numberOfLines={2}
               maxFontSizeMultiplier={1.3}
-              style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: -0.35, color: colors.ink }}
+              style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}
             >
               {title}
             </Text>
           ) : null}
         </View>
-        {right ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</View> : null}
+        {rightNodes.length ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: SUBPAGE_ACTION_GAP }}>{rightNodes}</View>
+        ) : null}
       </View>
+      {below ? (
+        <View style={{ paddingHorizontal: pad }}>
+          {title && !titleInBar ? (
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              maxFontSizeMultiplier={1.3}
+              style={{ marginTop: 6, fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}
+            >
+              {title}
+            </Text>
+          ) : null}
+          {line ? (
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text>
+          ) : null}
+          {children}
+        </View>
+      ) : null}
     </View>
   );
 }

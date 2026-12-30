@@ -181,7 +181,7 @@ function ExamRow({
         // (A year column already leads ungrouped rows; one-subject pages skip it.)
         <AppIcon as={SubjectGlyph} color={accentOf(subject)} size="md" />
       ) : null}
-      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={1}>{title}</Text>
+      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{title}</Text>
       {value ? (
         <Text style={{ flexShrink: 1, maxWidth: '50%', fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'right' }} numberOfLines={1}>{value}</Text>
       ) : null}

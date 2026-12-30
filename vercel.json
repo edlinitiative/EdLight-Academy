@@ -38,6 +38,10 @@
       "schedule": "15 5 * * *"
     },
     {
+      "path": "/api/cron-school-stats",
+      "schedule": "40 4 * * *"
+    },
+    {
       "path": "/api/cron-sandra-health",
       "schedule": "*/10 * * * *"
     },

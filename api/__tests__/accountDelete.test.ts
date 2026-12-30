@@ -32,6 +32,9 @@ jest.mock('../_lib/progressShare', () => ({
 jest.mock('../_lib/ambassadors', () => ({
   eraseAmbassadorAccount: async () => { calls.push('ambassadors'); },
 }));
+jest.mock('../_lib/friends', () => ({
+  eraseFriendsAccount: async () => { calls.push('friends'); },
+}));
 import handler from '../users/delete';
 
 function res() {
@@ -50,7 +53,7 @@ it('erases competition records before the user tree and the Auth account, surfac
   const { r, out } = res();
   await handler({ method: 'POST', headers: {} } as any, r);
   expect(mockErase).toHaveBeenCalledWith(mockDb, 'u1', expect.any(Number));
-  expect(calls.slice(0, 6)).toEqual(['competition', 'classes', 'progress_shares', 'ambassadors', 'recursiveDelete:users/u1', 'auth']);
+  expect(calls.slice(0, 7)).toEqual(['competition', 'classes', 'progress_shares', 'ambassadors', 'friends', 'recursiveDelete:users/u1', 'auth']);
   // The server-only tombstone outlives everything else, so a retried deletion reuses it.
   expect(calls[calls.length - 1]).toBe('delete:accountDeletions/u1');
   expect(out.status).toBe(200);

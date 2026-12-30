@@ -13,7 +13,8 @@ import { Modal, View, Text, ScrollView } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 import { useColors, fonts } from '../theme/theme';
-import { BackLink, ActionBar, actionBarSpace } from './bd';
+import { ActionBar, actionBarSpace } from './bd';
+import SubpageHeader from './ui/SubpageHeader';
 import LessonPlayer from './journey/lesson/LessonPlayer';
 import { useOffline } from './journey/lesson/useOnline';
 import { useReduceMotion, modalAnimation } from '../utils/motion';
@@ -37,9 +38,7 @@ export default function LessonRevisitSheet({ lesson, onClose, isCreole, uid }: {
     <Modal visible={!!lesson} animationType={modalAnimation(reduce, 'slide')} presentationStyle="fullScreen" onRequestClose={onClose}>
       <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-          <View style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <BackLink label={t('Question', 'Kesyon')} onPress={onClose} />
-          </View>
+          <SubpageHeader crumb={t('Question', 'Kesyon')} onBack={onClose} />
           {lesson ? (
             <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ paddingBottom: actionBarSpace(insets.bottom, false) }}>
               {lesson.videoUrl ? (

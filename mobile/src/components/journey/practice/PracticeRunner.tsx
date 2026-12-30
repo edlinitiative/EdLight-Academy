@@ -157,19 +157,19 @@ export default function PracticeRunner({
               <Icon as={X} color={colors.azure} size="lg" />
             </Pressable>
           </View>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: fonts.heading, fontSize: 17, color: colors.ink, textAlign: 'center' }}>
+          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontFamily: compact ? fonts.medium : fonts.heading, fontSize: compact ? 15 : 17, color: colors.ink, textAlign: 'center' }}>
             {title}
           </Text>
           <View style={{ width: SLOT, alignItems: 'flex-end', paddingRight: 10 }}>
             {/* The counter always stays; « Terminer » lives in the footer. */}
-            <Text accessibilityLabel={position} style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
+            <Text accessibilityLabel={position} style={{ fontFamily: fonts.medium, fontSize: compact ? 13 : 15, color: colors.muted, fontVariant: ['tabular-nums'] }}>
               {`${idx + 1}/${items.length}`}
             </Text>
           </View>
         </View>
       ) : null}
 
-      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: chrome === 'full' ? 24 : 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingHorizontal: compact ? 20 : 16, paddingTop: chrome === 'full' ? (compact ? 16 : 24) : 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         {/* Without the header (a host draws it), the position sits above the question. */}
         {chrome === 'minimal' ? (
           <Text accessibilityLabel={position} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.faint, marginBottom: 8, fontVariant: ['tabular-nums'] }}>

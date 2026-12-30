@@ -111,14 +111,17 @@ export default function NightResult({
   const dark = useColorScheme() === 'dark';
   const hasBar = !!primary || !!link;
   const barBottom = Math.max(insets.bottom, 12) + 8;
+  // A hairline under the header once content scrolls under it (TF 66: the
+  // share preview's title read as cut off under a bare header).
+  const [scrolled, setScrolled] = React.useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, backgroundColor: C.bg, borderBottomWidth: 1, borderBottomColor: scrolled ? C.hairline : 'transparent' }}>
         {onClose ? <NightIconButton onPress={onClose} label={closeLabel ?? 'Fermer'} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Text accessibilityRole="header" numberOfLines={1} style={[arenaType.title, { color: C.ink }]}>{title}</Text>
-          {subtitle ? <Text numberOfLines={1} style={[arenaType.status, { color: C.muted }]}>{subtitle}</Text> : null}
+          {subtitle ? <Text numberOfLines={2} style={[arenaType.status, { color: C.muted }]}>{subtitle}</Text> : null}
         </View>
         <View style={{ width: 44 }} />
       </View>
@@ -126,6 +129,8 @@ export default function NightResult({
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: hasBar ? barBottom + 52 + 32 : Math.max(insets.bottom, 20) + 24, gap: 16 }}
         showsVerticalScrollIndicator={false}
+        onScroll={(e) => { const past = e.nativeEvent.contentOffset.y > 2; if (past !== scrolled) setScrolled(past); }}
+        scrollEventThrottle={32}
       >
         <PopIn from={0.96}>
           <View

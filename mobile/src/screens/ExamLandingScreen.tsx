@@ -122,6 +122,11 @@ type ResumableExam = {
   updatedAt: number;
 };
 
+/** "Baccalauréat" → "Bac" for the one-line resume meta (other levels unchanged). */
+export function shortExamLevel(level: string): string {
+  return /^baccalaur[ée]at$/i.test(String(level ?? '').trim()) ? 'Bac' : String(level ?? '').trim();
+}
+
 function relativeWhen(ms: number, isCreole: boolean): string {
   const diff = Date.now() - ms;
   if (!ms || diff < 0) return '';
@@ -202,7 +207,9 @@ async function findResumableExam(
       title = normalizeSubject(entry.subject ?? '') || normalizeExamTitle(entry) || '';
       const rawLevel = String(entry.level ?? entry.niveau ?? '');
       const { session, year } = normalizeYear(entry.year);
-      context = metaLine(normalizeLevel(rawLevel), session || (year ? String(year) : ''));
+      // R6 (Ted: cut sentences): the short exam name ("Bac", not
+      // "Baccalauréat") so "Bac 2025 / il y a 1 j" fits the row.
+      context = [shortExamLevel(normalizeLevel(rawLevel)), session || (year ? String(year) : '')].filter(Boolean).join(' ');
       const lvl = rawLevel.toLowerCase();
       const match = Object.entries(LEVEL_FILTER_MAP).find(([, needles]) => needles.some((n) => lvl.includes(n)));
       if (match) level = match[0];
@@ -276,10 +283,11 @@ export default function ExamLandingScreen() {
   }
   const resumeMeta = React.useMemo(() => {
     if (!resume) return '';
-    const answered = resume.answered > 0
-      ? (resume.total > 0
-        ? t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''} sur ${resume.total}`, `${resume.answered} repons sou ${resume.total}`)
-        : t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''}`, `${resume.answered} repons`))
+    // R6 (Ted: cut sentences): with a total the ring already says how far
+    // (30), so the line is only "Bac 2016 / il y a 1 j"; the count shows
+    // only when there is no ring.
+    const answered = resume.answered > 0 && !(resume.total > 0)
+      ? t(`${resume.answered} réponse${resume.answered > 1 ? 's' : ''}`, `${resume.answered} repons`)
       : '';
     if (bbRunning) {
       const left = bbRunning.deadlineMs != null ? bbRunning.deadlineMs - Date.now() : bbRunning.remainingMs;
@@ -536,8 +544,8 @@ export default function ExamLandingScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, marginTop: 4 }}>
               {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
               </View>
               <TextLink
                 label={t('Reprendre', 'Kontinye')}

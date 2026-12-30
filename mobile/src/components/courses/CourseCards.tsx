@@ -65,7 +65,7 @@ export function CourseTile({ course, levelLabel, showLevel, lessons, done, isCre
       <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 19, color: colors.ink, marginTop: showLevel ? 0 : 10 }}>
         {title ?? name}
       </Text>
-      {status ? <View style={{ marginTop: 2 }}>{status}</View> : <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
+      {status ? <View style={{ marginTop: 2 }}>{status}</View> : <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>
         {done > 0 ? (
           <>
             <Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{`${done}/${lessons}`}</Text>

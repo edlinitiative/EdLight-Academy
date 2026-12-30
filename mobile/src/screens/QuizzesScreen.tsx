@@ -496,6 +496,9 @@ export default function QuizzesScreen() {
             onFinish={onFinish}
             onExit={() => { setSession(null); if (entry.origin === 'browse') setEntry(null); }}
             explainSurface="practice"
+            // R6 (owner: "sizes too big"): the lesson sheet's compact look
+            // (question 17, 52pt options, « Bonne réponse ! ») here too.
+            compact
           />
         </ExplainProvider>
       </SafeAreaView>
@@ -827,7 +830,7 @@ export default function QuizzesScreen() {
                       <Label>{t(dueAll > 1 ? 'Erreurs à revoir' : 'Erreur à revoir', 'Erè pou revize')}</Label>
                       <StatNumber value={dueAll} size={28} style={{ marginTop: 2 }} />
                       {reviewSubline || (reviewIsCourse && weakest) ? (
-                        <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
+                        <Text numberOfLines={2} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{reviewSubline || weakest?.ch.title}</Text>
                       ) : null}
                     </View>
                     <Icon as={RotateCcw} color={colors.azure} size="lg" />
