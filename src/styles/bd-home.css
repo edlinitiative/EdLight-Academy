@@ -213,3 +213,59 @@
 .bd-home-facts { display: grid !important; grid-template-columns: 1fr 1fr; row-gap: 18px; max-width: 440px; }
 .bd-home-facts .bd-stat + .bd-stat { margin-left: 0; padding-left: 0; border-left: 0; }
 .bd-home-facts .bd-stat:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--bd-rule); }
+
+/* Three ways in, each with students (2026-12-30). */
+.bd-home-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bd-home-ways .bd-home-way { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 0 0 16px; border: 0; border-radius: 10px; overflow: hidden; background: var(--bd-fill); }
+.bd-home-way img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 25%; margin-bottom: 14px; }
+.bd-home-ways .bd-home-way__title, .bd-home-ways .bd-home-way__count { width: auto; padding: 0 16px; text-align: left; }
+.bd-home-ways .bd-home-way__count { margin-top: 4px; }
+.bd-home-night .bd-home-night__btn { background: #ffc23d; color: #142440; }
+.bd-home-night .bd-home-night__btn:hover { background: #ffd169; }
+@media (max-width: 640px) {
+  .bd-home-ways { grid-template-columns: 1fr; gap: 10px; }
+  .bd-home-ways .bd-home-way { flex-direction: row; flex-wrap: wrap; align-content: center; padding: 0; min-height: 112px; }
+  .bd-home-way img { width: 112px; height: 112px; aspect-ratio: 1; margin: 0; }
+  .bd-home-ways .bd-home-way__title { flex: 1; align-self: center; }
+  .bd-home-ways .bd-home-way__count { display: none; }
+}
+@media (max-width: 640px) {
+  .bd-home-ways .bd-home-way { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 0; align-items: stretch; }
+  .bd-home-way img { grid-row: 1 / span 2; }
+  .bd-home-ways .bd-home-way__title { grid-column: 2; align-self: end; }
+  .bd-home-ways .bd-home-way__count { display: block; grid-column: 2; align-self: start; }
+}
+
+.bd-home-hero { align-items: start; }
+.bd-home-ways picture { display: block; width: 100%; }
+.bd-home-way img { aspect-ratio: 4 / 3; display: block; }
+.bd-home-ways img.bd-home-way__souri { object-position: 50% 8%; }
+.bd-home-ways img.bd-home-way__ansanm { object-position: 50% 10%; }
+.bd-home-ways .bd-home-way__title { padding-bottom: 0; }
+.bd-home-grid .bd-tile .bd-board { background: var(--bd-fill); padding: 8px; border-radius: 10px; }
+.bd-home-grid .bd-tile .bd-board img { border-radius: 4px; }
+.app-shell:has(.bd-home-night) .bd-foot { margin-top: 0 !important; }
+@media (max-width: 640px) {
+  .bd-home-ways .bd-home-way { grid-template-rows: none; align-items: center; min-height: 0; }
+  .bd-home-ways picture { grid-row: auto; width: 112px; }
+  .bd-home-way img { width: 112px; height: 112px; aspect-ratio: 1; object-position: 50% 50%; }
+  .bd-home-ways .bd-home-way__title { align-self: center; }
+  .bd-home-night .bd-home-night__city { display: flex; gap: 14px; margin-top: 24px; }
+  .bd-home-night__city > :nth-child(n + 5) { display: none; }
+}
+.bd-home .bd-home-night { margin-top: 56px; }
+@media (max-width: 640px) {
+  .bd-home .bd-home-night { margin-top: 32px; }
+}
+@media (max-width: 640px) {
+  .bd-home-ways .bd-home-way picture img { object-position: 50% 50%; }
+}
+@media (min-width: 900px) {
+  .bd-home-hero { row-gap: 40px; }
+  .bd-home-hero .bd-home-facts { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); max-width: none; margin-top: 0; }
+  .bd-home-hero .bd-home-facts .bd-stat:not(:first-child) { padding-left: 24px; border-left: 1px solid var(--bd-rule); }
+}
+:root:not([data-theme="dark"]) .bd-home-grid .bd-tile .bd-board { background: var(--bd-rule); }
+@media (max-width: 899px) {
+  .bd-home-hero .bd-home-facts { margin-top: 0; }
+}
