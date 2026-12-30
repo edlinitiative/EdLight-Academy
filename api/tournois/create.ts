@@ -32,6 +32,7 @@ import {
   validateTournamentInput,
   type TournamentConfig,
 } from '../../shared/tournois/config';
+import { templateFor } from '../../shared/tournois/themes';
 import {
   bracketRoundCount,
   buildSchedule,
@@ -292,6 +293,7 @@ export default async function handler(
       startsAt: cfg.startsAt,
       role: 'creator',
       joinedAt: now,
+      theme: templateFor(cfg).id,
     });
     return { pin };
   });

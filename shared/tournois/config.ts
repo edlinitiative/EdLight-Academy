@@ -12,6 +12,8 @@
  * visibility public or not."
  */
 
+import { isTournamentTheme, type TournamentTheme } from './themes';
+
 /**
  * The four shapes a tournament can take.
  *
@@ -105,6 +107,8 @@ export interface TournamentConfig {
   maxPlayers: number;
   /** The creator is also a player (a student organising) — off for a teacher who only hosts. */
   creatorPlays: boolean;
+  /** The template's identity (./themes). Absent on web and older creations. */
+  theme?: TournamentTheme;
 }
 
 export type ValidationResult =
@@ -192,6 +196,9 @@ export function validateTournamentInput(
   const maxPlayers = input.maxPlayers == null ? pLim.max : intIn(input.maxPlayers, pLim.min, pLim.max);
   if (maxPlayers == null) errors.push('maxPlayers');
 
+  if (input.theme !== undefined && !isTournamentTheme(input.theme)) errors.push('theme');
+  const theme = isTournamentTheme(input.theme) ? input.theme : null;
+
   if (errors.length) return { ok: false, errors };
 
   return {
@@ -214,6 +221,8 @@ export function validateTournamentInput(
       roundCount: roundCount || 0,
       maxPlayers: maxPlayers as number,
       creatorPlays: input.creatorPlays !== false,
+      // Only written when chosen, like teamAggregate.
+      ...(theme ? { theme } : {}),
     },
   };
 }

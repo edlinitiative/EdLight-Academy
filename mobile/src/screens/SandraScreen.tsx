@@ -513,17 +513,9 @@ export default function SandraScreen({
       ) : null}
       <SandraFace size={40} online={!!user} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, letterSpacing: -0.4, color: colors.ink }}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 23, letterSpacing: -0.4, color: colors.ink }}>
             Sandra
           </Text>
-          <View style={{ }}>
-            <Text style={{ fontFamily: fonts.headingBold, fontSize: 13, lineHeight: 17, color: isDark ? colors.ink : colors.azureInk }}>IA</Text>
-          </View>
-        </View>
-        <Text numberOfLines={2} style={[typeScale.caption, { color: colors.muted }]}>
-          {t('Ta tutrice / répond en français ou en kreyòl', 'Titris ou / reponn an franse oswa an kreyòl')}
-        </Text>
       </View>
       {user && messages.length > 0 ? (
         <PressableScale

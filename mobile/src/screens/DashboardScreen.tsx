@@ -94,16 +94,6 @@ type Nav = BottomTabNavigationProp<TabParamList>;
 /** Page gutter (Direction A: 20). Sections carry their own 28pt top (SectionTitle). */
 const GUTTER = 20;
 
-const DAYS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-const DAYS_HT = ['Dimanch', 'Lendi', 'Madi', 'Mèkredi', 'Jedi', 'Vandredi', 'Samdi'];
-const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-const MONTHS_HT = ['jan.', 'fev.', 'mas', 'avr.', 'me', 'jen', 'jiy.', 'out', 'sept.', 'okt.', 'nov.', 'des.'];
-/** "Dimanche 28 déc." — the date line over the greeting. */
-export function homeDateLine(d: Date, isCreole: boolean): string {
-  const days = isCreole ? DAYS_HT : DAYS_FR;
-  const months = isCreole ? MONTHS_HT : MONTHS_FR;
-  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
-}
 /**
  * A course section that could not load (audit #5): said locally, with its own
  * retry — the rest of Home (daily activity, Arena, review, shortcuts) stays.
@@ -408,7 +398,6 @@ export default function DashboardScreen() {
   // Streak row (A): this week's dots, the flame count, and the weekly rank
   // when the board holds this week's entry — real data only, never a guess.
   const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
-  const dateLine = homeDateLine(new Date(), isCreole);
   // The next step's action, in thumb reach (A): "Reprendre" / "Commencer".
   const nextModel = useNextStepModel(nextStep, { onOpenReview: () => setReviewOpen(true), reviewDue: 0 });
   const goLeaderboard = () => { tapLight(); (navigation as any).navigate('Leaderboard'); };
@@ -1071,11 +1060,11 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
         }
       >
-        {/* 1. Header (Ted: no greeting): the date left, Sandra + search + the avatar right, then the week. */}
+        {/* 1. Header (Ted: no greeting): EdLight left, Sandra + search + the avatar right, then the week. */}
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{dateLine}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>EdLight</Text>
               {/* Real data only (P4-R3): no flame for a 0-day streak; the rank when this week's board has it. */}
               {user?.uid && streakDays >= 1 ? (
                 <IconStat size={17} icon={Flame} value={streakDays}

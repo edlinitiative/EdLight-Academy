@@ -14,6 +14,7 @@ import {
   type TournamentFormat,
   type Visibility,
 } from './config';
+import type { TournamentTheme } from './themes';
 
 /** What a creation form holds. `startsAt` is epoch ms. */
 export interface TournamentDraft {
@@ -32,6 +33,7 @@ export interface TournamentDraft {
   roundHours: number;
   maxPlayers: number;
   creatorPlays: boolean;
+  theme?: TournamentTheme;
 }
 
 /**
@@ -59,6 +61,7 @@ export function creationPayload(d: TournamentDraft): Record<string, unknown> {
       : d.roundHours,
     maxPlayers: bracket ? d.maxPlayers : undefined,
     creatorPlays: d.creatorPlays,
+    ...(d.theme ? { theme: d.theme } : {}),
   };
 }
 

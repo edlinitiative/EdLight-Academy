@@ -131,4 +131,5 @@ export interface MyTournament {
   format: TournamentConfig['format'];
   startsAt: number;
   role: 'creator' | 'player';
+  theme?: TournamentConfig['theme'];
 }

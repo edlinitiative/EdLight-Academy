@@ -2,9 +2,10 @@
  * Render tests for the native tournament creation form and the PIN card.
  */
 import React from 'react';
-import { Share, Text, TextInput } from 'react-native';
-import TournoisCreateForm, { TournoisPinCard } from '../TournoisCreateForm';
+import { Share, Switch, Text, TextInput } from 'react-native';
+import TournoisCreateForm, { TournoisPinCard, type CreationMemory } from '../TournoisCreateForm';
 import { ArenaButton } from '../ArenaKit';
+import ProfileOptionSheet from '../../profile/ProfileOptionSheet';
 import type { TournamentDraft } from '../../../../../shared/tournois/creationInput';
 
 // Full-form renders are slow under a loaded full-suite run; the default 5 s flakes.
@@ -25,6 +26,9 @@ const renderer: { create(element: React.ReactElement): ReactTestRenderer } =
 const { act }: { act(callback: () => unknown): any } = require('react-test-renderer');
 
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(() => Promise.resolve()),
@@ -57,24 +61,44 @@ function mount(ht = false, onSubmit = jest.fn(async (_: TournamentDraft) => true
   let tree!: ReactTestRenderer;
   act(() => {
     tree = renderer.create(
-      <TournoisCreateForm ht={ht} busy={false} onSubmit={onSubmit} now={() => NOW} />,
+      <TournoisCreateForm ht={ht} busy={false} onSubmit={onSubmit} onClose={() => {}} now={() => NOW} />,
     );
   });
   return { tree, onSubmit };
 }
 
+const byId = (tree: ReactTestRenderer, id: string) =>
+  tree.root.findAll((n) => n.props.testID === id && typeof n.props.onPress === 'function')[0];
+const tap = (tree: ReactTestRenderer, id: string) =>
+  act(() => {
+    byId(tree, id).props.onPress();
+  });
+const sheet = (tree: ReactTestRenderer) => tree.root.findAllByType(ProfileOptionSheet)[0];
+/** Open a row and choose from its sheet, the way a tap does. */
+const choose = (tree: ReactTestRenderer, row: string, ...keys: string[]) => {
+  tap(tree, `tournois-row-${row}`);
+  act(() => {
+    sheet(tree).props.onSave(keys);
+    sheet(tree).props.onClose();
+  });
+};
+const name = (tree: ReactTestRenderer, value: string, label = 'Nom du tournoi') =>
+  act(() => input(tree, label).props.onChangeText(value));
+const create = (tree: ReactTestRenderer) =>
+  act(async () => {
+    byId(tree, 'tournois-submit').props.onPress();
+  });
+
 describe('TournoisCreateForm', () => {
-  it('opens on the one-tap Rapide preset and creates a public solo tournament', async () => {
+  it('needs only a name: the Classique template sets the rest', async () => {
     const { tree, onSubmit } = mount();
-    expect(button(tree, 'Rapide').props.selected).toBe(true);
-    expect(button(tree, 'Personnaliser').props.selected).toBe(false);
-    act(() => input(tree, 'Nom du tournoi').props.onChangeText('Défi du vendredi'));
-    await act(async () => {
-      button(tree, 'Créer le tournoi').props.onPress();
-    });
+    name(tree, 'Défi du vendredi');
+    await create(tree);
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Défi du vendredi',
+        theme: 'classique',
+        format: 'live',
         visibility: 'public',
         teamRule: 'solo',
         startsAt: NOW + 10 * 60_000,
@@ -82,75 +106,141 @@ describe('TournoisCreateForm', () => {
     );
   });
 
-  it('Personnaliser exposes every web option with selected states', async () => {
+  it('a template changes how it plays and keeps the name and the people', async () => {
     const { tree, onSubmit } = mount();
-    press(tree, 'Personnaliser');
-    for (const label of [
-      'En direct', 'Fenêtre ouverte', 'Manches', 'Élimination',
-      'Maths éclair', 'Sciences & Nature', '30', '15 s',
-      'Dans 20 min', 'Demain 18 h',
-      'Chacun pour soi', 'École contre école', 'Classe contre classe',
-      'Public', 'Non listé', 'Privé (PIN)',
-      'Je joue aussi', 'J’organise seulement',
-    ])
-      expect(buttons(tree).some((b) => b.props.label === label)).toBe(true);
-    expect(input(tree, 'Date de début (année-mois-jour)')).toBeTruthy();
-    expect(input(tree, 'Heure de début (heures:minutes)')).toBeTruthy();
-    expect(texts(tree).some((s) => s.startsWith('Calendrier généré'))).toBe(true);
-
-    // Private class room, school vs school, best 3, rounds.
-    press(tree, 'Privé (PIN)');
-    expect(button(tree, 'Privé (PIN)').props.selected).toBe(true);
-    expect(button(tree, 'Public').props.selected).toBe(false);
-    press(tree, 'École contre école');
-    press(tree, '3 meilleurs');
-    press(tree, 'Manches');
-    press(tree, '7');
-    expect(button(tree, '7').props.selected).toBe(true);
-    press(tree, 'Maths éclair'); // toggle off a default category
-    expect(button(tree, 'Maths éclair').props.selected).toBe(false);
-    act(() => input(tree, 'Nom du tournoi').props.onChangeText('Salle NS3'));
-    act(() => input(tree, 'Date de début (année-mois-jour)').props.onChangeText('2026-10-22'));
-    act(() => input(tree, 'Heure de début (heures:minutes)').props.onChangeText('18:30'));
-    await act(async () => {
-      button(tree, 'Créer le tournoi').props.onPress();
-    });
+    name(tree, 'Semaine Ayiti');
+    choose(tree, 'visibility', 'private');
+    tap(tree, 'tournois-template-ayiti');
+    expect(byId(tree, 'tournois-template-ayiti').props.accessibilityState).toEqual({ selected: true });
+    await create(tree);
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Salle NS3',
-        visibility: 'private',
-        teamRule: 'school',
-        teamSize: 3,
+        title: 'Semaine Ayiti',
+        theme: 'ayiti',
         format: 'rounds',
-        roundCount: 7,
-        categories: ['sciences'],
-        startsAt: new Date(2026, 9, 22, 18, 30).getTime(),
+        visibility: 'private',
+        categories: ['histoire_haiti', 'geo_haiti', 'culture_haiti', 'personnalites_haiti'],
       }),
+    );
+  });
+
+  it('every web option is reachable from a row', async () => {
+    const { tree, onSubmit } = mount();
+    name(tree, 'Salle NS3');
+    choose(tree, 'format', 'rounds');
+    choose(tree, 'categories', 'sciences');
+    choose(tree, 'count', '15', '30');
+    choose(tree, 'rounds', '7');
+    choose(tree, 'roundHours', '48');
+    tap(tree, 'tournois-row-more');
+    choose(tree, 'teamRule', 'school');
+    choose(tree, 'teamSize', '3');
+    choose(tree, 'visibility', 'unlisted');
+    act(() => tree.root.findAllByType(Switch)[0].props.onValueChange(false));
+    const day = new Date(2026, 9, 22).getTime();
+    const at = new Date(2026, 9, 22, 18, 30).getTime();
+    tap(tree, 'tournois-row-start');
+    tap(tree, `tournois-day-${day}`);
+    tap(tree, `tournois-time-${at}`);
+    await create(tree);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'rounds', categories: ['sciences'], questionCount: 15, secondsPerQuestion: 30,
+        roundCount: 7, roundHours: 48, teamRule: 'school', teamSize: 3,
+        visibility: 'unlisted', creatorPlays: false, startsAt: at,
+      }),
+    );
+    expect(texts(tree).some((s) => s.includes('jusqu’au '))).toBe(true);
+  });
+
+  it('a knockout asks for a player cap instead of a team mode', () => {
+    const { tree } = mount();
+    tap(tree, 'tournois-template-finale');
+    tap(tree, 'tournois-row-more');
+    expect(byId(tree, 'tournois-row-players')).toBeTruthy();
+    expect(byId(tree, 'tournois-row-teamRule')).toBeUndefined();
+  });
+
+  it('resends the identical draft after a lost receipt', async () => {
+    let clock = NOW;
+    const onSubmit = jest.fn(async (_: TournamentDraft) => false);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <TournoisCreateForm ht={false} busy={false} onSubmit={onSubmit} onClose={() => {}} now={() => clock} />,
+      );
+    });
+    name(tree, 'Défi');
+    await create(tree);
+    clock += 30_000;
+    await create(tree);
+    expect(onSubmit.mock.calls[1][0]).toEqual(onSubmit.mock.calls[0][0]);
+  });
+
+  it('counts the ten minutes from the tap, however long the page sat', async () => {
+    let clock = NOW;
+    const onSubmit = jest.fn(async (_: TournamentDraft) => true);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <TournoisCreateForm ht={false} busy={false} onSubmit={onSubmit} onClose={() => {}} now={() => clock} />,
+      );
+    });
+    name(tree, 'Défi');
+    clock += 9 * 60_000;
+    await create(tree);
+    expect(onSubmit.mock.calls[0][0].startsAt).toBe(clock + 10 * 60_000);
+  });
+
+  it('a template leaves hand-picked settings alone', async () => {
+    const { tree, onSubmit } = mount();
+    name(tree, 'Salle NS3');
+    choose(tree, 'categories', 'sciences');
+    tap(tree, 'tournois-template-ayiti');
+    await create(tree);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ theme: 'ayiti', format: 'rounds', categories: ['sciences'] }),
+    );
+  });
+
+  it('keeps the draft and the hand-picked settings through a close', async () => {
+    const keep: CreationMemory = { current: null };
+    const onSubmit = jest.fn(async (_: TournamentDraft) => true);
+    const open = () => {
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(
+          <TournoisCreateForm ht={false} busy={false} keep={keep} onSubmit={onSubmit} onClose={() => {}} now={() => NOW} />,
+        );
+      });
+      return tree;
+    };
+    const first = open();
+    name(first, 'Salle NS3');
+    choose(first, 'categories', 'sciences');
+    const again = open();
+    tap(again, 'tournois-template-ayiti');
+    await create(again);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Salle NS3', theme: 'ayiti', categories: ['sciences'] }),
     );
   });
 
   it('refuses invalid input locally and names the fields', async () => {
     const { tree, onSubmit } = mount();
-    press(tree, 'Personnaliser');
-    press(tree, 'Maths éclair');
-    press(tree, 'Sciences & Nature');
-    act(() => input(tree, 'Heure de début (heures:minutes)').props.onChangeText('99:99'));
-    await act(async () => {
-      button(tree, 'Créer le tournoi').props.onPress();
-    });
+    choose(tree, 'categories');
+    await create(tree);
     expect(onSubmit).not.toHaveBeenCalled();
     const all = texts(tree);
-    expect(all).toContain('Le nom doit avoir 3 à 60 caractères.');
-    expect(all).toContain('Choisis au moins une catégorie.');
-    expect(all.some((s) => s.startsWith('Date AAAA-MM-JJ'))).toBe(true);
+    expect(all).toContain('Donne un nom (3 à 60 lettres).');
+    expect(all).toContain('Choisis au moins un thème.');
   });
 
   it('renders in Kreyòl', () => {
     const { tree } = mount(true);
-    expect(button(tree, 'Rapid').props.selected).toBe(true);
-    press(tree, 'Pèsonalize');
-    expect(buttons(tree).some((b) => b.props.label === 'Prive (PIN)')).toBe(true);
-    expect(button(tree, 'Kreye tounwa a')).toBeTruthy();
+    expect(input(tree, 'Non tounwa a')).toBeTruthy();
+    expect(texts(tree)).toContain('Nouvo tounwa');
+    expect(texts(tree)).toContain('Kreye tounwa a');
   });
 });
 

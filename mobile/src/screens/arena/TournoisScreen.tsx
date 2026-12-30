@@ -2,22 +2,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
+  Modal,
   ScrollView,
   Share,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { InlineError } from '../../components/states/ErrorState';
 import ArenaBandHeader, { ARENA_BAND } from '../../components/arena/ArenaBandHeader';
 import { calendarParts } from '../../components/arena/ArenaCompetitions';
 import SectionTitle from '../../components/ui/SectionTitle';
 import PressableScale from '../../components/ui/PressableScale';
 import AppIcon from '../../components/ui/Icon';
-import { GameArt } from '../../components/games/gameArt';
-import { fonts } from '../../theme/theme';
+import { GameArt, gameArtSpec, gameMotif } from '../../components/games/gameArt';
+import { fonts, useTheme } from '../../theme/theme';
 import useStore from '../../contexts/store';
 import {
   ArenaScreen,
@@ -28,10 +30,14 @@ import {
 } from '../../components/arena/ArenaKit';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import * as service from '../../services/tournoisService';
+import { setStatusBarStyle } from 'expo-status-bar';
 import type { Match } from '../../../../shared/tournois/bracket';
 import TournoisCreateForm, {
   TournoisPinCard,
+  type CreationMemory,
 } from '../../components/arena/TournoisCreateForm';
+import TournamentPoster from '../../components/arena/TournamentPoster';
+import { TOURNAMENT_TEMPLATES, templateFor, type TournamentTemplate } from '../../../../shared/tournois/themes';
 import type { TournamentDraft } from '../../../../shared/tournois/creationInput';
 import { useTrivia } from '../../hooks/useTrivia';
 import {
@@ -53,6 +59,8 @@ import { answerCue } from '../../../../shared/competition/presentation';
 import { CORNER } from '../../theme/theme';
 
 export default function TournoisScreen() {
+  const insets = useSafeAreaInsets();
+  const { isDark } = useTheme(); // also repaints the board palette on a theme switch
   const navigation = useNavigation<any>(),
     route = useRoute<any>();
   const uid = useStore((s) => s.user?.uid);
@@ -84,6 +92,8 @@ export default function TournoisScreen() {
   const [now, setNow] = useState(Date.now()),
     [offset, setOffset] = useState(0);
   const [creating, setCreating] = useState(false);
+  /** What was typed on the creation page, kept while it is closed. */
+  const kept = useRef<CreationMemory>({ current: null }).current;
   const [createFields, setCreateFields] = useState<string[]>([]);
   /** The room just created here: its PIN is shown once the room opens. */
   const [created, setCreated] = useState<{
@@ -140,9 +150,11 @@ export default function TournoisScreen() {
     setPin(route.params?.pin ?? '');
   }, [route.params?.tournamentId, route.params?.pin]);
   useEffect(() => {
+    // Nothing on the creation page counts down; do not redraw it 4 times a second.
+    if (creating) return;
     const timer = setInterval(() => setNow(Date.now() + offset), 250);
     return () => clearInterval(timer);
-  }, [offset]);
+  }, [offset, creating]);
   const synchronize = useCallback(async () => {
     if (!tid) return;
     const serverNow = await service.tick(tid);
@@ -287,6 +299,11 @@ export default function TournoisScreen() {
       navigation.setParams({ tournamentId: out.tid, pin: undefined });
       await synchronize();
     });
+  const openCreate = () => {
+    setError('');
+    setCreateFields([]);
+    setCreating(true);
+  };
   const submitCreation = async (draft: TournamentDraft) => {
     let done = false;
     await run(async () => {
@@ -299,6 +316,7 @@ export default function TournoisScreen() {
       setCreateFields(res.ok ? [] : res.fields || []);
       const out = check(res);
       done = true;
+      kept.current = null;
       setCreated({
         tid: out.tid,
         pin: out.pin,
@@ -311,6 +329,12 @@ export default function TournoisScreen() {
     });
     return done;
   };
+  /** Back to the navy band, which the page covered: light clock again. */
+  const closeCreate = () => {
+    setError('');
+    setCreating(false);
+    setStatusBarStyle('light');
+  };
   if (viewUid !== uid)
     return (
       <ArenaScreen world={false}>
@@ -320,7 +344,7 @@ export default function TournoisScreen() {
       </ArenaScreen>
     );
   // One row of a tournament list: a calendar chip, the title, one meta line.
-  const tourRow = (key: string, at: number, title: string, meta: string, onPress: () => void, first: boolean) => {
+  const tourRow = (key: string, at: number, title: string, meta: string, onPress: () => void, first: boolean, look: TournamentTemplate) => {
     const cal = calendarParts(at, ht);
     return (
       <PressableScale
@@ -331,11 +355,11 @@ export default function TournoisScreen() {
         accessibilityLabel={[title, meta, cal ? `${cal.day} ${cal.month}` : ''].filter(Boolean).join(', ')}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.bg }}
       >
-        <View style={{ width: 44, height: 48, borderRadius: CORNER, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 44, height: 48, borderRadius: CORNER, backgroundColor: look.bg, alignItems: 'center', justifyContent: 'center' }}>
           {cal ? (
             <>
-              <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, color: C.ink }}>{cal.day}</Text>
-              <Text style={{ fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: C.muted }}>{cal.month}</Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, color: '#FFFFFF' }}>{cal.day}</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 16, color: look.accent }}>{cal.month}</Text>
             </>
           ) : null}
         </View>
@@ -348,13 +372,9 @@ export default function TournoisScreen() {
     );
   };
   const landing = !tid;
-  return (
-    <ArenaScreen world={false}>
-      {landing ? (
-        // TF 66 item 18 ("not premium, not sure what it is"): the Arène band says
-        // what this is in one line, and joining with a PIN sits right in it.
+  // TF 66 item 18: what this is in one line, joining with a PIN right in it.
+  const band = landing ? (
         <ArenaBandHeader
-          hostPadsTop
           testID="tournois-band"
           onBack={() => navigation.goBack()}
           backLabel={t('Arène', 'Arèn')}
@@ -388,20 +408,27 @@ export default function TournoisScreen() {
             </PressableScale>
           </View>
         </ArenaBandHeader>
+  ) : null;
+  return (
+    <ArenaScreen world={false} edges={landing ? [] : ['top']}>
+      {landing ? (
+        // The band scrolls with the page; only the navy under the status bar stays.
+        <View style={{ height: insets.top, backgroundColor: ARENA_BAND.navy }} />
       ) : (
         /* The shared pushed-screen header: back arrow + crumb, then a compact 22 title. */
         <ArenaHeader
           onBack={() => navigation.goBack()}
           backLabel={t('Arène', 'Arèn')}
           crumb={tournament ? t('Arène / Tournois entre amis', 'Arèn / Tounwa ant zanmi') : t('Arène', 'Arèn')}
-          title={tournament?.title || t('Tournois entre amis', 'Tounwa ant zanmi')}
+          title={tournament ? t('Tournoi', 'Tounwa') : t('Tournois entre amis', 'Tounwa ant zanmi')}
         />
       )}
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: landing ? 20 : 8, paddingBottom: 60, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: landing ? 0 : 8, paddingBottom: 60, gap: 16 }}
       >
+        {band ? <View style={{ marginHorizontal: -ARENA_GUTTER, marginTop: -insets.top, marginBottom: 4 }}>{band}</View> : null}
         {/* Landing: a PIN / create failure is one compact inline row (R7). */}
         {error && !tid ? <InlineError message={service.errorMessage(error, ht)} /> : null}
         {error && tid ? (
@@ -450,34 +477,43 @@ export default function TournoisScreen() {
         ) : null}
         {!tid ? (
           <>
-            {/* Create: one filled tile with the room art. */}
+            {/* Create: the screen's main action; it opens the dedicated page. */}
             <PressableScale
               testID="tournois-create"
-              onPress={() => (uid ? setCreating(!creating) : signIn())}
+              onPress={() => (uid ? openCreate() : signIn())}
               pressedScale={0.98}
               accessibilityRole="button"
-              accessibilityState={{ expanded: creating }}
               accessibilityLabel={t('Créer un tournoi ou une salle privée', 'Kreye yon tounwa oswa yon sal prive')}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: C.surface }}
+              style={{ gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: isDark ? ARENA_BAND.raised : ARENA_BAND.navy }}
             >
-              <GameArt gameId="arena-champ" size={52} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: C.ink }}>{t('Créer un tournoi', 'Kreye yon tounwa')}</Text>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted }}>
-                  {t('Salle privée ou public / tu reçois un PIN à partager', 'Sal prive oswa piblik / ou resevwa yon PIN pou pataje')}
-                </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: ARENA_BAND.text }}>{t('Créer un tournoi', 'Kreye yon tounwa')}</Text>
+                <AppIcon as={ChevronRight} color={ARENA_BAND.text} size="sm" />
               </View>
-              {/* R7: no "+" mark (UPDATE 2): a chevron that turns when the form opens. */}
-              <AppIcon as={creating ? ChevronDown : ChevronRight} color={C.muted} size="sm" />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {TOURNAMENT_TEMPLATES.map((tpl) => {
+                  const Motif = gameMotif(tpl.art);
+                  return <Motif key={tpl.id} size={44} tone={gameArtSpec(tpl.art).tone} />;
+                })}
+              </View>
             </PressableScale>
-            {creating ? (
-              <TournoisCreateForm
-                ht={ht}
-                busy={busy}
-                serverFields={createFields}
-                onSubmit={submitCreation}
-              />
-            ) : null}
+            <Modal visible={creating} animationType="slide" onRequestClose={closeCreate}>
+              {creating ? (
+                <TournoisCreateForm
+                  ht={ht}
+                  busy={busy}
+                  serverFields={createFields}
+                  error={error && error !== 'invalid' ? service.errorMessage(error, ht) : null}
+                  onSubmit={submitCreation}
+                  keep={kept}
+                  onEdit={() => {
+                    setError('');
+                    setCreateFields([]);
+                  }}
+                  onClose={closeCreate}
+                />
+              ) : null}
+            </Modal>
             {uid ? (
               <View>
                 <SectionTitle title={t('Tes tournois', 'Tounwa ou yo')} style={{ marginTop: 8 }} />
@@ -495,7 +531,7 @@ export default function TournoisScreen() {
                   {mine.map((row, i) => tourRow(
                     row.tid, row.startsAt, row.title,
                     [row.role === 'creator' ? t('Créé par toi', 'Ou kreye l') : t('Joueur', 'Jwè'), service.formatLabel(row.format, ht)].join(' / '),
-                    () => setTid(row.tid), i === 0,
+                    () => setTid(row.tid), i === 0, templateFor(row),
                   ))}
                 </View>
                 )}
@@ -509,7 +545,7 @@ export default function TournoisScreen() {
                 <View testID="tournois-public-empty" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
                   <GameArt gameId="arena-live" size={44} />
                   <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>
-                    {t('Aucun tournoi public pour l’instant. Crée le premier.', 'Pa gen tounwa piblik pou kounye a. Kreye premye a.')}
+                    {t('Aucun tournoi public pour l’instant.', 'Pa gen tounwa piblik pou kounye a.')}
                   </Text>
                 </View>
               ) : (
@@ -517,7 +553,7 @@ export default function TournoisScreen() {
                   {events.map((row, i) => tourRow(
                     row.id, row.startsAt, row.title,
                     [row.state === 'running' ? t('En cours', 'An kou') : service.formatLabel(row.format, ht), row.playerCount > 0 ? t(`${row.playerCount} joueur${row.playerCount > 1 ? 's' : ''}`, `${row.playerCount} jwè`) : ''].filter(Boolean).join(' / '),
-                    () => setTid(row.id), i === 0,
+                    () => setTid(row.id), i === 0, templateFor(row),
                   ))}
                 </View>
               )}
@@ -552,11 +588,18 @@ export default function TournoisScreen() {
               </ArenaPanel>
             ) : null}
             {tournament ? (
+              <TournamentPoster
+                testID="tournois-identity"
+                template={templateFor(tournament)}
+                title={tournament.title}
+                lines={[
+                  t(`${service.formatLabel(tournament.format, ht)} / ${tournament.questionCount} questions / ${tournament.secondsPerQuestion} s`, `${service.formatLabel(tournament.format, ht)} / ${tournament.questionCount} kesyon / ${tournament.secondsPerQuestion} s`),
+                  haitiDate(tournament.startsAt)[ht ? 1 : 0],
+                ]}
+              />
+            ) : null}
+            {tournament ? (
               <ArenaPanel>
-                {label(
-                  service.formatLabel(tournament.format, ht),
-                  service.formatLabel(tournament.format, ht),
-                )}
                 <Text style={[arenaType.status, { color: C.muted }]}>
                   {haitiDate(tournament.startsAt)[ht ? 1 : 0]} /{' '}
                   {enumLabel(TOURNAMENT_STATE, tournament.state)[ht ? 1 : 0]} /{' '}
