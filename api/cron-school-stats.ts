@@ -154,15 +154,19 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
   const detailed = [...perSchool.values()].filter((u) => u.length >= min).flat();
 
   if (detailed.length) {
-    const [users, profiles, streaks] = await Promise.all([
+    const [users, profiles, streaks, allTime] = await Promise.all([
       getAllChunked(db, detailed.map((u) => `users/${u}`), ['grade', 'showInSchoolTop']),
       getAllChunked(db, detailed.map((u) => `users/${u}/gamification/profile`), ['leaderboard', 'games']),
       getAllChunked(db, detailed.map((u) => `users/${u}/streaks/global`), ['currentStreak', 'lastActivityDate']),
+      // The week's entry carries `hidden` as it was then; a student hidden
+      // since is only visible on the all-time entry.
+      getAllChunked(db, detailed.map((u) => `leaderboards/all-time/entries/${u}`), ['hidden']),
     ]);
     const staleBefore = dayStr(now - 2 * DAY);
     detailed.forEach((uid, i) => {
       const f = facts.get(uid) as StudentFacts;
-      const u = users[i]; const p = profiles[i]; const s = streaks[i];
+      const u = users[i]; const p = profiles[i]; const s = streaks[i]; const a = allTime[i];
+      if (a && a.exists !== false && a.get('hidden') === true) f.hidden = true;
       if (u && u.exists !== false) {
         f.grade = str(u.get('grade'));
         f.showInSchoolTop = u.get('showInSchoolTop') !== false;
