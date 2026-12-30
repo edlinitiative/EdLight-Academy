@@ -207,11 +207,16 @@ interface CardSource {
   /** On the public board (not hidden): may be suggested by school. */
   onBoard: boolean;
   schoolKey: string | null;
+  /** The student's own school, server-side only (their own suggestions query); never on a card when off the board. */
+  schoolRaw: string | null;
   grade: string | null;
 }
 
 /**
- * What other students see: alias + avatar + school. The alias is the board
+ * What other students see: alias + avatar + school. The school only when the
+ * student is on the public board (R7 privacy: a student hidden from the
+ * classement never has their school shown, not to friends, code lookups,
+ * contact matches or duel partners). The alias is the board
  * alias (unless hidden), else the alias they chose, else their first name —
  * the same rule the Arena and duels publish (shared/alias.ts). Never the
  * full name, class, email or phone.
@@ -239,9 +244,10 @@ export async function cardSources(db: Db, uids: string[]): Promise<Map<string, C
     else alias = defaultAlias(typeof user?.full_name === 'string' ? user.full_name : typeof user?.name === 'string' ? user.name : null);
     const schoolRaw = (typeof lb.school === 'string' && lb.school) || (onBoard && typeof entry!.school === 'string' && entry!.school) || null;
     out.set(uid, {
-      card: { uid, alias, avatar: cleanAvatar(user?.avatar) ?? null, school: schoolRaw ? String(schoolRaw).slice(0, 80) : null },
+      card: { uid, alias, avatar: cleanAvatar(user?.avatar) ?? null, school: onBoard && schoolRaw ? String(schoolRaw).slice(0, 80) : null },
       onBoard,
       schoolKey: schoolRaw ? schoolKey(String(schoolRaw)) || null : null,
+      schoolRaw: schoolRaw ? String(schoolRaw).slice(0, 80) : null,
       grade: typeof user?.grade === 'string' ? user.grade : null,
     });
   });
@@ -655,7 +661,7 @@ export function rankSuggestions(
 
 export async function suggestions(db: Db, uid: string, now: number = Date.now()): Promise<{ suggestions: FriendSuggestion[] }> {
   const meSrc = (await cardSources(db, [uid])).get(uid);
-  const mySchoolRaw = meSrc?.card.school ?? null;
+  const mySchoolRaw = meSrc?.schoolRaw ?? null;
   const myInviteSchool = await syncOwnSchoolKey(db, uid, meSrc?.schoolKey ?? null, now);
 
   const [friendsSnap, outSnap, inSnap, challenged, challengedMe, schoolSnap, blocked] = await Promise.all([

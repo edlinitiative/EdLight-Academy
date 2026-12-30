@@ -36,6 +36,7 @@ import { eraseCompetitionAccount } from '../_lib/competitionAccountDeletion';
 import { eraseClassAccount } from '../_lib/classSpaces';
 import { eraseProgressShares } from '../_lib/progressShare';
 import { eraseAmbassadorAccount } from '../_lib/ambassadors';
+import { setSchoolTopVisibility } from '../school-stats-visibility';
 import { eraseFriendsAccount } from '../_lib/friends';
 
 /** Delete an array of doc refs in chunked batches (Firestore caps at 500/batch). */
@@ -92,6 +93,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   // Friendships on BOTH sides, requests, friend code, contact index (reads users/{uid}/friends).
   await step('friends', () => eraseFriendsAccount(db, uid));
 
+  // School tops: drop the student's row from any published school doc, then the
+  // server-only member map (before the user tree, which the removal reads).
+  await step('school_stats', async () => {
+    await setSchoolTopVisibility(db as any, uid, false);
+    await db.collection('schoolStatsMembers').doc(uid).delete();
+  });
   await step('user_tree', () => db.recursiveDelete(db.collection('users').doc(uid)));
 
   // 2. Leaderboard entries: entry id == uid, one per period. Enumerate periods

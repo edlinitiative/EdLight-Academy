@@ -7,12 +7,12 @@
 const fakeDbHolder: { db: any } = { db: null };
 jest.mock('../_lib/firebaseAdmin', () => ({ getDb: () => fakeDbHolder.db }));
 
-import handler, { runSchoolStats, weekIdOf } from '../cron-school-stats';
-import { memberTag } from '../../shared/schoolStats';
+import handler, { MISSED_RUNS_MAX, runSchoolStats, weekIdOf } from '../cron-school-stats';
+import { lastCompleteWeek, memberTag } from '../../shared/schoolStats';
 
 const NOW = Date.UTC(2026, 11, 29, 4, 40); // Tuesday
 const DAY = 86_400_000;
-const WEEK = weekIdOf(new Date(NOW - DAY));
+const WEEK = lastCompleteWeek(NOW).weekId; // 2026-W52 (Dec 21–27)
 
 type Doc = Record<string, any>;
 
@@ -123,17 +123,33 @@ describe('cron-school-stats handler', () => {
     await handler({ method: 'POST', headers: { 'x-cron-secret': 's3cret' } } as any, r);
     expect(r.statusCode).toBe(200);
     spy.mockRestore();
-    expect(r.body).toEqual({ ok: true, weekId: WEEK, active: 6, detailed: 6, capped: false, schools: 1, regions: 1, deleted: 0, listed: 5 });
+    expect(r.body).toEqual({ ok: true, weekId: WEEK, periodStart: '2026-12-21', periodEnd: '2026-12-27', active: 6, detailed: 6, capped: false, schools: 1, regions: 1, deleted: 0, kept: 0, listed: 5 });
   });
 });
 
 describe('runSchoolStats', () => {
-  it('Monday publishes the past week', () => {
-    expect(weekIdOf(new Date(Date.UTC(2026, 11, 28, 4, 40) - DAY))).toBe('2026-W52');
-    expect(WEEK).toBe('2026-W53');
+  it('every run of a week publishes the same closed week (no one-day Tuesday week)', () => {
+    expect(weekIdOf(new Date(Date.UTC(2026, 11, 28)))).toBe('2026-W53');
+    const mon = lastCompleteWeek(Date.UTC(2026, 11, 28, 4, 40));
+    const tue = lastCompleteWeek(NOW);
+    const sun = lastCompleteWeek(Date.UTC(2027, 0, 3, 23, 59));
+    for (const p of [mon, tue, sun]) expect(p).toMatchObject({ weekId: '2026-W52', periodStart: '2026-12-21', periodEnd: '2026-12-27' });
+    expect(lastCompleteWeek(Date.UTC(2027, 0, 4, 4, 40))).toMatchObject({ weekId: '2026-W53', periodStart: '2026-12-28', periodEnd: '2027-01-03' });
+    // Year boundary: the ISO week 1 of 2026 starts on Monday 29 Dec 2025.
+    expect(lastCompleteWeek(Date.UTC(2026, 0, 6))).toMatchObject({ weekId: '2026-W01', periodStart: '2025-12-29', periodEnd: '2026-01-04' });
   });
 
-  it('writes the school aggregate: subjects of the last 7 days, games, Bac prep, public tournaments only', async () => {
+  it('stamps the period on every document, and byClass never adds up to more than the actives', async () => {
+    const f = fakeDb(seed(8, 'Lycée Pétion', 'u', (i) => ({ user: { grade: i < 5 ? 'NS4' : i < 7 ? 'NS3' : null } })));
+    await runSchoolStats(f.db as any, NOW);
+    const doc = f.sets.find((s) => s.path === 'schoolStats/lycee petion')!.data;
+    expect(doc).toMatchObject({ weekId: '2026-W52', periodStart: '2026-12-21', periodEnd: '2026-12-27' });
+    expect(f.sets.find((s) => s.path === 'regionStats/ouest')!.data).toMatchObject({ periodStart: '2026-12-21', periodEnd: '2026-12-27' });
+    const sum = Object.values(doc.byClass ?? {}).reduce((a: number, b: any) => a + Number(b), 0);
+    expect(sum).toBeLessThanOrEqual(doc.activeThisWeek);
+  });
+
+  it('writes the school aggregate: subjects of the week, games, Bac prep, public tournaments only', async () => {
     const f = fakeDb(seed(6));
     await runSchoolStats(f.db as any, NOW);
     const doc = f.sets.find((s) => s.path === 'schoolStats/lycee petion')!.data;
@@ -182,12 +198,73 @@ describe('runSchoolStats', () => {
     expect(top.find((s: any) => s.alias === 'Alias u0').records).toBe(2);
   });
 
-  it('deletes the documents of schools and regions that fell under the threshold', async () => {
-    const store = { ...seed(5), 'schoolStats/old school': { activeThisWeek: 9 }, 'regionStats/nord': { activeThisWeek: 5 } };
+  it('deletes at once the documents of schools and regions nobody of which was active in the week', async () => {
+    const store = { ...seed(5), 'schoolStats/old school': { weekId: '2026-W51', activeThisWeek: 9 }, 'regionStats/nord': { weekId: '2026-W51', activeThisWeek: 5 } };
     const f = fakeDb(store);
     const out = await runSchoolStats(f.db as any, NOW);
     expect(f.deletes.sort()).toEqual(['regionStats/nord', 'schoolStats/old school']);
     expect(out.deleted).toBe(2);
+  });
+
+  it('keeps a school\'s last good document when its week dips under 5, and deletes it after MISSED_RUNS_MAX runs', async () => {
+    const lastGood = { v: 1, key: 'petite ecole', label: 'Petite École', weekId: '2026-W51', periodStart: '2026-12-14', periodEnd: '2026-12-20', activeThisWeek: 6,
+      topStudents: [{ tag: memberTag('p0', '2026-W51'), alias: 'Alias p0', xpWeek: 90, records: 0, streak: 0 }] };
+    const store: Record<string, any> = { ...seed(5), ...seed(3, 'Petite École', 'p'), 'schoolStats/petite ecole': lastGood,
+      'schoolStatsMembers/p0': { statsId: 'petite ecole', weekId: '2026-W51' } };
+    store['leaderboards/all-time/entries/p0'] = { hidden: false };
+    let f = fakeDb(store);
+    let out = await runSchoolStats(f.db as any, NOW);
+    const kept = f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data;
+    expect(kept).toEqual({ ...lastGood, missedRuns: 1 });
+    expect(f.deletes).not.toContain('schoolStats/petite ecole');
+    expect(f.deletes).not.toContain('schoolStatsMembers/p0');
+    expect(out).toMatchObject({ kept: 1, deleted: 0 });
+    // Second dip: still kept. Third: deleted.
+    store['schoolStats/petite ecole'] = { ...lastGood, missedRuns: 1 };
+    f = fakeDb(store); await runSchoolStats(f.db as any, NOW);
+    expect(f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data.missedRuns).toBe(2);
+    store['schoolStats/petite ecole'] = { ...lastGood, missedRuns: MISSED_RUNS_MAX - 1 };
+    f = fakeDb(store); out = await runSchoolStats(f.db as any, NOW);
+    expect(f.deletes).toEqual(expect.arrayContaining(['schoolStats/petite ecole', 'schoolStatsMembers/p0']));
+    // A newer good week replaces it and resets the count.
+    store['schoolStats/petite ecole'] = { ...lastGood, missedRuns: 2 };
+    f = fakeDb({ ...store, ...seed(6, 'Petite École', 'p') });
+    await runSchoolStats(f.db as any, NOW);
+    const fresh = f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data;
+    expect(fresh).toMatchObject({ weekId: WEEK, activeThisWeek: 6 });
+    expect(fresh.missedRuns).toBeUndefined();
+  });
+
+  it('a kept document never republishes a deleted account (fail closed)', async () => {
+    const tag = (u: string) => memberTag(u, '2026-W51');
+    const lastGood = { v: 1, key: 'petite ecole', label: 'Petite École', weekId: '2026-W51', activeThisWeek: 6,
+      topStudents: ['p0', 'p1'].map((u) => ({ tag: tag(u), alias: `Alias ${u}`, xpWeek: 50, records: 0, streak: 0 })) };
+    const store: Record<string, any> = { ...seed(5), ...seed(4, 'Petite École', 'p'), 'schoolStats/petite ecole': lastGood };
+    for (const u of ['p0', 'p1']) store[`schoolStatsMembers/${u}`] = { statsId: 'petite ecole', weekId: '2026-W51' };
+    store['leaderboards/all-time/entries/p1'] = { hidden: false };
+    delete store['users/p0'];
+    const f = fakeDb(store);
+    await runSchoolStats(f.db as any, NOW);
+    const kept = f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data;
+    expect(kept.topStudents.map((t: any) => t.alias)).toEqual(['Alias p1']);
+  });
+
+  it('a kept document drops the rows of students who have since hidden themselves', async () => {
+    const tag = (u: string) => memberTag(u, '2026-W51');
+    const lastGood = { v: 1, key: 'petite ecole', label: 'Petite École', weekId: '2026-W51', activeThisWeek: 6,
+      topStudents: ['p0', 'p1', 'p2', 'p3'].map((u) => ({ tag: tag(u), alias: `Alias ${u}`, xpWeek: 50, records: 0, streak: 0 })) };
+    const store: Record<string, any> = { ...seed(5), ...seed(4, 'Petite École', 'p'), 'schoolStats/petite ecole': lastGood };
+    for (const u of ['p0', 'p1', 'p2', 'p3']) store[`schoolStatsMembers/${u}`] = { statsId: 'petite ecole', weekId: '2026-W51' };
+    for (const u of ['p1', 'p2', 'p3']) store[`leaderboards/all-time/entries/${u}`] = { hidden: false };
+    store['leaderboards/all-time/entries/p0'] = { hidden: true };
+    store['users/p1'] = { ...store['users/p1'], showInSchoolTop: false };
+    store['users/p2/gamification/profile'] = { leaderboard: { optedIn: false } };
+    const f = fakeDb(store);
+    await runSchoolStats(f.db as any, NOW);
+    const kept = f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data;
+    expect(kept.topStudents.map((t: any) => t.alias)).toEqual(['Alias p3']);
+    expect(f.deletes).toEqual(expect.arrayContaining(['schoolStatsMembers/p0', 'schoolStatsMembers/p1', 'schoolStatsMembers/p2']));
+    expect(f.deletes).not.toContain('schoolStatsMembers/p3');
   });
 
   it('maps each listed student to the document they are listed in (server only), and drops stale rows', async () => {

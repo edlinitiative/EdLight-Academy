@@ -25,6 +25,12 @@
  *    école" (`showInSchoolTop === false`) never appears by alias. They still
  *    count, anonymously, in the totals.
  *  - No per-student timeline: one snapshot per school, overwritten nightly.
+ *
+ * The period (R7): every document covers ONE closed ISO week, Monday to
+ * Sunday (UTC), the last complete one when the cron runs — `periodStart` /
+ * `periodEnd` say which, and the app labels the block with it ("Semaine du 21
+ * au 27 déc."). A week that is still running is never published, so a
+ * Tuesday run can no longer publish a one-day "week".
  */
 import { normalizeName } from './leaderboardAgg';
 
@@ -102,9 +108,17 @@ export interface SchoolStatsDoc {
   key: string;
   label: string;
   weekId: string;
+  /** First and last day (UTC, YYYY-MM-DD) of the closed week the numbers cover. Absent on pre-R7 documents. */
+  periodStart?: string;
+  periodEnd?: string;
+  /** Consecutive runs since this document last qualified (kept, labelled with its own week, until MISSED_RUNS_MAX). */
+  missedRuns?: number;
   updatedAt: number;
   minN: number;
+  /** Students active in the period (every other count is a part of these). */
   activeThisWeek: number;
+  /** XP the school's students earned in the period (the sum over ≥ min students). */
+  xpWeek?: number;
   byClass?: Record<string, number>;
   bacPrep?: number;
   topSubjects?: Array<{ subject: string; students: number }>;
@@ -119,11 +133,56 @@ export interface RegionStatsDoc {
   key: string;
   label: string;
   weekId: string;
+  periodStart?: string;
+  periodEnd?: string;
+  missedRuns?: number;
   updatedAt: number;
   minN: number;
   activeThisWeek: number;
   /** Schools of the department with ≥ min active students, by weekly XP. */
   schools: Array<{ key: string; label: string; active: number; xpWeek: number }>;
+}
+
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** ISO-8601 week id ("2026-W52") of a date, on the UTC calendar (the same algorithm as award.ts). */
+export function isoWeekId(date: Date): string {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const firstDayNum = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDayNum + 3);
+  const week = 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * DAY_MS));
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+export type StatsPeriod = { weekId: string; periodStart: string; periodEnd: string; startMs: number; endMs: number };
+
+/**
+ * The last COMPLETE ISO week at `now` (UTC): Monday 00:00 to the following
+ * Monday 00:00 (endMs, exclusive). Every run from Monday to Sunday of one week
+ * publishes the same, closed, previous week.
+ */
+export function lastCompleteWeek(now: number): StatsPeriod {
+  const midnight = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
+  const dow = (new Date(midnight).getUTCDay() + 6) % 7; // Monday = 0
+  const endMs = midnight - dow * DAY_MS; // this week's Monday
+  const startMs = endMs - 7 * DAY_MS;
+  return { weekId: isoWeekId(new Date(startMs)), periodStart: isoDay(startMs), periodEnd: isoDay(endMs - DAY_MS), startMs, endMs };
+}
+
+/** "2026-W52" → its Monday and Sunday (YYYY-MM-DD), for documents written before periodStart existed. */
+export function weekPeriodOf(weekId: string | null | undefined): { periodStart: string; periodEnd: string } | null {
+  const m = String(weekId ?? '').match(/^(\d{4})-W(\d{2})$/);
+  if (!m) return null;
+  const year = Number(m[1]); const week = Number(m[2]);
+  if (week < 1 || week > 53) return null;
+  const jan4 = Date.UTC(year, 0, 4);
+  const monday1 = jan4 - ((new Date(jan4).getUTCDay() + 6) % 7) * DAY_MS;
+  const start = monday1 + (week - 1) * 7 * DAY_MS;
+  return { periodStart: isoDay(start), periodEnd: isoDay(start + 6 * DAY_MS) };
 }
 
 const posInt = (n: unknown) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.floor(Number(n)) : 0);
@@ -156,7 +215,7 @@ function add(map: Map<string, Set<string>>, key: string, uid: string) {
 
 export function buildSchoolStats(
   students: StudentFacts[],
-  { weekId, now, min = SCHOOL_STATS_MIN }: { weekId: string; now: number; min?: number },
+  { weekId, now, min = SCHOOL_STATS_MIN, period }: { weekId: string; now: number; min?: number; period?: { periodStart: string; periodEnd: string } },
 ): { schools: Record<string, SchoolStatsDoc>; regions: Record<string, RegionStatsDoc> } {
   // One row per uid, the last one wins (a uid can only be in one school).
   const byUid = new Map<string, StudentFacts>();
@@ -215,9 +274,11 @@ export function buildSchoolStats(
       key,
       label: topLabel(g.label, key),
       weekId,
+      ...(period ? { periodStart: period.periodStart, periodEnd: period.periodEnd } : {}),
       updatedAt: now,
       minN: min,
       activeThisWeek: members.length,
+      xpWeek: xp,
     };
 
     const classes = gatedCounts(byClass, min, CLASS_ORDER.length);
@@ -286,6 +347,7 @@ export function buildSchoolStats(
       key: d,
       label: topLabel(deptNames.get(d) ?? new Map(), d),
       weekId,
+      ...(period ? { periodStart: period.periodStart, periodEnd: period.periodEnd } : {}),
       updatedAt: now,
       minN: min,
       activeThisWeek: set.size,

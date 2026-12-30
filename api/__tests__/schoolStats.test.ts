@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { buildSchoolStats, schoolStatsId, memberTag, subjectOfCourseId, type StudentFacts } from '../../shared/schoolStats';
+import { buildSchoolStats, schoolStatsId, memberTag, subjectOfCourseId, lastCompleteWeek, weekPeriodOf, type StudentFacts } from '../../shared/schoolStats';
 
 const NOW = Date.UTC(2026, 11, 29, 4, 40);
 const WEEK = '2026-W52';
@@ -149,4 +149,18 @@ it('firestore.rules: schoolStats / regionStats are public read, never client-wri
     expect(block).toMatch(/allow read: if true;/);
     expect(block).toMatch(/allow write: if false;/);
   }
+});
+
+describe('weekPeriodOf (labels documents written before periodStart existed)', () => {
+  it('maps an ISO week id to its Monday and Sunday', () => {
+    expect(weekPeriodOf('2026-W52')).toEqual({ periodStart: '2026-12-21', periodEnd: '2026-12-27' });
+    expect(weekPeriodOf('2026-W01')).toEqual({ periodStart: '2025-12-29', periodEnd: '2026-01-04' });
+    expect(weekPeriodOf('2026-W53')).toEqual({ periodStart: '2026-12-28', periodEnd: '2027-01-03' });
+    expect(weekPeriodOf('preview')).toBeNull();
+    expect(weekPeriodOf(null)).toBeNull();
+  });
+  it('agrees with lastCompleteWeek', () => {
+    const p = lastCompleteWeek(Date.UTC(2026, 11, 30));
+    expect(weekPeriodOf(p.weekId)).toEqual({ periodStart: p.periodStart, periodEnd: p.periodEnd });
+  });
 });
