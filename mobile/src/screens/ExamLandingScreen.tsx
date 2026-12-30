@@ -16,7 +16,8 @@
  */
 import React from 'react';
 import { resumeTitleFor } from '../components/monbac/resumeTitle';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, RefreshControl } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -243,6 +244,17 @@ export default function ExamLandingScreen() {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const vm = useMonBac();
+  const queryClient = useQueryClient();
+  const [refreshing, setRefreshing] = React.useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      vm.setup.refresh();
+      await queryClient.refetchQueries({ type: 'active' });
+    } finally {
+      setRefreshing(false);
+    }
+  };
   const { exam, standing } = vm;
   const own = exam.own;
   // The paper list's filter for this exam: the série, or the school.
@@ -521,9 +533,9 @@ export default function ExamLandingScreen() {
       ) : null}
 
       <ScrollView
-        alwaysBounceVertical={false}
         ref={scrollRef}
         className="flex-1"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.azure} colors={[colors.azure]} />}
         contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + BOTTOM_FADE + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}

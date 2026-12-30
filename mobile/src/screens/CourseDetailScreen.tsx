@@ -5,7 +5,7 @@ import SubpageHeader from '../components/ui/SubpageHeader';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronUp, ChevronRight, Share2, BookX, Layers, ListChecks, Clock, Play, ArrowRight, PencilLine, Flag } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, ChevronRight, Share2, BookX, Layers, ListChecks, Clock, Play, ArrowRight, Flag } from 'lucide-react-native';
 import { useCourses, useAppData } from '../hooks/useData';
 import useStore from '../contexts/store';
 import { ErrorState, EmptyState, SkeletonGroup, Skeleton, SkeletonHeader, SkeletonRows } from '../components/StateViews';
@@ -799,7 +799,7 @@ export default function CourseDetailScreen() {
               quiet text link beside it. No pinned bottom bar, so the page
               also ends where its content ends (no tall empty tail). */}
           {hasPrimary ? (
-            <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
               {/* R7 (lead): 40pt, hugging its label (no flex:1 stretch). */}
               <Button
                 size="sm"
@@ -815,7 +815,6 @@ export default function CourseDetailScreen() {
                   accessibilityLabel: `${t('Leçon suivante', 'Pwochen leson')} : ${nextLessonObj?.title ?? ''}`,
                 } : {
                   label: t('Faire les exercices', 'Fè egzèsis yo'),
-                  icon: <Icon as={PencilLine} color="#FFFFFF" size="sm" />,
                   onPress: startPractice,
                   loading: primaryKind === 'loading',
                   accessibilityLabel: practice.status === 'ready'

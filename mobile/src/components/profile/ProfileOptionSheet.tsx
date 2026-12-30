@@ -31,6 +31,7 @@ export default function ProfileOptionSheet({
   onSave,
   onClose,
   next,
+  grid = false,
 }: {
   visible: boolean;
   title: string;
@@ -41,9 +42,11 @@ export default function ProfileOptionSheet({
   onSave: (keys: string[]) => void;
   onClose: () => void;
   /** Optional second step: given the first choice, its own title + options (empty = save the first choice alone). */
-  next?: (first: string) => { title: string; options: SheetOption[]; value: string[] } | null;
+  next?: (first: string) => { title: string; options: SheetOption[]; value: string[]; grid?: boolean } | null;
+  /** Short values (numbers): four tiles a row instead of a tall list. */
+  grid?: boolean;
 }) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -59,6 +62,7 @@ export default function ProfileOptionSheet({
   const list = step2 ? step2.options : options;
   const heading = step2 ? step2.title : title;
   const multi = !step2 && max > 1;
+  const tiles = step2 ? !!step2.grid : grid;
 
   const tap = (key: string) => {
     if (step2) { onSave([first as string, key]); onClose(); return; }
@@ -81,7 +85,7 @@ export default function ProfileOptionSheet({
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.55)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('Fermer', 'Fèmen')} />
       <View
         accessibilityViewIsModal
-        style={{ maxHeight: '75%', backgroundColor: colors.bg, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(24, insets.bottom + 8) }}
+        style={{ maxHeight: '75%', backgroundColor: isDark ? colors.surface : colors.bg, borderTopLeftRadius: CORNER, borderTopRightRadius: CORNER, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(24, insets.bottom + 8) }}
       >
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -101,8 +105,23 @@ export default function ProfileOptionSheet({
           </Text>
         ) : null}
 
-        <ScrollView style={{ marginTop: 8 }} showsVerticalScrollIndicator={false}>
-          {list.map((o) => {
+        <ScrollView key={first ?? 'first'} style={{ marginTop: 8 }} showsVerticalScrollIndicator={false}>
+          {tiles ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+              {list.map((o) => {
+                const on = chosen.includes(o.key);
+                return (
+                  <View key={o.key} style={{ width: list.length === 5 ? '20%' : '25%', padding: 4 }}>
+                    <Pressable onPress={() => tap(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                      <View style={{ height: 48, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.ink : isDark ? colors.surfaceAlt : colors.surface }}>
+                        <Text style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 15, color: on ? colors.bg : colors.ink }}>{o.label}</Text>
+                      </View>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          ) : list.map((o) => {
             const on = chosen.includes(o.key);
             return (
               <Pressable

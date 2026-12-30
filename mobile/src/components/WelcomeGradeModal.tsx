@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, View, Text, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, View, Text, ScrollView, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import useStore from '../contexts/store';
@@ -16,8 +16,10 @@ import NotificationPrePromptSheet from './ui/NotificationPrePromptSheet';
 import PressableScale from './ui/PressableScale';
 import Button from './ui/Button';
 import Icon from './ui/Icon';
-import { IllustrationCover, IllustrationTile, artFor, type ArtSlotKey } from './illustrations';
+import { artFor, type ArtSlotKey } from './illustrations';
 import { StepProgress, StepView, OptionCard } from './welcome/WelcomeParts';
+import WelcomePhoto, { PHOTO_MAX, Rise } from './welcome/WelcomePhoto';
+import { StatusBar } from 'expo-status-bar';
 import { markWelcomeShownThisSession } from './NavTour';
 import { TRACKS, TRACK_LEVEL } from '../config/trackConfig';
 
@@ -127,11 +129,15 @@ export default function WelcomeGradeModal() {
   const setShowAuthModal = useStore((s) => s.setShowAuthModal);
   const { colors, fonts, typeScale } = useTheme();
   const reduce = useReduceMotion();
-  const { width: winW } = useWindowDimensions();
   // Insets come from the app-root provider (context crosses the Modal portal).
   // A native <SafeAreaView> INSIDE this statusBarTranslucent Modal measured 0
   // on device, so the header drew under the status bar (build 63).
   const insets = useSafeAreaInsets();
+  const { height: screenH } = useWindowDimensions();
+  // The photo ends just above the title, so measure what sits below it.
+  const [blockH, setBlockH] = useState(0);
+  const [footH, setFootH] = useState(0);
+  const onBlock = (e: LayoutChangeEvent) => setBlockH(e.nativeEvent.layout.height);
   const surface = useOnboardingSurface();
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -274,12 +280,24 @@ export default function WelcomeGradeModal() {
   const questions = steps.filter((s) => s !== 'bienvenue');
   const progress = step === 'bienvenue' ? 0 : (questions.indexOf(step) + 1) / questions.length;
   const optional = step === 'langue' || step === 'classe' || step === 'serie';
-  const contentW = Math.min(winW - 40, 480);
 
-  const title = (text: string) => (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
-      {text}
-    </Text>
+  /**
+   * One question: the photo holds the top, the words sit where it fades out and
+   * the answers at the bottom, under the thumb (Ted, 2026-12-30: "selection
+   * are too high up").
+   */
+  const bottomBlock = (children: React.ReactNode) => (
+    <View key={step} style={{ flexGrow: 1, justifyContent: 'flex-end' }}>
+      <View onLayout={onBlock}>{children}</View>
+    </View>
+  );
+  const question = (text: string, answers: React.ReactNode) => bottomBlock(
+    <>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink, marginBottom: 20 }]}>
+        {text}
+      </Text>
+      {answers}
+    </>,
   );
   const groupLabel = (text: string) => (
     <Text maxFontSizeMultiplier={1.3} style={[typeScale.meta, { color: colors.muted, marginTop: 20, marginBottom: 8 }]}>{text}</Text>
@@ -288,32 +306,27 @@ export default function WelcomeGradeModal() {
   const renderStep = () => {
     switch (step) {
       case 'bienvenue':
-        return (
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <IllustrationCover name={artFor('bienvenue.hero')} width={contentW} aspect="card" seed="bienvenue" />
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink, marginTop: 28 }]}>
+        return bottomBlock(
+          <>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink }]}>
               {t('Bienvenue sur EdLight', 'Byenvini sou EdLight')}
             </Text>
             <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted, marginTop: 8 }}>
-              {t('Cours, exercices et annales du Bac, en kreyòl ou en français.', 'Kou, egzèsis ak ansyen egzamen Bak, an kreyòl oswa an franse.')}
+              {t('Cours et annales du Bac, en kreyòl ou en français.', 'Kou ak egzamen Bak, an kreyòl oswa an franse.')}
             </Text>
-          </View>
+          </>,
         );
       case 'langue':
-        return (
-          <View>
-            {title(t('Choisis ta langue', 'Chwazi lang ou'))}
-            <View accessibilityRole="radiogroup" style={{ gap: 10, marginTop: 24 }}>
-              <OptionCard selected={langPicked === 'ht'} onPress={() => chooseLanguage('ht')} label="Kreyòl" art={artFor('bienvenue.kreyol')} a11y="Kreyòl ayisyen" height={64} />
-              <OptionCard selected={langPicked === 'fr'} onPress={() => chooseLanguage('fr')} label="Français" art={artFor('bienvenue.francais')} a11y="Français" height={64} />
+        return question(t('Choisis ta langue', 'Chwazi lang ou'), (
+            <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+              <Rise index={0}><OptionCard selected={langPicked === 'ht'} onPress={() => chooseLanguage('ht')} label="Kreyòl" art={artFor('bienvenue.kreyol')} a11y="Kreyòl ayisyen" height={64} /></Rise>
+              <Rise index={1}><OptionCard selected={langPicked === 'fr'} onPress={() => chooseLanguage('fr')} label="Français" art={artFor('bienvenue.francais')} a11y="Français" height={64} /></Rise>
             </View>
-          </View>
-        );
+        ));
       case 'classe':
-        return (
-          <View>
-            {title(t('En quelle classe es-tu ?', 'Nan ki klas ou ye ?'))}
+        return question(t('En quelle classe es-tu ?', 'Nan ki klas ou ye ?'), (
             <View accessibilityRole="radiogroup">
+              <Rise index={0}>
               {groupLabel(t('Nouveau secondaire', 'Nouvo segondè'))}
               <View style={styles.grid}>
                 {[NS_TILES.slice(0, 2), NS_TILES.slice(2)].map((row, i) => (
@@ -324,6 +337,8 @@ export default function WelcomeGradeModal() {
                   </View>
                 ))}
               </View>
+              </Rise>
+              <Rise index={1}>
               {groupLabel(t('Fondamental', 'Fondamantal'))}
               <View style={styles.row}>
                 {FONDAMENTAL.map((g) => (
@@ -338,6 +353,8 @@ export default function WelcomeGradeModal() {
                   />
                 ))}
               </View>
+              </Rise>
+              <Rise index={2}>
               {groupLabel(t('Après le Bac', 'Apre Bak'))}
               <OptionCard
                 height={56}
@@ -346,17 +363,15 @@ export default function WelcomeGradeModal() {
                 label={t('Préfac et concours', 'Prefak ak konkou')}
                 a11y={t('Après le Bac, préfac et concours', 'Apre Bak, prefak ak konkou')}
               />
+              </Rise>
             </View>
-          </View>
-        );
+        ));
       case 'serie':
-        return (
-          <View>
-            {title(t('Ta série', 'Seri ou'))}
-            <View accessibilityRole="radiogroup" style={{ gap: 10, marginTop: 24 }}>
-              {BAC_TRACKS.map((x) => (
+        return question(t('Ta série', 'Seri ou'), (
+            <View accessibilityRole="radiogroup" style={{ gap: 10 }}>
+              {BAC_TRACKS.map((x, i) => (
+                <Rise key={x.code} index={i}>
                 <OptionCard
-                  key={x.code}
                   selected={seriePicked === x.code}
                   onPress={() => pickSerie(x.code)}
                   label={x.shortLabel}
@@ -364,22 +379,19 @@ export default function WelcomeGradeModal() {
                   art={artFor(SERIE_ART[x.code] ?? 'bienvenue.serieSVT')}
                   a11y={`${x.shortLabel}, ${x.label}`}
                 />
+                </Rise>
               ))}
             </View>
-          </View>
-        );
+        ));
       case 'resume': {
         const g = gradeLabel(picked, isCreole);
         const s = picked === 'NS4' && seriePicked ? (BAC_TRACKS.find((x) => x.code === seriePicked)?.shortLabel ?? seriePicked) : null;
-        const goal: { art: ArtSlotKey; label: string } = picked === 'NS4'
-          ? { art: 'accueil.goalBac', label: t('Objectif Bac', 'Objektif Bak') }
-          : picked === 'POSTBAC'
-            ? { art: 'accueil.goalPrefac', label: t('Objectif préfac', 'Objektif prefak') }
-            : { art: 'accueil.goalProgress', label: t('Objectif progresser', 'Objektif pwogrese') };
-        return (
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <IllustrationTile name={artFor(goal.art)} size={96} />
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink, marginTop: 24 }]}>
+        const goal = picked === 'NS4' ? t('Objectif Bac', 'Objektif Bak')
+          : picked === 'POSTBAC' ? t('Objectif préfac', 'Objektif prefak')
+            : t('Objectif progresser', 'Objektif pwogrese');
+        return bottomBlock(
+          <>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink }]}>
               {t('Tout est prêt', 'Tout bagay pare')}
             </Text>
             <View testID="welcome-summary" style={{ marginTop: 16, borderRadius: CORNER, backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 14 }}>
@@ -387,10 +399,10 @@ export default function WelcomeGradeModal() {
                 {[g, s].filter(Boolean).join(' / ') || t('Classe à choisir', 'Klas pou chwazi')}
               </Text>
               <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 4 }}>
-                {[goal.label, isCreole ? 'Kreyòl' : 'Français'].join(' / ')}
+                {[goal, isCreole ? 'Kreyòl' : 'Français'].join(' / ')}
               </Text>
             </View>
-          </View>
+          </>,
         );
       }
       default:
@@ -418,6 +430,13 @@ export default function WelcomeGradeModal() {
     foot = <Button size="lg" fullWidth label={t('C’est parti', 'Ann ale')} onPress={letsGo} />;
   }
 
+  // Never higher than the header, never taller than the photo.
+  const head = insets.top + 52;
+  const below = insets.bottom + (foot ? footH : 0) + styles.scroll.paddingBottom;
+  const photoEnd = Math.round(blockH
+    ? Math.max(head + 16, Math.min(screenH * PHOTO_MAX, screenH - below - blockH - 8))
+    : screenH * 0.5);
+
   return (
     <>
       {/* ONE modal for both steps (two would race on iOS: presenting the second
@@ -432,6 +451,8 @@ export default function WelcomeGradeModal() {
       >
         {!showMission ? (
         <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+          {visible ? <StatusBar style="light" /> : null}
+          <WelcomePhoto scene={step} end={photoEnd} head={head} measured={blockH > 0} />
           <View style={styles.header}>
             <View style={{ width: touch.min }}>
               {step !== 'bienvenue' ? (
@@ -442,12 +463,12 @@ export default function WelcomeGradeModal() {
                   accessibilityLabel={stepIdx === 0 ? t('Fermer', 'Fèmen') : t('Retour', 'Retounen')}
                   style={styles.iconBtn}
                 >
-                  <Icon as={ChevronLeft} size="lg" color={colors.ink} />
+                  <Icon as={ChevronLeft} size="lg" color="#FFFFFF" />
                 </PressableScale>
               ) : null}
             </View>
             <View style={{ flex: 1, paddingHorizontal: 12 }}>
-              {step !== 'bienvenue' ? <StepProgress value={progress} /> : null}
+              {step !== 'bienvenue' ? <StepProgress value={progress} onPhoto /> : null}
             </View>
             <View style={{ minWidth: touch.min, alignItems: 'flex-end' }}>
               {optional ? (
@@ -458,14 +479,14 @@ export default function WelcomeGradeModal() {
                   accessibilityLabel={t('Passer', 'Sote')}
                   style={{ minHeight: touch.min, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('Passer', 'Sote')}</Text>
+                  <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: '#FFFFFF' }}>{t('Passer', 'Sote')}</Text>
                 </PressableScale>
               ) : null}
             </View>
           </View>
 
           <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingTop: 16, paddingHorizontal: 20, paddingBottom: 20 }}
+            contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}
           >
             <StepView stepKey={step} dir={dir} style={{ width: '100%', maxWidth: 480, alignSelf: 'center' }}>
@@ -474,7 +495,7 @@ export default function WelcomeGradeModal() {
           </ScrollView>
 
           {foot ? (
-            <View style={[styles.footer, { backgroundColor: colors.bg }]}>
+            <View style={styles.footer} onLayout={(e) => setFootH(e.nativeEvent.layout.height)}>
               <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center' }}>{foot}</View>
             </View>
           ) : null}
@@ -523,6 +544,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8, minHeight: 52,
   },
   iconBtn: { minHeight: touch.min, minWidth: touch.min, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flexGrow: 1, paddingTop: 16, paddingHorizontal: 20, paddingBottom: 20 },
   grid: { gap: 10 },
   row: { flexDirection: 'row', gap: 10 },
   footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },

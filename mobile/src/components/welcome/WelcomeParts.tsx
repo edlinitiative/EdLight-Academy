@@ -9,7 +9,7 @@
  *                 optional 40pt illustration, label 15 medium, optional meta
  *                 13, and a quiet selected state (tonal wash + check).
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { View, Text, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useSharedValue, useAnimatedStyle, withSpring, withTiming, Easing,
@@ -22,7 +22,7 @@ import Icon from '../ui/Icon';
 import { IllustrationTile } from '../illustrations';
 import type { IllustrationName } from '../illustrations/registry';
 
-export function StepProgress({ value }: { value: number }) {
+export function StepProgress({ value, onPhoto = false }: { value: number; onPhoto?: boolean }) {
   const { colors } = useTheme();
   const reduce = useReduceMotion();
   const w = useSharedValue(value);
@@ -34,9 +34,9 @@ export function StepProgress({ value }: { value: number }) {
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
-      style={{ height: 3, borderRadius: 2, backgroundColor: colors.hairline, overflow: 'hidden' }}
+      style={{ height: 3, borderRadius: 2, backgroundColor: onPhoto ? 'rgba(255,255,255,0.35)' : colors.hairline, overflow: 'hidden' }}
     >
-      <Animated.View style={[{ height: 3, borderRadius: 2, backgroundColor: colors.azure }, fill]} />
+      <Animated.View style={[{ height: 3, borderRadius: 2, backgroundColor: onPhoto ? '#FFFFFF' : colors.azure }, fill]} />
     </View>
   );
 }
@@ -48,7 +48,8 @@ export function StepView({ stepKey, dir, children, style }: {
   const reduce = useReduceMotion();
   const x = useSharedValue(0);
   const o = useSharedValue(1);
-  useEffect(() => {
+  // Before paint, so the new step never shows for a frame at full opacity.
+  useLayoutEffect(() => {
     if (reduce) {
       x.value = 0;
       o.value = 0;
@@ -93,7 +94,7 @@ export function OptionCard({
         flex: center ? 1 : undefined,
         minHeight: height,
         borderRadius: CORNER,
-        backgroundColor: selected ? colors.azureSoft : colors.surface,
+        backgroundColor: selected ? (center ? colors.azureFill : colors.azureSoft) : colors.surface,
         paddingHorizontal: art ? 10 : 16,
         paddingVertical: 8,
         flexDirection: 'row',
@@ -109,7 +110,7 @@ export function OptionCard({
           adjustsFontSizeToFit
           minimumFontScale={0.7}
           maxFontSizeMultiplier={1.3}
-          style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: selected ? colors.azureInk : colors.ink, textAlign: center ? 'center' : 'left' }}
+          style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: selected ? (center ? '#FFFFFF' : colors.azureInk) : colors.ink, textAlign: center ? 'center' : 'left' }}
         >
           {label}
         </Text>

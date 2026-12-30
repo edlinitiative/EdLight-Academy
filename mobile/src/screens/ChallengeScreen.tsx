@@ -207,9 +207,11 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   const mine = !!challenge && !!user && challenge.challengerUid === user.uid;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: ARENA_BAND.navy }} edges={['top']}>
+      <ScrollView style={{ backgroundColor: ARENA_BAND.navy }} contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
+        <View style={{ marginHorizontal: -ARENA_GUTTER, marginBottom: -8 }}>
       <ArenaBandHeader
-        hostPadsTop
         testID="duel-received-band"
+        style={{ paddingTop: 6 }}
         onBack={onClose}
         backLabel={t('Retour', 'Tounen')}
         art="arena-duel"
@@ -220,7 +222,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
             : t(`${challenge.challengerName || 'Un élève'} te défie / ${categoryLabel}`, `${challenge.challengerName || 'Yon elèv'} defye w / ${categoryLabel}`)
           : t('Le meilleur score gagne', 'Pi bon nòt la genyen')}
       />
-      <ScrollView style={{ backgroundColor: ARENA_BAND.navy }} contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
+        </View>
         {!user ? (
           <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}>
             <Text style={[arenaType.body, { color: ARENA_BAND.soft }]}>

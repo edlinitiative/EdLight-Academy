@@ -203,15 +203,12 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   const [boardView, setBoardView] = useState<{ scope: BoardScope; period: BoardPeriod }>({ scope: 'national', period: 'week' });
   useEffect(() => { setBoardView((v) => ({ ...v, scope: boardScope })); }, [boardScope]);
 
-  return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      {/* Header (design pack): the title, the student's XP (real data only, R4:
-          no filler subtitle), the avatar. */}
-      {/* R7: the same navy band on Jouer, Compétitions and Classements (no palette
-          flip between segments). Pinned: title, XP, segments; everything else scrolls. */}
-      <View testID="arena-band" style={{ backgroundColor: BAND.navy, zIndex: 2 }}>
-        {/* The navy runs up under the status bar (the host pads the safe area). */}
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top - 4, height: insets.top + 4, backgroundColor: BAND.navy }} />
+  // TF Dec 30 ("all this can be scrolled away"): title, XP and segments are the
+  // first thing in each segment's scroll view, not a pinned bar.
+  const band = (
+      <View testID="arena-band" style={{ backgroundColor: BAND.navy }}>
+        {/* Pull-down bounce stays navy. */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -600, height: 600, backgroundColor: BAND.navy }} />
         <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12 }}>
             <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: '#FFFFFF' }}>{t('Arène', 'Arèn')}</Text>
@@ -222,11 +219,20 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
         <HubSegments options={segs} value={tab} onChange={changeTab} navy />
         <View testID="jeux-tabs-rule" style={{ height: 12 }} />
       </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {/* Header (design pack): the title, the student's XP (real data only, R4:
+          no filler subtitle), the avatar. */}
+      {/* The navy under the status bar stays put; the band itself scrolls with each segment. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top - 4, height: insets.top + 4, backgroundColor: BAND.navy, zIndex: 2 }} />
 
       {/* ── Arène — the hub ── */}
       {tab === 'arene' && (
         // Stitch "navy band" + season track (Ted 2026-12-29); owns its scroll view.
         <ArenaCompetitions
+          header={band}
           onPractice={() => onStartTrivia('practice')}
           onDuel={() => onStartTrivia('challenge')}
           onMiniGames={() => changeTab('jouer')}
@@ -239,7 +245,8 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
 
       {/* ── Jeux ── */}
       {tab === 'jouer' && (
-        <ScrollView contentContainerStyle={scrollPad} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+        <ScrollView contentContainerStyle={[scrollPad, { paddingTop: 0 }]} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+          <View style={{ marginHorizontal: -scrollPad.paddingHorizontal, marginBottom: 8 }}>{band}</View>
           {/* Design pack top half: À la une, the four défis, the school, the podium, Prochainement. */}
           <ArenaPlaySections
             onStartTrivia={onStartTrivia}
@@ -353,7 +360,8 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
       {/* ── Classement — the race, then the shared board, embedded ── */}
       {tab === 'classement' && (
         <>
-          <ScrollView contentContainerStyle={[scrollPad, { paddingHorizontal: 20 }]} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+          <ScrollView contentContainerStyle={[scrollPad, { paddingHorizontal: 20, paddingTop: 0 }]} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+            <View style={{ marginHorizontal: -20, marginBottom: 8 }}>{band}</View>
             {/* r8: the board's scope row carries its own 8pt top gap (second-level switch). */}
             <View style={{ gap: 24 }}>
               <SchoolRace isCreole={isCreole} />

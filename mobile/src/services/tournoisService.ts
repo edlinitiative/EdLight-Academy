@@ -293,15 +293,20 @@ export async function createFromDraft(
   who: Identity,
   now = Date.now(),
 ): Promise<ApiResult<CreatedTournament>> {
-  const verdict = checkCreation(draft, now);
-  if (!verdict.ok)
-    return { ok: false, error: 'invalid', fields: verdict.errors };
-  return createTournament({
+  const input = {
     ...creationPayload(draft),
     displayName: who.displayName || undefined,
     school: who.school || undefined,
     grade: who.grade || undefined,
-  });
+  };
+  // A retry of a request already sent is the server's call: its start time may
+  // have passed here while the tournament exists there.
+  if (!creationOperations.has(JSON.stringify(input))) {
+    const verdict = checkCreation(draft, now);
+    if (!verdict.ok)
+      return { ok: false, error: 'invalid', fields: verdict.errors };
+  }
+  return createTournament(input);
 }
 
 export const cancelTournament = (tid: string) =>

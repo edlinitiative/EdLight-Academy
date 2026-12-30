@@ -117,11 +117,13 @@ export interface ArenaCompetitionsProps {
   onScroll?: (e: { nativeEvent: { contentOffset: { y: number } } }) => void;
   /** Bottom padding (clears the host's tab bar). */
   paddingBottom?: number;
+  /** The hub's title band: first in the scroll, so it scrolls away. */
+  header?: React.ReactNode;
   /** Start today's Défi du jour (listed under "À venir"). */
   onDaily?: () => void;
 }
 
-export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onOpenBoard, onScroll, paddingBottom = 120, onDaily }: ArenaCompetitionsProps) {
+export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onOpenBoard, onScroll, paddingBottom = 120, onDaily, header }: ArenaCompetitionsProps) {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const reduce = useReduceMotion();
@@ -196,7 +198,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
       : {
         testID: 'comp-focal-room',
         title: t('Tournoi privé', 'Tounwa prive'),
-        meta: t('Ta classe / un code', 'Klas ou / yon kòd'),
+        meta: '',
         action: t('Créer ou rejoindre', 'Kreye oswa antre'),
         live: false,
         art: 'key' as const,
@@ -238,6 +240,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
 
   return (
     <ScrollView testID="arena-competitions" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+      {header}
       {/* ═══ The focal, on the band's navy (R7): only the hub's title + segments
           are pinned (≤ 150pt); this block continues the navy and SCROLLS. A navy
           filler above it keeps an overscroll from ever showing white over navy. */}
@@ -282,7 +285,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
                 >
                   <SchoolCrest name={mySchool} size={40} shape="heater" />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{displaySchoolName(mySchool)}</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{displaySchoolName(mySchool)}</Text>
                     {status ? (
                       <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                         {status.ranked ? schoolStatusText(status, t) : t(`${Math.min(status.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs pour être classée`, `${Math.min(status.members, TEAM_SIZE)}/${TEAM_SIZE} jwè pou l klase`)}
@@ -669,8 +672,8 @@ function FormingRow({ s, last, delay, reduce, t }: { s: TeamStanding; last: bool
     >
       <SchoolCrest name={s.label} size={32} shape="heater" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        {/* R7 (item 14): the name wraps to two lines; the count is the meta under it. */}
-        <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
+        {/* TF Dec 30: every school name on one line; long ones shrink to fit. */}
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
         <Text style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${players}/${TEAM_SIZE} joueurs`, `${players}/${TEAM_SIZE} jwè`)}</Text>
         <FillBar value={players / TEAM_SIZE} color={colors.azure} track={colors.bg} height={4} delay={delay} reduce={reduce} style={{ marginTop: 6 }} />
       </View>

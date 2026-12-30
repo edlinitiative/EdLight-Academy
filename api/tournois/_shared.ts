@@ -44,6 +44,7 @@
  *     already says it is.
  */
 
+import { templateFor } from '../../shared/tournois/themes';
 import { createHash } from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { DocumentData, DocumentReference, Firestore, Transaction } from 'firebase-admin/firestore';
@@ -757,6 +758,7 @@ export async function joinTournament(db: Firestore, tid: string, who: JoinIdenti
       startsAt: t.startsAt,
       role: t.creatorUid === who.uid ? 'creator' : 'player',
       joinedAt: now,
+      theme: templateFor(t).id,
     }, { merge: true });
     tx.update(tRef(db, tid), { playerCount: seed, updatedAt: now });
     return { ok: true, already: false, seed };

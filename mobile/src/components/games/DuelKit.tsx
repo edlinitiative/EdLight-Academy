@@ -281,9 +281,17 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ height: insets.top, marginTop: -insets.top, backgroundColor: ARENA_BAND.navy, zIndex: 2 }} />
+      <ScrollView
+        testID="duel-setup"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ paddingHorizontal: SIDE, paddingBottom: insets.bottom + 120 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={{ marginHorizontal: -SIDE, marginTop: -insets.top }}>
       <ArenaBandHeader
         testID="duel-band"
-        hostPadsTop
         title={t('Défier un ami', 'Defye yon zanmi')}
         line={t('Le meilleur score gagne', 'Pi bon nòt la genyen')}
         art="arena-duel"
@@ -314,14 +322,7 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
           ))}
         </View> : null}
       </ArenaBandHeader>
-
-      <ScrollView
-        testID="duel-setup"
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ paddingHorizontal: SIDE, paddingBottom: insets.bottom + 120 }}
-        showsVerticalScrollIndicator={false}
-      >
+        </View>
         {!isAuthed && onSignIn ? (
           <View style={{ marginTop: 20, padding: 16, gap: 12, borderRadius: CORNER, backgroundColor: C.surface }}>
             <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.ink }}>

@@ -1,26 +1,29 @@
 /**
- * TournoisCreateForm — native tournament creation, at parity with the web
- * wizard (src/pages/tournois/TournoisCreate.tsx).
+ * TournoisCreateForm — the native "new tournament" page (Ted, TF 2026-12-30:
+ * "a premium dedicated page … set templates, designs, so each tournament can
+ * have a unique identity"). A poster that fills in as you type, a rail of
+ * templates that set everything, then one row per setting; a row opens a sheet.
  *
- *  - "Rapide": the one-tap public preset (title + format, starts in 10 min).
- *  - "Personnaliser": every web option — format, categories, question count
- *    and time, start date/time, window/round/bracket lengths, bracket size,
- *    team rule and counted players, visibility (public / unlisted / private
- *    PIN room) and whether the organiser plays.
- *
- * The body is built by shared/tournois/creationInput (the same mapping the web
- * uses) and checked with the server's own validator before any request; the
- * calendar preview is the server's buildSchedule. TournoisPinCard is what the
- * organiser sees after creating a private or unlisted room.
+ * Every web option is here (src/pages/tournois/TournoisCreate.tsx). The body is
+ * built by shared/tournois/creationInput (the same mapping the web uses) and
+ * checked with the server's own validator before any request; the end date is
+ * the server's buildSchedule. TournoisPinCard is what the organiser sees after
+ * creating a private or unlisted room.
  */
-import React, { useRef, useState } from 'react';
-import { Share, Text, TextInput, View } from 'react-native';
-import { ArenaButton, ArenaPanel } from './ArenaKit';
-import { arenaInputStyle } from './WorkspaceKit';
-import {
-  arenaBoard as C,
-  arenaType,
-} from '../../theme/arenaTheme';
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { setStatusBarStyle } from 'expo-status-bar';
+import { Check, ChevronRight, X } from 'lucide-react-native';
+import { ArenaButton, ArenaPanel, ARENA_GUTTER } from './ArenaKit';
+import TournamentPoster, { useTemplateFill } from './TournamentPoster';
+import TournamentDateSheet, { clock } from './TournamentDateSheet';
+import ProfileOptionSheet, { type SheetOption } from '../profile/ProfileOptionSheet';
+import PressableScale from '../ui/PressableScale';
+import AppIcon from '../ui/Icon';
+import SectionTitle from '../ui/SectionTitle';
+import { gameArtSpec, gameMotif } from '../games/gameArt';
+import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { TRIVIA_CATEGORIES } from '../../data/triviaData';
 import {
   LIMITS,
@@ -33,520 +36,565 @@ import {
 import {
   CREATION_CHOICES,
   defaultDraft,
-  defaultStartAt,
-  localDateParts,
-  parseLocalDateTime,
-  quickDraft,
   type TournamentDraft,
 } from '../../../../shared/tournois/creationInput';
+import { TOURNAMENT_TEMPLATES, templateFor, type TournamentTemplate } from '../../../../shared/tournois/themes';
 import { buildSchedule } from '../../../../shared/tournois/schedule';
-import { haitiDate } from '../../../../shared/competition/labels';
-import {
-  checkCreation,
-  formatLabel,
-  shareUrl,
-} from '../../services/tournoisService';
-import { CORNER } from '../../theme/theme';
+import { checkCreation, formatLabel, shareUrl } from '../../services/tournoisService';
+import { CORNER, fonts, useTheme } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
 
-/** One labelled set of mutually exclusive choices. */
-function Choices<V extends string | number>({
+/** "In ten minutes", measured when the creation is sent. */
+export const SOON_MS = 10 * 60_000;
+
+const DAYS = [
+  ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+  ['dim', 'len', 'mad', 'mèk', 'jed', 'van', 'sam'],
+];
+const MONTHS = [
+  ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'],
+  ['janv', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'sept', 'okt', 'nov', 'des'],
+];
+
+/** "ven. 2 janv." on the device's own calendar. */
+export function dayLabel(ms: number, ht: boolean): string {
+  const d = new Date(ms);
+  const l = ht ? 1 : 0;
+  return `${DAYS[l][d.getDay()]} ${d.getDate()} ${MONTHS[l][d.getMonth()]}`;
+}
+type SheetId =
+  | 'format' | 'categories' | 'count' | 'window' | 'rounds'
+  | 'roundHours' | 'players' | 'teamRule' | 'teamSize' | 'visibility';
+
+type Sheet = {
+  grid?: boolean;
+  title: string;
+  options: SheetOption[];
+  value: string[];
+  max?: number;
+  next?: (first: string) => { title: string; options: SheetOption[]; value: string[]; grid?: boolean } | null;
+  save: (keys: string[]) => void;
+};
+
+function Row({
   label,
   value,
-  options,
-  onChange,
-  stacked,
+  onPress,
+  error,
+  first,
+  testID,
 }: {
   label: string;
-  value: V;
-  options: Array<{ v: V; label: string }>;
-  onChange: (v: V) => void;
-  stacked?: boolean;
+  value: string;
+  onPress: () => void;
+  error?: string | null;
+  first?: boolean;
+  testID: string;
 }) {
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={[arenaType.label, { color: C.inkSoft }]}>{label}</Text>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={label}
-        style={
-          stacked
-            ? { gap: 8 }
-            : { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }
-        }
-      >
-        {options.map((o) => (
-          <ArenaButton
-            key={String(o.v)}
-            variant={value === o.v ? 'primary' : 'secondary'}
-            selected={value === o.v}
-            label={o.label}
-            onPress={() => onChange(o.v)}
-          />
-        ))}
-      </View>
-    </View>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label}>
+      {({ pressed }) => (
+        <View style={{ paddingHorizontal: 14, paddingVertical: 8, minHeight: 52, justifyContent: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: C.bg, opacity: pressed ? 0.6 : 1 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: C.ink }}>{label}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, textAlign: 'right', fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20, color: C.ink }}>{value}</Text>
+            <AppIcon as={ChevronRight} color={C.muted} size="sm" />
+          </View>
+          {error ? <Text accessibilityRole="alert" style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 13, color: C.danger }}>{error}</Text> : null}
+        </View>
+      )}
+    </Pressable>
   );
 }
 
-function FieldError({ text }: { text: string | null }) {
-  return text ? (
-    <Text
-      accessibilityRole="alert"
-      style={[arenaType.status, { color: C.danger }]}
-    >
-      {text}
-    </Text>
-  ) : null;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={[arenaType.title, { color: C.ink }]}>
-        {title}
-      </Text>
-      {children}
+    <View>
+      <SectionTitle title={title} style={{ marginTop: 20 }} />
+      <View style={{ borderRadius: CORNER, overflow: 'hidden', backgroundColor: C.surface }}>{children}</View>
     </View>
   );
 }
+
+/** The unfinished creation, so closing the page loses nothing. */
+export type CreationMemory = {
+  current: {
+    draft: TournamentDraft;
+    startsAt: number | null;
+    pending: TournamentDraft | null;
+    touched?: Array<keyof TournamentDraft>;
+  } | null;
+};
 
 export default function TournoisCreateForm({
   ht,
   busy,
   serverFields,
+  error,
   onSubmit,
+  onClose,
+  keep,
+  onEdit,
   now = Date.now,
 }: {
   ht: boolean;
   busy: boolean;
   /** Fields the API refused (`invalid` + `fields`), shown like local errors. */
   serverFields?: string[];
+  /** A request failure, already worded. */
+  error?: string | null;
   /** Resolves true once the tournament exists. */
   onSubmit: (draft: TournamentDraft) => Promise<boolean>;
+  onClose: () => void;
+  keep?: CreationMemory;
+  /** Something changed: a past failure no longer describes the page. */
+  onEdit?: () => void;
   now?: () => number;
 }) {
   const t: T = (fr, creole) => (ht ? creole : fr);
-  const [mode, setMode] = useState<'quick' | 'custom'>('quick');
-  const [draft, setDraft] = useState<TournamentDraft>(() => defaultDraft(now()));
-  const [when, setWhen] = useState(() => localDateParts(draft.startsAt));
+  const insets = useSafeAreaInsets();
+  const { isDark } = useTheme();
+  // The landing's navy band asks for light status text; this page is not on it.
+  useEffect(() => {
+    setStatusBarStyle(isDark ? 'light' : 'dark');
+  }, [isDark]);
+  const [more, setMore] = useState(false);
+  const [draft, setDraft] = useState<TournamentDraft>(() => keep?.current?.draft ?? {
+    ...defaultDraft(now()),
+    ...TOURNAMENT_TEMPLATES[0].preset,
+    theme: TOURNAMENT_TEMPLATES[0].id,
+  });
+  /** null = in ten minutes. */
+  const [startsAt, setStartsAt] = useState<number | null>(keep?.current?.startsAt ?? null);
+  const [sheet, setSheet] = useState<SheetId | null>(null);
+  const [when, setWhen] = useState(false);
   const [tried, setTried] = useState(false);
   /**
    * The exact draft of an unconfirmed submission: a retry after a lost
    * receipt resends it unchanged (same operation id), any edit drops it.
    */
-  const pending = useRef<TournamentDraft | null>(null);
+  const pending = useRef<TournamentDraft | null>(keep?.current?.pending ?? null);
+  /** Settings the organiser chose by hand; a template leaves them alone. */
+  const touched = useRef(new Set<keyof TournamentDraft>(keep?.current?.touched));
+  if (keep) keep.current = { draft, startsAt, pending: pending.current, touched: [...touched.current] };
+  const page = useRef<ScrollView>(null);
+  const nameField = useRef<TextInput>(null);
+  const nameTop = useRef(0);
+  // The server refused it, so nothing was created: the next tap builds anew.
+  useEffect(() => {
+    if (!serverFields?.length) return;
+    pending.current = null;
+    if (keep?.current) keep.current.pending = null;
+  }, [serverFields, keep]);
 
   const edit = (patch: Partial<TournamentDraft>) => {
     pending.current = null;
+    onEdit?.();
     setDraft((d) => ({ ...d, ...patch }));
   };
-  const editWhen = (patch: Partial<typeof when>) => {
-    pending.current = null;
-    setWhen((w) => ({ ...w, ...patch }));
+  /** An edit from a settings row. */
+  const set = (patch: Partial<TournamentDraft>, ...kept: Array<keyof TournamentDraft>) => {
+    kept.forEach((k) => touched.current.add(k));
+    edit(patch);
+  };
+  /**
+   * A template sets the look and how it plays; the name, the date and every
+   * setting picked by hand stay yours.
+   */
+  const pick = (template: TournamentTemplate) => {
+    const next: Partial<TournamentDraft> = { ...template.preset };
+    touched.current.forEach((k) => delete next[k]);
+    const format = next.format ?? draft.format;
+    const count = next.questionCount ?? draft.questionCount;
+    const roundHours = next.roundHours ?? draft.roundHours;
+    edit({
+      ...next,
+      questionCount: format !== 'live' ? Math.min(count, LIMITS.roundQuestions.max) : count,
+      roundHours: format === 'bracket' ? Math.min(roundHours, LIMITS.bracketRoundHours.max) : roundHours,
+      theme: template.id,
+    });
   };
 
-  const full: TournamentDraft =
-    mode === 'quick'
-      ? quickDraft(draft.title, draft.format, TRIVIA_CATEGORIES[0].id, now())
-      : { ...draft, startsAt: parseLocalDateTime(when.date, when.time) };
+  const template = templateFor(draft);
+  const full: TournamentDraft = { ...draft, startsAt: startsAt ?? now() + SOON_MS };
   const verdict = checkCreation(full, now());
-  const bad = new Set([
-    ...(verdict.ok ? [] : verdict.errors),
-    ...(serverFields || []),
-  ]);
-  // The calendar preview does not wait for a name: it is checked with a
-  // stand-in title so it shows as soon as the dates are valid.
-  const timing =
-    mode === 'custom'
-      ? verdict.ok
-        ? verdict
-        : checkCreation({ ...full, title: 'Aperçu' }, now())
-      : null;
-  const schedule = timing?.ok ? buildSchedule(timing.config) : null;
+  const bad = new Set([...(verdict.ok ? [] : verdict.errors), ...(serverFields || [])]);
+  // The end date does not wait for a name.
+  const timing = verdict.ok ? verdict : checkCreation({ ...full, title: 'Aperçu' }, now());
+  const endsAt = timing.ok && draft.format !== 'live' ? buildSchedule(timing.config).endsAt : null;
+
   const errorFor = (field: string): string | null => {
-    if (!bad.has(field) || (field === 'title' && !tried && !draft.title))
-      return null;
+    // A chosen time that has passed says so without waiting for a tap.
+    const late = field === 'startsAt' && startsAt !== null;
+    if (!bad.has(field) || (!tried && !late && !serverFields?.includes(field))) return null;
     switch (field) {
       case 'title':
-        return t(
-          `Le nom doit avoir ${LIMITS.titleMin} à ${LIMITS.titleMax} caractères.`,
-          `Non an dwe gen ${LIMITS.titleMin} a ${LIMITS.titleMax} karaktè.`,
-        );
+        return t(`Donne un nom (${LIMITS.titleMin} à ${LIMITS.titleMax} lettres).`, `Bay yon non (${LIMITS.titleMin} a ${LIMITS.titleMax} lèt).`);
       case 'categories':
-        return t('Choisis au moins une catégorie.', 'Chwazi omwen yon kategori.');
+        return t('Choisis au moins un thème.', 'Chwazi omwen yon tèm.');
       case 'startsAt':
-        return t(
-          'Date AAAA-MM-JJ et heure HH:MM, au moins 2 minutes à l’avance, au plus 60 jours.',
-          'Dat AAAA-MM-JJ ak lè HH:MM, omwen 2 minit davans, pa plis pase 60 jou.',
-        );
+        return t('Choisis une date à venir.', 'Chwazi yon dat ki poko pase.');
       default:
-        return t('Choisis une option.', 'Chwazi yon opsyon.');
+        return t('Choisis une autre valeur.', 'Chwazi yon lòt valè.');
     }
   };
 
   const submit = async () => {
     setTried(true);
-    if (!verdict.ok || busy) return;
+    // "In ten minutes" counts from this tap, not from the last redraw.
+    const full: TournamentDraft = { ...draft, startsAt: startsAt ?? now() + SOON_MS };
+    const verdict = checkCreation(full, now());
+    // A missing name is shown where it is typed, not beside the button.
+    if (!pending.current && !verdict.ok && verdict.errors.includes('title')) {
+      page.current?.scrollTo({ y: nameTop.current, animated: true });
+      nameField.current?.focus();
+    }
+    if ((!pending.current && !verdict.ok) || busy) return;
     pending.current ??= full;
-    if (await onSubmit(pending.current)) pending.current = null;
+    if (keep) keep.current = { draft, startsAt, pending: pending.current, touched: [...touched.current] };
+    if (await onSubmit(pending.current)) {
+      pending.current = null;
+      if (keep) keep.current = null;
+    }
   };
 
-  const FORMATS: Array<{ v: TournamentFormat; blurb: string }> = [
-    { v: 'live', blurb: t('Tout le monde en même temps, à l’heure fixée. Une question à l’écran, podium entre chaque.', 'Tout moun an menm tan, a lè ou fikse a. Yon kesyon sou ekran, podyòm apre chak.') },
-    { v: 'window', blurb: t('Ouvert d’une heure à deux semaines. Chacun joue une manche chronométrée quand il veut.', 'Louvri yon èdtan rive de semèn. Chak moun jwe yon manch kwonometre lè li vle.') },
-    { v: 'rounds', blurb: t('Plusieurs manches à la suite (ex. une par jour). Les points s’additionnent.', 'Plizyè manch youn apre lòt (egz. youn pa jou). Pwen yo adisyone.') },
-    { v: 'bracket', blurb: t('Duels en tableau : le meilleur score de chaque match passe au tour suivant.', 'Dyèl nan tablo : pi bon nòt chak match pase nan pwochen tou a.') },
-  ];
-  const VISIBILITY: Array<{ v: Visibility; name: string; blurb: string }> = [
-    { v: 'public', name: t('Public', 'Piblik'), blurb: t('Listé dans Tournois. Tout le monde peut regarder en direct.', 'Parèt nan Tounwa. Tout moun ka gade an dirèk.') },
-    { v: 'unlisted', name: t('Non listé', 'Pa nan lis'), blurb: t('Seuls ceux qui ont le lien ou le PIN peuvent regarder et jouer.', 'Se sèlman moun ki gen lyen an oswa PIN nan ki ka gade epi jwe.') },
-    { v: 'private', name: t('Privé (PIN)', 'Prive (PIN)'), blurb: t('Salle de classe : seuls les joueurs entrés avec le PIN voient le tournoi.', 'Sal klas : se sèlman jwè ki antre ak PIN nan ki wè tounwa a.') },
-  ];
   const hours = (h: number) =>
     h % 168 === 0
       ? t(`${h / 168} semaine${h > 168 ? 's' : ''}`, `${h / 168} semèn`)
       : h % 24 === 0
         ? t(`${h / 24} jour${h > 24 ? 's' : ''}`, `${h / 24} jou`)
         : t(`${h} heure${h > 1 ? 's' : ''}`, `${h} èdtan`);
-  const counts =
-    draft.format === 'live'
-      ? CREATION_CHOICES.liveQuestionCounts
-      : CREATION_CHOICES.roundQuestionCounts;
-  const when2 = (ms: number) => haitiDate(ms)[ht ? 1 : 0];
+  const categoryName = (id: string) => {
+    const c = TRIVIA_CATEGORIES.find((x) => x.id === id);
+    return c ? (ht ? c.nameHt : c.name) : id;
+  };
+  // One theme by name; several as a count, so the row never cuts a name off.
+  const categoryValue =
+    draft.categories.length > 1
+      ? t(`${draft.categories.length} thèmes choisis`, `${draft.categories.length} tèm chwazi`)
+      : draft.categories.length
+        ? categoryName(draft.categories[0])
+        : t('Aucun', 'Okenn');
+  const teamName: Record<TeamRule, string> = {
+    solo: t('Chacun pour soi', 'Chak moun pou tèt li'),
+    school: t('École contre école', 'Lekòl kont lekòl'),
+    grade: t('Classe contre classe', 'Klas kont klas'),
+    class: t('Classe vérifiée', 'Klas verifye'),
+  };
+  const visibilityName: Record<Visibility, string> = {
+    public: t('Public', 'Piblik'),
+    unlisted: t('Non listé', 'Pa nan lis'),
+    private: t('Privé (PIN)', 'Prive (PIN)'),
+  };
+  const startLabel =
+    startsAt === null ? t('Dans 10 min', 'Nan 10 minit') : `${dayLabel(startsAt, ht)}, ${clock(startsAt)}`;
+  const bracket = draft.format === 'bracket';
+  const roundHours = bracket ? Math.min(draft.roundHours, LIMITS.bracketRoundHours.max) : draft.roundHours;
+
+  const num = (values: readonly number[], label: (n: number) => string): SheetOption[] =>
+    values.map((n) => ({ key: String(n), label: label(n) }));
+  const buildSheet = (id: SheetId): Sheet => {
+    switch (id) {
+      case 'format':
+        return {
+          title: t('Format', 'Fòma'),
+          options: ([
+            ['live', t('Tous en même temps', 'Tout moun an menm tan')],
+            ['window', t('Chacun quand il veut', 'Chak moun lè li vle')],
+            ['rounds', t('Les points s’additionnent', 'Pwen yo adisyone')],
+            ['bracket', t('Des duels, le gagnant avance', 'Dyèl, moun ki genyen an avanse')],
+          ] as Array<[TournamentFormat, string]>).map(([key, sub]) => ({ key, sub, label: formatLabel(key, ht) })),
+          value: [draft.format],
+          save: ([format]) =>
+            set({
+              format: format as TournamentFormat,
+              // Live allows 30 questions, the other formats 20.
+              questionCount: format !== 'live' ? Math.min(draft.questionCount, LIMITS.roundQuestions.max) : draft.questionCount,
+              roundHours: format === 'bracket' ? Math.min(draft.roundHours, 48) : draft.roundHours,
+            }, 'format'),
+        };
+      case 'categories':
+        return {
+          title: t('Thèmes des questions', 'Tèm kesyon yo'),
+          options: TRIVIA_CATEGORIES.map((c) => ({ key: c.id, label: ht ? c.nameHt : c.name })),
+          value: draft.categories,
+          max: LIMITS.categoriesMax,
+          save: (categories) => set({ categories }, 'categories'),
+        };
+      case 'count':
+        return {
+          grid: true,
+          title: draft.format === 'live' ? t('Nombre de questions', 'Kantite kesyon') : bracket ? t('Questions par tour', 'Kesyon pa tou') : t('Questions par manche', 'Kesyon pa manch'),
+          options: num(draft.format === 'live' ? CREATION_CHOICES.liveQuestionCounts : CREATION_CHOICES.roundQuestionCounts, String),
+          value: [String(draft.questionCount)],
+          next: () => ({
+            grid: true,
+            title: t('Temps par question', 'Tan pa kesyon'),
+            options: num(SECONDS_PER_QUESTION, (n) => `${n} s`),
+            value: [String(draft.secondsPerQuestion)],
+          }),
+          save: ([n, sec]) => set({ questionCount: Number(n), ...(sec ? { secondsPerQuestion: Number(sec) } : {}) }, 'questionCount', 'secondsPerQuestion'),
+        };
+      case 'window':
+        return {
+          title: t('Ouvert pendant', 'Louvri pandan'),
+          options: num(CREATION_CHOICES.windowHours, hours),
+          value: [String(draft.windowHours)],
+          save: ([n]) => set({ windowHours: Number(n) }, 'windowHours'),
+        };
+      case 'rounds':
+        return {
+          grid: true,
+          title: t('Nombre de manches', 'Kantite manch'),
+          options: num(CREATION_CHOICES.roundCounts, String),
+          value: [String(draft.roundCount)],
+          save: ([n]) => set({ roundCount: Number(n) }, 'roundCount'),
+        };
+      case 'roundHours':
+        return {
+          title: bracket ? t('Durée de chaque tour', 'Dire chak tou') : t('Durée de chaque manche', 'Dire chak manch'),
+          options: num(bracket ? CREATION_CHOICES.bracketRoundHours : CREATION_CHOICES.roundHours, hours),
+          value: [String(roundHours)],
+          save: ([n]) => set({ roundHours: Number(n) }, 'roundHours'),
+        };
+      case 'players':
+        return {
+          grid: true,
+          title: t('Joueurs maximum', 'Maksimòm jwè'),
+          options: num(CREATION_CHOICES.bracketPlayers, String),
+          value: [String(draft.maxPlayers)],
+          save: ([n]) => set({ maxPlayers: Number(n) }, 'maxPlayers'),
+        };
+      case 'teamRule':
+        return {
+          title: t('Qui affronte qui ?', 'Kiyès kont kiyès ?'),
+          options: (Object.keys(teamName) as TeamRule[]).map((key) => ({ key, label: teamName[key] })),
+          value: [draft.teamRule],
+          save: ([rule]) => edit({ teamRule: rule as TeamRule }),
+        };
+      case 'teamSize':
+        return {
+          title: t('Joueurs comptés par équipe', 'Jwè ki konte pa ekip'),
+          options: num(CREATION_CHOICES.teamSizes, (n) => t(`${n} meilleurs`, `${n} pi bon`)),
+          value: [String(draft.teamSize)],
+          save: ([n]) => edit({ teamSize: Number(n) }),
+        };
+      case 'visibility':
+        return {
+          title: t('Qui peut le voir ?', 'Kiyès ki ka wè l ?'),
+          options: [
+            { key: 'public', label: visibilityName.public, sub: t('Listé dans Tournois', 'Parèt nan Tounwa') },
+            { key: 'unlisted', label: visibilityName.unlisted, sub: t('Avec le lien ou le PIN', 'Ak lyen an oswa PIN nan') },
+            { key: 'private', label: visibilityName.private, sub: t('Seulement les joueurs inscrits', 'Sèlman jwè ki enskri') },
+          ],
+          value: [draft.visibility],
+          save: ([v]) => edit({ visibility: v as Visibility }),
+        };
+    }
+  };
+  const open = sheet ? buildSheet(sheet) : null;
+  const titleError = errorFor('title');
+  const fill = useTemplateFill(template);
+  // The finale is black and gold; on a dark page its black needs the gold.
+  const gold = isDark && template.id === 'finale';
+  const accent = gold ? template.accent : fill;
+  const onAccent = gold ? '#17171B' : '#FFFFFF';
+  const moreOpen = more || draft.teamRule !== 'solo' || !draft.creatorPlays || !!draft.description || !!errorFor('description');
 
   return (
-    <ArenaPanel style={{ gap: 18 }}>
-      <Choices
-        label={t('Type de tournoi', 'Kalite tounwa')}
-        value={mode}
-        onChange={(v) => {
-          pending.current = null;
-          setMode(v);
-        }}
-        options={[
-          { v: 'quick', label: t('Rapide', 'Rapid') },
-          { v: 'custom', label: t('Personnaliser', 'Pèsonalize') },
-        ]}
-      />
-
-      <View style={{ gap: 8 }}>
-        <Text style={[arenaType.label, { color: C.inkSoft }]}>
-          {t('Nom du tournoi', 'Non tounwa a')}
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 50, paddingHorizontal: ARENA_GUTTER - 12 }}>
+        <PressableScale
+          testID="tournois-create-close"
+          onPress={onClose}
+          pressedScale={0.94}
+          accessibilityRole="button"
+          accessibilityLabel={t('Fermer', 'Fèmen')}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <AppIcon as={X} color={C.ink} size="lg" />
+        </PressableScale>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: C.ink }}>
+          {t('Nouveau tournoi', 'Nouvo tounwa')}
         </Text>
+      </View>
+
+      <ScrollView
+        ref={page}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 4, paddingBottom: 24 }}
+      >
+        <TournamentPoster
+          testID="tournois-poster"
+          template={template}
+          title={draft.title.trim() || t('Ton tournoi', 'Tounwa ou')}
+          lines={[
+            t(`${formatLabel(draft.format, ht)} / ${draft.questionCount} questions / ${draft.secondsPerQuestion} s`, `${formatLabel(draft.format, ht)} / ${draft.questionCount} kesyon / ${draft.secondsPerQuestion} s`),
+            [startLabel, endsAt ? t(`jusqu’au ${dayLabel(endsAt, ht)}`, `jiska ${dayLabel(endsAt, ht)}`) : ''].filter(Boolean).join(', '),
+          ]}
+        />
+
+        <View onLayout={(e) => { nameTop.current = e.nativeEvent.layout.y; }} />
+        <SectionTitle title={t('Nom du tournoi', 'Non tounwa a')} style={{ marginTop: 20 }} />
         <TextInput
+          ref={nameField}
           accessibilityLabel={t('Nom du tournoi', 'Non tounwa a')}
-          placeholder={t('Ex. Défi des NS3 du vendredi', 'Egz. Defi NS3 vandredi')}
+          placeholder={t(`Ex. ${template.example[0]}`, `Egz. ${template.example[1]}`)}
           placeholderTextColor={C.muted}
           value={draft.title}
           onChangeText={(title) => edit({ title })}
           maxLength={LIMITS.titleMax}
-          style={arenaInputStyle}
+          returnKeyType="done"
+          selectionColor={isDark ? template.accent : fill}
+          style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: CORNER, backgroundColor: C.surface, fontFamily: draft.title ? fonts.semibold : fonts.regular, fontSize: 17, color: C.ink }}
         />
-        <FieldError text={errorFor('title')} />
+        {titleError ? <Text accessibilityRole="alert" style={{ marginTop: 6, fontFamily: fonts.regular, fontSize: 13, color: C.danger }}>{titleError}</Text> : null}
+
+        <SectionTitle title={t('Modèle', 'Modèl')} style={{ marginTop: 20 }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
+          {TOURNAMENT_TEMPLATES.map((tpl) => {
+            const on = tpl.id === template.id;
+            const Motif = gameMotif(tpl.art);
+            return (
+              <PressableScale
+                key={tpl.id}
+                testID={`tournois-template-${tpl.id}`}
+                onPress={() => pick(tpl)}
+                pressedScale={0.96}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={ht ? tpl.name[1] : tpl.name[0]}
+                style={{ width: '31.5%', gap: 6 }}
+              >
+                <View style={{ height: 68, borderRadius: CORNER, backgroundColor: isDark ? tpl.raised : tpl.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Motif size={56} tone={gameArtSpec(tpl.art).tone} />
+                  {on ? (
+                    <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                      <Check size={12} strokeWidth={3} color={tpl.bg} />
+                    </View>
+                  ) : null}
+                </View>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ textAlign: 'center', fontFamily: on ? fonts.semibold : fonts.regular, fontSize: 13, lineHeight: 18, color: on ? C.ink : C.muted }}>
+                  {ht ? tpl.name[1] : tpl.name[0]}
+                </Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+
+        <Group title={t('Réglages', 'Reglaj')}>
+          <Row first testID="tournois-row-format" label={t('Format', 'Fòma')} value={formatLabel(draft.format, ht)} onPress={() => setSheet('format')} />
+          <Row testID="tournois-row-categories" label={t('Thèmes', 'Tèm')} value={categoryValue} error={errorFor('categories')} onPress={() => setSheet('categories')} />
+          <Row testID="tournois-row-count" label={t('Questions', 'Kesyon')} value={`${draft.questionCount} / ${draft.secondsPerQuestion} s`} error={errorFor('questionCount')} onPress={() => setSheet('count')} />
+          <Row testID="tournois-row-start" label={t('Début', 'Kòmansman')} value={startLabel} error={errorFor('startsAt')} onPress={() => setWhen(true)} />
+          {draft.format === 'window' ? (
+            <Row testID="tournois-row-window" label={t('Ouvert pendant', 'Louvri pandan')} value={hours(draft.windowHours)} onPress={() => setSheet('window')} />
+          ) : null}
+          {draft.format === 'rounds' ? (
+            <Row testID="tournois-row-rounds" label={t('Manches', 'Manch')} value={String(draft.roundCount)} onPress={() => setSheet('rounds')} />
+          ) : null}
+          {draft.format === 'rounds' || bracket ? (
+            <Row testID="tournois-row-roundHours" label={bracket ? t('Durée d’un tour', 'Dire yon tou') : t('Durée d’une manche', 'Dire yon manch')} value={hours(roundHours)} onPress={() => setSheet('roundHours')} />
+          ) : null}
+          {bracket ? (
+            <Row testID="tournois-row-players" label={t('Joueurs maximum', 'Maksimòm jwè')} value={String(draft.maxPlayers)} onPress={() => setSheet('players')} />
+          ) : null}
+          <Row testID="tournois-row-visibility" label={t('Visibilité', 'Vizibilite')} value={visibilityName[draft.visibility]} onPress={() => setSheet('visibility')} />
+          {!moreOpen ? (
+            <Row testID="tournois-row-more" label={t('Plus d’options', 'Plis opsyon')} value="" onPress={() => setMore(true)} />
+          ) : (
+            <>
+              {!bracket ? (
+                <Row testID="tournois-row-teamRule" label={t('Mode', 'Mòd')} value={teamName[draft.teamRule]} onPress={() => setSheet('teamRule')} />
+              ) : null}
+              {!bracket && draft.teamRule !== 'solo' ? (
+                <Row testID="tournois-row-teamSize" label={t('Comptés par équipe', 'Konte pa ekip')} value={t(`${draft.teamSize} meilleurs`, `${draft.teamSize} pi bon`)} onPress={() => setSheet('teamSize')} />
+              ) : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: C.bg }}>
+                <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: C.ink }}>{t('Je joue aussi', 'M ap jwe tou')}</Text>
+                {/* The iOS switch reports a smaller box than it draws; hold its height. */}
+                <View style={{ height: 31, justifyContent: 'center' }}>
+                  <Switch
+                    testID="tournois-plays"
+                    accessibilityLabel={t('Je joue aussi', 'M ap jwe tou')}
+                    value={draft.creatorPlays}
+                    trackColor={{ true: isDark ? '#3D7BF2' : '#142440' }}
+                    onValueChange={(creatorPlays) => set({ creatorPlays }, 'creatorPlays')}
+                  />
+                </View>
+              </View>
+              <TextInput
+                accessibilityLabel={t('Message aux joueurs', 'Mesaj pou jwè yo')}
+                placeholder={t('Message aux joueurs (facultatif)', 'Mesaj pou jwè yo (si ou vle)')}
+                placeholderTextColor={C.muted}
+                value={draft.description}
+                onChangeText={(description) => edit({ description })}
+                maxLength={LIMITS.descriptionMax}
+                multiline
+                returnKeyType="done"
+                submitBehavior="blurAndSubmit"
+                // It is the last field: bring it above the keyboard.
+                onFocus={() => setTimeout(() => page.current?.scrollToEnd({ animated: true }), 250)}
+                style={{ minHeight: 52, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 12, borderTopWidth: 1, borderTopColor: C.bg, fontFamily: fonts.regular, fontSize: 15, color: C.ink }}
+              />
+            </>
+          )}
+        </Group>
+      </ScrollView>
+
+      <View style={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 10, paddingBottom: Math.max(16, insets.bottom), gap: 8, borderTopWidth: 1, borderTopColor: C.surface }}>
+        {error || (tried && [...bad].some((f) => f !== 'title')) ? (
+          <Text accessibilityRole="alert" style={{ fontFamily: fonts.regular, fontSize: 13, color: C.danger, textAlign: 'center' }}>
+            {error || errorFor([...bad].find((f) => f !== 'title') as string) || t('Vérifie les champs signalés.', 'Verifye chan ki make yo.')}
+          </Text>
+        ) : null}
+        <PressableScale
+          testID="tournois-submit"
+          onPress={() => {
+            void submit();
+          }}
+          disabled={busy}
+          pressedScale={0.98}
+          accessibilityRole="button"
+          accessibilityState={{ busy }}
+          style={{ minHeight: 52, borderRadius: CORNER, alignItems: 'center', justifyContent: 'center', backgroundColor: accent, opacity: busy ? 0.7 : 1 }}
+        >
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 17, color: onAccent }}>
+            {busy ? t('Création…', 'Ap kreye…') : t('Créer le tournoi', 'Kreye tounwa a')}
+          </Text>
+        </PressableScale>
       </View>
 
-      <Choices
-        stacked
-        label={t('Format', 'Fòma')}
-        value={draft.format}
-        onChange={(format) =>
-          edit({
-            format,
-            // Live allows 30 questions, the other formats 20.
-            questionCount:
-              format !== 'live' && draft.questionCount > LIMITS.roundQuestions.max
-                ? LIMITS.roundQuestions.max
-                : draft.questionCount,
-          })
-        }
-        options={FORMATS.map((f) => ({ v: f.v, label: formatLabel(f.v, ht) }))}
+      <ProfileOptionSheet
+        visible={!!open}
+        title={open?.title ?? ''}
+        options={open?.options ?? []}
+        value={open?.value ?? []}
+        max={open?.max}
+        grid={open?.grid}
+        next={open?.next}
+        isCreole={ht}
+        onSave={(keys) => open?.save(keys)}
+        onClose={() => setSheet(null)}
       />
-      <Text style={[arenaType.status, { color: C.muted }]}>
-        {FORMATS.find((f) => f.v === draft.format)?.blurb}
-      </Text>
-
-      {mode === 'quick' ? (
-        <Text style={[arenaType.body, { color: C.inkSoft }]}>
-          {t(
-            'Public / chacun pour soi / début dans 10 minutes / 10 questions de 20 secondes / fenêtre ou manches de 24 h. Pour une salle privée avec PIN, des équipes ou une date précise : Personnaliser.',
-            'Piblik / chak moun pou tèt li / kòmanse nan 10 minit / 10 kesyon 20 segonn / fenèt oswa manch 24 è. Pou yon sal prive ak PIN, ekip oswa yon dat egzat : Pèsonalize.',
-          )}
-        </Text>
-      ) : (
-        <>
-          <View style={{ gap: 8 }}>
-            <Text style={[arenaType.label, { color: C.inkSoft }]}>
-              {t('Message aux joueurs (facultatif)', 'Mesaj pou jwè yo (si ou vle)')}
-            </Text>
-            <TextInput
-              accessibilityLabel={t('Message aux joueurs (facultatif)', 'Mesaj pou jwè yo (si ou vle)')}
-              value={draft.description}
-              onChangeText={(description) => edit({ description })}
-              maxLength={LIMITS.descriptionMax}
-              multiline
-              style={[arenaInputStyle, { minHeight: 88, textAlignVertical: 'top' }]}
-            />
-          </View>
-
-          <Section title={t('Questions', 'Kesyon')}>
-            <Text style={[arenaType.label, { color: C.inkSoft }]}>
-              {t('Catégories', 'Kategori')}
-            </Text>
-            <Text style={[arenaType.status, { color: C.muted }]}>
-              {t(
-                'Les questions sont tirées au hasard dans ces banques, à parts égales.',
-                'Kesyon yo tire o aza nan bank sa yo, an pati egal.',
-              )}
-            </Text>
-            <View
-              accessibilityLabel={t('Catégories', 'Kategori')}
-              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-            >
-              {TRIVIA_CATEGORIES.map((c) => {
-                const on = draft.categories.includes(c.id);
-                return (
-                  <ArenaButton
-                    key={c.id}
-                    variant={on ? 'primary' : 'secondary'}
-                    selected={on}
-                    label={ht ? c.nameHt : c.name}
-                    onPress={() =>
-                      edit({
-                        categories: on
-                          ? draft.categories.filter((x) => x !== c.id)
-                          : [...draft.categories, c.id],
-                      })
-                    }
-                  />
-                );
-              })}
-            </View>
-            <FieldError text={errorFor('categories')} />
-            <Choices
-              label={
-                draft.format === 'live'
-                  ? t('Nombre de questions', 'Kantite kesyon')
-                  : t('Questions par manche', 'Kesyon pa manch')
-              }
-              value={draft.questionCount}
-              onChange={(questionCount) => edit({ questionCount })}
-              options={counts.map((n) => ({ v: n as number, label: String(n) }))}
-            />
-            <Choices
-              label={t('Temps par question', 'Tan pa kesyon')}
-              value={draft.secondsPerQuestion}
-              onChange={(secondsPerQuestion) => edit({ secondsPerQuestion })}
-              options={SECONDS_PER_QUESTION.map((s) => ({ v: s as number, label: `${s} s` }))}
-            />
-          </Section>
-
-          <Section title={t('Calendrier', 'Orè')}>
-            <Text style={[arenaType.label, { color: C.inkSoft }]}>
-              {draft.format === 'live'
-                ? t('Début du direct', 'Kòmansman an dirèk la')
-                : t('Ouverture', 'Ouvèti')}
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              <TextInput
-                accessibilityLabel={t('Date de début (année-mois-jour)', 'Dat kòmansman (ane-mwa-jou)')}
-                placeholder="AAAA-MM-JJ"
-                placeholderTextColor={C.muted}
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
-                value={when.date}
-                onChangeText={(date) => editWhen({ date })}
-                style={[arenaInputStyle, { flexGrow: 3, minWidth: 140 }]}
-              />
-              <TextInput
-                accessibilityLabel={t('Heure de début (heures:minutes)', 'Lè kòmansman (èdtan:minit)')}
-                placeholder="HH:MM"
-                placeholderTextColor={C.muted}
-                keyboardType="numbers-and-punctuation"
-                maxLength={5}
-                value={when.time}
-                onChangeText={(time) => editWhen({ time })}
-                style={[arenaInputStyle, { flexGrow: 2, minWidth: 96 }]}
-              />
-            </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <ArenaButton
-                variant="secondary"
-                label={t('Dans 20 min', 'Nan 20 minit')}
-                onPress={() => editWhen(localDateParts(defaultStartAt(now())))}
-              />
-              <ArenaButton
-                variant="secondary"
-                label={t('Demain 18 h', 'Demen 6 è aswè')}
-                onPress={() => {
-                  const d = new Date(now());
-                  d.setDate(d.getDate() + 1);
-                  d.setHours(18, 0, 0, 0);
-                  editWhen(localDateParts(d.getTime()));
-                }}
-              />
-            </View>
-            <Text style={[arenaType.status, { color: C.muted }]}>
-              {t('Date et heure locales de ton appareil.', 'Dat ak lè lokal aparèy ou.')}
-            </Text>
-            <FieldError text={errorFor('startsAt')} />
-            {draft.format === 'window' ? (
-              <Choices
-                label={t('Durée', 'Dire')}
-                value={draft.windowHours}
-                onChange={(windowHours) => edit({ windowHours })}
-                options={CREATION_CHOICES.windowHours.map((h) => ({ v: h as number, label: hours(h) }))}
-              />
-            ) : null}
-            {draft.format === 'rounds' ? (
-              <>
-                <Choices
-                  label={t('Nombre de manches', 'Kantite manch')}
-                  value={draft.roundCount}
-                  onChange={(roundCount) => edit({ roundCount })}
-                  options={CREATION_CHOICES.roundCounts.map((n) => ({ v: n as number, label: String(n) }))}
-                />
-                <Choices
-                  label={t('Durée de chaque manche', 'Dire chak manch')}
-                  value={draft.roundHours}
-                  onChange={(roundHours) => edit({ roundHours })}
-                  options={CREATION_CHOICES.roundHours.map((h) => ({ v: h as number, label: hours(h) }))}
-                />
-              </>
-            ) : null}
-            {draft.format === 'bracket' ? (
-              <>
-                <Choices
-                  label={t('Durée de chaque tour', 'Dire chak tou')}
-                  value={Math.min(draft.roundHours, LIMITS.bracketRoundHours.max)}
-                  onChange={(roundHours) => edit({ roundHours })}
-                  options={CREATION_CHOICES.bracketRoundHours.map((h) => ({ v: h as number, label: hours(h) }))}
-                />
-                <Choices
-                  label={t('Joueurs maximum', 'Maksimòm jwè')}
-                  value={draft.maxPlayers}
-                  onChange={(maxPlayers) => edit({ maxPlayers })}
-                  options={CREATION_CHOICES.bracketPlayers.map((n) => ({ v: n as number, label: String(n) }))}
-                />
-                <Text style={[arenaType.status, { color: C.muted }]}>
-                  {t(
-                    'Le tableau est tiré à l’ouverture, par ordre d’inscription ; les premiers inscrits reçoivent les exemptions.',
-                    'Tablo a tire lè l louvri, dapre lòd enskripsyon ; premye enskri yo jwenn egzanpsyon yo.',
-                  )}
-                </Text>
-              </>
-            ) : null}
-            {schedule ? (
-              <View
-                style={{
-                  gap: 6,
-                  padding: 12,
-                  borderRadius: CORNER,
-                  backgroundColor: C.surfaceRaised,
-                }}
-              >
-                <Text style={[arenaType.label, { color: C.inkSoft }]}>
-                  {t('Calendrier généré (heure d’Haïti)', 'Orè nou jenere a (lè Ayiti)')}
-                </Text>
-                {(draft.format === 'live'
-                  ? [
-                      [t('Début', 'Kòmansman'), when2(schedule.startsAt)],
-                      [t('Fin (environ)', 'Fen (apeprè)'), when2(schedule.endsAt)],
-                    ]
-                  : schedule.rounds.slice(0, 10).map((r) => [
-                      draft.format === 'window'
-                        ? t('Fenêtre', 'Fenèt')
-                        : draft.format === 'bracket'
-                          ? t(`Tour ${r.index + 1} (max.)`, `Tou ${r.index + 1} (maks.)`)
-                          : t(`Manche ${r.index + 1}`, `Manch ${r.index + 1}`),
-                      `${when2(r.opensAt)} → ${when2(r.closesAt)}`,
-                    ])
-                ).map(([name, value]) => (
-                  <Text key={name} style={[arenaType.status, { color: C.ink }]}>
-                    {name} : {value}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-          </Section>
-
-          <Section title={t('Joueurs', 'Jwè')}>
-            {draft.format !== 'bracket' ? (
-              <>
-                <Choices<TeamRule>
-                  stacked
-                  label={t('Qui affronte qui ?', 'Kiyès kont kiyès ?')}
-                  value={draft.teamRule}
-                  onChange={(teamRule) => edit({ teamRule })}
-                  options={[
-                    { v: 'solo', label: t('Chacun pour soi', 'Chak moun pou tèt li') },
-                    { v: 'school', label: t('École contre école', 'Lekòl kont lekòl') },
-                    { v: 'grade', label: t('Classe contre classe', 'Klas kont klas') },
-                    { v: 'class', label: t('Classe vérifiée', 'Klas verifye') },
-                  ]}
-                />
-                {draft.teamRule !== 'solo' ? (
-                  <>
-                    <Text style={[arenaType.status, { color: C.muted }]}>
-                      {t(
-                        'Comme à l’Arène : chaque équipe compte ses meilleurs joueurs, pas le nombre d’inscrits.',
-                        'Tankou nan Arèn nan : chak ekip konte pi bon jwè li yo, pa kantite enskri.',
-                      )}
-                    </Text>
-                    <Choices
-                      label={t('Joueurs comptés', 'Jwè ki konte')}
-                      value={draft.teamSize}
-                      onChange={(teamSize) => edit({ teamSize })}
-                      options={CREATION_CHOICES.teamSizes.map((n) => ({
-                        v: n as number,
-                        label: t(`${n} meilleurs`, `${n} pi bon`),
-                      }))}
-                    />
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            <Choices<Visibility>
-              stacked
-              label={t('Visibilité', 'Vizibilite')}
-              value={draft.visibility}
-              onChange={(visibility) => edit({ visibility })}
-              options={VISIBILITY.map((o) => ({ v: o.v, label: o.name }))}
-            />
-            <Text style={[arenaType.status, { color: C.muted }]}>
-              {VISIBILITY.find((o) => o.v === draft.visibility)?.blurb}
-            </Text>
-            <Choices
-              label={t('Et toi ?', 'E ou menm ?')}
-              value={draft.creatorPlays ? 'play' : 'host'}
-              onChange={(v) => edit({ creatorPlays: v === 'play' })}
-              options={[
-                { v: 'play', label: t('Je joue aussi', 'M ap jwe tou') },
-                { v: 'host', label: t('J’organise seulement', 'M ap òganize sèlman') },
-              ]}
-            />
-            <Text style={[arenaType.status, { color: C.muted }]}>
-              {t(
-                'Même l’organisateur ne voit pas les réponses : les questions sont tirées par le serveur.',
-                'Menm òganizatè a pa wè repons yo : sèvè a ki tire kesyon yo.',
-              )}
-            </Text>
-          </Section>
-        </>
-      )}
-
-      {tried && bad.size > 0 ? (
-        <FieldError text={t('Vérifie les champs signalés.', 'Verifye chan ki make yo.')} />
-      ) : null}
-      <ArenaButton
-        label={busy ? t('Création…', 'Ap kreye…') : t('Créer le tournoi', 'Kreye tounwa a')}
-        busy={busy}
-        onPress={() => {
-          void submit();
+      <TournamentDateSheet
+        visible={when}
+        value={startsAt}
+        ht={ht}
+        accent={accent}
+        onAccent={onAccent}
+        now={now}
+        dayLabel={dayLabel}
+        onSave={(ms) => {
+          pending.current = null;
+          onEdit?.();
+          setStartsAt(ms);
         }}
+        onClose={() => setWhen(false)}
       />
-    </ArenaPanel>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -585,12 +633,6 @@ export function TournoisPinCard({
         style={[arenaType.score, { color: C.gold, textAlign: 'center' }]}
       >
         {formatPin(pin)}
-      </Text>
-      <Text style={[arenaType.body, { color: C.inkSoft }]}>
-        {t(
-          'Donne ce PIN à tes élèves : dans Tournois, ils touchent « Rejoindre avec un PIN ». Appui long sur le PIN ou le lien pour copier.',
-          'Bay elèv ou yo PIN sa a : nan Tounwa, yo peze « Antre ak yon PIN ». Peze lontan sou PIN nan oswa lyen an pou kopye.',
-        )}
       </Text>
       <Text selectable style={[arenaType.status, { color: C.signal }]}>
         {link}
