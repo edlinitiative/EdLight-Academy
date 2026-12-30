@@ -8,7 +8,7 @@
  * whose data is missing is not rendered by the screen.
  */
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { View, Text, ScrollView, useWindowDimensions } from 'react-native';
 import { Press, ProgressRing, StatNumber, Meter, Label, MiniBar, HeroBlock, ValueRow, quietGrey, META_SEP } from '../bd';
 import StatusTag from '../ui/StatusTag';
 import { skillStateLabel, type SkillState } from '../../utils/skills';
@@ -504,11 +504,29 @@ export function ReadinessStrip({ label, overall, target = 80, daysLeft, onPress,
 }
 
 /* ── Jeux rail ─────────────────────────────────────────────────────────── */
+const GAMES_GAP = 12;
+/**
+ * R7: the Jeux tile width (≥ 76pt) so n whole tiles fill the row and the next
+ * tile starts exactly at the rail's clipped edge: not one point of it shows.
+ */
+export function gamesTileWidth(rowW: number, gutter = HOME_GUTTER, gap = GAMES_GAP, min = 76): number {
+  const room = rowW - gutter;
+  if (!(room > min + gap)) return min;
+  const n = Math.max(1, Math.floor(room / (min + gap)));
+  return room / n - gap;
+}
+
 export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
   isCreole: boolean; highScores: Record<string, number>;
   onGame: (id: string) => void; onAll: () => void; t: T;
 }) {
   const { colors } = useTheme();
+  // R7 (lead: zero mid-word cuts; the rail sliced "Calc…" at the edge): n
+  // whole tiles fill the row exactly; the next one starts past the edge
+  // (its centred art never shows a sliver of text). "Tout voir" lists all.
+  const { width: winW } = useWindowDimensions();
+  const [rowW, setRowW] = React.useState<number | null>(null);
+  const tileW = gamesTileWidth(rowW ?? winW);
   // The trivia Défi du jour lives in Arène / Jeux only (Ted, 2026-12-28).
   const items = GAMES.map((g) => {
     const rec = highScores[g.id];
@@ -517,13 +535,16 @@ export function GamesRail({ isCreole, highScores, onGame, onAll, t }: {
   return (
     <View>
       <SectionTitle style={HOME_SECTION} title={t('Jeux', 'Jwèt')} actionLabel={t('Tout voir', 'Wè tout')} onAction={onAll} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -HOME_GUTTER }} contentContainerStyle={{ paddingHorizontal: HOME_GUTTER, gap: 12 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -HOME_GUTTER }}
+        onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); if (w > 0 && w !== rowW) setRowW(w); }}
+        snapToInterval={tileW + GAMES_GAP} decelerationRate="fast"
+        contentContainerStyle={{ paddingHorizontal: HOME_GUTTER, gap: GAMES_GAP }}>
         {items.map((it) => (
           <Press key={it.id} onPress={it.onPress} accessibilityRole="button" accessibilityLabel={`${it.name}. ${it.sub}`}
-            style={({ pressed }) => ({ width: 76, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ width: tileW, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
             <GameArt gameId={it.id} size={56} />
-            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
-            <Text numberOfLines={1} style={{ width: 76, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
+            <Text numberOfLines={2} style={{ width: tileW, textAlign: 'center', fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: colors.ink, marginTop: 8 }}>{it.name}</Text>
+            <Text numberOfLines={1} style={{ width: tileW, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.sub}</Text>
           </Press>
         ))}
       </ScrollView>

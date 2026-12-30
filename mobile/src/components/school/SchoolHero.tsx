@@ -89,10 +89,11 @@ export default function SchoolHero({ title, meta, place, monogram, onBack, backL
   const [size, setSize] = React.useState({ w: 0, h: 0 });
   const long = title.length > LONG_NAME;
   return (
-    <View testID={testID ?? 'school-hero'} style={{ backgroundColor: F.ground, paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 18, overflow: 'hidden',
+    <View testID={testID ?? 'school-hero'} style={{ backgroundColor: F.ground, paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 26, overflow: 'hidden',
       borderBottomWidth: isDark && !seamless ? 1 : 0, borderBottomColor: F.seam }}
       onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (width !== size.w || height !== size.h) setSize({ w: Math.round(width), h: Math.round(height) }); }}>
-      {size.w > 0 ? <Scenery w={size.w} h={size.h} /> : null}
+      {/* R7: the art stays below the avatar row (the avatar never sits on the roof). */}
+      {size.w > 0 ? <Scenery w={size.w} h={size.h} clearTop={insets.top + 4 + 44 + 10} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 10 }}>
         {onBack ? (
@@ -142,7 +143,7 @@ export default function SchoolHero({ title, meta, place, monogram, onBack, backL
  * the near hill in front. Nothing sits behind the title zone (R4: the small
  * town roofs are gone), and the flag stays left of the avatar.
  */
-export function Scenery({ w, h }: { w: number; h: number }) {
+export function Scenery({ w, h, clearTop }: { w: number; h: number; /** Nothing of the house or flag above this y (the hero's avatar row). */ clearTop?: number }) {
   // The house: 120 wide, its base on the near hill, the palm in the 44pt
   // to its right. Its left eave is the title's limit (ART_ROOM).
   const hw = 120;
@@ -155,7 +156,8 @@ export function Scenery({ w, h }: { w: number; h: number }) {
   const poleTop = peakY - 22;
   // A short hero shrinks the house about its base so the flag never reaches
   // the status bar.
-  const s = Math.min(1, (base - 66) / (base - poleTop));
+  // R7: and never into the avatar row above it (clearTop).
+  const s = Math.max(0.5, Math.min(1, (base - 66) / (base - poleTop), clearTop ? (base - clearTop) / (base - poleTop) : 1));
   const fit = `translate(${cx} ${base}) scale(${s}) translate(${-cx} ${-base})`;
   const px = hx + hw + 16; // palm trunk foot
   return (

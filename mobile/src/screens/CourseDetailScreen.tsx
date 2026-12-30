@@ -353,13 +353,13 @@ export default function CourseDetailScreen() {
   const chapterY = useRef<number | null>(null);
   const scrolledToChapter = useRef(false);
 
-  // First time a lesson is opened, coach-mark the Flashcards/Exercices buttons.
-  useEffect(() => {
-    if (activeLesson && !practiceTipSeen) {
-      const timer = setTimeout(() => setShowPracticeTip(true), 400);
-      return () => clearTimeout(timer);
-    }
-  }, [activeLesson?.id, practiceTipSeen]);
+  // R7 (lead): the Flashcards/Exercices coach mark comes once, AFTER the
+  // first video is watched (LessonPlayer onWatched), never on arrival: on
+  // arrival it dimmed the page and covered the lesson's action.
+  const onVideoWatched = React.useCallback(() => {
+    if (!practiceTipSeen) setTimeout(() => setShowPracticeTip(true), 400);
+  }, [practiceTipSeen]);
+  useEffect(() => { setShowPracticeTip(false); }, [activeLesson?.id]);
 
   const course = useMemo(() => courses?.find((c) => c.id === courseId), [courses, courseId]);
   // The subject's quiet accent: icon + progress bars only (Ted 12-28).
@@ -536,10 +536,10 @@ export default function CourseDetailScreen() {
   // Sticky bar (r11): opaque white; the hairline only once content is under
   // it, and then a 12pt opaque band under the rule so scrolled content is
   // clipped short of it and never touches the rule.
-  const topBar = (label: string, right?: React.ReactNode, rule = false) => (
+  const topBar = (label: string, right?: React.ReactNode, rule = false, title?: string | null) => (
     <View style={{ zIndex: 2, backgroundColor: colors.bg }}>
-      {/* R6: the shared pushed-screen header (back arrow + 13pt crumb). */}
-      <SubpageHeader crumb={label} onBack={goBack} right={right} rule={rule} style={centerColumn} />
+      {/* R7: the one header variant (22 title in the bar, the crumb under it). */}
+      <SubpageHeader title={title} crumb={label} onBack={goBack} right={right} rule={rule} style={centerColumn} />
       {rule ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: 12, backgroundColor: colors.bg }} />
       ) : null}
@@ -706,7 +706,7 @@ export default function CourseDetailScreen() {
 
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-        {topBar(name, undefined, scrolled)}
+        {topBar(name, undefined, scrolled, activeLesson.title)}
         {/* R6 (Ted: "it allows me to scroll like this"): the page stops at
             its last row — no rubber-band pull past it into empty space. */}
         <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never"
@@ -726,20 +726,12 @@ export default function CourseDetailScreen() {
               margins (10pt corner) with its quiet caption. Body 15, meta 13,
               section titles = the shared SectionTitle; 8/12/16/24 rhythm. */}
           <Animated.View key={activeLesson.id} entering={lessonReduceMotion ? undefined : FadeIn.duration(200)}>
-          <View style={{ paddingHorizontal: LESSON_GUTTER, paddingTop: 8 }}>
-            <Text
-              accessible
-              accessibilityRole="header"
-              accessibilityLabel={`${lessonPlace ? `${lessonPlace}. ` : ''}${activeLesson.title}${dur ? `. ${dur}` : ''}`}
-              style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: colors.ink }}
-              numberOfLines={2}
-            >
-              {activeLesson.title}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 20, marginTop: 4 }}>
+          {/* R7: the lesson's title lives in the header bar; its meta line
+              (place / length) and the finish tick open the page. */}
+          <View style={{ paddingHorizontal: LESSON_GUTTER, paddingTop: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 20 }}>
               <Text
-                importantForAccessibility="no"
-                accessibilityElementsHidden
+                accessibilityLabel={[lessonPlace, dur].filter(Boolean).join('. ') || undefined}
                 numberOfLines={1}
                 style={{ flex: 1, minWidth: 0, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}
               >
@@ -778,6 +770,7 @@ export default function CourseDetailScreen() {
                 uid={uid}
                 crop={boardCropFor(course)}
                 poster={{ uris: heroStills(activeLesson, course), subject: course, topic: chapterTitle || activeLesson.title }}
+                onWatched={onVideoWatched}
               />
             ) : (
               <Fill style={{ aspectRatio: 16 / 9, borderRadius: CORNER, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
@@ -802,14 +795,15 @@ export default function CourseDetailScreen() {
 
           {/* R6 (Ted: "oversize buttons, not premium"; handoff 02-video): the
               lesson's ONE action sits in the page after the player — a
-              compact 44pt primary (15 semibold) with « Suivante » as the
+              compact 40pt primary (15, R7: hugs its label) with « Suivante » as the
               quiet text link beside it. No pinned bottom bar, so the page
               also ends where its content ends (no tall empty tail). */}
           {hasPrimary ? (
             <View style={{ paddingHorizontal: LESSON_GUTTER, marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              {/* R7 (lead): 40pt, hugging its label (no flex:1 stretch). */}
               <Button
                 size="sm"
-                style={{ flex: 1, minHeight: 44 }}
+                style={{ paddingHorizontal: 16 }}
                 {...(primaryKind === 'test' ? {
                   label: t('Test du chapitre', 'Tès chapit la'),
                   icon: <Icon as={Flag} color="#FFFFFF" size="sm" />,

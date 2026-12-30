@@ -9,7 +9,7 @@
  * expo-sharing, both already in the app: ships OTA). Referral code best-effort.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Modal, Pressable, Share, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Text, Modal, Pressable, Share } from 'react-native';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { X, Image as ImageIcon, MessageCircle } from 'lucide-react-native';
@@ -31,7 +31,8 @@ export default function SchoolShareSheet({ visible, onClose, story, captions, la
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenW } = useWindowDimensions();
+  // R7: the sheet never scrolls: the preview takes the room left by the caption and the two actions.
+  const [area, setArea] = useState({ w: 0, h: 0 });
   const t = (fr: string, ht: string) => (lang === 'ht' ? ht : fr);
   const [code, setCode] = useState<string | null>(null);
   const [idx, setIdx] = useState(0);
@@ -49,7 +50,8 @@ export default function SchoolShareSheet({ visible, onClose, story, captions, la
 
   const data: SchoolStoryData = { ...story, code, lang };
   const caption = captions[idx] ?? captions[0] ?? '';
-  const previewW = Math.min(240, Math.round(screenW * 0.6));
+  const previewH = Math.max(0, Math.floor(Math.min(area.h, ((area.w || 240) * STORY_UNIT_H) / STORY_UNIT_W, (260 * STORY_UNIT_H) / STORY_UNIT_W)));
+  const previewW = Math.floor((previewH * STORY_UNIT_W) / STORY_UNIT_H);
 
   const onReady = useCallback(async () => {
     if (doneRef.current || !shotRef.current) return;
@@ -82,23 +84,27 @@ export default function SchoolShareSheet({ visible, onClose, story, captions, la
             <Icon as={X} color={colors.ink} size="md" />
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}>
-          <View style={{ alignItems: 'center', marginTop: 8 }} accessible accessibilityLabel={[story.school, story.headline, story.mine].filter(Boolean).join(', ')}>
-            <View style={{ width: previewW, height: Math.round((previewW * STORY_UNIT_H) / STORY_UNIT_W), borderRadius: 16, overflow: 'hidden' }}>
-              <SchoolStoryCard data={data} width={previewW} />
-            </View>
+        <View style={{ flex: 1, paddingHorizontal: 20, paddingBottom: insets.bottom + 16 }}>
+          <View testID="school-share-preview" style={{ flex: 1, minHeight: 200, marginTop: 4, alignItems: 'center', justifyContent: 'center' }}
+            onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.round(width) !== area.w || Math.round(height) !== area.h) setArea({ w: Math.round(width), h: Math.round(height) }); }}
+            accessible accessibilityLabel={[story.school, story.headline, story.name, story.xpLine].filter(Boolean).join(', ')}>
+            {previewW > 0 ? (
+              <View style={{ width: previewW, height: previewH, borderRadius: 16, overflow: 'hidden' }}>
+                <SchoolStoryCard data={data} width={previewW} />
+              </View>
+            ) : null}
           </View>
-          <View testID="school-share-caption" style={{ marginTop: 20, padding: 16, borderRadius: CORNER, backgroundColor: colors.surface }}>
-            <Text selectable style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }}>{caption}</Text>
+          <View testID="school-share-caption" style={{ marginTop: 16, paddingHorizontal: 16, paddingTop: 14, paddingBottom: captions.length > 1 ? 6 : 14, borderRadius: CORNER, backgroundColor: colors.surface }}>
+            <Text selectable numberOfLines={4} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }}>{caption}</Text>
             {captions.length > 1 ? (
-              <Pressable testID="school-share-next" onPress={() => { tapLight(); setIdx((i) => (i + 1) % captions.length); }} accessibilityRole="button" hitSlop={8} style={{ marginTop: 10, minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Pressable testID="school-share-next" onPress={() => { tapLight(); setIdx((i) => (i + 1) % captions.length); }} accessibilityRole="button" hitSlop={8} style={{ marginTop: 2, minHeight: 36, justifyContent: 'center', alignSelf: 'flex-start' }}>
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>{t('Autre texte', 'Lòt tèks')}</Text>
               </Pressable>
             ) : null}
           </View>
-          <PackAction testID="school-share-image" icon={ImageIcon} label={t('Partager l’image', 'Pataje imaj la')} loading={capturing} onPress={shareImage} style={{ marginTop: 20 }} />
-          <PackAction testID="school-share-text" quiet icon={MessageCircle} label={t('Envoyer le texte', 'Voye tèks la')} onPress={shareText} style={{ marginTop: 10 }} />
-        </ScrollView>
+          <PackAction testID="school-share-image" icon={ImageIcon} label={t('Partager l’image', 'Pataje imaj la')} loading={capturing} onPress={shareImage} style={{ marginTop: 16 }} />
+          <PackAction testID="school-share-text" quiet icon={MessageCircle} label={t('Envoyer le texte', 'Voye tèks la')} onPress={shareText} style={{ marginTop: 8 }} />
+        </View>
         {capturing ? (
           <View pointerEvents="none" collapsable={false} style={{ position: 'absolute', left: -4000, top: 0, width: 1080, height: 1920 }}>
             <ViewShot ref={shotRef} style={{ width: 1080, height: 1920 }}>

@@ -44,7 +44,7 @@ it('shows requests, my code, friends with Défier, and suggestions — public fi
   const all = texts(view);
   expect(all).toContain('Demandes reçues');
   expect(all).toContain('K7M2QX');
-  expect(all).toContain('Vous avez joué un défi / Lycée Pétion');
+  expect(all).toContain('Défi joué ensemble / Lycée Pétion');
   await act(async () => { press(view, 'Accepter'); });
   expect(answerFriendRequest).toHaveBeenCalledWith('ana_me', true);
   await act(async () => { press(view, 'Défier Ben'); });

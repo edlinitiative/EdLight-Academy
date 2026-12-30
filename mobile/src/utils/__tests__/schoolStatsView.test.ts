@@ -1,5 +1,6 @@
 /** utils/schoolStatsView: the Mon école sections from a public schoolStats doc. */
-import { schoolStatsView, isEmptyView } from '../schoolStatsView';
+import { schoolStatsView, isEmptyView, periodLabel } from '../schoolStatsView';
+import { previewSchoolStats } from '../schoolStatsPreview';
 import { memberTag, type SchoolStatsDoc } from '../../../../shared/schoolStats';
 
 jest.mock('lucide-react-native', () => new Proxy({}, { get: () => () => null }));
@@ -50,4 +51,28 @@ it('nothing for a missing doc or a school under 5', () => {
   const bare = schoolStatsView(doc({ byClass: undefined, bacPrep: undefined, topSubjects: [], popularTournaments: [], topStudents: [], regional: undefined }), { uid: null, lang: 'fr' });
   expect(isEmptyView(bare)).toBe(true);
   expect(isEmptyView(schoolStatsView(doc(), { uid: null, lang: 'fr' }))).toBe(false);
+});
+
+it('period: from the doc, else from its week id; labelled in plain words', () => {
+  expect(schoolStatsView(doc({ periodStart: '2026-12-21', periodEnd: '2026-12-27' }), { uid: null, lang: 'fr' })!.period).toEqual({ start: '2026-12-21', end: '2026-12-27' });
+  expect(schoolStatsView(doc({ weekId: '2026-W52' }), { uid: null, lang: 'fr' })!.period).toEqual({ start: '2026-12-21', end: '2026-12-27' });
+  expect(schoolStatsView(doc({ weekId: 'preview' }), { uid: null, lang: 'fr' })!.period).toBeNull();
+  expect(periodLabel({ start: '2026-12-21', end: '2026-12-27' }, 'fr')).toBe('Semaine du 21 au 27 déc.');
+  expect(periodLabel({ start: '2026-12-28', end: '2027-01-03' }, 'fr')).toBe('Semaine du 28 déc. au 3 janv.');
+  expect(periodLabel({ start: '2026-12-21', end: '2026-12-27' }, 'ht')).toBe('Semèn 21 rive 27 des');
+  expect(periodLabel(null, 'fr')).toBeNull();
+});
+
+it('one source, one period: the class breakdown never adds up to more than the actives', () => {
+  const ok = schoolStatsView(doc(), { uid: null, lang: 'fr' })!;
+  expect(ok.classes.reduce((a, c) => a + c.n, 0)).toBeLessThanOrEqual(ok.active);
+  const bad = schoolStatsView(doc({ activeThisWeek: 10, byClass: { NS3: 6, NS4: 7 }, bacPrep: 11 }), { uid: null, lang: 'fr' })!;
+  expect(bad.classes).toEqual([]);
+  expect(bad.bacPrep).toBeNull();
+});
+
+it('the dev preview is internally consistent', () => {
+  const v = schoolStatsView(previewSchoolStats(), { uid: null, lang: 'fr' })!;
+  expect(v.classes.length).toBeGreaterThan(1);
+  expect(v.classes.reduce((a, c) => a + c.n, 0)).toBeLessThanOrEqual(v.active);
 });

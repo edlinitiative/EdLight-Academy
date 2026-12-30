@@ -8,14 +8,14 @@
  * plainly, with an explicit choice. Never a silent swap to unrelated questions.
  */
 import React from 'react';
-import { View, Text, ScrollView } from 'react-native';
-import { Info, WifiOff, Smartphone, ListChecks, Lightbulb, Target, TimerOff } from 'lucide-react-native';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Info, WifiOff, ListChecks, TimerOff } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { TextLink, PageTitle } from '../../bd';
+import { TextLink } from '../../bd';
 import SubpageHeader from '../../ui/SubpageHeader';
-import { Seg } from './bdPractice';
+import Segmented from '../../ui/Segmented';
 import Button from '../../ui/Button';
-import { modeRules, offlineNote, questionsLabel, saveNote, type Tx } from './copy';
+import { modeRules, offlineNote, questionsLabel, type Tx } from './copy';
 import { QUIZ_LENGTH, type SessionMode } from './session';
 import type { ResolvedScope } from './practiceScope';
 import AppIcon from '../../ui/Icon';
@@ -58,61 +58,64 @@ export default function PracticeEntry({
   const chapter = scope.unitIndex ? t(`Chapitre ${scope.unitIndex}`, `Chapit ${scope.unitIndex}`) : '';
   const rules = modeRules(mode, quizLength, t);
 
-  const RULE_ICONS = [ListChecks, Lightbulb, Target, TimerOff];
   const startCount = mode === 'quiz' ? quizLength : pool;
-  const startLabel = startCount > 0
-    ? `${t('Commencer', 'Kòmanse')} / ${questionsLabel(startCount, t)}`
-    : t('Commencer', 'Kòmanse');
+  const RULE_ICONS = [ListChecks, TimerOff];
+  // R7 (lead: no "/" inside a button label): just « Commencer ».
+  const startLabel = t('Commencer', 'Kòmanse');
+  // R7: one short meta line ("Chapitre 3 / Maths / 35 questions"), 2 lines max.
+  const metaLine = [chapter, subjectLabel, questionsLabel(pool, t)].filter(Boolean).join(' / ');
 
   const meta = { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.muted } as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 }}>
-        {onBackToLesson && scope.lesson ? (
-          <SubpageHeader inset={false} crumb={t('Leçon', 'Leson')} onBack={onBackToLesson} style={{ backgroundColor: 'transparent', paddingTop: 0 }} />
-        ) : <View style={{ height: 12 }} />}
-
-        {/* Topic */}
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.faint }}>
-          {scope.lesson
-            ? <>{t('Après la leçon ', 'Apre leson ')}<Text style={{ fontFamily: fonts.medium, color: colors.ink }}>{scope.lesson.title}</Text></>
-            : wide ? t('Pratiquer tout le cours', 'Pratike tout kou a') : t('Pratiquer ce chapitre', 'Pratike chapit sa a')}
-        </Text>
-        <PageTitle style={{ marginTop: 6 }}>{scope.unit?.label || ''}</PageTitle>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: colors.muted, marginTop: 6 }}>
-          {[chapter, subjectLabel, wide ? t(`${questionsLabel(pool, t)} dans ce cours`, `${pool} kesyon nan kou sa a`) : t(`${questionsLabel(pool, t)} dans ce chapitre`, `${pool} kesyon nan chapit sa a`)].filter(Boolean).join(' / ')}
-        </Text>
-
-        {/* The plan: the mode, then what it means. Flat, no frame. */}
-        <View style={{ marginTop: 24 }}>
+      {/* R7: the one SubpageHeader (22 title in the bar, the facts under it);
+          no "Après la leçon …" line (it repeated the lesson behind it). */}
+      <SubpageHeader
+        back={!!(onBackToLesson && scope.lesson)}
+        onBack={onBackToLesson}
+        backLabel={t('Retour à la leçon', 'Retounen nan leson an')}
+        title={scope.unit?.label || (wide ? t('Tout le cours', 'Tout kou a') : t('Ce chapitre', 'Chapit sa a'))}
+        sub={metaLine}
+      />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 }}>
+        {/* The mode (the app's filled segment), then two short lines. */}
+        <View>
           {canQuiz ? (
-            <Seg<SessionMode>
-              label={t('Comment veux-tu t’entraîner ?', 'Kijan ou vle antrene ?')}
-              options={[
-                { key: 'quiz', label: `${t('Quiz noté', 'Kwiz ak nòt')} / ${quizLength}`, accessibilityLabel: `${t('Quiz', 'Kwiz')} / ${questionsLabel(quizLength, t)}` },
-                { key: 'practice', label: t('Entraînement libre', 'Pratik lib') },
-              ]}
-              value={mode}
-              onChange={onMode}
-            />
+            <View accessibilityLabel={t('Comment veux-tu t’entraîner ?', 'Kijan ou vle antrene ?')}>
+              <Segmented<SessionMode>
+                options={[
+                  { key: 'quiz', label: t('Quiz noté', 'Kwiz ak nòt'), accessibilityLabel: `${t('Quiz noté', 'Kwiz ak nòt')}, ${questionsLabel(quizLength, t)}` },
+                  { key: 'practice', label: t('Entraînement libre', 'Pratik lib') },
+                ]}
+                value={mode}
+                onChange={onMode}
+              />
+            </View>
           ) : (
             <Text style={meta}>
-              {t('Aucune question de ce chapitre ne se corrige automatiquement : le quiz avec score n’est pas possible ici.',
-                'Okenn kesyon nan chapit sa a pa korije otomatikman : kwiz ak nòt pa posib isit la.')}
+              {t('Ce chapitre n’a pas de questions corrigées automatiquement : pas de quiz noté ici.',
+                'Chapit sa a pa gen kesyon ki korije otomatikman : pa gen kwiz ak nòt isit la.')}
             </Text>
           )}
 
-          <View style={{ gap: 8, marginTop: 16 }}>
+          <View style={{ gap: 10, marginTop: 20 }}>
             {rules.map((line, i) => {
               const Icon = RULE_ICONS[i] ?? ListChecks;
               return (
-                <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                  <AppIcon as={Icon} color={colors.faint} size="sm" style={{ marginTop: 3 }} />
+                <View key={line} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <AppIcon as={Icon} color={colors.muted} size="sm" />
                   <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink, flex: 1 }}>{line}</Text>
                 </View>
               );
             })}
+            {/* Only when it matters: no connection (the bank still works on the phone). */}
+            {online === false ? (
+              <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <AppIcon as={WifiOff} color={colors.muted} size="sm" />
+                <Text style={[meta, { flex: 1 }]}>{offlineNote(online, t)}</Text>
+              </View>
+            ) : null}
           </View>
           {canQuiz && mode === 'quiz' && scope.quizCount < requestedLength ? (
             <Text style={[meta, { marginTop: 12 }]}>
@@ -120,24 +123,18 @@ export default function PracticeEntry({
                 `Chapit sa a gen ${quizLength} kesyon ki ka korije : kwiz la ap genyen ${quizLength}.`)}
             </Text>
           ) : null}
-        </View>
-
-        {/* What is saved / what works offline */}
-        <View style={{ gap: 10, marginTop: 20 }}>
-          <Text style={meta}>{saveNote(signedIn, t)}</Text>
           {!signedIn ? (
-            <TextLink small label={t('Connecte-toi pour les retrouver sur tous tes appareils', 'Konekte pou jwenn yo sou tout aparèy ou')} onPress={onSignIn} />
+            <View style={{ marginTop: 16, alignSelf: 'flex-start' }}>
+              <TextLink small label={t('Se connecter pour garder tes erreurs', 'Konekte pou kenbe erè ou yo')} onPress={onSignIn} />
+            </View>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            {online === false ? <AppIcon as={WifiOff} color={colors.faint} size="sm" style={{ marginTop: 3 }} /> : <AppIcon as={Smartphone} color={colors.faint} size="sm" style={{ marginTop: 3 }} />}
-            <Text style={[meta, { flex: 1 }]}>{offlineNote(online, t)}</Text>
-          </View>
         </View>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, backgroundColor: colors.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
         <Button
           label={startLabel}
+          accessibilityLabel={startCount > 0 ? `${startLabel}, ${questionsLabel(startCount, t)}` : startLabel}
           onPress={onStart}
           disabled={mode === 'quiz' ? !canQuiz : pool === 0}
           size="lg"

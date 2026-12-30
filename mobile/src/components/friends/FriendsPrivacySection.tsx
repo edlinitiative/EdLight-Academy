@@ -21,7 +21,11 @@ import { saveFriendsSettings, friendsErrorText, unblockStudent, FriendsRequestEr
 import type { InvitePolicy, FriendsOverview } from '../../../../shared/friends';
 import SchoolTopPrivacyRow from '../school/SchoolTopPrivacyRow';
 
-export default function FriendsPrivacySection({ style }: { style?: any }) {
+/**
+ * `leading` (R7): rows Réglages puts first in this card — the "Apparaître
+ * dans le classement" switch, so both visibility switches sit together.
+ */
+export default function FriendsPrivacySection({ style, leading }: { style?: any; leading?: React.ReactNode }) {
   const isCreole = useStore((s: any) => s.language) === 'ht';
   const uid = useStore((s: any) => s.user?.uid ?? null);
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -34,7 +38,7 @@ export default function FriendsPrivacySection({ style }: { style?: any }) {
   if (!signedIn) return null;
   // Mon école's "meilleurs de l'école" switch lives here too; it does not
   // depend on the friends data, so it shows while that loads or fails.
-  if (!data) return <SettingsCard title={t('Confidentialité', 'Konfidansyalite')} style={style}><SchoolTopPrivacyRow /></SettingsCard>;
+  if (!data) return <SettingsCard title={t('Confidentialité', 'Konfidansyalite')} style={style}>{leading}<SchoolTopPrivacyRow /></SettingsCard>;
   const s = data.settings;
 
   async function save(patch: { whoCanInvite?: InvitePolicy; findableByContact?: boolean }) {
@@ -70,6 +74,7 @@ export default function FriendsPrivacySection({ style }: { style?: any }) {
 
   return (
     <SettingsCard title={t('Confidentialité', 'Konfidansyalite')} style={style}>
+      {leading}
       <SchoolTopPrivacyRow />
       <SettingsRow
         icon={Contact}

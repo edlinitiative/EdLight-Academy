@@ -10,13 +10,14 @@
  *                     Bac dans 181 j", the shared level label, "Objectif 16",
  *                     and the level ring
  *   LevelRing         the ring itself (value arc, the number and its unit)
- *   PrepCarousel      Prépare-toi: a carousel of 132×96 cards (the next one peeks)
+ *   PrepCarousel      Prépare-toi: a carousel of 96pt cards; R7: n whole cards
+ *                     at rest, the next peeking 12pt (peekCardWidth), no cut word
  *   SubjectRingRail   Ta progression: a carousel of 132×96 cards, one number
  *                     per subject (the ring, in %)
  *   ExamLinkRows      Après le Bac: plain 64pt rows
  */
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Gauge, ChevronRight } from 'lucide-react-native';
 import { Press, ProgressRing, quietGrey } from '../bd';
@@ -33,6 +34,35 @@ const META_13 = { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 } as c
 
 /** Every small card on the page (owner: ≤ 100pt; only the focal card is larger). */
 export const EXAM_CARD = { w: 132, h: 96, gap: 10 } as const;
+
+/**
+ * R7 (lead: zero mid-word cuts; the rail clipped "Plan de révis…"): a rail
+ * card's width so that at rest `n` cards show whole and the next one peeks
+ * by `peek` points only, less than its 12pt inner padding: the peek is the
+ * card's edge, never a cut word. n is as many as fit at `min` width (≥ 2).
+ */
+export const RAIL_PEEK = 12;
+export function peekCardWidth(containerW: number, opts: { gutter?: number; gap?: number; peek?: number; min?: number } = {}): number {
+  const gutter = opts.gutter ?? EXAM_GUTTER;
+  const gap = opts.gap ?? EXAM_CARD.gap;
+  const peek = opts.peek ?? RAIL_PEEK;
+  const min = opts.min ?? 150;
+  const room = containerW - gutter - peek;
+  if (!(room > 0)) return EXAM_CARD.w;
+  const n = Math.max(2, Math.floor((room + gap) / (min + gap)) || 2);
+  return (room - n * gap) / n;
+}
+
+/** The rail's own width (it bleeds over the gutter), measured; the window until then. */
+function useRailWidth(gutter: number) {
+  const { width: windowW } = useWindowDimensions();
+  const [w, setW] = React.useState<number | null>(null);
+  const onLayout = React.useCallback((e: LayoutChangeEvent) => {
+    const next = Math.round(e.nativeEvent.layout.width);
+    if (next > 0) setW((prev) => (prev === next ? prev : next));
+  }, []);
+  return { cardW: peekCardWidth(w ?? windowW, { gutter }), onLayout };
+}
 
 /* ── Level ring ────────────────────────────────────────────────────────── */
 
@@ -135,12 +165,12 @@ export type PrepCard = {
   onPress: () => void; accessibilityLabel?: string; testID?: string;
 };
 
-function PrepTile({ c }: { c: PrepCard }) {
+function PrepTile({ c, width = EXAM_CARD.w }: { c: PrepCard; width?: number }) {
   const { colors } = useTheme();
   return (
     <Press testID={c.testID} onPress={() => { tapLight(); c.onPress(); }} accessibilityRole="button"
       accessibilityLabel={c.accessibilityLabel ?? [c.title, c.live, c.meta].filter(Boolean).join(', ')}
-      style={({ pressed }) => ({ width: EXAM_CARD.w, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
+      style={({ pressed }) => ({ width, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
         borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <IllustrationTile name={c.art} size={40} />
@@ -166,13 +196,14 @@ function PrepTile({ c }: { c: PrepCard }) {
 }
 
 export function PrepCarousel({ cards, gutter = EXAM_GUTTER }: { cards: PrepCard[]; gutter?: number }) {
+  const { cardW, onLayout } = useRailWidth(gutter);
   if (!cards.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
-      snapToInterval={EXAM_CARD.w + EXAM_CARD.gap} snapToAlignment="start"
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" onLayout={onLayout}
+      snapToInterval={cardW + EXAM_CARD.gap} snapToAlignment="start"
       style={{ marginHorizontal: -gutter }}
       contentContainerStyle={{ paddingHorizontal: gutter, gap: EXAM_CARD.gap }} testID="exam-prep-carousel">
-      {cards.map((c) => <PrepTile key={c.key} c={c} />)}
+      {cards.map((c) => <PrepTile key={c.key} c={c} width={cardW} />)}
     </ScrollView>
   );
 }
@@ -196,15 +227,16 @@ export const subjectPct = (bar: number) => `${Math.round(Math.max(0, Math.min(10
 
 export function SubjectRingRail({ cards, gutter = EXAM_GUTTER }: { cards: SubjectRingCard[]; gutter?: number }) {
   const { colors } = useTheme();
+  const { cardW, onLayout } = useRailWidth(gutter);
   if (!cards.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
-      snapToInterval={EXAM_CARD.w + EXAM_CARD.gap} snapToAlignment="start"
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" onLayout={onLayout}
+      snapToInterval={cardW + EXAM_CARD.gap} snapToAlignment="start"
       style={{ marginHorizontal: -gutter }}
       contentContainerStyle={{ paddingHorizontal: gutter, gap: EXAM_CARD.gap }} testID="exam-progress-rail">
       {cards.map((c) => (
         <Press key={c.key} onPress={() => { tapLight(); c.onPress(); }} accessibilityRole="button" accessibilityLabel={[c.name, c.spoken, c.status?.word].filter(Boolean).join(', ')}
-          style={({ pressed }) => ({ width: EXAM_CARD.w, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
+          style={({ pressed }) => ({ width: cardW, height: EXAM_CARD.h, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8,
             borderRadius: CORNER, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <SubjectTile subject={c.subject} size={40} />

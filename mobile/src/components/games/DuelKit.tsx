@@ -31,7 +31,8 @@ import { buildChallengeShareMessage, type Challenge } from '../../services/chall
 import { duelOutcome } from '../../utils/duels';
 import { normalizeDuelCode } from '../../navigation/arenaLinks';
 import { CHALLENGE_ROUND } from '../../utils/triviaIntent';
-import { TRIVIA_CATEGORIES } from '../../data/triviaData';
+import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../../data/triviaData';
+import { mathToText } from '../../utils/mathText';
 import { arenaBoard as C } from '../../theme/arenaTheme';
 import { fonts, CORNER } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
@@ -43,6 +44,7 @@ import { Avatar } from '../arena/art';
 import ArenaBandHeader, { ARENA_BAND } from '../arena/ArenaBandHeader';
 import { ArenaButton } from '../arena/ArenaKit';
 import { GameArt } from './gameArt';
+import Flag from './Flag';
 import { IconGrid, IconTile } from './IconGrid';
 
 type T = (fr: string, ht: string) => string;
@@ -90,6 +92,11 @@ export function rivalsFrom(played: Challenge[]): Rival[] {
     by.set(key, r);
   }
   return [...by.values()].sort((a, b) => b.lastAt - a.lastAt);
+}
+
+/** "1 V / 1 N / 1 D" — your record against one friend (labelled, R7). */
+export function recordLabel(r: Pick<Rival, 'won' | 'lost' | 'tie'>, t: T): string {
+  return t(`${r.won} V / ${r.tie} N / ${r.lost} D`, `${r.won} V / ${r.tie} N / ${r.lost} P`);
 }
 
 /** Your duels still waiting for a friend (open and not expired), newest first. */
@@ -164,13 +171,15 @@ function Side({ seed, avatar, name, score, total, winner, align }: { seed: strin
  * The head-to-head block on the navy: you on the left, them on the right,
  * both scores ("?" until played), a crown on the winner, one verdict line.
  */
-export function DuelFaceOff({ left, right, total, verdict, footer, testID }: {
+export function DuelFaceOff({ left, right, total, verdict, footer, testID, onNavy = false }: {
   left: { seed: string; avatar?: string | null; name: string; score: number | null };
   right: { seed: string; avatar?: string | null; name: string; score: number | null };
   total: number;
   verdict?: string | null;
   footer?: React.ReactNode;
   testID?: string;
+  /** On an all-navy page (R7): the block is a raised tile, not navy-on-navy. */
+  onNavy?: boolean;
 }) {
   const decided = left.score != null && right.score != null;
   const leftWins = decided && (left.score as number) > (right.score as number);
@@ -180,11 +189,11 @@ export function DuelFaceOff({ left, right, total, verdict, footer, testID }: {
       testID={testID}
       accessible
       accessibilityLabel={[`${left.name} ${left.score ?? '?'} / ${total}`, `${right.name} ${right.score ?? '?'} / ${total}`, verdict].filter(Boolean).join('. ')}
-      style={{ padding: 20, gap: 14, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: ARENA_BAND.navy }}
+      style={{ padding: 20, gap: 14, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: onNavy ? ARENA_BAND.raised : ARENA_BAND.navy }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Side {...left} total={total} winner={leftWins} align="left" />
-        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: ARENA_BAND.raised, alignItems: 'center', justifyContent: 'center', marginBottom: 40 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: onNavy ? ARENA_BAND.well : ARENA_BAND.raised, alignItems: 'center', justifyContent: 'center', marginBottom: 40 }}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 13, color: ARENA_BAND.gold }}>VS</Text>
         </View>
         <Side {...right} total={total} winner={rightWins} align="right" />
@@ -196,7 +205,7 @@ export function DuelFaceOff({ left, right, total, verdict, footer, testID }: {
 }
 
 /** Three facts on filled tiles: 5 questions / 1 tentative / +20 XP. */
-export function DuelFacts({ t, total = CHALLENGE_ROUND, onBand = false }: { t: T; total?: number; onBand?: boolean }) {
+export function DuelFacts({ t, total = CHALLENGE_ROUND, onBand = false, well = false }: { t: T; total?: number; onBand?: boolean; well?: boolean }) {
   const facts = [
     { v: String(total), l: t('questions', 'kesyon') },
     { v: '1', l: t('tentative', 'chans') },
@@ -205,7 +214,7 @@ export function DuelFacts({ t, total = CHALLENGE_ROUND, onBand = false }: { t: T
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {facts.map((f) => (
-        <View key={f.l} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: CORNER, backgroundColor: onBand ? ARENA_BAND.raised : C.surface }}>
+        <View key={f.l} style={{ flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: CORNER, backgroundColor: well ? ARENA_BAND.well : onBand ? ARENA_BAND.raised : C.surface }}>
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: onBand ? ARENA_BAND.text : C.ink, fontVariant: ['tabular-nums'] }}>{f.v}</Text>
           <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: onBand ? ARENA_BAND.soft : C.muted }}>{f.l}</Text>
         </View>
@@ -259,6 +268,11 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
   };
 
   const friendName = friend ? friend.alias || t('ton ami', 'zanmi w') : null;
+  // R7: "how it works" only until the first duel is sent (then it is known).
+  const firstUse = challenges.length === 0;
+  // R7: the themes come first (the main task); six, then "Tous les thèmes".
+  const [allThemes, setAllThemes] = useState(false);
+  const shownThemes = allThemes ? categories : categories.slice(0, 6);
   const steps = [
     t('Choisis un thème', 'Chwazi yon tèm'),
     t(`Joue ${CHALLENGE_ROUND} questions`, `Jwe ${CHALLENGE_ROUND} kesyon`),
@@ -288,8 +302,8 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
             </Text>
           </View>
         ) : null}
-        {/* How it works, in three filled steps. */}
-        <View testID="duel-steps" style={{ flexDirection: 'row', gap: 8 }}>
+        {/* How it works, in three filled steps (first use only). */}
+        {firstUse ? <View testID="duel-steps" style={{ flexDirection: 'row', gap: 8 }}>
           {steps.map((s, i) => (
             <View key={s} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 10, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ARENA_BAND.gold, alignItems: 'center', justifyContent: 'center' }}>
@@ -298,7 +312,7 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
               <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 12, lineHeight: 15, color: ARENA_BAND.text }}>{s}</Text>
             </View>
           ))}
-        </View>
+        </View> : null}
       </ArenaBandHeader>
 
       <ScrollView
@@ -317,35 +331,32 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
           </View>
         ) : null}
 
-        {/* Waiting for an answer: resend the link. */}
-        {waiting.length ? (
-          <>
-            <SectionTitle title={t('En attente', 'An atant')} />
-            <View testID="duel-waiting" style={{ borderRadius: CORNER, overflow: 'hidden', backgroundColor: C.surface }}>
-              {waiting.map((c, i) => {
-                const exp = expiryLabel(c.expiresAt, now, t);
-                return (
-                  <View key={c.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.bg }}>
-                    <GameArt gameId={c.categoryId} size={40} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>
-                        {themeName(c.categoryId, isCreole)} / {c.challengerScore}/{c.total}
-                      </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                        <WaitingDot color={C.signal} reduce={reduce} />
-                        <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted }}>
-                          {[t('En attente', 'An atant'), exp].filter(Boolean).join(' / ')}
-                        </Text>
-                      </View>
-                    </View>
-                    <PressableScale onPress={() => resend(c)} pressedScale={0.96} accessibilityRole="button" accessibilityLabel={t('Renvoyer le lien', 'Voye lyen an ankò')} hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-                      <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.signal }}>{t('Renvoyer', 'Revoye')}</Text>
-                    </PressableScale>
-                  </View>
-                );
-              })}
-            </View>
-          </>
+        <SectionTitle title={t('Choisis le thème', 'Chwazi tèm nan')} />
+        <IconGrid testID="picker-grid" style={{ marginTop: 4 }}>
+          {shownThemes.map((cat: any) => {
+            const name = isCreole ? (cat.nameHt ?? cat.name) : cat.name;
+            const recommended = cat.id === recommendedId;
+            return (
+              <IconTile
+                key={cat.id}
+                tid={`picker-theme-${cat.id}`}
+                art={cat.id}
+                name={name}
+                line={recommended ? t('Suggéré', 'Sijere') : undefined}
+                lineTone="accent"
+                a11y={`${name}${recommended ? t(', suggéré pour ta filière', ', sijere pou filyè w') : ''}`}
+                onPress={() => pick(cat.id)}
+              />
+            );
+          })}
+        </IconGrid>
+        {categories.length > 6 ? (
+          <PressableScale testID="duel-all-themes" onPress={() => { tapLight(); setAllThemes((v) => !v); }} pressedScale={0.97} accessibilityRole="button"
+            style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 4 }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.signal }}>
+              {allThemes ? t('Moins de thèmes', 'Mwens tèm') : t(`Tous les thèmes (${categories.length})`, `Tout tèm yo (${categories.length})`)}
+            </Text>
+          </PressableScale>
         ) : null}
 
         {/* The friends you played: your record against each, one tap to a rematch. */}
@@ -361,19 +372,50 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
                     onPress={() => { tapLight(); pick(r.lastCategory); }}
                     pressedScale={0.96}
                     accessibilityRole="button"
-                    accessibilityLabel={t(`Revanche contre ${name} en ${themeName(r.lastCategory, isCreole)}. ${r.won} victoires, ${r.lost} défaites`, `Revanj kont ${name} nan ${themeName(r.lastCategory, isCreole)}. ${r.won} viktwa, ${r.lost} defèt`)}
+                    accessibilityLabel={t(`Revanche contre ${name} en ${themeName(r.lastCategory, isCreole)}. ${r.won} victoires, ${r.tie} nuls, ${r.lost} défaites`, `Revanj kont ${name} nan ${themeName(r.lastCategory, isCreole)}. ${r.won} viktwa, ${r.tie} egalite, ${r.lost} defèt`)}
                     style={{ width: 104, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 8, borderRadius: CORNER, backgroundColor: C.surface }}
                   >
                     <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                       <Avatar seed={r.uid || name} config={r.avatar} size={52} />
                     </View>
                     <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: C.ink }}>{name}</Text>
-                    <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: C.muted, fontVariant: ['tabular-nums'] }}>{r.won} - {r.lost}{r.tie ? ` - ${r.tie}` : ''}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: C.muted }}>{recordLabel(r, t)}</Text>
                     <Text style={{ fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, color: C.signal }}>{t('Revanche', 'Revanj')}</Text>
                   </PressableScale>
                 );
               })}
             </ScrollView>
+          </>
+        ) : null}
+
+        {/* Waiting for an answer: resend the link. */}
+        {waiting.length ? (
+          <>
+            <SectionTitle title={t('En attente', 'An atant')} />
+            <View testID="duel-waiting" style={{ borderRadius: CORNER, overflow: 'hidden', backgroundColor: C.surface }}>
+              {waiting.map((c, i) => {
+                const exp = expiryLabel(c.expiresAt, now, t);
+                return (
+                  <View key={c.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: C.bg }}>
+                    <GameArt gameId={c.categoryId} size={40} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>
+                        {themeName(c.categoryId, isCreole)}
+                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <WaitingDot color={C.signal} reduce={reduce} />
+                        <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted }}>
+                          {[t(`Ton score ${c.challengerScore}/${c.total}`, `Nòt ou ${c.challengerScore}/${c.total}`), exp].filter(Boolean).join(' / ')}
+                        </Text>
+                      </View>
+                    </View>
+                    <PressableScale onPress={() => resend(c)} pressedScale={0.96} accessibilityRole="button" accessibilityLabel={t('Renvoyer le lien', 'Voye lyen an ankò')} hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+                      <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.signal }}>{t('Renvoyer', 'Revoye')}</Text>
+                    </PressableScale>
+                  </View>
+                );
+              })}
+            </View>
           </>
         ) : null}
 
@@ -438,25 +480,6 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
           </>
         ) : null}
 
-        <SectionTitle title={t('Choisis le thème', 'Chwazi tèm nan')} />
-        <IconGrid testID="picker-grid" style={{ marginTop: 4 }}>
-          {categories.map((cat: any) => {
-            const name = isCreole ? (cat.nameHt ?? cat.name) : cat.name;
-            const recommended = cat.id === recommendedId;
-            return (
-              <IconTile
-                key={cat.id}
-                tid={`picker-theme-${cat.id}`}
-                art={cat.id}
-                name={name}
-                line={recommended ? t('Suggéré', 'Sijere') : undefined}
-                lineTone="accent"
-                a11y={`${name}${recommended ? t(', suggéré pour ta filière', ', sijere pou filyè w') : ''}`}
-                onPress={() => pick(cat.id)}
-              />
-            );
-          })}
-        </IconGrid>
       </ScrollView>
     </View>
   );
@@ -464,8 +487,10 @@ export function DuelSetup({ categories, recommendedId, onSelect, onBack, isAuthe
 
 /* ── DuelSendPanel — the waiting state, right after your round ─────────── */
 
-export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCreole, friend = null }: {
+export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCreole, friend = null, onNavy = false }: {
   code: string; categoryId: string; score: number; total: number; expiresAt: number; isCreole: boolean;
+  /** On an all-navy page (R7): a raised tile, the code in a darker well. */
+  onNavy?: boolean;
   /** The friend from Mes amis this duel is for: named in the waiting line. */
   friend?: DuelFriend | null;
 }) {
@@ -476,7 +501,7 @@ export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCre
   const exp = expiryLabel(expiresAt, Date.now(), t);
   const msg = () => duelMessage({ categoryId, challengerScore: score, total, code }, isCreole);
   return (
-    <View testID="duel-send-panel" style={{ padding: 20, gap: 16, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: ARENA_BAND.navy }}>
+    <View testID="duel-send-panel" style={{ padding: 20, gap: 16, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: onNavy ? ARENA_BAND.raised : ARENA_BAND.navy }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: ARENA_BAND.glow, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           <Avatar seed={me?.uid || 'toi'} config={avatar} size={48} mood="celebrating" />
@@ -493,7 +518,7 @@ export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCre
       </View>
 
       {/* The code, big: it can be read aloud or written on the board. */}
-      <View accessible accessibilityLabel={t(`Code du défi : ${code.split('').join(' ')}`, `Kòd defi a : ${code.split('').join(' ')}`)} style={{ alignItems: 'center', paddingVertical: 14, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}>
+      <View accessible accessibilityLabel={t(`Code du défi : ${code.split('').join(' ')}`, `Kòd defi a : ${code.split('').join(' ')}`)} style={{ alignItems: 'center', paddingVertical: 14, borderRadius: CORNER, backgroundColor: onNavy ? ARENA_BAND.well : ARENA_BAND.raised }}>
         <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: ARENA_BAND.soft }}>{t('Code du défi', 'Kòd defi a')}</Text>
         <Text selectable maxFontSizeMultiplier={1.2} style={{ marginTop: 2, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: 6, color: ARENA_BAND.gold }}>{code}</Text>
       </View>
@@ -505,8 +530,9 @@ export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCre
           pressedScale={0.97}
           accessibilityRole="button"
           accessibilityLabel={t('Envoyer sur WhatsApp', 'Voye sou WhatsApp')}
-          style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.text }}
+          style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.gold }}
         >
+          {/* R7: the Arène's one primary is gold, in every duel state. */}
           <Icon as={MessageCircle} color={ARENA_BAND.navy} size="sm" />
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.navy }}>WhatsApp</Text>
         </PressableScale>
@@ -516,15 +542,61 @@ export function DuelSendPanel({ code, categoryId, score, total, expiresAt, isCre
           pressedScale={0.97}
           accessibilityRole="button"
           accessibilityLabel={t('Envoyer le lien avec une autre app', 'Voye lyen an ak yon lòt app')}
-          style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}
+          style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: onNavy ? ARENA_BAND.well : ARENA_BAND.raised }}
         >
           <Icon as={Share2} color={ARENA_BAND.text} size="sm" />
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.text }}>{t('Autre app', 'Lòt app')}</Text>
         </PressableScale>
       </View>
       <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: ARENA_BAND.soft, textAlign: 'center' }}>
-        {t('Son score arrive dans Défier un ami.', 'Nòt li ap parèt nan Defye yon zanmi.')}
+        {t('Tu verras son score ici.', 'W ap wè nòt li isit la.')}
       </Text>
+    </View>
+  );
+}
+
+/* ── DuelQuestions — "Revoir les questions" on the navy (R7) ─────────── */
+
+/** The duel's questions with their right answers (bank order). Null when the draw cannot be read. */
+export function duelQuestionRows(categoryId: string, idxs: number[], isCreole: boolean): { q: string; a: string; flag: string | null }[] | null {
+  const raw: any[] = (TRIVIA_QUESTIONS as Record<string, any[]>)[categoryId] ?? [];
+  if (!idxs?.length || idxs.some((i) => !Number.isInteger(i) || i < 0 || i >= raw.length)) return null;
+  return idxs.map((i) => {
+    const q = raw[i];
+    // The bank stores the options and the right one's index (toPrepared reads the same).
+    const opts: string[] = isCreole && Array.isArray(q.optionsHt) ? q.optionsHt : q.options ?? [];
+    return { q: mathToText(isCreole ? (q.qHt ?? q.q) : q.q), a: mathToText(String(opts[q.answer] ?? q.options?.[q.answer] ?? '')), flag: q.flag ?? null };
+  });
+}
+
+/**
+ * The questions both of you played, numbered, each with its answer: what fills
+ * the page under the head-to-head (only shown once you have played them).
+ */
+export function DuelQuestions({ categoryId, idxs, isCreole }: { categoryId: string; idxs: number[]; isCreole: boolean }) {
+  const t: T = (fr, ht) => (isCreole ? ht : fr);
+  const rows = duelQuestionRows(categoryId, idxs, isCreole);
+  if (!rows) return null;
+  return (
+    <View testID="duel-questions" style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: ARENA_BAND.text }}>
+        {t('Les questions du défi', 'Kesyon defi a')}
+      </Text>
+      <View style={{ borderRadius: CORNER, overflow: 'hidden', backgroundColor: ARENA_BAND.raised }}>
+        {rows.map((r, i) => (
+          <View key={i} accessible accessibilityLabel={`${i + 1}. ${r.q}. ${t('Réponse', 'Repons')} : ${r.a}`}
+            style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: ARENA_BAND.navy }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: ARENA_BAND.well, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+              <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: ARENA_BAND.gold, fontVariant: ['tabular-nums'] }}>{i + 1}</Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {r.flag ? <Flag emoji={r.flag} width={56} style={{ marginBottom: 6 }} /> : null}
+              <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: ARENA_BAND.text }}>{r.q}</Text>
+              <Text style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: ARENA_BAND.soft }}>{r.a}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

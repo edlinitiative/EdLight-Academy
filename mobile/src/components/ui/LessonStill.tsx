@@ -17,7 +17,7 @@
  * at the same size, with the same frame. Never an empty box.
  *
  * Overlays: `duration` chip bottom-right on the type scale (13); `play` = a
- * centred 44pt play disc over a 55 % scrim (hero only: rows and cards carry
+ * centred 56pt solid ink play disc (R7) (hero only: rows and cards carry
  * the duration, not a play glyph); `progress` a 3pt rule along the bottom;
  * `done` dims the whole still to 60 % (no badge; the row's StatusTag says it).
  */
@@ -82,7 +82,7 @@ export default function LessonStill({
   const width = w ?? (size === 'hero' ? 343 : LESSON_STILL_SIZES[size].width);
   const height = Math.round((width * 9) / 16);
   const scale = (crop > 0 ? 1 / (1 - 2 * crop) : 1) * EDGE_TRIM;
-  const disc = 44;
+  const disc = 56; // R7: a solid 56pt ink disc (the translucent 44 was lost on handwritten boards)
   const big = width >= 160;
   return (
     <View
@@ -112,7 +112,7 @@ export default function LessonStill({
       ) : null}
       {play ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-          <View style={{ width: disc, height: disc, borderRadius: disc / 2, backgroundColor: 'rgba(14,26,51,0.55)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: disc, height: disc, borderRadius: disc / 2, backgroundColor: '#0E1A33', opacity: 0.9, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={disc * 0.44} height={disc * 0.44} viewBox="0 0 24 24" style={{ marginLeft: disc * 0.05 }}>
               <Path d="M7.5 5.2v13.6L18.6 12z" fill="#FFFFFF" />
             </Svg>

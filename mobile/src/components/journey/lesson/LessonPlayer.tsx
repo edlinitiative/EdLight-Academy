@@ -29,6 +29,7 @@ const BRIDGE_JS = String.raw`(function(){
     var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(x){return;}
     if(!d||d.event!=='infoDelivery'||!d.info) return; got=true;
     if(typeof d.info.duration==='number') dur=d.info.duration;
+    if(d.info.playerState===0&&window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'ended'}));}
     var t=d.info.currentTime; if(typeof t!=='number') return;
     var now=Date.now(); var paused=d.info.playerState===2;
     if(!paused&&now-last<5000) return; last=now;
@@ -55,7 +56,7 @@ export const PLAYER_RADIUS = 0; // Boards: the lesson board is sharp
  */
 export default function LessonPlayer({
   videoUrl, thumbnail, isCreole, offline, durationLabel, autoStart = false, positionKey, uid, crop = 0,
-  inset = false, durationMinutes, poster,
+  inset = false, durationMinutes, poster, onWatched,
 }: {
   /**
    * R6 (Ted: "the colour-picker frame still shows on the lesson player"):
@@ -88,6 +89,11 @@ export default function LessonPlayer({
   /** "<courseId>:<lessonId>" — enables resume (save + restore the position). */
   positionKey?: string;
   uid?: string | null;
+  /**
+   * R7: fired once when the video ends or passes 90 % (the lesson page's
+   * coach mark waits for it instead of covering the page on arrival).
+   */
+  onWatched?: () => void;
 }) {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const { colors, fonts } = useTheme();
@@ -123,12 +129,17 @@ export default function LessonPlayer({
   else if (!lockedStart.current || lockedStart.current.key !== (positionKey ?? '')) lockedStart.current = { key: positionKey ?? '', at: resumeAt };
   const startAt = lockedStart.current?.at ?? 0;
 
+  const watchedFired = useRef(false);
+  useEffect(() => { watchedFired.current = false; }, [videoUrl]);
+  const fireWatched = () => { if (!watchedFired.current) { watchedFired.current = true; onWatched?.(); } };
   const onBridgeMessage = (e: { nativeEvent: { data: string } }) => {
     if (!positionKey) return;
     let m: any;
     try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
+    if (m && m.type === 'ended') { fireWatched(); return; }
     if (!m || m.type !== 'pos' || typeof m.t !== 'number' || !Number.isFinite(m.t)) return;
     const d = typeof m.d === 'number' && Number.isFinite(m.d) && m.d > 0 ? m.d : undefined;
+    if (d && m.t >= d * 0.9) fireWatched();
     void saveVideoPosition(uid, positionKey, m.t, d);
   };
 

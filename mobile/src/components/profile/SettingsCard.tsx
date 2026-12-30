@@ -177,6 +177,8 @@ export function SettingsSwitch({
   const { colors } = useTheme();
   return (
     <Switch
+      // R7: the switch's right edge on the chevrons' (a ChevronRight glyph sits ~6pt inside its box).
+      style={{ marginRight: 6 }}
       value={value}
       onValueChange={onValueChange}
       disabled={disabled}

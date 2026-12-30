@@ -1,6 +1,6 @@
 /**
  * "Pour aujourd'hui" (P4-R5, owner: "could be more premium"): one horizontal
- * carousel, snap, the next card peeking 24pt, no page dots.
+ * carousel, snap, the next card peeking 12pt (R7: its edge, no text), no page dots.
  *
  *   Focal card (today's task, always first): a flat soft wash of the
  *   subject's accent (brand azure without a subject), the 56pt art, a 13pt
@@ -37,7 +37,9 @@ import { HOME_SECTION } from './HomeSections';
 export const CARD_W = 164;
 export const CARD_H = 132;
 const GAP = 12;
-const PEEK = 24;
+// R7 (no cut word at rest): the next card peeks by less than its 16pt padding,
+// so only its tinted edge shows, never a sliced title.
+const PEEK = 12;
 const PAD = 16;
 
 export type TodayCard = {

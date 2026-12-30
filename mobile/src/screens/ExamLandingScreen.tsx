@@ -15,6 +15,7 @@
  * (startToday) still starts the shared today task.
  */
 import React from 'react';
+import { resumeTitleFor } from '../components/monbac/resumeTitle';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tabBarSpace } from '../navigation/tabBarSpace';
@@ -542,14 +543,14 @@ export default function ExamLandingScreen() {
           {/* Examen en cours: ring, paper, Reprendre. */}
           {resume ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, marginTop: 4 }}>
-              {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}`} onSurface={false} /> : null}
+              {resumePct != null ? <ProgressRing value={resumePct} size={40} label={`${resumePct}%`} onSurface={false} /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resume.title}</Text>
+                <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{resumeTitleFor(resume.examId, resume.title, isCreole)}</Text>
                 <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{metaLine(resume.context, resumeMeta)}</Text>
               </View>
               <TextLink
                 label={t('Reprendre', 'Kontinye')}
-                accessibilityLabel={t(`Reprendre l'examen en cours : ${resume.title}`, `Kontinye egzamen an kou a: ${resume.title}`)}
+                accessibilityLabel={t(`Reprendre l'examen en cours : ${resumeTitleFor(resume.examId, resume.title, isCreole)}`, `Kontinye egzamen an kou a: ${resumeTitleFor(resume.examId, resume.title, isCreole)}`)}
                 onPress={() => continueExam(resume)}
               />
               <TouchableOpacity

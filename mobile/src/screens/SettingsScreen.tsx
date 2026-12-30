@@ -329,12 +329,6 @@ export default function SettingsScreen() {
         {signedIn ? (
           <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
             <SettingsCard title={t('Compte', 'Kont')}>
-              <SettingsRow
-                icon={Eye}
-                label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
-                sublabel={t('Classement et Top %', 'Klasman ak Top %')}
-                accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement et le Top %', 'Parèt nan klasman an ak Top %')} />}
-              />
               <SettingsRow icon={Presentation} label={t('Mes classes', 'Klas mwen yo')} onPress={() => navigation.navigate('Classes')} />
               <SettingsRow icon={Share2} label={t('Partager mon suivi', 'Pataje swivi mwen')} onPress={() => navigation.navigate('ProgressShare')} />
             </SettingsCard>
@@ -344,7 +338,18 @@ export default function SettingsScreen() {
         {/* Mes amis: contact opt-in + who may invite me (server-side, api/friends). */}
         {signedIn ? (
           <View style={{ paddingHorizontal: GUTTER }}>
-            <FriendsPrivacySection style={{ marginTop: GAP }} />
+            {/* R7: both "Apparaître…" switches live together in Confidentialité. */}
+            <FriendsPrivacySection
+              style={{ marginTop: GAP }}
+              leading={(
+                <SettingsRow
+                  icon={Eye}
+                  label={t('Apparaître dans le classement', 'Parèt nan klasman an')}
+                  sublabel={t('Classement et Top %', 'Klasman ak Top %')}
+                  accessory={<SettingsSwitch value={boardVisible} onValueChange={handleBoardVisibilityToggle} accessibilityLabel={t('Apparaître dans le classement et le Top %', 'Parèt nan klasman an ak Top %')} />}
+                />
+              )}
+            />
           </View>
         ) : null}
 

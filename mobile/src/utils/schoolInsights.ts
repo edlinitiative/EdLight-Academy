@@ -37,14 +37,20 @@ export function myPlaceInSchool(groups: GroupRanking[] | null | undefined, schoo
   return { place: i + 1, of: Math.max(Number(g.members) || 0, sorted.length), xp: sorted[i].xp };
 }
 
-/** The uids known to play for the school this week (collectives + board entries). */
+/**
+ * The uids known to play for the school this week (collectives + board
+ * entries). A student hidden from the board is never one of them (R7: the
+ * records list must not tie a hidden student to their school), even when an
+ * older collectives snapshot still carries them.
+ */
 export function schoolPlayerUids(groups: GroupRanking[] | null | undefined, entries: Entry[] | null | undefined, school: string | null | undefined): Set<string> {
   const key = normalizeName(String(school ?? ''));
   const out = new Set<string>();
   if (!key) return out;
+  const hidden = new Set((entries ?? []).filter((e) => e.hidden === true).map(idOf).filter(Boolean));
   const g = (groups ?? []).find((x) => x.key === key);
-  for (const m of g?.topMembers ?? []) if (m.uid) out.add(m.uid);
-  for (const e of entries ?? []) if (normalizeName(String(e.school ?? '')) === key && idOf(e)) out.add(idOf(e));
+  for (const m of g?.topMembers ?? []) if (m.uid && !hidden.has(m.uid)) out.add(m.uid);
+  for (const e of entries ?? []) if (e.hidden !== true && normalizeName(String(e.school ?? '')) === key && idOf(e)) out.add(idOf(e));
   return out;
 }
 
@@ -90,15 +96,20 @@ export function nearbySchools(entries: Entry[] | null | undefined, city: string 
 /* ── The share post ───────────────────────────────────────────────────────── */
 
 export type StoryState =
-  | { kind: 'forming'; need: number }
+  | { kind: 'forming'; need: number; count?: number; target?: number }
   | { kind: 'ranked'; rank: number; of: number }
-  | { kind: 'page'; need: number };
+  | { kind: 'page'; need: number; count?: number; target?: number };
 
 export type SchoolStory = {
-  /** The big line on the image. */
+  /** The one sentence (a11y, captions). */
   headline: string;
+  /** R7 story image: the big gold number ("3e", "3 / 5") and what it means ("sur 31 écoles cette semaine"). */
+  hero: { value: string; caption: string };
   /** The student's own line ("Ted J. / 120 XP cette semaine"), null when nothing to say. */
   mine: string | null;
+  /** The same, split for the image: the name (20pt) and the XP line under it. */
+  name: string | null;
+  xpLine: string | null;
   /** Premade captions for WhatsApp / Instagram (the first is the default). */
   captions: string[];
 };
@@ -114,8 +125,20 @@ export function schoolStory(p: { school: string; short?: string | null; name?: s
     : st.kind === 'forming'
       ? t(`Encore ${st.need} élève${st.need > 1 ? 's' : ''} et ${s} entre dans l’Arène`, `Ankò ${st.need} elèv epi ${s} antre nan Arèn nan`)
       : t(`Encore ${st.need} élève${st.need > 1 ? 's' : ''} pour ouvrir la page de ${s}`, `Ankò ${st.need} elèv pou louvri paj ${s}`);
+  let hero: SchoolStory['hero'];
+  if (st.kind === 'ranked') {
+    hero = { value: st.rank === 1 ? t('1re', '1ye') : t(`${st.rank}e`, `${st.rank}yèm`), caption: t(`sur ${st.of} écoles cette semaine`, `sou ${st.of} lekòl semèn sa a`) };
+  } else {
+    const target = Math.max(1, Number(st.target) || 0);
+    const count = Number.isFinite(Number(st.count)) ? Math.max(0, Math.min(target, Number(st.count))) : null;
+    hero = count !== null && Number(st.target) > 0
+      ? { value: `${count} / ${target}`, caption: st.kind === 'forming' ? t('élèves pour entrer dans l’Arène', 'elèv pou antre nan Arèn nan') : t('élèves pour ouvrir la page', 'elèv pou louvri paj la') }
+      : { value: t(`+${st.need}`, `+${st.need}`), caption: st.kind === 'forming' ? t(`élève${st.need > 1 ? 's' : ''} pour entrer dans l’Arène`, 'elèv pou antre nan Arèn nan') : t(`élève${st.need > 1 ? 's' : ''} pour ouvrir la page`, 'elèv pou louvri paj la') };
+  }
   const xp = Math.max(0, Number(p.weekXp) || 0);
-  const mine = p.name ? (xp > 0 ? t(`${p.name} / ${nf(xp)} XP cette semaine`, `${p.name} / ${nf(xp)} XP semèn sa a`) : p.name) : null;
+  const name = p.name ? String(p.name) : null;
+  const xpLine = name && xp > 0 ? t(`${nf(xp)} XP cette semaine`, `${nf(xp)} XP semèn sa a`) : null;
+  const mine = name ? (xpLine ? `${name} / ${xpLine}` : name) : null;
   const captions = [
     st.kind === 'ranked'
       ? t(`${s} est ${st.rank === 1 ? '1re' : `${st.rank}e`} sur ${st.of} dans l’Arène d’EdLight Academy cette semaine. Viens jouer pour l’école : ${p.url}`,
@@ -128,5 +151,5 @@ export function schoolStory(p: { school: string; short?: string | null; name?: s
       : t(`Je joue pour ${s} sur EdLight Academy. Viens réviser et jouer avec nous : ${p.url}`,
         `M ap jwe pou ${s} sou EdLight Academy. Vin revize epi jwe avè n : ${p.url}`),
   ];
-  return { headline, mine, captions };
+  return { headline, hero, mine, name, xpLine, captions };
 }

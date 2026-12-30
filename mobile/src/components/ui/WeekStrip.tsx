@@ -7,8 +7,8 @@
  * alone, WCAG 1.4.1), and every cell speaks its state ("lundi 22, fait"):
  *
  *   done / todayDone   filled azure disc with a white check
- *   today              azure ring (1.5pt), the cell tinted (surface, radius 10)
- *   planned            muted hollow ring
+ *   today              8pt filled azure dot, the cell tinted (surface, radius 10)
+ *   planned            8pt filled muted dot (R7: no hollow rings)
  *   missed             small solid dot (border colour), no ring
  *   rest / off         no marker
  *
@@ -104,7 +104,8 @@ function Marker({ state }: { state: WeekStripState }) {
   if (state === 'today' || state === 'planned') {
     return (
       <View style={{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }}>
-        <View testID={state === 'today' ? 'week-strip-today' : 'week-strip-planned'} style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, borderColor: state === 'today' ? colors.azure : colors.muted }} />
+        {/* R7 (no outline-only marks): a filled 8pt dot, azure today, muted planned. */}
+        <View testID={state === 'today' ? 'week-strip-today' : 'week-strip-planned'} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: state === 'today' ? colors.azure : colors.muted, opacity: state === 'today' ? 1 : 0.55 }} />
       </View>
     );
   }

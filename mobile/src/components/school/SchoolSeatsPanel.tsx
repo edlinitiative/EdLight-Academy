@@ -6,18 +6,19 @@
  *
  *   0 / 5 élèves actifs                 22 cream, the ONE headline
  *   pour classer l'école dans l'Arène   15 cream-muted (what the target opens)
- *   ⚇ ⚇ ⚇ ⚇ ⚇                           28pt person seats: cream outline empty,
- *                                       gold filled per active student
- *   [ + Inviter mes camarades ]         44pt, cream fill, forest text
+ *   ⚇ ⚇ ⚇ ⚇ ⚇                           28pt person seats, all FILLED glyphs:
+ *                                       gold per active student, cream at 30 %
+ *                                       for a seat still free
  *
- * Seats are silhouettes, never hollow rings (a ring is a "planned day" in the
- * WeekStrip). Filled seats pop in one after the other (reduce-motion: none).
+ * R7: the panel carries no button; the page's one action (Inviter mes
+ * camarades) is the unlock block below it. Seats are silhouettes, never
+ * hollow rings or outlines. Filled seats pop in one after the other
+ * (reduce-motion: none).
  */
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { UserPlus } from 'lucide-react-native';
-import { fonts, CORNER, useTheme } from '../../theme/theme';
+import { fonts, useTheme } from '../../theme/theme';
 import PopIn from '../ui/PopIn';
 import Animated, { useSharedValue, useAnimatedStyle, withDelay, withRepeat, withSequence, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { useReduceMotion } from '../../utils/motion';
@@ -25,12 +26,17 @@ import { SCHOOL_FOREST as F } from './SchoolHero';
 
 export const SEAT_SIZE = 28;
 
-/** A small person: head + shoulders, drawn on a 28 grid. */
+/** Opacity of a free seat's cream fill (a filled glyph, never an outline). */
+export const SEAT_FREE_OPACITY = 0.3;
+
+/** A small person: head + shoulders, drawn on a 28 grid, always filled. */
 export function SeatFigure({ on, size = SEAT_SIZE }: { on: boolean; size?: number }) {
+  const fill = on ? F.gold : F.cream;
+  const op = on ? 1 : SEAT_FREE_OPACITY;
   return (
     <Svg width={size} height={size} viewBox="0 0 28 28">
-      <Circle cx={14} cy={9} r={5} fill={on ? F.gold : 'none'} stroke={on ? F.gold : F.cream} strokeWidth={1.5} />
-      <Path d="M4.75 25.25c0-5.4 4.15-9 9.25-9s9.25 3.6 9.25 9Z" fill={on ? F.gold : 'none'} stroke={on ? F.gold : F.cream} strokeWidth={1.5} strokeLinejoin="round" />
+      <Circle cx={14} cy={9} r={5.5} fill={fill} fillOpacity={op} />
+      <Path d="M4.25 25.5c0-5.6 4.35-9.5 9.75-9.5s9.75 3.9 9.75 9.5Z" fill={fill} fillOpacity={op} />
     </Svg>
   );
 }
@@ -49,7 +55,7 @@ function NextSeat() {
   return <Animated.View testID="school-seat-next" style={st}><SeatFigure on={false} /></Animated.View>;
 }
 
-export default function SchoolSeatsPanel({ headline, count, target, goal, accessibilityLabel, inviteLabel, inviteA11y, onInvite }: {
+export default function SchoolSeatsPanel({ headline, count, target, goal, accessibilityLabel }: {
   /** "0 / 5 élèves actifs". */
   headline: string;
   count: number;
@@ -57,14 +63,11 @@ export default function SchoolSeatsPanel({ headline, count, target, goal, access
   /** What the target opens, e.g. "pour classer l'école dans l'Arène". */
   goal: string;
   accessibilityLabel: string;
-  inviteLabel: string;
-  inviteA11y: string;
-  onInvite: () => void;
 }) {
   const { isDark } = useTheme();
   const filled = Math.min(count, target);
   return (
-    <View testID="school-seats-panel" style={{ backgroundColor: F.near, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 24,
+    <View testID="school-seats-panel" style={{ backgroundColor: F.near, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 22,
       borderBottomWidth: isDark ? 1 : 0, borderBottomColor: F.seam }}>
       <View accessible accessibilityLabel={accessibilityLabel} testID="school-seats">
         <Text testID="school-seats-headline" maxFontSizeMultiplier={1.25}
@@ -87,14 +90,6 @@ export default function SchoolSeatsPanel({ headline, count, target, goal, access
           ))}
         </View>
       </View>
-      <Pressable testID="school-invite" onPress={onInvite} accessibilityRole="button" accessibilityLabel={inviteA11y} hitSlop={4} style={{ marginTop: 20 }}>
-        {({ pressed }) => (
-          <View style={{ height: 44, borderRadius: CORNER, backgroundColor: F.cream, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.8 : 1 }}>
-            <UserPlus color={F.ground} size={18} strokeWidth={2} />
-            <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.bold, fontSize: 15, color: F.ground }}>{inviteLabel}</Text>
-          </View>
-        )}
-      </Pressable>
     </View>
   );
 }

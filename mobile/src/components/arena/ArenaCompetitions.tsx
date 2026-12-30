@@ -23,8 +23,9 @@
  * Motion: the band's content fades/slides in once, the rail staggers 40ms,
  * bars fill on mount, the live dot pulses — all off under Reduce Motion.
  */
+import { CHALLENGE_ROUND } from '../../utils/triviaIntent';
 import React, { useEffect, useMemo } from 'react';
-import { ScrollView, Text, View, StyleSheet } from 'react-native';
+import { ScrollView, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
 import PressableScale from '../ui/PressableScale';
 import { useNavigation } from '@react-navigation/native';
 import Animated, { FadeInDown, FadeInRight, useSharedValue, useAnimatedStyle, withDelay, withTiming, withRepeat, withSequence, cancelAnimation } from 'react-native-reanimated';
@@ -58,6 +59,10 @@ import { cabinetAction, type CabinetAction, type CabinetKey } from './arcadeCabi
 import { hubEventCopy } from './arenaHubCopy';
 import SchoolCrest from './art/crest/SchoolCrest';
 import { displaySchoolName } from './schoolName';
+import { untilMidnight, dailyLeftLabel } from './dailyTime';
+/** Défi du jour facts (same values as ArenaPlaySections' DAILY_XP / DAILY_ROUND; not imported: that module pulls the services in). */
+const DAILY_XP = 50;
+const DAILY_ROUND = 10;
 
 type T = (fr: string, ht: string) => string;
 
@@ -79,11 +84,11 @@ export const BAND = {
 
 const SIDE = 20;
 const BOARD_PAGE = 50;
-const DUEL_ROUND = 10;
+/** A duel is the app's fixed challenge round (utils/triviaIntent CHALLENGE_ROUND, 5). */
+const DUEL_ROUND = CHALLENGE_ROUND;
 const STAGES_TOTAL = STORY_CHAPTERS.length * STAGES_PER_CHAPTER;
 const FORMING_MAX = 3;
-const RAIL_W = 132;
-const RAIL_H = 132;
+const GRID_GAP = 12;
 
 /** "encore 3 jours" / "encore 5 h" / "encore 12 min" until `ms`, or null when past. */
 export function timeLeftLabel(ms: number, now: number, t: T): string | null {
@@ -112,9 +117,11 @@ export interface ArenaCompetitionsProps {
   onScroll?: (e: { nativeEvent: { contentOffset: { y: number } } }) => void;
   /** Bottom padding (clears the host's tab bar). */
   paddingBottom?: number;
+  /** Start today's Défi du jour (listed under "À venir"). */
+  onDaily?: () => void;
 }
 
-export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onOpenBoard, onScroll, paddingBottom = 120 }: ArenaCompetitionsProps) {
+export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onOpenBoard, onScroll, paddingBottom = 120, onDaily }: ArenaCompetitionsProps) {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
   const reduce = useReduceMotion();
@@ -125,7 +132,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
 
   const hub = useArenaHub();
   const now = useNow(30000);
-  const { profile } = useTrivia();
+  const { profile, daily } = useTrivia();
   const { progress } = useStoryProgress();
   const { groups: weekGroups } = useCollectives('school', 'week');
   const { entries, myEntry } = useLeaderboard(BOARD_PAGE, 'week');
@@ -224,34 +231,35 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
       : null;
 
   const showLeague = !!mySchool || forming.length > 0;
+  // Three tiles in one row, four as 2 × 2: whole names, nothing cut at the edge.
+  const { width: screenW } = useWindowDimensions();
+  const cols = tiles.length === 3 ? 3 : 2;
+  const tileW = Math.floor(((screenW || 390) - SIDE * 2 - GRID_GAP * (cols - 1)) / cols);
 
   return (
-    <View style={{ flex: 1 }}>
-      {/* ═══ The band: navy, full-bleed, continuing the hub's header ═══
-          Fixed (Ted, TF 66 item 7: "I can slide this up and make it disappear"):
-          the band sits OUTSIDE the scroll view, attached to the header and the
-          segments, and only the page below it scrolls. */}
-      <View testID="comp-band" style={{ backgroundColor: BAND.navy, paddingHorizontal: SIDE, paddingTop: 4, paddingBottom: 20, overflow: 'hidden', zIndex: 1 }}>
+    <ScrollView testID="arena-competitions" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+      {/* ═══ The focal, on the band's navy (R7): only the hub's title + segments
+          are pinned (≤ 150pt); this block continues the navy and SCROLLS. A navy
+          filler above it keeps an overscroll from ever showing white over navy. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: BAND.navy }} />
+      <View testID="comp-band" style={{ backgroundColor: BAND.navy, paddingHorizontal: SIDE, paddingTop: 4, paddingBottom: 20, overflow: 'hidden' }}>
         <StadiumArcs />
         <Animated.View entering={reduce ? undefined : FadeInDown.duration(duration.slow).easing(easing.emphasis)}>
           <FocalBlock {...focal} reduce={reduce} t={t} />
         </Animated.View>
       </View>
-    <ScrollView testID="arena-competitions" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
 
       <View style={{ paddingHorizontal: SIDE }}>
-        {/* ═══ Tes compétitions ═══ */}
+        {/* ═══ Tes compétitions: a grid, never a rail that cuts a word (item 14) ═══ */}
         <SectionTitle title={t('Tes compétitions', 'Konpetisyon ou yo')} />
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: SIDE }} testID="comp-rail">
-        {tiles.map((x, i) => (
-          <Animated.View key={x.tid} entering={reduce ? undefined : FadeInRight.delay(120 + i * 40).duration(duration.base).easing(easing.emphasis)}>
-            <RailTile spec={x} />
-          </Animated.View>
-        ))}
-      </ScrollView>
+        <View testID="comp-rail" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP }}>
+          {tiles.map((x, i) => (
+            <Animated.View key={x.tid} style={{ width: tileW }} entering={reduce ? undefined : FadeInRight.delay(120 + i * 40).duration(duration.base).easing(easing.emphasis)}>
+              <RailTile spec={x} compact={tiles.length === 3} />
+            </Animated.View>
+          ))}
+        </View>
 
-      <View style={{ paddingHorizontal: SIDE }}>
         {/* ═══ Ton école + Écoles en formation: one league card ═══ */}
         {showLeague ? (
           <>
@@ -269,10 +277,9 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
                   accessibilityRole="button"
                   accessibilityLabel={[displaySchoolName(mySchool), status ? schoolStatusText(status, t) : ''].filter(Boolean).join(', ')}
                   pressedScale={0.97}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 }}
+                  // Yours: a FILLED tint row (R7), the same selection language as the rest of the app.
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: colors.azureSoft }}
                 >
-                  {/* Yours, marked by an azure rule on the left. */}
-                  <View style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.azure }} />
                   <SchoolCrest name={mySchool} size={40} shape="heater" />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{displaySchoolName(mySchool)}</Text>
@@ -294,7 +301,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
               {forming.length ? (
                 <>
                   {mySchool ? (
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.surfaceAlt }}>
+                    <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>
                       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Écoles en formation', 'Lekòl k ap fòme')}</Text>
                     </View>
                   ) : null}
@@ -316,12 +323,13 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
         ) : null}
 
         {/* ═══ Ton bilan / À venir / Tes tournois / Derniers résultats (item 4) ═══ */}
-        <CompetitionRecord t={t} signedIn={signedIn} stagesDone={stagesDone} onOpenTournois={() => run({ kind: 'navigate', screen: 'Tournois' })} onDuel={() => open('duel')} />
+        <CompetitionRecord t={t} signedIn={signedIn} stagesDone={stagesDone} onOpenTournois={() => run({ kind: 'navigate', screen: 'Tournois' })} onDuel={() => open('duel')} onStory={() => open('story')} />
         <CompetitionLists
           t={t}
           isCreole={isCreole}
           uid={user?.uid ?? null}
           now={now}
+          daily={onDaily ? { done: !!daily?.completedToday, onPress: () => { arenaHaptics.choose(); onDaily(); } } : null}
           championship={tour && p.kind !== 'none' ? { title: tour.title || t('Championnat inter-écoles', 'Chanpyona ant lekòl'), at: tour.startsAt, schools, onPress: () => open('champ') } : null}
           lastChampionship={!tour && hub.lastFinished && focal.testID !== 'comp-focal-results' ? hub.lastFinished : null}
           onOpenTournament={(tid) => run({ kind: 'navigate', screen: 'Tournois', params: tid ? { tournamentId: tid } : undefined })}
@@ -329,7 +337,6 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
         />
       </View>
     </ScrollView>
-    </View>
   );
 }
 
@@ -352,7 +359,7 @@ export function duelRecord(played: { challengerScore: number; opponent: { score:
   return { won, played: played.length };
 }
 
-function CompetitionRecord({ t, signedIn, stagesDone, onOpenTournois, onDuel }: { t: T; signedIn: boolean; stagesDone: number; onOpenTournois: () => void; onDuel: () => void }) {
+function CompetitionRecord({ t, signedIn, stagesDone, onOpenTournois, onDuel, onStory }: { t: T; signedIn: boolean; stagesDone: number; onOpenTournois: () => void; onDuel: () => void; onStory?: () => void }) {
   const { colors } = useTheme();
   const { played } = useMyChallenges();
   const uid = useStore((s) => s.user?.uid ?? null);
@@ -365,12 +372,14 @@ function CompetitionRecord({ t, signedIn, stagesDone, onOpenTournois, onDuel }: 
   }, [uid]);
   if (!signedIn) return null;
   const rec = duelRecord(played as any);
+  // R7: the structure stays when empty (zeros + one action). Duels: the ones you
+  // SENT that came back (received duels are not listable under the rules).
   const stats = [
-    rec.played > 0 ? { key: 'duels', value: `${rec.won}/${rec.played}`, label: t('duels gagnés', 'duèl genyen'), onPress: onDuel } : null,
-    mineCount > 0 ? { key: 'tournois', value: String(mineCount), label: mineCount > 1 ? t('tournois', 'tounwa') : t('tournoi', 'tounwa'), onPress: onOpenTournois } : null,
-    stagesDone > 0 ? { key: 'story', value: `${stagesDone}/${STAGES_TOTAL}`, label: t('étapes Histoire', 'etap Istwa'), onPress: undefined } : null,
-  ].filter(Boolean) as { key: string; value: string; label: string; onPress?: () => void }[];
-  if (!stats.length) return null;
+    { key: 'duels', value: `${rec.won}/${rec.played}`, label: t('défis gagnés', 'defi genyen'), a11y: t(`${rec.won} défis gagnés sur ${rec.played} envoyés`, `${rec.won} defi genyen sou ${rec.played} voye`), onPress: onDuel },
+    { key: 'tournois', value: String(mineCount), label: mineCount > 1 ? t('tournois', 'tounwa') : t('tournoi', 'tounwa'), a11y: undefined, onPress: onOpenTournois },
+    { key: 'story', value: `${stagesDone}/${STAGES_TOTAL}`, label: t('étapes Histoire', 'etap Istwa'), a11y: undefined, onPress: onStory },
+  ] as { key: string; value: string; label: string; a11y?: string; onPress?: () => void }[];
+  const empty = rec.played === 0 && mineCount === 0 && stagesDone === 0;
   return (
     <>
       <SectionTitle title={t('Ton bilan', 'Bilan ou')} />
@@ -383,22 +392,31 @@ function CompetitionRecord({ t, signedIn, stagesDone, onOpenTournois, onDuel }: 
             disabled={!x.onPress}
             pressedScale={0.97}
             accessibilityRole={x.onPress ? 'button' : undefined}
-            accessibilityLabel={`${x.value} ${x.label}`}
+            accessibilityLabel={x.a11y ?? `${x.value} ${x.label}`}
             style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 12, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: colors.surface }}
           >
-            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{x.value}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: empty ? colors.muted : colors.ink, fontVariant: ['tabular-nums'] }}>{x.value}</Text>
             <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted }}>{x.label}</Text>
           </PressableScale>
         ))}
       </View>
+      {empty ? (
+        <PressableScale testID="comp-record-cta" onPress={() => { arenaHaptics.choose(); onDuel(); }} pressedScale={0.97} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, minHeight: 44, marginTop: 4 }}>
+          <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.azure }}>{t('Lance ton premier défi', 'Lanse premye defi ou')}</Text>
+          <Icon as={ChevronRight} color={colors.azure} size="sm" />
+        </PressableScale>
+      ) : null}
     </>
   );
 }
 
 type ListRow = { key: string; at: number; title: string; meta: string; live?: boolean; onPress: () => void };
 
-function CompetitionLists({ t, isCreole, uid, now, championship, lastChampionship, onOpenTournament, onOpenChampResult }: {
+function CompetitionLists({ t, isCreole, uid, now, daily, championship, lastChampionship, onOpenTournament, onOpenChampResult }: {
   t: T; isCreole: boolean; uid: string | null; now: number;
+  /** Today's Défi du jour: always real, so "À venir" is never empty (R7). */
+  daily: { done: boolean; onPress: () => void } | null;
   championship: { title: string; at: number; schools: number; onPress: () => void } | null;
   lastChampionship: any | null;
   onOpenTournament: (tid?: string) => void;
@@ -418,7 +436,17 @@ function CompetitionLists({ t, isCreole, uid, now, championship, lastChampionshi
   }, [uid]);
 
   const players = (n: number) => (n > 0 ? t(`${n} joueur${n > 1 ? 's' : ''}`, `${n} jwè`) : '');
+  const today = new Date(now);
+  const left = untilMidnight(today);
+  const dailyRow: ListRow[] = daily ? [{
+    key: 'daily',
+    at: daily.done ? new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12).getTime() : now,
+    title: t('Défi du jour', 'Defi jodi a'),
+    meta: [`+${DAILY_XP} XP`, t(`${DAILY_ROUND} questions`, `${DAILY_ROUND} kesyon`), dailyLeftLabel(daily.done, left, t)].join(' / '),
+    onPress: daily.onPress,
+  }] : [];
   const upcoming: ListRow[] = [
+    ...dailyRow,
     ...(championship ? [{ key: 'champ', at: championship.at, title: championship.title, meta: [championship.schools > 0 ? t(`${championship.schools} écoles`, `${championship.schools} lekòl`) : '', t('Inter-écoles', 'Ant lekòl')].filter(Boolean).join(' / '), onPress: championship.onPress }] : []),
     ...open.slice(0, 3).map((x) => ({
       key: x.id, at: x.startsAt, title: x.title, live: x.state === 'running',
@@ -573,8 +601,8 @@ function SeasonTrack({ stages, reduce }: { stages: { labels: string[]; current: 
 
 type RailSpec = { tid: string; art: string; title: string; meta?: string; accent?: boolean; progress?: number; a11y?: string; onPress: () => void };
 
-/** A tall rail tile (120×132): the art on its own tinted ground, the name, one meta; a small ring where there is progress. */
-function RailTile({ spec }: { spec: RailSpec }) {
+/** A grid tile (R7): one surface colour for every tile (the art carries the colour), the art, the name, one meta; a small ring where there is progress. */
+function RailTile({ spec, compact = false }: { spec: RailSpec; compact?: boolean }) {
   const { colors } = useTheme();
   const pal = useIllustrationPalette(GAME_ART[spec.art]?.tone ?? 'general');
   return (
@@ -585,14 +613,14 @@ function RailTile({ spec }: { spec: RailSpec }) {
       accessibilityLabel={[spec.title, spec.a11y ?? spec.meta].filter(Boolean).join('. ')}
       pressedScale={0.97}
       style={{
-        width: RAIL_W, height: RAIL_H, padding: 12, justifyContent: 'space-between',
-        borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: pal.tile }}
+        minHeight: compact ? 136 : 120, padding: 12, justifyContent: 'space-between',
+        borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: colors.surface }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <GameArt gameId={spec.art} size={52} radius={10} />
+        <GameArt gameId={spec.art} size={compact ? 44 : 48} radius={10} />
         {spec.progress ? <MiniRing value={spec.progress} color={pal.deep} track={colors.bg} /> : null}
       </View>
-      <View>
+      <View style={{ marginTop: 10 }}>
         <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: colors.ink }}>{spec.title}</Text>
         {spec.meta ? (
           <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ marginTop: 2, fontFamily: spec.accent ? fonts.medium : fonts.regular, fontSize: 13, lineHeight: 18, color: spec.accent ? colors.azure : colors.muted, fontVariant: ['tabular-nums'] }}>{spec.meta}</Text>
@@ -641,10 +669,9 @@ function FormingRow({ s, last, delay, reduce, t }: { s: TeamStanding; last: bool
     >
       <SchoolCrest name={s.label} size={32} shape="heater" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${players}/${TEAM_SIZE} joueurs`, `${players}/${TEAM_SIZE} jwè`)}</Text>
-        </View>
+        {/* R7 (item 14): the name wraps to two lines; the count is the meta under it. */}
+        <Text numberOfLines={2} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
+        <Text style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${players}/${TEAM_SIZE} joueurs`, `${players}/${TEAM_SIZE} jwè`)}</Text>
         <FillBar value={players / TEAM_SIZE} color={colors.azure} track={colors.bg} height={4} delay={delay} reduce={reduce} style={{ marginTop: 6 }} />
       </View>
     </View>

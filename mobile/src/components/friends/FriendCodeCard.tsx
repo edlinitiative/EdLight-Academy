@@ -60,7 +60,8 @@ export default function FriendCodeCard({ code, onShare, t }: {
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Ton code ami', 'Kòd zanmi ou')}</Text>
           <Text selectable accessibilityLabel={spaced} style={{ fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28, letterSpacing: 3, color: colors.ink }}>{code}</Text>
         </View>
-        <Button label={t('Partager', 'Pataje')} size="sm" onPress={onShare} accessibilityLabel={t('Partager mon code ami', 'Pataje kòd zanmi mwen')} />
+        {/* R7 (lead: only « Accepter » is filled on Mes amis): a text action. */}
+        <Button label={t('Partager', 'Pataje')} size="sm" variant="text" onPress={onShare} style={{ marginRight: -14 }} accessibilityLabel={t('Partager mon code ami', 'Pataje kòd zanmi mwen')} />
       </View>
 
       <Modal visible={open} transparent animationType={modalAnimation(reduce, 'fade')} onRequestClose={() => setOpen(false)}>

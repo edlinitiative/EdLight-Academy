@@ -12,10 +12,11 @@
  *
  * No hero band: a back button and a title row, then the map.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Check, ChevronLeft, ChevronRight, Crown, Lock, Play, RefreshCw, Circle } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Crown, Lock, Play, RefreshCw, Star } from 'lucide-react-native';
+import { useScrollRule } from '../../components/ui/SubpageHeader';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useStoryProgress } from '../../hooks/useStoryProgress';
@@ -93,6 +94,15 @@ export default function ArenaStoryScreen() {
   const [round, setRound] = useState<PreparedQuestion[]>([]);
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<{ score: number; total: number; stars: number; xp: number | null } | null>(null);
+  // R7: the header gets its hairline once content scrolls under it (no half-hidden chips).
+  const { rule, scrollProps } = useScrollRule();
+  const [introOpen, setIntroOpen] = useState(false);
+  const chipsRef = useRef<ScrollView>(null);
+  const chipX = useRef<number[]>([]);
+  useEffect(() => {
+    const x = chipX.current[chapterIdx];
+    if (x != null) chipsRef.current?.scrollTo({ x: Math.max(0, x - ARENA_GUTTER), animated: !reduce });
+  }, [chapterIdx, reduce]);
 
   const themeName = (id: string) => {
     const c = (TRIVIA_CATEGORIES as any[]).find((x) => x.id === id);
@@ -177,7 +187,7 @@ export default function ArenaStoryScreen() {
           >
             {[0, 1, 2].map((i) => {
               const on = i < result.stars;
-              const star = <AppIcon as={Circle} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 44 : 36} />;
+              const star = <AppIcon as={Star} color={on ? C.gold : C.secondary} fill={on ? C.gold : C.secondary} size={i === 1 ? 44 : 36} />;
               return reduce || !on ? <View key={i}>{star}</View> : <PopIn key={i} delay={250 + i * 250} from={0.4}>{star}</PopIn>;
             })}
           </View>
@@ -229,6 +239,9 @@ export default function ArenaStoryScreen() {
   const goStage = chapterGoStage(progress, chapterIdx);
   const prevDept = STORY_CHAPTERS[Math.max(0, chapterIdx - 1)].dept;
   const mapW = Math.min(width - ARENA_GUTTER * 2, 560);
+  // R7 (item 14): three whole chips per screen and a sliver of the fourth, never a cut word.
+  const CHIP_GAP = 8;
+  const chipW = Math.floor((width - ARENA_GUTTER * 2 - CHIP_GAP * 2) / 3);
 
   return (
     <ArenaScreen>
@@ -237,11 +250,12 @@ export default function ArenaStoryScreen() {
         backLabel={t('Retour', 'Retounen')}
         crumb={t('Arène / Mode histoire', 'Arèn / Mòd istwa')}
         title={t('Le tour d’Ayiti', 'Tou Ayiti a')}
+        rule={rule}
       />
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView {...scrollProps} contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <AppIcon as={Circle} color={C.gold} fill={C.gold} size="md" />
+          <AppIcon as={Star} color={C.gold} fill={C.gold} size="sm" />
           <Text style={[arenaType.status, { color: C.inkSoft }]}>
             {t(`${stars} étoile${stars === 1 ? '' : 's'} sur ${MAX_STARS}`, `${stars} zetwal sou ${MAX_STARS}`)}
             {' / '}
@@ -254,7 +268,8 @@ export default function ArenaStoryScreen() {
         </View>
 
         {/* The chapters, as 44pt chips — the map's pins in text form. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel={t('Chapitres', 'Chapit yo')}>
+        {/* Full-bleed rail (the edge is the screen's, not the gutter's); the chosen chip scrolls into view. */}
+        <ScrollView ref={chipsRef} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -ARENA_GUTTER }} contentContainerStyle={{ gap: CHIP_GAP, paddingHorizontal: ARENA_GUTTER }} snapToInterval={chipW + CHIP_GAP} decelerationRate="fast" accessibilityLabel={t('Chapitres', 'Chapit yo')}>
           {STORY_CHAPTERS.map((c, i) => {
             const open = isUnlocked(progress, i, 0);
             const done = chapterCleared(progress, i);
@@ -263,18 +278,19 @@ export default function ArenaStoryScreen() {
               <PressableScale
                 key={c.id}
                 testID={`chapter-${c.id}`}
+                onLayout={(e) => { chipX.current[i] = e.nativeEvent.layout.x; }}
                 onPress={() => { arenaHaptics.choose(); setPicked(i); }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: here }}
                 accessibilityLabel={`${i + 1}. ${c.dept}${open ? '' : ` — ${t('verrouillé', 'fèmen')}`}${done ? ` — ${t('conquis', 'konkeri')}` : ''}`}
                 style={{
-                  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: CORNER,
+                  width: chipW, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10, borderRadius: CORNER,
                   // Selected: the app's ink-blue fill with a white label (C.marine on C.ink was navy on navy).
                   backgroundColor: here ? C.coral : C.surface,
                 }}
               >
-                {done ? <AppIcon as={Crown} color={here ? C.onCoral : C.gold} size="sm" /> : !open ? <AppIcon as={Lock} color={here ? C.onCoral : C.muted} size="xs" /> : here ? <View accessibilityElementsHidden style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.onCoral }} /> : null}
-                <Text style={[arenaType.status, { fontFamily: fonts.bold, color: here ? C.onCoral : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
+                {done ? <AppIcon as={Crown} color={here ? C.onCoral : C.gold} size="sm" /> : !open ? <AppIcon as={Lock} color={here ? C.onCoral : C.muted} size="xs" /> : null}
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[arenaType.status, { flexShrink: 1, fontFamily: fonts.bold, color: here ? C.onCoral : open ? C.ink : C.muted }]}>{`${i + 1}. ${c.dept}`}</Text>
               </PressableScale>
             );
           })}
@@ -291,7 +307,10 @@ export default function ArenaStoryScreen() {
             <ArrowBtn dir="prev" disabled={chapterIdx === 0} onPress={() => setPicked(chapterIdx - 1)} t={t} />
             <ArrowBtn dir="next" disabled={chapterIdx === STORY_CHAPTERS.length - 1} onPress={() => setPicked(chapterIdx + 1)} t={t} />
           </View>
-          <Text style={[arenaType.body, { color: C.inkSoft }]}>{isCreole ? chapter.intro.ht : chapter.intro.fr}</Text>
+          <Text numberOfLines={introOpen ? undefined : 2} style={[arenaType.body, { color: C.inkSoft }]}>{isCreole ? chapter.intro.ht : chapter.intro.fr}</Text>
+          <PressableScale onPress={() => setIntroOpen((v) => !v)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+            <Text style={[arenaType.status, { fontFamily: fonts.semibold, color: C.signal }]}>{introOpen ? t('Moins', 'Mwens') : t('Lire', 'Li')}</Text>
+          </PressableScale>
         </View>
 
         <View style={{ gap: 10 }}>
@@ -309,6 +328,8 @@ export default function ArenaStoryScreen() {
                 testID={`stage-${i}`}
                 onPress={() => play(chapterIdx, i)}
                 disabled={!open}
+                // R7: locked rows are not faded (0.45 made them unreadable): the lock and the grey fill say it.
+                disabledOpacity={1}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !open }}
                 accessibilityLabel={[
@@ -328,15 +349,16 @@ export default function ArenaStoryScreen() {
                     : cleared ? <AppIcon as={Check} color={C.success} size="md" /> : open ? <Text style={[arenaType.num, { color: C.ink }]}>{i + 1}</Text> : <AppIcon as={Lock} color={C.muted} size="sm" />}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[arenaType.name, { color: open ? C.ink : C.muted }]}>{name}</Text>
+                  {/* R7: locked text stays readable (≥ 4.5:1): ink-soft title, muted lines. */}
+                  <Text style={[arenaType.name, { color: open ? C.ink : C.inkSoft }]}>{name}</Text>
                   <Text style={[arenaType.status, { color: C.muted }]}>{detail}</Text>
-                  <Text style={[arenaType.status, { color: C.faint }]}>
+                  <Text style={[arenaType.status, { color: open ? C.faint : C.muted }]}>
                     {st.count} {t('questions', 'kesyon')} / {t(`${st.pass} pour passer`, `${st.pass} pou pase`)}
                   </Text>
                 </View>
                 {cleared ? (
                   <View style={{ flexDirection: 'row', gap: 2 }}>
-                    {[0, 1, 2].map((k) => <AppIcon as={Circle} key={k} size="xs" color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
+                    {[0, 1, 2].map((k) => <AppIcon as={Star} key={k} size="xs" color={k < row[i] ? C.gold : C.secondary} fill={k < row[i] ? C.gold : C.secondary} />)}
                   </View>
                 ) : open ? <AppIcon as={Play} color={C.coral} size="md" /> : null}
               </PressableScale>

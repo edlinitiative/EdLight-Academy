@@ -27,6 +27,7 @@
  *
  * Every number comes from the board or the student's own progress.
  */
+import { CHALLENGE_ROUND } from '../../utils/triviaIntent';
 import React, { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -65,8 +66,8 @@ type T = (fr: string, ht: string) => string;
 /** Weekly entries the lobby reads (the rival rule needs to know the page size). */
 const BOARD_PAGE = 50;
 const SIDE = 16;
-/** A duel is a 10-question round (web utils/duels DUEL_ROUND). */
-const DUEL_ROUND = 10;
+/** A duel is the app's fixed challenge round (utils/triviaIntent CHALLENGE_ROUND, 5). */
+const DUEL_ROUND = CHALLENGE_ROUND;
 /** A quick game is a 10-question round (screens/arena/ArenaQuickScreen QUICK_ROUND_SIZE). */
 const QUICK_ROUND = 10;
 /** Every stage of the Mode Histoire campaign. */

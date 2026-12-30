@@ -495,8 +495,8 @@ export function errorMessage(
       );
     case 'network':
       return t(
-        'Connexion perdue. Réessaie.',
-        'Koneksyon an koupe. Eseye ankò.',
+        'Pas de connexion.',
+        'Pa gen koneksyon.',
       );
     default: {
       // Team-mode and competition codes share one French/Kreyòl table.

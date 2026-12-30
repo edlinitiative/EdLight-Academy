@@ -6,12 +6,12 @@
  *
  *   <FloatingPrimary label="Reprendre" icon={Play} onPress={…} />
  *
- * Right-aligned on the 20pt gutter, 48pt tall, hugging its label; a soft
- * shadow lifts it off the page (no white band, no fade). Position it inside a
+ * Right-aligned on the 20pt gutter, 48pt tall, hugging its label; flat (R7:
+ * no shadow, a hairline in dark), no white band. Position it inside a
  * full-screen absolute container (it pins itself to the bottom).
  */
 import React from 'react';
-import { View, Text, Pressable, ActivityIndicator, type StyleProp, type ViewStyle } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LucideIcon } from 'lucide-react-native';
 import { useTheme, fonts, CORNER } from '../../theme/theme';
@@ -56,8 +56,8 @@ export default function FloatingPrimary({
             flexDirection: 'row', alignItems: 'center', gap: 8,
             backgroundColor: disabled ? colors.surfaceAlt : colors.azureFill,
             opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.97 : 1 }],
-            shadowColor: '#0f172a', shadowOffset: { width: 0, height: 6 }, shadowOpacity: isDark ? 0.45 : 0.16, shadowRadius: 14,
-            elevation: 6,
+            // R7 flat rule: no shadow; a hairline separates it from the page in dark.
+            borderWidth: isDark ? StyleSheet.hairlineWidth : 0, borderColor: colors.border,
           }}>
             {loading ? <ActivityIndicator size="small" color="#FFFFFF" />
               : icon ? <AppIcon as={icon} color={disabled ? colors.muted : '#FFFFFF'} size="sm" /> : null}

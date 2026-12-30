@@ -13,6 +13,9 @@
  *   school      the student's school's visible players this week.
  *   city        the student's city's visible players this week.
  *   department  the départements ranked by total XP this week (collectives).
+ *   cities      the cities ranked by total XP this week (collectives, R7).
+ *   newcomers   this week's players who were not on last week's board, when
+ *               that board is complete (so absence proves they are new, R7).
  *
  * Not built because no public data carries it (said in the report, never
  * faked): per subject, streak / regularity, newcomers, per class.
@@ -22,7 +25,7 @@
  */
 import { normalizeName, type GroupRanking } from '../../../shared/leaderboardAgg';
 
-export type CategoryKey = 'progress' | 'records' | 'school' | 'city' | 'department';
+export type CategoryKey = 'progress' | 'records' | 'newcomers' | 'school' | 'city' | 'cities' | 'department';
 /** What a category's medal is worth (Ted: "some prizes worth more"). */
 export type CategoryTier = 'gold' | 'silver' | 'bronze';
 
@@ -31,6 +34,8 @@ export const CATEGORY_TIER: Record<CategoryKey, CategoryTier> = {
   records: 'gold',
   school: 'silver',
   city: 'silver',
+  newcomers: 'silver',
+  cities: 'bronze',
   department: 'bronze',
 };
 
@@ -63,6 +68,8 @@ export type BoardCategory = {
   myCount?: number;
   /** The student's own row when it falls below the cut (shown under the list). */
   meRow?: CategoryRow | null;
+  /** A short board (< 3 rows) the student is not on: show "Toi" + one nudge line (R7). */
+  nudge?: boolean;
 };
 
 type Entry = {
@@ -88,6 +95,8 @@ export type CategoriesInput = {
   /** Game ids in display order (records rows follow it). */
   gameIds: string[];
   departments: GroupRanking[] | null | undefined;
+  /** City collectives (R7); optional. */
+  cities?: GroupRanking[] | null;
   mySchool?: string | null;
   myCity?: string | null;
   myDepartment?: string | null;
@@ -143,6 +152,17 @@ export function recordRows(records: Record<string, GameRecord> | null | undefine
   return rows;
 }
 
+/** This week's players absent from last week's COMPLETE board (else unprovable: none). */
+export function newcomerRows(input: Pick<CategoriesInput, 'thisWeek' | 'lastWeek' | 'fetchSize' | 'myUid'>): CategoryRow[] {
+  const before = input.lastWeek ?? [];
+  if (!before.length || before.length >= input.fetchSize) return [];
+  const seen = new Set(before.map(idOf));
+  return (input.thisWeek ?? [])
+    .filter((e) => isPublicEntry(e) && xpOf(e) > 0 && idOf(e) && !seen.has(idOf(e)))
+    .sort((a, b) => xpOf(b) - xpOf(a))
+    .map((e, i) => ({ key: idOf(e), place: i + 1, name: String(e.displayName), value: xpOf(e), unit: 'XP' as const, avatar: e.avatar, uid: idOf(e), isMe: !!input.myUid && idOf(e) === input.myUid }));
+}
+
 export function departmentRows(groups: GroupRanking[] | null | undefined, myDepartment: string | null | undefined): CategoryRow[] {
   const mine = normalizeName(String(myDepartment ?? ''));
   return [...(groups ?? [])]
@@ -160,7 +180,15 @@ export function buildBoardCategories(input: CategoriesInput): BoardCategory[] {
     const me = rows.find((r) => r.isMe);
     out.push({ key, tier: CATEGORY_TIER[key], rows: rows.slice(0, top), myPlace: me ? me.place : null, meRow: me && me.place > top ? me : null, ...extra });
   };
-  push('progress', progressRows(input));
+  const progress = progressRows(input);
+  push('progress', progress);
+  // A short progress board the student is not on: their own row at +0 and a nudge.
+  const p0 = out.find((c) => c.key === 'progress');
+  if (p0 && p0.rows.length < 3 && !p0.myPlace && input.myUid) {
+    const mine = (input.thisWeek ?? []).find((e) => idOf(e) === input.myUid);
+    p0.meRow = { key: `me-${input.myUid}`, place: 0, name: String(mine?.displayName ?? ''), value: 0, unit: 'XP', signed: true, avatar: mine?.avatar, uid: input.myUid, isMe: true };
+    p0.nudge = true;
+  }
   const rec = recordRows(input.records, input.gameIds, input.myUid);
   // Records are one per game, not a ranking: every game is shown, no cut.
   if (rec.length) {
@@ -172,6 +200,10 @@ export function buildBoardCategories(input: CategoriesInput): BoardCategory[] {
   if (school.some((r) => !r.isMe)) push('school', school, { label: String(input.mySchool ?? '') });
   const city = localRows(input.thisWeek, 'city', input.myCity, input.myUid);
   if (city.some((r) => !r.isMe)) push('city', city, { label: String(input.myCity ?? '') });
+  const fresh = newcomerRows(input);
+  if (fresh.length >= 2) push('newcomers', fresh);
+  const cities = departmentRows(input.cities, input.myCity);
+  if (cities.length >= 2) push('cities', cities);
   const deps = departmentRows(input.departments, input.myDepartment);
   if (deps.length >= 2) push('department', deps);
   return out;

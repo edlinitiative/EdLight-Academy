@@ -56,7 +56,7 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { arenaBoard as C } from '../../theme/arenaTheme';
 import { fonts, useColorScheme, useTheme, CORNER } from '../../theme/theme';
-import { PackHeader, PackSectionTitle } from '../pack/PackKit';
+import { PackSectionTitle } from '../pack/PackKit';
 import ArenaPlaySections from '../arena/ArenaPlaySections';
 import { groupDigits } from './night';
 import { ValueRow } from '../bd';
@@ -153,8 +153,9 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     if (past !== scrolled) setScrolled(past);
   };
   const scheme = useColorScheme(); // re-render on a theme switch (arenaBoard reads it live)
-  // The Compétitions navy band runs under the status bar: light content while it shows.
-  const navy = tab === 'arene';
+  // R7: ONE Arène header on all three segments, the navy band (title + segments
+  // only, pinned, ≤ 150pt); it runs under the status bar, so light content.
+  const navy = true;
   useFocusEffect(
     React.useCallback(() => {
       // After the host screen's own focus effect (it runs later, as the parent).
@@ -197,7 +198,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
   // 16pt under the sticky tabs; the bottom clears the tab bar (no floating action bar).
   const insets = useSafeAreaInsets();
   const barSpace = tabBarSpace(insets.bottom) + 16;
-  const scrollPad = { paddingHorizontal: tab === 'jouer' ? 20 : SIDE, paddingTop: 0, paddingBottom: tab === 'jouer' ? barSpace : tab === 'classement' ? barSpace + 72 : barSpace };
+  const scrollPad = { paddingHorizontal: tab === 'jouer' ? 20 : SIDE, paddingTop: 8, paddingBottom: tab === 'jouer' ? barSpace : tab === 'classement' ? barSpace + 72 : barSpace };
   // The cover grid: three square tiles per row, sized from the measured width.
   const [boardView, setBoardView] = useState<{ scope: BoardScope; period: BoardPeriod }>({ scope: 'national', period: 'week' });
   useEffect(() => { setBoardView((v) => ({ ...v, scope: boardScope })); }, [boardScope]);
@@ -206,33 +207,20 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* Header (design pack): the title, the student's XP (real data only, R4:
           no filler subtitle), the avatar. */}
-      {navy ? (
-        // Compétitions: the same header on the navy band (title white, the avatar).
-        <View style={{ backgroundColor: BAND.navy, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 14 }}>
-          {/* The navy runs up under the status bar (the host pads the safe area). */}
-          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top - 4, height: insets.top + 4, backgroundColor: BAND.navy }} />
+      {/* R7: the same navy band on Jouer, Compétitions and Classements (no palette
+          flip between segments). Pinned: title, XP, segments; everything else scrolls. */}
+      <View testID="arena-band" style={{ backgroundColor: BAND.navy, zIndex: 2 }}>
+        {/* The navy runs up under the status bar (the host pads the safe area). */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -insets.top - 4, height: insets.top + 4, backgroundColor: BAND.navy }} />
+        <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 12 }}>
             <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ flex: 1, fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, letterSpacing: -0.8, color: '#FFFFFF' }}>{t('Arène', 'Arèn')}</Text>
             <AvatarButton />
           </View>
-          {headerXp ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: BAND.soft, marginTop: 2 }}>{headerXp}</Text> : null}
+          {headerXp ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: BAND.soft }}>{headerXp}</Text> : null}
         </View>
-      ) : (
-        <PackHeader
-          title={t('Arène', 'Arèn')}
-          subtitle={headerXp ?? undefined}
-          style={{ paddingBottom: 14 }}
-        />
-      )}
-
-      {/* r11 sticky tabs: an opaque white band; the full-width hairline shows only
-          while content sits under it (scrolled), and a fixed 12pt white inset under
-          the rule keeps scrolled content from ever touching it (the scroll views
-          start below the band, so nothing half-cut shows above). */}
-      <View style={{ backgroundColor: navy ? BAND.navy : C.bg, zIndex: 2 }}>
-        <HubSegments options={segs} value={tab} onChange={changeTab} navy={navy} />
-        <View testID="jeux-tabs-rule" style={{ height: 1, backgroundColor: scrolled && !navy ? C.hairline : 'transparent' }} />
-        <View style={{ height: 12 }} />
+        <HubSegments options={segs} value={tab} onChange={changeTab} navy />
+        <View testID="jeux-tabs-rule" style={{ height: 12 }} />
       </View>
 
       {/* ── Arène — the hub ── */}
@@ -243,6 +231,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
           onDuel={() => onStartTrivia('challenge')}
           onMiniGames={() => changeTab('jouer')}
           onOpenBoard={(scope) => { setBoardScope(scope); changeTab('classement'); }}
+          onDaily={onStartDaily}
           onScroll={onScroll}
           paddingBottom={barSpace + 24}
         />
