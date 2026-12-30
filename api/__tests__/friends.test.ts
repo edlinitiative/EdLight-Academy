@@ -51,6 +51,26 @@ describe('overview and friend codes', () => {
     await expect(findByCode(db, 'ana', 'Ben')).rejects.toThrow(FriendsError);
   });
 
+  it('never shows the school of a student hidden from the board (alias + avatar stay)', async () => {
+    student(db, 'hid', { alias: 'Hid', school: 'Lycée Secret', hidden: true });
+    const { code } = await overview(db, 'hid', NOW);
+    const found = await findByCode(db, 'ana', code);
+    expect(found.match).toMatchObject({ uid: 'hid', school: null });
+    expect(JSON.stringify(found)).not.toMatch(/Lycée Secret/);
+    // A student with no board entry at all (never earned XP) is not on the board either.
+    student(db, 'new', { alias: 'Neo', school: 'Lycée Secret' });
+    db.store.delete('leaderboards/all-time/entries/new');
+    const n = await overview(db, 'new', NOW);
+    expect((await findByCode(db, 'ana', n.code)).match?.school).toBeNull();
+  });
+
+  it('a hidden student still gets suggestions from their own school (server-side only)', async () => {
+    student(db, 'hid', { alias: 'Hid', school: 'Lycée Pétion', hidden: true });
+    const s = (await suggestions(db, 'hid', NOW)).suggestions;
+    expect(s.map((x) => x.uid).sort()).toEqual(['ana', 'ben']);
+    expect(s.every((x) => x.school === 'Lycée Pétion')).toBe(true);
+  });
+
   it('falls back to the first name only when a student has no alias', async () => {
     student(db, 'dan', { fullName: 'Daniel Pierre Jean' });
     const { code } = await overview(db, 'dan', NOW);

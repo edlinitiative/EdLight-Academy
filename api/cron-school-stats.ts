@@ -5,8 +5,10 @@
  * Reads, server-side:
  *  1. the week's board entries `leaderboards/{week}/entries` (who was active,
  *     their weekly XP, school, city, department, alias, avatar, `hidden`).
- *     "The week" is the ISO week of yesterday, so Monday's run publishes the
- *     full past week instead of an empty one.
+ *     "The week" is the last COMPLETE ISO week (shared lastCompleteWeek): every
+ *     run from Monday to Sunday publishes the same closed week, stamped with
+ *     periodStart / periodEnd. (Before R7 it was the ISO week of yesterday, so
+ *     a Tuesday run computed a one-day week and deleted most schools.)
  *  2. only for students of schools with ≥ 5 active students (no document can
  *     exist below that, so nothing else is read for them):
  *       users/{uid}                 grade, showInSchoolTop     (field mask)
@@ -18,8 +20,13 @@
  *     userTournaments/{tid} (visibility + title) for tournaments ≥ 5 players.
  *
  * Writes `schoolStats/{id}` and `regionStats/{id}` (public read, no client
- * write) and deletes the documents of schools/regions that fell under the
- * threshold, so a stale snapshot never lingers.
+ * write). A school (region) that falls under the threshold KEEPS its last
+ * good document, labelled with its own week, until a newer good one replaces
+ * it; it is deleted only after MISSED_RUNS_MAX consecutive runs under the
+ * threshold, or at once when nobody of it was active at all in the week. A
+ * kept document is re-checked for privacy on every run: rows of students now
+ * hidden from the board, opted out of the school's best, or listed for
+ * another school are dropped.
  *
  * Also writes the server-only `schoolStatsMembers/{uid}` { statsId, weekId }
  * for every student listed in a topStudents row, and deletes the rows of
@@ -32,7 +39,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from './_lib/firebaseAdmin';
 import {
-  buildSchoolStats, memberTag, schoolStatsId, subjectOfCourseId, SCHOOL_STATS_MIN, type StudentFacts,
+  buildSchoolStats, isoWeekId, lastCompleteWeek, memberTag, schoolStatsId, subjectOfCourseId, SCHOOL_STATS_MIN, type StudentFacts,
 } from '../shared/schoolStats';
 
 /** Most board entries read per run (bounds the read cost). */
@@ -40,8 +47,9 @@ export const ENTRIES_CAP = 5000;
 const GETALL_CHUNK = 300;
 const CONCURRENCY = 25;
 const DAY = 86_400_000;
-const SUBJECT_WINDOW_DAYS = 7;
 const TOURNAMENT_WINDOW_DAYS = 30;
+/** Consecutive runs under the threshold after which a school's last good document is deleted. */
+export const MISSED_RUNS_MAX = 3;
 const PER_STUDENT_LIMIT = 20;
 
 function timingSafeEqual(a: string, b: string): boolean {
@@ -59,20 +67,9 @@ function authorized(req: VercelRequest): boolean {
   return (!!bearer && timingSafeEqual(bearer, secret)) || (!!headerSecret && timingSafeEqual(headerSecret, secret));
 }
 
-/**
- * ISO-8601 week id ("2026-W52"), the same algorithm as award.ts, on the UTC
- * calendar (award.ts runs on the server's UTC clock, so that is the week the
- * entries were written under).
- */
+/** ISO-8601 week id ("2026-W52") on the UTC calendar (shared isoWeekId, kept exported for callers). */
 export function weekIdOf(date: Date): string {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  const dayNum = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - dayNum + 3);
-  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-  const firstDayNum = (firstThursday.getUTCDay() + 6) % 7;
-  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDayNum + 3);
-  const week = 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * DAY));
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+  return isoWeekId(date);
 }
 
 const dayStr = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -125,7 +122,8 @@ const toMs = (v: unknown): number => {
 };
 
 export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENTRIES_CAP, min = SCHOOL_STATS_MIN } = {}) {
-  const weekId = weekIdOf(new Date(now - DAY));
+  const period = lastCompleteWeek(now);
+  const { weekId } = period;
   const entriesSnap = await db.collection(`leaderboards/${weekId}/entries`).orderBy('xp', 'desc').limit(cap).get();
   const capped = entriesSnap.docs.length >= cap;
 
@@ -182,7 +180,8 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
       }
     });
 
-    const since = new Date(now - SUBJECT_WINDOW_DAYS * DAY);
+    // Subjects: courses opened since the week began (the students are the week's actives).
+    const since = new Date(period.startMs);
     const tourSince = now - TOURNAMENT_WINDOW_DAYS * DAY;
     await mapLimit(detailed, CONCURRENCY, async (uid) => {
       const f = facts.get(uid) as StudentFacts;
@@ -217,11 +216,11 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
   }
 
   // 3. Aggregate (all the privacy rules live in buildSchoolStats) and write.
-  const { schools, regions } = buildSchoolStats([...facts.values()], { weekId, now, min });
+  const { schools, regions } = buildSchoolStats([...facts.values()], { weekId, now, min, period });
   const [oldSchools, oldRegions, oldMembers] = await Promise.all([
-    db.collection('schoolStats').select().limit(10_000).get(),
-    db.collection('regionStats').select().limit(1_000).get(),
-    db.collection('schoolStatsMembers').select().limit(50_000).get(),
+    db.collection('schoolStats').limit(10_000).get(),
+    db.collection('regionStats').limit(1_000).get(),
+    db.collection('schoolStatsMembers').select('statsId').limit(50_000).get(),
   ]);
   // Who is listed where (server-only map, never published).
   const uidByTag = new Map<string, string>();
@@ -233,13 +232,76 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
       if (uid) members.set(uid, id);
     }
   }
+  // Schools / departments with at least one active student this week (under k or not).
+  const activeSchools = new Set<string>();
+  const activeDepts = new Set<string>();
+  for (const f of facts.values()) {
+    const k = schoolStatsId(f.school); if (k) activeSchools.add(k);
+    const d = schoolStatsId(f.department); if (d) activeDepts.add(d);
+  }
   const ops: Array<{ kind: 'set' | 'delete'; path: string; data?: unknown }> = [];
   for (const [id, doc] of Object.entries(schools)) ops.push({ kind: 'set', path: `schoolStats/${id}`, data: doc });
   for (const [id, doc] of Object.entries(regions)) ops.push({ kind: 'set', path: `regionStats/${id}`, data: doc });
-  for (const d of oldSchools.docs) if (!schools[d.id]) ops.push({ kind: 'delete', path: `schoolStats/${d.id}` });
-  for (const d of oldRegions.docs) if (!regions[d.id]) ops.push({ kind: 'delete', path: `regionStats/${d.id}` });
+
+  // A document that did not qualify this run: kept (missedRuns + 1) or deleted.
+  const keepOrDrop = (d: Snap, active: boolean): Record<string, unknown> | null => {
+    const data = d.data?.() ?? {};
+    const missed = (Number(data.missedRuns) || 0) + 1;
+    if (!active || missed >= MISSED_RUNS_MAX || typeof data.weekId !== 'string') return null;
+    return { ...data, missedRuns: missed };
+  };
+  const kept = new Map<string, Record<string, unknown>>();
+  for (const d of oldSchools.docs) {
+    if (schools[d.id]) continue;
+    const k = keepOrDrop(d, activeSchools.has(d.id));
+    if (k) kept.set(d.id, k); else ops.push({ kind: 'delete', path: `schoolStats/${d.id}` });
+  }
+  for (const d of oldRegions.docs) {
+    if (regions[d.id]) continue;
+    const k = keepOrDrop(d, activeDepts.has(d.id));
+    if (k) ops.push({ kind: 'set', path: `regionStats/${d.id}`, data: k }); else ops.push({ kind: 'delete', path: `regionStats/${d.id}` });
+  }
+
+  // Privacy re-check of the kept school documents' rows: the students the
+  // members map lists there, by their CURRENT switches. A row stays only when
+  // its student is still on the board, still allows the school's best, and is
+  // not listed by a fresh document of this run.
+  const keptMembers = new Map<string, string>(); // uid → kept statsId
+  for (const m of oldMembers.docs) {
+    const sid = m.get('statsId');
+    if (typeof sid === 'string' && kept.has(sid) && !members.has(m.id)) keptMembers.set(m.id, sid);
+  }
+  if (kept.size) {
+    const uids = [...keptMembers.keys()];
+    const [users, profiles, entries] = uids.length ? await Promise.all([
+      getAllChunked(db, uids.map((u) => `users/${u}`), ['showInSchoolTop']),
+      getAllChunked(db, uids.map((u) => `users/${u}/gamification/profile`), ['leaderboard']),
+      getAllChunked(db, uids.map((u) => `leaderboards/all-time/entries/${u}`), ['hidden']),
+    ]) : [[], [], []];
+    const allowed = new Set<string>();
+    uids.forEach((uid, i) => {
+      const u = users[i]; const p = profiles[i]; const e = entries[i];
+      const optedOut = (u && u.exists !== false && u.get('showInSchoolTop') === false)
+        || (p && p.exists !== false && ((p.get('leaderboard') ?? {}) as { optedIn?: unknown }).optedIn === false)
+        || (e && e.exists !== false && e.get('hidden') === true);
+      if (!optedOut) allowed.add(uid);
+    });
+    for (const [id, data] of kept) {
+      const wk = String(data.weekId);
+      const okTags = new Set([...keptMembers.entries()].filter(([uid, sid]) => sid === id && allowed.has(uid)).map(([uid]) => memberTag(uid, wk)));
+      const top = Array.isArray(data.topStudents) ? (data.topStudents as Array<{ tag?: string }>).filter((t) => !!t?.tag && okTags.has(t.tag)) : [];
+      const next: Record<string, unknown> = { ...data };
+      if (top.length) next.topStudents = top; else delete next.topStudents;
+      ops.push({ kind: 'set', path: `schoolStats/${id}`, data: next });
+    }
+    for (const [uid, sid] of keptMembers) if (allowed.has(uid)) members.set(uid, sid);
+  }
   const deleted = ops.filter((o) => o.kind === 'delete').length;
-  for (const [uid, statsId] of members) ops.push({ kind: 'set', path: `schoolStatsMembers/${uid}`, data: { statsId, weekId, updatedAt: now } });
+  const newMembers = new Set(Object.keys(schools));
+  for (const [uid, statsId] of members) {
+    // Rows of kept documents keep their original row (same statsId / week): only fresh listings are (re)written.
+    if (newMembers.has(statsId)) ops.push({ kind: 'set', path: `schoolStatsMembers/${uid}`, data: { statsId, weekId, updatedAt: now } });
+  }
   for (const d of oldMembers.docs) if (!members.has(d.id)) ops.push({ kind: 'delete', path: `schoolStatsMembers/${d.id}` });
   for (let i = 0; i < ops.length; i += 400) {
     const b = db.batch();
@@ -251,12 +313,15 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
 
   return {
     weekId,
+    periodStart: period.periodStart,
+    periodEnd: period.periodEnd,
     active: facts.size,
     detailed: detailed.length,
     capped,
     schools: Object.keys(schools).length,
     regions: Object.keys(regions).length,
     deleted,
+    kept: kept.size,
     listed: members.size,
   };
 }
