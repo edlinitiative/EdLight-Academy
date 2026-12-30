@@ -15,6 +15,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Eye, Play, RotateCcw, Users, X } from '../../components/icons';
 import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
+import { templateFor } from '../../../shared/tournois/themes';
+import { PosterDecor, templateVars } from './TournamentPoster';
 import { GRADES } from '../../../shared/trackConfig';
 import { formatPin, teamRuleLabel } from '../../../shared/tournois/config';
 import { roundAt } from '../../../shared/tournois/schedule';
@@ -339,10 +341,9 @@ function LiveStage({ tour, live, progress, standings, roster, me, canPlay, now }
 function PhaseLine({ tour, live, now }: { tour: Tournament; live: LiveState | null; now: number }) {
   const { t } = useLang();
   const stage = presentationPhase(tour.state, live);
-  if (stage === 'cancelled') return null;
+  if (stage === 'cancelled' || stage === 'results') return null;
   const label = stage === 'question' ? t('En direct', 'An dirèk')
     : stage === 'reveal' ? t('Réponse', 'Repons')
-      : stage === 'results' ? t('Podium final', 'Podyòm final')
         : stage === 'lobby' ? t('Avant le départ', 'Anvan depa a')
           : t('Entre deux questions', 'Ant de kesyon');
   const qNum = live && live.index >= 0 && (stage === 'question' || stage === 'reveal') ? live.index + 1 : null;
@@ -350,7 +351,7 @@ function PhaseLine({ tour, live, now }: { tour: Tournament; live: LiveState | nu
     : live && stage === 'reveal' ? Math.max(0, Math.ceil((live.revealUntil - now) / 1000)) : null;
   return (
     <div className="tn-phase">
-      <span role="status" key={stage} className={`tn-phase__chip mo-phase is-${stage === 'question' ? 'live' : stage === 'results' ? 'final' : stage}`}>
+      <span role="status" key={stage} className={`tn-phase__chip mo-phase is-${stage === 'question' ? 'live' : stage}`}>
         {label}
       </span>
       {qNum != null && (
@@ -381,7 +382,7 @@ function StandingsCard({ tour, standings, me, revealDelay = 0 }: { tour: Tournam
       <div className="tn-card">
         <div className="tn-section__head">
           <h2>{standings?.final ? t('Classement final', 'Klasman final') : t('Classement en direct', 'Klasman an dirèk')}</h2>
-          <span>{standings?.total || 0} {t('joueurs', 'jwè')}</span>
+          <span>{standings?.total || 0} {t((standings?.total || 0) > 1 ? 'joueurs' : 'joueur', 'jwè')}</span>
         </div>
         <Board rows={rows} me={me} limit={10} revealDelay={revealDelay} />
       </div>
@@ -732,6 +733,7 @@ export function RoomView({ tour, roster, live, progress, standings, matches, me,
   const canPlay = onRoster && !spectate;
   const isCreator = me === tour.creatorUid;
   const liveNow = tour.state === 'running';
+  const joinable = tour.state !== 'finished' && tour.state !== 'cancelled';
   const teamMode = tour.gameMode === 'shared' || tour.gameMode === 'relay';
 
   return (
@@ -741,12 +743,13 @@ export function RoomView({ tour, roster, live, progress, standings, matches, me,
           <ArrowLeft size={15} aria-hidden="true" /> {t('Tournois', 'Tounwa')}
         </Link>
 
-        <header className="tn-hero">
+        <header className="tn-hero tnp-skin tnh-hero" style={templateVars(templateFor(tour))}>
+          <PosterDecor template={templateFor(tour)} />
           <div className="tn-hero__top">
             {liveNow && <span className="tn-chip tn-chip--live">{tour.format === 'live' ? t('EN DIRECT', 'AN DIRÈK') : t('EN COURS', 'AP JWE')}</span>}
             {tour.state === 'finished' && <span className="tn-chip">{t('Terminé', 'Fini')}</span>}
             {tour.state === 'cancelled' && <span className="tn-chip">{t('Annulé', 'Anile')}</span>}
-            {!(liveNow && tour.format === 'live') && <span className="tn-chip">{formatLabel(tour.format, isCreole)}</span>}
+            {!(liveNow && tour.format === 'live') && tour.state !== 'finished' && <span className="tn-chip">{formatLabel(tour.format, isCreole)}</span>}
             {tour.teamRule === 'school' && <span className="tn-chip">{t('École vs école', 'Lekòl vs lekòl')}</span>}
             {tour.gameMode === 'shared' && <span className="tn-chip">{t('Réponse commune', 'Repons komen')}</span>}
             {tour.gameMode === 'relay' && <span className="tn-chip">{t('Relais', 'Relè')}</span>}
@@ -756,9 +759,9 @@ export function RoomView({ tour, roster, live, progress, standings, matches, me,
           </div>
           <h1>{tour.title}</h1>
           {tour.description && <p>{tour.description}</p>}
-          <p>{t('Organisé par', 'Òganize pa')} {tour.creatorName} · {tour.playerCount} {t('joueurs', 'jwè')}</p>
+          <p>{t('Organisé par', 'Òganize pa')} {tour.creatorName} · {tour.playerCount} {t(tour.playerCount > 1 ? 'joueurs' : 'joueur', 'jwè')}</p>
           <div className="tn-hero__row">
-            {tour.schemaVersion !== 2 && <div className="tn-pin">
+            {tour.schemaVersion !== 2 && joinable && <div className="tn-pin">
               <div>
                 <div className="tn-pin__label">{t('PIN de la salle', 'PIN sal la')}</div>
                 <div className="tn-pin__value">{formatPin(tour.pin)}</div>
@@ -766,7 +769,7 @@ export function RoomView({ tour, roster, live, progress, standings, matches, me,
               <CopyButton text={tour.pin} label={t('Copier', 'Kopye')} done={t('Copié', 'Kopye')} />
             </div>}
             <div className="tn-hero__actions">
-              <InviteButton t={tour} label={t('Inviter la classe', 'Envite klas la')} />
+              {joinable && <InviteButton t={tour} label={t('Inviter la classe', 'Envite klas la')} />}
               <CopyButton text={shareUrl(tour)} label={t('Lien', 'Lyen')} done={t('Lien copié', 'Lyen kopye')} ghost />
               {onRoster && tour.format === 'live' && !teamMode && (
                 <button type="button" role="switch" aria-checked={spectate} className="tn-switch" onClick={() => setSpectate((s) => !s)}>

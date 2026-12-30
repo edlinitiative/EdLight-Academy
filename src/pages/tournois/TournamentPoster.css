@@ -1,0 +1,51 @@
+/* One drawing with the app's poster: template colour, pattern, large art. */
+.tnp-skin {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--tnp-bg);
+  color: #fff;
+  border-radius: 10px;
+}
+[data-theme="dark"] .tnp-skin { background: var(--tnp-raised); }
+
+.tnp {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 190px;
+  padding: 20px;
+}
+.tnp__text { padding: 48px 120px 0 0; }
+.tnp__title {
+  margin: 0;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.tnp__facts, .tnp__when { margin: 4px 0 0; font-size: 0.875rem; line-height: 1.35; color: #e6e9f2; }
+.tnp__facts { color: var(--tnp-accent); font-weight: 600; }
+
+.tnp-spread { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.tnp-art {
+  position: absolute;
+  top: -14px;
+  right: -18px;
+  width: 176px;
+  height: 176px;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.tnp-art__pattern { position: absolute; left: -32px; top: -32px; width: 240px; height: 240px; }
+.tnp-art .tnp-art__img { position: relative; width: 128px; height: 128px; }
+
+.tnp-img { display: inline-block; line-height: 0; }
+.tnp-img img { width: 100%; height: 100%; }
+.tnp-img .tnp-img--dark { display: none; }
+[data-theme="dark"] .tnp-img .tnp-img--light { display: none; }
+[data-theme="dark"] .tnp-img .tnp-img--dark { display: inline; }

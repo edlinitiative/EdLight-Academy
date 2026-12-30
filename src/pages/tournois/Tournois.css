@@ -1214,3 +1214,191 @@ div:has(+ .tn-me) {
 .tn-pinform input, .tn-field select, .tn-field textarea { border-radius: var(--bd-r-sm); }
 @media (max-width: 899px) { .tn__wrap, .tn__narrow { padding-top: 20px; } .tn-hero { padding: 22px 16px; } .tn-head h1 { font-size: 26px; } }
 .tn__wrap .aph, .tn__narrow .aph { padding-top: 0; }
+
+/* ── Creation: poster beside the form (desktop), above it (phone) ───── */
+
+.tnc__wrap { max-width: 1180px; }
+.tnc__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+.tnc__side { position: sticky; top: 88px; display: grid; gap: 0.75rem; }
+.tnc__form { display: grid; gap: 1.5rem; min-width: 0; }
+.tnc__form .tn-field { margin: 0; }
+.tnc__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.5rem; }
+
+.tnc__submit {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tnp-bg);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, background-color 0.2s ease;
+}
+.tnc__submit:hover { filter: brightness(1.18); }
+.tnc__submit:disabled { opacity: 0.65; cursor: progress; }
+[data-theme="dark"] .tnc__submit { background: var(--tnp-raised); }
+[data-theme="dark"] .tnc__submit.is-finale { background: var(--tnp-accent); color: #17171b; }
+
+.tnc__templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tnc__template {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary, inherit);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.tnc__template[aria-pressed="true"] { color: var(--text-primary, inherit); font-weight: 700; }
+.tnc__swatch { display: grid; place-items: center; height: 92px; transition: transform 0.18s ease; }
+.tnc__template:hover .tnc__swatch { transform: translateY(-3px); }
+.tnc__swatch .tnp-img { width: 64px; height: 64px; }
+.tnc__check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  color: #142440;
+}
+
+.tnc__more > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.tnc__morebody { display: grid; gap: 1.5rem; padding-top: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tnc__swatch, .tnc__submit { transition: none; }
+  .tnc__template:hover .tnc__swatch { transform: none; }
+}
+
+@media (max-width: 900px) {
+  .tnc__grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .tnc__side { display: contents; }
+  .tnc__side > .tnp { order: -1; }
+  /* The button stays in reach, above the phone's bottom bar. */
+  .tnc__action {
+    order: 1;
+    position: sticky;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    padding: 0.5rem 0;
+    background: var(--background);
+  }
+  .tnc__swatch { height: 76px; }
+  .tnc__swatch .tnp-img { width: 52px; height: 52px; }
+}
+
+/* ── Hub: the create band and each row's template art ───────────────── */
+
+.tnh-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 1.75rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 10px;
+  background: #142440;
+  color: #fff;
+  font-size: 1.15rem;
+  text-decoration: none;
+}
+.tnh-create:hover { color: #fff; text-decoration: none; }
+[data-theme="dark"] .tnh-create { background: #1c2f55; }
+.tnh-create__arts { display: flex; gap: 0.75rem; }
+.tnh-create__arts .tnp-img { width: 56px; height: 56px; transition: transform 0.18s ease; }
+.tnh-create:hover .tnp-img { transform: translateY(-3px); }
+.tnh-art { width: 44px; height: 44px; flex: none; }
+@media (max-width: 640px) {
+  .tnh-create { padding: 1rem; }
+  .tnh-create__arts { width: 100%; justify-content: space-between; gap: 0.25rem; }
+  .tnh-create__arts .tnp-img { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tnh-create__arts .tnp-img { transition: none; }
+  .tnh-create:hover .tnp-img { transform: none; }
+}
+
+/* The tournament page wears its template (over the default navy gradient). */
+.tn-hero.tnh-hero { background: var(--tnp-bg); }
+[data-theme="dark"] .tn-hero.tnh-hero { background: var(--tnp-raised); }
+.tnh-hero > :not(.tnp-art):not(.tnp-spread) { position: relative; }
+.tnh-hero h1, .tnh-hero p { max-width: calc(100% - 140px); }
+
+/* Podium: navy winner's step with a gold number, readable in both themes. */
+.tn-podium .tn-podium__block { border-radius: 10px 10px 0 0; }
+.tn-podium .tn-podium__step--1 .tn-podium__block { background: #142440; color: #ffc23d; font-size: 1.75rem; }
+[data-theme="dark"] .tn-podium .tn-podium__step--1 .tn-podium__block { background: #1c2f55; }
+.tn-podium .tn-podium__school { display: block; text-align: center; white-space: normal; line-height: 1.3; }
+.tn-podium .tn-podium__school svg { display: inline-block; vertical-align: -0.25em; }
+
+/* One corner everywhere (the older sheet rules above square things off). */
+.tn-card, .tn-empty, .tn-missing, .bd-tn-hub .bd-tn-pin, .bd-tn-hub .bd-tn-empty,
+.bd-tn-hub .bd-tn-pin__input, .bd-tn-hub .bd-tn-pin .bd-btn { border-radius: 10px !important; }
+.tn-hero .tn-pin { border: 0; }
+.tn-podium .tn-podium__step--2 .tn-podium__block,
+.tn-podium .tn-podium__step--3 .tn-podium__block { background: var(--bd-rule); }
+.tn-podium .tn-avatar { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--bd-blue-tint); color: var(--bd-ink); font-size: 1.25rem; text-transform: uppercase; }
+
+/* Creation: chosen means filled; themes sit on a grid; options read as a button. */
+.tnc .tn-toggle[aria-pressed="true"] { background: var(--bd-blue) !important; color: #fff !important; box-shadow: none !important; }
+[data-theme="dark"] .tnc .tn-toggle[aria-pressed="true"] { color: #06101f !important; }
+.tnc #tn-title { border: 0; background: var(--bd-fill); }
+.tnc .tnc__themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.tnc__themes .tn-toggle { justify-content: flex-start; text-align: left; }
+.tnc__more > summary { justify-content: space-between; padding: 0 16px; border-radius: 10px; background: var(--bd-fill); list-style: none; }
+.tnc__more > summary::-webkit-details-marker { display: none; }
+.tnc__more > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+.tnc__more[open] > summary::after { transform: rotate(225deg); }
+@media (min-width: 901px) {
+  .tnc .tnp { min-height: 420px; padding: 28px; }
+  .tnc .tnp-art { width: 260px; height: 260px; }
+  .tnc .tnp-art__img { width: 192px; height: 192px; }
+  .tnh-create { min-height: 128px; padding: 24px 32px; font-size: 1.5rem; }
+  .tnh-create__arts .tnp-img { width: 72px; height: 72px; }
+}
+@media (max-width: 640px) {
+  .tnc .tnc__themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tn-hero.tnh-hero .tnp-art { width: 132px; height: 132px; }
+  .tn-hero.tnh-hero .tnp-art__img { width: 92px; height: 92px; }
+  .tn-hero.tnh-hero p { max-width: none; }
+  .tn-hero.tnh-hero h1 { max-width: calc(100% - 100px); }
+}
+/* Keyboard focus must not land under the sticky button and the tab bar. */
+.tnc__form :is(button, input, textarea, summary) { scroll-margin: 90px 0 170px; }
+
+.bd-tn-main > .bd-sec:first-child { margin-top: 0; padding-top: 0; }
+.bd-tn-main > .bd-sec:first-child h2 { margin-top: 0; }
+@media (min-width: 901px) {
+  .tnc .tnp-art .tnp-art__img { width: 192px; height: 192px; }
+  .tnc .tnp-art .tnp-art__pattern { width: 340px; height: 340px; left: -40px; top: -40px; }
+}
+@media (max-width: 900px) {
+  .tnc .tnc__action { padding-top: 24px; background: linear-gradient(transparent, var(--bd-paper) 45%); }
+}
+@media (max-width: 640px) {
+  .tnc .tn-toggles .tn-toggle { padding-inline: 10px; }
+  .tnc .tnc__themes { grid-auto-rows: 1fr; }
+  .tnc .tnc__themes .tn-toggle { font-size: 0.8125rem; padding-inline: 8px; gap: 6px; }
+}
+@media (max-width: 640px) {
+  .tnc .tnc__format .tn-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+/* Phone: a shorter poster, so all six templates clear the button on first view. */
+@media (max-width: 640px) {
+  .tnc .tnp { min-height: 150px; padding: 16px; }
+  .tnc .tnp__text { padding-top: 32px; }
+}

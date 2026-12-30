@@ -13,7 +13,6 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus } from '../../components/icons';
 import useStore from '../../contexts/store';
 import {
   formatLabel,
@@ -23,6 +22,9 @@ import {
   type Tournament,
 } from '../../services/tournoisService';
 import { formatWhen, useLang } from './parts';
+import { TOURNAMENT_TEMPLATES, templateFor } from '../../../shared/tournois/themes';
+import { GameArtImg } from './TournamentPoster';
+import './Tournois.css';
 import ArenaPageHead from '../../components/arena/ArenaPageHead';
 import { Skeleton } from '../../components/Skeleton';
 import { ErrorState, LoadingState } from '../../components/StateViews';
@@ -44,10 +46,11 @@ export function TournamentTile({ tour }: { tour: Tournament }) {
       : tour.teamRule === 'class' ? t('Classe vérifiée', 'Klas verifye') : null;
   return (
     <Link to={`/tournois/${tour.id}`} className="bd-row bd-row--link bd-tn-row">
+      <GameArtImg art={templateFor(tour).art} kind="tile" className="tnh-art" />
       <div className="bd-row__main">
         <div className="bd-row__title">{tour.title}</div>
         <div className="bd-tiny bd-num">
-          {formatLabel(tour.format, isCreole)}{rule ? ` · ${rule}` : ''} · {formatWhen(tour.startsAt, isCreole)} · {t('par', 'pa')} {tour.creatorName}
+          {tour.state !== 'finished' && `${formatLabel(tour.format, isCreole)} · `}{rule ? `${rule} · ` : ''}{formatWhen(tour.startsAt, isCreole)} · {t('par', 'pa')} {tour.creatorName}
         </div>
       </div>
       <span className="bd-small bd-mute bd-num bd-tn-row__players" aria-label={t(`${tour.playerCount} joueurs`, `${tour.playerCount} jwè`)}>
@@ -64,7 +67,8 @@ export default function TournoisHub() {
   const user = useStore((s) => s.user);
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
   const [open, setOpen] = useState<Tournament[] | null>(null);
-  const [finished, setFinished] = useState<Tournament[]>([]);
+  // null until it has answered: an empty public list is judged against it.
+  const [finished, setFinished] = useState<Tournament[] | null>(null);
   const [mine, setMine] = useState<MyTournament[]>([]);
   const [pin, setPin] = useState('');
   const [loadError, setLoadError] = useState(false);
@@ -76,7 +80,7 @@ export default function TournoisHub() {
     setLoadError(false);
     if (reloadKey > 0) setOpen(null);
     listPublic('open').then((r) => alive && setOpen(r)).catch(() => { if (alive) { setOpen([]); setLoadError(true); } });
-    listPublic('finished').then((r) => alive && setFinished(r)).catch(() => {});
+    listPublic('finished').then((r) => alive && setFinished(r)).catch(() => alive && setFinished([]));
     return () => { alive = false; };
   }, [reloadKey]);
 
@@ -91,39 +95,28 @@ export default function TournoisHub() {
     if (clean.length === 6) navigate(`/tournois/rejoindre?pin=${clean}`);
   };
 
-  const create = () => {
-    if (!user?.uid) toggleAuthModal();
-    else navigate('/tournois/nouveau');
-  };
-
   const signedIn = !!user?.uid;
-  // With no public tournament, the empty list itself carries the create
-  // button — so the title row does not repeat it.
   const listEmpty = open !== null && open.length === 0 && !loadError;
 
   return (
     <div className="bd-wrap bd-tn-hub">
-      <ArenaPageHead
-        title={t('Tournois', 'Tounwa')}
-        sub={t(
-          'Monte un tournoi pour ta classe ou ton école, ou entre dans celui d’un ami avec son PIN.',
-          'Monte yon tounwa pou klas ou oswa lekòl ou, oswa antre nan tounwa yon zanmi ak PIN li.',
-        )}
-        actions={listEmpty ? undefined : (
-          <button type="button" className="bd-btn bd-btn--primary" onClick={create}>
-            <Plus size={18} aria-hidden="true" /> {t('Créer un tournoi', 'Kreye yon tounwa')}
-          </button>
-        )}
-      />
+      <ArenaPageHead title={t('Tournois', 'Tounwa')} />
+
+      {/* The one way in: the six templates, as the creation page offers them. */}
+      <Link to="/tournois/nouveau" className="tnh-create">
+        <strong>{t('Créer un tournoi', 'Kreye yon tounwa')} <span aria-hidden="true">→</span></strong>
+        <span className="tnh-create__arts">
+          {TOURNAMENT_TEMPLATES.map((tpl) => <GameArtImg key={tpl.id} art={tpl.art} />)}
+        </span>
+      </Link>
 
       <div className="bd-tn-layout">
         <div className="bd-tn-main">
-          <section aria-labelledby="tn-public-title">
+          {!(listEmpty && !!finished?.length) && <section aria-labelledby="tn-public-title">
             <div className="bd-sech">
               <h2 id="tn-public-title" className="bd-h2">{t('Tournois publics', 'Tounwa piblik')}</h2>
-              {!listEmpty && <span className="bd-tiny">{t('Tout le monde peut les regarder.', 'Tout moun ka gade yo.')}</span>}
             </div>
-            {open === null ? (
+            {open === null || (listEmpty && finished === null) ? (
               <LoadingState label={t('Chargement des tournois…', 'N ap chaje tounwa yo…')}>
                 <div className="bd-sheet" aria-hidden="true">
                   {Array.from({ length: 4 }).map((_, i) => <div key={i} className="bd-row"><Skeleton height={36} radius={0} /></div>)}
@@ -144,20 +137,17 @@ export default function TournoisHub() {
               /* An empty list is an invitation, not a panel announcing nothing. */
               <div className="bd-fill bd-tn-empty" role="status">
                 <p className="bd-mute">
-                  {t('Aucun tournoi public en ce moment. Lance le premier : toute l’Arène pourra le suivre.', 'Pa gen tounwa piblik kounye a. Lanse premye a : tout Arèn nan ap ka swiv li.')}
+                  {t('Aucun tournoi public pour l’instant.', 'Poko gen tounwa piblik.')}
                 </p>
-                <button type="button" className="bd-btn bd-btn--primary" onClick={create}>
-                  <Plus size={18} aria-hidden="true" /> {t('Créer un tournoi', 'Kreye yon tounwa')}
-                </button>
               </div>
             ) : (
               <div className="bd-sheet">
                 {open.map((x) => <TournamentTile key={x.id} tour={x} />)}
               </div>
             )}
-          </section>
+          </section>}
 
-          {finished.length > 0 && (
+          {!!finished?.length && (
             <section className="bd-sec" aria-labelledby="tn-finished-title">
               <div className="bd-sech"><h2 id="tn-finished-title" className="bd-h2">{t('Récemment terminés', 'Fèk fini')}</h2></div>
               <div className="bd-sheet">
@@ -170,7 +160,7 @@ export default function TournoisHub() {
         <aside className="bd-tn-side">
           <form className="bd-fill bd-tn-pin" onSubmit={goPin} aria-labelledby="tn-pin-title">
             <h2 id="tn-pin-title" className="bd-h3">{t('Rejoindre avec un PIN', 'Antre ak yon PIN')}</h2>
-            <label htmlFor="tn-pin-input" className="bd-tiny">
+            <label htmlFor="tn-pin-input" className="sr-only">
               {t('Le PIN à six chiffres que l’organisateur a partagé', 'PIN sis chif òganizatè a pataje a')}
             </label>
             <div className="bd-tn-pin__row">
@@ -195,7 +185,6 @@ export default function TournoisHub() {
             {!signedIn ? (
               /* The page's one sign-in ask. */
               <p className="bd-small bd-mute">
-                {t('Connecte-toi pour retrouver les tournois que tu as créés ou rejoints.', 'Konekte pou w jwenn tounwa ou te kreye oswa antre ladan yo.')}{' '}
                 <button type="button" className="bd-link bd-link--sm" onClick={toggleAuthModal}>{t('Se connecter', 'Konekte')}</button>
               </p>
             ) : mine.length === 0 ? (
