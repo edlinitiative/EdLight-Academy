@@ -210,7 +210,7 @@ export default function Teach() {
           </div>
 
           <div className="bd-static-field">
-            <label htmlFor="teach-motivation">{L('Pourquoi voulez-vous enseigner sur EdLight ?', 'Poukisa ou vle anseye sou EdLight ?')}</label>
+            <label htmlFor="teach-motivation">{L('Pourquoi voulez-vous enseigner sur EdLight Academy ?', 'Poukisa ou vle anseye sou EdLight Academy ?')}</label>
             <textarea id="teach-motivation" className="bd-static-input" rows={5} value={motivation}
               onChange={(e) => setMotivation(e.target.value)} maxLength={2000}
               placeholder={L('Quelques phrases suffisent.', 'Kèk fraz sifi.')} />
@@ -236,8 +236,8 @@ export default function Teach() {
           </div>
           <p className="bd-static-hint">
             {L(
-              'Postuler ne garantit pas une place : chaque candidature est examinée par notre équipe. L’enseignement sur EdLight est bénévole.',
-              'Aplike pa garanti yon plas : ekip nou an gade chak aplikasyon. Anseye sou EdLight se yon travay volontè.'
+              'Postuler ne garantit pas une place : chaque candidature est examinée par notre équipe. L’enseignement sur EdLight Academy est bénévole.',
+              'Aplike pa garanti yon plas : ekip nou an gade chak aplikasyon. Anseye sou EdLight Academy se yon travay volontè.'
             )}
           </p>
         </form>

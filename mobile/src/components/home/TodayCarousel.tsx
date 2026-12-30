@@ -62,6 +62,10 @@ export type TodayCard = {
   count?: number | null;
   today?: boolean;
   busy?: boolean;
+  /** The verb on the button when today's card stands alone. */
+  cta?: string | null;
+  /** What the task reveals, shown as an empty mark out of 20. */
+  goal?: string | null;
   onPress?: () => void;
   accessibilityLabel: string;
 };
@@ -145,6 +149,54 @@ function FocalCard({ c, width, t, busyWord }: { c: TodayCard; width: number; t: 
   );
 }
 
+/** Today's task with nothing beside it: what you get, then one full button. */
+function SoloCard({ c, width, t, busyWord }: { c: TodayCard; width: number; t: (fr: string, ht: string) => string; busyWord: string }) {
+  const { colors, isDark } = useTheme();
+  const accentOf = useSubjectAccentFn();
+  const accent = c.subject && subjectAccentKey(c.subject) ? accentOf(c.subject) : colors.azure;
+  const onAccent = isDark ? colors.bg : '#FFFFFF';
+  return (
+    <PressableScale onPress={c.busy ? undefined : c.onPress} pressedScale={0.98} accessibilityRole="button"
+      accessibilityLabel={c.accessibilityLabel} accessibilityState={c.busy ? { busy: true } : undefined} testID="today-card-today"
+      style={{ width, padding: PAD, gap: 16, borderRadius: CORNER, backgroundColor: wash(accent, isDark ? 0.18 : 0.1) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Art c={c} size={56} />
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          {c.subjectLabel ? (
+            <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: accent }}>{c.subjectLabel}</Text>
+          ) : null}
+          <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, color: colors.ink }}>{c.title}</Text>
+          <Facts c={c} t={t} busyWord={busyWord} color={colors.muted} words />
+        </View>
+      </View>
+      {c.goal ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{c.goal}</Text>
+            <Text>
+              <Text style={{ fontFamily: fonts.heading, fontSize: 22, color: accent }}>?</Text>
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}> / 20</Text>
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 3 }}>
+            {Array.from({ length: 20 }, (_, i) => (
+              <View key={i} style={{ flex: 1, height: 6, borderRadius: 2, backgroundColor: wash(accent, 0.22) }} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      <View style={{ height: 46, borderRadius: CORNER, backgroundColor: accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {c.busy ? <ActivityIndicator size="small" color={onAccent} /> : (
+          <>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 16, color: onAccent }}>{c.cta}</Text>
+            <AppIcon as={ArrowRight} color={onAccent} size="sm" />
+          </>
+        )}
+      </View>
+    </PressableScale>
+  );
+}
+
 function QuietCard({ c, width, t, busyWord }: { c: TodayCard; width: number; t: (fr: string, ht: string) => string; busyWord: string }) {
   const { colors } = useTheme();
   // Alone, a quiet card takes the row form (art left), full width.
@@ -191,7 +243,9 @@ export default function TodayCarousel({ title, cards, t, gutter = 20 }: {
         contentContainerStyle={{ paddingHorizontal: gutter, gap: GAP }} testID="today-carousel">
         {cards.map((c, i) => (
           <Animated.View key={c.key} entering={animate ? FadeInRight.duration(320).delay(i * 40) : undefined}>
-            {c.today && i === 0
+            {c.today && i === 0 && alone && c.cta
+              ? <SoloCard c={c} width={widths[i]} t={t} busyWord={busyWord} />
+              : c.today && i === 0
               ? <FocalCard c={c} width={widths[i]} t={t} busyWord={busyWord} />
               : <QuietCard c={c} width={widths[i]} t={t} busyWord={busyWord} />}
           </Animated.View>

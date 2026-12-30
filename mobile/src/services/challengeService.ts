@@ -217,8 +217,8 @@ export async function buildChallengeShareMessage(opts: {
   // The referral code rides along only as "(code X)" so it stays one line.
   const code = ref?.code ? (opts.lang === 'ht' ? ` (kòd ${ref.code})` : ` (code ${ref.code})`) : '';
   return opts.lang === 'ht'
-    ? `Mwen fè ${opts.score}/${opts.total} nan ${opts.categoryLabel} sou EdLight, bat mwen sou menm kesyon yo${code} : ${opts.url}`
-    : `J'ai fait ${opts.score}/${opts.total} en ${opts.categoryLabel} sur EdLight, bats-moi sur les mêmes questions${code} : ${opts.url}`;
+    ? `Mwen fè ${opts.score}/${opts.total} nan ${opts.categoryLabel} sou EdLight Academy, bat mwen sou menm kesyon yo${code} : ${opts.url}`
+    : `J'ai fait ${opts.score}/${opts.total} en ${opts.categoryLabel} sur EdLight Academy, bats-moi sur les mêmes questions${code} : ${opts.url}`;
 }
 
 /** Open the native share sheet with the duel message. */

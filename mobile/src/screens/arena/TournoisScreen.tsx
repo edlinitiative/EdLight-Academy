@@ -809,8 +809,8 @@ export default function TournoisScreen() {
                       // A bare URL arrived with no context; one sentence + link.
                       void Share.share({
                         message: t(
-                          `Rejoins le tournoi « ${tournament.title} » sur EdLight : ${service.shareUrl(tournament)}`,
-                          `Vin jwe nan tounwa "${tournament.title}" sou EdLight : ${service.shareUrl(tournament)}`,
+                          `Rejoins le tournoi « ${tournament.title} » sur EdLight Academy : ${service.shareUrl(tournament)}`,
+                          `Vin jwe nan tounwa "${tournament.title}" sou EdLight Academy : ${service.shareUrl(tournament)}`,
                         ),
                       });
                     }}

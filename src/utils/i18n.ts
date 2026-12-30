@@ -485,7 +485,7 @@ const resources = {
         notFound: 'Page introuvable'
       },
       auth: {
-        welcome: 'Bienvenue sur EdLight',
+        welcome: 'Bienvenue sur EdLight Academy',
         signIn: 'Se connecter',
         signUp: 'S’inscrire',
         signOut: 'Se déconnecter',
@@ -845,7 +845,7 @@ const resources = {
         notFound: 'Nou pa jwenn paj la'
       },
       auth: {
-        welcome: 'Byenveni sou EdLight',
+        welcome: 'Byenveni sou EdLight Academy',
         signIn: 'Konekte',
         signUp: 'Enskri',
         signOut: 'Dekonekte',

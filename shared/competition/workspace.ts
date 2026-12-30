@@ -1093,8 +1093,8 @@ function eventPage(
   if (e.delivery === 'external')
     panels[0].paragraphs!.push(
       c(
-        'Le suivi dans EdLight ne confirme pas votre inscription auprès du site externe. Suivez ses instructions et sa confirmation. Les scores seront déclarés par l’organisateur.',
-        'Swivi nan EdLight pa konfime enskripsyon ou sou sit ekstèn nan. Swiv enstriksyon ak konfimasyon li yo. Òganizatè a ap deklare nòt yo.',
+        'Le suivi dans EdLight Academy ne confirme pas votre inscription auprès du site externe. Suivez ses instructions et sa confirmation. Les scores seront déclarés par l’organisateur.',
+        'Swivi nan EdLight Academy pa konfime enskripsyon ou sou sit ekstèn nan. Swiv enstriksyon ak konfimasyon li yo. Òganizatè a ap deklare nòt yo.',
       ),
     );
   if (data.rewards?.length)

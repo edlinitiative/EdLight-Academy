@@ -252,8 +252,8 @@ export const AMBASSADOR_PITCH = {
   ],
   points: [
     [`Au plus ${AMBASSADOR_RULES.maxPerSchool} ambassadeurs par école.`, `Pa plis pase ${AMBASSADOR_RULES.maxPerSchool} anbasadè pou chak lekòl.`],
-    ['Postule sur EdLight Apply en te connectant avec le même e-mail que ton compte EdLight Academy (vérifié).', 'Aplike sou EdLight Apply, konekte ak menm imèl kont EdLight Academy ou a (verifye).'],
+    ['Postule sur EdLight Academy Apply en te connectant avec le même e-mail que ton compte EdLight Academy (vérifié).', 'Aplike sou EdLight Academy Apply, konekte ak menm imèl kont EdLight Academy ou a (verifye).'],
     ['Si tu as moins de 18 ans, un parent ou tuteur doit donner son accord.', 'Si ou poko gen 18 an, yon paran oswa yon responsab dwe dakò.'],
   ],
-  cta: ['Postuler sur EdLight Apply', 'Aplike sou EdLight Apply'],
+  cta: ['Postuler sur EdLight Academy Apply', 'Aplike sou EdLight Academy Apply'],
 } as const;

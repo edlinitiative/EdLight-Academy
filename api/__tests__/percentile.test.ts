@@ -131,7 +131,7 @@ describe('percentileView + percentileLabel', () => {
     const v = percentileView({ ...base, doc: doc(smpMaths), own: sub(95) });
     // 3 of 63 share the top bucket: 1.5 / 63 = 2.4 % → Top 5 %.
     expect(v).toEqual({ kind: 'top', step: 5, n: 63, pooled: false });
-    expect(percentileLabel(v, { track: 'SMP' })).toEqual({ value: 'Top 5 %', meta: 'parmi 63 élèves SMP', spoken: 'Top 5 % parmi 63 élèves SMP sur EdLight' });
+    expect(percentileLabel(v, { track: 'SMP' })).toEqual({ value: 'Top 5 %', meta: 'parmi 63 élèves SMP', spoken: 'Top 5 % parmi 63 élèves SMP sur EdLight Academy' });
     expect(percentileLabel(v, { track: 'SMP', ht: true })?.meta).toBe('pami 63 elèv SMP');
   });
 

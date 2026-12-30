@@ -292,14 +292,14 @@ export default function CoursesScreen() {
       <Press
         onPress={openSearch}
         accessibilityRole="search"
-        accessibilityLabel={t('Rechercher dans EdLight', 'Chèche nan EdLight')}
+        accessibilityLabel={t('Rechercher dans EdLight Academy', 'Chèche nan EdLight Academy')}
         style={({ pressed }) => ({
           marginTop: 12, minHeight: 44, borderRadius: CORNER, backgroundColor: colors.surface,
           flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, opacity: pressed ? 0.7 : 1,
         })}
       >
         <Icon as={Search} color={colors.muted} size="md" />
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('Rechercher dans EdLight', 'Chèche nan EdLight')}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>{t('Rechercher dans EdLight Academy', 'Chèche nan EdLight Academy')}</Text>
       </Press>
       <CoursTabs options={segments} value={activeSegment} onChange={setSegment} style={{ marginTop: 12 }} />
     </ScreenHeader>

@@ -20,8 +20,8 @@ export function schoolInviteMessage(school: string | null, code: string | null, 
       : `Viens réviser le Bac avec moi sur EdLight Academy : ${link}`;
   }
   return isCreole
-    ? `Ede ${school} monte nan klasman lekòl yo sou EdLight${code ? ` ak kòd mwen ${code}` : ''} : ${link}`
-    : `Aide ${school} à monter au classement des écoles sur EdLight${code ? ` avec mon code ${code}` : ''} : ${link}`;
+    ? `Ede ${school} monte nan klasman lekòl yo sou EdLight Academy${code ? ` ak kòd mwen ${code}` : ''} : ${link}`
+    : `Aide ${school} à monter au classement des écoles sur EdLight Academy${code ? ` avec mon code ${code}` : ''} : ${link}`;
 }
 
 let refCache: { code: string | null; link: string } | null = null;

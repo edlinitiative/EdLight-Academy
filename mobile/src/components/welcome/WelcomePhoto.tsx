@@ -54,6 +54,9 @@ function Frame({ source, height, first }: { source: ImageSourcePropType; height:
  * @param head the bottom of the header, which stays readable on a dark scrim.
  * @param measured `end` comes from a real layout, not the first-frame guess.
  */
+/** Bienvenue sits on a dark navy canvas, like the Tikèm and Tikra sign-in (Ted, 2026-12-30). */
+export const WELCOME_NAVY = '#0C142B';
+
 export default function WelcomePhoto({ scene, end, head, measured }: { scene: Scene; end: number; head: number; measured: boolean }) {
   const { colors, isDark } = useTheme();
   const reduce = useReduceMotion();
@@ -98,8 +101,9 @@ export default function WelcomePhoto({ scene, end, head, measured }: { scene: Sc
       />
       {/* Into the page, over a fixed distance. Drawn last so it wins on short bands. */}
       <LinearGradient
-        colors={[`${colors.bg}00`, colors.bg]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.min(isDark ? 170 : 116, end * 0.5) }}
+        colors={scene === 'bienvenue' ? [`${WELCOME_NAVY}00`, `${WELCOME_NAVY}B3`, WELCOME_NAVY] : [`${colors.bg}00`, colors.bg]}
+        locations={scene === 'bienvenue' ? [0, 0.55, 1] : [0, 1]}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: scene === 'bienvenue' ? end * 0.45 : Math.min(isDark ? 170 : 116, end * 0.5) }}
       />
     </Animated.View>
   );

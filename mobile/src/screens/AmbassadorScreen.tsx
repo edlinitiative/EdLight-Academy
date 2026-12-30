@@ -37,8 +37,8 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   const invite = async () => {
     if (!data?.link) return;
     const message = isCreole
-      ? `Ede ${data.school} monte nan klasman lekòl yo sou EdLight ak kòd mwen ${data.code} : ${data.link}`
-      : `Aide ${data.school} à monter au classement des écoles sur EdLight avec mon code ${data.code} : ${data.link}`;
+      ? `Ede ${data.school} monte nan klasman lekòl yo sou EdLight Academy ak kòd mwen ${data.code} : ${data.link}`
+      : `Aide ${data.school} à monter au classement des écoles sur EdLight Academy avec mon code ${data.code} : ${data.link}`;
     try { await Share.share({ message }); logInviteSent('other'); } catch { /* dismissed */ }
   };
   const Figures = ({ s }: { s: AmbassadorDashboard['total'] }) => (

@@ -197,8 +197,8 @@ export function duelShareMessage(opts: {
   // One sentence + the link, no em-dash (owner feedback on long share texts).
   const code = referralCode ? (isCreole ? ` (kòd ${referralCode})` : ` (code ${referralCode})`) : '';
   return isCreole
-    ? `Mwen fè ${score}/${total} nan ${categoryLabel} sou EdLight, bat mwen sou menm kesyon yo${code} : ${url}`
-    : `J'ai fait ${score}/${total} en ${categoryLabel} sur EdLight, bats-moi sur les mêmes questions${code} : ${url}`;
+    ? `Mwen fè ${score}/${total} nan ${categoryLabel} sou EdLight Academy, bat mwen sou menm kesyon yo${code} : ${url}`
+    : `J'ai fait ${score}/${total} en ${categoryLabel} sur EdLight Academy, bats-moi sur les mêmes questions${code} : ${url}`;
 }
 
 /** The accept endpoint's error codes, in words a student can act on. */

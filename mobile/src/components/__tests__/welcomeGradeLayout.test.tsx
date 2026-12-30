@@ -154,7 +154,7 @@ describe.each([['fr', CLASS_TITLES_FR], ['ht', CLASS_TITLES_HT]] as const)('Ta c
 describe('first run, step by step', () => {
   it('Bienvenue → langue → classe → série → résumé → C’est parti', () => {
     const { root, unmount } = render('fr', null, true);
-    expect(texts(root)).toContain('Bienvenue sur EdLight');
+    expect(texts(root)).toContain('Bienvenue sur\nEdLight Academy');
     expect(radios(root)).toHaveLength(0);
     expect(pressable(root, 'J’ai déjà un compte')).toBeTruthy();
 

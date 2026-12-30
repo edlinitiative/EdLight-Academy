@@ -235,7 +235,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
             ))}
           </View>
 
-          <Label>{t('Pourquoi veux-tu enseigner sur EdLight ?', 'Poukisa ou vle anseye sou EdLight ?')}</Label>
+          <Label>{t('Pourquoi veux-tu enseigner sur EdLight Academy ?', 'Poukisa ou vle anseye sou EdLight Academy ?')}</Label>
           <TextInput
             style={[inputStyle('why'), { minHeight: 120, paddingTop: 14, textAlignVertical: 'top' }]}
             {...focus('why')}
@@ -261,8 +261,8 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
 
           <Text style={[typeScale.caption, { color: colors.muted, marginTop: 12 }]}>
             {t(
-              'Postuler ne garantit pas une place : chaque candidature est examinée par notre équipe. L’enseignement sur EdLight est bénévole.',
-              'Aplike pa garanti yon plas : ekip nou an gade chak aplikasyon. Anseye sou EdLight se yon travay volontè.',
+              'Postuler ne garantit pas une place : chaque candidature est examinée par notre équipe. L’enseignement sur EdLight Academy est bénévole.',
+              'Aplike pa garanti yon plas : ekip nou an gade chak aplikasyon. Anseye sou EdLight Academy se yon travay volontè.',
             )}
           </Text>
         </ScrollView>

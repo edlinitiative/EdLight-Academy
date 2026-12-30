@@ -27,7 +27,7 @@ it('shows the invite code, server-computed recruits and the school standing', as
 it('a student who is not an ambassador gets the pitch and the EdLight Apply link', async () => {
   request.mockRejectedValue(new AmbassadorError('forbidden'));
   render(<MemoryRouter><Ambassadeur /></MemoryRouter>);
-  const cta = await screen.findByRole('link', { name: 'Postuler sur EdLight Apply' });
+  const cta = await screen.findByRole('link', { name: 'Postuler sur EdLight Academy Apply' });
   expect(cta).toHaveAttribute('href', AMBASSADOR_APPLY_URL);
   expect(cta).toHaveAttribute('target', '_blank');
   expect(screen.getByRole('heading', { name: 'Devenir ambassadeur' })).toBeInTheDocument();
@@ -39,7 +39,7 @@ it('the pitch is in Kreyòl, and a signed-out visitor can also sign in', async (
   useStore.setState({ user: null, language: 'ht' } as any);
   render(<MemoryRouter><Ambassadeur /></MemoryRouter>);
   expect(screen.getByRole('heading', { name: 'Vin anbasadè' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Aplike sou EdLight Apply' })).toHaveAttribute('href', AMBASSADOR_APPLY_URL);
+  expect(screen.getByRole('link', { name: 'Aplike sou EdLight Academy Apply' })).toHaveAttribute('href', AMBASSADOR_APPLY_URL);
   expect(screen.getByRole('button', { name: 'Konekte' })).toBeInTheDocument();
   expect(request).not.toHaveBeenCalled();
 });
@@ -48,5 +48,5 @@ it('any other failure keeps the retry message instead of the pitch', async () =>
   request.mockRejectedValue(new AmbassadorError('unavailable'));
   render(<MemoryRouter><Ambassadeur /></MemoryRouter>);
   expect(await screen.findByRole('alert')).toHaveTextContent('Connexion impossible. Réessaie.');
-  expect(screen.queryByRole('link', { name: 'Postuler sur EdLight Apply' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Postuler sur EdLight Academy Apply' })).not.toBeInTheDocument();
 });
