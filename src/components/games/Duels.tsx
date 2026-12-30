@@ -10,6 +10,7 @@
  * Server-authoritative throughout (services/challengeWebService.ts): the web
  * mints and reports, it never decides an outcome.
  */
+import GameArtImg from '../GameArtImg';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import CategoryIcon from '../CategoryIcon';
@@ -330,10 +331,10 @@ export function MyDuels({ isCreole }: { isCreole: boolean }) {
   return (
     <section className="gx-card duel-hub" aria-labelledby="duel-title">
       <div className="duel-hub__head">
-        <span className="pf-tile pf-tile--sm pf-tile--violet" aria-hidden="true"><Swords size={15} /></span>
+        <GameArtImg art="arena-duel" kind="tile" className="bd-jz-duel__art" />
         <div className="gx-card__body">
           <h2 id="duel-title" className="gx-card__title gx-card__title--sm">{t('Défi d’un ami — 1 contre 1', 'Defi yon zanmi — 1 kont 1')}</h2>
-          <p className="gx-card__text">{t('Joue 10 questions, puis envoie exactement les mêmes à un ami : un seul essai, 15 secondes par question, le meilleur score gagne +20 XP.', 'Jwe 10 kesyon, epi voye egzakteman menm yo bay yon zanmi : yon sèl tantativ, 15 segonn pa kesyon, pi gwo nòt la genyen +20 XP.')}</p>
+          <p className="gx-card__text">10 {t('questions', 'kesyon')} / 15 s / +20 XP</p>
         </div>
       </div>
       <div className="duel-hub__actions">
@@ -342,7 +343,7 @@ export function MyDuels({ isCreole }: { isCreole: boolean }) {
           className="duel-pill duel-pill--primary"
           onClick={() => { trackEvent('duel_entry', { where: 'jeux' }); navigate('/jeux/trivia', { state: { duelPick: true } }); }}
         >
-          <Swords size={16} /> {t('Lance une partie, puis défie un ami', 'Lanse yon pati, epi defye yon zanmi')}
+          <Swords size={16} /> {t('Défier un ami', 'Defye yon zanmi')}
         </button>
         <form
           className="duel-hub__code"

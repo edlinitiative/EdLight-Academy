@@ -265,3 +265,127 @@ body.arena-night .arena-champ .arena-national__cta { background: #fff !important
   .bd-arena-hero__art { min-height: 0; aspect-ratio: 16 / 9; height: auto; }
 }
 .bd-arena-hero__art { background: #0F1B44; }
+
+/* ── The app's look (2026-12-30): game art, navy challenge band, one corner ── */
+.bd-jz-daily { display: flex; align-items: center; flex-wrap: wrap; gap: 16px 20px; padding: 20px 24px; border-radius: 10px; background: #142440; color: #fff; }
+[data-theme="dark"] .bd-jz-daily { background: #1c2f55; }
+.bd-jz-daily__art { width: 88px; height: 88px; }
+.bd-jz-daily__text { flex: 1 1 200px; min-width: 0; }
+.bd-jz-daily h2 { margin: 0; color: #fff; font: 800 1.5rem/1.2 'Plus Jakarta Sans', system-ui, sans-serif; }
+.bd-jz-daily p { margin: 6px 0 0; color: #c7d5ee; }
+.bd-jz-daily p strong { color: #ffc23d; }
+.bd-jz-daily__go { min-height: 48px; padding: 0 24px; border: 0; border-radius: 10px; background: #ffc23d; color: #142440; font: 800 1rem 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.bd-jz-daily__go:hover { background: #ffd169; }
+.bd-jz-daily__go.is-quiet { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.bd-jz-daily__go:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.bd-jz-daily__done { display: inline-flex; align-items: center; gap: 6px; color: #ffc23d; font-weight: 800; }
+
+.bd-jz-themes { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; border-top: 0; }
+.bd-jz-themes .jz-theme, .jz-picker .jz-theme { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding: 16px 8px 14px; border: 0; border-radius: 10px; background: var(--bd-fill); text-align: center; cursor: pointer; }
+.bd-jz-themes .jz-theme:hover, .jz-picker .jz-theme:hover:not(:disabled) { background: var(--bd-rule); }
+.bd-jz-themes .jz-theme:hover .jz-theme__name, .jz-picker .jz-theme:hover .jz-theme__name { text-decoration: none; }
+.jz-theme__art { width: 64px; height: 64px; }
+
+.bd-jz-games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.bd-jz-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 12px 16px; border: 0; border-radius: 10px; background: var(--bd-fill); color: var(--bd-ink); font: inherit; text-align: center; cursor: pointer; }
+.bd-jz-card:hover { background: var(--bd-rule); }
+.bd-jz-card:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; }
+.bd-jz-card__art { width: 80px; height: 80px; }
+.bd-jz-card__name { font: 800 1rem 'Plus Jakarta Sans', system-ui, sans-serif; }
+.bd-jz-card__meta { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--bd-mute); }
+.bd-jz-card__mine { color: var(--bd-blue); font-weight: 700; }
+
+.bd-jz-duel .bd-sheet { border: 0; }
+.bd-jz-duel__row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border: 0; border-radius: 10px; background: var(--bd-fill); }
+.bd-jz-duel__row .bd-row__main { flex: 1 1 160px; }
+.bd-jz-duel__row p { margin: 0 0 4px; }
+.bd-jz-duel__art { width: 64px; height: 64px; }
+.bd-jz-duel__row .bd-jz-code__input, .bd-jz-duel__row .bd-btn { background: var(--bd-paper); border-radius: 10px; }
+
+@media (max-width: 900px) {
+  .bd-jz-themes, .bd-jz-games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
+@media (max-width: 640px) {
+  .bd-jz-daily { padding: 16px; }
+  .bd-jz-daily__art { width: 64px; height: 64px; }
+  .bd-jz-daily__text { flex-basis: 150px; }
+  .bd-jz-daily__go { width: 100%; }
+  .bd-jz-themes .jz-theme { padding: 12px 4px 10px; gap: 8px; }
+  .bd-jz-themes .jz-theme__art { width: 56px; height: 56px; }
+  .bd-jz-themes .jz-theme__name { font-size: 12.5px; line-height: 1.25; overflow-wrap: anywhere; }
+  .bd-jz-card { padding: 14px 6px 12px; }
+  .bd-jz-card__art { width: 60px; height: 60px; }
+  .bd-jz-card__name { font-size: 0.875rem; }
+  .bd-jz-card__meta { font-size: 11.5px; }
+}
+
+/* ── Arena: the app's navy board with gold, art on each mode ── */
+.bd-arena-hero { border-radius: 10px; overflow: hidden; }
+.bd-arena-hero .bd-arena-hero__fill { background: #142440; color: #fff; border-radius: 0; }
+[data-theme="dark"] .bd-arena-hero .bd-arena-hero__fill { background: #1c2f55; }
+.bd-arena-hero__fill :is(h2, h3, strong, dd, .bd-h2, .bd-h3, .bd-stat__value) { color: #fff; }
+.bd-arena-hero__fill :is(p, span, dt, .bd-tiny, .bd-small, .bd-mute, .bd-stat__label) { color: #c7d5ee; }
+.bd-arena-hero__fill .bd-link { color: #ffc23d; }
+.bd-arena-hero__fill .bd-btn--primary { background: #ffc23d; color: #142440; }
+.bd-arena-hero__fill .bd-btn--primary :is(span, svg) { color: #142440; }
+.bd-arena-hero__fill .bd-btn--primary:hover { background: #ffd169; }
+.bd-arena-art { width: 56px; height: 56px; margin-right: 16px; align-self: center; }
+.bd-arena .bd-arena-lane { align-items: center; }
+.bd-arena-lane__go { align-self: center; padding-top: 0; }
+@media (max-width: 640px) {
+  .bd-arena-hero { border-radius: 0; }
+  .bd-arena-art { width: 44px; height: 44px; margin-right: 12px; }
+}
+/* The night theme's own button rule is very specific; outrank it. */
+body .bd-arena .bd-arena-hero .bd-arena-hero__fill .bd-arena-lobby a.ah-start.bd-btn.bd-btn--primary { background: #ffc23d !important; color: #142440 !important; }
+body .bd-arena .bd-arena-hero .bd-arena-hero__fill .bd-arena-lobby a.ah-start.bd-btn.bd-btn--primary:hover { background: #ffd169 !important; }
+.bd-arena-hero .ah-start svg { color: #142440; }
+.bd-arena-art { margin-right: 0; }
+@media (max-width: 640px) {
+  .bd-arena-hero { border-radius: 10px; }
+  .bd-arena-hero .bd-arena-hero__art, .bd-arena-hero .bd-arena-hero__fill { margin: 0; }
+  .bd-jz-duel .bd-jz-duel__row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .bd-jz-duel__row .bd-jz-code { grid-column: 1 / -1; }
+  .bd-jz-duel__row .bd-jz-code__input { flex: 1; min-width: 0; }
+}
+
+/* Review fixes: picker ink on white, focus rings, long names, duel list. */
+.bd-jz .jz-picker .jz-picker__title, .bd-jz .jz-picker .jz-h3, .jz .jz-picker .jz-picker__title, .jz .jz-picker .jz-h3 { color: var(--bd-ink); }
+.jz .jz-picker .jz-start__meta, .jz .jz-picker .jz-settings p { color: var(--bd-mute); }
+.jz .jz-picker .jz-theme:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; }
+body .bd-arena .bd-arena-hero .bd-arena-hero__fill :focus-visible { outline: 2px solid #fff !important; outline-offset: 2px; }
+.bd-jz-card { min-width: 0; }
+.bd-jz-card__meta { max-width: 100%; overflow-wrap: anywhere; }
+[data-theme="light"] .bd-jz-card__meta, [data-theme="light"] .jz-theme__meta, :root:not([data-theme="dark"]) .bd-jz-card__meta { color: #586480; }
+.bd-jz-duel__row .bd-row__main > a.bd-link { display: inline-flex; align-items: center; min-height: 40px; margin-top: 4px; padding: 0 18px; border-radius: 10px; background: var(--bd-blue); color: #fff; text-decoration: none; }
+[data-theme="dark"] .bd-jz-duel__row .bd-row__main > a.bd-link { color: #06101f; }
+.bd-jz .jz-duels .duel-hub { display: grid; gap: 14px; padding: 20px; border: 0; border-radius: 10px; background: var(--bd-fill); box-shadow: none; }
+.bd-jz .duel-hub__head { display: flex; align-items: center; gap: 16px; }
+.bd-jz .duel-hub__head p, .bd-jz .duel-hub__head h2 { margin: 0; }
+.bd-jz .duel-hub__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.bd-jz .duel-hub__code { display: flex; gap: 8px; }
+.bd-jz .duel-hub__input { min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--bd-paper); color: var(--bd-ink); }
+.bd-jz .duel-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; }
+.bd-jz .duel-pill--primary { background: var(--bd-blue); color: #fff; }
+.bd-jz .duel-pill--soft { background: var(--bd-paper); color: var(--bd-ink); }
+.bd-jz .duel-pill:disabled { opacity: 0.55; cursor: not-allowed; }
+[data-theme="dark"] .bd-jz .duel-pill--primary { color: #06101f; }
+@media (max-width: 640px) {
+  .bd-arena .bd-arena-lane { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; row-gap: 6px; }
+  .bd-arena-lane .bd-arena-art { grid-row: 1 / span 2; align-self: start; }
+  .bd-arena-lane__go { grid-column: 2; justify-self: start; }
+  .bd-arena-steps { flex-direction: column; gap: 10px; }
+  .bd-jz-games { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bd-jz-card { grid-column: span 2; }
+  .bd-jz-card:nth-child(n + 4) { grid-column: span 3; }
+  .bd-jz-themes .jz-theme { min-height: 118px; }
+}
+.jz .jz-picker .jz-settings > summary { margin-left: 0; padding-left: 0; }
+.jz .jz-picker .jz-settings label { color: var(--bd-ink); }
+.jz .jz-picker .jz-settings select { border: 0; border-radius: 10px; background: var(--bd-fill); color: var(--bd-ink); }
+.jz .jz-settings > summary { margin-left: 0 !important; padding-left: 0 !important; }
+.bd-jz-daily__go.is-quiet, .bd-jz-daily__go.is-quiet:hover { background: #fff; color: #142440; }
+@media (max-width: 640px) {
+  .jz .jz-picker .jz-themes > .jz-theme:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .jz .jz-modes .jz-mode { flex: 1 1 auto; padding-inline: 8px; white-space: nowrap; }
+}

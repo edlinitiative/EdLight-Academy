@@ -5,20 +5,13 @@
  */
 import React from 'react';
 import type { TournamentTemplate, TournamentTheme } from '../../../shared/tournois/themes';
+import GameArtImg from '../../components/GameArtImg';
 import './TournamentPoster.css';
+
+export { GameArtImg };
 
 export const templateVars = (tpl: TournamentTemplate) =>
   ({ '--tnp-bg': tpl.bg, '--tnp-raised': tpl.raised, '--tnp-accent': tpl.accent }) as React.CSSProperties;
-
-/** A game illustration, in the page's theme. `kind` "tile" has its pastel ground. */
-export function GameArtImg({ art, kind = 'motif', className = '' }: { art: string; kind?: 'motif' | 'tile'; className?: string }) {
-  return (
-    <span className={`tnp-img ${className}`} aria-hidden="true">
-      <img className="tnp-img--light" src={`/art/game/${art}-${kind}-light.svg`} alt="" />
-      <img className="tnp-img--dark" src={`/art/game/${art}-${kind}-dark.svg`} alt="" />
-    </span>
-  );
-}
 
 /** Squared paper and the citadel's crenels run edge to edge. */
 function Spread({ theme }: { theme: 'maths' | 'ayiti' }) {

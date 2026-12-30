@@ -44,8 +44,3 @@
 .tnp-art__pattern { position: absolute; left: -32px; top: -32px; width: 240px; height: 240px; }
 .tnp-art .tnp-art__img { position: relative; width: 128px; height: 128px; }
 
-.tnp-img { display: inline-block; line-height: 0; }
-.tnp-img img { width: 100%; height: 100%; }
-.tnp-img .tnp-img--dark { display: none; }
-[data-theme="dark"] .tnp-img .tnp-img--light { display: none; }
-[data-theme="dark"] .tnp-img .tnp-img--dark { display: inline; }

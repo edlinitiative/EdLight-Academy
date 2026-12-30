@@ -1,0 +1,5 @@
+.tnp-img { display: inline-block; line-height: 0; flex: none; }
+.tnp-img img { width: 100%; height: 100%; }
+.tnp-img .tnp-img--dark { display: none; }
+[data-theme="dark"] .tnp-img .tnp-img--light { display: none; }
+[data-theme="dark"] .tnp-img .tnp-img--dark { display: inline; }

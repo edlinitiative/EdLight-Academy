@@ -97,7 +97,6 @@ export default function LobbyStrip({
           {play}
           {playMeta}
         </div>
-        {quick}
         <button type="button" className="bd-link bd-link--sm bd-arena-lobby__signin" onClick={onSignIn}>
           {t('Connecte-toi pour représenter ton école', 'Konekte pou reprezante lekòl ou')}
         </button>
