@@ -149,8 +149,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const challengerUid = String(c.challengerUid || '');
       if (/^[A-Za-z0-9_-]{1,128}$/.test(challengerUid)) {
         const blocks = await blockState(db, uid, challengerUid);
-        if (blocks.blockedMe) return { error: 410 as const };
+        // The blocker hears "blocked"; the blocked student only ever sees the
+        // same answer a closed duel gives. Residual: the duel doc is readable, so a
+        // determined student could notice it had not expired (no PII leaks).
         if (blocks.iBlocked) return { error: 403 as const, code: 'blocked' };
+        if (blocks.blockedMe) return { error: 410 as const };
       }
       if (expMs && Date.now() > expMs) return { error: 410 as const };
 
