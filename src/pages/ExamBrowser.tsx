@@ -10,6 +10,7 @@ import { useExamAttempts } from '../hooks/useExamAttempts';
 import { buildExamIndex, subjectColor } from '../utils/examUtils';
 import { isListedExam } from '../../shared/examUtils';
 import { sessionRowName, yearRange } from '../utils/examNaming';
+import SubjectArtImg from '../components/SubjectArtImg';
 import { URL_LEVEL_TO_RAW, RAW_LEVEL_TO_URL, LEVEL_SLUG_LABELS, levelToSlug } from '../utils/examLevels';
 import '../styles/bd-exams.css';
 import { durationLabel, paperSeries, scoreTone, seriesText } from './examHubParts';
@@ -438,29 +439,10 @@ const ExamBrowser = () => {
       <header className="bd-exams-head">
         <div className="bd-exams-head__main">
           <h1 className="bd-h1">{levelTitle}</h1>
-          {/* What the rows lead to, and whether a result is kept — once. */}
-          <p className="bd-lead">
-            {t('Des épreuves complètes, pas des quiz rapides.', 'Epwèv konplè, se pa ti kiz.')}
-            {' '}
-            {userId
-              ? t('Tes résultats sont enregistrés.', 'Rezilta ou yo anrejistre.')
-              : <>
-                  {t('Sans compte, tes résultats ne sont pas gardés.', 'San kont, rezilta ou pa kenbe.')}{' '}
-                  <button type="button" className="bd-link" onClick={() => setShowAuthModal(true)}>{t('Se connecter', 'Konekte')}</button>
-                </>}
+          <p className="bd-exams-count" aria-live="polite">
+            {summary.exams} {summary.exams === 1 ? t('épreuve', 'epwèv') : t('épreuves', 'epwèv')}
+            {summary.done > 0 && ` · ${summary.done} ${summary.done === 1 ? t('terminée', 'fini') : t('terminées', 'fini')}`}
           </p>
-        </div>
-        <div className="bd-stats" aria-live="polite">
-          <div className="bd-stat">
-            <div className="bd-stat__label">{t('Épreuves', 'Epwèv')}</div>
-            <div className="bd-stat__value">{summary.exams}</div>
-          </div>
-          {summary.done > 0 && (
-            <div className="bd-stat">
-              <div className="bd-stat__label">{t('Terminées', 'Fini')}</div>
-              <div className="bd-stat__value">{summary.done}</div>
-            </div>
-          )}
         </div>
       </header>
 
@@ -487,7 +469,7 @@ const ExamBrowser = () => {
       {/* Toolbar: filière (Bac only) on the left; search and status on the right. */}
       <div className="bd-exams-bar">
         {isTerminale ? (
-          <div className="bd-seg" role="group" aria-label={t('Filière', 'Filyè')}>
+          <div className="bd-seg bd-exams-filiere" role="group" aria-label={t('Filière', 'Filyè')}>
             <button className="bd-seg__opt" aria-pressed={!trackFilter} onClick={() => setTrackFilter('')} type="button">{t('Toutes filières', 'Tout filyè')}</button>
             {TRACKS.map((tr) => (
               <button key={tr.code} className="bd-seg__opt" aria-pressed={trackFilter === tr.code}
@@ -507,8 +489,8 @@ const ExamBrowser = () => {
         </div>
       </div>
 
-      <div className="bd-exams-bar" style={{ marginTop: 12 }}>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', paddingBottom: 10 }}>
+      <div className="bd-exams-bar bd-exams-bar--tools">
+        <div className="bd-exams-tools">
           <button type="button" className="bd-link bd-link--sm" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
             <SlidersHorizontal size={15} aria-hidden="true" /> {t('Filtres', 'Filt')}{dropdownCount > 0 ? ` (${dropdownCount})` : ''}
           </button>
@@ -578,6 +560,7 @@ const ExamBrowser = () => {
             return (
               <li key={g.key}>
                 <Link className="bd-row bd-row--link bd-exams-row" to={`/exams/${groupSlug}/matiere/${encodeURIComponent(g.subject)}`}>
+                  <SubjectArtImg subject={g.subject} className="bd-exams-row__art" />
                   <span className="bd-exams-row__name">
                     <b>{g.subject}</b>
                     {groupLevel && <span className="bd-mute">{groupLevel}</span>}

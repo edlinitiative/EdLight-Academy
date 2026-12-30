@@ -269,3 +269,24 @@
 @media (max-width: 899px) {
   .bd-home-hero .bd-home-facts { margin-top: 0; }
 }
+
+.bd-home-shelf__art { width: 64px; height: 64px; margin-bottom: 12px; border-radius: var(--bd-r); overflow: hidden; }
+@media (max-width: 640px) { .bd-home-shelf__art { width: 48px; height: 48px; margin-bottom: 8px; } }
+
+/* Catalogue: framed boards like the home page, one corner. */
+.bd-home-shelf .bd-board, .bd-home-results .bd-board { border-radius: var(--bd-r); background: var(--bd-fill); box-shadow: none; }
+:root:not([data-theme="dark"]) .bd-home-shelf .bd-board, :root:not([data-theme="dark"]) .bd-home-results .bd-board { background: var(--bd-rule); }
+/* The image sets the shape and the frame goes around it, so nothing is cut. */
+.bd-home-cell .bd-board, .bd-home-grid .bd-tile .bd-board { aspect-ratio: auto; padding: 8px; }
+.bd-home-cell .bd-board > img, .bd-home-grid .bd-tile .bd-board > img { position: static; display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 4px; }
+/* The level is in the line under each board; the badge covered the writing. */
+.bd-home-shelf .bd-board__lvl { display: none; }
+.bd-home-shelf__arts { display: flex; gap: 8px; }
+.bd-home-shelf__arts:empty { display: none; }
+.bd-home-cathead .bd-search input, .bd-home-cathead .bd-search input:focus { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; outline: none !important; height: auto !important; }
+.bd-home-cathead .bd-search:focus-within { outline: 2px solid var(--bd-blue); outline-offset: 1px; }
+@media (max-width: 640px) {
+  .bd-home-shelf__head { display: flex; align-items: center; gap: 12px; }
+  .bd-home-shelf__art { margin-bottom: 0; }
+  .bd-home-cell__meta > span { display: block; }
+}

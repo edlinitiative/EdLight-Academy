@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from '../components/StateViews';
 import useStore from '../contexts/store';
 import { useTranslation } from 'react-i18next';
 import { SUBJECT_COVERS } from '../utils/subjectCovers';
+import SubjectArtImg from '../components/SubjectArtImg';
 import { firstThumb } from '../utils/videoThumb';
 import { courseCover, courseCoverStyle } from '../utils/courseCovers';
 import '../styles/bd-home.css';
@@ -528,9 +529,16 @@ export default function Courses({ mode = 'catalog' }: { mode?: 'catalog' | 'work
         <>
           {shelves.map((s) => (
             <section key={s.key} className="bd-home-shelf" aria-labelledby={`shelf-${s.key}`}>
-              <div>
-                <h2 className="bd-h3" id={`shelf-${s.key}`}>{s.title}</h2>
-                <div className="bd-tiny" style={{ marginTop: 4 }}>{t('courses.lessonsCount', { count: s.lessons })}</div>
+              <div className="bd-home-shelf__head">
+                <div className="bd-home-shelf__arts">
+                  {[...new Set<string>(s.items.map((c) => c.subject))].slice(0, axis === 'subject' ? 3 : 0).map((code) => (
+                    <SubjectArtImg key={code} subject={subjectName(code)} className="bd-home-shelf__art" />
+                  ))}
+                </div>
+                <div>
+                  <h2 className="bd-h3" id={`shelf-${s.key}`}>{s.title}</h2>
+                  <div className="bd-tiny" style={{ marginTop: 4 }}>{t('courses.lessonsCount', { count: s.lessons })}</div>
+                </div>
               </div>
               <div className="bd-home-shelf__grid">
                 {s.items.map((c) => cell(c, s.key.includes('-')))}
