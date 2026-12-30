@@ -129,28 +129,28 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
       ? t('Essaie de me détrôner', 'Eseye detwone m')
       : t('Défie-moi sur EdLight', 'Defye m sou EdLight');
 
-  const pill = (label: string) => (
-    <View style={{ paddingHorizontal: u(10), paddingVertical: u(4), borderRadius: u(999), backgroundColor: N.surface }}>
-      <Text numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: u(13), color: N.inkSoft }}>{label}</Text>
-    </View>
-  );
-
   return (
     <View style={{ width, height: u(640), backgroundColor: N.surfaceRaised, paddingHorizontal: u(24), paddingTop: u(28), paddingBottom: u(26) }}>
-      {/* Wordmark + pills */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u(8) }}>
+      {/* Wordmark (TF 66 item 12): the bulb, tinted white so it shows on the
+          navy (the asset is brand blue on transparent), and the full name
+          "EdLight Academy". The level and the subject follow as one quiet line. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u(10) }}>
         <Image
+          testID="share-card-logo"
           source={LOGO}
           onLoad={() => setLogoLoaded(true)}
           onError={() => setLogoLoaded(true)}
-          style={{ width: u(28), height: u(28) }}
+          style={{ width: u(36), height: u(36), tintColor: N.ink }}
           resizeMode="contain"
+          accessible={false}
         />
-        <Text style={{ fontFamily: fonts.heading, fontSize: u(22), color: N.ink, letterSpacing: -0.4 * k }}>EdLight</Text>
-        {level ? pill(level) : null}
-        <View style={{ flex: 1 }} />
-        {subject ? <View style={{ maxWidth: u(140) }}>{pill(subject)}</View> : null}
+        <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: u(22), color: N.ink, letterSpacing: -0.4 * k }}>EdLight Academy</Text>
       </View>
+      {level || subject ? (
+        <Text numberOfLines={1} style={{ marginTop: u(8), fontFamily: fonts.medium, fontSize: u(14), color: N.muted }}>
+          {[level, subject].filter(Boolean).join(' / ')}
+        </Text>
+      ) : null}
 
       {/* The student (or the school), the result */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>

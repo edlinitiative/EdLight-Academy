@@ -34,6 +34,7 @@ import ArenaWatchScreen from '../screens/arena/ArenaWatchScreen';
 import ArenaStoryScreen from '../screens/arena/ArenaStoryScreen';
 import ArenaQuickScreen from '../screens/arena/ArenaQuickScreen';
 import AvatarEditorScreen, { type AvatarSection } from '../screens/AvatarEditorScreen';
+import FriendsScreen from '../screens/FriendsScreen';
 // Dev-only design review screen (illustration set); never registered in release builds.
 const IllustrationCatalogScreen = __DEV__ ? require('../screens/dev/IllustrationCatalogScreen').default : null;
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -102,6 +103,8 @@ export type RootParamList = {
   Settings: undefined;
   Ambassador: undefined;
   Defi: { code: string };
+  /** Mes amis (R6 friends). `code` prefills the add-a-friend field (invite links /amis/<code>). */
+  Friends: { code?: string } | undefined;
   /** Mon avatar (web /profile/avatar). `preview` is dev-only (signed-out screenshots). */
   AvatarEditor: { section?: AvatarSection; preview?: string | boolean; theme?: string } | undefined;
   /*
@@ -258,6 +261,7 @@ const linking = {
   config: {
     screens: {
       Defi: 'defi/:code',
+      Friends: 'amis/:code?',
       AvatarEditor: 'profile/avatar',
       ArenaHub: 'arena',
       ArenaWatch: 'arena/demo',
@@ -567,6 +571,7 @@ export default function AppNavigator() {
                 component={AvatarEditorScreen}
                 options={tx('slide_from_right')}
               />
+              <Stack.Screen name="Friends" component={FriendsScreen} options={tx('slide_from_right')} />
               <Stack.Screen
                 name="Defi"
                 component={ChallengeModal}

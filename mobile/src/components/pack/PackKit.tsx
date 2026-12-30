@@ -79,9 +79,9 @@ export function PackRow({ art, tone, tile, title, subtitle, badge, value, onPres
     }}>
       {tile ?? (art ? <IllustrationTile name={art} tone={tone} size={PACK_ROW_ART} /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{title}</Text>
         {subtitle ? (typeof subtitle === 'string'
-          ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{subtitle}</Text>
+          ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>{subtitle}</Text>
           : subtitle) : null}
       </View>
       {badge != null && badge > 0 ? (

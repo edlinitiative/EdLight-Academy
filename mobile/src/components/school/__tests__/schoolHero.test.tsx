@@ -62,3 +62,14 @@ it('R5 art: the flag stays ≥ 12pt clear of the avatar; the wall reads against 
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   for (const behind of [SCHOOL_FOREST.ground, SCHOOL_FOREST.sun, SCHOOL_FOREST.far]) expect(ratio(SCHOOL_FOREST.house, behind)).toBeGreaterThanOrEqual(1.8);
 });
+
+it('R6: a short name (CODOSA) stays on one line and widens the crest instead of wrapping', () => {
+  const root = render(<SchoolHero title="Collège Dominique Savio" monogram="CODOSA" />);
+  const text = byId(root, 'school-crest-text')[0];
+  expect(text.props.numberOfLines).toBe(1);
+  expect(text.props.style.fontSize).toBe(14);
+  const crest = byId(root, 'school-crest')[0];
+  expect(crest.props.style.minWidth).toBe(44);
+  expect(crest.props.style.width).toBeUndefined();
+  expect(crest.props.style.paddingHorizontal).toBe(10);
+});

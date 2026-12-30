@@ -92,6 +92,8 @@ export const ART_SLOTS = {
   'bienvenue.serieSES': { art: 'economics', concept: 'serie-ses' },
   'bienvenue.serieLET': { art: 'philosophy', concept: 'serie-lettres' },
   'bienvenue.serieARTS': { art: 'art', concept: 'serie-arts' },
+  // Mes amis: the empty friend list (friends are who you duel).
+  'amis.vide': { art: 'duel', concept: 'duel' },
   // Shared states.
   'etat.vide': { art: 'empty', concept: 'empty' },
   'etat.horsLigne': { art: 'offline', concept: 'offline' },

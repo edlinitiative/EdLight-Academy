@@ -23,6 +23,8 @@
  *   xpAwarded is what the CALLER earned (0 on a loss).
  *
  * Errors: 404 not_found · 409 already_played · 409 bank_mismatch · 410 expired ·
+ *         403 blocked (only when the CALLER blocked the challenger; when the
+ *         challenger blocked the caller it is the neutral 410 expired) ·
  *         400 self_challenge / invalid input · 429 rate limited.
  *
  * NOTE: rate limiting uses the 'challenge-accept' bucket — add it to LIMITS in
@@ -36,6 +38,7 @@ import { checkRateLimit } from '../_lib/rateLimit';
 import { getDb } from '../_lib/firebaseAdmin';
 import { cleanAvatar } from '../../src/arena-art/avatars/avatarConfig';
 import { sendExpoPushToUser } from '../_lib/expoPush';
+import { blockState } from '../_lib/friends';
 import { decideDuelScore } from '../../shared/duelGrading';
 import { serverDuelBank } from '../_lib/duelBank';
 
@@ -138,7 +141,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const c = snap.data() as any;
       if (c.challengerUid === uid) return { error: 400 as const, code: 'self_challenge' };
       if (c.opponent || c.status === 'played') return { error: 409 as const };
+      // Mes amis › Bloquer: neither side of a block can play the other's duel.
+      // Only the blocker hears "blocked" (they can unblock). A student the
+      // challenger blocked gets exactly what a closed duel answers — 410
+      // expired — so a block is never revealed to the blocked side.
       const expMs = c.expiresAt instanceof Timestamp ? c.expiresAt.toMillis() : Number(c.expiresAt) || 0;
+      const challengerUid = String(c.challengerUid || '');
+      if (/^[A-Za-z0-9_-]{1,128}$/.test(challengerUid)) {
+        const blocks = await blockState(db, uid, challengerUid);
+        // The blocker hears "blocked"; the blocked student only ever sees the
+        // same answer a closed duel gives. Residual: the duel doc is readable, so a
+        // determined student could notice it had not expired (no PII leaks).
+        if (blocks.iBlocked) return { error: 403 as const, code: 'blocked' };
+        if (blocks.blockedMe) return { error: 410 as const };
+      }
       if (expMs && Date.now() > expMs) return { error: 410 as const };
 
       const total = Number(c.total) || 0;
@@ -176,6 +192,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       const messages: Record<number, string> = {
         404: 'not_found',
         400: outcome.code || 'bad_request',
+        403: outcome.code || 'forbidden',
         409: outcome.code || 'already_played',
         410: 'expired',
       };

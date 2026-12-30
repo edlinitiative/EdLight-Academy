@@ -73,7 +73,7 @@ function Fact({ icon, text, color }: { icon: any; text: string; color: string })
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
       <AppIcon as={icon} color={color} size="xs" />
-      <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color, fontVariant: ['tabular-nums'] }}>{text}</Text>
+      <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color, fontVariant: ['tabular-nums'] }}>{text}</Text>
     </View>
   );
 }
@@ -89,13 +89,13 @@ function Facts({ c, t, busyWord, color, words }: {
       {c.state ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
           <SkillDot state={c.state} size={7} />
-          {c.evidence ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color, fontVariant: ['tabular-nums'] }}>{c.evidence}</Text> : null}
+          {c.evidence ? <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color, fontVariant: ['tabular-nums'] }}>{c.evidence}</Text> : null}
         </View>
       ) : null}
       {c.count != null ? <Fact icon={RotateCcw} text={words ? t(`${c.count} à revoir`, `${c.count} pou revize`) : String(c.count)} color={color} /> : null}
       {q != null ? <Fact icon={ListChecks} text={words ? t(`${q} ${q > 1 ? 'questions' : 'question'}`, `${q} kesyon`) : t(`${q} q`, `${q} k`)} color={color} /> : null}
       {c.minutes != null ? <Fact icon={Clock} text={minutesLabel(c.minutes)} color={color} /> : null}
-      {!any && c.meta ? <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color }}>{c.meta}</Text> : null}
+      {!any && c.meta ? <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color }}>{c.meta}</Text> : null}
     </View>
   );
 }

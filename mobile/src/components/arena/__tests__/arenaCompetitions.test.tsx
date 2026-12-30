@@ -83,6 +83,14 @@ jest.mock('../../../hooks/useLeaderboard', () => ({
   }),
 }));
 jest.mock('../../../services/arenaService', () => ({ formatCountdown: () => '' }));
+const mockChallenges: any = { challenges: [], played: [], unseen: [], open: [], markSeen: jest.fn() };
+jest.mock('../../../hooks/useMyChallenges', () => ({ useMyChallenges: () => mockChallenges }));
+const mockLists: any = { open: [], finished: [], mine: [] };
+jest.mock('../../../services/tournoisService', () => ({
+  listPublic: jest.fn((kind: string) => Promise.resolve(kind === 'open' ? mockLists.open : mockLists.finished)),
+  listMine: jest.fn(() => Promise.resolve(mockLists.mine)),
+  formatLabel: (f: string) => (f === 'live' ? 'En direct' : 'Manches'),
+}));
 jest.mock('../../../services/leaderboardService', () => ({ getGameRecords: jest.fn(() => Promise.resolve({})) }));
 jest.mock('../../../services/notificationService', () => ({
   askForNotifications: jest.fn(() => Promise.resolve('granted')),
@@ -118,6 +126,8 @@ beforeEach(() => {
   mockTrivia.profile = null;
   mockHub.primary = { kind: 'none' };
   mockHub.lastFinished = null;
+  mockChallenges.played = [];
+  mockLists.open = []; mockLists.finished = []; mockLists.mine = [];
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
@@ -176,6 +186,44 @@ describe('ArenaCompetitions', () => {
     expect(handlers.onDuel).toHaveBeenCalledTimes(1);
     await act(() => { byTestId(root, 'comp-my-school')[0].props.onPress(); });
     expect(handlers.onOpenBoard).toHaveBeenCalledWith('school');
+    tree.unmount();
+  });
+});
+
+describe('ArenaCompetitions — record and calendar (TF 66 item 4)', () => {
+  it('shows the band outside the scroll view, your record, upcoming, your tournaments and past results from real data', async () => {
+    mockState.user = { uid: 'me' };
+    mockChallenges.played = [
+      { code: 'A', challengerScore: 4, total: 5, opponent: { uid: 'o1', name: 'Daphné', score: 3 } },
+      { code: 'B', challengerScore: 2, total: 5, opponent: { uid: 'o2', name: 'Jean', score: 5 } },
+    ];
+    mockLists.open = [{ id: 't1', title: 'Coupe NS4', format: 'live', state: 'scheduled', startsAt: NOW + 86400000, playerCount: 7 }];
+    mockLists.finished = [{ id: 't2', title: 'Quiz du lundi', format: 'rounds', state: 'finished', startsAt: NOW - 86400000, playerCount: 4, winner: { uid: 'w', displayName: 'Ana' } }];
+    mockLists.mine = [{ tid: 't3', title: 'Ma salle', format: 'live', startsAt: NOW - 3600000, role: 'creator' }];
+    const { root, tree } = await render();
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    // Fixed band: not a descendant of the scroll view.
+    const scroll = byTestId(root, 'arena-competitions')[0];
+    expect(scroll.findAll((n) => n.props?.testID === 'comp-band').length).toBe(0);
+    expect(byTestId(root, 'comp-band').length).toBeGreaterThan(0);
+    const text = textOf(root);
+    expect(text).toContain('Ton bilan');
+    expect(text).toContain('1/2');
+    expect(text).toContain('duels gagnés');
+    expect(text).toContain('Coupe NS4');
+    expect(text).toContain('7 joueurs');
+    expect(text).toContain('Ma salle');
+    expect(text).toContain('Créé par toi');
+    expect(text).toContain('Gagnant : Ana');
+    tree.unmount();
+  });
+
+  it('hides the new sections when there is no data', async () => {
+    const { root, tree } = await render();
+    const text = textOf(root);
+    expect(text).not.toContain('Ton bilan');
+    expect(text).not.toContain('À venir');
+    expect(text).not.toContain('Derniers résultats');
     tree.unmount();
   });
 });

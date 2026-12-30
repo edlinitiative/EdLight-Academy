@@ -253,7 +253,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames, onOpenBoa
           <Avatar seed={user?.uid || 'toi'} config={myAvatar} size={40} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink }}>{pseudo || t('Toi', 'Ou')}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: C.muted, fontVariant: ['tabular-nums'] }}>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: C.muted, fontVariant: ['tabular-nums'] }}>
               {rival.status === 'rival'
                 ? t(`Rival : ${rival.entry.displayName || 'un joueur'}, ${groupDigits(rival.gap)} XP devant`, `Rival : ${rival.entry.displayName || 'yon jwè'}, ${groupDigits(rival.gap)} XP devan`)
                 : rival.status === 'leader'
@@ -291,7 +291,7 @@ export default function ArenaArcade({ onPractice, onDuel, onMiniGames, onOpenBoa
       {pulse ? (
         <View accessible accessibilityLabel={pulse} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: weekTop.length ? 16 : 28 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.success }} />
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>{pulse}</Text>
+          <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: C.ink }}>{pulse}</Text>
         </View>
       ) : null}
 
@@ -364,7 +364,7 @@ function ChampRow({ title, meta, live, a11y, onPress }: { title: string; meta: s
       <GameArt gameId={live ? 'arena-live' : 'arena-champ'} size={40} radius={10} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: C.ink }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: live ? C.live : C.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+        <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: live ? C.live : C.muted, fontVariant: ['tabular-nums'] }}>{meta}</Text>
       </View>
       <Icon as={ChevronRight} color={C.faint} size="md" />
     </PressableScale>

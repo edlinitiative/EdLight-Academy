@@ -95,13 +95,14 @@ const SHELF_MAX = 6;
  *  option on the page colour, ink bold; the others muted. One 10pt corner. */
 function HubSegments({ options, value, onChange, navy = false }: { options: { key: HubTab; label: string }[]; value: HubTab; onChange: (k: HubTab) => void; navy?: boolean }) {
   const { colors, isDark } = useTheme();
-  // On the Compétitions navy band: a translucent track, the chosen option white with navy ink.
-  const track = navy ? 'rgba(255,255,255,0.08)' : colors.surface;
+  // On the Compétitions navy band: a FILLED darker well (item 3: no outline, no
+  // translucent fill under a line), the chosen option white with navy ink.
+  const track = navy ? BAND.track2 : colors.surface;
   const onBg = navy ? '#FFFFFF' : isDark ? colors.surfaceAlt : colors.bg;
   const onInk = navy ? BAND.navy : colors.ink;
   const offInk = navy ? 'rgba(255,255,255,0.72)' : colors.muted;
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, marginHorizontal: 20, padding: 4, borderRadius: CORNER, backgroundColor: track, borderWidth: navy ? 1 : 0, borderColor: 'rgba(255,255,255,0.10)' }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, marginHorizontal: 20, padding: 4, borderRadius: CORNER, backgroundColor: track }}>
       {options.map((o) => {
         const on = o.key === value;
         return (

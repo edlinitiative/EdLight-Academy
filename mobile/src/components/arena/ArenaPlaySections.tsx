@@ -79,7 +79,7 @@ function ModeTile({ art, tone, title, meta, onPress, testID }: { art: Illustrati
           <IllustrationTile name={art} tone={tone} size={48} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{title}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{meta}</Text>
           </View>
         </View>
       )}
@@ -101,7 +101,7 @@ function FocalCard({ testID, kicker, title, meta, action, art, onPress, accessib
           <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: HERO.text }}>{title}</Text>
           {meta || kicker ? (typeof meta === 'string' || !meta
             ? (
-              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: HERO.soft, marginTop: 4, fontVariant: ['tabular-nums'] }}>
                 {kicker ? <Text style={{ fontFamily: fonts.medium, color: HERO.gold }}>{kicker}</Text> : null}
                 {kicker && meta ? <Text style={{ opacity: 0.6 }}>{' / '}</Text> : null}
                 {meta}
@@ -256,7 +256,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
           <ModeTile testID="mode-quick" art={artFor('arene.quizExpress')} tone="general" title={t('Quiz express', 'Quiz rapid')} meta={t(`${QUICK_ROUND_SIZE} questions`, `${QUICK_ROUND_SIZE} kesyon`)} onPress={() => navigation.navigate('ArenaQuick')} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <ModeTile testID="mode-story" art={artFor('arene.modeHistoire')} tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Niveau par niveau', 'Nivo pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
+          <ModeTile testID="mode-story" art={artFor('arene.modeHistoire')} tone="forest" title={t('Mode Histoire', 'Mòd Istwa')} meta={t('Par niveaux', 'Pa nivo')} onPress={() => navigation.navigate('ArenaStory')} />
           <ModeTile testID="mode-schools" art={artFor('arene.interEcoles')} tone="gold" title={t('Inter-écoles', 'Ant lekòl')} meta={t('Joue en équipe', 'Jwe an ekip')} onPress={onCompetitions} />
         </View>
       </View>
@@ -280,7 +280,7 @@ export default function ArenaPlaySections({ onStartTrivia, onCompetitions, onBoa
                 <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`sur ${status.of}`, `sou ${status.of}`)}</Text>
               </View>
             ) : undefined}
-            onPress={() => onBoard('school')}
+            onPress={() => navigation.navigate('MySchool')}
             accessibilityLabel={[displaySchoolName(schoolName), status ? (status.ranked ? activeStudents(status.members, t) : '') : '', status ? schoolStatusText(status, t) : ''].filter(Boolean).join(', ')}
             last
           />

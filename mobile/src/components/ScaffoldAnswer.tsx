@@ -13,6 +13,7 @@ import {
   hasLatexMarkers,
   looksMathy,
   MATH_KEYS_AS_ACCESSORY,
+  InlineMathLabel,
 } from './ExamAnswerInput';
 import { mathToText } from '../utils/mathText';
 import MathRunsText from './MathRunsText';
@@ -320,9 +321,7 @@ export default function ScaffoldAnswer({ question, value, onChange, mathMode = f
                   {inlineLabel(label) && !echoed ? (
                     // R26: the label in the prompt's math voice (italic a,
                     // upright =), at the field's 17, never bold sans.
-                    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                      <MathText fit text={labelMath(label)} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
-                    </View>
+                    <InlineMathLabel math={labelMath(label)} />
                   ) : null}
                   <TextInput
                     onFocus={() => { setFocused(i); setActive(i); }}

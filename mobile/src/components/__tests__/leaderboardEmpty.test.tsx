@@ -17,6 +17,7 @@ jest.mock('react-native-reanimated', () => {
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: ({ children }: any) => children ?? null }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), selectionAsync: jest.fn(), notificationAsync: jest.fn(), ImpactFeedbackStyle: {}, NotificationFeedbackType: {} }));
 jest.mock('../share/ShareCardCapture', () => { const R = require('react'); return { __esModule: true, default: R.forwardRef(() => null) }; });
+jest.mock('./../leaderboard/BoardCategories', () => ({ __esModule: true, default: () => null }));
 jest.mock('../LeaderboardJoinModal', () => ({ __esModule: true, default: () => null }));
 jest.mock('../celebration/ChampionMedallion', () => ({ __esModule: true, default: () => null }));
 jest.mock('../arena/art', () => ({ Avatar: () => null, SchoolCrest: () => null }));

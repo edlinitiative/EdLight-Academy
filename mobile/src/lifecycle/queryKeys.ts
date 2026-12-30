@@ -25,6 +25,9 @@ export const queryKeys = {
   reviewQueue: (uid: Uid) => ['review-queue', uid ?? null] as const,
   myChallenges: (uid: Uid) => ['my-challenges', uid ?? null] as const,
   myTournaments: (uid: Uid) => ['my-tournaments', uid ?? null] as const,
+  myFriends: (uid: Uid) => ['my-friends', uid ?? null] as const,
+  friendSuggestions: (uid: Uid) => ['friend-suggestions', uid ?? null] as const,
+  blockedStudents: (uid: Uid) => ['blocked-students', uid ?? null] as const,
 };
 
 /** First key segments of student-private queries. Keep in sync with `queryKeys`. */
@@ -35,6 +38,9 @@ export const STUDENT_SCOPED_ROOTS: ReadonlySet<string> = new Set([
   'review-queue',
   'my-challenges',
   'my-tournaments',
+  'my-friends',
+  'friend-suggestions',
+  'blocked-students',
 ]);
 
 export function isStudentScopedKey(key: readonly unknown[] | undefined | null): boolean {

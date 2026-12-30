@@ -292,8 +292,8 @@ export default function StudyPlanScreen({ onClose }: { onClose?: () => void }) {
                         <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.medium, fontSize: 15, color: colors.ink, fontVariant: ['tabular-nums'] }}>{parse(it.date).getDate()}</Text>
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ fontFamily: rest ? fonts.regular : fonts.medium, fontSize: 15, lineHeight: 20, color: rest ? colors.muted : colors.ink }}>{rowTitle}</Text>
-                        {!rest ? <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{rowMeta}</Text> : null}
+                        <Text numberOfLines={2} style={{ fontFamily: rest ? fonts.regular : fonts.medium, fontSize: 15, lineHeight: 20, color: rest ? colors.muted : colors.ink }}>{rowTitle}</Text>
+                        {!rest ? <Text numberOfLines={2} style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{rowMeta}</Text> : null}
                       </View>
                       {it.kind === 'mock' || it.kind === 'bacBlanc' ? <Dot state="mock" size={8} /> : null}
                       </View>

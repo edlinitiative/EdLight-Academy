@@ -152,7 +152,7 @@ export function MediaRow({ leading, title, meta, onPress, last, right, accessibi
 }) {
   const { colors } = useTheme();
   const metaNode = typeof meta === 'string'
-    ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+    ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.faint, marginTop: 2, fontVariant: ['tabular-nums'] }}>{meta}</Text>
     : meta;
   return (
     <Press

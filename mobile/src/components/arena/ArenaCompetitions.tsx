@@ -29,6 +29,9 @@ import PressableScale from '../ui/PressableScale';
 import { useNavigation } from '@react-navigation/native';
 import Animated, { FadeInDown, FadeInRight, useSharedValue, useAnimatedStyle, withDelay, withTiming, withRepeat, withSequence, cancelAnimation } from 'react-native-reanimated';
 import { ChevronRight } from 'lucide-react-native';
+import { listMine, listPublic, formatLabel, type MyTournament, type Tournament as UserTournament } from '../../services/tournoisService';
+import { useMyChallenges } from '../../hooks/useMyChallenges';
+import { duelOutcome } from '../../utils/duels';
 import useStore from '../../contexts/store';
 import { useArenaHub, useNow } from '../../hooks/useArena';
 import { useTrivia } from '../../hooks/useTrivia';
@@ -61,8 +64,10 @@ type T = (fr: string, ht: string) => string;
 /** The Arène mood (handoff): navy band, cobalt track, gold accents, lavender soft text. */
 export const BAND = {
   navy: '#142440',
-  block: 'rgba(255,255,255,0.06)',
-  blockLine: 'rgba(255,255,255,0.10)',
+  /** A FILLED tile on the band (item 3: never a translucent fill under a hairline). */
+  block: '#1E3358',
+  /** The segment track on the band: a filled well, no outline. */
+  track2: '#0F1D36',
   glow: '#22375E', // the trophy's disc: a lighter navy
   text: '#FFFFFF',
   cream: 'rgba(244,236,218,0.78)', // meta on the band
@@ -221,16 +226,18 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
   const showLeague = !!mySchool || forming.length > 0;
 
   return (
-    <ScrollView testID="arena-competitions" contentContainerStyle={{ paddingBottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
-      {/* ═══ The band: navy, full-bleed, continuing the hub's header ═══ */}
-      {/* The navy also fills the top overscroll, so a pull never shows a white gap. */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: BAND.navy }} />
-      <View testID="comp-band" style={{ backgroundColor: BAND.navy, paddingHorizontal: SIDE, paddingTop: 4, paddingBottom: 24, overflow: 'hidden' }}>
+    <View style={{ flex: 1 }}>
+      {/* ═══ The band: navy, full-bleed, continuing the hub's header ═══
+          Fixed (Ted, TF 66 item 7: "I can slide this up and make it disappear"):
+          the band sits OUTSIDE the scroll view, attached to the header and the
+          segments, and only the page below it scrolls. */}
+      <View testID="comp-band" style={{ backgroundColor: BAND.navy, paddingHorizontal: SIDE, paddingTop: 4, paddingBottom: 20, overflow: 'hidden', zIndex: 1 }}>
         <StadiumArcs />
         <Animated.View entering={reduce ? undefined : FadeInDown.duration(duration.slow).easing(easing.emphasis)}>
           <FocalBlock {...focal} reduce={reduce} t={t} />
         </Animated.View>
       </View>
+    <ScrollView testID="arena-competitions" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom }} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
 
       <View style={{ paddingHorizontal: SIDE }}>
         {/* ═══ Tes compétitions ═══ */}
@@ -254,7 +261,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
               onAction={onOpenBoard ? () => onOpenBoard('school') : undefined}
               actionAccessibilityLabel={t('Tout le classement des écoles', 'Tout klasman lekòl yo')}
             />
-            <View testID="comp-league" style={{ borderRadius: CORNER, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: colors.border, overflow: 'hidden', backgroundColor: colors.bg }}>
+            <View testID="comp-league" style={{ borderRadius: CORNER, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surface }}>
               {mySchool ? (
                 <PressableScale
                   testID="comp-my-school"
@@ -268,14 +275,14 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
                   <View style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.azure }} />
                   <SchoolCrest name={mySchool} size={40} shape="heater" />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{displaySchoolName(mySchool)}</Text>
+                    <Text numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.15, color: colors.ink }}>{displaySchoolName(mySchool)}</Text>
                     {status ? (
                       <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>
                         {status.ranked ? schoolStatusText(status, t) : t(`${Math.min(status.members, TEAM_SIZE)}/${TEAM_SIZE} joueurs pour être classée`, `${Math.min(status.members, TEAM_SIZE)}/${TEAM_SIZE} jwè pou l klase`)}
                       </Text>
                     ) : null}
                     {status && !status.ranked ? (
-                      <FillBar value={Math.min(status.members, TEAM_SIZE) / TEAM_SIZE} color={colors.azure} track={colors.surfaceAlt} height={6} delay={200} reduce={reduce} style={{ marginTop: 8 }} />
+                      <FillBar value={Math.min(status.members, TEAM_SIZE) / TEAM_SIZE} color={colors.azure} track={colors.bg} height={6} delay={200} reduce={reduce} style={{ marginTop: 8 }} />
                     ) : null}
                   </View>
                   {status?.ranked && status.rank ? (
@@ -287,7 +294,7 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
               {forming.length ? (
                 <>
                   {mySchool ? (
-                    <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+                    <View style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: colors.surfaceAlt }}>
                       <Text accessibilityRole="header" style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Écoles en formation', 'Lekòl k ap fòme')}</Text>
                     </View>
                   ) : null}
@@ -307,8 +314,177 @@ export default function ArenaCompetitions({ onPractice, onDuel, onMiniGames, onO
             <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{live}</Text>
           </View>
         ) : null}
+
+        {/* ═══ Ton bilan / À venir / Tes tournois / Derniers résultats (item 4) ═══ */}
+        <CompetitionRecord t={t} signedIn={signedIn} stagesDone={stagesDone} onOpenTournois={() => run({ kind: 'navigate', screen: 'Tournois' })} onDuel={() => open('duel')} />
+        <CompetitionLists
+          t={t}
+          isCreole={isCreole}
+          uid={user?.uid ?? null}
+          now={now}
+          championship={tour && p.kind !== 'none' ? { title: tour.title || t('Championnat inter-écoles', 'Chanpyona ant lekòl'), at: tour.startsAt, schools, onPress: () => open('champ') } : null}
+          lastChampionship={!tour && hub.lastFinished && focal.testID !== 'comp-focal-results' ? hub.lastFinished : null}
+          onOpenTournament={(tid) => run({ kind: 'navigate', screen: 'Tournois', params: tid ? { tournamentId: tid } : undefined })}
+          onOpenChampResult={(id) => run({ kind: 'navigate', screen: 'ArenaResult', params: { tournamentId: id } })}
+        />
       </View>
     </ScrollView>
+    </View>
+  );
+}
+
+/* ── Item 4: the student's record and the competition calendar ─────────── */
+
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_HT = ['jan', 'fev', 'mas', 'avr', 'me', 'jen', 'jiy', 'out', 'sep', 'okt', 'nov', 'des'];
+
+/** Day and short month of `ms` in Haïti time, for the calendar chip. Null when unknown. */
+export function calendarParts(ms: number, isCreole: boolean): { day: string; month: string } | null {
+  if (!ms || !Number.isFinite(ms)) return null;
+  const d = new Date(ms - 5 * 3600000); // Port-au-Prince (UTC-5; close enough for a date chip)
+  return { day: String(d.getUTCDate()), month: (isCreole ? MONTHS_HT : MONTHS_FR)[d.getUTCMonth()] };
+}
+
+/** Wins / played from the duels you sent and that came back. */
+export function duelRecord(played: { challengerScore: number; opponent: { score: number } | null }[]): { won: number; played: number } {
+  let won = 0;
+  for (const c of played) if (duelOutcome(c as any) === 'won') won += 1;
+  return { won, played: played.length };
+}
+
+function CompetitionRecord({ t, signedIn, stagesDone, onOpenTournois, onDuel }: { t: T; signedIn: boolean; stagesDone: number; onOpenTournois: () => void; onDuel: () => void }) {
+  const { colors } = useTheme();
+  const { played } = useMyChallenges();
+  const uid = useStore((s) => s.user?.uid ?? null);
+  const [mineCount, setMineCount] = React.useState(0);
+  useEffect(() => {
+    let alive = true;
+    if (!uid) { setMineCount(0); return undefined; }
+    Promise.resolve().then(() => listMine(uid)).then((rows) => { if (alive) setMineCount((rows || []).length); }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid]);
+  if (!signedIn) return null;
+  const rec = duelRecord(played as any);
+  const stats = [
+    rec.played > 0 ? { key: 'duels', value: `${rec.won}/${rec.played}`, label: t('duels gagnés', 'duèl genyen'), onPress: onDuel } : null,
+    mineCount > 0 ? { key: 'tournois', value: String(mineCount), label: mineCount > 1 ? t('tournois', 'tounwa') : t('tournoi', 'tounwa'), onPress: onOpenTournois } : null,
+    stagesDone > 0 ? { key: 'story', value: `${stagesDone}/${STAGES_TOTAL}`, label: t('étapes Histoire', 'etap Istwa'), onPress: undefined } : null,
+  ].filter(Boolean) as { key: string; value: string; label: string; onPress?: () => void }[];
+  if (!stats.length) return null;
+  return (
+    <>
+      <SectionTitle title={t('Ton bilan', 'Bilan ou')} />
+      <View testID="comp-record" style={{ flexDirection: 'row', gap: 12 }}>
+        {stats.map((x) => (
+          <PressableScale
+            key={x.key}
+            testID={`comp-record-${x.key}`}
+            onPress={x.onPress}
+            disabled={!x.onPress}
+            pressedScale={0.97}
+            accessibilityRole={x.onPress ? 'button' : undefined}
+            accessibilityLabel={`${x.value} ${x.label}`}
+            style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 12, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: colors.surface }}
+          >
+            <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 27, letterSpacing: -0.4, color: colors.ink, fontVariant: ['tabular-nums'] }}>{x.value}</Text>
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted }}>{x.label}</Text>
+          </PressableScale>
+        ))}
+      </View>
+    </>
+  );
+}
+
+type ListRow = { key: string; at: number; title: string; meta: string; live?: boolean; onPress: () => void };
+
+function CompetitionLists({ t, isCreole, uid, now, championship, lastChampionship, onOpenTournament, onOpenChampResult }: {
+  t: T; isCreole: boolean; uid: string | null; now: number;
+  championship: { title: string; at: number; schools: number; onPress: () => void } | null;
+  lastChampionship: any | null;
+  onOpenTournament: (tid?: string) => void;
+  onOpenChampResult: (id: string) => void;
+}) {
+  const [open, setOpen] = React.useState<UserTournament[]>([]);
+  const [finished, setFinished] = React.useState<UserTournament[]>([]);
+  const [mine, setMine] = React.useState<MyTournament[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const safe = <X,>(p: () => Promise<X[]>, set: (x: X[]) => void) =>
+      Promise.resolve().then(p).then((rows) => { if (alive) set(Array.isArray(rows) ? rows : []); }).catch(() => {});
+    safe(() => listPublic('open'), setOpen);
+    safe(() => listPublic('finished'), setFinished);
+    if (uid) safe(() => listMine(uid), setMine); else setMine([]);
+    return () => { alive = false; };
+  }, [uid]);
+
+  const players = (n: number) => (n > 0 ? t(`${n} joueur${n > 1 ? 's' : ''}`, `${n} jwè`) : '');
+  const upcoming: ListRow[] = [
+    ...(championship ? [{ key: 'champ', at: championship.at, title: championship.title, meta: [championship.schools > 0 ? t(`${championship.schools} écoles`, `${championship.schools} lekòl`) : '', t('Inter-écoles', 'Ant lekòl')].filter(Boolean).join(' / '), onPress: championship.onPress }] : []),
+    ...open.slice(0, 3).map((x) => ({
+      key: x.id, at: x.startsAt, title: x.title, live: x.state === 'running',
+      meta: [x.state === 'running' ? t('En cours', 'An kou') : formatLabel(x.format, isCreole), players(x.playerCount)].filter(Boolean).join(' / '),
+      onPress: () => onOpenTournament(x.id),
+    })),
+  ];
+  const yours: ListRow[] = mine.slice(0, 3).map((x) => ({
+    key: x.tid, at: x.startsAt, title: x.title,
+    meta: [x.role === 'creator' ? t('Créé par toi', 'Ou kreye l') : t('Joueur', 'Jwè'), formatLabel(x.format, isCreole), x.startsAt > now ? t('à venir', 'pou vini') : ''].filter(Boolean).join(' / '),
+    onPress: () => onOpenTournament(x.tid),
+  }));
+  const results: ListRow[] = [
+    ...(lastChampionship ? [{ key: `champ-${lastChampionship.id}`, at: lastChampionship.startsAt, title: lastChampionship.title || t('Championnat', 'Chanpyona'), meta: t('Championnat / résultats', 'Chanpyona / rezilta'), onPress: () => onOpenChampResult(lastChampionship.id) }] : []),
+    ...finished.filter((x) => x.winner).slice(0, 3).map((x) => ({
+      key: `f-${x.id}`, at: x.startsAt, title: x.title,
+      meta: [t(`Gagnant : ${x.winner!.displayName}`, `Ganyan : ${x.winner!.displayName}`), players(x.playerCount)].filter(Boolean).join(' / '),
+      onPress: () => onOpenTournament(x.id),
+    })),
+  ];
+  const seeAll = { actionLabel: t('Tout voir', 'Wè tout'), onAction: () => onOpenTournament() };
+  return (
+    <>
+      {upcoming.length ? (<><SectionTitle title={t('À venir', 'K ap vini')} {...seeAll} /><CalendarList testID="comp-upcoming" rows={upcoming} isCreole={isCreole} /></>) : null}
+      {yours.length ? (<><SectionTitle title={t('Tes tournois', 'Tounwa ou yo')} {...seeAll} /><CalendarList testID="comp-mine" rows={yours} isCreole={isCreole} /></>) : null}
+      {results.length ? (<><SectionTitle title={t('Derniers résultats', 'Dènye rezilta')} /><CalendarList testID="comp-results" rows={results} isCreole={isCreole} /></>) : null}
+    </>
+  );
+}
+
+/** One filled card of rows, each led by a calendar chip (day / month). */
+function CalendarList({ rows, isCreole, testID }: { rows: ListRow[]; isCreole: boolean; testID: string }) {
+  const { colors } = useTheme();
+  return (
+    <View testID={testID} style={{ borderRadius: CORNER, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.surface }}>
+      {rows.map((r, i) => {
+        const cal = calendarParts(r.at, isCreole);
+        return (
+          <PressableScale
+            key={r.key}
+            onPress={() => { arenaHaptics.choose(); r.onPress(); }}
+            pressedScale={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={[r.title, r.meta, cal ? `${cal.day} ${cal.month}` : ''].filter(Boolean).join(', ')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderTopColor: colors.border }}
+          >
+            <View style={{ width: 44, height: 48, borderRadius: CORNER, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+              {cal ? (
+                <>
+                  <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }}>{cal.day}</Text>
+                  <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.medium, fontSize: 11, lineHeight: 14, color: colors.muted }}>{cal.month}</Text>
+                </>
+              ) : <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.muted }}>/</Text>}
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{r.title}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {r.live ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.success }} /> : null}
+                <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{r.meta}</Text>
+              </View>
+            </View>
+            <Icon as={ChevronRight} color={colors.muted} size="sm" />
+          </PressableScale>
+        );
+      })}
+    </View>
   );
 }
 
@@ -327,7 +503,7 @@ function FocalBlock({ testID, title, meta, action, live, art, stages, onPress, r
       accessibilityRole="button"
       accessibilityLabel={[title, meta, stageA11y, action].filter(Boolean).join(', ')}
       pressedScale={0.97}
-      style={{ padding: 16, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: BAND.block, borderWidth: 1, borderColor: BAND.blockLine }}
+      style={{ padding: 16, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: BAND.block }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -335,7 +511,7 @@ function FocalBlock({ testID, title, meta, action, live, art, stages, onPress, r
           {meta ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
               {live ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#34d399' }} /> : null}
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: BAND.cream, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+              <Text numberOfLines={2} style={{ flexShrink: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: BAND.cream, fontVariant: ['tabular-nums'] }}>{meta}</Text>
             </View>
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 10 }}>
@@ -469,7 +645,7 @@ function FormingRow({ s, last, delay, reduce, t }: { s: TeamStanding; last: bool
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{name}</Text>
           <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{t(`${players}/${TEAM_SIZE} joueurs`, `${players}/${TEAM_SIZE} jwè`)}</Text>
         </View>
-        <FillBar value={players / TEAM_SIZE} color={colors.azure} track={colors.surfaceAlt} height={4} delay={delay} reduce={reduce} style={{ marginTop: 6 }} />
+        <FillBar value={players / TEAM_SIZE} color={colors.azure} track={colors.bg} height={4} delay={delay} reduce={reduce} style={{ marginTop: 6 }} />
       </View>
     </View>
   );

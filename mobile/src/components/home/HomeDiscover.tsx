@@ -128,7 +128,7 @@ export function RecommendedPair({ items, t }: { items: RecommendedItem[]; t: T }
             <LessonStill uris={it.uris} crop={it.crop ?? 0} width={w} topic={it.title} />
             <Text numberOfLines={2} style={{ marginTop: 8, fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, letterSpacing: -0.1, color: colors.ink }}>{it.title}</Text>
             {it.meta ? (
-              <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text>
+              <Text numberOfLines={2} style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }}>{it.meta}</Text>
             ) : null}
           </Press>
         ))}
@@ -155,7 +155,7 @@ export function ArenaRow({ rank, onQuick, onChallenge, onAll, t }: {
           <IllustrationTile name="arena" size={48} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: colors.ink }}>{t('Partie rapide', 'Pati rapid')}</Text>
-            {rankText ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{rankText}</Text> : null}
+            {rankText ? <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, fontVariant: ['tabular-nums'] }}>{rankText}</Text> : null}
           </View>
         </Press>
         <Press onPress={onChallenge} accessibilityRole="button" accessibilityLabel={t('Défier un ami', 'Defye yon zanmi')}

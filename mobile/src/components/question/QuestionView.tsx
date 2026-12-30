@@ -3,7 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import { validate, type Block, type CompiledQuestion, type Response, type Widget } from '../../utils/question';
 import MathText from '../MathText';
 import ExamFigure from '../ExamFigure';
-import { MathChips, MathPreview, AnswerReading, MATH_KEYS_AS_ACCESSORY } from '../ExamAnswerInput';
+import { MathChips, MathPreview, AnswerReading, MATH_KEYS_AS_ACCESSORY, InlineMathLabel } from '../ExamAnswerInput';
 import { inlineLabel, labelMath } from '../ScaffoldAnswer';
 import useStore from '../../contexts/store';
 import { useColors, useTheme, typeScale, fonts } from '../../theme/theme';
@@ -154,9 +154,7 @@ function WidgetInput({ widget, value, onChange, inline, fullWidth, mathy, hideLa
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {symbolLabel ? (
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <MathText fit text={symbolLabel} style={{ fontSize: 17, lineHeight: 23, color: colors.ink }} />
-          </View>
+          <InlineMathLabel math={symbolLabel} />
         ) : null}
         <TextInput
           inputAccessoryViewID={keys && MATH_KEYS_AS_ACCESSORY ? accessoryId : undefined}

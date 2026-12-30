@@ -102,7 +102,7 @@ export function ExamFocalCard({ title, meta, levelLabel, levelDetail, ring, art,
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={[TITLE_17, { color: colors.ink }]}>{title}</Text>
-          {meta ? <Text testID="exam-goal-meta" numberOfLines={1} style={[META_13, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{meta}</Text> : null}
+          {meta ? <Text testID="exam-goal-meta" numberOfLines={2} style={[META_13, { color: colors.muted, fontVariant: ['tabular-nums'] }]}>{meta}</Text> : null}
           {loading ? <Skeleton width="60%" height={14} radius={CORNER} style={{ marginTop: 10 }} />
             : levelLabel ? (
               <View style={{ marginTop: 8 }}>
@@ -159,7 +159,7 @@ function PrepTile({ c }: { c: PrepCard }) {
             <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.successInk }}>{c.live}</Text>
           </>
         ) : null}
-        {c.meta ? <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[META_13, { flexShrink: 1, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{c.live ? ` ${c.meta}` : c.meta}</Text> : null}
+        {c.meta ? <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={[META_13, { flexShrink: 1, color: colors.muted, fontVariant: ['tabular-nums'] }]}>{c.live ? ` ${c.meta}` : c.meta}</Text> : null}
       </View>
     </Press>
   );
@@ -236,8 +236,8 @@ export function ExamLinkRows({ links }: { links: ExamLink[] }) {
             borderBottomWidth: i < links.length - 1 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.border, opacity: pressed ? 0.6 : 1 })}>
           <IllustrationTile name={x.art} size={40} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={[ROW_15, { color: colors.ink }]}>{x.title}</Text>
-            {x.meta ? <Text numberOfLines={1} style={[META_13, { color: colors.muted }]}>{x.meta}</Text> : null}
+            <Text numberOfLines={2} style={[ROW_15, { color: colors.ink }]}>{x.title}</Text>
+            {x.meta ? <Text numberOfLines={2} style={[META_13, { color: colors.muted }]}>{x.meta}</Text> : null}
           </View>
           <AppIcon as={ChevronRight} color={quietGrey(isDark)} size="md" />
         </Press>

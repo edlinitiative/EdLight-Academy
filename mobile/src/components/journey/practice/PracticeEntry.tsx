@@ -11,7 +11,8 @@ import React from 'react';
 import { View, Text, ScrollView } from 'react-native';
 import { Info, WifiOff, Smartphone, ListChecks, Lightbulb, Target, TimerOff } from 'lucide-react-native';
 import { useTheme, fonts } from '../../../theme/theme';
-import { TextLink, BackLink, PageTitle } from '../../bd';
+import { TextLink, PageTitle } from '../../bd';
+import SubpageHeader from '../../ui/SubpageHeader';
 import { Seg } from './bdPractice';
 import Button from '../../ui/Button';
 import { modeRules, offlineNote, questionsLabel, saveNote, type Tx } from './copy';
@@ -69,7 +70,7 @@ export default function PracticeEntry({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20 }}>
         {onBackToLesson && scope.lesson ? (
-          <BackLink label={t('Leçon', 'Leson')} onPress={onBackToLesson} />
+          <SubpageHeader inset={false} crumb={t('Leçon', 'Leson')} onBack={onBackToLesson} style={{ backgroundColor: 'transparent', paddingTop: 0 }} />
         ) : <View style={{ height: 12 }} />}
 
         {/* Topic */}

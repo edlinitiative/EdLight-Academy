@@ -7,7 +7,7 @@ import { useColors, typeScale, fonts } from '../theme/theme';
 import { usePq } from './journey/practice/bdPractice';
 import { mathToText } from '../utils/mathText';
 import { CORNER } from '../theme/theme';
-import { answerReading } from '../utils/autoMath';
+import { answerReading, plainMath } from '../utils/autoMath';
 
 /**
  * Answer inputs for open exam questions, mirroring the PWA (src/pages/ExamTake.tsx):
@@ -167,6 +167,27 @@ export function AnswerReading({ value }: { value: string }) {
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ paddingHorizontal: 2 }}>
       <MathText text={reading} style={{ fontSize: 13, lineHeight: 18, color: colors.muted }} />
+    </View>
+  );
+}
+
+/**
+ * R6 (TestFlight: "p(A) =" sat high and half-clipped beside its field): the
+ * inline symbol label of a typed field ("p(A) =", "z⁶ =", "J ="). A simple
+ * formula is set natively in the math voice (italic letters, spaced "=") so
+ * it centres on the 52pt field exactly like text; only a label with real TeX
+ * (a fraction, a root) keeps the typeset WebView, centred in the same band.
+ */
+export function InlineMathLabel({ math, height = 52 }: { math: string; height?: number }) {
+  const colors = useColors();
+  const native = plainMath(math.includes('$') ? math : `$${math}$`);
+  const style = { fontSize: 17, lineHeight: 23, color: colors.ink };
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ minHeight: height, justifyContent: 'center', flexShrink: 0 }}>
+      {native.includes('$')
+        ? <MathText fit text={math} style={style} />
+        : <Text style={[style, { fontFamily: fonts.regular }]}>{native}</Text>}
     </View>
   );
 }

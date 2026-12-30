@@ -5,7 +5,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { IconGrid, IconTile } from '../components/games/IconGrid';
 import Flag from '../components/games/Flag';
 import { GAMES } from '../data/games';
-import { ActionBar, actionBarSpace, Press, BackLink, PageTitle } from '../components/bd';
+import { ActionBar, actionBarSpace, Press } from '../components/bd';
+import SubpageHeader from '../components/ui/SubpageHeader';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, withSequence, withSpring, Easing } from 'react-native-reanimated';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Zap, Clock, Shuffle, ArrowRight, LogIn } from 'lucide-react-native';
@@ -39,7 +40,8 @@ import NightResult, { RewardChip } from '../components/games/NightResult';
 import { NightIconButton, NightRow, nightType } from '../components/games/night';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../components/share/ShareCardCapture';
 import ShareCard from '../components/share/ShareCard';
-import { createChallenge, shareChallenge } from '../services/challengeService';
+import { createChallenge, buildChallengeShareMessage, type CreatedChallenge } from '../services/challengeService';
+import { DuelSetup, DuelSendPanel, sendDuelWhatsApp, cleanDuelFriend, type DuelFriend } from '../components/games/DuelKit';
 import VraiFauxGame from '../components/games/VraiFauxGame';
 import MemoireGame from '../components/games/MemoireGame';
 import MoKacheGame from '../components/games/MoKacheGame';
@@ -169,12 +171,10 @@ const SIDE = 16;
 // ─── Night header for the pre-game phases ──────────────────────────────────────
 
 function PhaseHeader({ title, subtitle, onBack, backLabel, backText }: { title: string; subtitle?: string; onBack: () => void; backLabel: string; backText: string }) {
-  // The app's pushed-screen header (as ExamBrowser): "‹ Parent" back link at the
-  // top, then the 28 title ~8pt below. No spacer, no padding beyond the safe area.
+  // R6: the app's one pushed-screen header (back arrow + crumb, 22 title, 13 sub).
   return (
-    <View style={{ paddingHorizontal: SIDE, paddingBottom: 8 }}>
-      <BackLink label={backText} onPress={onBack} style={{ minHeight: 44 }} />
-      <PageTitle sub={subtitle} style={{ marginTop: 4 }}>{title}</PageTitle>
+    <View style={{ paddingHorizontal: SIDE }}>
+      <SubpageHeader inset={false} onBack={onBack} backLabel={backLabel} crumb={backText} title={title} sub={subtitle} />
     </View>
   );
 }
@@ -211,8 +211,10 @@ function orderCategoriesForTrack(cats: any[], track: string | null | undefined) 
 }
 
 function CategoryPicker({
-  onSelect, onMixed, onBack, header, isCreole, intent = 'practice', isAuthed = true, onSignIn,
+  onSelect, onMixed, onBack, header, isCreole, intent = 'practice', isAuthed = true, onSignIn, duelFriend = null,
 }: {
+  /** Mes amis › Défier: the friend this duel is for. */
+  duelFriend?: DuelFriend | null;
   onSelect: (id: string) => void;
   onMixed: () => void;
   onBack: () => void;
@@ -237,14 +239,28 @@ function CategoryPicker({
   const hasBar = plan.allowMixed || guestDuel;
   // A guest cannot send a duel: a theme tap opens sign-in instead of a round they could not send.
   const pick = (id: string) => (guestDuel && onSignIn ? onSignIn() : onSelect(id));
+  // "Défier un ami" has its own entry (TF 66 item 8): how it works, a received
+  // code, your duels waiting for an answer, your rivals and results, then the themes.
+  if (intent === 'challenge') {
+    return (
+      <DuelSetup
+        categories={orderedCategories}
+        recommendedId={recommendedId}
+        onSelect={onSelect}
+        onBack={onBack}
+        isAuthed={isAuthed}
+        onSignIn={onSignIn}
+        isCreole={isCreole}
+        friend={duelFriend}
+      />
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: hasBar ? actionBarSpace(insets.bottom) : 120 }} showsVerticalScrollIndicator={false}>
         <PhaseHeader
           title={copy.title}
-          subtitle={intent === 'challenge'
-            ? t('Choisis un thème, ton ami joue les mêmes questions', 'Chwazi yon tèm, zanmi w jwe menm kesyon yo')
-            : copy.subtitle}
+          subtitle={copy.subtitle}
           onBack={onBack}
           backLabel={t('Retour aux jeux', 'Tounen nan jwèt yo')}
           backText={t('Arène', 'Arèn')}
@@ -664,8 +680,11 @@ export function QuizPlayer({
 
 function TriviaResults({
   score, total, category, reward, dailyReplay, mistakes, freezeEarned,
-  onRetry, onChooseCategory, onChallenge, isCreole, intent = 'practice',
+  onRetry, onChooseCategory, onChallenge, isCreole, intent = 'practice', sentDuel = null, duelFriend = null,
 }: {
+  duelFriend?: DuelFriend | null;
+  /** The duel minted from this round (the waiting state shows once it exists). */
+  sentDuel?: CreatedChallenge | null;
   score: number;
   total: number;
   category: any;
@@ -736,6 +755,17 @@ function TriviaResults({
     },
   } : null;
 
+  // Once the duel exists, the pinned primary sends it on WhatsApp (the panel
+  // above carries the code and "any other app").
+  const whatsappAction = sentDuel ? {
+    label: t('Envoyer sur WhatsApp', 'Voye sou WhatsApp'),
+    icon: <Icon as={Swords} color={C.onCoral} size="md" />,
+    onPress: async () => {
+      const message = await buildChallengeShareMessage({ categoryLabel: categoryName, score, total, url: sentDuel.url, lang: isCreole ? 'ht' : 'fr' });
+      await sendDuelWhatsApp(message);
+    },
+  } : null;
+
   return (
     <>
       <ShareCardCapture ref={shareRef} />
@@ -761,17 +791,19 @@ function TriviaResults({
             {days > 0 ? <RewardChip icon={<Icon as={Flame} color={C.coral} size="sm" />} label={t(`Série ${days} jours`, `Seri ${days} jou`)} /> : null}
           </>
         )}
-        primary={leadChallenge && challengeAction ? challengeAction : shareAction}
+        primary={whatsappAction ?? (leadChallenge && challengeAction ? challengeAction : shareAction)}
         secondary={[
           ...(leadChallenge ? [{ ...shareAction, icon: <Icon as={Share2} color={C.ink} size="md" /> }] : []),
           { label: t('Rejouer', 'Rejwe'), icon: <Icon as={RefreshCw} color={C.ink} size="md" />, onPress: onRetry },
-          ...(!leadChallenge && challengeAction ? [challengeAction] : []),
+          ...(!leadChallenge && challengeAction && !sentDuel ? [challengeAction] : []),
         ]}
         link={mistakes.length > 0
           ? { label: review ? t('Masquer mes erreurs', 'Kache erè m yo') : t(`Revoir mes erreurs (${mistakes.length})`, `Revize erè m yo (${mistakes.length})`), onPress: () => setReview((r) => !r) }
           : { label: t('Choisir un autre thème', 'Chwazi yon lòt tèm'), onPress: onChooseCategory }}
       >
-        {intent === 'challenge' ? (
+        {sentDuel && category?.id ? (
+          <DuelSendPanel code={sentDuel.code} categoryId={category.id} score={score} total={total} expiresAt={sentDuel.expiresAt} isCreole={isCreole} friend={duelFriend} />
+        ) : intent === 'challenge' ? (
           <Text style={[arenaType.body, { color: C.inkSoft, textAlign: 'center' }]}>
             {onChallenge
               ? t(
@@ -848,6 +880,8 @@ export default function TriviaScreen() {
   const [phase, setPhase] = useState<TriviaPhase>('hub');
   // Practice or friend challenge — carried from the host to the result (M1).
   const [intent, setIntent] = useState<TriviaIntent>('practice');
+  // Mes amis › Défier hands over the friend (uid + alias) with intent 'challenge'.
+  const [duelFriend, setDuelFriend] = useState<DuelFriend | null>(null);
   const startTrivia = useCallback((next?: TriviaIntent) => {
     setIntent(parseTriviaIntent(next));
     setSelectedCategory(null);
@@ -868,6 +902,8 @@ export default function TriviaScreen() {
   const [roundMistakes, setRoundMistakes] = useState<RoundMistake[]>([]);
   const [wasDailyReplay, setWasDailyReplay] = useState(false);
   const [freezeEarned, setFreezeEarned] = useState(false);
+  // The duel minted from the finished round (its waiting state on the result).
+  const [sentDuel, setSentDuel] = useState<CreatedChallenge | null>(null);
   // Transient hub note when the home deep-link lands after the daily is done.
   const [dailyDoneNote, setDailyDoneNote] = useState(false);
 
@@ -885,6 +921,7 @@ export default function TriviaScreen() {
   useEffect(() => {
     const unsub = navigation.addListener('tabPress', () => {
       setIntent('practice');
+      setDuelFriend(null);
       setPhase('hub');
       setSelectedGame(null);
       setSelectedCategory(null);
@@ -936,11 +973,26 @@ export default function TriviaScreen() {
   // once, then clear it so a later tab visit does not replay it.
   const routeIntent = route?.params?.intent;
   const routeNonce = route?.params?.nonce;
+  const routeDuelTheme: string | undefined = route?.params?.duelTheme;
   useEffect(() => {
     if (!routeIntent) return;
     startTrivia(parseTriviaIntent(routeIntent));
-    navigation.setParams({ intent: undefined, nonce: undefined });
-  }, [routeIntent, routeNonce, startTrivia, navigation]);
+    setDuelFriend(parseTriviaIntent(routeIntent) === 'challenge' ? cleanDuelFriend(route?.params?.friend) : null);
+    // A rematch from a duel result: that theme's duel round, straight away.
+    const cat = routeDuelTheme ? TRIVIA_CATEGORIES.find((c: any) => c.id === routeDuelTheme) : null;
+    if (cat && parseTriviaIntent(routeIntent) === 'challenge') {
+      const available = (TRIVIA_QUESTIONS as Record<string, any[]>)[cat.id]?.length ?? 0;
+      const n = roundSizeFor('challenge', available);
+      if (n) {
+        setSelectedCategory(cat);
+        setQuestions(prepareQuestions(cat.id, n));
+        setRoundSize(n);
+        setPhase('playing');
+      }
+    }
+    navigation.setParams({ intent: undefined, nonce: undefined, duelTheme: undefined, friend: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the friend rides with the nonce
+  }, [routeIntent, routeNonce, routeDuelTheme, startTrivia, navigation]);
 
   useEffect(() => {
     if (!dailyDoneNote) return;
@@ -974,13 +1026,8 @@ export default function TriviaScreen() {
       );
       return;
     }
-    await shareChallenge({
-      categoryLabel: isCreole ? (selectedCategory.nameHt ?? selectedCategory.name) : selectedCategory.name,
-      score: finalScore.score,
-      total: challengeIdxs.length,
-      url: created.url,
-      lang: isCreole ? 'ht' : 'fr',
-    });
+    // The waiting state takes over the result: the code, WhatsApp, any app.
+    setSentDuel(created);
   }, [challengeIdxs, selectedCategory, finalScore, isCreole]);
 
   // A theme opened from a Jeux tile returns to the hub, not to the theme list.
@@ -1034,6 +1081,7 @@ export default function TriviaScreen() {
       // knows whether this round was a 0-XP replay of a finished daily.
       const dailyReplay = isDailyRound && !!daily?.completedToday;
       setFinalScore({ score, total, picks });
+      setSentDuel(null);
       setRoundMistakes(mistakes);
       setWasDailyReplay(dailyReplay);
       setLastReward(null);
@@ -1095,6 +1143,7 @@ export default function TriviaScreen() {
 
   const exitToHub = useCallback(() => {
     setIntent('practice');
+    setDuelFriend(null);
     setPhase('hub');
     setSelectedGame(null);
     setSelectedCategory(null);
@@ -1213,6 +1262,7 @@ export default function TriviaScreen() {
           intent={intent}
           isAuthed={isAuthed}
           onSignIn={toggleAuthModal}
+          duelFriend={intent === 'challenge' ? duelFriend : null}
         />
       )}
 
@@ -1248,9 +1298,11 @@ export default function TriviaScreen() {
           freezeEarned={freezeEarned}
           onRetry={handleRetry}
           onChooseCategory={handleChooseCategory}
-          onChallenge={challengeIdxs ? handleChallenge : null}
+          onChallenge={challengeIdxs && !sentDuel ? handleChallenge : null}
+          sentDuel={sentDuel}
           isCreole={isCreole}
           intent={intent}
+          duelFriend={intent === 'challenge' ? duelFriend : null}
         />
       )}
     </SafeAreaView>

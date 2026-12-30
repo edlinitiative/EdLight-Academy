@@ -58,7 +58,7 @@ export default function CourseRail({
               <View>
                 {started ? <Bar pct={pct} style={{ marginTop: 8 }} /> : null}
                 {meta ? (
-                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: started ? 6 : 2, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                  <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.faint, marginTop: started ? 6 : 2, fontVariant: ['tabular-nums'] }} numberOfLines={2}>
                     {meta}
                   </Text>
                 ) : null}

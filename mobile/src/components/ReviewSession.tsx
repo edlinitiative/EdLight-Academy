@@ -134,7 +134,7 @@ export default function ReviewSession({
               <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink }}>
                 {t('Révision', 'Revizyon')}
               </Text>
-              <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginTop: 1 }}>{scopeLine}</Text>
+              <Text numberOfLines={2} style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.faint, marginTop: 1 }}>{scopeLine}</Text>
             </View>
             <TouchableOpacity
               onPress={onClose}

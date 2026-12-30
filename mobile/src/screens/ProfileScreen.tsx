@@ -19,9 +19,10 @@ import { useMyAvatar } from '../hooks/useMyAvatar';
 import PressableScale from '../components/ui/PressableScale';
 import Button from '../components/ui/Button';
 import { SettingsCard, SettingsRow } from '../components/profile/SettingsCard';
-import { TextLink, GuestBar, actionBarSpace, StatNumber, Label, ValueRow, META_SEP } from '../components/bd';
+import { TextLink, StatNumber, Label, ValueRow, META_SEP } from '../components/bd';
 import SectionTitle from '../components/ui/SectionTitle';
 import SubpageHeader, { HeaderIconButton } from '../components/ui/SubpageHeader';
+import GuestPrompt from '../components/ui/GuestPrompt';
 import IllustrationTile from '../components/illustrations/IllustrationTile';
 import { artFor } from '../components/illustrations/slots';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
@@ -64,6 +65,7 @@ import { reminderHourLabel } from '../services/notificationService';
 import { useStudyReminderHour } from '../hooks/useStudyReminderHour';
 import { masteryLabel } from '../utils/masteryScope';
 import Icon from '../components/ui/Icon';
+import FriendsProfileRow from '../components/friends/FriendsProfileRow';
 
 /**
  * Profil = who the student is (Ted, 2026-12-28: "like in Tikra, profile is
@@ -83,7 +85,6 @@ import Icon from '../components/ui/Icon';
 const GUTTER = 20;
 const GAP = 28;
 const AVATAR = 72;
-const GUEST_AVATAR = 48;
 
 // Bac séries only (PREFAC is a university track).
 const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
@@ -341,29 +342,15 @@ export default function ProfileScreen() {
         <View style={centerColumn}>{header}</View>
         <ScrollView alwaysBounceVertical={false}
           ref={scrollRef}
-          // The last row (Mon niveau) clears the bar's fade at rest (R18).
-          contentContainerStyle={[{ paddingBottom: actionBarSpace(insets.bottom) + 24 }, centerColumn]}
+          contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + 24 }, centerColumn]}
           showsVerticalScrollIndicator={false}
           onScroll={onScroll}
           scrollEventThrottle={16}
         >
 
-          {/* R10: the guest identity is one compact row (empty face + "Invité").
-              R16: a plain status row, not pressable: the bar below is the one sign-in. */}
+          {/* R6: the guest identity and the one sign-in, together (no bottom bar). */}
           <View style={{ paddingHorizontal: GUTTER, marginTop: 4 }}>
-            <View
-              accessible
-              accessibilityLabel={t('Invité', 'Envite')}
-              testID="profile-guest-row"
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}
-            >
-              <View style={{ width: GUEST_AVATAR, height: GUEST_AVATAR, borderRadius: GUEST_AVATAR / 2, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon as={UserIcon} size="lg" color={colors.faint} />
-              </View>
-              <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: colors.ink }}>
-                {t('Invité', 'Envite')}
-              </Text>
-            </View>
+            <GuestPrompt testID="profile-guest-row" variant="button" onPress={() => openAuth('signin')} />
           </View>
 
           {/* R20: a returning student opens Profil for progress: Mes progrès
@@ -400,8 +387,6 @@ export default function ProfileScreen() {
           {progressFirst ? null : guestProgress}
         </ScrollView>
 
-        {/* The account ask at the bottom, in thumb reach: the A guest bar (Ted, 2026-12-28). */}
-        <GuestBar onPress={() => openAuth('signin')} />
         {minutesSheet}
         {reminderSheet}
         {trackSheet}
@@ -643,7 +628,7 @@ export default function ProfileScreen() {
               : changeSchoolLabel}
             iconNode={school ? <SchoolCrest name={schoolRank?.label || school} size={32} /> : undefined}
             icon={school ? undefined : School}
-            title={<Text numberOfLines={1} style={bodyRow}>{school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}</Text>}
+            title={<Text numberOfLines={2} style={bodyRow}>{school ? (schoolRank?.label || school) : (savingSchool ? t('Enregistrement…', 'Ap anrejistre…') : changeSchoolLabel)}</Text>}
             value={school && schoolRank ? ordinal(schoolRank.rank, isCreole) : undefined}
             valueSuffix={school && schoolRank ? `/${schoolRank.of}` : undefined}
             last
@@ -710,6 +695,7 @@ export default function ProfileScreen() {
         {/* Mon espace (pack 26): the downloads and Réglages, one row each. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Mon espace', 'Espas mwen')}>
+            <FriendsProfileRow />
             <SettingsRow icon={Download} label={t('Téléchargements', 'Telechajman')} sublabel={t('Hors ligne', 'San entènèt')}
               onPress={() => navigation.navigate('Exams', { screen: 'OfflinePacks', params: { kind: 'exam' }, initial: false })} />
             <SettingsRow icon={SettingsIcon} label={t('Réglages', 'Paramèt')} sublabel={t('Langue, thème, compte, confidentialité', 'Lang, tèm, kont, konfidansyalite')}

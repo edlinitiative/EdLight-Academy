@@ -36,6 +36,7 @@ import { eraseCompetitionAccount } from '../_lib/competitionAccountDeletion';
 import { eraseClassAccount } from '../_lib/classSpaces';
 import { eraseProgressShares } from '../_lib/progressShare';
 import { eraseAmbassadorAccount } from '../_lib/ambassadors';
+import { eraseFriendsAccount } from '../_lib/friends';
 
 /** Delete an array of doc refs in chunked batches (Firestore caps at 500/batch). */
 async function deleteRefs(db: FirebaseFirestore.Firestore, refs: FirebaseFirestore.DocumentReference[]) {
@@ -87,6 +88,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   // Parent progress links stop working; ambassador/recruit links are pseudonymized.
   await step('progress_shares', () => eraseProgressShares(db, uid));
   await step('ambassadors', () => eraseAmbassadorAccount(db, uid));
+
+  // Friendships on BOTH sides, requests, friend code, contact index (reads users/{uid}/friends).
+  await step('friends', () => eraseFriendsAccount(db, uid));
 
   await step('user_tree', () => db.recursiveDelete(db.collection('users').doc(uid)));
 

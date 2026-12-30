@@ -15,7 +15,7 @@
 import React from 'react';
 import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { ArrowLeft, Check, CircleSlash, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
+import { Check, CircleSlash, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react-native';
 import PressableScale from '../ui/PressableScale';
 import { arenaBoard as C, arenaType, arenaRadius, ARENA_TOUCH } from '../../theme/arenaTheme';
 import { fonts, useColorScheme } from '../../theme/theme';
@@ -24,6 +24,7 @@ import type { EventStatus, LivePhase } from '../../utils/arenaViewState';
 import useNightStatusBar from './useNightStatusBar';
 import { statusLabelText, type StatusLabel } from '../../utils/arenaStatus';
 import AppIcon from '../ui/Icon';
+import SubpageHeader from '../ui/SubpageHeader';
 import { CORNER } from '../../theme/theme';
 
 type T = (fr: string, ht: string) => string;
@@ -75,36 +76,17 @@ export function ArenaHeader({
   right?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  // R6 (Dec 29): the Arène header IS the shared SubpageHeader, on the Arène page colour.
   return (
-    <View style={[{ paddingBottom: title ? 8 : 0 }, style]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: ARENA_GUTTER - 12, gap: 4 }}>
-        {onBack ? (
-          <PressableScale
-            onPress={onBack}
-            pressedScale={0.94}
-            accessibilityRole="button"
-            accessibilityLabel={backLabel}
-            hitSlop={4}
-            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <AppIcon as={ArrowLeft} color={C.ink} size="lg" />
-          </PressableScale>
-        ) : <View style={{ width: 12 }} />}
-        <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted }}>
-          {crumb ?? ''}
-        </Text>
-        {right}
-      </View>
-      {title ? (
-        <Text
-          accessibilityRole="header"
-          numberOfLines={2}
-          style={{ paddingHorizontal: ARENA_GUTTER, marginTop: 2, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: C.ink }}
-        >
-          {title}
-        </Text>
-      ) : null}
-    </View>
+    <SubpageHeader
+      back={!!onBack}
+      onBack={onBack}
+      backLabel={backLabel}
+      crumb={crumb}
+      title={title}
+      right={right}
+      style={[{ backgroundColor: C.bg }, style]}
+    />
   );
 }
 

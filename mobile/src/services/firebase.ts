@@ -238,6 +238,8 @@ export type NotificationPrefs = {
   competitionUpdates?: boolean;
   /** Gates the championship announced / doors-open pushes (api/arena/_announce.ts). */
   arenaAnnouncements?: boolean;
+  /** Gates Mes amis pushes: request received / accepted (api/_lib/friendsNotify.ts). */
+  friendUpdates?: boolean;
   /** This phone schedules Mon plan's daily study reminder itself at this hour
    *  (null = the student switched it off). Lets api/daily-nudge.ts skip its
    *  push so the student is not reminded twice. */
@@ -258,6 +260,7 @@ export async function getNotificationPrefs(uid: string): Promise<NotificationPre
     emailNotifications: d.emailNotifications !== false,
     competitionUpdates: d.competitionUpdates !== false,
     arenaAnnouncements: d.arenaAnnouncements !== false,
+    friendUpdates: d.friendUpdates !== false,
   };
 }
 
