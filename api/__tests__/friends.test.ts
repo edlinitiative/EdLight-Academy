@@ -8,8 +8,8 @@ import { FakeDb } from './helpers/fakeFirestore';
 import {
   canInvite, cancel, eraseFriendsAccount, findByCode, matchContacts, overview, ownContactHashes,
   rankSuggestions, removeFriend, respond, sendRequest, suggestions, updateSettings, FriendsError,
-  blockStudent, unblockStudent, listBlocked, isBlockedEitherWay,
-  DECLINE_COOLDOWN_MS, type CandidateFacts, type FriendEvent,
+  blockStudent, unblockStudent, listBlocked, isBlockedEitherWay, nextSchoolKey,
+  DECLINE_COOLDOWN_MS, SCHOOL_KEY_COOLDOWN_MS, type CandidateFacts, type FriendEvent,
 } from '../_lib/friends';
 import { contactHashInput, normalizeEmail, normalizePhone } from '../../shared/friends';
 
@@ -176,7 +176,9 @@ describe('contact matching', () => {
     const uploaded = [hash(normalizePhone('3712-3456')!), hash(normalizeEmail('cam@x.org')!), 'not-a-hash'];
     const { matches } = await matchContacts(db, 'ana', uploaded);
     expect(matches).toEqual([{ uid: 'ben', alias: 'Ben', avatar: null, school: 'Lycée Pétion', relation: 'none' }]);
-    expect([...db.store.keys()].sort()).toEqual(before);
+    // The only new doc is ana's own profile carrying her trusted school key.
+    expect([...db.store.keys()].filter((k) => k !== 'friendProfiles/ana').sort()).toEqual(before);
+    expect(Object.keys(db.store.get('friendProfiles/ana')).sort()).toEqual(['schoolKey', 'schoolKeySetAt']);
     expect(JSON.stringify([...db.store.values()])).not.toContain(uploaded[1]);
   });
 
@@ -203,12 +205,16 @@ it('account deletion erases both sides, requests, code and contact index', async
   await sendRequest(db, 'ana', 'ben', 'code', NOW);
   await respond(db, 'ben', 'ana_ben', true, NOW);
   await sendRequest(db, 'ben', 'cam', 'code', NOW);
+  await respond(db, 'cam', 'ben_cam', false, NOW);
+  expect(db.store.has('friendCooldowns/ben_cam')).toBe(true);
   await blockStudent(db, 'ben', 'cam', NOW);
   await blockStudent(db, 'cam', 'ben', NOW);
   db.store.set('friendPushLog/ben_ana_request', { from: 'ben', to: 'ana', kind: 'request', at: NOW });
   await eraseFriendsAccount(db, 'ben');
   const left = [...db.store.keys()].filter((k) => /friend|contactIndex/i.test(k));
-  expect(left).toEqual([]);
+  // Only the other students' own profiles remain, and none of them mentions ben.
+  expect(left.sort()).toEqual(['friendProfiles/ana', 'friendProfiles/cam']);
+  expect(JSON.stringify(left.map((k) => db.store.get(k)))).not.toMatch(/ben/);
   expect(db.store.has(`friendCodes/${code}`)).toBe(false);
 });
 
@@ -289,5 +295,131 @@ describe('friend events (push hooks)', () => {
   it('a failing notifier never fails the request', async () => {
     const r = await sendRequest(db, 'ana', 'ben', 'code', NOW, async () => { throw new Error('push down'); });
     expect(r.outcome).toBe('sent');
+  });
+});
+
+describe('security review fixes', () => {
+  describe('block snapshots (no PII lookup through "Bloqués")', () => {
+    it('blocking an arbitrary uid stores and lists no card, even for a hidden "Personne" student', async () => {
+      student(db, 'zed', { alias: 'Zed', school: 'Lycée Secret', hidden: true });
+      await updateSettings(db, 'zed', { whoCanInvite: 'nobody' }, NOW, async () => ({}));
+      expect(await blockStudent(db, 'ana', 'zed', NOW)).toEqual({ ok: true });
+      expect(db.store.get('friendBlocks/ana_zed')).toEqual({ blocker: 'ana', blocked: 'zed', createdAt: NOW, card: null });
+      const { blocked } = await listBlocked(db, 'ana');
+      expect(blocked).toEqual([{ uid: 'zed', alias: null, avatar: null, school: null, blockedAt: NOW }]);
+      expect(JSON.stringify(blocked)).not.toMatch(/Zed|Secret/);
+    });
+
+    it('a friend or a request either way snapshots the full card at block time, never a live lookup', async () => {
+      await sendRequest(db, 'cam', 'ana', 'code', NOW);
+      await blockStudent(db, 'ana', 'cam', NOW);
+      // cam changes alias and school later: the list keeps what ana saw.
+      student(db, 'cam', { alias: 'Nouveau', school: 'Autre École' });
+      expect((await listBlocked(db, 'ana')).blocked).toEqual([{ uid: 'cam', alias: 'Cam', avatar: null, school: 'Collège Canado', blockedAt: NOW }]);
+    });
+
+    it('a friend code the caller resolved snapshots the card; a wrong code does not', async () => {
+      student(db, 'zed', { alias: 'Zed', school: 'Lycée Secret' });
+      await updateSettings(db, 'zed', { whoCanInvite: 'nobody' }, NOW, async () => ({}));
+      const { code } = await overview(db, 'zed', NOW);
+      await blockStudent(db, 'ana', 'zed', NOW, 'ZZZZZZ');
+      expect(db.store.get('friendBlocks/ana_zed').card).toBeNull();
+      await unblockStudent(db, 'ana', 'zed');
+      await blockStudent(db, 'ana', 'zed', NOW, code);
+      expect(db.store.get('friendBlocks/ana_zed').card).toEqual({ alias: 'Zed', avatar: null, school: 'Lycée Secret' });
+    });
+
+    it('a current suggestion snapshots the suggested card', async () => {
+      await blockStudent(db, 'ana', 'ben', NOW); // ben is a schoolmate on the board
+      expect(db.store.get('friendBlocks/ana_ben').card).toEqual({ alias: 'Ben', avatar: null, school: 'Lycée Pétion' });
+    });
+
+    it('a shared duel snapshots only the name the duel published, never the school', async () => {
+      student(db, 'zed', { alias: 'Zed', school: 'Lycée Secret', hidden: true });
+      await updateSettings(db, 'zed', { whoCanInvite: 'nobody' }, NOW, async () => ({}));
+      db.store.set('challenges/C1', { challengerUid: 'zed', challengerName: 'Zed Z.', opponent: { uid: 'ana', name: 'Ana', score: 2 } });
+      await blockStudent(db, 'ana', 'zed', NOW);
+      expect(db.store.get('friendBlocks/ana_zed').card).toEqual({ alias: 'Zed Z.', avatar: null, school: null });
+    });
+
+    it('re-blocking keeps the first snapshot', async () => {
+      await sendRequest(db, 'cam', 'ana', 'code', NOW);
+      await blockStudent(db, 'ana', 'cam', NOW);
+      await blockStudent(db, 'ana', 'cam', NOW + 5);
+      expect(db.store.get('friendBlocks/ana_cam')).toMatchObject({ createdAt: NOW, card: { alias: 'Cam' } });
+    });
+
+    it('a legacy block doc without a card lists no card', async () => {
+      db.store.set('friendBlocks/ana_cam', { blocker: 'ana', blocked: 'cam', createdAt: NOW });
+      expect((await listBlocked(db, 'ana')).blocked).toEqual([{ uid: 'cam', alias: null, avatar: null, school: null, blockedAt: NOW }]);
+    });
+  });
+
+  describe('"Mon école" authorizes on the server-written school key', () => {
+    it('editing leaderboard.school to the target school does not pass a school-only policy', async () => {
+      await updateSettings(db, 'ben', { whoCanInvite: 'school' }, NOW, async () => ({}));
+      await overview(db, 'cam', NOW); // cam's trusted key: Collège Canado
+      student(db, 'cam', { alias: 'Cam', school: 'Lycée Pétion' }); // client-side edit
+      await expect(sendRequest(db, 'cam', 'ben', 'code', NOW + 1000)).rejects.toThrow('not_accepting');
+      expect(db.store.get('friendProfiles/cam').schoolKey).not.toBe(db.store.get('friendProfiles/ben').schoolKey);
+      // After the cooldown the move is honoured.
+      expect(await sendRequest(db, 'cam', 'ben', 'code', NOW + SCHOOL_KEY_COOLDOWN_MS + 1)).toEqual({ outcome: 'sent' });
+    });
+
+    it('a target with no trusted key is never reachable through "Mon école"', async () => {
+      db.store.set('friendProfiles/ben', { code: 'ABCDEF', whoCanInvite: 'school', findableByContact: false, contactHashes: [] });
+      await expect(sendRequest(db, 'ana', 'ben', 'code', NOW)).rejects.toThrow('not_accepting');
+    });
+
+    it('nextSchoolKey: first set, same, cooldown, then change; clearing never resets', () => {
+      const D = SCHOOL_KEY_COOLDOWN_MS;
+      expect(nextSchoolKey({ schoolKey: null, setAt: 0 }, 'a', 5)).toEqual({ schoolKey: 'a', setAt: 5, changed: true });
+      expect(nextSchoolKey({ schoolKey: 'a', setAt: 5 }, 'a', 9)).toEqual({ schoolKey: 'a', setAt: 5, changed: false });
+      expect(nextSchoolKey({ schoolKey: 'a', setAt: 5 }, 'b', 5 + D - 1)).toEqual({ schoolKey: 'a', setAt: 5, changed: false });
+      expect(nextSchoolKey({ schoolKey: 'a', setAt: 5 }, 'b', 5 + D)).toEqual({ schoolKey: 'b', setAt: 5 + D, changed: true });
+      expect(nextSchoolKey({ schoolKey: 'a', setAt: 5 }, null, 5 + D)).toEqual({ schoolKey: 'a', setAt: 5, changed: false });
+    });
+
+    it('suggestions and contact matches use the trusted keys too', async () => {
+      await updateSettings(db, 'ben', { whoCanInvite: 'school', findableByContact: true }, NOW, async () => ({ email: 'ben@x.org', emailVerified: true }));
+      await overview(db, 'cam', NOW);
+      student(db, 'cam', { alias: 'Cam', school: 'Lycée Pétion' });
+      expect((await suggestions(db, 'cam', NOW + 1)).suggestions.map((s) => s.uid)).not.toContain('ben');
+      expect((await matchContacts(db, 'cam', [hash('ben@x.org')], NOW + 1)).matches).toEqual([]);
+      expect((await matchContacts(db, 'ana', [hash('ben@x.org')], NOW + 1)).matches.map((m) => m.uid)).toEqual(['ben']);
+    });
+  });
+
+  describe('decline cooldown survives remove / block / unblock', () => {
+    it('block then unblock by the sender does not reset the 30 days', async () => {
+      await sendRequest(db, 'ana', 'ben', 'code', NOW);
+      await respond(db, 'ben', 'ana_ben', false, NOW);
+      expect(db.store.get('friendCooldowns/ana_ben')).toEqual({ from: 'ana', to: 'ben', until: NOW + DECLINE_COOLDOWN_MS });
+      await blockStudent(db, 'ana', 'ben', NOW + 1);
+      await unblockStudent(db, 'ana', 'ben');
+      expect(db.store.has('friendRequests/ana_ben')).toBe(false);
+      expect(await sendRequest(db, 'ana', 'ben', 'code', NOW + 2)).toEqual({ outcome: 'sent' });
+      expect(db.store.has('friendRequests/ana_ben')).toBe(false); // silent: nothing reached ben
+      expect((await overview(db, 'ben', NOW)).incoming).toEqual([]);
+      await sendRequest(db, 'ana', 'ben', 'code', NOW + DECLINE_COOLDOWN_MS);
+      expect(db.store.get('friendRequests/ana_ben')?.status).toBe('pending');
+    });
+
+    it('removeFriend is not_found without a friendship and never deletes a declined request', async () => {
+      await sendRequest(db, 'ana', 'ben', 'code', NOW);
+      await respond(db, 'ben', 'ana_ben', false, NOW);
+      await expect(removeFriend(db, 'ana', 'ben')).rejects.toThrow('not_found');
+      expect(db.store.get('friendRequests/ana_ben')?.status).toBe('declined');
+      expect(await sendRequest(db, 'ana', 'ben', 'code', NOW + 1)).toEqual({ outcome: 'sent' });
+      expect(db.store.get('friendRequests/ana_ben')?.status).toBe('declined');
+      await expect(removeFriend(db, 'ana', 'ana')).rejects.toThrow('invalid_input');
+    });
+
+    it('removeFriend still ends a real friendship on both sides', async () => {
+      await sendRequest(db, 'ana', 'ben', 'code', NOW);
+      await respond(db, 'ben', 'ana_ben', true, NOW);
+      expect(await removeFriend(db, 'ana', 'ben')).toEqual({ ok: true });
+      expect(db.store.has('users/ana/friends/ben') || db.store.has('users/ben/friends/ana') || db.store.has('friendRequests/ana_ben')).toBe(false);
+    });
   });
 });

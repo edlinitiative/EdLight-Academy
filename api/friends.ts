@@ -14,7 +14,8 @@
  *   suggestions                    → { suggestions }
  *   contacts    { hashes: string[] } → { matches }   hashes never stored
  *   settings    { whoCanInvite?, findableByContact? } → settings
- *   block       { uid }            → { ok }   ends friendship + requests both ways
+ *   block       { uid, code? }     → { ok }   ends friendship + requests both ways; `code` = the
+ *                                            friend code they found the student by (card snapshot)
  *   unblock     { uid }            → { ok }
  *   blocked                        → { blocked }   Réglages › Bloqués
  *
@@ -57,17 +58,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let out: unknown;
     switch (action) {
       case 'overview': out = await overview(db, uid, now); break;
-      case 'find': out = await findByCode(db, uid, body.code); break;
+      case 'find': out = await findByCode(db, uid, body.code, now); break;
       case 'send': out = await sendRequest(db, uid, body.uid, body.via, now, friendNotifier(db)); break;
       case 'accept': out = await respond(db, uid, body.id, true, now, friendNotifier(db)); break;
       case 'decline': out = await respond(db, uid, body.id, false, now); break;
       case 'cancel': out = await cancel(db, uid, body.id); break;
       case 'remove': out = await removeFriend(db, uid, body.uid); break;
-      case 'suggestions': out = await suggestions(db, uid); break;
-      case 'block': out = await blockStudent(db, uid, body.uid, now); break;
+      case 'suggestions': out = await suggestions(db, uid, now); break;
+      case 'block': out = await blockStudent(db, uid, body.uid, now, body.code); break;
       case 'unblock': out = await unblockStudent(db, uid, body.uid); break;
       case 'blocked': out = await listBlocked(db, uid); break;
-      case 'contacts': out = await matchContacts(db, uid, body.hashes); break;
+      case 'contacts': out = await matchContacts(db, uid, body.hashes, now); break;
       case 'settings':
         out = await updateSettings(db, uid, body, now, async () => {
           const u = await getAuthAdmin().getUser(uid);

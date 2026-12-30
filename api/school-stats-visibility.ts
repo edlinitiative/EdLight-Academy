@@ -6,8 +6,9 @@
  *
  * Saves `users/{uid}.showInSchoolTop` (the field the nightly
  * api/cron-school-stats.ts reads) and, when the student hides, removes their
- * row from their school's current `schoolStats` document AT ONCE instead of at
- * the next nightly run. Showing again only takes effect at the next run (the
+ * row AT ONCE instead of at the next nightly run, from the `schoolStats`
+ * document the cron listed them in (server-only `schoolStatsMembers/{uid}`)
+ * and from the one their current profile school maps to. Showing again only takes effect at the next run (the
  * row is rebuilt from the data, never re-added by hand).
  *
  * The student's school comes from their own profile, never from the body, so
@@ -28,21 +29,36 @@ export type VisibilityDb = {
 export async function setSchoolTopVisibility(db: VisibilityDb, uid: string, show: boolean): Promise<{ removed: boolean }> {
   await db.doc(`users/${uid}`).set({ showInSchoolTop: show }, { merge: true });
   if (show) return { removed: false };
-  const profile = await db.doc(`users/${uid}/gamification/profile`).get();
+  // Every document the row can be in: the one the cron last listed them in
+  // (schoolStatsMembers, server-written — exact even if the student changed
+  // school since), and the one their current profile school maps to (rows
+  // published before that map existed).
+  const [member, profile] = await Promise.all([
+    db.doc(`schoolStatsMembers/${uid}`).get(),
+    db.doc(`users/${uid}/gamification/profile`).get(),
+  ]);
   const school = profile.exists ? ((profile.get('leaderboard') ?? {}) as { school?: unknown }).school : null;
-  const id = schoolStatsId(typeof school === 'string' ? school : '');
-  if (!id) return { removed: false };
-  const ref = db.doc(`schoolStats/${id}`);
+  const mapped = member.exists ? member.get('statsId') : null;
+  const ids = [...new Set([
+    typeof mapped === 'string' ? mapped : '',
+    schoolStatsId(typeof school === 'string' ? school : ''),
+  ].filter((id) => id && !id.includes('/')))];
+  if (!ids.length) return { removed: false };
+  const refs = ids.map((id) => db.doc(`schoolStats/${id}`));
   return db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) return { removed: false };
-    const weekId = String(snap.get('weekId') ?? '');
-    const top = (snap.get('topStudents') ?? []) as Array<{ tag?: string }>;
-    const tag = memberTag(uid, weekId);
-    const kept = Array.isArray(top) ? top.filter((s) => s?.tag !== tag) : [];
-    if (!Array.isArray(top) || kept.length === top.length) return { removed: false };
-    tx.update(ref, { topStudents: kept });
-    return { removed: true };
+    const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+    let removed = false;
+    snaps.forEach((snap, i) => {
+      if (!snap.exists) return;
+      const tag = memberTag(uid, String(snap.get('weekId') ?? ''));
+      const top = snap.get('topStudents');
+      if (!Array.isArray(top)) return;
+      const kept = (top as Array<{ tag?: string }>).filter((s) => s?.tag !== tag);
+      if (kept.length === top.length) return;
+      tx.update(refs[i], { topStudents: kept });
+      removed = true;
+    });
+    return { removed };
   });
 }
 

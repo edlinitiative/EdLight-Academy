@@ -165,6 +165,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // Which school document the cron listed a student in (uid → statsId), so
+    // "Me masquer" removes the right row. Server only: it links a uid to a
+    // school and must never be listable.
+    match /schoolStatsMembers/{uid} {
+      allow read, write: if false;
+    }
 
     // Weekly XP leaderboard (leaderboards/{weekId}/entries/{uid}).
     // The board is public — entries are opt-in and only contain a chosen
@@ -404,6 +410,8 @@ service cloud.firestore {
       allow write: if false;
     }
     // Your friend code and privacy settings: you may read yours, nobody else's.
+    // Never client-writable: `schoolKey` (the school "Mon école" invites are
+    // authorized on) is set by the API only, under a change cooldown.
     match /friendProfiles/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
@@ -422,6 +430,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
     match /friendPushLog/{logId} {
+      allow read, write: if false;
+    }
+    // Decline cooldowns (30 days, silent): server only. Reading one would tell
+    // a sender they were declined.
+    match /friendCooldowns/{pairId} {
       allow read, write: if false;
     }
 

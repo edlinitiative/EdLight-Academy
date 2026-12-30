@@ -123,7 +123,7 @@ describe('cron-school-stats handler', () => {
     await handler({ method: 'POST', headers: { 'x-cron-secret': 's3cret' } } as any, r);
     expect(r.statusCode).toBe(200);
     spy.mockRestore();
-    expect(r.body).toEqual({ ok: true, weekId: WEEK, active: 6, detailed: 6, capped: false, schools: 1, regions: 1, deleted: 0 });
+    expect(r.body).toEqual({ ok: true, weekId: WEEK, active: 6, detailed: 6, capped: false, schools: 1, regions: 1, deleted: 0, listed: 5 });
   });
 });
 
@@ -188,6 +188,17 @@ describe('runSchoolStats', () => {
     const out = await runSchoolStats(f.db as any, NOW);
     expect(f.deletes.sort()).toEqual(['regionStats/nord', 'schoolStats/old school']);
     expect(out.deleted).toBe(2);
+  });
+
+  it('maps each listed student to the document they are listed in (server only), and drops stale rows', async () => {
+    const store = { ...seed(6, 'Lycée Pétion', 'u', (i) => (i === 4 ? { user: { showInSchoolTop: false } } : {})), 'schoolStatsMembers/gone': { statsId: 'old school', weekId: 'x' } };
+    const f = fakeDb(store);
+    const out = await runSchoolStats(f.db as any, NOW);
+    const members = f.sets.filter((s) => s.path.startsWith('schoolStatsMembers/'));
+    expect(members.map((m) => m.path).sort()).toEqual(['u0', 'u1', 'u2', 'u3', 'u5'].map((u) => `schoolStatsMembers/${u}`));
+    expect(members[0].data).toEqual({ statsId: 'lycee petion', weekId: WEEK, updatedAt: NOW });
+    expect(f.deletes).toEqual(['schoolStatsMembers/gone']);
+    expect(out).toMatchObject({ deleted: 0, listed: 5 });
   });
 
   it('a stale streak counts as 0', async () => {

@@ -21,12 +21,18 @@
  * write) and deletes the documents of schools/regions that fell under the
  * threshold, so a stale snapshot never lingers.
  *
+ * Also writes the server-only `schoolStatsMembers/{uid}` { statsId, weekId }
+ * for every student listed in a topStudents row, and deletes the rows of
+ * students no longer listed: api/school-stats-visibility.ts uses it to remove
+ * a student's row from the exact document this run put it in, even when their
+ * profile school has changed since.
+ *
  * Protected by CRON_SECRET like the other crons. Returns counts only.
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getDb } from './_lib/firebaseAdmin';
 import {
-  buildSchoolStats, schoolStatsId, subjectOfCourseId, SCHOOL_STATS_MIN, type StudentFacts,
+  buildSchoolStats, memberTag, schoolStatsId, subjectOfCourseId, SCHOOL_STATS_MIN, type StudentFacts,
 } from '../shared/schoolStats';
 
 /** Most board entries read per run (bounds the read cost). */
@@ -212,15 +218,29 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
 
   // 3. Aggregate (all the privacy rules live in buildSchoolStats) and write.
   const { schools, regions } = buildSchoolStats([...facts.values()], { weekId, now, min });
-  const [oldSchools, oldRegions] = await Promise.all([
+  const [oldSchools, oldRegions, oldMembers] = await Promise.all([
     db.collection('schoolStats').select().limit(10_000).get(),
     db.collection('regionStats').select().limit(1_000).get(),
+    db.collection('schoolStatsMembers').select().limit(50_000).get(),
   ]);
+  // Who is listed where (server-only map, never published).
+  const uidByTag = new Map<string, string>();
+  for (const uid of facts.keys()) uidByTag.set(memberTag(uid, weekId), uid);
+  const members = new Map<string, string>();
+  for (const [id, doc] of Object.entries(schools)) {
+    for (const t of doc.topStudents ?? []) {
+      const uid = uidByTag.get(t.tag);
+      if (uid) members.set(uid, id);
+    }
+  }
   const ops: Array<{ kind: 'set' | 'delete'; path: string; data?: unknown }> = [];
   for (const [id, doc] of Object.entries(schools)) ops.push({ kind: 'set', path: `schoolStats/${id}`, data: doc });
   for (const [id, doc] of Object.entries(regions)) ops.push({ kind: 'set', path: `regionStats/${id}`, data: doc });
   for (const d of oldSchools.docs) if (!schools[d.id]) ops.push({ kind: 'delete', path: `schoolStats/${d.id}` });
   for (const d of oldRegions.docs) if (!regions[d.id]) ops.push({ kind: 'delete', path: `regionStats/${d.id}` });
+  const deleted = ops.filter((o) => o.kind === 'delete').length;
+  for (const [uid, statsId] of members) ops.push({ kind: 'set', path: `schoolStatsMembers/${uid}`, data: { statsId, weekId, updatedAt: now } });
+  for (const d of oldMembers.docs) if (!members.has(d.id)) ops.push({ kind: 'delete', path: `schoolStatsMembers/${d.id}` });
   for (let i = 0; i < ops.length; i += 400) {
     const b = db.batch();
     for (const op of ops.slice(i, i + 400)) {
@@ -236,7 +256,8 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
     capped,
     schools: Object.keys(schools).length,
     regions: Object.keys(regions).length,
-    deleted: ops.filter((o) => o.kind === 'delete').length,
+    deleted,
+    listed: members.size,
   };
 }
 

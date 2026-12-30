@@ -72,6 +72,33 @@ it('hide with no school or not listed: only the field', async () => {
   expect(g.writes.map((w) => w.path)).toEqual(['users/stranger']);
 });
 
+it('hide after changing school: removes the row from the doc the cron listed me in (schoolStatsMembers)', async () => {
+  const store: Record<string, any> = {
+    ...school(),
+    // The profile now says another school; the published row is still at Pétion.
+    'users/me/gamification/profile': { leaderboard: { school: 'Collège Canado' } },
+    'schoolStatsMembers/me': { statsId: 'lycee petion', weekId: WEEK },
+    'schoolStats/college canado': { weekId: WEEK, topStudents: [{ tag: memberTag('x', WEEK), alias: 'X' }] },
+  };
+  const f = fakeDb(store);
+  expect(await setSchoolTopVisibility(f.db as any, 'me', false)).toEqual({ removed: true });
+  expect(f.store['schoolStats/lycee petion'].topStudents.map((s: any) => s.alias)).toEqual(['Autre A.']);
+  expect(f.store['schoolStats/college canado'].topStudents.map((s: any) => s.alias)).toEqual(['X']);
+});
+
+it('hide removes the row from both candidate docs when both carry it', async () => {
+  const store: Record<string, any> = {
+    ...school(),
+    'users/me/gamification/profile': { leaderboard: { school: 'Collège Canado' } },
+    'schoolStatsMembers/me': { statsId: 'lycee petion', weekId: WEEK },
+    'schoolStats/college canado': { weekId: WEEK, topStudents: [{ tag: memberTag('me', WEEK), alias: 'Moi M.' }] },
+  };
+  const f = fakeDb(store);
+  expect(await setSchoolTopVisibility(f.db as any, 'me', false)).toEqual({ removed: true });
+  expect(f.store['schoolStats/lycee petion'].topStudents).toHaveLength(1);
+  expect(f.store['schoolStats/college canado'].topStudents).toEqual([]);
+});
+
 describe('handler', () => {
   it('405 on GET, 400 on a bad body, 200 for a signed-in POST', async () => {
     const r = res();

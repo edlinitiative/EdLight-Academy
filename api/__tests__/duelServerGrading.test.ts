@@ -114,10 +114,21 @@ describe('create + accept', () => {
 });
 
 describe('Mes amis › Bloquer', () => {
-  it('a blocked student can not play the blocker’s duel', async () => {
+  it('a blocked student can not play the blocker’s duel, and is only told it expired', async () => {
     mockUid = 'chal';
     const c = await call(createHandler, { categoryId: 'capitals', questionIdxs: idxs, score: 1, answers: ['Paris', 'faux', null], bankHash: HASH });
     mockDb.store.set('friendBlocks/chal_opp', { blocker: 'chal', blocked: 'opp', createdAt: 1 });
+    mockUid = 'opp';
+    const a = await call(acceptHandler, { code: c.body.code, score: 3, answers: ['Paris', '4', null], bankHash: HASH });
+    expect(a).toEqual({ status: 410, body: { error: 'expired' } });
+    expect(JSON.stringify(a)).not.toMatch(/block/);
+    expect((mockDb.store.get(`challenges/${c.body.code}`) as any).opponent).toBeNull();
+  });
+
+  it('the blocker opening a duel of someone they blocked is told "blocked"', async () => {
+    mockUid = 'chal';
+    const c = await call(createHandler, { categoryId: 'capitals', questionIdxs: idxs, score: 1, answers: ['Paris', 'faux', null], bankHash: HASH });
+    mockDb.store.set('friendBlocks/opp_chal', { blocker: 'opp', blocked: 'chal', createdAt: 1 });
     mockUid = 'opp';
     const a = await call(acceptHandler, { code: c.body.code, score: 3, answers: ['Paris', '4', null], bankHash: HASH });
     expect(a).toEqual({ status: 403, body: { error: 'blocked' } });

@@ -14,15 +14,29 @@
  * to their own friend docs / requests and deny all client writes.
  *
  * Collections
- *   friendProfiles/{uid}        { code, whoCanInvite, findableByContact, contactHashes[], updatedAt }
+ *   friendProfiles/{uid}        { code, whoCanInvite, findableByContact, contactHashes[], updatedAt,
+ *                                 schoolKey, schoolKeySetAt }
  *                               owner may read (their settings), server writes.
+ *                               `schoolKey` is the ONLY school "Mon école" invites
+ *                               are authorized on: copied by the server from the
+ *                               student's profile school, and changeable at most
+ *                               once per SCHOOL_KEY_COOLDOWN_MS, so editing the
+ *                               client-writable leaderboard.school can't hop
+ *                               from school to school to reach "Mon école" students.
  *   friendCodes/{code}          { uid } — server only.
  *   contactIndex/{sha256}       { uid } — server only; only for opted-in students,
  *                               only for VERIFIED identifiers on their auth account.
  *   users/{uid}/friends/{fuid}  { since, via } — mutual, created on accept.
  *   friendRequests/{from_to}    { from, to, status, via, createdAt, updatedAt }
  *                               status: pending | declined | accepted.
- *   friendBlocks/{blocker_blocked} { blocker, blocked, createdAt } — server only.
+ *   friendCooldowns/{from_to}   { from, to, until } — server only. Written on decline;
+ *                               remove / block / unblock never touch it, so none of
+ *                               them can reset the 30-day re-send cooldown.
+ *   friendBlocks/{blocker_blocked} { blocker, blocked, createdAt, card } — server only.
+ *                               `card` is a snapshot of what the blocker was
+ *                               entitled to see when they blocked (null when they
+ *                               had no relation), so "Bloqués" can never be used
+ *                               to look up an arbitrary student.
  *                               Blocking ends the friendship and every request
  *                               both ways; while it stands neither student can
  *                               invite, suggest or match the other, and the
@@ -58,6 +72,8 @@ export class FriendsError extends Error {
 
 /** A declined request can't be re-sent for this long (the sender is not told). */
 export const DECLINE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+/** The invite-trusted school (friendProfiles.schoolKey) changes at most this often. */
+export const SCHOOL_KEY_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 export const MAX_SUGGESTIONS = 20;
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -69,6 +85,7 @@ export function cleanUid(v: unknown): string {
 
 const requestId = (from: string, to: string) => `${from}_${to}`;
 const blockId = (blocker: string, blocked: string) => `${blocker}_${blocked}`;
+const cooldownId = (from: string, to: string) => `${from}_${to}`;
 
 /**
  * Something the other student may want to hear about (a push, see
@@ -106,13 +123,50 @@ function profileFrom(data: Record<string, any> | undefined): FriendProfile | nul
 }
 
 /** Read a profile WITHOUT creating one (other students' settings). */
-async function readPolicy(db: Db, uid: string): Promise<{ whoCanInvite: InvitePolicy; findableByContact: boolean; contactHashes: string[] }> {
+async function readPolicy(db: Db, uid: string): Promise<{ whoCanInvite: InvitePolicy; findableByContact: boolean; contactHashes: string[]; schoolKey: string | null }> {
   const data = (await db.doc(`friendProfiles/${uid}`).get()).data();
   return {
     whoCanInvite: data ? cleanInvitePolicy(data.whoCanInvite) : DEFAULT_INVITE_POLICY,
     findableByContact: data?.findableByContact === true,
     contactHashes: Array.isArray(data?.contactHashes) ? data!.contactHashes.filter(isContactHash) : [],
+    schoolKey: trustedKeyOf(data),
   };
+}
+
+/** The server-written school a profile doc carries (null when never set). */
+function trustedKeyOf(data: Record<string, any> | undefined): string | null {
+  return typeof data?.schoolKey === 'string' && data.schoolKey ? data.schoolKey : null;
+}
+
+/**
+ * Pure: the trusted school key after seeing the student's current profile
+ * school. First sighting sets it; a change only lands once the cooldown since
+ * the last set has passed; clearing the profile school never clears it early
+ * either (that would be a free reset). Unit-tested.
+ */
+export function nextSchoolKey(
+  stored: { schoolKey: string | null; setAt: number },
+  current: string | null,
+  now: number,
+): { schoolKey: string | null; setAt: number; changed: boolean } {
+  if (!current || current === stored.schoolKey) return { ...stored, changed: false };
+  if (stored.schoolKey && now - stored.setAt < SCHOOL_KEY_COOLDOWN_MS) return { ...stored, changed: false };
+  return { schoolKey: current, setAt: now, changed: true };
+}
+
+/**
+ * The caller's OWN trusted school key, synced from their profile school
+ * (leaderboard.school, client-writable) under the change cooldown. Only ever
+ * called for the signed-in student themself: another student's key is read,
+ * never written, so nobody can set someone else's school.
+ */
+async function syncOwnSchoolKey(db: Db, uid: string, currentKey: string | null, now: number): Promise<string | null> {
+  const ref = db.doc(`friendProfiles/${uid}`);
+  const data = (await ref.get()).data();
+  const stored = { schoolKey: trustedKeyOf(data), setAt: Number(data?.schoolKeySetAt) || 0 };
+  const next = nextSchoolKey(stored, currentKey, now);
+  if (next.changed) await ref.set({ schoolKey: next.schoolKey, schoolKeySetAt: next.setAt }, { merge: true });
+  return next.schoolKey;
 }
 
 /** The caller's profile, minting their friend code on first use. */
@@ -237,21 +291,83 @@ async function blockedEitherWay(db: Db, uid: string): Promise<Set<string>> {
   ]);
 }
 
-/** Block: ends the friendship and every request both ways, then records the block. */
-export async function blockStudent(db: Db, uid: string, otherRaw: unknown, now: number): Promise<{ ok: true }> {
+/** What a block doc stores about the blocked student (never their uid's lookup result). */
+export type BlockCard = Pick<PublicFriendCard, 'alias' | 'avatar' | 'school'>;
+
+const asBlockCard = (c: PublicFriendCard): BlockCard => ({ alias: c.alias, avatar: c.avatar, school: c.school });
+
+/**
+ * The card `uid` was entitled to see of `other` at block time, or null:
+ *  - a friendship, or a friend request either way (any status): the API
+ *    showed them the full card;
+ *  - the friend code they typed (optional `code`), if it resolves to `other`
+ *    and `other` hasn't blocked them (findByCode shows nobody otherwise);
+ *  - a current suggestion: the full card, as suggestions() serves it;
+ *  - a duel between them: only the alias + avatar the duel itself published,
+ *    never the school.
+ * Anything else (an arbitrary uid) stores no card, so "Bloqués" can't be used
+ * to read a hidden or "Personne" student's alias / school.
+ */
+async function entitledBlockCard(db: Db, uid: string, other: string, codeRaw: unknown): Promise<BlockCard | null> {
+  const [f, out, inc] = await db.getAll(
+    db.doc(`users/${uid}/friends/${other}`),
+    db.doc(`friendRequests/${requestId(uid, other)}`),
+    db.doc(`friendRequests/${requestId(other, uid)}`),
+  );
+  const full = async () => {
+    const c = (await cardSources(db, [other])).get(other);
+    return c ? asBlockCard(c.card) : null;
+  };
+  if (f.exists || out.exists || inc.exists) return full();
+
+  const code = codeRaw === undefined || codeRaw === null || codeRaw === '' ? null : normalizeFriendCode(codeRaw);
+  if (code) {
+    const owner = (await db.doc(`friendCodes/${code}`).get()).data()?.uid;
+    if (owner === other && !(await blockState(db, uid, other)).blockedMe) return full();
+  }
+
+  const { suggestions: sugg } = await suggestions(db, uid);
+  const s = sugg.find((x) => x.uid === other);
+  if (s) return asBlockCard(s);
+
+  const [mine, theirs] = await Promise.all([
+    db.collection('challenges').where('challengerUid', '==', uid).where('opponent.uid', '==', other).limit(1).get(),
+    db.collection('challenges').where('challengerUid', '==', other).where('opponent.uid', '==', uid).limit(1).get(),
+  ]);
+  if (mine.docs.length) {
+    const o = mine.docs[0].data()?.opponent ?? {};
+    return { alias: isValidAlias(o.name) ? String(o.name).slice(0, 40) : null, avatar: cleanAvatar(o.avatar) ?? null, school: null };
+  }
+  if (theirs.docs.length) {
+    const c = theirs.docs[0].data() ?? {};
+    return { alias: isValidAlias(c.challengerName) ? String(c.challengerName).slice(0, 40) : null, avatar: cleanAvatar(c.challengerAvatar) ?? null, school: null };
+  }
+  return null;
+}
+
+/**
+ * Block: ends the friendship and every request both ways, then records the
+ * block with the snapshot card (see entitledBlockCard). Always succeeds the
+ * same way whether or not a card could be stored. Decline cooldowns live in
+ * friendCooldowns and are left alone.
+ */
+export async function blockStudent(db: Db, uid: string, otherRaw: unknown, now: number, codeRaw?: unknown): Promise<{ ok: true }> {
   const other = cleanUid(otherRaw);
   if (other === uid) throw new FriendsError('invalid_input');
   const ref = db.doc(`friendBlocks/${blockId(uid, other)}`);
-  if (!(await ref.get()).exists) {
+  const prev = (await ref.get()).data();
+  if (!prev) {
     const count = await db.collection('friendBlocks').where('blocker', '==', uid).count().get();
     if ((count.data().count ?? 0) >= MAX_BLOCKS) throw new FriendsError('limit');
   }
+  // Re-blocking keeps the first snapshot (the relation is gone by then).
+  const card: BlockCard | null = prev ? (prev.card ?? null) : await entitledBlockCard(db, uid, other, codeRaw);
   const batch = db.batch();
   batch.delete(db.doc(`users/${uid}/friends/${other}`));
   batch.delete(db.doc(`users/${other}/friends/${uid}`));
   batch.delete(db.doc(`friendRequests/${requestId(uid, other)}`));
   batch.delete(db.doc(`friendRequests/${requestId(other, uid)}`));
-  batch.set(ref, { blocker: uid, blocked: other, createdAt: now });
+  batch.set(ref, { blocker: uid, blocked: other, createdAt: prev ? Number(prev.createdAt) || now : now, card });
   await batch.commit();
   return { ok: true };
 }
@@ -262,23 +378,40 @@ export async function unblockStudent(db: Db, uid: string, otherRaw: unknown): Pr
   return { ok: true };
 }
 
-/** The caller's "Bloqués" list, newest first. A deleted account still lists (so it can be unblocked). */
+/**
+ * The caller's "Bloqués" list, newest first: only the card snapshot taken at
+ * block time (never a live lookup, so it can't out a student who is hidden,
+ * changed school or chose "Personne"). A deleted account still lists (so it
+ * can be unblocked).
+ */
 export async function listBlocked(db: Db, uid: string): Promise<{ blocked: BlockedEntry[] }> {
   const snap = await db.collection('friendBlocks').where('blocker', '==', uid).limit(MAX_BLOCKS).get();
-  const rows = snap.docs.map((d: any) => ({ uid: String(d.data().blocked), blockedAt: Number(d.data().createdAt) || 0 }))
-    .filter((r: { uid: string }) => SAFE_ID.test(r.uid));
-  const cards = await cardSources(db, rows.map((r: { uid: string }) => r.uid));
-  return {
-    blocked: rows
-      .map((r: { uid: string; blockedAt: number }) => ({ ...(cards.get(r.uid)?.card ?? { uid: r.uid, alias: null, avatar: null, school: null }), blockedAt: r.blockedAt }))
-      .sort((a: BlockedEntry, b: BlockedEntry) => b.blockedAt - a.blockedAt),
-  };
+  const str = (v: unknown, n: number) => (typeof v === 'string' && v ? v.slice(0, n) : null);
+  const rows: BlockedEntry[] = snap.docs.map((d: any) => {
+    const data = d.data() ?? {};
+    const c = (data.card && typeof data.card === 'object' ? data.card : {}) as Record<string, unknown>;
+    return {
+      uid: String(data.blocked),
+      alias: isValidAlias(c.alias) ? str(c.alias, 40) : null,
+      avatar: cleanAvatar(c.avatar) ?? null,
+      school: str(c.school, 80),
+      blockedAt: Number(data.createdAt) || 0,
+    };
+  }).filter((r: BlockedEntry) => SAFE_ID.test(r.uid));
+  return { blocked: rows.sort((a, b) => b.blockedAt - a.blockedAt) };
 }
 
 // ─── Overview ───────────────────────────────────────────────────────────────
 
+/** Mint / refresh the caller's trusted school key from their own profile school. */
+async function refreshOwnSchoolKey(db: Db, uid: string, now: number): Promise<string | null> {
+  const me = (await cardSources(db, [uid])).get(uid);
+  return syncOwnSchoolKey(db, uid, me?.schoolKey ?? null, now);
+}
+
 export async function overview(db: Db, uid: string, now: number): Promise<FriendsOverview> {
   const profile = await ensureProfile(db, uid, now);
+  await refreshOwnSchoolKey(db, uid, now);
   const [friendsSnap, inSnap, outSnap] = await Promise.all([
     db.collection(`users/${uid}/friends`).limit(MAX_FRIENDS).get(),
     db.collection('friendRequests').where('to', '==', uid).where('status', '==', 'pending').limit(100).get(),
@@ -342,15 +475,21 @@ export async function sendRequest(
     await tell(notify, { kind: 'accepted', from: uid, to: target });
     return { outcome: 'accepted' };
   }
-  if (!canInvite(policy.whoCanInvite, cards.get(uid)?.schoolKey ?? null, cards.get(target)?.schoolKey ?? null)) {
+  // "Mon école" is authorized on the server-written school keys only.
+  const mySchool = await syncOwnSchoolKey(db, uid, cards.get(uid)?.schoolKey ?? null, now);
+  if (!canInvite(policy.whoCanInvite, mySchool, policy.schoolKey)) {
     throw new FriendsError('not_accepting');
   }
 
   const ref = db.doc(`friendRequests/${requestId(uid, target)}`);
-  const existing = (await ref.get()).data();
+  const [existingSnap, cooldownSnap] = await db.getAll(ref, db.doc(`friendCooldowns/${cooldownId(uid, target)}`));
+  const existing = existingSnap.data();
   if (existing?.status === 'pending') return { outcome: 'sent' };
+  // Silent: the sender is not told they were declined. The cooldown doc is
+  // the authority (remove / block / unblock can't touch it); the declined
+  // request is still honoured for requests declined before it existed.
+  if (now < (Number(cooldownSnap.data()?.until) || 0)) return { outcome: 'sent' };
   if (existing?.status === 'declined' && now - (Number(existing.updatedAt) || 0) < DECLINE_COOLDOWN_MS) {
-    // Silent: the sender is not told they were declined.
     return { outcome: 'sent' };
   }
 
@@ -396,7 +535,10 @@ export async function respond(
     await acceptPair(db, String(data.from), uid, now, 'code');
     await tell(notify, { kind: 'accepted', from: uid, to: String(data.from) });
   } else {
-    await db.doc(`friendRequests/${id}`).set({ status: 'declined', updatedAt: now }, { merge: true });
+    const batch = db.batch();
+    batch.set(db.doc(`friendRequests/${id}`), { status: 'declined', updatedAt: now }, { merge: true });
+    batch.set(db.doc(`friendCooldowns/${cooldownId(String(data.from), uid)}`), { from: String(data.from), to: uid, until: now + DECLINE_COOLDOWN_MS });
+    await batch.commit();
   }
   return { ok: true };
 }
@@ -411,21 +553,33 @@ export async function cancel(db: Db, uid: string, idRaw: unknown): Promise<{ ok:
   return { ok: true };
 }
 
-/** End a friendship on both sides (either friend may). */
+/**
+ * End a friendship on both sides (either friend may). Transactional, and
+ * not_found unless they are friends, so it can't be used as a general
+ * "wipe the requests between us" tool. A declined request is never deleted
+ * here (and the cooldown lives in friendCooldowns anyway).
+ */
 export async function removeFriend(db: Db, uid: string, otherRaw: unknown): Promise<{ ok: true }> {
   const other = cleanUid(otherRaw);
-  const batch = db.batch();
-  batch.delete(db.doc(`users/${uid}/friends/${other}`));
-  batch.delete(db.doc(`users/${other}/friends/${uid}`));
-  batch.delete(db.doc(`friendRequests/${requestId(uid, other)}`));
-  batch.delete(db.doc(`friendRequests/${requestId(other, uid)}`));
-  await batch.commit();
+  if (other === uid) throw new FriendsError('invalid_input');
+  const mineRef = db.doc(`users/${uid}/friends/${other}`);
+  const theirsRef = db.doc(`users/${other}/friends/${uid}`);
+  const outRef = db.doc(`friendRequests/${requestId(uid, other)}`);
+  const incRef = db.doc(`friendRequests/${requestId(other, uid)}`);
+  await db.runTransaction(async (tx: any) => {
+    const [mine, theirs, out, inc] = [await tx.get(mineRef), await tx.get(theirsRef), await tx.get(outRef), await tx.get(incRef)];
+    if (!mine.exists && !theirs.exists) throw new FriendsError('not_found');
+    tx.delete(mineRef);
+    tx.delete(theirsRef);
+    if (out.exists && out.data()?.status !== 'declined') tx.delete(outRef);
+    if (inc.exists && inc.data()?.status !== 'declined') tx.delete(incRef);
+  });
   return { ok: true };
 }
 
 // ─── Find by code ───────────────────────────────────────────────────────────
 
-export async function findByCode(db: Db, uid: string, codeRaw: unknown): Promise<{ match: (PublicFriendCard & { relation: Relation; canInvite: boolean; blockedByMe?: true }) | null; self?: boolean }> {
+export async function findByCode(db: Db, uid: string, codeRaw: unknown, now: number = Date.now()): Promise<{ match: (PublicFriendCard & { relation: Relation; canInvite: boolean; blockedByMe?: true }) | null; self?: boolean }> {
   const code = normalizeFriendCode(codeRaw);
   if (!code) throw new FriendsError('invalid_input');
   const owner = (await db.doc(`friendCodes/${code}`).get()).data()?.uid;
@@ -442,7 +596,7 @@ export async function findByCode(db: Db, uid: string, codeRaw: unknown): Promise
     match: {
       ...src.card,
       relation,
-      canInvite: relation !== 'none' || canInvite(policy.whoCanInvite, cards.get(uid)?.schoolKey ?? null, src.schoolKey),
+      canInvite: relation !== 'none' || canInvite(policy.whoCanInvite, await syncOwnSchoolKey(db, uid, cards.get(uid)?.schoolKey ?? null, now), policy.schoolKey),
     },
   };
 }
@@ -461,6 +615,8 @@ export interface CandidateFacts {
   schoolKey: string | null;
   grade: string | null;
   whoCanInvite: InvitePolicy;
+  /** The server-written school "Mon école" is authorized on (friendProfiles.schoolKey); missing → no shared school. */
+  inviteSchoolKey?: string | null;
 }
 
 /**
@@ -473,7 +629,7 @@ export interface CandidateFacts {
  *    a suggestion never reveals a minor's class.
  */
 export function rankSuggestions(
-  me: { uid: string; schoolKey: string | null; grade: string | null },
+  me: { uid: string; schoolKey: string | null; grade: string | null; inviteSchoolKey?: string | null },
   candidates: SuggestionCandidate[],
   facts: Map<string, CandidateFacts>,
   excluded: Set<string>,
@@ -486,7 +642,7 @@ export function rankSuggestions(
     const f = facts.get(c.uid);
     if (!f || !f.exists) continue;
     const sameSchool = !!me.schoolKey && f.schoolKey === me.schoolKey;
-    if (!canInvite(f.whoCanInvite, me.schoolKey, f.schoolKey)) continue;
+    if (!canInvite(f.whoCanInvite, me.inviteSchoolKey ?? null, f.inviteSchoolKey ?? null)) continue;
     const bySchool = c.sameSchoolSource && sameSchool && f.onBoard;
     if (!c.played && !bySchool) continue;
     seen.add(c.uid);
@@ -497,9 +653,10 @@ export function rankSuggestions(
   return scored.sort((a, b) => b.score - a.score).slice(0, max).map(({ uid, reason }) => ({ uid, reason }));
 }
 
-export async function suggestions(db: Db, uid: string): Promise<{ suggestions: FriendSuggestion[] }> {
+export async function suggestions(db: Db, uid: string, now: number = Date.now()): Promise<{ suggestions: FriendSuggestion[] }> {
   const meSrc = (await cardSources(db, [uid])).get(uid);
   const mySchoolRaw = meSrc?.card.school ?? null;
+  const myInviteSchool = await syncOwnSchoolKey(db, uid, meSrc?.schoolKey ?? null, now);
 
   const [friendsSnap, outSnap, inSnap, challenged, challengedMe, schoolSnap, blocked] = await Promise.all([
     db.collection(`users/${uid}/friends`).limit(MAX_FRIENDS).get(),
@@ -554,10 +711,11 @@ export async function suggestions(db: Db, uid: string): Promise<{ suggestions: F
       schoolKey: c?.schoolKey ?? null,
       grade: c?.grade ?? null,
       whoCanInvite: policies[i].exists ? cleanInvitePolicy(policies[i].data()?.whoCanInvite) : DEFAULT_INVITE_POLICY,
+      inviteSchoolKey: trustedKeyOf(policies[i].data()),
     });
   });
   const ranked = rankSuggestions(
-    { uid, schoolKey: meSrc?.schoolKey ?? null, grade: meSrc?.grade ?? null },
+    { uid, schoolKey: meSrc?.schoolKey ?? null, grade: meSrc?.grade ?? null, inviteSchoolKey: myInviteSchool },
     [...merged.values()],
     facts,
     excluded,
@@ -573,7 +731,7 @@ export async function suggestions(db: Db, uid: string): Promise<{ suggestions: F
  * the index entry AND the owner's live opt-in carrying that same hash, so a
  * stale index row can never out someone who opted out.
  */
-export async function matchContacts(db: Db, uid: string, hashesRaw: unknown): Promise<{ matches: Array<PublicFriendCard & { relation: Relation }> }> {
+export async function matchContacts(db: Db, uid: string, hashesRaw: unknown, now: number = Date.now()): Promise<{ matches: Array<PublicFriendCard & { relation: Relation }> }> {
   if (!Array.isArray(hashesRaw)) throw new FriendsError('invalid_input');
   const hashes = [...new Set(hashesRaw.filter(isContactHash))].slice(0, MAX_HASHES_PER_CALL);
   if (!hashes.length) return { matches: [] };
@@ -590,12 +748,12 @@ export async function matchContacts(db: Db, uid: string, hashesRaw: unknown): Pr
     Promise.all(owners.map((o) => readPolicy(db, o))),
     cardSources(db, [uid, ...owners]),
   ]);
-  const mySchool = cards.get(uid)?.schoolKey ?? null;
+  const mySchool = await syncOwnSchoolKey(db, uid, cards.get(uid)?.schoolKey ?? null, now);
   const matches: Array<PublicFriendCard & { relation: Relation }> = [];
   for (let i = 0; i < owners.length; i++) {
     const o = owners[i], p = policies[i], c = cards.get(o);
     if (!c || !p.findableByContact || !p.contactHashes.includes(hashByUid.get(o)!)) continue;
-    if (!canInvite(p.whoCanInvite, mySchool, c.schoolKey)) continue;
+    if (!canInvite(p.whoCanInvite, mySchool, p.schoolKey)) continue;
     matches.push({ ...c.card, relation: await relationOf(db, uid, o) });
   }
   return { matches };
@@ -622,6 +780,8 @@ export async function updateSettings(
   db: Db, uid: string, body: Record<string, unknown>, now: number, loadIdentity: () => Promise<AuthIdentity>,
 ): Promise<FriendsOverview['settings']> {
   const profile = await ensureProfile(db, uid, now);
+  // Choosing "Mon école" needs your own trusted key in place to ever match.
+  await refreshOwnSchoolKey(db, uid, now);
   const next = { whoCanInvite: profile.whoCanInvite, findableByContact: profile.findableByContact, contactHashes: profile.contactHashes };
   if (body.whoCanInvite !== undefined) {
     if (typeof body.whoCanInvite !== 'string' || cleanInvitePolicy(body.whoCanInvite) !== body.whoCanInvite) throw new FriendsError('invalid_input');
@@ -642,7 +802,7 @@ export async function updateSettings(
 
 // ─── Account deletion ───────────────────────────────────────────────────────
 
-/** Remove every trace: both sides of each friendship, requests, blocks, push log, code, contact index. */
+/** Remove every trace: both sides of each friendship, requests, cooldowns, blocks, push log, code, contact index. */
 export async function eraseFriendsAccount(db: Db, uid: string): Promise<void> {
   const [friendsSnap, outSnap, inSnap, profileSnap, blocksMine, blocksTheirs] = await Promise.all([
     db.collection(`users/${uid}/friends`).get(),
@@ -652,12 +812,14 @@ export async function eraseFriendsAccount(db: Db, uid: string): Promise<void> {
     db.collection('friendBlocks').where('blocker', '==', uid).get(),
     db.collection('friendBlocks').where('blocked', '==', uid).get(),
   ]);
-  const [pushFrom, pushTo] = await Promise.all([
+  const [pushFrom, pushTo, coolFrom, coolTo] = await Promise.all([
     db.collection('friendPushLog').where('from', '==', uid).get(),
     db.collection('friendPushLog').where('to', '==', uid).get(),
+    db.collection('friendCooldowns').where('from', '==', uid).get(),
+    db.collection('friendCooldowns').where('to', '==', uid).get(),
   ]);
   const refs: any[] = [];
-  for (const d of [...blocksMine.docs, ...blocksTheirs.docs, ...pushFrom.docs, ...pushTo.docs]) refs.push(d.ref);
+  for (const d of [...blocksMine.docs, ...blocksTheirs.docs, ...pushFrom.docs, ...pushTo.docs, ...coolFrom.docs, ...coolTo.docs]) refs.push(d.ref);
   for (const d of friendsSnap.docs) { refs.push(d.ref, db.doc(`users/${d.id}/friends/${uid}`)); }
   for (const d of [...outSnap.docs, ...inSnap.docs]) refs.push(d.ref);
   const profile = profileFrom(profileSnap.data());
