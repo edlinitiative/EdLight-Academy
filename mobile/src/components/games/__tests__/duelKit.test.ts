@@ -6,13 +6,27 @@ jest.mock('../../../hooks/useMyAvatar', () => ({ useMyAvatar: () => ({ avatar: n
 jest.mock('../../../services/challengeService', () => ({ buildChallengeShareMessage: jest.fn(async () => 'msg') }));
 jest.mock('../../../contexts/store', () => ({ __esModule: true, default: (sel: any) => sel({ language: 'fr', user: null }) }));
 
-import { rivalsFrom, waitingDuels, expiryLabel, duelUrl, cleanDuelFriend } from '../DuelKit';
+import { rivalsFrom, waitingDuels, expiryLabel, duelUrl, cleanDuelFriend, recordLabel, duelQuestionRows } from '../DuelKit';
+import { TRIVIA_QUESTIONS } from '../../../data/triviaData';
 
 const t = (fr: string) => fr;
 const NOW = 1_000_000_000_000;
 const duel = (over: any) => ({ code: 'X', challengerUid: 'me', challengerName: 'Moi', categoryId: 'maths_eclair', questionIdxs: [], total: 5, challengerScore: 3, createdAt: NOW - 1000, expiresAt: NOW + 3 * 86400000 + 10, opponent: null, status: 'open', ...over });
 
 describe('DuelKit helpers', () => {
+  it('labels the record against a friend (R7: never a bare 1-0-1)', () => {
+    expect(recordLabel({ won: 1, tie: 0, lost: 1 }, t)).toBe('1 V / 0 N / 1 D');
+  });
+  it('reads the duel questions with their right answers from the bank, or nothing for a bad draw', () => {
+    const bank = (TRIVIA_QUESTIONS as any).maths_eclair;
+    const rows = duelQuestionRows('maths_eclair', [0, 1], false)!;
+    expect(rows).toHaveLength(2);
+    expect(rows[0].a).toBeTruthy();
+    expect(rows[0].a).not.toBe('undefined');
+    expect(bank[0].options).toContain(bank[0].options[bank[0].answer]);
+    expect(duelQuestionRows('maths_eclair', [999999], false)).toBeNull();
+    expect(duelQuestionRows('maths_eclair', [], false)).toBeNull();
+  });
   it('builds the duel link', () => {
     expect(duelUrl('ABCDEFGH')).toBe('https://academy.edlight.org/defi/ABCDEFGH');
   });

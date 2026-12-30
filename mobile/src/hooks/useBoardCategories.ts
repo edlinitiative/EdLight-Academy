@@ -41,6 +41,7 @@ export function useBoardCategories(enabled = true): { categories: BoardCategory[
     enabled,
   });
   const { groups: departments } = useCollectives('department', 'week', enabled);
+  const { groups: cities } = useCollectives('city', 'week', enabled);
 
   const categories = useMemo(() => buildBoardCategories({
     myUid: uid,
@@ -50,10 +51,11 @@ export function useBoardCategories(enabled = true): { categories: BoardCategory[
     records,
     gameIds: GAMES.filter((g) => g.id !== 'trivia').map((g) => g.id),
     departments,
+    cities,
     mySchool: lb.school ?? null,
     myCity: lb.city ?? null,
     myDepartment: lb.department ?? null,
-  }), [uid, thisWeek, lastWeek, records, departments, lb.school, lb.city, lb.department]);
+  }), [uid, thisWeek, lastWeek, records, departments, cities, lb.school, lb.city, lb.department]);
 
   return { categories, isLoading: enabled && (l1 || l2) };
 }

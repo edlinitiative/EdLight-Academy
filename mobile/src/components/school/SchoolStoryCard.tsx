@@ -6,12 +6,13 @@
  * sees is exactly what gets posted.
  *
  *   [logo] EdLight Academy
- *
- *   Collège Dominique Savio          cream, the school
- *   Encore 4 élèves et CODOSA        gold, the state (ranked / forming)
- *   entre dans l'Arène
- *   ⚇ ⚇ ⚇ ⚇ ⚇                         the seats when still forming
- *   Ted J. / 120 XP cette semaine    the student (real alias, real XP)
+ *                                    ┐
+ *   Collège Dominique Savio          │ cream 26, the school ONCE
+ *   3e                               │ gold, the hero number (rank or "3 / 5")
+ *   sur 31 écoles cette semaine      │ cream, what the number means
+ *   ⚇ ⚇ ⚇ ⚇ ⚇                         │ filled seats when still forming
+ *   Samuel                           │ cream 20, the student
+ *   1 139 XP cette semaine           ┘ cream-muted 15   (block centred: no empty middle)
  *
  *   Rejoins-nous                     the call, the referral code, the site
  *   ⌂ the Mon école forest, house and palm along the bottom
@@ -28,13 +29,18 @@ import { SeatFigure } from './SchoolSeatsPanel';
 const LOGO = require('../../../assets/logo.png');
 export const STORY_UNIT_W = 360;
 export const STORY_UNIT_H = 640;
-const SCENE_H = 170;
+const SCENE_H = 150;
 
 export type SchoolStoryData = {
   school: string;
   monogram: string;
+  /** The one sentence (a11y). */
   headline: string;
-  mine: string | null;
+  /** The big gold number and its caption. */
+  hero: { value: string; caption: string };
+  /** The student's name and XP line; null when unknown / zero. */
+  name: string | null;
+  xpLine: string | null;
   /** Seats to draw (forming / page state); null when ranked. */
   seats: { count: number; target: number } | null;
   code: string | null;
@@ -56,7 +62,9 @@ export default function SchoolStoryCard({ data, width = 1080, onReady }: { data:
     const fallback = setTimeout(() => onReady(), 900);
     return () => clearTimeout(fallback);
   }, [onReady]);
-  const long = data.school.length > 26;
+  const long = data.school.length > 28;
+  // "12 / 10" style values are wider than a rank: a step smaller so they never wrap.
+  const heroSize = data.hero.value.length > 4 ? 84 : 112;
   return (
     <View style={{ width, height: u(STORY_UNIT_H), backgroundColor: F.ground, overflow: 'hidden' }}>
       {/* The forest along the bottom, drawn at unit size and scaled up. */}
@@ -66,32 +74,41 @@ export default function SchoolStoryCard({ data, width = 1080, onReady }: { data:
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: u(28), paddingTop: u(40), paddingBottom: u(SCENE_H + 4), flex: 1 }}>
+      <View style={{ paddingHorizontal: u(28), paddingTop: u(36), paddingBottom: u(SCENE_H + 8), flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: u(10) }}>
-          <View style={{ width: u(36), height: u(36), borderRadius: u(10), backgroundColor: F.cream, alignItems: 'center', justifyContent: 'center' }}>
-            <Image source={LOGO} onLoad={() => setLogo(true)} onError={() => setLogo(true)} style={{ width: u(30), height: u(30) }} resizeMode="contain" />
+          <View style={{ width: u(34), height: u(34), borderRadius: u(10), backgroundColor: F.cream, alignItems: 'center', justifyContent: 'center' }}>
+            <Image source={LOGO} onLoad={() => setLogo(true)} onError={() => setLogo(true)} style={{ width: u(28), height: u(28) }} resizeMode="contain" />
           </View>
-          <Text style={{ fontFamily: fonts.heading, fontSize: u(19), letterSpacing: -0.3 * k, color: F.cream }}>EdLight Academy</Text>
+          <Text style={{ fontFamily: fonts.heading, fontSize: u(18), letterSpacing: -0.3 * k, color: F.cream }}>EdLight Academy</Text>
         </View>
 
-        <View style={{ marginTop: u(44) }}>
-          <Text numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: u(long ? 26 : 32), lineHeight: u(long ? 31 : 37), letterSpacing: -0.8 * k, color: F.cream }}>
+        {/* The message, centred in the space between the logo and the call (no empty middle). */}
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <Text testID="story-school" numberOfLines={2} style={{ fontFamily: fonts.heading, fontSize: u(long ? 22 : 26), lineHeight: u(long ? 27 : 31), letterSpacing: -0.6 * k, color: F.cream }}>
             {data.school}
           </Text>
-          <Text numberOfLines={3} style={{ marginTop: u(14), fontFamily: fonts.heading, fontSize: u(21), lineHeight: u(27), letterSpacing: -0.3 * k, color: F.gold }}>
-            {data.headline}
+          <Text testID="story-hero" numberOfLines={1} adjustsFontSizeToFit
+            style={{ marginTop: u(6), fontFamily: fonts.heading, fontSize: u(heroSize), lineHeight: u(heroSize * 1.08), letterSpacing: -0.04 * u(heroSize), color: F.gold, fontVariant: ['tabular-nums'] }}>
+            {data.hero.value}
+          </Text>
+          <Text testID="story-hero-caption" numberOfLines={2} style={{ marginTop: u(2), fontFamily: fonts.semibold, fontSize: u(19), lineHeight: u(24), letterSpacing: -0.2 * k, color: F.cream }}>
+            {data.hero.caption}
           </Text>
           {data.seats ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: u(6), marginTop: u(16) }}>
-              {Array.from({ length: data.seats.target }, (_, i) => <SeatFigure key={i} on={i < data.seats!.count} size={u(30)} />)}
+              {Array.from({ length: data.seats.target }, (_, i) => <SeatFigure key={i} on={i < data.seats!.count} size={u(28)} />)}
             </View>
           ) : null}
-          {data.mine ? (
-            <Text numberOfLines={2} style={{ marginTop: u(18), fontFamily: fonts.medium, fontSize: u(16), lineHeight: u(21), color: F.creamMuted, fontVariant: ['tabular-nums'] }}>{data.mine}</Text>
+          {data.name ? (
+            <View testID="story-student" style={{ marginTop: u(28), paddingTop: u(16), borderTopWidth: Math.max(1, u(1)), borderTopColor: F.seam }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.semibold, fontSize: u(20), lineHeight: u(25), letterSpacing: -0.3 * k, color: F.cream }}>{data.name}</Text>
+              {data.xpLine ? (
+                <Text numberOfLines={1} style={{ marginTop: u(2), fontFamily: fonts.medium, fontSize: u(15), lineHeight: u(20), color: F.creamMuted, fontVariant: ['tabular-nums'] }}>{data.xpLine}</Text>
+              ) : null}
+            </View>
           ) : null}
         </View>
 
-        <View style={{ flex: 1, minHeight: u(16) }} />
         <View>
           <Text style={{ fontFamily: fonts.heading, fontSize: u(20), color: F.cream }}>{t('Rejoins-nous', 'Vin jwenn nou')}</Text>
           <Text style={{ marginTop: u(4), fontFamily: fonts.medium, fontSize: u(14), color: F.creamMuted }}>

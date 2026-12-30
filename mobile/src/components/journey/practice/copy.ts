@@ -25,24 +25,16 @@ export function questionsLabel(n: number, t: Tx): string {
 
 /** What a mode does, before it starts (LJ-07). */
 export function modeRules(mode: SessionMode, count: number, t: Tx): string[] {
+  // R7 (Ted: less explanatory text): two short lines, nothing more.
   if (mode === 'quiz') {
     return [
-      t(`${questionsLabel(count, t)}, l’une après l’autre. Tu vois toujours où tu en es.`,
-        `${count} kesyon, youn apre lòt. Ou toujou wè ki kote ou ye.`),
-      t('Un seul essai par question, puis la correction : la bonne réponse et l’explication quand elle existe.',
-        'Yon sèl esè pa kesyon, apre sa koreksyon an : bon repons lan ak eksplikasyon an si genyen.'),
-      t('À la fin : ton score (bonnes réponses) et la correction de chaque question.',
-        'Nan fen : nòt ou (bon repons) ak koreksyon chak kesyon.'),
-      t('Pas de chrono. Ce n’est pas un examen.', 'Pa gen kwonomèt. Se pa yon egzamen.'),
+      t(`${questionsLabel(count, t)}, un essai chacune`, `${count} kesyon, yon esè chak`),
+      t('Pas de chrono, correction à la fin', 'Pa gen kwonomèt, koreksyon nan fen'),
     ];
   }
   return [
-    t('Une question à la fois, au hasard dans ce chapitre, autant que tu veux.',
-      'Yon kesyon alafwa, o aza nan chapit sa a, otan ou vle.'),
-    t('Correction tout de suite après chaque réponse.', 'Koreksyon touswit apre chak repons.'),
-    t('Tu t’arrêtes quand tu veux avec « Terminer » et tu vois ton bilan.',
-      'Ou kanpe lè ou vle ak « Fini » epi ou wè rezilta ou.'),
-    t('Pas de score, pas de chrono.', 'Pa gen nòt, pa gen kwonomèt.'),
+    t('Une question à la fois, autant que tu veux', 'Yon kesyon alafwa, otan ou vle'),
+    t('Pas de score, correction tout de suite', 'Pa gen nòt, koreksyon touswit'),
   ];
 }
 

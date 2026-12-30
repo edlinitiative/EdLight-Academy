@@ -11,7 +11,9 @@ import { duelViewerRole, duelOutcome } from '../../utils/duels';
 import PressableScale from '../ui/PressableScale';
 import Icon from '../ui/Icon';
 import { ARENA_BAND } from '../arena/ArenaBandHeader';
-import { DuelFaceOff, DuelFacts, DuelSendPanel, expiryLabel } from './DuelKit';
+import { DuelFaceOff, DuelFacts, DuelQuestions, DuelSendPanel, expiryLabel } from './DuelKit';
+import { DUEL_WIN_XP } from '../../../../shared/arena/rival';
+import { Zap } from 'lucide-react-native';
 
 /**
  * ChallengeCard — a duel link, seen by whoever opens it (TF 66 item 8).
@@ -67,38 +69,38 @@ export default function ChallengeCard({
       pressedScale={0.97}
       accessibilityRole="button"
       accessibilityLabel={t(`Revanche en ${categoryLabel}`, `Revanj nan ${categoryLabel}`)}
-      style={{ minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.text }}
+      style={{ minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', borderRadius: CORNER, backgroundColor: ARENA_BAND.gold }}
     >
+      {/* R7: the Arène's one primary is gold in every duel state. */}
       <Icon as={RefreshCw} color={ARENA_BAND.navy} size="sm" />
       <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.navy }}>{t('Revanche', 'Revanj')}</Text>
     </PressableScale>
   ) : null;
 
-  const metaLine = (
-    <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: C.muted, textAlign: 'center' }}>
-      {categoryLabel} / {total} {t('questions', 'kesyon')}
-    </Text>
-  );
+  // R7: the page is all navy; what fills it under the card is real (the
+  // questions you both played), never an empty white half.
+  const questions = <DuelQuestions categoryId={challenge.categoryId} idxs={challenge.questionIdxs} isCreole={isCreole} />;
 
   // Your own open duel: the waiting state.
   if (role === 'challenger' && !played && !expired) {
     return (
-      <View style={{ gap: 12 }}>
-        <DuelSendPanel code={challenge.code} categoryId={challenge.categoryId} score={challenge.challengerScore} total={total} expiresAt={challenge.expiresAt} isCreole={isCreole} />
+      <View style={{ gap: 24 }}>
+        <DuelSendPanel onNavy code={challenge.code} categoryId={challenge.categoryId} score={challenge.challengerScore} total={total} expiresAt={challenge.expiresAt} isCreole={isCreole} />
+        {questions}
       </View>
     );
   }
 
   if (expired) {
     return (
-      <View style={{ padding: 20, gap: 8, borderRadius: CORNER, backgroundColor: C.surface }}>
-        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: C.ink }}>{t('Ce défi a expiré', 'Defi sa a ekspire')}</Text>
-        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>
+      <View style={{ padding: 20, gap: 8, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}>
+        <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: ARENA_BAND.text }}>{t('Ce défi a expiré', 'Defi sa a ekspire')}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: ARENA_BAND.soft }}>
           {t(`${name} avait fait ${challenge.challengerScore}/${total} en ${categoryLabel}. Lance-lui un nouveau défi.`, `${name} te fè ${challenge.challengerScore}/${total} nan ${categoryLabel}. Voye yon nouvo defi ba li.`)}
         </Text>
         {onRematch ? (
           <PressableScale onPress={() => onRematch(challenge.categoryId)} accessibilityRole="button" accessibilityLabel={t('Nouveau défi', 'Nouvo defi')} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: C.signal }}>{t('Nouveau défi', 'Nouvo defi')}</Text>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.gold }}>{t('Nouveau défi', 'Nouvo defi')}</Text>
           </PressableScale>
         ) : null}
       </View>
@@ -125,10 +127,19 @@ export default function ChallengeCard({
         : youAreOpponent
           ? (outcome === 'lost' ? t(`Tu as battu ${name}`, `Ou bat ${name}`) : t(`${name} t’a battu`, `${name} bat ou`))
           : t('Ce défi a déjà été relevé par quelqu’un d’autre.', 'Yon lòt moun deja reponn defi sa a.');
+    // The XP the winner earned (the server awards DUEL_WIN_XP to the better score).
+    const iWon = (youAreChallenger && outcome === 'won') || (youAreOpponent && outcome === 'lost');
+    const xp = iWon ? (
+      <View testID="duel-xp" style={{ flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: CORNER, backgroundColor: ARENA_BAND.well }}>
+        <Icon as={Zap} color={ARENA_BAND.gold} size="sm" />
+        <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: ARENA_BAND.gold, fontVariant: ['tabular-nums'] }}>{`+${DUEL_WIN_XP} XP`}</Text>
+      </View>
+    ) : null;
     return (
-      <View style={{ gap: 12 }}>
-        <DuelFaceOff testID="duel-faceoff" left={left} right={right} total={total} verdict={verdict} footer={role === 'spectator' ? null : rematch} />
-        {youAreChallenger ? null : metaLine}
+      <View style={{ gap: 24 }}>
+        <DuelFaceOff onNavy testID="duel-faceoff" left={left} right={right} total={total} verdict={verdict}
+          footer={role === 'spectator' ? null : <View style={{ gap: 14 }}>{xp}{rematch}</View>} />
+        {role === 'spectator' ? null : questions}
       </View>
     );
   }
@@ -137,6 +148,7 @@ export default function ChallengeCard({
   return (
     <View style={{ gap: 12 }}>
       <DuelFaceOff
+        onNavy
         testID="duel-invite"
         left={{ seed: challenge.challengerUid || name, avatar: challenge.challengerAvatar, name, score: challenge.challengerScore }}
         right={{ seed: me?.uid || 'toi', avatar: myAvatar, name: t('Toi', 'Ou'), score: null }}
@@ -144,7 +156,7 @@ export default function ChallengeCard({
         verdict={t(`Score à battre : ${challenge.challengerScore}/${total}`, `Nòt pou bat : ${challenge.challengerScore}/${total}`)}
         footer={(
           <View style={{ gap: 12 }}>
-            <DuelFacts t={t} total={total} onBand />
+            <DuelFacts t={t} total={total} onBand well />
             {role === 'spectator' ? (
               <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: ARENA_BAND.soft, textAlign: 'center' }}>
                 {t('Ce défi a déjà été relevé par quelqu’un d’autre.', 'Yon lòt moun deja reponn defi sa a.')}
@@ -171,7 +183,6 @@ export default function ChallengeCard({
           </View>
         )}
       />
-      {metaLine}
     </View>
   );
 }

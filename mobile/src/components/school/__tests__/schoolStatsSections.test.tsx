@@ -14,6 +14,8 @@ jest.mock('../../games/gameArt', () => ({ GameArt: () => null }));
 jest.mock('../../ui/Avatar', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../leaderboard/BoardCategories', () => ({ PlaceDisc: ({ place }: any) => { const { Text: T } = require('react-native'); return <T>{`#${place}`}</T>; } }));
 jest.mock('../../ui/SectionTitle', () => ({ __esModule: true, default: ({ title }: any) => { const { Text: T } = require('react-native'); return <T testID="section">{title}</T>; } }));
+jest.mock('../../arena/art', () => ({ SchoolCrest: () => null }));
+jest.mock('../../../data/games', () => ({ GAMES: [] }));
 jest.mock('../../../utils/haptics', () => ({ tapLight: () => {} }));
 jest.mock('../../ui/ScreenHeader', () => ({ __esModule: true, default: () => null, AvatarButton: () => null }));
 jest.mock('../SchoolHero', () => ({ SCHOOL_FOREST: { house: '#4A8370' } }));
@@ -26,6 +28,8 @@ const texts = (root: TestNode) => root.findAllByType(Text).map((n) => flat(n.pro
 
 const full: SchoolStatsView = {
   active: 12,
+  xp: null,
+  period: null,
   subjects: [{ key: 'MATH', label: 'Mathématiques', subjectName: 'Mathématiques', n: 9 }],
   games: [{ key: 'mots', gameId: 'mots', label: 'Mots', n: 6 }],
   classes: [{ key: 'NS1', label: 'NS I', n: 5 }, { key: 'NS4', label: 'NS IV', n: 10 }],
@@ -39,11 +43,29 @@ const full: SchoolStatsView = {
   region: { department: 'Ouest', rank: 2, of: 9, active: 40 },
 };
 
-it('renders every section with data, in order', () => {
-  const root = render(<SchoolStatsSections view={full} onHideMe={() => {}} t={t} />);
-  expect(sections(root)).toEqual(['Les meilleurs de l’école', 'Ce qu’on étudie', 'Les jeux de l’école', 'Par classe', 'Préparent le Bac', 'Tournois populaires', 'Dans la région']);
+it('merges, folds and grids: no duplicate people, no one-row sections, Bac not repeated beside the NS IV bar', () => {
+  const honours = [
+    { kind: 'champion', alias: 'Moi M.', label: 'Champion', value: '1 200 XP', art: 'medal' as any },
+    { kind: 'regular', alias: 'Cé C.', label: 'Régularité', value: '6 j sur 7', art: 'streak' as any },
+  ];
+  const root = render(<SchoolStatsSections view={{ ...full, xp: 4200, period: { start: '2026-12-21', end: '2026-12-27' } }} honours={honours} onHideMe={() => {}} t={t} />);
+  expect(sections(root)).toEqual(['Les meilleurs de l’école', 'En bref', 'Par classe', 'Aussi à l’école']);
   const all = texts(root);
-  expect(all).toEqual(expect.arrayContaining(['Moi M. (toi)', '1 200 XP', '4 jours de suite / 2 records', 'Bê B.', '9 élèves cette semaine', '6 joueurs', 'NS IV', '10 élèves en NS IV', 'Coupe Delmas', '6 élèves de l’école', '2e sur 9 dans Ouest', '40 élèves actifs dans le département', 'Me masquer']));
+  // Moi M. once (honour as meta), Cé C. appended once.
+  expect(all.filter((x) => x.startsWith('Moi M.')).length).toBe(1);
+  expect(all).toEqual(expect.arrayContaining(['Moi M. (toi)', 'Champion / 2 records', 'Cé C.', 'Régularité / 6 j sur 7', 'Bê B.']));
+  // En bref: actifs, XP, region, the one tournament (Bac skipped: the NS IV bar says it).
+  expect(all).toEqual(expect.arrayContaining(['12', 'élèves actifs', '4 200', 'XP gagnés', '2e / 9', 'dans le département Ouest', '6', 'au tournoi Coupe Delmas']));
+  expect(all).not.toContain('préparent le Bac');
+  // One-row subjects and games fold into "Aussi".
+  expect(all).toEqual(expect.arrayContaining(['Mathématiques', '9 élèves', 'Mots', '6 joueurs']));
+});
+
+it('En bref carries the period; Bac is a cell when there is no NS IV bar', () => {
+  const root = render(<SchoolStatsSections view={{ ...full, classes: [{ key: 'NS4', label: 'NS IV', n: 10 }], period: { start: '2026-12-21', end: '2026-12-27' }, xp: null }} t={t} />);
+  const title = root.findAll((n) => n.props.testID === 'school-brief-title' && n.props.note !== undefined)[0];
+  expect(title.props.note).toBe('Semaine du 21 au 27 déc.');
+  expect(texts(root)).toContain('préparent le Bac');
 });
 
 it('"Me masquer" only when the viewer is listed, and it calls back', () => {
@@ -58,7 +80,7 @@ it('"Me masquer" only when the viewer is listed, and it calls back', () => {
 
 it('hides sections without data, and renders nothing without a view', () => {
   const root = render(<SchoolStatsSections view={{ ...full, subjects: [], games: [], classes: [], bacPrep: null, tournaments: [], top: [], meListed: false, region: null }} t={t} />);
-  expect(sections(root)).toEqual([]);
+  expect(sections(root)).toEqual([]); // a lone "actifs" cell is not a grid
   const none = renderer.create(<SchoolStatsSections view={null} t={t} />);
   expect(none.toJSON()).toBeNull();
 });

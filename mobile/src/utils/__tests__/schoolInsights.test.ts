@@ -18,6 +18,12 @@ it('schoolRecords: only records held by the school players', () => {
   expect(recs).toEqual([{ gameId: 'memoire', holder: 'Ana', score: 44, isMe: false }]);
 });
 
+it('schoolRecords never names a student hidden from the board (even if a collectives snapshot still lists them)', () => {
+  const players = schoolPlayerUids([group], [{ id: 'a', school: 'Collège Dominique Savio', xp: 400, hidden: true }, { id: 'h', school: 'Collège Dominique Savio', xp: 5, hidden: true }], 'Collège Dominique Savio');
+  expect([...players].sort()).toEqual(['b', 'me']);
+  expect(schoolRecords({ memoire: { score: 44, displayName: 'Secret', uid: 'h' }, suites: { score: 9, displayName: 'Aa', uid: 'a' } }, players, ['memoire', 'suites'], 'me')).toEqual([]);
+});
+
 it('nearbySchools: same city, grouped, only when another school exists', () => {
   const entries = [
     { id: '1', city: 'Jacmel', school: 'Lycée Pinchinat', xp: 300 },
@@ -36,6 +42,11 @@ it('schoolStory: headline and captions by state, with the student name and XP', 
   expect(ranked.headline).toBe('CODOSA est 3e sur 31 cette semaine');
   expect(ranked.mine).toBe('Ted J. / 1 200 XP cette semaine');
   expect(ranked.captions[1]).toContain('J’ai gagné 1 200 XP pour CODOSA');
+  expect(ranked.hero).toEqual({ value: '3e', caption: 'sur 31 écoles cette semaine' });
+  expect([ranked.name, ranked.xpLine]).toEqual(['Ted J.', '1 200 XP cette semaine']);
+  const seats = schoolStory({ school: 'X', name: 'A', weekXp: 0, state: { kind: 'forming', need: 2, count: 3, target: 5 }, url: 'u' }, t);
+  expect(seats.hero).toEqual({ value: '3 / 5', caption: 'élèves pour entrer dans l’Arène' });
+  expect([seats.name, seats.xpLine]).toEqual(['A', null]);
   const forming = schoolStory({ school: 'Collège Dominique Savio', name: null, state: { kind: 'forming', need: 4 }, url: 'https://x' }, t);
   expect(forming.headline).toBe('Encore 4 élèves et Collège Dominique Savio entre dans l’Arène');
   expect(forming.mine).toBeNull();

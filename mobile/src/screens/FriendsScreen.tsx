@@ -16,7 +16,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TextInput, Alert, RefreshControl, ActivityIndicator, ActionSheetIOS, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { Share2, Ellipsis } from 'lucide-react-native';
+import { Ellipsis } from 'lucide-react-native';
 import useStore from '../contexts/store';
 import { useTheme, fonts, CORNER } from '../theme/theme';
 import SubpageHeader, { HeaderIconButton } from '../components/ui/SubpageHeader';
@@ -194,13 +194,12 @@ export default function FriendsScreen() {
   const onRefresh = async () => { setRefreshing(true); await f.refresh(); setRefreshing(false); };
   const share = () => { if (f.data?.code) shareFriendInvite(f.data.code, lang); };
   const reasonText = (r: SuggestionReason) =>
-    r === 'played' ? t('Vous avez joué un défi', 'Nou te jwe yon defi') : r === 'contact' ? t('Dans tes contacts', 'Nan kontak ou') : t('Ton école', 'Lekòl ou');
+    r === 'played' ? t('Défi joué ensemble', 'Defi jwe ansanm') : r === 'contact' ? t('Dans tes contacts', 'Nan kontak ou') : t('Ton école', 'Lekòl ou');
 
   const header = (
     <SubpageHeader
       title={t('Mes amis', 'Zanmi mwen')}
       backLabel={t('Retour', 'Retounen')}
-      right={f.data?.code ? <HeaderIconButton icon={Share2} accessibilityLabel={t('Partager mon code ami', 'Pataje kòd zanmi mwen')} onPress={share} /> : null}
     />
   );
 
@@ -267,7 +266,7 @@ export default function FriendsScreen() {
                 right={found.blockedByMe ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Bloqué', 'Bloke')}</Text>
                   : found.relation === 'friend' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Déjà ami', 'Deja zanmi')}</Text>
                   : found.relation === 'outgoing' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Envoyée', 'Voye')}</Text>
-                  : found.canInvite || found.relation === 'incoming' ? <RowAction label={found.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone="filled" disabled={busy !== null} onPress={() => add(found, 'code')} />
+                  : found.canInvite || found.relation === 'incoming' ? <RowAction label={found.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone={found.relation === 'incoming' ? 'filled' : 'accent'} disabled={busy !== null} onPress={() => add(found, 'code')} />
                   : <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('N’accepte pas d’invitations', 'Pa aksepte envitasyon')}</Text>} />
             ) : null}
 
@@ -282,7 +281,7 @@ export default function FriendsScreen() {
                 ) : contactMatches.map((m) => (
                   <FriendRow key={m.uid} card={m} t={t} meta={m.school ? `${t('Dans tes contacts', 'Nan kontak ou')} / ${m.school}` : t('Dans tes contacts', 'Nan kontak ou')}
                     right={m.relation === 'outgoing' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Envoyée', 'Voye')}</Text>
-                      : <RowAction label={m.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone="filled" disabled={busy !== null} onPress={() => add(m, 'contact')} />} />
+                      : <RowAction label={m.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone={m.relation === 'incoming' ? 'filled' : 'accent'} disabled={busy !== null} onPress={() => add(m, 'contact')} />} />
                 ))}
                 {contactNote ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 }}>{contactNote}</Text> : null}
               </>
@@ -292,7 +291,7 @@ export default function FriendsScreen() {
             {d.friends.length ? d.friends.map((fr) => (
               <FriendRow key={fr.uid} card={fr} t={t} meta={fr.school} testID={`friend-${fr.uid}`} onLongPress={() => friendMenu(fr)}
                 right={
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>
                     <RowAction label={t('Défier', 'Defye')} accessibilityLabel={t(`Défier ${displayAlias(fr, t)}`, `Defye ${displayAlias(fr, t)}`)} onPress={() => challenge(fr)} />
                     <HeaderIconButton icon={Ellipsis} color={colors.muted} testID={`friend-menu-${fr.uid}`} accessibilityLabel={t(`Options pour ${displayAlias(fr, t)}`, `Opsyon pou ${displayAlias(fr, t)}`)} onPress={() => friendMenu(fr)} />
                   </View>
@@ -308,7 +307,7 @@ export default function FriendsScreen() {
                 <SectionTitle title={t('Suggestions', 'Sijesyon')} />
                 {f.suggestions.map((s) => (
                   <FriendRow key={s.uid} card={s} t={t} meta={s.school && s.reason !== 'school' ? `${reasonText(s.reason)} / ${s.school}` : s.school ?? reasonText(s.reason)} testID={`suggestion-${s.uid}`}
-                    right={<RowAction label={t('Ajouter', 'Ajoute')} tone="filled" disabled={busy !== null} onPress={() => add(s, 'suggestion')} />} />
+                    right={<RowAction label={t('Ajouter', 'Ajoute')} disabled={busy !== null} onPress={() => add(s, 'suggestion')} />} />
                 ))}
               </>
             ) : null}

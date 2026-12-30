@@ -15,7 +15,7 @@ import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
 import NightResult, { RewardChip } from '../components/games/NightResult';
 
 import { ArenaButton, ARENA_GUTTER } from '../components/arena/ArenaKit';
-import ArenaBandHeader from '../components/arena/ArenaBandHeader';
+import ArenaBandHeader, { ARENA_BAND } from '../components/arena/ArenaBandHeader';
 import DuelReview from '../components/games/DuelReview';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { CORNER, useColorScheme } from '../theme/theme';
@@ -169,7 +169,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
         <NightResult
-          title={t('Résultat du duel', 'Rezilta duèl la')}
+          title={t('Résultat', 'Rezilta')}
           subtitle={`Trivia / ${categoryLabel}`}
           onClose={onClose}
           closeLabel={t('Fermer', 'Fèmen')}
@@ -203,37 +203,39 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   }
 
   // ── Card / loading / edge states ────────────────────────────────────────────
+  // R7: one all-navy page (band, card and what follows), never navy-white-navy.
+  const mine = !!challenge && !!user && challenge.challengerUid === user.uid;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: ARENA_BAND.navy }} edges={['top']}>
       <ArenaBandHeader
         hostPadsTop
         testID="duel-received-band"
         onBack={onClose}
         backLabel={t('Retour', 'Tounen')}
         art="arena-duel"
-        title={challenge && user && challenge.challengerUid === user.uid ? t('Ton défi', 'Defi ou') : challenge?.status === 'played' ? t('Résultat du duel', 'Rezilta duèl la') : t('Défi reçu', 'Defi ou resevwa')}
+        title={challenge?.status === 'played' ? t('Résultat', 'Rezilta') : mine ? t('Ton défi', 'Defi ou') : t('Défi reçu', 'Defi ou resevwa')}
         line={challenge
-          ? challenge.challengerUid === user?.uid
+          ? mine
             ? t(`${categoryLabel} / ${challenge.total} questions`, `${categoryLabel} / ${challenge.total} kesyon`)
             : t(`${challenge.challengerName || 'Un élève'} te défie / ${categoryLabel}`, `${challenge.challengerName || 'Yon elèv'} defye w / ${categoryLabel}`)
           : t('Le meilleur score gagne', 'Pi bon nòt la genyen')}
       />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 20, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ backgroundColor: ARENA_BAND.navy }} contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 48, gap: 16 }} showsVerticalScrollIndicator={false}>
         {!user ? (
-          <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
-            <Text style={[arenaType.body, { color: C.inkSoft }]}>
+          <View style={{ padding: 16, gap: 14, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }}>
+            <Text style={[arenaType.body, { color: ARENA_BAND.soft }]}>
               {t('Connecte-toi pour voir et relever ce défi.', 'Konekte pou wè epi reponn defi sa a.')}
             </Text>
             <ArenaButton label={t('Se connecter', 'Konekte')} onPress={toggleAuthModal} />
           </View>
         ) : isLoading ? (
-          <View style={{ height: 260, borderRadius: CORNER, backgroundColor: C.surface }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
+          <View style={{ height: 260, borderRadius: CORNER, backgroundColor: ARENA_BAND.raised }} accessibilityLabel={t('Chargement…', 'N ap chaje…')} />
         ) : !challenge ? (
-          <Text style={[arenaType.body, { color: C.muted }]}>
+          <Text style={[arenaType.body, { color: ARENA_BAND.soft }]}>
             {t('Défi introuvable ou expiré.', 'Nou pa jwenn defi a, oswa li ekspire.')}
           </Text>
         ) : acceptError === 'version' ? (
-          <Text style={[arenaType.body, { color: C.muted }]}>
+          <Text style={[arenaType.body, { color: ARENA_BAND.soft }]}>
             {t('Mets à jour l’app pour jouer ce défi.', 'Mete app la ajou pou w jwe defi sa a.')}
           </Text>
         ) : (

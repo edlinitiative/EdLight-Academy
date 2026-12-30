@@ -92,11 +92,12 @@ export default function LessonCompletionPanel({
             ? <ActivityIndicator size="small" color={colors.azure} />
             : confirmed
               // Done: the plain check in ink blue on a soft tint (no outlined circle).
-              // Direction A: a round mark — filled ink blue once done, an open ring to finish.
+              // Direction A: a round mark — filled ink blue once done, a soft tint to finish.
               ? <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureFill }}><Icon as={Check} color="#FFFFFF" size="sm" /></View>
               : entry.status === 'failed'
                 ? <Icon as={AlertCircle} color={colors.dangerInk} size="lg" />
-                : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.azure }}><Icon as={Check} color={colors.azure} size="sm" /></View>}
+                // R7 (no outline-only marks): to finish = a filled soft tint, ink-blue check.
+                : <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.azureSoft }}><Icon as={Check} color={colors.azure} size="sm" /></View>}
         </PressableScale>
       </View>
     );

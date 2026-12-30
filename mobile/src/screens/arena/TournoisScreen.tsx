@@ -9,7 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { InlineError } from '../../components/states/ErrorState';
 import ArenaBandHeader, { ARENA_BAND } from '../../components/arena/ArenaBandHeader';
 import { calendarParts } from '../../components/arena/ArenaCompetitions';
 import SectionTitle from '../../components/ui/SectionTitle';
@@ -73,6 +74,9 @@ export default function TournoisScreen() {
   const [roundReview, setRoundReview] = useState(0);
   const [events, setEvents] = useState<service.Tournament[]>([]);
   const [mine, setMine] = useState<service.MyTournament[]>([]);
+  // R7: the landing's two lists fail on their own (one inline row each), never
+  // as a banner next to an "empty" list it could not actually read.
+  const [listFailed, setListFailed] = useState<{ public: boolean; mine: boolean }>({ public: false, mine: false });
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const [choice, setChoice] = useState<number | null>(null),
@@ -99,13 +103,14 @@ export default function TournoisScreen() {
   activeTarget.current = { uid, tid };
   const load = useCallback(() => {
     const epoch = generation.current;
+    setListFailed({ public: false, mine: false });
     service
       .listPublic('open')
       .then((rows) => {
         if (epoch === generation.current) setEvents(rows);
       })
       .catch(() => {
-        if (epoch === generation.current) setError('network');
+        if (epoch === generation.current) setListFailed((f) => ({ ...f, public: true }));
       });
     if (uid)
       service
@@ -114,7 +119,7 @@ export default function TournoisScreen() {
           if (epoch === generation.current) setMine(rows);
         })
         .catch(() => {
-          if (epoch === generation.current) setError('network');
+          if (epoch === generation.current) setListFailed((f) => ({ ...f, mine: true }));
         });
   }, [uid]);
   useEffect(() => {
@@ -397,7 +402,9 @@ export default function TournoisScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: landing ? 20 : 8, paddingBottom: 60, gap: 16 }}
       >
-        {error ? (
+        {/* Landing: a PIN / create failure is one compact inline row (R7). */}
+        {error && !tid ? <InlineError message={service.errorMessage(error, ht)} /> : null}
+        {error && tid ? (
           <ArenaPanel tone="warn">
             <Text
               accessibilityRole="alert"
@@ -460,9 +467,8 @@ export default function TournoisScreen() {
                   {t('Salle privée ou public / tu reçois un PIN à partager', 'Sal prive oswa piblik / ou resevwa yon PIN pou pataje')}
                 </Text>
               </View>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: creating ? C.surfaceRaised : C.coral, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: creating ? '45deg' : '0deg' }] }}>
-                <AppIcon as={Plus} color={creating ? C.ink : C.onCoral} size="sm" />
-              </View>
+              {/* R7: no "+" mark (UPDATE 2): a chevron that turns when the form opens. */}
+              <AppIcon as={creating ? ChevronDown : ChevronRight} color={C.muted} size="sm" />
             </PressableScale>
             {creating ? (
               <TournoisCreateForm
@@ -472,9 +478,19 @@ export default function TournoisScreen() {
                 onSubmit={submitCreation}
               />
             ) : null}
-            {mine.length ? (
+            {uid ? (
               <View>
                 <SectionTitle title={t('Tes tournois', 'Tounwa ou yo')} style={{ marginTop: 8 }} />
+                {listFailed.mine ? (
+                  <InlineError message={t('Pas de connexion', 'Pa gen koneksyon')} onRetry={load} />
+                ) : !mine.length ? (
+                  <View testID="tournois-mine-empty" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
+                    <GameArt gameId="arena-room" size={44} />
+                    <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>
+                      {t('Tu n’as pas encore de tournoi.', 'Ou poko gen tounwa.')}
+                    </Text>
+                  </View>
+                ) : (
                 <View testID="tournois-mine" style={{ borderRadius: CORNER, overflow: 'hidden', backgroundColor: C.surface }}>
                   {mine.map((row, i) => tourRow(
                     row.tid, row.startsAt, row.title,
@@ -482,11 +498,14 @@ export default function TournoisScreen() {
                     () => setTid(row.tid), i === 0,
                   ))}
                 </View>
+                )}
               </View>
             ) : null}
             <View>
               <SectionTitle title={t('Tournois publics', 'Tounwa piblik')} style={{ marginTop: 8 }} />
-              {!events.length ? (
+              {listFailed.public ? (
+                <InlineError message={t('Pas de connexion', 'Pa gen koneksyon')} onRetry={load} />
+              ) : !events.length ? (
                 <View testID="tournois-public-empty" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: CORNER, backgroundColor: C.surface }}>
                   <GameArt gameId="arena-live" size={44} />
                   <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>

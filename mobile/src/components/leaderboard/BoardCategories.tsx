@@ -18,7 +18,7 @@
  * containers (R6 item 3). Data: hooks/useBoardCategories.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import useStore from '../../contexts/store';
@@ -39,7 +39,9 @@ const nf = (n: unknown) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{
 export const MEDAL: Record<CategoryTier, string> = { gold: '#E8B931', silver: '#A7B0BE', bronze: '#C98A5B' };
 const PLACE_TIER: Record<number, CategoryTier> = { 1: 'gold', 2: 'silver', 3: 'bronze' };
 
-const CARD_W = 148;
+/** R7 (item 14): two whole cards per screen; the third shows only a 10pt sliver of fill, never a cut word. */
+const CARD_GAP = 10;
+const cardWidth = (screenW: number) => Math.floor((screenW - 40 - CARD_GAP) / 2);
 
 type T = (fr: string, ht: string) => string;
 
@@ -49,15 +51,18 @@ function categoryTitle(c: BoardCategory, t: T): string {
     case 'records': return t('Records par jeu', 'Rekò pa jwèt');
     case 'school': return t('Ton école', 'Lekòl ou');
     case 'city': return c.label ? c.label : t('Ta ville', 'Vil ou');
+    case 'cities': return t('Villes', 'Vil yo');
+    case 'newcomers': return t('Nouveaux', 'Nouvo');
     case 'department': return t('Départements', 'Depatman');
   }
 }
-const tierWord = (tier: CategoryTier, t: T) => (tier === 'gold' ? t('Or', 'Lò') : tier === 'silver' ? t('Argent', 'Ajan') : t('Bronze', 'Bwonz'));
 const ART: Record<CategoryKey, IllustrationName> = {
   progress: artFor('ecole.progression'),
   records: artFor('ecole.champion'),
   school: artFor('arene.ecole'),
   city: artFor('arene.interEcoles'),
+  cities: artFor('arene.interEcoles'),
+  newcomers: artFor('ecole.progression'),
   department: artFor('ecole.classement'),
 };
 
@@ -74,6 +79,7 @@ export function MedalGlyph({ tier, size = 16 }: { tier: CategoryTier; size?: num
 /** The place: a filled medal disc for 1–3, a plain numeral after. */
 export function PlaceDisc({ place }: { place: number }) {
   const { colors } = useTheme();
+  if (!place) return <View style={{ width: 28, alignItems: 'center' }}><Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.faint }}>–</Text></View>;
   const tier = PLACE_TIER[place];
   if (tier) {
     return (
@@ -89,7 +95,7 @@ export function PlaceDisc({ place }: { place: number }) {
   );
 }
 
-function CategoryCard({ c, on, onPress, t }: { c: BoardCategory; on: boolean; onPress: () => void; t: T }) {
+function CategoryCard({ c, on, onPress, t, width }: { c: BoardCategory; on: boolean; onPress: () => void; t: T; width: number }) {
   const { colors } = useTheme();
   const title = categoryTitle(c, t);
   const sub = c.key === 'records'
@@ -99,15 +105,12 @@ function CategoryCard({ c, on, onPress, t }: { c: BoardCategory; on: boolean; on
   const mine = c.key === 'records' ? !!c.myCount : !!c.myPlace;
   return (
     <Pressable testID={`board-cat-${c.key}`} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }}
-      accessibilityLabel={`${title}, ${t('médaille', 'meday')} ${tierWord(c.tier, t)}${sub ? `, ${sub}` : ''}`}>
+      accessibilityLabel={`${title}${sub ? `, ${sub}` : ''}`}>
       {({ pressed }) => (
-        <View style={{ width: CARD_W, minHeight: 112, padding: 12, borderRadius: CORNER, backgroundColor: on ? colors.azureSoft : colors.surface, opacity: pressed ? 0.75 : 1, justifyContent: 'space-between' }}>
+        <View style={{ width, minHeight: 112, padding: 12, borderRadius: CORNER, backgroundColor: on ? colors.azureSoft : colors.surface, opacity: pressed ? 0.75 : 1, justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            {/* R7: no "Or / Argent" tag (it said nothing); medals live on the rows' 1–3 discs. */}
             <IllustrationTile name={ART[c.key]} size={40} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <MedalGlyph tier={c.tier} size={14} />
-              <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.bold, fontSize: 12, color: colors.muted }}>{tierWord(c.tier, t)}</Text>
-            </View>
           </View>
           <View style={{ marginTop: 8 }}>
             <Text numberOfLines={2} maxFontSizeMultiplier={1.25} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: colors.ink }}>
@@ -130,7 +133,7 @@ function CategoryRowView({ r, last, t }: { r: CategoryRow; last: boolean; t: T }
   const gameName = game ? (lang === 'ht' ? game.nameHt : game.name) : null;
   const value = `${r.signed ? '+' : ''}${nf(r.value)}`;
   return (
-    <View accessible accessibilityLabel={[gameName, r.gameId ? null : placeWord(r.place, t), r.name, r.isMe ? t('toi', 'ou') : null, `${value} ${r.unit}`].filter(Boolean).join(', ')}
+    <View accessible accessibilityLabel={[gameName, r.gameId || !r.place ? null : placeWord(r.place, t), r.name, r.isMe ? t('toi', 'ou') : null, `${value} ${r.unit}`].filter(Boolean).join(', ')}
       testID={`board-cat-row-${r.key}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8, paddingHorizontal: r.isMe ? 10 : 0, marginHorizontal: r.isMe ? -10 : 0,
         borderRadius: r.isMe ? CORNER : 0, backgroundColor: r.isMe ? colors.azureSoft : 'transparent',
@@ -144,10 +147,10 @@ function CategoryRowView({ r, last, t }: { r: CategoryRow; last: boolean; t: T }
       <View style={{ flex: 1, minWidth: 0 }}>
         {gameName ? <Text numberOfLines={1} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 17, color: colors.muted }}>{gameName}</Text> : null}
         <Text numberOfLines={1} style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: r.isMe ? colors.azureInk : colors.ink }}>
-          {r.name}{r.isMe ? t(' (toi)', ' (ou)') : ''}
+          {r.isMe && !r.name ? t('Toi', 'Ou') : <>{r.name}{r.isMe ? t(' (toi)', ' (ou)') : ''}</>}
         </Text>
       </View>
-      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 15, color: r.signed ? colors.successInk : colors.ink, fontVariant: ['tabular-nums'] }}>
+      <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: fonts.heading, fontSize: 15, color: r.signed && Number(r.value) > 0 ? colors.successInk : colors.ink, fontVariant: ['tabular-nums'] }}>
         {value}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{` ${r.unit}`}</Text>
       </Text>
     </View>
@@ -157,6 +160,8 @@ function CategoryRowView({ r, last, t }: { r: CategoryRow; last: boolean; t: T }
 export function BoardCategoriesView({ categories, t }: { categories: BoardCategory[]; t: T }) {
   const { colors } = useTheme();
   const reduce = useReduceMotion();
+  const { width: screenW } = useWindowDimensions();
+  const cardW = cardWidth(screenW || 390);
   const [sel, setSel] = useState<CategoryKey | null>(null);
   const current = useMemo(() => categories.find((c) => c.key === sel) ?? categories[0] ?? null, [categories, sel]);
   useEffect(() => { if (sel && !categories.some((c) => c.key === sel)) setSel(null); }, [categories, sel]);
@@ -167,9 +172,9 @@ export function BoardCategoriesView({ categories, t }: { categories: BoardCatego
         {t('Catégories', 'Kategori')}
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist"
-        style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}>
+        style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: CARD_GAP }} decelerationRate="fast" snapToInterval={cardW + CARD_GAP} snapToAlignment="start">
         {categories.map((c) => (
-          <CategoryCard key={c.key} c={c} on={c.key === current.key} t={t} onPress={() => { if (c.key !== current.key) { tapLight(); setSel(c.key); } }} />
+          <CategoryCard key={c.key} c={c} width={cardW} on={c.key === current.key} t={t} onPress={() => { if (c.key !== current.key) { tapLight(); setSel(c.key); } }} />
         ))}
       </ScrollView>
       <Animated.View key={current.key} entering={reduce ? undefined : FadeIn.duration(220)} style={{ marginTop: 12 }} testID={`board-cat-panel-${current.key}`}>
@@ -177,6 +182,11 @@ export function BoardCategoriesView({ categories, t }: { categories: BoardCatego
           <CategoryRowView key={r.key} r={r} t={t} last={i === current.rows.length - 1 && !current.meRow} />
         ))}
         {current.meRow ? <View style={{ marginTop: 6 }}><CategoryRowView r={current.meRow} t={t} last /></View> : null}
+        {current.nudge ? (
+          <Text testID="board-cat-nudge" numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ marginTop: 8, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
+            {t('Gagne des XP cette semaine pour y entrer.', 'Genyen XP semèn sa a pou w antre.')}
+          </Text>
+        ) : null}
       </Animated.View>
     </View>
   );

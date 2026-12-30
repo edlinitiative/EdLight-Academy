@@ -107,8 +107,8 @@ const textOf = (root: TestNode) => {
 };
 const byTestId = (root: TestNode, id: string) => root.findAll((n) => n.props?.testID === id && typeof n.type !== 'string');
 
-async function render() {
-  const handlers = { onPractice: jest.fn(), onDuel: jest.fn(), onMiniGames: jest.fn(), onOpenBoard: jest.fn() };
+async function render(extra: Record<string, unknown> = {}) {
+  const handlers = { onPractice: jest.fn(), onDuel: jest.fn(), onMiniGames: jest.fn(), onOpenBoard: jest.fn(), ...extra };
   let tree: any;
   await act(async () => { tree = renderer.create(<ArenaCompetitions {...handlers} />); });
   await act(async () => { await Promise.resolve(); });
@@ -191,7 +191,7 @@ describe('ArenaCompetitions', () => {
 });
 
 describe('ArenaCompetitions — record and calendar (TF 66 item 4)', () => {
-  it('shows the band outside the scroll view, your record, upcoming, your tournaments and past results from real data', async () => {
+  it('scrolls the focal band (only the hub header is pinned, R7), your record, upcoming, your tournaments and past results from real data', async () => {
     mockState.user = { uid: 'me' };
     mockChallenges.played = [
       { code: 'A', challengerScore: 4, total: 5, opponent: { uid: 'o1', name: 'Daphné', score: 3 } },
@@ -202,14 +202,14 @@ describe('ArenaCompetitions — record and calendar (TF 66 item 4)', () => {
     mockLists.mine = [{ tid: 't3', title: 'Ma salle', format: 'live', startsAt: NOW - 3600000, role: 'creator' }];
     const { root, tree } = await render();
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-    // Fixed band: not a descendant of the scroll view.
+    // R7: the focal block scrolls (the hub pins only its title + segments).
     const scroll = byTestId(root, 'arena-competitions')[0];
-    expect(scroll.findAll((n) => n.props?.testID === 'comp-band').length).toBe(0);
+    expect(scroll.findAll((n) => n.props?.testID === 'comp-band').length).toBeGreaterThan(0);
     expect(byTestId(root, 'comp-band').length).toBeGreaterThan(0);
     const text = textOf(root);
     expect(text).toContain('Ton bilan');
     expect(text).toContain('1/2');
-    expect(text).toContain('duels gagnés');
+    expect(text).toContain('défis gagnés');
     expect(text).toContain('Coupe NS4');
     expect(text).toContain('7 joueurs');
     expect(text).toContain('Ma salle');
@@ -218,12 +218,29 @@ describe('ArenaCompetitions — record and calendar (TF 66 item 4)', () => {
     tree.unmount();
   });
 
-  it('hides the new sections when there is no data', async () => {
+  it('a guest with no data sees no record and no fake results', async () => {
     const { root, tree } = await render();
     const text = textOf(root);
     expect(text).not.toContain('Ton bilan');
     expect(text).not.toContain('À venir');
     expect(text).not.toContain('Derniers résultats');
+    tree.unmount();
+  });
+
+  it('signed in with nothing played: the zeroed record keeps its structure with one action, and the Défi du jour is under À venir (R7)', async () => {
+    mockState.user = { uid: 'me' };
+    const onDaily = jest.fn();
+    const { root, tree, handlers } = await render({ onDaily });
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    const text = textOf(root);
+    expect(text).toContain('Ton bilan');
+    expect(text).toContain('0/0');
+    expect(text).toContain('Lance ton premier défi');
+    expect(text).toContain('À venir');
+    expect(text).toContain('Défi du jour');
+    expect(text).toContain('+50 XP');
+    await act(() => { byTestId(root, 'comp-record-cta')[0].props.onPress(); });
+    expect(handlers.onDuel).toHaveBeenCalledTimes(1);
     tree.unmount();
   });
 });

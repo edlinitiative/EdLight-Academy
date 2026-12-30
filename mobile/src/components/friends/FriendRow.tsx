@@ -53,7 +53,9 @@ export function RowAction({ label, onPress, tone = 'accent', disabled, accessibi
   return (
     // Static Pressable style (NativeWind drops function styles); feedback on the inner view.
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={6}
-      style={{ minHeight: 44, justifyContent: 'center' }}>
+      // R7: a text action's label (not its padding) ends on the 20pt gutter,
+      // in one column with the filled « Accepter » and the "…" glyph.
+      style={{ minHeight: 44, justifyContent: 'center', marginRight: filled ? 0 : -8 }}>
       {({ pressed }) => (
         <View style={{
           minHeight: 36, minWidth: 44, paddingHorizontal: filled ? 14 : 8, justifyContent: 'center', alignItems: 'center',

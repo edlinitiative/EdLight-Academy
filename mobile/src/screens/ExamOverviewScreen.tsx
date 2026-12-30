@@ -8,7 +8,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,7 +18,7 @@ import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts, CORNER } from '../theme/theme';
 import { Sheet, SECTION_GAP, HeroBlock, StatNumber, Label, MiniBar, ActionBar, actionBarSpace, META_SEP, metaLine } from '../components/bd';
 import { SectionTitle } from '../components/exams/kit';
-import SubpageHeader, { SUBPAGE_TITLE } from '../components/exams/SubpageHeader';
+import SubpageHeader from '../components/exams/SubpageHeader';
 import { partTitle } from '../components/ExamSectionContext';
 import { ListSkeleton, ErrorState } from '../components/StateViews';
 import { fetchCatalogIndex, fetchSingleExam } from '../utils/examCatalog';
@@ -35,7 +35,7 @@ import Icon from '../components/ui/Icon';
 type Nav = NativeStackNavigationProp<ExamsParamList, 'ExamOverview'>;
 type Route = RouteProp<ExamsParamList, 'ExamOverview'>;
 
-const GUTTER = 16;
+const GUTTER = 20; // R7: the app's 20pt gutter (was 16)
 
 const DIFFICULTY_META: Record<number, { fr: string; ht: string }> = {
   // Labelled ("Difficulté moyenne"): a bare "Moyen" in the meta line read
@@ -165,8 +165,10 @@ export default function ExamOverviewScreen() {
     }
     return { name: str || `${t('Partie', 'Pati')} ${i + 1}`, detail: '' };
   };
+  // R7: part labels are labels, not sentences ("…(1 à 10)." → "…(1 à 10)").
+  const noStop = (x: string) => String(x ?? '').replace(/[\s.]+$/u, '');
   const rawRows = sections.map((s, i) => ({
-    ...splitSection(s.section_title, i),
+    ...(() => { const r = splitSection(s.section_title, i); return { name: noStop(r.name), detail: noStop(r.detail) }; })(),
     count: (s.questions || []).length,
     points: (s.questions || []).reduce((n: number, q: any) => n + (Number(q?.points) || 0), 0),
   }));
@@ -243,7 +245,8 @@ export default function ExamOverviewScreen() {
   ].filter(Boolean).join(META_SEP);
 
   const header = (
-    <SubpageHeader crumb={backLabel} onBack={() => { tapLight(); navigation.goBack(); }} />
+    // R7 (one header variant): the paper's name in the bar, where it came from under it.
+    <SubpageHeader title={loading ? null : title} crumb={backLabel} sub={loading ? null : identity || null} onBack={() => { tapLight(); navigation.goBack(); }} />
   );
 
   if (loading) {
@@ -298,12 +301,8 @@ export default function ExamOverviewScreen() {
       <ScrollView alwaysBounceVertical={false}
         contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: actionBarSpace(insets.bottom) }}
       >
-        {/* Identity */}
-        <Text accessibilityRole="header" numberOfLines={3} style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}>{title}</Text>
-        {identity ? <Text style={{ marginTop: 2, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{identity}</Text> : null}
-
         {/* The paper in numbers — the screen's one tonal block (direction A). */}
-        <HeroBlock style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16 }}>
+        <HeroBlock style={{ marginTop: 8, paddingVertical: 14, paddingHorizontal: 16 }}>
           <View accessible accessibilityLabel={facts.map((f) => `${f.value} ${f.label}`).join(', ')} style={{ flexDirection: 'row' }}>
             {facts.map((f) => (
               <View key={f.label} style={{ flex: 1 }}>
@@ -337,7 +336,7 @@ export default function ExamOverviewScreen() {
         {(sectionRows.length > 0 || topics.length > 0) && (
           <View style={{ marginTop: SECTION_GAP }}>
             <SectionTitle title={t('Structure', 'Estrikti')} style={{ marginTop: 0 }} />
-            <Sheet>
+            <Sheet style={{ borderTopWidth: 0 }}>
               {sectionRows.map((row, i) => (
                 // Read-only facts: regular-weight label, the question count
                 // as the right value (no chevron, nothing to tap).
@@ -345,9 +344,9 @@ export default function ExamOverviewScreen() {
                   key={i}
                   accessible
                   accessibilityLabel={`${partTitle([row.name, row.detail].filter(Boolean).join(', '))}, ${t(`${row.count} question${row.count > 1 ? 's' : ''}`, `${row.count} kesyon`)}${row.points > 0 ? `, ${row.points} ${t('points', 'pwen')}` : ''}`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: 1, borderBottomColor: colors.border }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 12, borderBottomWidth: i < sectionRows.length - 1 || topics.length > 0 ? StyleSheet.hairlineWidth : 0, borderBottomColor: colors.border }}
                 >
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
+                  <Text numberOfLines={3} style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
                     {partTitle(metaLine(row.name, row.detail))}
                   </Text>
                   <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] }}>
@@ -363,7 +362,7 @@ export default function ExamOverviewScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ expanded: topicsOpen }}
                     accessibilityLabel={t(`${topics.length} thèmes`, `${topics.length} tèm`)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, borderBottomWidth: topicsOpen ? 0 : 1, borderBottomColor: colors.border }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 12 }}
                   >
                     <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>
                       {t(topics.length > 1 ? 'Thèmes' : 'Thème', 'Tèm')}
@@ -372,7 +371,7 @@ export default function ExamOverviewScreen() {
                     {topicsOpen ? <Icon as={ChevronDown} color={colors.faint} size="md" /> : <Icon as={ChevronRight} color={colors.faint} size="md" />}
                   </TouchableOpacity>
                   {topicsOpen ? (
-                    <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                    <Text style={{ paddingBottom: 14, fontFamily: fonts.regular, fontSize: 13, lineHeight: 19, color: colors.muted }}>
                       {topics.join(META_SEP)}
                     </Text>
                   ) : null}
@@ -407,8 +406,10 @@ export default function ExamOverviewScreen() {
                     accessibilityLabel={`${o.label}. ${o.sub}`}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderRadius: CORNER, backgroundColor: on ? colors.azureSoft : colors.surface }}
                   >
-                    <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.azure : colors.faint, alignItems: 'center', justifyContent: 'center' }}>
-                      {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.azure }} /> : null}
+                    {/* R7 (no outline-only marks): a filled disc, ink blue with a white
+                        centre when chosen, a quiet grey disc otherwise. */}
+                    <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: on ? colors.azureFill : colors.faint, opacity: on ? 1 : 0.6, alignItems: 'center', justifyContent: 'center' }}>
+                      {on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' }} /> : null}
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }}>{o.label}</Text>

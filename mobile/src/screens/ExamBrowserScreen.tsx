@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Press, Tabs, SECTION_GAP, MiniBar, META_SEP, metaLine } from '../components/bd';
 import SubpageHeader from '../components/exams/SubpageHeader';
 import UiSectionTitle from '../components/ui/SectionTitle';
@@ -149,7 +150,13 @@ function ExamRow({
   const kindNoYear = yearShown && yearNum && kind.endsWith(` ${yearNum}`) ? kind.slice(0, -(String(yearNum).length + 1)) : kind;
   const kindShort = /^(Épreuve officielle|Egzamen ofisyèl)$/i.test(kindNoYear) ? t('Officielle', 'Ofisyèl') : kindNoYear;
   // Across subjects the row names the subject; its topic moves into the value.
-  const value = metaLine(showSubject ? named.title : '', kindShort, showDuration ? duration : '');
+  // R7 (item 14, "Session de juillet 2025 / Ses…"): never the year a heading
+  // already says, never "Session" twice, and the value wraps under the title.
+  const stripYear = (x: string) => (yearShown && yearNum && x.endsWith(` ${yearNum}`) ? x.slice(0, -(String(yearNum).length + 1)) : x);
+  const topic = showSubject ? stripYear(named.title || '') : '';
+  const isSession = (x: string) => /^(Session|Sesyon)\b/i.test(x);
+  const kindShown = topic && isSession(topic) && isSession(kindShort) ? '' : kindShort;
+  const value = metaLine(topic, kindShown, showDuration ? duration : '');
 
   const done = !!attemptInfo?.attempted;
   const pct = typeof attemptInfo?.percentage === 'number' ? Math.round(attemptInfo.percentage) : null;
@@ -163,7 +170,7 @@ function ExamRow({
       accessibilityLabel={a11y}
       style={({ pressed }) => ({
         // Boards: one sheet of hairline rows on the white page (no fill card).
-        // r11: every row single-line 52pt, content centred.
+        // r11: 52pt rows, content centred (R7: the provenance wraps under the title).
         flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 52,
         opacity: pressed ? 0.6 : 1,
         borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderColor: colors.border,
@@ -181,10 +188,14 @@ function ExamRow({
         // (A year column already leads ungrouped rows; one-subject pages skip it.)
         <AppIcon as={SubjectGlyph} color={accentOf(subject)} size="md" />
       ) : null}
-      <Text style={{ flex: 1, minWidth: 0, fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{title}</Text>
-      {value ? (
-        <Text style={{ flexShrink: 1, maxWidth: '50%', fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'right' }} numberOfLines={1}>{value}</Text>
-      ) : null}
+      {/* R7: title, then its provenance as a 13 muted line under it (2 lines
+          max): no trailing value cut at half the row. */}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 20, color: colors.ink }} numberOfLines={2}>{title}</Text>
+        {value ? (
+          <Text style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }} numberOfLines={2}>{value}</Text>
+        ) : null}
+      </View>
       {/* A finished paper shows its score: the number is the reason to come back. */}
       {done ? (
         pct !== null ? (
@@ -587,6 +598,9 @@ export default function ExamBrowserScreen() {
               style={{ marginBottom: -1 }}
               size={15}
             />
+            {/* R7 (no cut word at rest): the last visible tab fades out instead of being sliced. */}
+            <LinearGradient pointerEvents="none" colors={[`${colors.bg}00`, colors.bg]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
+              style={{ position: 'absolute', right: 0, top: 0, bottom: 2, width: 48 }} />
           </View>
         ) : null}
       </View>

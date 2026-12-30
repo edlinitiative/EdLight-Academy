@@ -38,8 +38,16 @@ export function barHiddenAfter(state: { hidden: boolean; anchor: number }, y: nu
   return state;
 }
 
-export function useHideOnScroll() {
-  const progress = React.useRef(new Animated.Value(0)).current;
+/**
+ * `suppressed` (R7): hide regardless of the scroll direction (Accueil: while
+ * today's card is on screen the floating primary would repeat it and cover
+ * the rows under it). The returned `hidden` is true while suppressed too.
+ */
+export function useHideOnScroll(opts: { suppressed?: boolean } = {}) {
+  const suppressed = !!opts.suppressed;
+  const suppressedRef = React.useRef(suppressed);
+  suppressedRef.current = suppressed;
+  const progress = React.useRef(new Animated.Value(suppressed ? 1 : 0)).current;
   const ref = React.useRef({ hidden: false, anchor: 0 });
   const [hidden, setHidden] = React.useState(false);
   const [reduce, setReduce] = React.useState(false);
@@ -52,8 +60,11 @@ export function useHideOnScroll() {
 
   const apply = React.useCallback((next: boolean) => {
     setHidden(next);
-    Animated.timing(progress, { toValue: next ? 1 : 0, duration: HIDE_MS, useNativeDriver: true }).start();
+    Animated.timing(progress, { toValue: next || suppressedRef.current ? 1 : 0, duration: HIDE_MS, useNativeDriver: true }).start();
   }, [progress]);
+  React.useEffect(() => {
+    Animated.timing(progress, { toValue: suppressed || ref.current.hidden ? 1 : 0, duration: HIDE_MS, useNativeDriver: true }).start();
+  }, [suppressed, progress]);
 
   const onScroll = React.useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
@@ -73,5 +84,5 @@ export function useHideOnScroll() {
     opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
     transform: [{ translateY: reduce ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [0, HIDE_DISTANCE] }) }],
   };
-  return { onScroll, style, hidden, show };
+  return { onScroll, style, hidden: hidden || suppressed, show };
 }

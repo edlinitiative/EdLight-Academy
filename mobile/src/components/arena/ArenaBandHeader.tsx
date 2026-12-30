@@ -4,9 +4,9 @@
  * what it is"). The Arène's navy band (the same #142440 as Compétitions), run
  * up under the status bar:
  *
- *   row     44pt white back arrow, optional right slot
- *   title   26 white heading + ONE short purpose line (lavender, ≤ 1 line)
- *   art     the mode's own motif at 64 on a lighter-navy disc, right
+ *   R7: SubpageHeader's navy tone — the SAME 50pt bar, 44pt back arrow, 22pt
+ *   title inline beside it (SUBPAGE_TITLE), one 13pt purpose line under the
+ *   title, the 20pt gutter. Only the colour differs (the Arène identity).
  *
  * Filled, never outlined (item 3). Fixed in place: hosts render it OUTSIDE
  * their scroll view, so it never slides away (item 7). The host screen must
@@ -23,7 +23,7 @@ import Svg, { Circle } from 'react-native-svg';
 import PressableScale from '../ui/PressableScale';
 import AppIcon from '../ui/Icon';
 import { fonts, useTheme } from '../../theme/theme';
-import { gameMotif } from '../games/gameArt';
+import { SUBPAGE_GUTTER, SUBPAGE_TITLE } from '../ui/SubpageHeader';
 
 /** The Arène band palette (kept in sync with ArenaCompetitions' BAND). */
 export const ARENA_BAND = {
@@ -37,7 +37,6 @@ export const ARENA_BAND = {
   cobalt: '#3D7BF2',
 } as const;
 
-const SIDE = 20;
 
 /** Light status bar while a band screen is focused (after the host's own effect). */
 export function useBandStatusBar() {
@@ -70,11 +69,11 @@ export default function ArenaBandHeader({
 }) {
   const insets = useSafeAreaInsets();
   useBandStatusBar();
-  const Art = art ? gameMotif(art) : null;
+  void art; // R7: the band is SubpageHeader's navy twin (same 50pt bar, 22pt title, 20 gutter); no art disc.
   return (
-    <View testID={testID} style={[{ backgroundColor: ARENA_BAND.navy, paddingTop: insets.top, marginTop: hostPadsTop ? -insets.top : 0, paddingBottom: 20, overflow: 'hidden' }, style]}>
+    <View testID={testID} style={[{ backgroundColor: ARENA_BAND.navy, paddingTop: insets.top + 6, marginTop: hostPadsTop ? -insets.top : 0, paddingBottom: children ? 16 : 12, overflow: 'hidden' }, style]}>
       <BandArcs />
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: SIDE - 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50, gap: 4, marginLeft: SUBPAGE_GUTTER - (onBack ? 12 : 0), marginRight: SUBPAGE_GUTTER - (right ? 12 : 0) }}>
         {onBack ? (
           <PressableScale
             onPress={onBack}
@@ -87,27 +86,19 @@ export default function ArenaBandHeader({
             <AppIcon as={ArrowLeft} color={ARENA_BAND.text} size="lg" />
           </PressableScale>
         ) : null}
-        <View style={{ flex: 1 }} />
-        {right}
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: SIDE, marginTop: 4 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, letterSpacing: -0.6, color: ARENA_BAND.text }}>
+          <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: ARENA_BAND.text }}>
             {title}
           </Text>
           {line ? (
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3} style={{ marginTop: 6, fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: ARENA_BAND.soft }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.3} style={{ marginTop: 1, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: ARENA_BAND.soft }}>
               {line}
             </Text>
           ) : null}
         </View>
-        {Art ? (
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: ARENA_BAND.glow, alignItems: 'center', justifyContent: 'center' }}>
-            <Art size={56} scheme="dark" bare />
-          </View>
-        ) : null}
+        {right}
       </View>
-      {children ? <View style={{ paddingHorizontal: SIDE, marginTop: 18 }}>{children}</View> : null}
+      {children ? <View style={{ paddingHorizontal: SUBPAGE_GUTTER, marginTop: 14 }}>{children}</View> : null}
     </View>
   );
 }

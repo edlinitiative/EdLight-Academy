@@ -151,7 +151,13 @@ export default function DashboardScreen() {
   const scrollRef = React.useRef<any>(null);
   useScrollToTop(scrollRef);
   // P4-R3: the bottom bar steps aside on a scroll down, back on a scroll up.
-  const bottomBar = useHideOnScroll();
+  // R7 (lead): the floating primary repeats today's card, so it stays away
+  // while that card is on screen (at rest it covered the Jeux / Explorer
+  // rows). It shows once the card has scrolled off the top; the list's end
+  // is padded so the last row always clears it.
+  const todayEnd = React.useRef<{ carousel: number | null; pairTop: number; pair: number | null }>({ carousel: null, pairTop: 0, pair: null });
+  const [pastToday, setPastToday] = React.useState(false);
+  const bottomBar = useHideOnScroll({ suppressed: !pastToday });
   const [reviewOpen, setReviewOpen] = React.useState(false);
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -881,7 +887,10 @@ export default function DashboardScreen() {
   const openLevel = () => { tapLight(); (navigation as any).navigate('Exams', { screen: READINESS_ROUTE, initial: false }); };
   // A done diagnostic's level shows while Mon Bac's readiness still loads
   // (it is already a measure); Mon Bac's own number waits for its load.
-  const levelShown = !!level && (!readinessLoading || level.source === 'diagnostic') && (!!readinessExam || heroKind === 'diagResult');
+  // R7 (lead): a guest sees a level only from a diagnostic taken on this
+  // phone; Mon Bac's estimate needs an account's history behind it.
+  const levelShown = !!level && (isAuthenticated || level.source === 'diagnostic')
+    && (!readinessLoading || level.source === 'diagnostic') && (!!readinessExam || heroKind === 'diagResult');
   // P4-R4 (owner: top too text heavy): ONE quiet visual card at the top:
   // the level ring, this week's dots, the days-left chip. Today's first
   // carousel card below is the page's focal.
@@ -1047,7 +1056,16 @@ export default function DashboardScreen() {
         // P4-R4: exactly the bar's top + 16 (ActionBar sits 4pt above the tab space).
         contentContainerStyle={[{ paddingBottom: tabBarSpace(insets.bottom) + FLOATING_PRIMARY_HEIGHT + 16 + 24 }, centerColumn]}
         showsVerticalScrollIndicator={false}
-        onScroll={bottomBar.onScroll}
+        onScroll={(e) => {
+          bottomBar.onScroll(e);
+          const y = e.nativeEvent.contentOffset.y;
+          const te = todayEnd.current;
+          const end = te.carousel ?? (te.pair != null ? te.pairTop + te.pair : null);
+          // No today card measured (a fresh learner): the hero/rows carry the
+          // action, so the button waits for a first real scroll.
+          const past = end != null ? y > end - 8 : y > 240;
+          setPastToday((prev) => (prev === past ? prev : past));
+        }}
         scrollEventThrottle={16}
         refreshControl={
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
@@ -1107,10 +1125,13 @@ export default function DashboardScreen() {
             {/* The hero only when it is not today's first card (a paper left
                 mid-run, the done day, a lesson / course without a plan). */}
             {heroShown ? <View style={{ marginTop: finalWeek ? 32 : 16 }}>{hero}</View> : null}
-            <TodayCarousel title={t('Pour aujourd’hui', 'Pou jodi a')} cards={cards} t={t} gutter={GUTTER} />
+            <View onLayout={(e) => { const l = e.nativeEvent.layout; todayEnd.current.carousel = cards.length ? l.y + l.height : null; }}>
+              <TodayCarousel title={t('Pour aujourd’hui', 'Pou jodi a')} cards={cards} t={t} gutter={GUTTER} />
+            </View>
 
-            <View style={{ paddingHorizontal: GUTTER }}>
+            <View style={{ paddingHorizontal: GUTTER }} onLayout={(e) => { todayEnd.current.pairTop = e.nativeEvent.layout.y; }}>
               {/* 3. Pour aujourd'hui: two or three plain rows. */}
+              <View onLayout={(e) => { const l = e.nativeEvent.layout; todayEnd.current.pair = l.y + l.height; }}>
               <TodayPair
                 title={cards.length ? undefined : t('Pour aujourd’hui', 'Pou jodi a')}
                 lead={leadIsStep ? null : lead}
@@ -1124,6 +1145,7 @@ export default function DashboardScreen() {
                 // Known values only: the subject (no invented "2 h").
                 mockMeta={mockTarget.kind !== 'landing' ? subjectDisplayName(mockTarget.subject) : undefined}
               />
+              </View>
 
               {/* 3b. À travailler (before the daily: here, below today's set). */}
 

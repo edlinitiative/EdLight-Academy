@@ -6,19 +6,22 @@
  * title or cover card.
  *
  *   no school   the hero says "Ajoute ton école" (guest: "Connecte-toi…") over
- *               a generic house glyph; below, the picker / sign-in and the page's sections, locked.
+ *               a generic house glyph; below, one unlock block whose action is
+ *               the picker / sign-in.
  *   locked      below SCHOOL_PAGE_MIN_ACTIVE active students this week (R5):
  *               the forest continues as a seats panel (SchoolSeatsPanel):
  *               "0 / 5 élèves actifs pour classer l'école dans l'Arène" (the
  *               Arène rule, same number as the Arène row) and, once classée,
- *               "7 / 10 … pour ouvrir la page de l'école"; person seats; a
- *               cream "Inviter". Below: real rows only (Jouer pour l'école,
- *               Classement des écoles when ≥ 1 school is ranked, Ta
- *               contribution when > 0), then the page's sections, locked.
- *   open        the week's numbers as equal columns (Actifs / XP cette
+ *               "7 / 10 … pour ouvrir la page de l'école"; filled person
+ *               seats. R7: below, ONE illustrated unlock block carrying the
+ *               page's one action (Inviter mes camarades), then real rows only
+ *               (Jouer pour l'école, Classement des écoles when ≥ 1 school is
+ *               ranked, Ta contribution when > 0).
+ *   open        the week's live numbers as equal columns (Actifs / XP cette
  *               semaine); Dans l'Arène (rank only in the header); Notre
- *               objectif collectif (ink blue until 100 %);
- *               À l'honneur (aliases only); the quiet invite.
+ *               objectif collectif (ink blue until 100 %); then
+ *               SchoolStatsSections (Les meilleurs merged with the honours,
+ *               En bref of the closed week, labelled with it); ONE invite.
  * "Actualités" waits for a real news source; nothing is invented.
  * Data: hooks/useSchoolPage → utils/schoolPage.
  */
@@ -46,8 +49,8 @@ import { PackRow, PackCard, PackBar, PackAction, PACK_GUTTER } from '../componen
 import { schoolPlaceShort, schoolSeats, schoolSeatsGoal, activeStudents, type Honour } from '../utils/schoolPage';
 import SectionTitle from '../components/ui/SectionTitle';
 import SchoolSeatsPanel from '../components/school/SchoolSeatsPanel';
-import SchoolLockedPreview, { lockedSections } from '../components/school/SchoolLockedPreview';
-import SchoolInsights from '../components/school/SchoolInsights';
+import SchoolUnlockBlock from '../components/school/SchoolLockedPreview';
+import SchoolStatsSections, { type HonourRow } from '../components/school/SchoolStatsSections';
 import SchoolShareSheet from '../components/school/SchoolShareSheet';
 import { useSchoolInsights } from '../hooks/useSchoolInsights';
 import { useSchoolStats } from '../hooks/useSchoolStats';
@@ -92,7 +95,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const [shareOpen, setShareOpen] = React.useState(false);
   const storyState: StoryState | null = page.state === 'none' ? null
     : page.status.ranked && page.status.rank ? { kind: 'ranked', rank: page.status.rank, of: page.status.of }
-      : { kind: 'forming', need: Math.max(1, page.status.playersNeeded) };
+      : { kind: 'forming', need: Math.max(1, page.status.playersNeeded), count: page.status.members, target: page.status.teamSize };
   const story = page.state !== 'none' && storyState
     ? schoolStory({ school: page.name, short: page.monogram.length > 2 ? page.monogram : null, name: insights.myName, weekXp: myWeekXp, state: storyState, url: SCHOOL_INVITE_URL }, t)
     : null;
@@ -129,7 +132,10 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
   const schoolsRanked = (n: number) => t(n === 1 ? '1 école classée' : `${n} écoles classées`, `${n} lekòl klase`);
   // Green = done (rule 6): a bar stays ink blue until it is full.
   const barColor = (pct: number) => (pct >= 100 ? colors.successFill : colors.azure);
-  const lockedWord = t('verrouillé', 'fèmen');
+  const unlockTitle = t('Débloque la page de l’école', 'Louvri paj lekòl la');
+  const unlockLine = t('Objectif, meilleurs élèves, stats', 'Objektif, pi bon elèv, estatistik');
+  const inviteLabel = t('Inviter mes camarades', 'Envite kamarad mwen');
+  const hideMe = () => { schoolStats.hideMe().catch(() => {}); };
 
   let body: React.ReactNode = null;
   if (page.state === 'none') {
@@ -137,10 +143,9 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
     // page holds (R5: no helper caption).
     body = (
       <View style={{ marginTop: 20 }} testID="school-add">
-        <PackAction testID="school-add-action" onPress={addSchool} loading={!!uid && saving}
-          icon={uid ? SchoolIcon : LogIn} label={uid ? t('Choisir mon école', 'Chwazi lekòl mwen') : t('Se connecter', 'Konekte')} />
-        <SectionTitle title={t('La page de l’école', 'Paj lekòl la')} />
-        <SchoolLockedPreview sections={lockedSections(t)} lockedLabel={lockedWord} />
+        <SchoolUnlockBlock testID="school-add-unlock" title={t('La page de ton école', 'Paj lekòl ou')} line={unlockLine}
+          onAction={addSchool} loading={!!uid && saving}
+          actionIcon={uid ? SchoolIcon : LogIn} actionLabel={uid ? t('Choisir mon école', 'Chwazi lekòl mwen') : t('Se connecter', 'Konekte')} />
       </View>
     );
   } else if (isLoading) {
@@ -152,7 +157,9 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
     const showBoard = page.of > 0;
     const showMine = myWeekXp > 0;
     body = (
-      <View testID="school-locked" style={{ marginTop: 8 }}>
+      <View testID="school-locked" style={{ marginTop: 20 }}>
+        <SchoolUnlockBlock title={unlockTitle} line={unlockLine} actionIcon={UserPlus} actionLabel={inviteLabel} onAction={invite} />
+        <SectionTitle title={t('Dans l’Arène', 'Nan Arèn nan')} />
         <PackRow art={artFor('ecole.jouerArene')} title={t('Jouer pour l’école', 'Jwe pou lekòl la')}
           onPress={goArena} last={!showBoard && !showMine} testID="school-row-arena" />
         {showBoard ? (
@@ -166,10 +173,8 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
               : t(`${nf(myWeekXp)} XP cette semaine`, `${nf(myWeekXp)} XP semèn sa a`)} last testID="school-row-mine"
             accessibilityLabel={t(`Ta contribution, ${nf(myWeekXp)} XP cette semaine`, `Kontribisyon ou, ${nf(myWeekXp)} XP semèn sa a`)} />
         ) : null}
-        {/* The forest panel above carries the share action (Inviter): no second one here. */}
-        <SchoolInsights records={insights.records} nearby={insights.nearby} onShare={openShare} t={t} lang={isCreole ? 'ht' : 'fr'} withAction={false} stats={schoolStats.view} onHideMe={() => { schoolStats.hideMe().catch(() => {}); }} />
-        <SectionTitle title={t('La page de l’école', 'Paj lekòl la')} />
-        <SchoolLockedPreview sections={lockedSections(t)} lockedLabel={lockedWord} />
+        {/* The unlock block above carries the one action: nothing here asks again. */}
+        <SchoolStatsSections view={schoolStats.view} records={insights.records} nearby={insights.nearby} onHideMe={hideMe} t={t} lang={isCreole ? 'ht' : 'fr'} />
       </View>
     );
   } else {
@@ -180,6 +185,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
     ].filter(Boolean) as { key: string; value: string; label: string; a11y: string }[];
     // R4: the rank is in the header only; the rows say what they open.
     const goal = page.goal;
+    const honourRows: HonourRow[] = page.honours.map((h) => ({ kind: h.kind, alias: h.alias, avatar: h.avatar ?? null, label: honourLabel(h), value: honourValue(h), art: honourArt(h) }));
     const goalPct = goal ? Math.min(100, Math.round((goal.done / goal.target) * 100)) : 0;
     body = (
       <>
@@ -221,20 +227,10 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
           </>
         ) : null}
 
-        {page.honours.length ? (
-          <>
-            <SectionTitle title={t('À l’honneur', 'Nan lonè')} />
-            {/* R3: 44pt rows, the alias as the title (never truncated to a tile's width). */}
-            <View testID="school-honours">
-              {page.honours.map((h, i) => (
-                <PackRow key={h.kind} art={honourArt(h)} title={h.alias} subtitle={metaLine(honourLabel(h), honourValue(h))}
-                  accessibilityLabel={`${honourLabel(h)}, ${h.alias}, ${honourValue(h)}`} last={i === page.honours.length - 1} testID={`school-honour-${h.kind}`} />
-              ))}
-            </View>
-          </>
-        ) : null}
-        <SchoolInsights records={insights.records} nearby={insights.nearby} onShare={openShare} t={t} lang={isCreole ? 'ht' : 'fr'} stats={schoolStats.view} onHideMe={() => { schoolStats.hideMe().catch(() => {}); }} />
-        <PackAction testID="school-invite" quiet icon={UserPlus} style={{ marginTop: 28 }} onPress={invite} label={t('Inviter mes camarades', 'Envite kamarad mwen')} />
+        <SchoolStatsSections view={schoolStats.view} honours={honourRows} records={insights.records} nearby={insights.nearby}
+          onHideMe={hideMe} t={t} lang={isCreole ? 'ht' : 'fr'} />
+        {/* R7: the page's ONE share action (the share sheet: story image + texts). */}
+        <PackAction testID="school-invite" icon={UserPlus} style={{ marginTop: 28 }} onPress={invite} label={inviteLabel} />
       </>
     );
   }
@@ -248,8 +244,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
       ? t(`${seats.count} sur ${seats.target} élèves actifs. Encore ${activeStudents(seats.need, t)} pour être classée`, `${seats.count} sou ${seats.target} elèv aktif. Ankò ${activeStudents(seats.need, t)} pou l klase`)
       : t(`${seats.count} sur ${seats.target} élèves actifs. Encore ${activeStudents(seats.need, t)} pour ouvrir la page de l’école`, `${seats.count} sou ${seats.target} elèv aktif. Ankò ${activeStudents(seats.need, t)} pou louvri paj lekòl la`);
     panel = (
-      <SchoolSeatsPanel headline={headline} count={seats.count} target={seats.target} goal={goalLine} accessibilityLabel={a11y}
-        inviteLabel={t('Inviter mes camarades', 'Envite kamarad mwen')} inviteA11y={t('Inviter mes camarades', 'Envite kamarad mwen')} onInvite={invite} />
+      <SchoolSeatsPanel headline={headline} count={seats.count} target={seats.target} goal={goalLine} accessibilityLabel={a11y} />
     );
   }
   const heroTitle = page.state === 'none'
@@ -273,7 +268,7 @@ export default function MySchoolScreen({ navigation, route }: { navigation: any;
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top, backgroundColor: SCHOOL_FOREST.ground }} />
       {story && page.state !== 'none' ? (
         <SchoolShareSheet visible={shareOpen} onClose={() => setShareOpen(false)} lang={isCreole ? 'ht' : 'fr'} captions={story.captions}
-          story={{ school: page.name, monogram: page.monogram, headline: story.headline, mine: story.mine,
+          story={{ school: page.name, monogram: page.monogram, headline: story.headline, hero: story.hero, name: story.name, xpLine: story.xpLine,
             seats: storyState?.kind === 'ranked' ? null : { count: page.status.members, target: page.status.teamSize } }} />
       ) : null}
       <SchoolPicker visible={pickerOpen} onSelect={(sc) => choose(sc.name)} onClose={() => setPickerOpen(false)} />

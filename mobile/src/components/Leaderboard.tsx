@@ -168,8 +168,8 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
           )}
         </View>
         {entry.school ? (
-          // Round 8: ONE line, tail-truncated, 15pt — Home's compact board included.
-          <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted, marginTop: 1 }} numberOfLines={1} ellipsizeMode="tail">
+          // R7 (item 14): never cut a school mid-word on the full board: up to two lines.
+          <Text style={{ fontFamily: fonts.regular, fontSize: compact ? 15 : 13, lineHeight: compact ? 20 : 18, color: colors.muted, marginTop: 1 }} numberOfLines={compact ? 1 : 2} ellipsizeMode="tail">
             {displaySchoolName(entry.school)}
           </Text>
         ) : null}
@@ -800,10 +800,11 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
           activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel={t(`Classement : ${scopeName(scope)}. Changer`, `Klasman : ${scopeName(scope)}. Chanje`)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingLeft: 14, paddingRight: 10, borderRadius: CORNER, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, marginTop: 2, paddingLeft: 14, paddingRight: 10, borderRadius: CORNER, backgroundColor: colors.surface }}
         >
+          {/* R7 (item 3): a FILLED picker, no outline. */}
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: colors.ink }}>{scopeName(scope)}</Text>
-          <Icon as={ChevronDown} size="sm" color={colors.muted} />
+          <Icon as={ChevronDown} size="sm" color={colors.ink} />
         </TouchableOpacity>
         {scope !== 'game' ? (
           <View style={{ alignItems: 'flex-end' }}>

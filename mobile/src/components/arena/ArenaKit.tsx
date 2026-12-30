@@ -67,8 +67,10 @@ export const ARENA_GUTTER = 20;
  * compact 22pt title. No oversized PageTitle on subpages.
  */
 export function ArenaHeader({
-  onBack, backLabel, crumb, title, right, style,
+  onBack, backLabel, crumb, title, right, style, rule,
 }: {
+  /** Hairline under the header while content scrolls under it (useScrollRule). */
+  rule?: boolean;
   onBack?: () => void;
   backLabel: string;
   crumb?: string | null;
@@ -85,6 +87,7 @@ export function ArenaHeader({
       crumb={crumb}
       title={title}
       right={right}
+      rule={rule}
       style={[{ backgroundColor: C.bg }, style]}
     />
   );

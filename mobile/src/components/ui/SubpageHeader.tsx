@@ -5,18 +5,19 @@
  * drifted apart (ui/SubpageHeader, exams/SubpageHeader, ArenaKit ArenaHeader);
  * those paths now re-export this file so old imports keep working.
  *
- * Shape (premium spacing pass, Ted R6 item 10):
+ * Shape (R7, lead: ONE variant app-wide):
  *   ┌───────────────────────────────────────────────┐
- *   │ ←  crumb 13 muted                    [a]  [b] │  bar, 6pt air above
- *   │ Title 22 SemiBold, tracking -0.4 (2 lines)    │  when a crumb is given
+ *   │ ←  Title 22 SemiBold (2 lines)       [a]  [b] │  bar, 6pt air above
+ *   │    crumb 13 muted                             │  under the title
  *   │ subtitle 13 muted (2 lines)                   │
  *   └───────────────────────────────────────────────┘
- *   Without a crumb the title sits in the bar, beside the back arrow.
+ *   The title always sits in the bar beside the back arrow; the crumb is a
+ *   quiet line under it (no more "crumb in the bar, title below").
  *
  * Props
  *   title?     Compact title (22 / 28, 2 lines max — never ellipsed).
- *   crumb?     13pt muted line in the bar ("Arène / Duel"). When given, the
- *              title moves under the bar.
+ *   crumb?     13pt muted line under the title ("Arène / Duel"); alone (no
+ *              title) it sits in the bar.
  *   sub? / subtitle?  13pt muted line under the title.
  *   onBack?    Default: navigation.goBack().
  *   back?      Default true. False on a root that cannot go back.
@@ -114,8 +115,8 @@ export default function SubpageHeader({
   const label = backLabel ?? (crumb ? `${baseLabel}, ${crumb}` : baseLabel);
   const goBack = onBack ?? (() => { if (navigation?.canGoBack?.()) navigation.goBack(); });
   const line = sub ?? subtitle;
-  const titleInBar = !!title && !crumb;
-  const below = (!!title && !titleInBar) || !!line || !!children;
+  const titleInBar = !!title;
+  const below = !!line || !!children;
 
   // The 44pt back target's glyph lands on the 20pt gutter; so does the last action's.
   const pad = inset ? SUBPAGE_GUTTER : 0;
@@ -158,11 +159,7 @@ export default function SubpageHeader({
           </Pressable>
         ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>
-          {crumb ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
-              {crumb}
-            </Text>
-          ) : titleInBar ? (
+          {titleInBar ? (
             <Text
               accessibilityRole="header"
               numberOfLines={2}
@@ -172,6 +169,11 @@ export default function SubpageHeader({
               {title}
             </Text>
           ) : null}
+          {crumb ? (
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ marginTop: titleInBar ? 1 : 0, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
+              {crumb}
+            </Text>
+          ) : null}
         </View>
         {rightNodes.length ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: SUBPAGE_ACTION_GAP }}>{rightNodes}</View>
@@ -179,18 +181,9 @@ export default function SubpageHeader({
       </View>
       {below ? (
         <View style={{ paddingHorizontal: pad }}>
-          {title && !titleInBar ? (
-            <Text
-              accessibilityRole="header"
-              numberOfLines={2}
-              maxFontSizeMultiplier={1.3}
-              style={{ marginTop: 6, fontFamily: fonts.heading, fontSize: SUBPAGE_TITLE.size, lineHeight: SUBPAGE_TITLE.lineHeight, letterSpacing: SUBPAGE_TITLE.tracking, color: colors.ink }}
-            >
-              {title}
-            </Text>
-          ) : null}
           {line ? (
-            <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={{ marginTop: 4, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text>
+            // R7: the subtitle lines up with the title (beside the back arrow), not the gutter.
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.4} style={{ marginTop: 2, marginLeft: back && titleInBar ? ICON_BUTTON.hit - 12 + 4 : 0, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{line}</Text>
           ) : null}
           {children}
         </View>
