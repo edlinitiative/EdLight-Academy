@@ -235,12 +235,27 @@ describe('runSchoolStats', () => {
     expect(fresh.missedRuns).toBeUndefined();
   });
 
+  it('a kept document never republishes a deleted account (fail closed)', async () => {
+    const tag = (u: string) => memberTag(u, '2026-W51');
+    const lastGood = { v: 1, key: 'petite ecole', label: 'Petite École', weekId: '2026-W51', activeThisWeek: 6,
+      topStudents: ['p0', 'p1'].map((u) => ({ tag: tag(u), alias: `Alias ${u}`, xpWeek: 50, records: 0, streak: 0 })) };
+    const store: Record<string, any> = { ...seed(5), ...seed(4, 'Petite École', 'p'), 'schoolStats/petite ecole': lastGood };
+    for (const u of ['p0', 'p1']) store[`schoolStatsMembers/${u}`] = { statsId: 'petite ecole', weekId: '2026-W51' };
+    store['leaderboards/all-time/entries/p1'] = { hidden: false };
+    delete store['users/p0'];
+    const f = fakeDb(store);
+    await runSchoolStats(f.db as any, NOW);
+    const kept = f.sets.find((s) => s.path === 'schoolStats/petite ecole')!.data;
+    expect(kept.topStudents.map((t: any) => t.alias)).toEqual(['Alias p1']);
+  });
+
   it('a kept document drops the rows of students who have since hidden themselves', async () => {
     const tag = (u: string) => memberTag(u, '2026-W51');
     const lastGood = { v: 1, key: 'petite ecole', label: 'Petite École', weekId: '2026-W51', activeThisWeek: 6,
       topStudents: ['p0', 'p1', 'p2', 'p3'].map((u) => ({ tag: tag(u), alias: `Alias ${u}`, xpWeek: 50, records: 0, streak: 0 })) };
     const store: Record<string, any> = { ...seed(5), ...seed(4, 'Petite École', 'p'), 'schoolStats/petite ecole': lastGood };
     for (const u of ['p0', 'p1', 'p2', 'p3']) store[`schoolStatsMembers/${u}`] = { statsId: 'petite ecole', weekId: '2026-W51' };
+    for (const u of ['p1', 'p2', 'p3']) store[`leaderboards/all-time/entries/${u}`] = { hidden: false };
     store['leaderboards/all-time/entries/p0'] = { hidden: true };
     store['users/p1'] = { ...store['users/p1'], showInSchoolTop: false };
     store['users/p2/gamification/profile'] = { leaderboard: { optedIn: false } };

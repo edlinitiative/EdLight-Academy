@@ -284,7 +284,10 @@ export async function runSchoolStats(db: SchoolStatsDb, now: number, { cap = ENT
       const optedOut = (u && u.exists !== false && u.get('showInSchoolTop') === false)
         || (p && p.exists !== false && ((p.get('leaderboard') ?? {}) as { optedIn?: unknown }).optedIn === false)
         || (e && e.exists !== false && e.get('hidden') === true);
-      if (!optedOut) allowed.add(uid);
+      // Fail closed: a kept row survives only while the account and its board
+      // entry still exist (a deleted account is never republished).
+      const present = u?.exists === true && e?.exists === true;
+      if (present && !optedOut) allowed.add(uid);
     });
     for (const [id, data] of kept) {
       const wk = String(data.weekId);
