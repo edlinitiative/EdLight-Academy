@@ -106,7 +106,6 @@ export default function ArenaJoin({
 
       {step === 1 && (
         <div className="bd-arena-join__body">
-          <p className="bd-mute">{t('Tes points comptent pour ton école.', 'Pwen ou konte pou lekòl ou.')}</p>
           <button type="button" className="bd-link" onClick={onSignIn}>
             {t('Se connecter', 'Konekte')}
           </button>

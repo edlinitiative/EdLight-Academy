@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { isOtherAccountDraft } from '../../shared/examDraft';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { History, ChevronRight, Search, ArrowRight } from '../components/icons';
+import { History, Search, ArrowRight } from '../components/icons';
 import useStore from '../contexts/store';
 import { GRADES, gradeProfile, examLandingLevel, getCoefficient, DEFAULT_SUBJECT_ORDER } from '../config/trackConfig';
 import { ErrorState, LoadingState } from '../components/StateViews';
@@ -14,6 +14,7 @@ import { buildExamIndex, displayStoredExamTitle, isListedExam } from '../utils/e
 import { sessionRowName, yearRange } from '../utils/examNaming';
 import { HUB_LEVELS, durationLabel, paperKey, paperSeries, scoreTone, seriesText, type PaperStatus } from './examHubParts';
 import { listRecentExamAttempts } from '../services/userActivity';
+import SubjectArtImg from '../components/SubjectArtImg';
 import '../styles/bd-exams.css';
 
 // Offline revision packs: its own chunk, loaded after the landing renders.
@@ -243,10 +244,15 @@ const ExamLanding = () => {
     return (
       <li>
         <Link to={to} className="bd-row bd-row--link bd-exams-row">
+          <SubjectArtImg subject={e._subject} className="bd-exams-row__art" />
           <span className="bd-exams-row__name">
-            <b>{e._subject}</b>
+            <b>{e._subject}</b>{' '}
             {what && <span className="bd-mute">{what}</span>}
-            <span className="bd-exams-row__meta">{[series, qText, dur].filter(Boolean).join(' · ')}</span>
+            <span className="bd-exams-row__meta">
+              {[series, qText, dur].filter(Boolean).map((x, i) => (
+                <React.Fragment key={x}>{i > 0 && ' · '}<span style={{ whiteSpace: 'nowrap' }}>{x}</span></React.Fragment>
+              ))}
+            </span>
           </span>
           <span className="bd-exams-row__col bd-exams-row__col--series">{series}</span>
           <span className="bd-exams-row__col bd-exams-row__col--q">{qText}</span>
@@ -266,6 +272,13 @@ const ExamLanding = () => {
       </li>
     );
   };
+
+  // The main card: the newest paper in the student's first subject.
+  const featured = latest
+    ? latest.papers.find((e) => e._subject === subjects[0]?.subject) ?? latest.papers[0]
+    : null;
+  const featuredStatus = featured ? statusOf(featured) : null;
+  const featuredName = featured ? sessionRowName(featured, ht ? 'ht' : 'fr') : null;
 
   const resumeRows = drafts.map((d) => {
     const exam = byKey.get(d.examId);
@@ -290,27 +303,9 @@ const ExamLanding = () => {
   return (
     <div className="bd-wrap bd-page">
       {/* One title row; the level switch and the search share one bar. */}
-      <header className="bd-exams-head">
+      <header className="bd-exams-head bd-exams-head--landing">
         <div className="bd-exams-head__main">
           <h1 className="bd-h1">{L('Examens', 'Egzamen')}</h1>
-          <p className="bd-lead">
-            {L('Les vrais sujets, en conditions réelles.', 'Vrè sijè yo, nan vrè kondisyon.')}
-            {levelPapers.length > 0 && (
-              <>
-                {' '}
-                {L(`${levelPapers.length} sujet${levelPapers.length > 1 ? 's' : ''} dans ${subjects.length} matière${subjects.length > 1 ? 's' : ''}${levelSpan ? `, ${levelSpan.includes('–') ? `de ${levelSpan.replace(' – ', ' à ')}` : `en ${levelSpan}`}` : ''}.`,
-                  `${levelPapers.length} sijè nan ${subjects.length} matyè${levelSpan ? `, ${levelSpan.includes('–') ? `soti ${levelSpan.replace(' – ', ' rive ')}` : `an ${levelSpan}`}` : ''}.`)}
-              </>
-            )}
-          </p>
-          {!userId && (
-            <p className="bd-exams-note">
-              <button type="button" className="bd-link" onClick={() => setShowAuthModal(true)}>
-                {L('Connecte-toi', 'Konekte')}
-              </button>
-              {L(' pour garder tes résultats.', ' pou w kenbe rezilta ou.')}
-            </p>
-          )}
         </div>
         <Link to="/exams/resultats" className="bd-link">
           <History size={16} aria-hidden="true" /> {t('examLanding.myResults')}
@@ -343,42 +338,60 @@ const ExamLanding = () => {
         </p>
       )}
 
-      {/* Examen en cours — the page's one solid button lives here, and the
-          block is gone when nothing is in progress. */}
-      {lead && !results && (
-        <section className="bd-fill" style={{ marginTop: 28 }} aria-labelledby="bd-exams-resume-title">
-          <div className="bd-exams-resume">
-            <div className="bd-exams-resume__main">
-              <p className="bd-tiny">{[L('En cours', 'Ap fèt'), lead.levelLabel].filter(Boolean).join(' · ')}</p>
-              <h2 id="bd-exams-resume-title" className="bd-h3" style={{ marginTop: 4 }}>{lead.title}</h2>
-              <p className="bd-small bd-mute" style={{ marginTop: 2 }}>
-                {lead.total > 0
+      {/* The page's one main card: the paper in progress, else the newest one. */}
+      {!results && (lead || featured) && (
+        <section className="bd-night bd-exhero" aria-labelledby="bd-exams-hero-title">
+          <div className="bd-exhero__main">
+            <p className="bd-exhero__over">
+              {lead
+                ? [L('En cours', 'Ap fèt'), lead.levelLabel].filter(Boolean).join(' · ')
+                : L(`Session ${latest!.year}`, `Sesyon ${latest!.year}`)}
+            </p>
+            <h2 id="bd-exams-hero-title" className="bd-exhero__title">{lead ? lead.title : featured!._subject}</h2>
+            <p className="bd-exhero__meta">
+              {lead
+                ? (lead.total > 0
                   ? L(`${lead.d.answered} question${lead.d.answered > 1 ? 's' : ''} répondue${lead.d.answered > 1 ? 's' : ''} sur ${lead.total}`,
                     `${lead.d.answered} kesyon reponn sou ${lead.total}`)
-                  : t('examLanding.resumeAnswered', { count: lead.d.answered })}
-              </p>
-              {lead.total > 0 && (
-                <div className="bd-bar" role="progressbar" aria-label={L('Progression', 'Pwogrè')}
-                  aria-valuemin={0} aria-valuemax={lead.total} aria-valuenow={Math.min(lead.d.answered, lead.total)}>
-                  <i style={{ width: `${Math.min(100, Math.round((lead.d.answered / lead.total) * 100))}%` }} />
-                </div>
+                  : t('examLanding.resumeAnswered', { count: lead.d.answered }))
+                : [
+                  // The session year is already above the title.
+                  featuredName!.title.replace(/^(Session (de |d')|Sesyon )(.)/, (_m, _a, _b, c) => c.toUpperCase()),
+                  featured!._questionCount ? `${featured!._questionCount} ${L('questions', 'kesyon')}` : '',
+                  featured!.duration_minutes ? durationLabel(featured!.duration_minutes, ht) : '',
+                ].filter(Boolean).join(' · ')}
+            </p>
+            {lead && lead.total > 0 && (
+              <div className="bd-bar" role="progressbar" aria-label={L('Progression', 'Pwogrè')}
+                aria-valuemin={0} aria-valuemax={lead.total} aria-valuenow={Math.min(lead.d.answered, lead.total)}>
+                <i style={{ width: `${Math.min(100, Math.round((lead.d.answered / lead.total) * 100))}%` }} />
+              </div>
+            )}
+            <div className="bd-exhero__cta">
+              {lead ? (
+                <button type="button" className="bd-exhero__btn" onClick={() => resumeGo(lead.href)}>
+                  {L('Reprendre', 'Kontinye')} <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              ) : (
+                <Link className="bd-exhero__btn"
+                  to={featuredStatus!.kind === 'done' ? `/exams/${slug}/${paperKey(featured)}/results` : `/exams/${slug}/${paperKey(featured)}`}>
+                  {featuredStatus!.kind === 'done' ? L('Voir la correction', 'Wè koreksyon an') : L('Passer le sujet', 'Fè sijè a')}
+                </Link>
               )}
             </div>
-            <button type="button" className="bd-btn bd-btn--primary" onClick={() => resumeGo(lead.href)}>
-              {L('Reprendre', 'Kontinye')} <ArrowRight size={18} aria-hidden="true" />
-            </button>
           </div>
+          <SubjectArtImg subject={lead ? lead.subject : featured!._subject} className="bd-exhero__art" />
           {moreDrafts.length > 0 && (
-            <ul className="bd-exams-resume__more" style={{ listStyle: 'none', margin: '18px 0 0', padding: 0 }} aria-label={L('Aussi en cours', 'Lòt ki ap fèt')}>
+            <ul className="bd-exhero__more" aria-label={L('Aussi en cours', 'Lòt ki ap fèt')}>
               {moreDrafts.map((r) => (
                 <li key={r.d.examId} className="bd-row">
                   <span className="bd-row__main">
                     <span className="bd-row__title">{r.title}</span>
-                    <span className="bd-tiny" style={{ display: 'block' }}>
+                    <span className="bd-exhero__sub">
                       {r.total ? L(`${r.d.answered} sur ${r.total} répondues`, `${r.d.answered} sou ${r.total} reponn`) : t('examLanding.resumeAnswered', { count: r.d.answered })}
                     </span>
                   </span>
-                  <button type="button" className="bd-link bd-link--sm" onClick={() => resumeGo(r.href)}>{L('Reprendre', 'Kontinye')}</button>
+                  <button type="button" className="bd-exhero__all" onClick={() => resumeGo(r.href)}>{L('Reprendre', 'Kontinye')}</button>
                 </li>
               ))}
             </ul>
@@ -428,43 +441,42 @@ const ExamLanding = () => {
 
       {!results && !catalogPending && !catalogError && (
         <>
-          <section className="bd-sec" aria-labelledby="bd-exams-subjects" style={{ marginTop: lead ? 48 : 32 }}>
+          <section className="bd-sec" aria-labelledby="bd-exams-subjects" style={{ marginTop: 40 }}>
             <div className="bd-sech">
               <h2 id="bd-exams-subjects" className="bd-h2">{L('Choisis une matière', 'Chwazi yon matyè')}</h2>
               {levelName && (
                 <Link to={`/exams/${slug}`} className="bd-link bd-link--sm">{L('Toutes les épreuves', 'Tout epwèv yo')}</Link>
               )}
             </div>
-            <ul className="bd-exams-index" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            <ul className="bd-subjects">
               {subjects.map((s) => (
                 <li key={s.subject}>
-                  <Link to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="bd-row bd-row--link">
-                    <span className="bd-exams-index__name">{s.subject}</span>
-                    <span className="bd-exams-index__count">
-                      {L(`${s.count} sujet${s.count > 1 ? 's' : ''}`, `${s.count} sijè`)}{s.years ? ` · ${s.years}` : ''}
+                  <Link to={`/exams/${slug}/matiere/${encodeURIComponent(s.subject)}`} className="bd-subject">
+                    <SubjectArtImg subject={s.subject} />
+                    <span className="bd-subject__text">
+                      <span className="bd-subject__name">{s.subject}</span>
+                      <span className="bd-subject__meta">{L(`${s.count} sujet${s.count > 1 ? 's' : ''}`, `${s.count} sijè`)}</span>
+                      {s.done > 0 && (
+                        <span className="bd-subject__mine" title={L('Sujets faits · moyenne', 'Sijè fèt · mwayèn')}>
+                          {L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}
+                        </span>
+                      )}
                     </span>
-                    {s.done > 0 && (
-                      <span className="bd-exams-index__mine" title={L('Sujets faits · moyenne', 'Sijè fèt · mwayèn')}>
-                        {L(`${s.done} fait${s.done > 1 ? 's' : ''}`, `${s.done} fèt`)}{s.avg != null ? ` · ${s.avg} %` : ''}
-                      </span>
-                    )}
-                    <ChevronRight size={16} className="bd-exams-chev" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
             </ul>
           </section>
 
-          {latest && (
+          {latest && latest.papers.some((e) => lead || e !== featured) && (
             <section className="bd-sec" aria-labelledby="bd-exams-latest">
               <div className="bd-sech">
                 <div>
                   <h2 id="bd-exams-latest" className="bd-h2">{L(`Session ${latest.year}`, `Sesyon ${latest.year}`)}</h2>
-                  <p className="bd-small bd-mute" style={{ marginTop: 4 }}>{L('Le sujet le plus récent de chaque matière.', 'Dènye sijè chak matyè.')}</p>
                 </div>
               </div>
               <ul className="bd-sheet" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {latest.papers.map((e) => <PaperRow key={paperKey(e)} e={e} />)}
+                {latest.papers.filter((e) => lead || e !== featured).map((e) => <PaperRow key={paperKey(e)} e={e} />)}
               </ul>
             </section>
           )}

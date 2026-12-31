@@ -103,6 +103,8 @@ module.exports = {
     }),
     new CopyWebpackPlugin({
       patterns: [
+        // Game illustrations exported from the app (one drawing on both).
+        { from: 'public/art', to: 'art' },
         // Allow copying CSVs from both public_original/data (canonical) and public/data (uploaded extras)
         // If duplicates exist, later entries overwrite earlier ones.
         // The 762KB *_FULL_DETAIL_ORIGINAL.csv is never fetched at runtime -> excluded.

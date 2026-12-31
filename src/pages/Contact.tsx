@@ -30,11 +30,11 @@ export default function Contact() {
   return (
     <div className="bd-wrap bd-page">
       <header className="bd-static-head">
-        <h1 className="bd-h1">{isCreole ? 'Kontakte nou' : 'Contactez-nous'}</h1>
+        <h1 className="bd-h1">{isCreole ? 'Kontakte nou' : 'Écris-nous'}</h1>
         <p className="bd-lead">
           {isCreole
             ? 'Ou gen yon kesyon, yon lide patenarya, oswa yon fidbak? Ekri nou, n ap reponn ou.'
-            : 'Une question, une idée de partenariat ou un retour ? Envoyez-nous un message, nous vous répondrons.'}
+            : 'Une question, une idée de partenariat ou un retour ? Envoie-nous un message, nous te répondrons.'}
         </p>
       </header>
 
@@ -42,7 +42,7 @@ export default function Contact() {
         <form className="bd-static-form" onSubmit={handleSubmit}>
           <div className="bd-static-2">
             <div className="bd-static-field">
-              <label htmlFor="name">{isCreole ? 'Non ou' : 'Votre nom'}</label>
+              <label htmlFor="name">{isCreole ? 'Non ou' : 'Ton nom'}</label>
               <input
                 id="name"
                 name="name"
@@ -50,12 +50,12 @@ export default function Contact() {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Jane Doe"
+                placeholder={isCreole ? 'Non ou' : 'Ton nom'}
                 autoComplete="name"
               />
             </div>
             <div className="bd-static-field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="email">{isCreole ? 'Imèl' : 'E-mail'}</label>
               <input
                 id="email"
                 name="email"
@@ -63,7 +63,7 @@ export default function Contact() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@email.com"
+                placeholder={isCreole ? 'ou@egzanp.com' : 'toi@exemple.com'}
                 autoComplete="email"
                 required
               />
@@ -91,22 +91,19 @@ export default function Contact() {
               rows={6}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={isCreole ? 'Kijan nou ka ede ou?' : 'Comment pouvons-nous aider ?'}
+              placeholder={isCreole ? 'Kijan nou ka ede ou?' : 'Comment pouvons-nous t’aider ?'}
               required
             />
           </div>
           <div className="bd-static-actions" style={{ marginTop: 4 }}>
             <button type="submit" className="bd-btn bd-btn--primary">{isCreole ? 'Voye mesaj' : 'Envoyer'}</button>
-            <span className="bd-static-hint">
-              {isCreole ? 'Sa louvri aplikasyon imèl ou.' : 'Cela ouvre votre application e-mail.'}
-            </span>
           </div>
         </form>
 
         <aside>
           <dl className="bd-static-facts" style={{ margin: 0 }}>
             <div>
-              <dt>Email</dt>
+              <dt>{isCreole ? 'Imèl' : 'E-mail'}</dt>
               <dd><a href={`mailto:${supportEmail}`}>{supportEmail}</a></dd>
             </div>
             <div>

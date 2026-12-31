@@ -410,3 +410,33 @@
 .bd-practice-back:hover { color: var(--bd-ink); }
 .qr-tally { flex-wrap: wrap; row-gap: 14px; }
 .bd-practice-run__where.bd-rev-q { text-align: left; color: var(--bd-ink); font-weight: 700; }
+.bd-practice-subjects { display: flex; flex-wrap: wrap; gap: 10px; }
+.bd-practice-subject { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 14px 6px 6px; border: 0; border-radius: 10px; background: var(--bd-fill); color: var(--bd-ink); font: 700 15px/1.2 'Plus Jakarta Sans', system-ui, sans-serif; cursor: pointer; }
+.bd-practice-subject .bd-art { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; }
+.bd-practice-subject:hover { background: var(--bd-rule); }
+.bd-practice-subject.is-on { background: #142440; color: #fff; }
+[data-theme="dark"] .bd-practice-subject.is-on { background: #2b4676; }
+.bd-practice-subject:focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; }
+/* The mistakes card is the page's main card. */
+.bd-practice-side .bd-fill { background: #142440; border-radius: 10px; }
+[data-theme="dark"] .bd-practice-side .bd-fill { background: #1c2f55; }
+.bd-practice-side .bd-fill .bd-practice-side__title, .bd-practice-side .bd-fill .bd-link, .bd-practice-side .bd-fill strong { color: #fff; }
+.bd-practice-side .bd-fill .bd-practice-side__text { color: #B8C3D9; }
+.bd-practice-side .bd-fill .bd-btn.bd-btn--primary { background: #ffc23d !important; color: #142440 !important; }
+.bd-practice-side .bd-fill :focus-visible { outline: 2px solid #ffc23d; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .bd-practice-subjects { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--bd-gutter, 16px)); padding: 2px 32px 2px 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+  .bd-practice-subject:focus-visible { outline-offset: -2px; }
+  .bd-practice-subject { flex: none; }
+}
+@media (min-width: 900px) {
+  /* The subjects stay on one line over the list column (grid: 1fr, 40px,
+     300px), with the level under them. */
+  .bd-practice-bar { margin-right: 340px; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .bd-practice-bar .bd-seg { margin-bottom: 0; }
+  .bd-practice-subjects { gap: 8px; }
+  .bd-practice-subject { padding-right: 12px; }
+}
+@media (max-width: 420px) {
+  .bd-practice-mode .bd-seg__opt { flex: 1 1 auto; min-width: 0; padding: 8px 4px; font-size: 13px; white-space: normal; }
+}

@@ -669,3 +669,31 @@
   .pr-id__sep { display: none; }
   .pr-id__where { flex-basis: 100%; }
 }
+
+/* Guest: the account card is the page's main card. */
+.prx--guest .pr-card.pr-hero { background: #142440; border-color: transparent; border-radius: 10px; }
+[data-theme="dark"] .prx--guest .pr-card.pr-hero { background: #1c2f55; }
+.prx--guest .pr-hero .pr-card__title, .prx--guest .pr-hero .pr-keeps__row { color: #fff; }
+.prx--guest .pr-hero .pr-chip-icon { background: rgba(255, 255, 255, .12); color: #ffc23d; }
+.prx--guest .pr-hero .pr-solid { background: #ffc23d !important; color: #142440 !important; }
+.prx--guest .pr-hero .pr-tonal { background: rgba(255, 255, 255, .12) !important; color: #fff !important; }
+.prx--guest .pr-hero .pr-muted { color: #B8C3D9; }
+.prx--guest .pr-hero .pr-link { color: #fff; }
+.prx--guest .pr-hero button:focus-visible, .prx--guest .pr-hero a:focus-visible { outline: 2px solid #ffc23d; outline-offset: 3px; }
+.prx.prx--guest .pr-card.pr-hero { padding: 24px 20px; border-top: 0; border-bottom: 0; }
+.prx.prx--guest .pr-hero * { border-color: rgba(255, 255, 255, .14); }
+.prx.prx--guest .pr-hero .pr-keeps__row { background: none; }
+
+.prx--guest .pr-hero .pr-card__title { text-wrap: balance; }
+.prx.prx--guest .pr-hero .pr-keeps { gap: 0; }
+.prx.prx--guest .pr-hero .pr-keeps__row { min-height: 56px; }
+.prx.prx--guest .pr-hero .pr-keeps__row + .pr-keeps__row { border-top: 1px solid rgba(255, 255, 255, .14); }
+@media (min-width: 900px) {
+  .prx.prx--guest .prx-guest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 48px; max-width: var(--bd-wrap); align-items: start; }
+  .prx--guest .prx-guest__title { grid-column: 1 / -1; }
+  .prx.prx--guest .prx-guest > .pr-card:not(.pr-hero) { border-top: 0; padding-top: 24px; margin: 0; }
+  .prx.prx--guest .prx-guest > .pr-hero { margin: 0; }
+}
+/* Touch: the switch keeps its shape; the tap area stays 44px. */
+.prx .pr-switch { min-height: 28px; }
+.prx .pr-switch::after { content: ''; position: absolute; inset: -8px 0; }

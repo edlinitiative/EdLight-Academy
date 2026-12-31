@@ -49,13 +49,13 @@
 .bd-static-end > .bd-static-sec:last-child { border-bottom: 1px solid var(--bd-rule); }
 
 /* A closing call to action: one fill block, never a card. */
-.bd-static-cta { margin-top: 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.bd-static-cta { border-radius: 10px; margin-top: 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .bd-static-cta .bd-h2 { margin-bottom: 4px; }
 .bd-static-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
 
 /* Numbered steps (About "how it works"): a real sequence, so numbers stay. */
 .bd-static-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
-.bd-static-steps li { list-style: none; border-top: 2px solid var(--bd-ink); padding-top: 14px; }
+.bd-static-steps li { list-style: none; border-top: 1px solid var(--bd-rule); padding-top: 14px; }
 .bd-static-steps .bd-row__num { display: block; width: auto; margin-bottom: 10px; color: var(--bd-blue); }
 .bd-static-steps p { margin: 6px 0 0; color: var(--bd-slate); font-size: 15px; line-height: 1.5; }
 .bd-static-steps ol, ol.bd-static-steps { padding: 0; margin: 0; }
@@ -164,7 +164,17 @@ select.bd-static-input { appearance: auto; }
 .bd-fill .bd-btn--quiet { background: var(--bd-paper); }
 .bd-fill .bd-btn--quiet:hover { background: var(--bd-rule); }
 @media (max-width: 899px) {
-  .bd-about-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+  .bd-about-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .bd-about-stats .bd-stat + .bd-stat { margin-left: 0; padding-left: 0; border-left: 0; }
 }
 input.bd-static-input, select.bd-static-input { height: 46px !important; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+/* Fields are filled, not outlined; the focus ring stays. */
+.bd-static-input { background: var(--bd-fill) !important; border-color: transparent !important; border-radius: 10px !important; }
+.bd-static-input:focus { border-color: var(--bd-blue) !important; }
+/* Links in lists underline on hover only. */
+.bd-static-sec .bd-static-list a:not(.bd-btn) { text-decoration: none; }
+.bd-static-sec .bd-static-list a:not(.bd-btn):hover { text-decoration: underline; }
+
+/* One hairline between the offer rows and the sections under them. */
+.bd-sec:has(.bd-sheet) + .bd-static-end > .bd-static-sec:first-child { border-top: 0; }

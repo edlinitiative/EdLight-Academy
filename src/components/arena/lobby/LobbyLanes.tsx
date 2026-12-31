@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import SchoolCrest, { schoolColors } from '../../../arena-art/crest/SchoolCrest';
 import Avatar from '../../../arena-art/avatars/Avatar';
+import GameArtImg from '../../GameArtImg';
 import { DUEL_ROUND } from '../../../utils/duels';
 import { TEAM_SIZE } from '../../../../shared/leaderboardAgg';
 import type { OpenArena } from '../../../hooks/useOpenArena';
@@ -49,6 +50,7 @@ export default function LobbyLanes({
       <div className="bd-sheet">
         {/* 1 · Défier un ami */}
         <article className="bd-row bd-arena-lane">
+          <GameArtImg art="arena-duel" kind="tile" className="bd-arena-art" />
           <div className="bd-row__main">
             <h3 className="bd-arena-lane__title">{t('Défier un ami', 'Defye yon zanmi')}</h3>
             <p className="bd-small bd-mute bd-num">{t(`${DUEL_ROUND} questions · ${duelMinutes} min · +${DUEL_WIN_XP} XP au gagnant`, `${DUEL_ROUND} kesyon · ${duelMinutes} min · +${DUEL_WIN_XP} XP pou gayan an`)}</p>
@@ -60,6 +62,7 @@ export default function LobbyLanes({
 
         {/* 2 · Dans mon école */}
         <article className="bd-row bd-arena-lane">
+          <GameArtImg art="arena-school" kind="tile" className="bd-arena-art" />
           <div className="bd-row__main">
             <h3 className="bd-arena-lane__title">{t('Dans mon école', 'Nan lekòl mwen')}</h3>
             {school ? (
@@ -78,7 +81,7 @@ export default function LobbyLanes({
                 <p className="bd-small bd-mute">{t('Personne n’a encore joué cette semaine.', 'Pèsonn poko jwe semèn sa a.')}</p>
               )
             ) : (
-              <p className="bd-small bd-mute">{t(`Les ${TEAM_SIZE} meilleurs font le score de l’école.`, `${TEAM_SIZE} pi bon yo fè nòt lekòl la.`)}</p>
+              <p className="bd-small bd-mute">{`Top ${TEAM_SIZE}`}</p>
             )}
           </div>
           <Link to={targets.school.to} state={targets.school.state} className="bd-link bd-arena-lane__go">
@@ -88,6 +91,7 @@ export default function LobbyLanes({
 
         {/* 3 · Représenter mon école */}
         <article className={`bd-row bd-arena-lane${open ? ' is-open' : ''}`}>
+          <GameArtImg art="arena-champ" kind="tile" className="bd-arena-art" />
           <div className="bd-row__main">
             <h3 className="bd-arena-lane__title">{t('Représenter mon école', 'Reprezante lekòl mwen')}</h3>
             <p className="bd-small bd-mute bd-num">

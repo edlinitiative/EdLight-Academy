@@ -17,6 +17,11 @@ export interface SessionName {
   subtitle: string;
 }
 
+const MONTH_HT: Record<string, string> = {
+  janvier: 'janvye', février: 'fevriye', mars: 'mas', avril: 'avril', mai: 'me', juin: 'jen',
+  juillet: 'jiyè', août: 'out', septembre: 'septanm', octobre: 'oktòb', novembre: 'novanm', décembre: 'desanm',
+};
+
 const capitalize = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /**
@@ -46,7 +51,9 @@ export function sessionRowName(exam: any, lang: 'fr' | 'ht' = 'fr'): SessionName
   })();
 
   const sess = sessionLabel(session); // "Session de juillet" | ''
-  const sessHt = sess ? sess.replace(/^Session (de |d')/, 'Sesyon ') : '';
+  const sessHt = sess
+    ? sess.replace(/^Session (de |d')/, 'Sesyon ').replace(/\S+$/, (m) => MONTH_HT[m.toLowerCase()] ?? m)
+    : '';
 
   // Filière marker — the ONLY thing distinguishing same-session papers
   // (the 2025 Bac has one maths paper per track). Leads the subtitle.
