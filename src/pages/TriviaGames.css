@@ -1841,3 +1841,8 @@
 
 .trivia-page--arcade .go-page .mx-res__eyebrow { display: none; }
 .jz .jz-duelbar { max-width: none; background: #13243F; }
+
+/* The quiz palette is made for the night canvas; without it the question is white on white. */
+.mx-quiz, .mx-page { background: #081226; }
+.mx-quiz { border-radius: 16px; min-height: calc(100dvh - 88px); }
+.mx-page { border-radius: 16px; }
