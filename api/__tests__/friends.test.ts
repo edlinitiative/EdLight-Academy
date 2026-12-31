@@ -11,7 +11,7 @@ import {
   blockStudent, unblockStudent, listBlocked, isBlockedEitherWay, nextSchoolKey,
   DECLINE_COOLDOWN_MS, SCHOOL_KEY_COOLDOWN_MS, type CandidateFacts, type FriendEvent,
 } from '../_lib/friends';
-import { contactHashInput, normalizeEmail, normalizePhone } from '../../shared/friends';
+import { contactHashInput, normalizeEmail, normalizePhone, MAX_HASHES_PER_CALL } from '../../shared/friends';
 
 const NOW = 1_800_000_000_000;
 const hash = (s: string) => createHash('sha256').update(contactHashInput(s)).digest('hex');
@@ -200,6 +200,30 @@ describe('contact matching', () => {
     expect([...db.store.keys()].filter((k) => k !== 'friendProfiles/ana').sort()).toEqual(before);
     expect(Object.keys(db.store.get('friendProfiles/ana')).sort()).toEqual(['schoolKey', 'schoolKeySetAt']);
     expect(JSON.stringify([...db.store.values()])).not.toContain(uploaded[1]);
+  });
+
+  it('never matches yourself, "Personne", or anyone blocked in either direction', async () => {
+    await updateSettings(db, 'ben', { findableByContact: true }, NOW, verified);
+    expect((await matchContacts(db, 'ben', [hash('ben@x.org')])).matches).toEqual([]);
+    await blockStudent(db, 'ana', 'ben', NOW);
+    expect((await matchContacts(db, 'ana', [hash('ben@x.org')])).matches).toEqual([]);
+    await unblockStudent(db, 'ana', 'ben');
+    await updateSettings(db, 'ben', { whoCanInvite: 'nobody' }, NOW, verified);
+    expect((await matchContacts(db, 'ana', [hash('ben@x.org')])).matches).toEqual([]);
+  });
+
+  it('a student hidden from the classement who opted in is matched without their school', async () => {
+    student(db, 'ben', { alias: 'Ben', school: 'Lycée Pétion', hidden: true });
+    await updateSettings(db, 'ben', { findableByContact: true }, NOW, verified);
+    expect((await matchContacts(db, 'ana', [hash('ben@x.org')])).matches).toEqual([expect.objectContaining({ uid: 'ben', school: null })]);
+  });
+
+  it('caps one call at MAX_HASHES_PER_CALL and rejects a non-list', async () => {
+    await updateSettings(db, 'ben', { findableByContact: true }, NOW, verified);
+    const filler = Array.from({ length: MAX_HASHES_PER_CALL }, (_, i) => hash(`x${i}@x.org`));
+    expect((await matchContacts(db, 'ana', [...filler, hash('ben@x.org')])).matches).toEqual([]);
+    expect((await matchContacts(db, 'ana', [...filler.slice(1), hash('ben@x.org')])).matches).toHaveLength(1);
+    await expect(matchContacts(db, 'ana', 'abc')).rejects.toThrow('invalid_input');
   });
 
   it('opting out removes the index at once', async () => {

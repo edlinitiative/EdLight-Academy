@@ -4,6 +4,7 @@
  * among 4 options. RN port; difficulty pool widens after round 3.
  */
 
+import PlayLayout from './PlayLayout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text } from 'react-native';
 import { HelpCircle } from 'lucide-react-native';
@@ -93,7 +94,10 @@ export default function SuitesGame({
   }
 
   return (
-    <View className="flex-1 px-4 pt-3" style={{ backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PlayLayout
+        header={(
+          <View className="px-4 pt-3">
       {/* HUD */}
       <View className="flex-row items-center justify-between mb-4">
         <Text style={[typeScale.bodyMd, { color: colors.muted }]}>
@@ -103,9 +107,10 @@ export default function SuitesGame({
           {score} {isCreole ? 'pwen' : 'points'}
         </Text>
       </View>
-
-      {/* Quiz block — vertically centered in the remaining space */}
-      <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 28 }}>
+          </View>
+        )}
+        question={(
+          <View>
       <Text style={[typeScale.title, { color: colors.ink, textAlign: 'center', marginBottom: 18 }]}>
         {isCreole ? 'Ki nimewo ki vini apre ?' : 'Quel nombre vient ensuite ?'}
       </Text>
@@ -128,9 +133,10 @@ export default function SuitesGame({
           <Icon as={HelpCircle} color={C.coral} size="lg" />
         </View>
       </View>
-
-      {/* Options — 2×2 grid */}
-      <View className="flex-row flex-wrap justify-center mt-7" style={{ gap: 10 }}>
+          </View>
+        )}
+        answers={(
+      <View className="flex-row flex-wrap justify-center" style={{ gap: 10 }}>
         {round.options.map((opt) => {
           // State is a tonal wash, never an outline.
           let bg: string = C.surface;
@@ -164,7 +170,8 @@ export default function SuitesGame({
           );
         })}
       </View>
-      </View>
+        )}
+      />
     </View>
   );
 }

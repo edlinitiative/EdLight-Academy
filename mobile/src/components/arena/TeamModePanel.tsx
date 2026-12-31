@@ -119,7 +119,7 @@ export default function TeamModePanel({
       </ArenaPanel>
     );
   const model = teamPanelModel(team, uid, now, name, tournament.questionCount);
-  const question = format === 'live' ? (model.showQuestion ? live?.question : null) : team.window?.question;
+  const question = over ? null : format === 'live' ? (model.showQuestion ? live?.question : null) : team.window?.question;
   const index = format === 'live' ? live?.index ?? -1 : team.window?.pos ?? -1;
   const reveal = format === 'live' && live?.phase === 'reveal' ? live.reveal : null;
   const options = question ? (ht && question.optionsHt?.length ? question.optionsHt : question.options) : [];

@@ -15,7 +15,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View, type TextStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { UserRound } from 'lucide-react-native';
+import { ChevronRight, UserRound } from 'lucide-react-native';
+import PressableScale from '../ui/PressableScale';
 import { ArenaPanel, ArenaButton } from './ArenaKit';
 import Avatar from './art/avatars/Avatar';
 import {
@@ -109,6 +110,22 @@ export function WorkspaceRow({ row, ht }: { row: Row; ht: boolean }) {
   );
 }
 
+/** A destination: a filled row with a chevron, never a bare text link. */
+export function WorkspaceLink({ label, onPress, tone = C.surfaceRaised }: { label: string; onPress: () => void; tone?: string }) {
+  return (
+    <PressableScale
+      onPress={onPress}
+      pressedScale={0.98}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 14, paddingVertical: 12, borderRadius: CORNER, backgroundColor: tone }}
+    >
+      <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, color: C.ink }}>{label}</Text>
+      <Icon as={ChevronRight} color={C.muted} size="sm" />
+    </PressableScale>
+  );
+}
+
 /** One builder panel. `renderTask` draws its tasks (the screen owns execution). */
 export function WorkspacePanel({
   panel,
@@ -147,12 +164,7 @@ export function WorkspacePanel({
         <WorkspaceRow key={i} row={r} ht={ht} />
       ))}
       {panel.links?.map((link, i) => (
-        <ArenaButton
-          key={i}
-          variant="secondary"
-          label={copyFor(link.label, ht)}
-          onPress={() => onOpen(link.path)}
-        />
+        <WorkspaceLink key={i} label={copyFor(link.label, ht)} onPress={() => onOpen(link.path)} />
       ))}
       {panel.tasks?.map((task) => renderTask(task))}
     </ArenaPanel>
@@ -291,7 +303,7 @@ export function TaskForm({
         {task.person ? <PersonFace person={task.person} /> : null}
         <View style={{ flex: 1 }}>
           <ArenaButton
-            variant="secondary"
+            variant="choice"
             label={copyFor(task.label, ht)}
             busy={busy}
             disabled={!ready}

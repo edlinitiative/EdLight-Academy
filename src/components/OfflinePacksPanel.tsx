@@ -107,11 +107,11 @@ const OfflinePacksPanel: React.FC<Props> = ({ level, ht }) => {
         <summary className="bd-exams-offline__summary">
           <span className="bd-exams-offline__summary-text">
             <span id="xp-offline-title" className="bd-h2">{L('Hors ligne', 'San entènèt')}</span>
+            {stored.length > 0 && (
             <span className="bd-mute bd-small">
-              {stored.length
-                ? L(`${stored.length} paquet${stored.length > 1 ? 's' : ''} sur cet appareil · ${formatPackSize(used)}`, `${stored.length} pake sou aparèy sa a · ${formatPackSize(used)}`)
-                : L('Télécharge des sujets pour réviser sans connexion.', 'Telechaje sijè pou revize san entènèt.')}
+              {L(`${stored.length} paquet${stored.length > 1 ? 's' : ''} sur cet appareil · ${formatPackSize(used)}`, `${stored.length} pake sou aparèy sa a · ${formatPackSize(used)}`)}
             </span>
+            )}
           </span>
         </summary>
 

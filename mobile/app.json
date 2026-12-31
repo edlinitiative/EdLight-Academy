@@ -51,6 +51,21 @@
             {
               "scheme": "https",
               "host": "academy.edlight.org",
+              "pathPrefix": "/amis/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "academy.edlight.org",
               "pathPrefix": "/defi"
             }
           ],
@@ -143,7 +158,8 @@
       "blockedPermissions": [
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.WRITE_CONTACTS"
       ]
     },
     "web": {
@@ -172,7 +188,13 @@
           "color": "#0857A6"
         }
       ],
-      "react-native-bottom-tabs"
+      "react-native-bottom-tabs",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "EdLight Academy lit les adresses email de tes contacts pour trouver tes amis. Elles sont envoyées codées et ne sont pas enregistrées."
+        }
+      ]
     ],
     "scheme": "edlight",
     "extra": {

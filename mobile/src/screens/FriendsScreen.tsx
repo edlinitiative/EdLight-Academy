@@ -13,7 +13,7 @@
  * + school only.
  */
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TextInput, Alert, RefreshControl, ActivityIndicator, ActionSheetIOS, Platform } from 'react-native';
+import { View, Text, ScrollView, TextInput, Alert, RefreshControl, ActivityIndicator, ActionSheetIOS, Platform, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ellipsis } from 'lucide-react-native';
@@ -31,7 +31,7 @@ import {
   answerFriendRequest, blockStudent, cancelFriendRequest, findFriendByCode, friendsErrorText, removeFriend,
   sendFriendRequest, shareFriendInvite, FriendsRequestError, type FoundStudent, type ContactMatch,
 } from '../services/friendsService';
-import { contactsImportAvailable, importContacts } from '../services/contactsImport';
+import { contactsImportAvailable, hasContactsPermission, importContacts } from '../services/contactsImport';
 import { normalizeFriendCode, FRIEND_CODE_LENGTH, type FriendVia, type PublicFriendCard, type SuggestionReason } from '../../../shared/friends';
 import { trackEvent } from '../services/telemetry';
 import { tapLight } from '../utils/haptics';
@@ -90,6 +90,7 @@ export default function FriendsScreen() {
   const [contactMatches, setContactMatches] = useState<ContactMatch[] | null>(null);
   const [contactNote, setContactNote] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [contactsDenied, setContactsDenied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const canImport = contactsImportAvailable();
 
@@ -178,17 +179,33 @@ export default function FriendsScreen() {
   };
 
   async function runImport() {
-    setImporting(true); setContactNote(null);
+    setImporting(true); setContactNote(null); setContactsDenied(false);
     try {
       const r = await importContacts();
-      if (r.status === 'denied') setContactNote(t('Autorise l’accès aux contacts dans les réglages du téléphone.', 'Pèmèt aksè a kontak yo nan paramèt telefòn nan.'));
+      if (r.status === 'denied') setContactsDenied(true);
+      else if (r.status === 'error') setContactNote(friendsErrorText(r.code, t));
       else if (r.status === 'ok') {
         setContactMatches(r.matches.filter((m) => m.relation !== 'friend'));
-        if (!r.matches.length) setContactNote(t('Aucun de tes contacts n’est encore trouvable sur EdLight.', 'Okenn nan kontak ou yo poko ka jwenn sou EdLight.'));
+        trackEvent('friends_contacts_search');
       }
     } catch {
       setContactNote(friendsErrorText('unknown', t));
     } finally { setImporting(false); }
+  }
+
+  // Nothing is read before this tap. The first time, say what is sent and wait
+  // for a yes (also Google Play's "prominent disclosure"), then the OS asks.
+  async function findFromContacts() {
+    if (await hasContactsPermission()) return runImport();
+    Alert.alert(
+      t('Utiliser tes contacts ?', 'Sèvi ak kontak ou yo ?'),
+      t('Les adresses email de tes contacts sont envoyées codées à EdLight pour trouver tes amis. Elles ne sont pas enregistrées.',
+        'Nou voye adrès imèl kontak ou yo bay EdLight ak yon kòd pou jwenn zanmi ou. Nou pa anrejistre yo.'),
+      [
+        { text: t('Annuler', 'Anile'), style: 'cancel' },
+        { text: t('Continuer', 'Kontinye'), onPress: () => { runImport(); } },
+      ],
+    );
   }
 
   const onRefresh = async () => { setRefreshing(true); await f.refresh(); setRefreshing(false); };
@@ -276,10 +293,16 @@ export default function FriendsScreen() {
             {canImport ? (
               <>
                 <SectionTitle title={t('Tes contacts', 'Kontak ou')} />
-                {contactMatches === null ? (
-                  <Button label={t('Importer mes contacts', 'Enpòte kontak mwen')} variant="secondary" fullWidth loading={importing} onPress={runImport} />
+                {contactsDenied ? (
+                  <EmptyState inline title={t('Accès aux contacts refusé.', 'Ou pa bay aksè ak kontak yo.')}
+                    ctaLabel={t('Ouvrir les réglages', 'Louvri paramèt yo')} ctaVariant="primary" onCta={() => { setContactsDenied(false); Linking.openSettings(); }} />
+                ) : contactMatches === null ? (
+                  <Button label={t('Trouver mes amis', 'Jwenn zanmi mwen yo')} fullWidth loading={importing} onPress={findFromContacts} />
+                ) : contactMatches.length === 0 ? (
+                  <EmptyState inline title={t('Aucun nouvel ami dans tes contacts.', 'Pa gen nouvo zanmi nan kontak ou.')}
+                    ctaLabel={t('Inviter un ami', 'Envite yon zanmi')} ctaVariant="primary" onCta={share} />
                 ) : contactMatches.map((m) => (
-                  <FriendRow key={m.uid} card={m} t={t} meta={m.school ? `${t('Dans tes contacts', 'Nan kontak ou')} / ${m.school}` : t('Dans tes contacts', 'Nan kontak ou')}
+                  <FriendRow key={m.uid} card={m} t={t} meta={m.school} testID={`contact-${m.uid}`}
                     right={m.relation === 'outgoing' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Envoyée', 'Voye')}</Text>
                       : <RowAction label={m.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone={m.relation === 'incoming' ? 'filled' : 'accent'} disabled={busy !== null} onPress={() => add(m, 'contact')} />} />
                 ))}

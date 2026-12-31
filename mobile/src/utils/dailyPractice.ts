@@ -73,7 +73,7 @@ export const isDailyExamId = (id: unknown) => String(id ?? '').startsWith(`${CUS
  * next time it opens, unless the student already started or finished it.
  * Bump on any change to the selection.
  */
-export const DAILY_RULES_VERSION = 14; // 14: each question carries its section's consigne / reading text (utils/questionContext); 13: the last Bac blanc's 3 costliest chapters lead the weak slots for 14 days (Mon Bac phase 2); 12: one chapter ≤ half the set, checks fall back to a course question of the unit, spread fill (R26); 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
+export const DAILY_RULES_VERSION = 15; // 15: shared statements travel with sub-questions, lost ones are left out; 14: each question carries its section's consigne / reading text (utils/questionContext); 13: the last Bac blanc's 3 costliest chapters lead the weak slots for 14 days (Mon Bac phase 2); 12: one chapter ≤ half the set, checks fall back to a course question of the unit, spread fill (R26); 9: "à vérifier" checks (R14); 10: checks at places 2 and 4, fresh questions first (R16); 11: no unanswerable item, questions answered in any practice set in the last 2 days swapped out (R24)
 
 /**
  * True when a saved daily paper must be rebuilt: built under older rules (or

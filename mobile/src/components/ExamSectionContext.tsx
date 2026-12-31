@@ -3,6 +3,8 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import useStore from '../contexts/store';
 import { useColors, fonts, radius } from '../theme/theme';
 import MathText from './MathText';
+import ExamFigure from './ExamFigure';
+import { splitEnumerations } from '../../../shared/question/layout';
 
 /**
  * "I- Compétence Linguistique" → { numeral: 'I', name: 'Compétence Linguistique' }
@@ -79,7 +81,7 @@ export function sectionContextParts({ title, instructions, passage }: { title?: 
   panel: string;
 } {
   const safeTitle = partTitle(cleanExamText(title));
-  const safeInstructions = dedupeParagraphs(cleanExamText(instructions));
+  const safeInstructions = splitEnumerations(dedupeParagraphs(cleanExamText(instructions)));
   const safePassage = cleanExamText(passage);
   const fold = (x: string) => x.toLowerCase().replace(/[^a-zà-ÿ0-9]+/gi, ' ').trim();
   const repeatsTitle = !!safeInstructions && !!safeTitle && fold(safeTitle).includes(fold(safeInstructions));
@@ -153,7 +155,12 @@ export default function ExamSectionContext({
   flat = false,
   openPassageKey,
   onPassageToggle,
+  statement,
+  statementFigure,
 }: {
+  /** The statement shared with the group's first question, shown in full. */
+  statement?: string | null;
+  statementFigure?: string | null;
   /** No rule under the block (practice sets separate by spacing). */
   flat?: boolean;
   /** A right-aligned value on the part line (the question's "4 pts"). */
@@ -176,7 +183,8 @@ export default function ExamSectionContext({
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
 
   const { title: safeTitle, instruction, panel } = sectionContextParts({ title, instructions, passage });
-  if (!safeTitle && !instruction && !panel) return null;
+  const stem = splitEnumerations(cleanExamText(statement));
+  if (!safeTitle && !instruction && !panel && !stem) return null;
 
   const key = panel ? passageKey(panel) : '';
   const controlled = onPassageToggle != null;
@@ -210,6 +218,13 @@ export default function ExamSectionContext({
       ) : null}
 
       {panel ? <PassageBlock text={panel} open={open} onToggle={toggle} t={t} /> : null}
+
+      {stem ? (
+        <View style={{ backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 14, gap: 12 }}>
+          <MathText text={stem} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.ink }} />
+          {statementFigure ? <ExamFigure description={statementFigure} /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }

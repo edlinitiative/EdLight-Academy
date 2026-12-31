@@ -126,7 +126,7 @@ export default function InstructorProfile() {
       {courses.length > 0 && (
         <section className="bd-sec">
           <div className="bd-sech">
-            <h2 className="bd-h2">{L('Ses cours sur EdLight', 'Kou li yo sou EdLight')}</h2>
+            <h2 className="bd-h2">{L('Ses cours sur EdLight Academy', 'Kou li yo sou EdLight Academy')}</h2>
           </div>
           <div className="bd-sheet">
             {courses.map((c) => {

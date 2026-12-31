@@ -29,6 +29,7 @@ import { shuffleAligned } from '../utils/shuffleAligned';
 import { mathToText } from '../utils/mathText';
 import PopIn from '../components/ui/PopIn';
 import StageEnter from '../components/trivia/StageEnter';
+import PlayLayout from '../components/games/PlayLayout';
 import ScoreCounter from '../components/trivia/ScoreCounter';
 import CorrectFlash from '../components/trivia/CorrectFlash';
 import SchoolRace from '../components/trivia/SchoolRace';
@@ -170,11 +171,11 @@ const SIDE = 16;
 
 // ─── Night header for the pre-game phases ──────────────────────────────────────
 
-function PhaseHeader({ title, subtitle, onBack, backLabel, backText }: { title: string; subtitle?: string; onBack: () => void; backLabel: string; backText: string }) {
-  // R6: the app's one pushed-screen header (back arrow + crumb, 22 title, 13 sub).
+function PhaseHeader({ title, onBack, backLabel }: { title: string; onBack: () => void; backLabel: string }) {
+  // R6: the app's one pushed-screen header (back arrow, 22 title).
   return (
     <View style={{ paddingHorizontal: SIDE }}>
-      <SubpageHeader inset={false} onBack={onBack} backLabel={backLabel} crumb={backText} title={title} sub={subtitle} />
+      <SubpageHeader inset={false} onBack={onBack} backLabel={backLabel} title={title} />
     </View>
   );
 }
@@ -260,10 +261,8 @@ function CategoryPicker({
       <ScrollView contentContainerStyle={{ paddingBottom: hasBar ? actionBarSpace(insets.bottom) : 120 }} showsVerticalScrollIndicator={false}>
         <PhaseHeader
           title={copy.title}
-          subtitle={copy.subtitle}
           onBack={onBack}
           backLabel={t('Retour aux jeux', 'Tounen nan jwèt yo')}
-          backText={t('Arène', 'Arèn')}
         />
         <View style={{ paddingHorizontal: SIDE }}>
           {plan.showDaily && header ? <View style={{ marginTop: 8 }}>{header}</View> : null}
@@ -309,9 +308,8 @@ const ROUND_OPTIONS = [
 ];
 
 function RoundPicker({
-  category, onPick, onBack, isCreole, backText,
+  category, onPick, onBack, isCreole,
 }: {
-  backText?: string;
   category: any;
   onPick: (count: number) => void;
   onBack: () => void;
@@ -325,10 +323,8 @@ function RoundPicker({
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
       <PhaseHeader
         title={name}
-        subtitle={t(`Combien de questions ? ${totalQuestions} disponibles / 15 s chacune`, `Konbyen kesyon ? ${totalQuestions} disponib / 15 s chak`)}
         onBack={onBack}
         backLabel={t('Retour aux thèmes', 'Tounen nan tèm yo')}
-        backText={backText ?? t('Thèmes', 'Tèm')}
       />
       <View style={{ paddingHorizontal: SIDE, paddingTop: 12, gap: 10 }}>
         {ROUND_OPTIONS.filter((opt) => opt.count === 0 || opt.count <= totalQuestions).map((opt) => {
@@ -459,7 +455,6 @@ export function QuizPlayer({
   /** A duel's challenger: the score strip reads "Toi vs <name>". */
   opponent?: QuizOpponent | null;
 }) {
-  const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const me = useStore((s) => s.user);
   const { avatar: myAvatar } = useMyAvatar();
@@ -582,7 +577,11 @@ export function QuizPlayer({
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 20, gap: 20 }} showsVerticalScrollIndicator={false}>
+      <PlayLayout
+        gutter={SIDE}
+        reserveFooter
+        question={(
+          <>
         {/* Score: one compact line, no rules. In a duel, the score to beat on the right. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar seed={me?.uid || 'toi'} config={myAvatar} size={28} mood={confirmed ? (isCorrect ? 'celebrating' : 'recovering') : 'focused'} />
@@ -623,8 +622,20 @@ export function QuizPlayer({
           </View>
         </StageEnter>
 
-        {/* Answers. The wash of light behind them fires only on a right
-            answer, and sits under the options so it never intercepts a tap. */}
+          </>
+        )}
+        feedback={confirmed ? (
+          <PopIn from={0.96} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {isCorrect ? <Icon as={Check} color={C.success} size="md" /> : picked === null ? <Icon as={Clock} color={C.danger} size="md" /> : <Icon as={X} color={C.danger} size="md" />}
+              <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, fontSize: 17, color: isCorrect ? C.success : C.danger }}>
+                {isCorrect ? t('Bravo !', 'Bravo !') : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
+              </Text>
+            </View>
+            {explanation ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>{explanation}</Text> : null}
+          </PopIn>
+        ) : null}
+        answers={(
         <View style={{ gap: 10 }}>
           {confirmed && isCorrect ? <CorrectFlash playKey={idx} streak={run} /> : null}
           {displayOptions.map((opt, i) => (
@@ -642,23 +653,8 @@ export function QuizPlayer({
             </StageEnter>
           ))}
         </View>
-
-        {/* Verdict — one line with an icon, then the why in grey. No box. */}
-        {confirmed ? (
-          <PopIn from={0.96} style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {isCorrect ? <Icon as={Check} color={C.success} size="md" /> : picked === null ? <Icon as={Clock} color={C.danger} size="md" /> : <Icon as={X} color={C.danger} size="md" />}
-              <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.heading, fontSize: 17, color: isCorrect ? C.success : C.danger }}>
-                {isCorrect ? t('Bravo !', 'Bravo !') : picked === null ? t('Temps écoulé', 'Tan an fini') : t('Pas tout à fait', 'Pa tout bon')}
-              </Text>
-            </View>
-            {explanation ? <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 21, color: C.muted }}>{explanation}</Text> : null}
-          </PopIn>
-        ) : null}
-      </ScrollView>
-
-      {confirmed ? (
-        <View style={{ paddingHorizontal: SIDE, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: C.bg }}>
+        )}
+        footer={confirmed ? (
           <Press
             onPress={handleNext}
             accessibilityRole="button"
@@ -670,8 +666,8 @@ export function QuizPlayer({
             </Text>
             <Icon as={ArrowRight} color={C.onCoral} size="md" />
           </Press>
-        </View>
-      ) : null}
+        ) : null}
+      />
     </View>
   );
 }
@@ -1271,7 +1267,6 @@ export default function TriviaScreen() {
           category={selectedCategory}
           onPick={handlePickRound}
           onBack={() => { if (themeFromHub) { setThemeFromHub(false); exitToHub(); } else setPhase('categories'); }}
-          backText={themeFromHub ? t('Jeux', 'Jwèt') : undefined}
           isCreole={isCreole}
         />
       )}

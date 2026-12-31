@@ -1,3 +1,4 @@
+import { frenchMath, quantityLabel } from '../../../shared/question/layout';
 import React, { useEffect, useMemo, useState } from 'react';
 import { PixelRatio, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -167,7 +168,7 @@ function CodeBlock({ text }: { text: string }) {
 
 function MathTextBody({ text, display = false, style, autoMath = false, fit = false }: MathTextProps) {
   const colors = useColors();
-  const rawText = autoMath ? autoMathPass(String(text ?? '')) : String(text ?? '');
+  const rawText = frenchMath(autoMath ? autoMathPass(String(text ?? '')) : String(text ?? ''));
   // KaTeX only typesets DELIMITED segments. Undelimited LaTeX — which exam
   // content ships constantly ("36\sqrt{\frac{2}{7}}") — used to reach the
   // WebView, match no delimiters, and leave raw source on screen. Route it
@@ -274,7 +275,7 @@ function MathTextBody({ text, display = false, style, autoMath = false, fit = fa
 export function OptionMath({ label, style }: { label: string; style?: any }) {
   return (
     <View pointerEvents="none">
-      <MathText text={typesetOption(label)} style={style} />
+      <MathText text={quantityLabel(label) ?? typesetOption(label)} style={style} />
     </View>
   );
 }

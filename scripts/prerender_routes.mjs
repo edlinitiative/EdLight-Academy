@@ -634,7 +634,7 @@ try {
   const js = assets.filter((f) => f.endsWith('.js')).map((f) => `/${f}`);
 
   const markup = renderHome();
-  if (!markup.startsWith('<div class="app-shell">') || !markup.includes('lp-hero__title')) {
+  if (!markup.startsWith('<div class="app-shell">') || !markup.includes('bd-home-title')) {
     throw new Error('rendered markup is not the landing page');
   }
   // Reserve the Android strip's box (44px button + 2×8px padding + 1px border)

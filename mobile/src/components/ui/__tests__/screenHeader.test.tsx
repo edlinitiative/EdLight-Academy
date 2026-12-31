@@ -57,7 +57,7 @@ describe('ScreenHeader', () => {
   it('wordmark variant reads as EdLight', () => {
     useStore.setState({ language: 'fr', theme: 'light', user: null } as any);
     const root = render(<ScreenHeader wordmark />);
-    expect(root.findAll((n) => n.type === 'Text' && n.props.accessibilityLabel === 'EdLight').length).toBe(1);
+    expect(root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityLabel === 'EdLight').length).toBe(1);
   });
 
   it('signed in without a name: the e-mail initial, never the guest glyph (P4-R2: initials on every tab)', () => {

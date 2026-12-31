@@ -34,8 +34,8 @@ async function buildMessage(opts: ScoreShareOpts): Promise<string> {
   // One sentence + the link, no emoji (owner feedback on long share texts).
   const code = ref?.code ? (opts.lang === 'ht' ? ` (kòd ${ref.code})` : ` (code ${ref.code})`) : '';
   return opts.lang === 'ht'
-    ? `Mwen fè ${scoreStr} nan ${opts.title} sou EdLight, bat mwen${code} : ${link}`
-    : `J'ai fait ${scoreStr} en ${opts.title} sur EdLight, bats-moi${code} : ${link}`;
+    ? `Mwen fè ${scoreStr} nan ${opts.title} sou EdLight Academy, bat mwen${code} : ${link}`
+    : `J'ai fait ${scoreStr} en ${opts.title} sur EdLight Academy, bats-moi${code} : ${link}`;
 }
 
 /** Open the native share sheet (WhatsApp, Messages, etc.) with the score brag. */

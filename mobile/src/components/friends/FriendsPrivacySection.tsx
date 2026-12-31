@@ -1,6 +1,6 @@
 /**
  * FriendsPrivacySection — Réglages › Confidentialité for Mes amis:
- *  - "Me trouver par mon numéro / email" (default OFF): when on, the server
+ *  - "Me trouver par mon email" (default OFF): when on, the server
  *    indexes a hash of the VERIFIED email / phone on your account so friends
  *    who import their contacts can find you. Off removes it at once.
  *  - "Qui peut m'inviter": tout le monde / mon école / personne.
@@ -47,7 +47,7 @@ export default function FriendsPrivacySection({ style, leading }: { style?: any;
       const next = await saveFriendsSettings(patch);
       qc.setQueryData(queryKeys.myFriends(uid), (old: FriendsOverview | undefined) => (old ? { ...old, settings: next } : old));
       if (patch.findableByContact && next.contactIdentifiers === 0) {
-        Alert.alert(t('Aucun numéro ou email vérifié sur ton compte : personne ne pourra encore te trouver ainsi.', 'Pa gen nimewo oswa imèl verifye sou kont ou : pèsonn poko ka jwenn ou konsa.'));
+        Alert.alert(t('Aucun email vérifié sur ton compte : personne ne pourra encore te trouver ainsi.', 'Pa gen imèl verifye sou kont ou : pèsonn poko ka jwenn ou konsa.'));
       }
     } catch (err) {
       Alert.alert(friendsErrorText(err instanceof FriendsRequestError ? err.code : 'unknown', t));
@@ -78,10 +78,10 @@ export default function FriendsPrivacySection({ style, leading }: { style?: any;
       <SchoolTopPrivacyRow />
       <SettingsRow
         icon={Contact}
-        label={t('Me trouver par mon numéro / email', 'Jwenn mwen ak nimewo / imèl mwen')}
+        label={t('Me trouver par mon email', 'Jwenn mwen ak imèl mwen')}
         sublabel={t('Pour les amis qui importent leurs contacts', 'Pou zanmi ki enpòte kontak yo')}
         accessory={<SettingsSwitch value={s.findableByContact} disabled={saving} onValueChange={(v) => save({ findableByContact: v })}
-          accessibilityLabel={t('Me trouver par mon numéro ou mon email', 'Jwenn mwen ak nimewo oswa imèl mwen')} />}
+          accessibilityLabel={t('Me trouver par mon email', 'Jwenn mwen ak imèl mwen')} />}
       />
       <SettingsRow icon={UserCheck} label={t('Qui peut m’inviter', 'Ki moun ki ka envite m')} />
       <SettingsChoice

@@ -52,6 +52,10 @@ import ExamSectionContext from '../components/ExamSectionContext';
 import ExamQuestionGrid from '../components/ExamQuestionGrid';
 import { MultiSelectAnswer, MatchingAnswer, hasStructuredMatching } from '../components/ExamChoiceInputs';
 import ProofAnswer from '../components/ProofAnswer';
+import TaskAnswer, { WritingAnswer } from '../components/question/TaskAnswer';
+import { isRealEssay, parseReorderAnswer, taskOf, type Task } from '../../../shared/question/task';
+import { quantityLabel, splitEnumerations } from '../../../shared/question/layout';
+import { sharedStemOf } from '../../../shared/question/sharedStem';
 import { OptionRow } from '../components/ExamBits';
 import { BottomFade, Fill, TextLink } from '../components/bd';
 import ImmediateFeedback from '../components/ImmediateFeedback';
@@ -231,7 +235,9 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
   // R26: one voice per question. When any option needs math, every option
   // of the question is typeset (numbers too), never a sans row next to a
   // KaTeX one.
-  const typesetGroup = optionGroupTypeset(entries.map((e) => e.label));
+  const science = /Phys|Chim/.test(String((question as any)?.subject ?? ''));
+  const shownLabels = entries.map((e) => quantityLabel(String(e.label), science) ?? String(e.label));
+  const typesetGroup = optionGroupTypeset(shownLabels);
 
   // Quiet fill rows; the chosen one takes the ink-blue tint. No outlines,
   // no letter circles, no shadows.
@@ -248,8 +254,8 @@ function MCQQuestion({ question, answer, onAnswer, isCreole, toneOf }: {
             key={idx}
             letter={key.toUpperCase()}
             // The prompt's math voice: "−4𝑖", not "-4i" (utils/optionMath).
-            label={mathOptionLabel(String(label))}
-            labelNode={typesetGroup ? <OptionMath label={String(label)} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : undefined}
+            label={mathOptionLabel(shownLabels[idx])}
+            labelNode={typesetGroup ? <OptionMath label={shownLabels[idx]} style={{ fontSize: 15, lineHeight: 22, color: colors.ink }} /> : undefined}
             accessibilityLabel={`${key.toUpperCase()}. ${String(label)}`}
             selected={selected}
             tone={toneOf?.(value, selected)}
@@ -442,6 +448,8 @@ export default function ExamTakeScreen() {
   // R22: the question's scroll, so a newly opened hint is brought into view
   // above the footer (it used to open half under the bottom bar).
   const questionScrollRef = useRef<ScrollView>(null);
+  // A row being dragged into order holds the page still.
+  const [dragging, setDragging] = useState(false);
   const revealHint = useCallback(() => {
     requestAnimationFrame(() => questionScrollRef.current?.scrollToEnd({ animated: true }));
   }, []);
@@ -1199,7 +1207,7 @@ export default function ExamTakeScreen() {
       if (again?.status === 'correct' || again?.status === 'scaffold-complete') hapticSuccess();
       return;
     }
-    if (q.type === 'short_answer' && !scaffolded) {
+    if (q.type === 'short_answer' && !scaffolded && !taskOf(q)) {
       // A written answer needs the AI grader, like the web.
       setChecking(idx);
       let essayResp: any;
@@ -1471,7 +1479,15 @@ export default function ExamTakeScreen() {
   const isLast = safeIdx === questions.length - 1;
   // Practice sets carry no paper chrome: no "10 pts".
   const points = practiceSet ? 0 : (Number(q?.points) || 0);
-  const rawQuestionText = String(q?._displayText ?? q?.question ?? '');
+  // What the student is asked to DO, when the type doesn't say it (reorder,
+  // two columns, Vrai / Faux, a printed choice): it gets its own input.
+  const task: Task | null = (() => {
+    try { return taskOf(q); } catch { return null; }
+  })();
+  // "a) … b) …" one per line; a reorder's items are the rows, not the prompt.
+  const rawQuestionText = splitEnumerations(String(
+    (task?.kind === 'reorder' ? task.prompt : null) ?? q?._displayText ?? q?.question ?? '',
+  ));
   // A question with several blanks gets each one numbered (①②③…) so the
   // student can tell which input fills which hole.
   const blankCount = String(q?.type ?? '').toLowerCase() === 'fill_blank'
@@ -1509,6 +1525,12 @@ export default function ExamTakeScreen() {
   const sectionInstructions = baked
     ? practiceTask(baked.instruction ?? '')
     : section?.instructions ?? sectionTask(String(q?.sectionInstructions ?? '').trim());
+  // The statement a sub-question shares with the first of its group.
+  const shared = baked?.stem
+    ? { stem: baked.stem, figure: baked.stemFigure }
+    : section && !practiceSet
+      ? sharedStemOf(q, (exam?.sections ?? []).filter((x: any) => x?.questions?.length)[sectionMeta.indexOf(section)])
+      : null;
   const sectionPassage = baked ? stripExamHallBoilerplate(baked.passage ?? '') : section?.passage ?? '';
   const isSectionStart = section ? safeIdx === section.start : safeIdx === 0;
 
@@ -1534,7 +1556,7 @@ export default function ExamTakeScreen() {
   // error early returns, so a useMemo here would be a conditional hook.
   const compiled = (() => {
     try {
-      return compileQuestion(q, { subject: questionSubject });
+      return compileQuestion({ ...q, question: splitEnumerations(String(q?.question ?? '')) }, { subject: questionSubject });
     } catch {
       return null; // a question we cannot compile falls back to the old inputs
     }
@@ -1548,7 +1570,7 @@ export default function ExamTakeScreen() {
   // before any scaffold — the web's order (ExamTake FillBlankText runs ahead of
   // ScaffoldedAnswer). 815 such questions used to get the numbered ①② step
   // rows on the phone while the web showed the blanks inline.
-  const inlineBlanks = qType === 'fill_blank'
+  const inlineBlanks = !task && qType === 'fill_blank'
     && !!compiled
     && !hasConditions
     && compiled.prompt.some((b) => b.type === 'widget')
@@ -1556,23 +1578,23 @@ export default function ExamTakeScreen() {
   // The rest of the fill_blanks with authored blanks ("____", "....") still
   // get them in the sentence, split exactly as the web does — never the ①②
   // scaffold rows or one box under the text.
-  const regexBlanks = qType === 'fill_blank' && !inlineBlanks && !hasConditions && countBlanks(rawQuestionText) > 0;
-  const scaffolded = !inlineBlanks && !regexBlanks && usesScaffold(q, questionSubject);
+  const regexBlanks = !task && qType === 'fill_blank' && !inlineBlanks && !hasConditions && countBlanks(rawQuestionText) > 0;
+  const scaffolded = !task && !inlineBlanks && !regexBlanks && usesScaffold(q, questionSubject);
   // The web's order after blanks and scaffold: proof steps, then a question
   // authored as several labeled parts (a "ladder") — even when its declared
   // type is a native one — then the native inputs. Essays are the exception:
   // their ladder labels are model answers (91 print the answer outright) and
   // a ladder would grade an essay as one-line fuzzy matches, so an essay
   // stays an essay, graded by the essay grader.
-  const proof = !inlineBlanks && !regexBlanks && !scaffolded && !hasConditions && isProofQuestion(q, questionSubject);
-  const ladder = !proof && !inlineBlanks && !regexBlanks && !scaffolded && !hasConditions && qType !== 'essay'
+  const proof = !task && !inlineBlanks && !regexBlanks && !scaffolded && !hasConditions && isProofQuestion(q, questionSubject);
+  const ladder = !task && !proof && !inlineBlanks && !regexBlanks && !scaffolded && !hasConditions && qType !== 'essay'
     && !!compiled && isSerializable(compiled)
     && Object.keys(compiled.widgets).length > 1
     && Object.keys(compiled.widgets).every((id) => /^step\d+$/.test(id));
   // Multiple-select and clean matching get their own inputs, as on the web.
-  const multiSelect = !ladder && qType === 'multiple_select' && normalizeOptions(q?.options).length > 0;
-  const structuredMatching = !ladder && qType === 'matching' && hasStructuredMatching(q);
-  const usesEngine = ladder || (!!compiled
+  const multiSelect = !task && !ladder && qType === 'multiple_select' && normalizeOptions(q?.options).length > 0;
+  const structuredMatching = !task && !ladder && qType === 'matching' && hasStructuredMatching(q);
+  const usesEngine = !task && (ladder || (!!compiled
     && !hasConditions
     && !regexBlanks
     && !proof
@@ -1580,7 +1602,10 @@ export default function ExamTakeScreen() {
     && !structuredMatching
     && !['mcq', 'multiple_choice', 'qcm', 'true_false', 'essay'].includes(qType)
     && !scaffolded
-    && isSerializable(compiled));
+    && isSerializable(compiled)));
+  // Only a real piece of writing gets the plan / draft / feedback workshop.
+  const workshop = qType === 'essay' && !task
+    && isRealEssay(q, questionSubject, `${sectionTitle} ${sectionInstructions}`);
 
   // Derived from the stored answer on every render, so there is one source of
   // truth and no second copy of the answer to keep in step.
@@ -1590,14 +1615,14 @@ export default function ExamTakeScreen() {
   // second try → the full correction (utils/teachLoop).
   const teach = teachPhase({
     first: immediateResult,
-    eligible: !!immediateResult && canRetry(q, immediateResult, { aiGraded: qType === 'short_answer' && !scaffolded }),
+    eligible: !!immediateResult && canRetry(q, immediateResult, { aiGraded: qType === 'short_answer' && !scaffolded && !task }),
     retried: !!retried[safeIdx],
     second: secondResults[safeIdx] ?? null,
     revealed: !!revealed[safeIdx],
   });
   const locked = !!immediateResult && teach !== 'retrying';
   // Immediate mode, not checked yet (or on its second try): the footer primary is "Vérifier".
-  const checkFirst = feedbackMode === 'immediate' && qType !== 'essay' && !locked;
+  const checkFirst = feedbackMode === 'immediate' && (qType !== 'essay' || !!task) && !locked;
   const shownResult = teach === 'final' ? (secondResults[safeIdx] ?? immediateResult) : immediateResult;
   // The hint (bulb + box) only while the miss can still be retried (R20).
   const hintOpen = teach === 'pending' && !['correct', 'scaffold-complete'].includes(String(shownResult?.status));
@@ -1606,7 +1631,9 @@ export default function ExamTakeScreen() {
   // second try is still offered, the key stays hidden) the right option is
   // revealed in green. The right option is found by grading each option the
   // same way the answer was graded.
-  const choiceQuestion = ['mcq', 'multiple_choice', 'qcm', 'true_false'].includes(qType);
+  const choiceQuestion = task
+    ? task.kind === 'choice' || task.kind === 'bool'
+    : ['mcq', 'multiple_choice', 'qcm', 'true_false'].includes(qType);
   const choiceToneOf = locked && shownResult && choiceQuestion
     ? (value: string, selected: boolean): 'ok' | 'bad' | undefined => {
       const right = shownResult.status === 'correct';
@@ -1619,7 +1646,7 @@ export default function ExamTakeScreen() {
     : undefined;
   // R22: a checked written answer with ONE field shows its verdict on the
   // field itself (green / red fill); the feedback then says the key once.
-  const singleField = (ladder || usesEngine) && compiled
+  const singleField = task ? false : (ladder || usesEngine) && compiled
     ? Object.keys(compiled.widgets).length === 1
     : scaffolded ? (Array.isArray(q?.scaffold_blanks) && q.scaffold_blanks.length === 1) : false;
   const shownMark = locked && shownResult && !choiceQuestion ? markOfStatus(shownResult.status) : '';
@@ -1859,7 +1886,7 @@ export default function ExamTakeScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView ref={questionScrollRef} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }, centerColumn]}>
+        <ScrollView ref={questionScrollRef} scrollEnabled={!dragging} style={{ flex: 1 }} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 }, centerColumn]}>
           {/* Section context: part line, the consigne in full, the reading
               text folded to 4 lines. The text's open state lives here
               (openPassageKey), so it survives the per-question remount. */}
@@ -1872,6 +1899,8 @@ export default function ExamTakeScreen() {
             flat={practiceSet}
             trailing={pointsOnPartLine ? pointsLabel : undefined}
             trailingA11y={pointsOnPartLine ? pointsA11y : undefined}
+            statement={shared?.stem}
+            statementFigure={shared?.figure}
             openPassageKey={openPassageKey}
             onPassageToggle={setOpenPassageKey}
           />
@@ -1879,7 +1908,7 @@ export default function ExamTakeScreen() {
           {/* Question card: header row + stem in one card (the web's
               exam-take__question-card). Engine questions draw the same card
               themselves, with their blanks inside the sentence. */}
-          {usesEngine || regexBlanks || qType === 'essay' ? null : (
+          {usesEngine || regexBlanks || workshop ? null : (
             <View style={{ gap: 12, marginBottom: 16 }}>
               {questionHeader}
               <MathText text={questionText} autoMath={autoMathOn} style={{ fontSize: 16, color: colors.ink, lineHeight: 24 }} />
@@ -1914,6 +1943,16 @@ export default function ExamTakeScreen() {
               mathy={MATH_SUBJECTS.has(questionSubject)}
               autoMath={autoMathOn}
               tone={fieldTone}
+            />
+          ) : task ? (
+            <TaskAnswer
+              key={safeIdx}
+              task={task}
+              value={typeof answers[safeIdx] === 'string' ? (answers[safeIdx] as string) : ''}
+              onChange={(v) => setAnswer(safeIdx, v)}
+              onDragChange={setDragging}
+              toneOf={choiceToneOf}
+              marks={locked && !choiceQuestion ? shownResult?.result?.blankResults : undefined}
             />
           ) : ['mcq', 'multiple_choice', 'qcm'].includes(qType) ? (
             <MCQQuestion
@@ -1965,7 +2004,9 @@ export default function ExamTakeScreen() {
               flat={practiceSet}
               tone={fieldTone}
             />
-          ) : qType === 'essay' ? (
+          ) : qType === 'essay' && !workshop ? (
+            <WritingAnswer value={answerText} onChange={(v) => setAnswer(safeIdx, v)} />
+          ) : workshop ? (
             // The essay workshop: plan → write → practice feedback + rewrite.
             <EssayWorkshop
               header={questionHeader}
@@ -2022,7 +2063,7 @@ export default function ExamTakeScreen() {
               the correction shows here with the help that would have leaked
               the method before an attempt: the hint (an icon on the verdict
               line) and "Voir la démarche". Essays have their own loop. */}
-          {feedbackMode === 'immediate' && qType !== 'essay' ? (
+          {feedbackMode === 'immediate' && (qType !== 'essay' || !!task) ? (
             teach === 'retrying' ? (
               // Second try: the hint stays, the correction waits.
               <View style={{ marginTop: 20 }}>

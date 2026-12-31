@@ -987,7 +987,7 @@ export default function Profile() {
         <div className="container prx-guest">
           <h1 className="prx-guest__title">{t('Profil', 'Pwofil')}</h1>
 
-          <section className="pr-card" aria-labelledby="pr-keeps-title">
+          <section className="pr-card pr-hero" aria-labelledby="pr-keeps-title">
             <h2 id="pr-keeps-title" className="pr-card__title">{t('Ce qu’un compte garde pour toi', 'Sa yon kont kenbe pou ou')}</h2>
             <ul className="pr-keeps">
               {keeps.map((k) => (
@@ -1008,25 +1008,10 @@ export default function Profile() {
             {/* Guest learning stays available — the account is a benefit, not a
                 gate, and this page must not read as one. */}
             <p className="pr-muted pr-center">
-              {t('Sans compte, les cours et les vidéos restent accessibles.', 'San kont, kou yo ak videyo yo rete disponib.')}{' '}
               <Link to="/courses" className="pr-link">{t('Voir les cours', 'Gade kou yo')}</Link>
             </p>
           </section>
 
-          {/* A shape preview of Ton classement — no numbers, nothing invented. */}
-          <section className="pr-card pr-peek" aria-label={t('Aperçu : ton classement', 'Apèsi : klasman ou')}>
-            <div className="pr-peek__top">
-              <span className="pr-muted">{t('Aperçu', 'Apèsi')}</span>
-              <span className="pr-muted">{t('Ton classement', 'Klasman ou')}</span>
-            </div>
-            <div className="pr-peek__row">
-              <span className="pr-peek__shield" aria-hidden="true"><Shield size={26} /></span>
-              <span className="pr-peek__text">
-                <span className="pr-peek__name">{t('Ton école', 'Lekòl ou')}</span>
-                <span className="pr-muted">{t('Choisis ton école à l’inscription', 'Chwazi lekòl ou lè w ap enskri')}</span>
-              </span>
-            </div>
-          </section>
 
           <section className="pr-card" aria-labelledby="pr-guest-settings">
             <h2 id="pr-guest-settings" className="pr-card__title">{t('Réglages', 'Paramèt')}</h2>

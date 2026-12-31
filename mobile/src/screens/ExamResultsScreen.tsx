@@ -1,3 +1,5 @@
+import { taskKeyText } from '../../../shared/question/task';
+import { splitEnumerations } from '../../../shared/question/layout';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -160,7 +162,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const [expanded, setExpanded] = useState(false);
-  const correctAnswer = question.correct;
+  const correctAnswer = taskKeyText(question) || question.correct;
   const given = answer?.given ?? answer;
   const isUnanswered = isUnansweredResult(result, answer);
   const isPending = !isUnanswered && isPendingResult(result);
@@ -177,7 +179,7 @@ function QuestionReviewItem({ question, index, answer, result, subject, level, e
   const explainCtx = !isPending && !isUnanswered && !isCorrect
     ? examQuestionContext({ question, answer: given, status: isPartial ? 'partial' : 'incorrect', subject, level, examId, questionIndex: index })
     : undefined;
-  const rawQuestionText = String(question._displayText ?? question.question ?? '');
+  const rawQuestionText = splitEnumerations(String(question._displayText ?? question.question ?? ''));
   const questionText = mathToText(rawQuestionText);
 
   return (

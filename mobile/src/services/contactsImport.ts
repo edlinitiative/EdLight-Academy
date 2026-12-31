@@ -1,20 +1,29 @@
 /**
- * contactsImport — "Importer mes contacts", privacy-first.
+ * contactsImport — "Trouver mes amis" from the phone's contacts, privacy-first.
  * ---------------------------------------------------------------------------
- * Names never leave the phone. Each address-book number is normalized to E.164
- * (Haiti default +509) and each email lower-cased (shared/friends.ts), then
- * SHA-256'd ON THE PHONE over a domain-separated string; only those hashes go
- * to POST /api/friends {action:'contacts'}, which answers with the students who
- * opted in to be found by a VERIFIED number/email — and stores nothing.
+ * Only EMAIL fields are requested. Accounts have no phone number (no phone
+ * sign-in, no phone on any profile), so reading or uploading numbers could
+ * never match anything. shared/friends.ts and the server already understand
+ * verified numbers: request Fields.PhoneNumbers here the day accounts have one.
  *
- * NATIVE GUARD: `expo-contacts` is not in this build (it needs a native
- * module, so it cannot ship over the air). `loadContactsModule()` requires it
- * inside try/catch — Expo's Metro config treats a try-wrapped require as an
- * optional dependency, so the bundle builds without the package and the
- * require throws at runtime. When it throws, `contactsImportAvailable()` is
- * false and the UI hides the row. Adding the package + a native build turns
- * the whole path on with no code change (see the friends report).
+ * Each address is lower-cased (shared/friends.ts) and SHA-256'd ON THE PHONE
+ * over a domain-separated string; only those hashes go to POST /api/friends
+ * {action:'contacts'}, which answers with students who opted in to be found by
+ * a VERIFIED address, and stores nothing.
+ *
+ * HASHING IS NOT ANONYMISATION. An email address (and even more a phone
+ * number) can be guessed and hashed by anyone who has the algorithm, so a hash
+ * is still personal data: it is sent over HTTPS, used for one lookup, never
+ * logged or written. The OS may hand this code contact names along with the
+ * emails; they are dropped here and never leave the phone.
+ *
+ * NATIVE GUARD: the same JS is delivered over the air to binaries built before
+ * expo-contacts (runtimeVersion is unchanged). We ask for the native module
+ * with requireOptionalNativeModule (null, no throw) and only then require the
+ * package: a require() that throws outside another module's initialisation is
+ * reported by Metro as a FATAL error even inside try/catch.
  */
+import { requireOptionalNativeModule } from 'expo';
 import { contactHashInput, contactIdentifiers, isContactHash, MAX_HASHES_PER_CALL } from '../../../shared/friends';
 import { matchContactHashes, type ContactMatch } from './friendsService';
 
@@ -27,13 +36,16 @@ type ContactsModule = {
 
 let cached: ContactsModule | null | undefined;
 
-/** The native contacts module, or null when this build does not have it. */
+/** The native contacts module, or null when this binary does not have it. */
 export function loadContactsModule(): ContactsModule | null {
   if (cached !== undefined) return cached;
+  cached = null;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require('expo-contacts');
-    cached = mod && typeof mod.getContactsAsync === 'function' ? (mod as ContactsModule) : null;
+    if (requireOptionalNativeModule('ExpoContacts')) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require('expo-contacts');
+      if (mod && typeof mod.getContactsAsync === 'function') cached = mod as ContactsModule;
+    }
   } catch {
     cached = null;
   }
@@ -76,11 +88,24 @@ export async function hashContactCards(
 export type ImportResult =
   | { status: 'unavailable' }
   | { status: 'denied' }
+  /** Nothing could be looked up (offline, daily limit…); `code` is the API error. */
+  | { status: 'error'; code: string }
   | { status: 'ok'; matches: ContactMatch[]; scanned: number };
 
+/** True when the OS permission is already granted (never prompts). */
+export async function hasContactsPermission(contacts: ContactsModule | null = loadContactsModule()): Promise<boolean> {
+  if (!contacts) return false;
+  try {
+    return (await contacts.getPermissionsAsync()).status === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Ask permission, read numbers + emails, hash them, match in chunks. A failed
- * chunk keeps the matches already found (the daily server budget is ~3,200).
+ * Ask permission, read emails, hash them, match in chunks. Call it only from
+ * the student's tap. A later failed chunk keeps the matches already found (the
+ * server allows 8 calls of 400 hashes a day).
  */
 export async function importContacts(deps: {
   contacts?: ContactsModule | null;
@@ -91,11 +116,8 @@ export async function importContacts(deps: {
   if (!Contacts) return { status: 'unavailable' };
   const { status } = await Contacts.requestPermissionsAsync();
   if (status !== 'granted') return { status: 'denied' };
-  const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Emails] });
-  const cards = (data || []).map((c) => ({
-    phones: (c.phoneNumbers || []).map((p) => p.number),
-    emails: (c.emails || []).map((e) => e.email),
-  }));
+  const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.Emails] });
+  const cards = (data || []).map((c) => ({ emails: (c.emails || []).map((e) => e.email) }));
   const hashes = await hashContactCards(cards, deps.digest ?? expoSha256);
   const match = deps.match ?? matchContactHashes;
   const found = new Map<string, ContactMatch>();
@@ -103,7 +125,8 @@ export async function importContacts(deps: {
     try {
       const { matches } = await match(hashes.slice(i, i + MAX_HASHES_PER_CALL));
       for (const m of matches) found.set(m.uid, m);
-    } catch {
+    } catch (err) {
+      if (i === 0) return { status: 'error', code: (err as { code?: string })?.code ?? 'unknown' };
       break;
     }
   }

@@ -12,6 +12,7 @@ import { postEssayForGrading } from '../../services/essayGrading';
 import { select, tapMedium } from '../../utils/haptics';
 import PressableScale from '../ui/PressableScale';
 import ExamFigure from '../ExamFigure';
+import { splitEnumerations } from '../../../../shared/question/layout';
 import { CORNER } from '../../theme/theme';
 import Icon from '../ui/Icon';
 
@@ -146,7 +147,7 @@ export default function EssayWorkshop({ question, subject, level, value, onChang
       {header}
       <Text style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 18, color: colors.faint }}>{t('Sujet', 'Sijè')}</Text>
       <Text style={{ fontFamily: fonts.regular, fontSize: 17, lineHeight: 26, color: colors.ink }}>
-        {String(question?._displayText || question?.question || '')}
+        {splitEnumerations(String(question?._displayText || question?.question || ''))}
       </Text>
       {question?.has_figure && question?.figure_description ? <ExamFigure description={String(question.figure_description)} /> : null}
       {terms.length ? (

@@ -8,16 +8,15 @@
  * Shape (R7, lead: ONE variant app-wide):
  *   ┌───────────────────────────────────────────────┐
  *   │ ←  Title 22 SemiBold (2 lines)       [a]  [b] │  bar, 6pt air above
- *   │    crumb 13 muted                             │  under the title
  *   │ subtitle 13 muted (2 lines)                   │
  *   └───────────────────────────────────────────────┘
- *   The title always sits in the bar beside the back arrow; the crumb is a
- *   quiet line under it (no more "crumb in the bar, title below").
+ *   The title sits in the bar beside the back arrow. No breadcrumb under it
+ *   (owner, TestFlight 2026-12-30: "remove").
  *
  * Props
  *   title?     Compact title (22 / 28, 2 lines max — never ellipsed).
- *   crumb?     13pt muted line under the title ("Arène / Duel"); alone (no
- *              title) it sits in the bar.
+ *   crumb?     Where back leads: read out on the back button. Shown (13pt
+ *              muted, in the bar) only when there is no title.
  *   sub? / subtitle?  13pt muted line under the title.
  *   onBack?    Default: navigation.goBack().
  *   back?      Default true. False on a root that cannot go back.
@@ -169,8 +168,8 @@ export default function SubpageHeader({
               {title}
             </Text>
           ) : null}
-          {crumb ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ marginTop: titleInBar ? 1 : 0, fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
+          {crumb && !titleInBar ? (
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>
               {crumb}
             </Text>
           ) : null}

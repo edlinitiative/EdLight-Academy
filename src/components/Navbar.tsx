@@ -242,6 +242,7 @@ export function Navbar() {
                   className="button button--ghost nav-drawer__cta"
                   onClick={() => {
                     useStore.getState().toggleAuthModal();
+                    useStore.getState().setActiveTab('signin');
                     closeMenu();
                   }}
                 >
@@ -327,7 +328,7 @@ export function Navbar() {
             <>
               <button
                 className="button button--ghost nav-actions__signin"
-                onClick={() => useStore.getState().toggleAuthModal()}
+                onClick={() => { useStore.getState().setActiveTab('signin'); useStore.getState().toggleAuthModal(); }}
               >
                 {t('nav.signIn')}
               </button>

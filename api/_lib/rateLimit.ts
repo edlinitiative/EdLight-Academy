@@ -67,7 +67,8 @@ const LIMITS: Record<string, Limit> = {
   // "Mes amis" (api/friends). Not paid — fail OPEN. `friends-find` bounds
   // friend-code guessing (31^6 codes); `friends-contacts` is per DAY and each
   // call carries at most 400 hashes, so ~3,200 address-book entries a day: a
-  // real phone fits, a phone-number sweep does not.
+  // real phone fits, a mass email/number sweep from one account does not. It
+  // FAILS CLOSED (see FAIL_CLOSED_ENDPOINTS): no limiter, no lookup.
   'friends-read': { max: 300, windowSec: 3600 },
   'friends-write': { max: 120, windowSec: 3600 },
   'friends-find': { max: 30, windowSec: 3600 },
@@ -130,6 +131,10 @@ const COST_ENDPOINTS = new Set<string>([
   'email-plan',
   'essay-calibration',
 ]);
+
+// Not paid, but uncapped they would let someone test addresses against the
+// student directory, so a limiter outage denies them too.
+const FAIL_CLOSED_ENDPOINTS = new Set<string>(['friends-contacts']);
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -208,7 +213,7 @@ export async function checkRateLimit(
     // model spend; everything else stays lenient.
     // Arena endpoints join the cost-bearing ones in failing closed: a limiter
     // that is down during a tournament must not quietly become no limiter.
-    const failClosed = COST_ENDPOINTS.has(endpoint) || endpoint.startsWith('arena-');
+    const failClosed = COST_ENDPOINTS.has(endpoint) || FAIL_CLOSED_ENDPOINTS.has(endpoint) || endpoint.startsWith('arena-');
     console.warn(
       `[rateLimit] Firestore error, ${failClosed ? 'DENYING' : 'allowing'} request:`,
       err,

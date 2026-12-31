@@ -136,8 +136,9 @@ export function normalizeEmail(raw: unknown): string | null {
 /**
  * The exact string that gets SHA-256'd. The prefix keeps these hashes useless
  * outside EdLight (a plain sha256(phone) table from another service does not
- * match) — it is domain separation, not secrecy: phone numbers are a small
- * space, which is why the uploaded hashes are never stored.
+ * match). It is domain separation, not secrecy, and hashing is NOT
+ * anonymisation: phone numbers are a small space and emails are guessable,
+ * which is why the uploaded hashes are never stored.
  */
 export const CONTACT_HASH_PREFIX = 'edlight-contacts-v1:';
 export function contactHashInput(normalized: string): string {

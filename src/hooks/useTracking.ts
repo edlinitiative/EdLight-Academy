@@ -7,7 +7,7 @@ export function useLanguage() {
   const language = useStore(state => state.language);
   
   useEffect(() => {
-    i18n.changeLanguage(language);
+    i18n.changeLanguage?.(language);
   }, [language, i18n]);
   
   return {

@@ -50,7 +50,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement>, active: boolean = true
       const last = items[items.length - 1];
       const activeEl = document.activeElement;
 
-      if (e.shiftKey && activeEl === first) {
+      if (e.shiftKey && (activeEl === first || activeEl === container)) {
         e.preventDefault();
         last.focus({ preventScroll: true });
       } else if (!e.shiftKey && activeEl === last) {

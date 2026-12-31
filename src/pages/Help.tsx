@@ -24,17 +24,17 @@ export default function Help() {
                 <li>
                   {isCreole
                     ? <>Ale nan <Link to="/courses">Kou yo</Link> epi chwazi matyè a ak nivo NS la.</>
-                    : <>Allez dans <Link to="/courses">Cours</Link> puis choisissez la matière et le niveau NS.</>}
+                    : <>Va dans <Link to="/courses">Cours</Link> puis choisis la matière et le niveau NS.</>}
                 </li>
                 <li>
                   {isCreole
                     ? 'Louvri yon kou pou wè inite ak leson. Sèvi ak Pwochen/Anvan pou navige.'
-                    : 'Ouvrez un cours pour voir les unités et les leçons. Utilisez Suivant/Précédent pour naviguer.'}
+                    : 'Ouvre un cours pour voir les unités et les leçons. Utilise Suivant/Précédent pour naviguer.'}
                 </li>
                 <li>
                   {isCreole
                     ? 'Klike Pratik pou kesyon ki adapte ak sa ou chwazi a.'
-                    : 'Cliquez sur Pratique pour des questions adaptées à votre sélection.'}
+                    : 'Clique sur Pratique pour des questions adaptées à ta sélection.'}
                 </li>
               </ul>
             </section>
@@ -44,18 +44,18 @@ export default function Help() {
               <ul className="bd-static-list">
                 <li>
                   {isCreole
-                    ? <>Pratik: chwazi kou, nivo (NS I–IV), ak inite sou paj <Link to="/quizzes">Quiz yo</Link>.</>
-                    : <>Pratique : choisissez le cours, le niveau (NS I–IV) et l’unité sur la page <Link to="/quizzes">Quiz</Link>.</>}
+                    ? <>Pratik: chwazi kou, nivo (NS I–IV), ak inite sou paj <Link to="/quizzes">Pratike</Link>.</>
+                    : <>Pratique : choisis le cours, le niveau (NS I–IV) et l’unité sur la page <Link to="/quizzes">S’entraîner</Link>.</>}
                 </li>
                 <li>
                   {isCreole
                     ? 'Quiz Inite: louvri nenpòt kou epi chwazi “Quiz Inite, 10 Kesyon” apre dènye sou-chapit la.'
-                    : 'Quiz d’unité : ouvrez un cours et sélectionnez « Quiz d’unité, 10 questions » après le dernier sous-chapitre.'}
+                    : 'Quiz d’unité : ouvre un cours et sélectionne « Quiz d’unité, 10 questions » après le dernier sous-chapitre.'}
                 </li>
                 <li>
                   {isCreole
                     ? 'Ou gen jiska 3 esè ak endis ki vin pi presi; eksplikasyon parèt apre 3yèm esè a.'
-                    : 'Vous avez jusqu’à 3 essais avec des indices progressifs ; l’explication apparaît après le 3e essai.'}
+                    : 'Tu as jusqu’à 3 essais avec des indices progressifs ; l’explication apparaît après le 3e essai.'}
                 </li>
               </ul>
             </section>
@@ -66,17 +66,17 @@ export default function Help() {
                 <li>
                   {isCreole
                     ? 'Videyo pa chaje: eseye rafrechi paj la oswa verifye koneksyon ou.'
-                    : 'Vidéo qui ne charge pas : essayez de rafraîchir la page ou de vérifier votre connexion.'}
+                    : 'Vidéo qui ne charge pas : essaie de rafraîchir la page ou de vérifier ta connexion.'}
                 </li>
                 <li>
                   {isCreole
                     ? 'Pa gen kesyon pou yon inite: eseye yon lòt inite oswa yon lòt nivo; nou ajoute kesyon regilyèman.'
-                    : 'Aucune question pour une unité : essayez une autre unité ou un autre niveau ; de nouvelles questions sont ajoutées régulièrement.'}
+                    : 'Aucune question pour une unité : essaie une autre unité ou un autre niveau ; de nouvelles questions sont ajoutées régulièrement.'}
                 </li>
                 <li>
                   {isCreole
                     ? <>Ou bezwen èd? <Link to="/contact">Kontakte nou</Link> epi bay detay kou a ak inite a.</>
-                    : <>Besoin d’aide ? <Link to="/contact">Contactez-nous</Link> en précisant le cours et l’unité.</>}
+                    : <>Besoin d’aide ? <Link to="/contact">Écris-nous</Link> en précisant le cours et l’unité.</>}
                 </li>
               </ul>
             </section>
@@ -84,7 +84,7 @@ export default function Help() {
               <h2 className="bd-static-sech">{isCreole ? 'Aksè rapid' : 'Raccourcis'}</h2>
               <ul className="bd-static-list">
                 <li><Link to="/courses">{isCreole ? 'Gade kou yo' : 'Explorer les cours'}</Link></li>
-                <li><Link to="/quizzes">{isCreole ? 'Pratik quiz' : 'Quiz de pratique'}</Link></li>
+                <li><Link to="/quizzes">{isCreole ? 'Pratike' : 'S’entraîner'}</Link></li>
                 <li><Link to="/contact">{isCreole ? 'Kontakte sipò' : 'Contacter le support'}</Link></li>
                 <li><Link to="/faq">{isCreole ? 'Gade kesyon yo (FAQ)' : 'Voir la FAQ'}</Link></li>
               </ul>

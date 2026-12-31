@@ -85,7 +85,7 @@ import { levelLabel } from '../utils/monBac';
 import { useExamScope } from '../hooks/useAskedChapters';
 import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
 import { planDayTitle, durationLabel as planDuration, mySubjectsRail } from '../components/home/accueil';
-import { AvatarButton } from '../components/ui/ScreenHeader';
+import { Wordmark, AvatarButton } from '../components/ui/ScreenHeader';
 import { useStudentSubjects } from '../hooks/useStudentSubjects';
 import FriendsHeaderButton from '../components/friends/FriendsHeaderButton';
 
@@ -920,6 +920,8 @@ export default function DashboardScreen() {
       subject: subj, subjectLabel: subj ? subjectDisplayName(subj) : null,
       art: task.kind === 'diagnostic' || task.kind === 'diagnostic-resume' ? 'gauge' : task.kind === 'mock' ? artFor('accueil.examenBlanc') : task.kind === 'bacBlanc' ? artFor('examens.bacBlanc') : 'quiz',
       questions: task.questions, minutes: task.minutes, meta: task.meta,
+      cta: task.kind === 'diagnostic-resume' ? t('Reprendre', 'Reprann') : t('Commencer', 'Kòmanse'),
+      goal: task.kind === 'diagnostic' || task.kind === 'diagnostic-resume' ? t('Ton niveau', 'Nivo ou') : null,
       onPress: startToday, accessibilityLabel: [t('Aujourd’hui', 'Jodi a'), task.accessibilityLabel].join(', '),
     });
   }
@@ -1064,7 +1066,7 @@ export default function DashboardScreen() {
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink }}>EdLight</Text>
+              <Wordmark />
               {/* Real data only (P4-R3): no flame for a 0-day streak; the rank when this week's board has it. */}
               {user?.uid && streakDays >= 1 ? (
                 <IconStat size={17} icon={Flame} value={streakDays}

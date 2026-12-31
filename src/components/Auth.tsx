@@ -27,6 +27,11 @@ export function AuthModal({ onClose }) {
   const [referralCode, setReferralCode] = useState(() => getStoredRef());
   const [referralNote, setReferralNote] = useState('');
   const modalRef = useRef(null);
+  const bodyRef = useRef(null);
+  // The form column scrolls beside the photo; on a phone the whole sheet does.
+  const scrollRef = React.useMemo(() => ({
+    get current() { return window.matchMedia?.('(max-width: 720px)')?.matches ? modalRef.current : bodyRef.current; },
+  }), []);
 
   // Boot Firebase's popup resolver (gapi + auth iframe) while the student is
   // still reading the form, instead of after they click Google.
@@ -38,60 +43,6 @@ export function AuthModal({ onClose }) {
   // Local bilingual helper for referral copy (react-i18next keys aren't defined
   // for these new strings; the app-wide fr/ht `language` flag drives them).
   const tb = (fr, ht) => (language === 'ht' ? ht : fr);
-
-  /**
-   * WHY the student is being asked to sign in, and what happens to where they
-   * were. Read from the route the sheet opened on, not passed in: the modal is
-   * global (Layout renders it as a sibling of the routed <Outlet>), so every
-   * page that flips `showAuthModal` would otherwise have to hand it a reason.
-   *
-   * That same structure IS the destination guarantee: signing in does not
-   * navigate, the page underneath stays mounted, and a half-filled form (the
-   * /arena school + classe, for instance) is still there when the sheet
-   * closes. The copy says so rather than leaving the student to hope.
-   *
-   * `window.location`, not useLocation(), because this modal is rendered
-   * outside a Router in its unit test and a hook would throw there.
-   */
-  const [openedOn] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
-  const purpose = React.useMemo(() => {
-    const path = openedOn || '/';
-    const on = (p) => path === p || path.startsWith(`${p}/`);
-    if (on('/arena')) {
-      return tb(
-        'Inscrire votre école demande un compte : votre place au championnat y est rattachée. Vous reviendrez à ce formulaire — ce que vous avez déjà rempli est conservé.',
-        'Enskri lekòl ou mande yon kont : plas ou nan chanpyona a mare avè l. Ou pral tounen nan fòm sa a — sa ou deja ranpli rete la.',
-      );
-    }
-    if (on('/courses')) {
-      return tb(
-        'Un compte enregistre votre progression dans ce cours. Vous reviendrez à cette leçon.',
-        'Yon kont anrejistre pwogrè ou nan kou sa a. Ou pral tounen nan leson sa a.',
-      );
-    }
-    if (on('/exams') || on('/quizzes') || on('/practice') || on('/revision')) {
-      return tb(
-        'Un compte garde vos résultats et les questions à revoir. Vous reviendrez à cette page.',
-        'Yon kont kenbe rezilta ou ak kesyon pou w revize. Ou pral tounen nan paj sa a.',
-      );
-    }
-    if (on('/classement') || on('/jeux') || on('/defi')) {
-      return tb(
-        'Un compte garde vos XP et votre place au classement. Vous reviendrez à cette page.',
-        'Yon kont kenbe XP ou ak plas ou nan klasman an. Ou pral tounen nan paj sa a.',
-      );
-    }
-    if (on('/dashboard') || on('/profile') || on('/study-plan')) {
-      return tb(
-        'Un compte retrouve votre progression, votre série et votre plan sur tous vos appareils.',
-        'Yon kont jwenn pwogrè ou, seri ou ak plan ou sou tout aparèy ou.',
-      );
-    }
-    return tb(
-      'Les cours et les vidéos restent accessibles sans compte. Un compte garde votre progression, votre série et votre place au classement.',
-      'Kou yo ak videyo yo rete disponib san kont. Yon kont kenbe pwogrè ou, seri ou ak plas ou nan klasman an.',
-    );
-  }, [openedOn, language]);
 
   /** Gentle localized note for a redeem rejection. */
   const reasonNote = (reason) => {
@@ -152,13 +103,19 @@ export function AuthModal({ onClose }) {
   // drag-down-to-dismiss on touch — the .auth-modal element is the scroller.
   useBodyScrollLock();
   useFocusTrap(modalRef);
-  const swipe = useSwipeToDismiss(onClose, { scrollRef: modalRef });
+  const swipe = useSwipeToDismiss(onClose, { scrollRef });
 
-  // Set initial focus to the email input when the modal opens
+  // Focus the first field, except where the keyboard or a short window would
+  // scroll the close button away: there the dialog itself takes the focus.
+  // Compared by mode, so a re-run of the effect on first open behaves the same.
+  const firstMode = useRef(mode);
   useEffect(() => {
-    const el = modalRef.current?.querySelector('#auth-email');
+    if (mode !== firstMode.current) firstMode.current = null;
+    const cramped = firstMode.current === mode && window.matchMedia?.('(pointer: coarse), (max-height: 700px)')?.matches;
+    if (cramped) { modalRef.current?.focus({ preventScroll: true }); return; }
+    const el = modalRef.current?.querySelector(mode === 'reset' ? '#reset-email' : '#auth-email');
     if (el instanceof HTMLInputElement) el.focus();
-  }, []);
+  }, [mode]);
 
   // Close on Escape key
   useEffect(() => {
@@ -217,7 +174,7 @@ export function AuthModal({ onClose }) {
         setTimeout(() => onClose(), 1000);
       } else {
         setSuccess(tb(
-          'Compte créé ! Vérifiez votre boîte mail pour activer votre compte.',
+          'Compte créé ! Regarde ta boîte mail pour l’activer.',
           'Kont kreye ! Tcheke bwat imel ou pou aktive kont ou.',
         ));
         // Best-effort referral redemption — never blocks or fails signup.
@@ -290,7 +247,7 @@ export function AuthModal({ onClose }) {
   return (
     <div className="modal-overlay bd-auth-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
       <div
-        className="auth-modal bd-auth"
+        className={`auth-modal bd-auth${mode !== 'reset' && activeTab === 'signup' ? ' bd-auth--signup' : ''}`}
         onClick={(e) => e.stopPropagation()}
         ref={modalRef}
         tabIndex={-1}
@@ -299,6 +256,8 @@ export function AuthModal({ onClose }) {
         onTouchMove={swipe.onTouchMove}
         onTouchEnd={swipe.onTouchEnd}
       >
+        <img className="bd-auth__photo" src="/art/photos/souri.jpg" alt="" />
+        <div className="bd-auth__body" ref={bodyRef}>
         <div className="auth-modal__header">
           <h2 id="auth-modal-title" className="auth-modal__title">
             {mode === 'reset' ? t('auth.resetTitle') : t('auth.welcome')}
@@ -369,12 +328,6 @@ export function AuthModal({ onClose }) {
                 {t('auth.createAccount')}
               </button>
             </div>
-
-            {/* Why an account is being asked for, and where the student lands
-                afterwards. Stated before the fields, not after them. */}
-            <p className="text-muted" style={{ margin: '0 0 0.9rem', fontSize: '0.875rem', lineHeight: 1.5 }}>
-              {purpose}
-            </p>
 
             {/* Google Sign-In */}
             <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '0.75rem' }}>
@@ -472,9 +425,9 @@ export function AuthModal({ onClose }) {
                     className="form-input"
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                    placeholder={tb('Un ami vous a invité ?', 'Yon zanmi envite w ?')}
+                    placeholder={tb('Un ami t’a invité ?', 'Yon zanmi envite w ?')}
                     maxLength={12}
-                    style={{ letterSpacing: '0.15em' }}
+                    style={{ letterSpacing: referralCode ? '0.15em' : 'normal' }}
                   />
                 </div>
               )}
@@ -501,13 +454,9 @@ export function AuthModal({ onClose }) {
               </button>
             </form>
 
-            <p className="form-footnote">
-              {activeTab === 'signin'
-                ? <>{t('auth.noAccount')} <button type="button" className="form-footnote__link" onClick={() => setActiveTab('signup')}>{t('auth.signUpNow')}</button></>
-                : <>{t('auth.hasAccount')} <button type="button" className="form-footnote__link" onClick={() => setActiveTab('signin')}>{t('auth.signInInstead')}</button></>}
-            </p>
           </>
         )}
+        </div>
       </div>
     </div>
   );

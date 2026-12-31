@@ -6,28 +6,13 @@ import SchoolBuilding from '../components/arena/SchoolBuilding';
 import useStore from '../contexts/store';
 import { warmAuth } from '../services/authService';
 import { courseCover, courseCoverStyle } from '../utils/courseCovers';
-import { normalizeExamCatalog } from '../utils/examCatalog';
-import { buildExamIndex, isListedExam } from '../utils/examUtils';
+import { useStudentsTotal, useExamTotals } from '../hooks/useCatalogFacts';
 import { resolveExamCountdown } from '../components/ExamCountdown';
 import { useT, useCatalogSummary, type TFn } from './home/content';
 import '../styles/bd-home.css';
 
 /** Registered students, counted hourly by api/cron-public-stats into
  *  siteStats/public.students_total. Firestore loads only when this runs. */
-function useStudentsTotal(): number {
-  const { data } = useQuery({
-    queryKey: ['home', 'studentsTotal'],
-    staleTime: 30 * 60 * 1000,
-    queryFn: async () => {
-      const [{ doc, getDoc }, { db }] = await Promise.all([import('firebase/firestore'), import('../services/firebase')]);
-      const snap = await getDoc(doc(db, 'siteStats', 'public'));
-      const n = Number(snap.exists() ? snap.data().students_total : 0);
-      return Number.isFinite(n) && n > 0 ? n : 0;
-    },
-  });
-  return data || 0;
-}
-
 /**
  * Marketing landing page, "Boards" redesign (Ted, 2026-12-27).
  *
@@ -93,30 +78,6 @@ function useHeroLesson(): { cover: string | null; lesson: HeroLesson | null } {
   }, [data]);
 }
 
-function useNewestPaper() {
-  const q = useQuery({
-    queryKey: ['exam-catalog-index'],
-    queryFn: async () => {
-      const res = await fetch('/exam_catalog_index.json');
-      if (!res.ok) throw new Error('catalog index unavailable');
-      return normalizeExamCatalog(await res.json());
-    },
-    staleTime: Infinity,
-  });
-  return useMemo(() => {
-    if (!q.data) return { paper: null as any, papers: 0, questions: 0 };
-    // The marketing counts: every visible paper of the index, and the sum of
-    // their questions — computed at runtime, never written into the page.
-    const visible = (q.data as any[]).filter((e) => e && !e.hidden);
-    const questions = visible.reduce((n, e) => n + (Number(e._questionCount) || 0), 0);
-    const all = buildExamIndex(q.data).exams.filter(isListedExam);
-    const bac = all.filter((e: any) => e.level === 'baccalaureat');
-    const sorted = [...bac].sort((a: any, b: any) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
-    const paper = sorted.find((e: any) => e._subject === 'Mathématiques') || sorted[0] || null;
-    return { paper, papers: visible.length, questions };
-  }, [q.data]);
-}
-
 /** The one large lesson board. Pressing it (or its player bar) plays the
  *  lesson in place, in the same privacy-enhanced player the lesson page uses. */
 function Stage({ t }: { t: TFn }) {
@@ -142,13 +103,6 @@ function Stage({ t }: { t: TFn }) {
           <span className="bd-board__play" aria-hidden="true" />
         </button>
       )}
-      {!playing && (
-        <button type="button" className="bd-player" onClick={play} tabIndex={-1} aria-hidden="true">
-          <span className="bd-player__glyph" />
-          <span>{t('Regarder l’extrait', 'Gade ekstrè a')}</span>
-          <span className="bd-player__track"><i style={{ width: 0 }} /></span>
-        </button>
-      )}
       <div className="bd-caption">
         {lesson ? (
           <Link to={`/courses/${HERO_COURSE}?lesson=${encodeURIComponent(lesson.id)}`}>
@@ -156,7 +110,6 @@ function Stage({ t }: { t: TFn }) {
             <span className="bd-mute">{t(`Mathématiques NS I, chapitre ${lesson.unitNo}`, `Matematik NS I, chapit ${lesson.unitNo}`)}</span>
           </Link>
         ) : <span className="bd-mute">{t('Mathématiques NS I', 'Matematik NS I')}</span>}
-        <span className="bd-tiny">{t('Extrait', 'Ekstrè')}</span>
       </div>
     </div>
   );
@@ -169,7 +122,7 @@ export default function Home() {
   const setActiveTab = useStore((s) => s.setActiveTab);
   const setShowAuthModal = useStore((s) => s.setShowAuthModal);
   const { summary } = useCatalogSummary(t);
-  const { paper, papers, questions } = useNewestPaper();
+  const { papers, questions } = useExamTotals();
   const examCount = papers;
   const lessons = summary?.lessons || 0;
   const students = useStudentsTotal();
@@ -189,8 +142,6 @@ export default function Home() {
       : open[0]?.label || '';
     return { ...s, courseId: board, range };
   });
-
-  const learnCover = courseCover('econ-ns1');
 
   return (
     <div className="bd-home">
@@ -239,69 +190,52 @@ export default function Home() {
                 {!countdown.session.confirmed && <span> · {t('date indicative', 'dat endikatif')}</span>}
               </p>
             )}
-
-            {/* The content in numbers (Ted, for the January promotion): all
-                counted from the catalogue and the exam index at runtime. A
-                figure still loading is a quiet skeleton, never a 0. */}
-            <div className="bd-stats bd-home-facts">
-              {[
-                { key: 'lessons', n: lessons, label: t('leçons filmées', 'leson filme') },
-                { key: 'papers', n: papers, label: t('sujets d’examen', 'sijè egzamen') },
-                { key: 'questions', n: questions, label: t('questions corrigées', 'kesyon korije') },
-                { key: 'students', n: students, label: t('élèves inscrits', 'elèv enskri') },
-              ].map((f) => (
-                <div key={f.key} className="bd-stat">
-                  <div className="bd-stat__value">
-                    {f.n > 0 ? nf(f.n) : <span className="bd-skel bd-home-factskel" aria-hidden="true" />}
-                  </div>
-                  <div className="bd-stat__label">{f.label}</div>
-                </div>
-              ))}
-            </div>
           </div>
           <Stage t={t} />
+
+          {/* The content in numbers (Ted, for the January promotion): all
+              counted from the catalogue and the exam index at runtime. A
+              figure still loading is a quiet skeleton, never a 0. */}
+          <div className="bd-stats bd-home-facts">
+            {[
+              { key: 'lessons', n: lessons, label: t('leçons filmées', 'leson filme') },
+              { key: 'papers', n: papers, label: t('sujets d’examen', 'sijè egzamen') },
+              { key: 'questions', n: questions, label: t('questions corrigées', 'kesyon korije') },
+              { key: 'students', n: students, label: t('élèves inscrits', 'elèv enskri') },
+            ].map((f) => (
+              <div key={f.key} className="bd-stat">
+                <div className="bd-stat__value">
+                  {f.n > 0 ? nf(f.n) : <span className="bd-skel bd-home-factskel" aria-hidden="true" />}
+                </div>
+                <div className="bd-stat__label">{f.label}</div>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="bd-sec bd-sec--lg" aria-labelledby="bd-home-ways">
           <div className="bd-sech"><h2 id="bd-home-ways" className="bd-h2 bd-h2--lg">{t('Trois façons d’avancer', 'Twa fason pou avanse')}</h2></div>
-          <div className="bd-sheet">
+          <div className="bd-home-ways">
             <Link to="/courses" className="bd-home-way">
-              <span className="bd-home-way__thumb bd-board" aria-hidden="true">
-                {learnCover && <img src={learnCover} alt="" loading="lazy" style={courseCoverStyle('econ-ns1')} />}
-              </span>
-              <span className="bd-home-way__main">
-                <span className="bd-home-way__title">{t('Apprendre', 'Aprann')}</span>
-                <span className="bd-home-way__text">{t('Chaque leçon du programme en vidéo, chapitre par chapitre, avec un quiz à la fin.', 'Chak leson nan pwogram nan an videyo, chapit pa chapit, ak yon quiz nan fen.')}</span>
-              </span>
-              <span className="bd-home-way__count">{lessons > 0 ? t(`${nf(lessons)} leçons`, `${nf(lessons)} leson`) : ''}</span>
-              <ChevronRight size={20} aria-hidden="true" />
+              <picture>
+                <source media="(max-width: 640px)" srcSet="/art/photos/expoze-sq.jpg" />
+                <img className="bd-home-way__expoze" src="/art/photos/expoze-wide.jpg" alt="" loading="lazy" />
+              </picture>
+              <span className="bd-home-way__title">{t('Apprendre', 'Aprann')}</span>
             </Link>
             <Link to="/practice" className="bd-home-way">
-              <span className="bd-home-way__thumb bd-home-quiz" aria-hidden="true">
-                <span>{t('Calculer : 3 + 4 × 2', 'Kalkile : 3 + 4 × 2')}</span>
-                <span className="bd-home-quiz__opts"><span>A 10</span><span className="is-on">B 11</span><span>C 14</span><span>D 24</span></span>
-              </span>
-              <span className="bd-home-way__main">
-                <span className="bd-home-way__title">{t('S’entraîner', 'Pratike')}</span>
-                <span className="bd-home-way__text">{t('Des questions par chapitre, corrigées tout de suite. Tes erreurs reviennent jusqu’à ce que tu les maîtrises.', 'Kesyon pa chapit, korije touswit. Erè ou yo tounen jiskaske ou metrize yo.')}</span>
-              </span>
-              <span className="bd-home-way__count">{t('chaque chapitre', 'chak chapit')}</span>
-              <ChevronRight size={20} aria-hidden="true" />
+              <picture>
+                <source media="(max-width: 640px)" srcSet="/art/photos/souri-sq.jpg" />
+                <img className="bd-home-way__souri" src="/art/photos/souri.jpg" alt="" loading="lazy" />
+              </picture>
+              <span className="bd-home-way__title">{t('S’entraîner', 'Pratike')}</span>
             </Link>
             <Link to="/exams" className="bd-home-way">
-              <span className="bd-home-way__thumb bd-paper" aria-hidden="true">
-                {t('République d’Haïti, MENFP', 'Repiblik d Ayiti, MENFP')}
-                <b>{paper?._subject || t('Mathématiques', 'Matematik')}</b>
-                {paper?.year
-                  ? t(`Examens de fin d’études secondaires, ${paper.year}.`, `Egzamen fen etid segondè, ${paper.year}.`)
-                  : t('Examens de fin d’études secondaires.', 'Egzamen fen etid segondè.')}
-              </span>
-              <span className="bd-home-way__main">
-                <span className="bd-home-way__title">{t('Examens', 'Egzamen')}</span>
-                <span className="bd-home-way__text">{t('Les vrais sujets du Bac, de la 9e AF et des concours, en conditions réelles et corrigés question par question.', 'Vrè sijè Bak yo, 9yèm AF ak konkou yo, nan vrè kondisyon epi korije kesyon pa kesyon.')}</span>
-              </span>
-              <span className="bd-home-way__count">{examCount > 0 ? t(`${nf(examCount)} sujets, ${nf(questions)} questions`, `${nf(examCount)} sijè, ${nf(questions)} kesyon`) : ''}</span>
-              <ChevronRight size={20} aria-hidden="true" />
+              <picture>
+                <source media="(max-width: 640px)" srcSet="/art/photos/ansanm-sq.jpg" />
+                <img className="bd-home-way__ansanm" src="/art/photos/ansanm.jpg" alt="" loading="lazy" />
+              </picture>
+              <span className="bd-home-way__title">{t('Examens', 'Egzamen')}</span>
             </Link>
           </div>
         </section>
@@ -337,8 +271,7 @@ export default function Home() {
           <div>
             <div className="bd-home-night__over">{t('L’Arène', 'Arèn nan')}</div>
             <h2 id="bd-home-arena" className="bd-h2">{t('Chaque bonne réponse fait monter ton école.', 'Chak bon repons fè lekòl ou monte.')}</h2>
-            <p>{t('Des parties de 10 questions, seul ou contre un ami. Tes points s’ajoutent à ceux de ton école dans le classement.', 'Pati 10 kesyon, pou kont ou oswa kont yon zanmi. Pwen ou yo ajoute sou pa lekòl ou nan klasman an.')}</p>
-            <div className="bd-home-actions">
+                        <div className="bd-home-actions">
               <Link to="/arena" className="bd-btn bd-home-night__btn">{t('Jouer une partie', 'Jwe yon pati')}</Link>
               <Link to="/classement#ecoles" className="bd-link bd-home-night__link">{t('Voir le classement des écoles', 'Gade klasman lekòl yo')}</Link>
             </div>

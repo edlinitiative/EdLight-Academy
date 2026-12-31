@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import Animated, {
@@ -9,6 +9,7 @@ import { Check, X, Zap } from 'lucide-react-native';
 import useStore from '../../contexts/store';
 import MathText, { HAS_MATH } from '../../components/MathText';
 import StageEnter from '../../components/trivia/StageEnter';
+import PlayLayout from '../../components/games/PlayLayout';
 import ScoreCounter from '../../components/trivia/ScoreCounter';
 import CorrectFlash from '../../components/trivia/CorrectFlash';
 import { useArenaLive, useArenaAnswer } from '../../hooks/useArena';
@@ -232,8 +233,15 @@ export default function ArenaLiveScreen() {
 
   const qNumber = tournament?.currentQuestion ? tournament.currentQuestion.index + 1 : null;
 
+  const asked = !!question && (answerable || locked || question.state === 'closed');
+
   return (
     <ArenaScreen world={false} edges={['top', 'bottom']}>
+      <PlayLayout
+        gutter={ARENA_GUTTER}
+        safeBottom={false}
+        header={(
+          <>
       {/* ── Head: where we are, and what this answer is worth ───────────── */}
       <View style={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 10, paddingBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -276,101 +284,101 @@ export default function ArenaLiveScreen() {
           </View>
         ) : null}
       </View>
-
-      <ScrollView contentContainerStyle={{ paddingHorizontal: ARENA_GUTTER, paddingTop: 8, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        {stale || phase === 'reconnecting' ? (
-          <View style={{ marginBottom: 12 }}><StaleBanner t={t} onRetry={live.retry} /></View>
-        ) : null}
-
-        {accessDenied ? (
-          <View style={{ marginBottom: 12 }}>
-            <ArenaPanel tone="warn">
-              <Text style={[arenaType.status, { color: colors.ink }]}>
-                {t(
-                  'Après vérification, ton compte ne peut pas marquer de points dans ce championnat. Tu peux suivre la partie.',
-                  'Apre verifikasyon, kont ou pa ka make pwen nan chanpyona sa a. Ou ka swiv pati a.',
-                )}
-              </Text>
-            </ArenaPanel>
-          </View>
-        ) : null}
-
-        {/* Not an interval: the question exists on the server and is on its
-            way, or the room has not started. Said as such. */}
-        {phase === 'questionLoading' || phase === 'waitingStart' ? (
-          <View style={{ alignItems: 'center', paddingVertical: 28, gap: 12 }} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={colors.coral} />
-            <Text style={[arenaType.status, { color: colors.muted, textAlign: 'center' }]}>
-              {phaseLine({
-                phase, state: tournament?.state ?? null, questionNumber: qNumber,
-                questionCount: tournament?.questionCount ?? 0, secondsLeft: null, revealed: false, t,
-              })}
-            </Text>
-          </View>
-        ) : null}
-
-        {question && (answerable || locked || question.state === 'closed') ? (
+          </>
+        )}
+        question={(
           <>
-            <StageEnter playKey={index ?? 0} index={0} springy style={{ marginBottom: 16 }}>
-              {HAS_MATH.test(prompt) ? (
-                // KaTeX stays on the calm reading surface (legible math).
-                <View style={{ borderRadius: CORNER, padding: 16, backgroundColor: calm.surface }}>
-                  <MathText text={prompt} />
-                </View>
-              ) : (
-                <View style={{ paddingVertical: 4 }}>
-                  {/* The category already sits under "Question n / N" in the
-                      head; the question reads as plain text, no box (sweep). */}
-                  <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: C.ink }}>{prompt}</Text>
-                </View>
-              )}
-            </StageEnter>
+            {stale || phase === 'reconnecting' ? <StaleBanner t={t} onRetry={live.retry} /> : null}
 
-            <View style={{ gap: 10 }}>
-              {wasCorrect ? <CorrectFlash playKey={index ?? 0} streak={me?.streak ?? 0} /> : null}
-              {options.map((opt, i) => (
-                <StageEnter key={i} playKey={index ?? 0} index={i + 1}>
-                  <AnswerOption
-                    opt={opt}
-                    label={LETTER_LABELS[i] ?? String(i + 1)}
-                    isSelected={choice === i}
-                    isCorrectOpt={revealed === i}
-                    revealed={revealed != null}
-                    locked={locked || !answerable}
-                    onPress={() => pick(i)}
-                    reduceMotion={reduceMotion}
-                  />
-                </StageEnter>
-              ))}
-            </View>
+            {accessDenied ? (
+              <ArenaPanel tone="warn">
+                <Text style={[arenaType.status, { color: colors.ink }]}>
+                  {t(
+                    'Après vérification, ton compte ne peut pas marquer de points dans ce championnat. Tu peux suivre la partie.',
+                    'Apre verifikasyon, kont ou pa ka make pwen nan chanpyona sa a. Ou ka swiv pati a.',
+                  )}
+                </Text>
+              </ArenaPanel>
+            ) : null}
 
-            {locked && revealed == null ? (
+            {/* Not an interval: the question exists on the server and is on its
+                way, or the room has not started. Said as such. */}
+            {phase === 'questionLoading' || phase === 'waitingStart' ? (
+              <View style={{ alignItems: 'center', paddingVertical: 28, gap: 12 }} accessibilityLiveRegion="polite">
+                <ActivityIndicator color={colors.coral} />
+                <Text style={[arenaType.status, { color: colors.muted, textAlign: 'center' }]}>
+                  {phaseLine({
+                    phase, state: tournament?.state ?? null, questionNumber: qNumber,
+                    questionCount: tournament?.questionCount ?? 0, secondsLeft: null, revealed: false, t,
+                  })}
+                </Text>
+              </View>
+            ) : null}
+
+            {asked ? (
+              <StageEnter playKey={index ?? 0} index={0} springy>
+                {HAS_MATH.test(prompt) ? (
+                  // KaTeX stays on the calm reading surface (legible math).
+                  <View style={{ borderRadius: CORNER, padding: 16, backgroundColor: calm.surface }}>
+                    <MathText text={prompt} />
+                  </View>
+                ) : (
+                  <View style={{ paddingVertical: 4 }}>
+                    {/* The category already sits under "Question n / N" in the
+                        head; the question reads as plain text, no box (sweep). */}
+                    <Text accessibilityRole="header" style={{ fontFamily: fonts.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: C.ink }}>{prompt}</Text>
+                  </View>
+                )}
+              </StageEnter>
+            ) : null}
+          </>
+        )}
+        feedback={(
+          <>
+            {asked && locked && revealed == null ? (
               <AnswerReceiptLine receipt={receipt} onRetry={retry} t={t} />
             ) : null}
 
             {/* Only after they actually try. Announcing the rule up front
                 would read as an accusation to the overwhelming majority who
                 were never going to screenshot anything. */}
-            {captureBlocked ? (
-              <Text style={[arenaType.status, {
-                color: colors.muted, marginTop: 14, textAlign: 'center',
-              }]}>
+            {asked && captureBlocked ? (
+              <Text style={[arenaType.status, { color: colors.muted, textAlign: 'center' }]}>
                 {t(
                   'Les captures d’écran sont désactivées pendant une question. Tu pourras partager ton score à la fin.',
                   'Kaptí ekran dezaktive pandan yon kesyon. W ap ka pataje nòt ou nan fen an.',
                 )}
               </Text>
             ) : null}
-          </>
-        ) : null}
 
-        {/* ── Between questions: your school, and your five. Nothing else. ── */}
-        {inPause ? (
-          <StageEnter playKey={`pause-${index ?? 0}`} index={0} style={{ marginTop: 18 }}>
-            <SchoolPosition line={schoolLine} isCreole={isCreole} />
-          </StageEnter>
+            {/* ── Between questions: your school, and your five. Nothing else. ── */}
+            {inPause ? (
+              <StageEnter playKey={`pause-${index ?? 0}`} index={0}>
+                <SchoolPosition line={schoolLine} isCreole={isCreole} />
+              </StageEnter>
+            ) : null}
+          </>
+        )}
+        answers={asked ? (
+          <View style={{ gap: 10 }}>
+            {wasCorrect ? <CorrectFlash playKey={index ?? 0} streak={me?.streak ?? 0} /> : null}
+            {options.map((opt, i) => (
+              <StageEnter key={i} playKey={index ?? 0} index={i + 1}>
+                <AnswerOption
+                  opt={opt}
+                  label={LETTER_LABELS[i] ?? String(i + 1)}
+                  isSelected={choice === i}
+                  isCorrectOpt={revealed === i}
+                  revealed={revealed != null}
+                  locked={locked || !answerable}
+                  onPress={() => pick(i)}
+                  reduceMotion={reduceMotion}
+                />
+              </StageEnter>
+            ))}
+          </View>
         ) : null}
-      </ScrollView>
+      />
     </ArenaScreen>
   );
 }
@@ -473,7 +481,7 @@ function AnswerReceiptLine({ receipt, onRetry, t }: {
 
   if (receipt === 'accepted' || receipt === null) {
     return (
-      <Text style={[arenaType.status, { color: colors.muted, marginTop: 14, textAlign: 'center' }]}>
+      <Text style={[arenaType.status, { color: colors.muted, textAlign: 'center' }]}>
         {t('Réponse envoyée. Pas de retour en arrière.', 'Repons ou ale. Pa gen retounen.')}
       </Text>
     );

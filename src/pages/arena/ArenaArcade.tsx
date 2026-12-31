@@ -9,6 +9,7 @@ import { useStoryProgress } from '../../hooks/useStoryProgress';
 import { normalizeName, rankTeams, teamStandingFor, TEAM_SIZE, type TeamStanding } from '../../../shared/leaderboardAgg';
 import { STORY_CHAPTERS, MAX_STARS, nextStage, totalStars } from '../../../shared/arenaStory';
 import { DEMO_SCHOOLS } from '../../../shared/arena/demo';
+import GameArtImg from '../../components/GameArtImg';
 import ArenaJoin from '../../components/arena/ArenaJoin';
 import ArenaWorld from '../../arena-art/environment/ArenaWorld';
 import LobbyStrip, { DUEL_STATE, SCHOOL_TO, type LobbySchool } from '../../components/arena/lobby/LobbyStrip';
@@ -100,7 +101,7 @@ export default function ArenaArcade() {
         ? t(`Inscriptions ouvertes · ${new Date(open.startsAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`,
           `Enskripsyon ouvè · ${new Date(open.startsAt).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}`)
         : t('Inscriptions ouvertes.', 'Enskripsyon ouvè.'))
-    : t('Toutes les écoles en direct, une soirée par mois.', 'Tout lekòl yo an dirèk, yon swa chak mwa.');
+    : t('1 soirée / mois', '1 swa / mwa');
 
   // ── Arcade keys: 1–3 the three lanes, 4–6 the supporting modes ──
   const champTo = open?.state === 'doors' ? '/arena/jouer' : '/arena/championnat';
@@ -131,7 +132,6 @@ export default function ArenaArcade() {
       <header className="bd-arena-head">
         <div>
           <h1 id="ah-title" className="bd-h1">{t('L’Arène', 'Arèn nan')}</h1>
-          <p className="bd-lead bd-arena-head__lead">{t('Ton école. Ton rival. Ta prochaine victoire.', 'Lekòl ou. Rival ou. Pwochen viktwa ou.')}</p>
         </div>
         <nav className="bd-arena-head__links" aria-label={t('Compétitions', 'Konpetisyon')}>
           {open && (
@@ -181,43 +181,9 @@ export default function ArenaArcade() {
             targets={{ duel: modes[0], school: modes[1], champ: modes[2] }}
           />
 
-          {/* ═══ Supporting modes ═══ */}
-          <section className="bd-sec" aria-labelledby="ah-select-title">
-            <div className="bd-sech">
-              <h2 id="ah-select-title" className="bd-h2">{t('Pour t’entraîner', 'Pou antrene')}</h2>
-            </div>
-            <div className="bd-sheet">
-              <Link to="/arena/histoire" className="bd-row bd-row--link">
-                <div className="bd-row__main">
-                  <div className="bd-row__title">{t('Le tour d’Ayiti', 'Tou Ayiti a')}</div>
-                  <div className="bd-small bd-mute">
-                    {storyChapter
-                      ? t(`Prochaine étape : ${storyChapter.dept}`, `Pwochen etap : ${storyChapter.dept}`)
-                      : t('Campagne terminée', 'Kanpay la fini')}
-                  </div>
-                </div>
-                <span className="bd-small bd-mute bd-num" aria-label={t(`${storyStars} étoiles sur ${MAX_STARS}`, `${storyStars} zetwal sou ${MAX_STARS}`)}>{storyStars} / {MAX_STARS}</span>
-                <span className="bd-link bd-link--sm">{storyAction}</span>
-              </Link>
-              <div className="bd-row">
-                <div className="bd-row__main">
-                  <div className="bd-row__title">{t('Tournoi privé', 'Tounwa prive')}</div>
-                  <div className="bd-small bd-mute">{t('Avec ta classe, par code.', 'Ak klas ou, ak yon kòd.')}</div>
-                </div>
-                <Link to="/tournois/rejoindre" className="bd-link bd-link--sm">{t('Rejoindre', 'Antre')}</Link>
-                <Link to="/tournois/nouveau" className="bd-link bd-link--sm">{t('Créer', 'Kreye')}</Link>
-              </div>
-              <Link to="/jeux#arcade" className="bd-row bd-row--link">
-                <div className="bd-row__main">
-                  <div className="bd-row__title">{t('Mini-jeux', 'Mini jwèt')}</div>
-                  <div className="bd-small bd-mute">{t('Cinq jeux courts. Bats ton record.', 'Senk ti jwèt. Bat rekò ou.')}</div>
-                </div>
-                <span className="bd-link bd-link--sm">{t('Jouer', 'Jwe')}</span>
-              </Link>
-            </div>
-          </section>
         </div>
 
+        <div>
         {/* ═══ The schools: one sheet, qualified first, then those forming ═══ */}
         <section className="bd-sec" aria-labelledby="ah-podium-title">
           <div className="bd-sech">
@@ -254,6 +220,43 @@ export default function ArenaArcade() {
             </div>
           )}
         </section>
+          {/* ═══ Supporting modes ═══ */}
+          <section className="bd-sec" aria-labelledby="ah-select-title">
+            <div className="bd-sech">
+              <h2 id="ah-select-title" className="bd-h2">{t('Pour t’entraîner', 'Pou antrene')}</h2>
+            </div>
+            <div className="bd-sheet">
+              <Link to="/arena/histoire" className="bd-row bd-row--link">
+                <GameArtImg art="arena-story" kind="tile" className="bd-arena-art" />
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Le tour d’Ayiti', 'Tou Ayiti a')}</div>
+                  <div className="bd-small bd-mute">
+                    {storyChapter
+                      ? t(`Prochaine étape : ${storyChapter.dept}`, `Pwochen etap : ${storyChapter.dept}`)
+                      : t('Campagne terminée', 'Kanpay la fini')}
+                  </div>
+                </div>
+                <span className="bd-small bd-mute bd-num" aria-label={t(`${storyStars} étoiles sur ${MAX_STARS}`, `${storyStars} zetwal sou ${MAX_STARS}`)}>{storyStars} / {MAX_STARS}</span>
+                <span className="bd-link bd-link--sm">{storyAction}</span>
+              </Link>
+              <div className="bd-row">
+                <GameArtImg art="arena-room" kind="tile" className="bd-arena-art" />
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Tournoi privé', 'Tounwa prive')}</div>
+                </div>
+                <Link to="/tournois/rejoindre" className="bd-link bd-link--sm">{t('Rejoindre', 'Antre')}</Link>
+                <Link to="/tournois/nouveau" className="bd-link bd-link--sm">{t('Créer', 'Kreye')}</Link>
+              </div>
+              <Link to="/jeux#arcade" className="bd-row bd-row--link">
+                <GameArtImg art="trivia" kind="tile" className="bd-arena-art" />
+                <div className="bd-row__main">
+                  <div className="bd-row__title">{t('Mini-jeux', 'Mini jwèt')}</div>
+                </div>
+                <span className="bd-link bd-link--sm">{t('Jouer', 'Jwe')}</span>
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
 
       {/* ═══ The way in: sign in → school → team of five ═══ */}

@@ -5,6 +5,7 @@
  * index builder, grading engine, and helpers for the Exam UI pages.
  */
 
+import { gradeTask } from './question/task';
 import { checkWithCAS, evaluateExpression } from './mathCAS';
 import { getCoefficient } from './trackConfig';
 import { isPlaceholderKey } from './question/compile';
@@ -1833,6 +1834,19 @@ export function gradeSingleQuestion(question: any, userAnswer: any, preGradedEss
     };
   }
 
+  // Reorder, pairs, Vrai/Faux and printed choices answered through their own
+  // input (shared/question/task): marked exactly against the authored key.
+  const taskGraded = gradeTask(question, userAnswer);
+  if (taskGraded) {
+    const awarded = Math.round(pts * taskGraded.ratio * 100) / 100;
+    return {
+      question,
+      userAnswer,
+      status: taskGraded.status,
+      result: { awarded, maxPoints: pts, blankResults: taskGraded.blankResults },
+    };
+  }
+
   // Interactive scaffold answer ({scaffold:[...]}) — grade by blanks regardless
   // of any single `correct` value (math/science included).
   const scaffoldGraded = gradeScaffoldAnswer(question, userAnswer, options);
@@ -2197,6 +2211,22 @@ export function gradeExam(questions: any, answers: any, preGradedResults: Record
         userAnswer,
         status: conditionsGraded.status,
         result: { awarded, maxPoints: pts, blankResults: conditionsGraded.blankResults },
+      };
+    }
+
+    const taskGraded = gradeTask(q, userAnswer);
+    if (taskGraded) {
+      const awarded = Math.round(pts * taskGraded.ratio * 100) / 100;
+      autoGraded++;
+      earnedPoints += awarded;
+      if (taskGraded.status === 'correct') correctCount++;
+      else if (taskGraded.status === 'partial') correctCount += taskGraded.ratio;
+      else incorrectCount++;
+      return {
+        question: q,
+        userAnswer,
+        status: taskGraded.status,
+        result: { awarded, maxPoints: pts, blankResults: taskGraded.blankResults },
       };
     }
 

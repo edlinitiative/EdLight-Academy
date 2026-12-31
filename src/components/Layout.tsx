@@ -13,6 +13,7 @@ import { StreakMilestoneModal } from './Streak';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
 import { useNotificationRuntime } from '../hooks/useNotificationRuntime';
 import useStore from '../contexts/store';
+import { useLanguage } from '../hooks/useTracking';
 import { SandraWidget } from './SandraWidget';
 import SearchOverlay from './SearchOverlay';
 import DownloadAppBanner from './DownloadAppBanner';
@@ -30,6 +31,8 @@ export function Layout() {
   const { isAuthenticated, showAuthModal, toggleAuthModal, language, theme, showNotifications, setShowNotifications, focusMode } = useStore();
   const { t } = useTranslation();
   const isCreole = language === 'ht';
+  // Keeps the i18next strings (sign-in dialog, menus) in step with the switch.
+  useLanguage();
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
 
@@ -156,7 +159,7 @@ export function Layout() {
           <WelcomeGradeModal />
         </Suspense>
       )}
-      {showAuthModal && <AuthModal onClose={() => toggleAuthModal()} />}
+      {showAuthModal && <AuthModal onClose={() => { toggleAuthModal(); useStore.getState().setActiveTab?.('signin'); }} />}
       {showNotifications && (
         <Suspense fallback={null}>
           <div

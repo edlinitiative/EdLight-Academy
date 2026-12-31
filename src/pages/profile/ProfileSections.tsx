@@ -82,10 +82,6 @@ export function SoundSetting({ t }: { t: T }) {
       on={on}
       onChange={() => { try { pressSoundToggle(getArenaSound()); } catch { /* silent is fine */ } }}
       label={t('Sons', 'Son')}
-      hint={t(
-        'Petits sons dans l’Arène : début de question, réponse validée, bonne ou mauvaise réponse, podium.',
-        'Ti son nan Arèn nan : kòmansman kesyon, repons valide, bon oswa move repons, podyòm.',
-      )}
     />
   );
 }

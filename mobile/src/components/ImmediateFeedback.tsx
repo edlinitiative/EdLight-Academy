@@ -1,3 +1,4 @@
+import { taskOf } from '../../../shared/question/task';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Check, CircleDashed, X } from 'lucide-react-native';
@@ -83,9 +84,10 @@ export default function ImmediateFeedback({ result, question, onMoreLikeThis, mo
   const multiField = blanks.length > 1;
   const correctText = (() => {
     if (pending || keyMarked || multiField || (status !== 'incorrect' && status !== 'partial') || question?.type === 'essay') return '';
-    const k = String(question?.correct ?? blanks[0]?.expectedAnswer ?? '').trim();
+    // A task's verdict carries its own key in words.
+    const k = String((taskOf(question) ? blanks[0]?.expectedAnswer : question?.correct) ?? blanks[0]?.expectedAnswer ?? '').trim();
     if (!k) return '';
-    const opts = question?.options;
+    const opts = taskOf(question) ? null : question?.options;
     if (opts && typeof opts === 'object' && !Array.isArray(opts) && opts[k]) return `${k.toUpperCase()}. ${opts[k]}`;
     return k;
   })();

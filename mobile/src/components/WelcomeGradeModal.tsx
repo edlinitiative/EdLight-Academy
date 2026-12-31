@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, View, Text, ScrollView, StyleSheet, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Modal, View, Text, ScrollView, StyleSheet, useWindowDimensions, type LayoutChangeEvent, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import useStore from '../contexts/store';
@@ -18,7 +18,7 @@ import Button from './ui/Button';
 import Icon from './ui/Icon';
 import { artFor, type ArtSlotKey } from './illustrations';
 import { StepProgress, StepView, OptionCard } from './welcome/WelcomeParts';
-import WelcomePhoto, { PHOTO_MAX, Rise } from './welcome/WelcomePhoto';
+import WelcomePhoto, { PHOTO_MAX, Rise, WELCOME_NAVY } from './welcome/WelcomePhoto';
 import { StatusBar } from 'expo-status-bar';
 import { markWelcomeShownThisSession } from './NavTour';
 import { TRACKS, TRACK_LEVEL } from '../config/trackConfig';
@@ -30,7 +30,7 @@ import { TRACKS, TRACK_LEVEL } from '../config/trackConfig';
  *
  *   1. welcome — ONE QUESTION PER SCREEN (Ted, 2026-12-29: "make the
  *      Bienvenue more premium — one question after the other"):
- *        bienvenue  hero (illustration, "Bienvenue sur EdLight", Commencer /
+ *        bienvenue  hero (illustration, "Bienvenue sur EdLight Academy", Commencer /
  *                   J'ai déjà un compte — the latter opens the sign-in sheet;
  *                   the coordinator hides this page while it is up)
  *        langue     Kreyòl / Français (device language preselected, r10)
@@ -307,14 +307,15 @@ export default function WelcomeGradeModal() {
     switch (step) {
       case 'bienvenue':
         return bottomBlock(
-          <>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: colors.ink }]}>
-              {t('Bienvenue sur EdLight', 'Byenvini sou EdLight')}
+          <View style={{ alignItems: 'center' }}>
+            <Image source={require('../../assets/logo.png')} accessible={false} style={{ width: 64, height: 64, tintColor: '#FFFFFF', marginBottom: 12 }} />
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={[typeScale.pageTitle, { color: '#FFFFFF', textAlign: 'center' }]}>
+              {t('Bienvenue sur\nEdLight Academy', 'Byenvini sou\nEdLight Academy')}
             </Text>
-            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.muted, marginTop: 8 }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: 'rgba(255,255,255,0.72)', marginTop: 10, textAlign: 'center' }}>
               {t('Cours et annales du Bac, en kreyòl ou en français.', 'Kou ak egzamen Bak, an kreyòl oswa an franse.')}
             </Text>
-          </>,
+          </View>,
         );
       case 'langue':
         return question(t('Choisis ta langue', 'Chwazi lang ou'), (
@@ -414,15 +415,24 @@ export default function WelcomeGradeModal() {
   if (step === 'bienvenue') {
     foot = (
       <>
-        <Button size="lg" fullWidth label={t('Commencer', 'Kòmanse')} onPress={() => { tapLight(); next(); }} />
+        <PressableScale
+          onPress={() => { tapLight(); next(); }}
+          accessibilityRole="button"
+          accessibilityLabel={t('Commencer', 'Kòmanse')}
+          style={{ height: 56, borderRadius: CORNER, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.heading, fontSize: 17, color: WELCOME_NAVY }}>{t('Commencer', 'Kòmanse')}</Text>
+        </PressableScale>
         {!user ? (
-          <Button
-            variant="text"
-            fullWidth
-            label={t('J’ai déjà un compte', 'Mwen gen yon kont deja')}
+          <PressableScale
             onPress={() => setShowAuthModal(true)}
-            style={{ marginTop: 4 }}
-          />
+            haptic={false}
+            accessibilityRole="button"
+            accessibilityLabel={t('J’ai déjà un compte', 'Mwen gen yon kont deja')}
+            style={{ minHeight: touch.min, marginTop: 4, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: fonts.medium, fontSize: 15, color: '#FFFFFF' }}>{t('J’ai déjà un compte', 'Mwen gen yon kont deja')}</Text>
+          </PressableScale>
         ) : null}
       </>
     );
@@ -450,7 +460,7 @@ export default function WelcomeGradeModal() {
         onRequestClose={showMission ? () => setMissionStatus('done') : back}
       >
         {!showMission ? (
-        <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <View style={{ flex: 1, backgroundColor: step === 'bienvenue' ? WELCOME_NAVY : colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
           {visible ? <StatusBar style="light" /> : null}
           <WelcomePhoto scene={step} end={photoEnd} head={head} measured={blockH > 0} />
           <View style={styles.header}>

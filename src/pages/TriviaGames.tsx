@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import CategoryIcon from '../components/CategoryIcon';
+import GameArtImg from '../components/GameArtImg';
 import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { X, Star, Check, RefreshCw, Lock, Clock, Flame } from '../components/icons';
 import useStore from '../contexts/store';
@@ -77,7 +77,7 @@ function ThemeTile({ cat, isCreole, meta, onClick, disabled = false, ariaLabel }
   return (
     <button type="button" className="jz-theme" style={{ '--cat': cat.color || '#1B6FE0' } as React.CSSProperties}
       onClick={onClick} disabled={disabled} aria-label={ariaLabel}>
-      <span className="jz-theme__glyph" aria-hidden="true"><CategoryIcon id={cat.id} size={22} /></span>
+      <GameArtImg art={cat.id} kind="tile" className="jz-theme__art" />
       <span className="jz-theme__text">
         <span className="jz-theme__name">{name}</span>
         {meta && <span className="jz-theme__meta">{meta}</span>}
@@ -91,18 +91,17 @@ function DailyChallengeRow({ daily, isCreole, onStart, primary = true }) {
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const done = daily.completedToday;
   return (
-    <section className={`bd-fill bd-jz-daily${done ? ' is-done' : ''}`} aria-labelledby="jz-daily-title">
+    <section className={`bd-jz-daily${done ? ' is-done' : ''}`} aria-labelledby="jz-daily-title">
+      <GameArtImg art="daily" className="bd-jz-daily__art" />
       <div className="bd-jz-daily__text">
-        <h2 className="bd-h3" id="jz-daily-title">{t('Défi du jour', 'Defi jodi a')}</h2>
-        <p className="bd-small bd-mute bd-num">
-          {done
-            ? t(`Terminé : ${daily.score}/${daily.total}. Un nouveau défi t’attend demain.`, `Fini : ${daily.score}/${daily.total}. Yon nouvo defi ap tann ou demen.`)
-            : t('Les mêmes 10 questions pour tout le monde aujourd’hui, 15 secondes chacune. +50 XP en bonus.', 'Menm 10 kesyon yo pou tout moun jodi a, 15 segonn chak. +50 XP bonis.')}
+        <h2 id="jz-daily-title">{t('Défi du jour', 'Defi jodi a')}</h2>
+        <p className="bd-num">
+          {done ? `${daily.score}/${daily.total}` : <>10 {t('questions', 'kesyon')} / 15 s / <strong>+50 XP</strong></>}
         </p>
       </div>
       {done
-        ? <span className="bd-small bd-jz-daily__done"><Check size={16} aria-hidden="true" /> {t('Fait', 'Fèt')}</span>
-        : <button type="button" className={primary ? 'bd-btn bd-btn--primary' : 'bd-btn bd-btn--quiet'} onClick={onStart}>{t('Jouer le défi', 'Jwe defi a')}</button>}
+        ? <span className="bd-jz-daily__done"><Check size={16} aria-hidden="true" /> {t('Fait', 'Fèt')}</span>
+        : <button type="button" className={primary ? 'bd-jz-daily__go' : 'bd-jz-daily__go is-quiet'} onClick={onStart}>{t('Jouer le défi', 'Jwe defi a')}</button>}
     </section>
   );
 }
@@ -158,7 +157,7 @@ function CategoryPicker({ onSelect, isCreole, categories, questions, count, setC
               const name = isCreole ? cat.nameHt || cat.name : cat.name;
               return <ThemeTile key={cat.id} cat={cat} isCreole={isCreole} onClick={() => onSelect(cat.id)} disabled={!available}
                 ariaLabel={`${name} — ${Math.min(roundSize, available)} ${word}`}
-                meta={available ? `${Math.min(roundSize, available)} ${word}` : t('Bientôt', 'Byento')} />;
+                meta={!available ? t('Bientôt', 'Byento') : available < roundSize ? `${available} ${word}` : undefined} />;
             })}
           </div>
         </section>;
@@ -688,9 +687,6 @@ function TriviaClassic({ isCreole, onExitHub }) {
   const head = (
     <ArenaPageHead
       title="Trivia"
-      sub={isCreole
-        ? 'Yon pati rapid, yon sprint kont kwonomèt, oswa yon salon an dirèk ak klas ou.'
-        : 'Une partie rapide, un sprint contre la montre, ou un salon en direct avec ta classe.'}
       back="/jeux"
       backLabel={isCreole ? 'Jwèt' : 'Jeux'}
     />
@@ -794,13 +790,11 @@ function HubDuels({ isCreole, isAuthed }: { isCreole: boolean; isAuthed: boolean
       </div>
       <div className="bd-sheet">
         <div className="bd-row bd-jz-duel__row">
+          <GameArtImg art="arena-duel" kind="tile" className="bd-jz-duel__art" />
           <div className="bd-row__main">
-            <p className="bd-small bd-mute">
-              {t('Joue 10 questions, puis envoie exactement les mêmes à un ami : un seul essai, 15 secondes par question, le meilleur score gagne +20 XP.',
-                'Jwe 10 kesyon, epi voye egzakteman menm yo bay yon zanmi : yon sèl tantativ, 15 segonn pa kesyon, pi gwo nòt la genyen +20 XP.')}
-            </p>
+            <p className="bd-small bd-mute bd-num">10 {t('questions', 'kesyon')} / 15 s / +20 XP</p>
             <Link to="/jeux/trivia" state={{ duelPick: true }} className="bd-link bd-link--sm" onClick={() => trackEvent('duel_entry', { where: 'jeux' })}>
-              {t('Lance une partie, puis défie un ami', 'Lanse yon pati, epi defye yon zanmi')}
+              {t('Défier un ami', 'Defye yon zanmi')}
             </Link>
           </div>
           <form className="bd-jz-code" onSubmit={(e) => { e.preventDefault(); if (isDuelCode(clean)) navigate(`/defi/${clean}`); }}>
@@ -854,7 +848,6 @@ function GamesHub({ isCreole }) {
 
   const themes = categories && categories.length ? categories : TRIVIA_CATEGORIES;
   const arcade = GAMES.filter((g) => g.id !== 'trivia');
-  const minutes = arcade.map((g) => g.minutes);
   const play = (catId: string) => {
     trackEvent('trivia_topic_from_hub', { category: catId });
     navigate('/jeux/trivia', { state: { startCategory: catId } });
@@ -862,19 +855,13 @@ function GamesHub({ isCreole }) {
 
   return (
     <div className="games-hub bd-wrap bd-jz">
-      <ArenaPageHead
-        title={t('Jeux', 'Jwèt')}
-        sub={t('Des parties courtes pour apprendre en jouant : seul, contre un ami ou pour ton école.', 'Ti pati kout pou aprann pandan w ap jwe : pou kont ou, kont yon zanmi oswa pou lekòl ou.')}
-      />
+      <ArenaPageHead title={t('Jeux', 'Jwèt')} />
 
       <DailyChallengeRow daily={daily} isCreole={isCreole} onStart={() => navigate('/jeux/trivia', { state: { startDaily: true } })} />
 
       <section className="bd-sec" id="trivia" aria-labelledby="jz-trivia-title">
         <div className="bd-sech">
-          <div>
-            <h2 className="bd-h2" id="jz-trivia-title">{t('Trivia : choisis un thème', 'Trivia : chwazi yon tèm')}</h2>
-            <p className="bd-small bd-mute bd-jz-sub">{t('10 questions sans chrono. La partie commence dès que tu touches un thème.', '10 kesyon san kwonomèt. Pati a kòmanse depi ou touche yon tèm.')}</p>
-          </div>
+          <h2 className="bd-h2" id="jz-trivia-title">{t('Trivia', 'Trivia')}</h2>
           <button type="button" className="bd-link bd-link--sm" onClick={() => play('mixed')}>
             {t('Mélange de thèmes', 'Melanj tèm')}
           </button>
@@ -883,7 +870,6 @@ function GamesHub({ isCreole }) {
           {themes.map((c: any) => <ThemeTile key={c.id} cat={c} isCreole={isCreole} onClick={() => play(c.id)} />)}
         </div>
         <p className="bd-small bd-mute bd-jz-more">
-          <span>{t('Autres façons de jouer :', 'Lòt fason pou jwe :')}</span>
           <Link className="bd-link bd-link--sm" to="/jeux/trivia?mode=sprint">{t('Sprint solo', 'Sprint solo')}</Link>
           <Link className="bd-link bd-link--sm" to="/jeux/trivia?mode=live">{t('Salon en direct', 'Salon an dirèk')}</Link>
           <Link className="bd-link bd-link--sm" to="/jeux/trivia">{t('Longueur et chrono', 'Longè ak kwonomèt')}</Link>
@@ -895,30 +881,20 @@ function GamesHub({ isCreole }) {
       <section className="bd-sec" id="arcade" aria-labelledby="jz-arcade-title">
         <div className="bd-sech">
           <h2 className="bd-h2" id="jz-arcade-title">{t('Mini-jeux', 'Ti jwèt')}</h2>
-          <span className="bd-tiny">
-            {t(`${arcade.length} jeux de ${Math.min(...minutes)} à ${Math.max(...minutes)} minutes, avec le record à battre.`,
-              `${arcade.length} jwèt ${Math.min(...minutes)} a ${Math.max(...minutes)} minit, ak rekò pou bat la.`)}
-          </span>
         </div>
-        <div className="bd-sheet">
+        <div className="bd-jz-games">
           {arcade.map((g) => {
-            const Icon = GAME_ICONS[g.id];
             const mine = highScores[g.id];
             const rec = records[g.id];
             return (
-              <button key={g.id} type="button" className="bd-row bd-row--link bd-jz-game" style={{ '--cat': g.color } as React.CSSProperties}
+              <button key={g.id} type="button" className="bd-jz-card"
                 onClick={() => { trackEvent('game_select', { game: g.id }); navigate(`/jeux/${g.id}`); }}>
-                <span className="bd-jz-glyph" aria-hidden="true"><Icon size={20} /></span>
-                <span className="bd-row__main">
-                  <span className="bd-row__title">{isCreole ? g.nameHt : g.name}</span>
-                  <span className="bd-small bd-mute bd-jz-game__desc">{isCreole ? g.descriptionHt : g.description}</span>
-                </span>
-                <span className="bd-tiny bd-num bd-jz-game__meta">
-                  <span>~{g.minutes} min</span>
-                  {mine != null && <span className="bd-jz-game__mine">{t('Ton record', 'Rekò ou')} {mine}</span>}
+                <GameArtImg art={g.id} kind="tile" className="bd-jz-card__art" />
+                <span className="bd-jz-card__name">{isCreole ? g.nameHt : g.name}</span>
+                <span className="bd-jz-card__meta bd-num">
+                  {mine != null && <span className="bd-jz-card__mine">{t('Ton record', 'Rekò ou')} {mine}</span>}
                   {rec && <span>{t('Record', 'Rekò')} {rec.score}{rec.displayName ? ` · ${rec.displayName}` : ''}</span>}
                 </span>
-                <span className="bd-link bd-link--sm">{t('Jouer', 'Jwe')}</span>
               </button>
             );
           })}
@@ -927,17 +903,13 @@ function GamesHub({ isCreole }) {
 
       {!isAuthed && (
         <p className="bd-sec bd-small bd-mute bd-jz-signin">
-          {t('Tu joues sans compte. Connecte-toi pour garder tes XP, ta série et tes records, et les faire compter pour ton école.',
-            'W ap jwe san kont. Konekte pou kenbe XP ou, seri ou ak rekò ou, epi fè yo konte pou lekòl ou.')}{' '}
-          <button type="button" className="bd-link bd-link--sm" onClick={toggleAuthModal}>{t('Se connecter', 'Konekte')}</button>
+          <button type="button" className="bd-link bd-link--sm" onClick={toggleAuthModal}>{t('Se connecter pour garder tes XP', 'Konekte pou kenbe XP ou')}</button>
         </p>
       )}
 
       <p className="bd-small bd-mute bd-jz-more bd-jz-more--end" id="tournois">
-        <span>{t('Classements et tournois :', 'Klasman ak tounwa :')}</span>
         <Link className="bd-link bd-link--sm" to="/classement">{t('Le classement', 'Klasman an')}</Link>
         <Link className="bd-link bd-link--sm" to="/tournois">{t('Les tournois', 'Tounwa yo')}</Link>
-        <Link className="bd-link bd-link--sm" to="/arena">{t('L’Arène', 'Arèn nan')}</Link>
       </p>
     </div>
   );

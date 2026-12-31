@@ -246,7 +246,7 @@ export function percentileLabel(view: PercentileView, { track, ht = false }: { t
   const meta = view.pooled
     ? (ht ? `pami ${view.n} elèv Tèminal` : `parmi ${view.n} élèves de Terminale`)
     : (ht ? `pami ${view.n} elèv ${track ?? ''}` : `parmi ${view.n} élèves ${track ?? ''}`).trim();
-  const spoken = ht ? `${value} ${meta} sou EdLight` : `${value} ${meta} sur EdLight`;
+  const spoken = ht ? `${value} ${meta} sou EdLight Academy` : `${value} ${meta} sur EdLight Academy`;
   return { value, meta, spoken };
 }
 

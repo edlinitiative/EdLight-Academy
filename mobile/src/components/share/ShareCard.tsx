@@ -20,7 +20,7 @@ import Icon from '../ui/Icon';
  *
  * Anatomy: wordmark + level/subject pills · the student's generated face with
  * their school crest · name and school · the result in a gold pill (it is
- * earned) · "Défie-moi sur EdLight" → and the referral code. Opaque tonal
+ * earned) · "Défie-moi sur EdLight Academy" → and the referral code. Opaque tonal
  * surfaces, no divider (space separates), no emoji, sentence case.
  *
  * Modes:
@@ -127,7 +127,7 @@ export default function ShareCard({ data, lang, code, onReady, width = 1080 }: S
     ? t('À toi de jouer la prochaine fois', 'Pwochèn fwa se tou pa w')
     : data.mode === 'rank'
       ? t('Essaie de me détrôner', 'Eseye detwone m')
-      : t('Défie-moi sur EdLight', 'Defye m sou EdLight');
+      : t('Défie-moi sur EdLight Academy', 'Defye m sou EdLight Academy');
 
   return (
     <View style={{ width, height: u(640), backgroundColor: N.surfaceRaised, paddingHorizontal: u(24), paddingTop: u(28), paddingBottom: u(26) }}>
