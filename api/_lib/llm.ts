@@ -21,7 +21,19 @@
  *   DEEPSEEK_API_KEY / OPENAI_API_KEY / edlight_chatgpt_api / GEMINI_API_KEY
  *
  * Auto-detection order when LLM_PROVIDER is unset: DeepSeek → OpenAI → Gemini.
+ *
+ * ── Backups (same chain as EdLight Code) ────────────────────────────────────
+ * One provider with an exhausted quota took Sandra down (2026-12-31). Every
+ * call now walks: Vertex → the configured provider → gemini-lite → Groq →
+ * Cerebras → OpenRouter → SambaNova → Together, skipping any without a key.
+ *
+ *   VERTEX_SERVICE_ACCOUNT_KEY   service-account JSON; turns Vertex on
+ *   VERTEX_PROJECT, VERTEX_MODEL optional
+ *   GROQ_API_KEY / CEREBRAS_API_KEY / OPENROUTER_API_KEY /
+ *   SAMBANOVA_API_KEY / TOGETHER_API_KEY
  */
+
+import { createSign } from 'node:crypto';
 
 export type LLMProvider = 'gemini' | 'openai-compatible';
 
@@ -31,6 +43,8 @@ export interface LLMConfig {
   apiKey: string;
   baseUrl: string; // openai-compatible only
   model: string;
+  /** Set for Gemini on Vertex AI: OAuth with a service account instead of an API key. */
+  vertex?: { clientEmail: string; privateKey: string; projectId: string };
 }
 
 export class LLMError extends Error {
@@ -140,6 +154,114 @@ export function resolveLLMConfig(env: Env = process.env): LLMConfig | null {
   };
 }
 
+// ── Backups ─────────────────────────────────────────────────────────────────
+
+/** No new attempt starts after this, so the serverless function still answers. */
+const CHAIN_BUDGET_MS = 40_000;
+/** Ceiling for one backup attempt. */
+const BACKUP_TIMEOUT_MS = 20_000;
+const VERTEX_DEFAULT_MODEL = 'gemini-3.8-flash';
+
+const OPENAI_BACKUPS: Array<{ name: string; key: string; baseUrl: string; model: string }> = [
+  { name: 'groq', key: 'GROQ_API_KEY', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b' },
+  { name: 'cerebras', key: 'CEREBRAS_API_KEY', baseUrl: 'https://api.cerebras.ai/v1', model: 'gpt-oss-120b' },
+  { name: 'openrouter', key: 'OPENROUTER_API_KEY', baseUrl: 'https://openrouter.ai/api/v1', model: 'google/gemini-3.5-flash-lite' },
+  { name: 'sambanova', key: 'SAMBANOVA_API_KEY', baseUrl: 'https://api.sambanova.ai/v1', model: 'Meta-Llama-3.3-70B-Instruct' },
+  { name: 'together', key: 'TOGETHER_API_KEY', baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
+];
+
+function vertexConfig(env: Env): LLMConfig | null {
+  const raw = firstNonEmpty(env.VERTEX_SERVICE_ACCOUNT_KEY);
+  if (!raw) return null;
+  try {
+    const json = JSON.parse(raw) as { client_email?: string; private_key?: string; project_id?: string };
+    const projectId = firstNonEmpty(env.VERTEX_PROJECT, json.project_id);
+    if (!json.client_email || !json.private_key || !projectId) return null;
+    const model = firstNonEmpty(env.VERTEX_MODEL, VERTEX_DEFAULT_MODEL);
+    return {
+      provider: 'gemini', label: `vertex (${model})`, apiKey: '', baseUrl: '', model,
+      vertex: { clientEmail: json.client_email, privateKey: json.private_key.replace(/\\n/g, '\n'), projectId },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The providers to try, in order, around the configured one. */
+export function resolveLLMChain(primary: LLMConfig | null, env: Env = process.env): LLMConfig[] {
+  const chain: LLMConfig[] = [];
+  const vertex = vertexConfig(env);
+  if (vertex) chain.push(vertex);
+  if (primary) chain.push(primary);
+  const geminiKey = firstNonEmpty(env.GEMINI_API_KEY);
+  if (geminiKey) {
+    // Same key, lighter tier: a quota on one model often leaves the other open.
+    chain.push({ provider: 'gemini', label: 'gemini-lite', apiKey: geminiKey, baseUrl: '', model: 'gemini-flash-lite-latest' });
+  }
+  for (const b of OPENAI_BACKUPS) {
+    const apiKey = firstNonEmpty(env[b.key]);
+    if (apiKey) chain.push({ provider: 'openai-compatible', label: `${b.name} (${b.model})`, apiKey, baseUrl: b.baseUrl, model: b.model });
+  }
+  return chain;
+}
+
+/**
+ * Run `attempt` against each provider until one succeeds. `canRetry` stops the
+ * walk when a retry would repeat a side effect.
+ */
+async function withFallback<T>(
+  primary: LLMConfig | null,
+  timeoutMs: number,
+  attempt: (config: LLMConfig, timeoutMs: number) => Promise<T>,
+  canRetry: () => boolean = () => true,
+): Promise<T> {
+  const chain = resolveLLMChain(primary);
+  if (!chain.length) throw new LLMError('No LLM provider configured', 0, 'none');
+  const started = Date.now();
+  let firstError: unknown;
+  for (let i = 0; i < chain.length; i++) {
+    const config = chain[i];
+    try {
+      return await attempt(config, i === 0 ? timeoutMs : Math.min(timeoutMs, BACKUP_TIMEOUT_MS));
+    } catch (error) {
+      firstError ??= error;
+      console.error(`[llm] ${config.label} failed:`, error instanceof Error ? error.message.slice(0, 160) : String(error));
+      if (!canRetry() || Date.now() - started > CHAIN_BUDGET_MS) throw error;
+    }
+  }
+  throw firstError;
+}
+
+const vertexTokens = new Map<string, { token: string; expires: number }>();
+
+/** URL and headers for a native Gemini call, on AI Studio or on Vertex. */
+async function geminiRequest(config: LLMConfig): Promise<{ url: string; headers: Record<string, string> }> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const sa = config.vertex;
+  if (!sa) {
+    return { url: `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`, headers };
+  }
+  let cached = vertexTokens.get(sa.clientEmail);
+  if (!cached || cached.expires < Date.now()) {
+    const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString('base64url');
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iss: sa.clientEmail, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })}`;
+    const assertion = `${unsigned}.${createSign('RSA-SHA256').update(unsigned).sign(sa.privateKey, 'base64url')}`;
+    const res = await fetchWithTimeout('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }).toString(),
+    }, 10000);
+    if (!res.ok) throw new LLMError(`Vertex auth ${res.status}`, res.status, 'gemini');
+    const body = await res.json() as { access_token?: string };
+    if (!body.access_token) throw new LLMError('Vertex auth returned no token', 0, 'gemini');
+    cached = { token: body.access_token, expires: Date.now() + 50 * 60_000 };
+    vertexTokens.set(sa.clientEmail, cached);
+  }
+  headers.Authorization = `Bearer ${cached.token}`;
+  return { url: `https://aiplatform.googleapis.com/v1/projects/${sa.projectId}/locations/global/publishers/google/models/${config.model}:generateContent`, headers };
+}
+
 /** Pull the first JSON object/array out of a model reply (handles ```json fences). */
 export function extractJSON(text: string): unknown {
   if (typeof text !== 'string') throw new LLMError('Empty model response');
@@ -180,12 +302,15 @@ export interface ChatJSONParams {
  * on misconfiguration, network/timeout, non-2xx, or unparseable output.
  */
 export async function chatJSON(params: ChatJSONParams): Promise<unknown> {
+  return withFallback(params.config ?? resolveLLMConfig(), params.timeoutMs ?? 20000,
+    (config, timeoutMs) => chatJSONOnce({ ...params, timeoutMs }, config));
+}
+
+async function chatJSONOnce(params: ChatJSONParams, config: LLMConfig): Promise<unknown> {
   const { system, user, temperature = 0, maxTokens = 1200, timeoutMs = 20000 } = params;
-  const config = params.config ?? resolveLLMConfig();
-  if (!config) throw new LLMError('No LLM provider configured', 0, 'none');
 
   if (config.provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`;
+    const { url, headers } = await geminiRequest(config);
     const payload = {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],
@@ -199,7 +324,7 @@ export async function chatJSON(params: ChatJSONParams): Promise<unknown> {
     };
     const res = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
     }, timeoutMs);
     if (!res.ok) throw new LLMError(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status, 'gemini');
@@ -246,12 +371,15 @@ export interface ChatTextParams {
  * misconfiguration, network/timeout, non-2xx, or an empty reply.
  */
 export async function chatText(params: ChatTextParams): Promise<string> {
+  return withFallback(params.config ?? resolveLLMConfig(), params.timeoutMs ?? 30000,
+    (config, timeoutMs) => chatTextOnce({ ...params, timeoutMs }, config));
+}
+
+async function chatTextOnce(params: ChatTextParams, config: LLMConfig): Promise<string> {
   const { system, messages, temperature = 0.4, maxTokens = 900, timeoutMs = 30000 } = params;
-  const config = params.config ?? resolveLLMConfig();
-  if (!config) throw new LLMError('No LLM provider configured', 0, 'none');
 
   if (config.provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`;
+    const { url, headers } = await geminiRequest(config);
     const payload = {
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
@@ -264,7 +392,7 @@ export async function chatText(params: ChatTextParams): Promise<string> {
     };
     const res = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
     }, timeoutMs);
     if (!res.ok) throw new LLMError(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status, 'gemini');
@@ -355,9 +483,16 @@ type OpenAIToolCall = { id?: string; type?: string; function?: { name?: string; 
  * misconfiguration, network/timeout, or non-2xx responses.
  */
 export async function chatWithTools(params: ChatWithToolsParams): Promise<{ reply: string; toolCalls: ToolCallRecord[] }> {
+  // Once a tool has run, another provider would run it again: stop there.
+  let toolRan = false;
+  const executeTool: ChatWithToolsParams['executeTool'] = (name, args) => { toolRan = true; return params.executeTool(name, args); };
+  return withFallback(params.config ?? resolveLLMConfig(), params.timeoutMs ?? 30000,
+    (config, timeoutMs) => chatWithToolsOnce({ ...params, executeTool, timeoutMs }, config),
+    () => !toolRan);
+}
+
+async function chatWithToolsOnce(params: ChatWithToolsParams, config: LLMConfig): Promise<{ reply: string; toolCalls: ToolCallRecord[] }> {
   const { system, messages, tools, executeTool, maxRounds = 3, temperature = 0.4, maxTokens = 900, timeoutMs = 30000 } = params;
-  const config = params.config ?? resolveLLMConfig();
-  if (!config) throw new LLMError('No LLM provider configured', 0, 'none');
 
   const toolCalls: ToolCallRecord[] = [];
   /** Execute one tool; convert throws into an `{ error }` result for the model. */
@@ -374,7 +509,7 @@ export async function chatWithTools(params: ChatWithToolsParams): Promise<{ repl
   };
 
   if (config.provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`;
+    const { url, headers } = await geminiRequest(config);
     const contents: Array<{ role: string; parts: GeminiPart[] }> =
       messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
     let lastText = '';
@@ -393,7 +528,7 @@ export async function chatWithTools(params: ChatWithToolsParams): Promise<{ repl
       };
       const res = await fetchWithTimeout(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
       }, timeoutMs);
       if (!res.ok) throw new LLMError(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status, 'gemini');
