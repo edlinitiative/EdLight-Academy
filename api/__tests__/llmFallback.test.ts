@@ -49,3 +49,7 @@ it('never repeats a tool that already ran', async () => {
   expect(executeTool).toHaveBeenCalledTimes(1);
   expect(calls).toBe(2);
 });
+
+it('sends a -latest alias the 3.x thinking setting', () => {
+  expect(require('../_lib/llm').thinkingConfigFor('gemini-flash-lite-latest')).toEqual({ thinkingLevel: 'low' });
+});

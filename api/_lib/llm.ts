@@ -81,7 +81,8 @@ type Env = Record<string, string | undefined>;
  */
 export function thinkingConfigFor(model: string): Record<string, unknown> {
   const major = Number(/gemini-(\d+)/.exec(model)?.[1] ?? 0);
-  return major >= 3 ? { thinkingLevel: 'low' } : { thinkingBudget: 0 };
+  // `-latest` aliases carry no number and point at 3.x, which rejects thinkingBudget: 0.
+  return major >= 3 || model.endsWith('-latest') ? { thinkingLevel: 'low' } : { thinkingBudget: 0 };
 }
 
 const PROVIDER_DEFAULTS: Record<string, { baseUrl: string; model: string; transport: LLMProvider }> = {
