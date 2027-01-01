@@ -142,6 +142,18 @@ describe('findOpenAssessment', () => {
     expect(await find(NOW + MIN)).toBe('competition');
   });
 
+  it('locks for the new round while the previous one is still inside its grace', async () => {
+    store.set('users/u1/myTournaments/c', { tid: 'c', startsAt: NOW });
+    store.set('userTournaments/c', {
+      state: 'running', format: 'window',
+      schedule: { startsAt: NOW, endsAt: NOW + 60 * MIN, questionMs: 30_000, rounds: [
+        { index: 0, opensAt: NOW, closesAt: NOW + 10 * MIN }, { index: 1, opensAt: NOW + 10 * MIN, closesAt: NOW + 20 * MIN },
+      ] },
+    });
+    store.set('userTournaments/c/attempts/1_u1', { done: false, startedAt: NOW + 10 * MIN, servedAt: [NOW + 10 * MIN] });
+    expect(await find(NOW + 10 * MIN + 1_000)).toBe('competition');
+  });
+
   it('a game signalled by the device, which expires and cannot be set far ahead', async () => {
     store.set('sandraRounds/u1', { until: NOW + ROUND_TTL_MS });
     expect(await find()).toBe('competition');

@@ -90,15 +90,17 @@ async function tournamentOpen(db: LockDb, uid: string, tid: string, now: number)
   // Manches, window and bracket formats stay open for days: only a round the
   // student is actually playing counts.
   const questionMs = Number(s.questionMs) || MINUTE;
-  const round = (Array.isArray(s.rounds) ? s.rounds : []).find(
+  // Every round whose window holds `now`: at a handover the previous round is
+  // still inside EDGE_MS while the next one has already opened.
+  const rounds = (Array.isArray(s.rounds) ? s.rounds : []).filter(
     (r: any) => now >= r.opensAt && now <= r.closesAt + EDGE_MS,
   );
-  if (!round) return false;
-  const [solo, claim] = await Promise.all([
-    db.doc(`userTournaments/${tid}/attempts/${round.index}_${uid}`).get(),
+  if (!rounds.length) return false;
+  const [claim, ...solos] = await Promise.all([
     db.doc(`userTournaments/${tid}/claims/${uid}`).get(),
+    ...rounds.map((r: any) => db.doc(`userTournaments/${tid}/attempts/${r.index}_${uid}`).get()),
   ]);
-  if (attemptActive(solo, questionMs, now)) return true;
+  if (solos.some((solo) => attemptActive(solo, questionMs, now))) return true;
   const entryId = claim.exists ? String(claim.data()?.entryId || '') : '';
   if (!entryId) return false;
   const team = await db.doc(`userTournaments/${tid}/teamAttempts/0_${entryId}`).get();
