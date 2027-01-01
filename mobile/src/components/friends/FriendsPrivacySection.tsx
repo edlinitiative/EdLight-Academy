@@ -9,11 +9,14 @@
  * Saved server-side (api/friends settings); nothing here is device-local.
  */
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { Contact, UserCheck, Ban } from 'lucide-react-native';
+import { Contact, UserCheck, Ban, Check } from 'lucide-react-native';
 import useStore from '../../contexts/store';
-import { SettingsCard, SettingsRow, SettingsSwitch, SettingsChoice } from '../profile/SettingsCard';
+import { useTheme, CORNER } from '../../theme/theme';
+import PressableScale from '../ui/PressableScale';
+import Icon from '../ui/Icon';
+import { SettingsCard, SettingsRow, SettingsSwitch } from '../profile/SettingsCard';
 import { useFriends, useBlockedStudents } from '../../hooks/useFriends';
 import FriendRow, { RowAction, displayAlias } from './FriendRow';
 import { queryKeys } from '../../lifecycle/queryKeys';
@@ -30,6 +33,7 @@ export default function FriendsPrivacySection({ style, leading }: { style?: any;
   const uid = useStore((s: any) => s.user?.uid ?? null);
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
   const qc = useQueryClient();
+  const { colors, fonts } = useTheme();
   const { signedIn, data } = useFriends();
   const [saving, setSaving] = useState(false);
   const [showBlocked, setShowBlocked] = useState(false);
@@ -71,6 +75,11 @@ export default function FriendsPrivacySection({ style, leading }: { style?: any;
     }
   }
   const n = blocks.blocked.length;
+  const policies: { key: InvitePolicy; label: string }[] = [
+    { key: 'everyone', label: t('Tout le monde', 'Tout moun') },
+    { key: 'school', label: t('Mon école', 'Lekòl mwen') },
+    { key: 'nobody', label: t('Personne', 'Pèsonn') },
+  ];
 
   return (
     <SettingsCard title={t('Confidentialité', 'Konfidansyalite')} style={style}>
@@ -84,16 +93,23 @@ export default function FriendsPrivacySection({ style, leading }: { style?: any;
           accessibilityLabel={t('Me trouver par mon email', 'Jwenn mwen ak imèl mwen')} />}
       />
       <SettingsRow icon={UserCheck} label={t('Qui peut m’inviter', 'Ki moun ki ka envite m')} />
-      <SettingsChoice
-        accessibilityLabel={t('Qui peut m’inviter', 'Ki moun ki ka envite m')}
-        value={s.whoCanInvite}
-        onChange={(k) => { if (k !== s.whoCanInvite && !saving) save({ whoCanInvite: k }); }}
-        options={[
-          { key: 'everyone', label: t('Tout le monde', 'Tout moun') },
-          { key: 'school', label: t('Mon école', 'Lekòl mwen') },
-          { key: 'nobody', label: t('Personne', 'Pèsonn') },
-        ]}
-      />
+      {/* TF 2026-12-31: one filled block of radio rows, so it reads as a single choice. */}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('Qui peut m’inviter', 'Ki moun ki ka envite m')}
+        style={{ backgroundColor: colors.surface, borderRadius: CORNER, paddingHorizontal: 14, marginBottom: 8 }}>
+        {policies.map((p) => {
+          const on = s.whoCanInvite === p.key;
+          return (
+            <PressableScale key={p.key} testID={`invite-policy-${p.key}`} pressedScale={1}
+              accessibilityRole="radio" accessibilityState={{ checked: on, disabled: saving }} accessibilityLabel={p.label}
+              onPress={() => { if (!on && !saving) save({ whoCanInvite: p.key }); }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 12 }}>
+                <Text style={{ flex: 1, fontFamily: on ? fonts.medium : fonts.regular, fontSize: 15, lineHeight: 21, color: colors.ink }}>{p.label}</Text>
+                {on ? <Icon as={Check} size="md" color={colors.azure} /> : null}
+              </View>
+            </PressableScale>
+          );
+        })}
+      </View>
       <SettingsRow
         icon={Ban}
         label={t('Bloqués', 'Bloke')}

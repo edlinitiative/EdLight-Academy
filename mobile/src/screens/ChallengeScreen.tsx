@@ -20,6 +20,7 @@ import DuelReview from '../components/games/DuelReview';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { CORNER, useColorScheme } from '../theme/theme';
 import Icon from '../components/ui/Icon';
+import { useCompetitiveRound } from '../services/assessmentLock';
 
 type Phase = 'card' | 'playing' | 'done';
 
@@ -40,6 +41,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
 
   const { challenge, isLoading, refetch: refetchChallenge } = useChallenge(user ? code : null);
   const [phase, setPhase] = useState<Phase>('card');
+  useCompetitiveRound(phase === 'playing');
   const [questions, setQuestions] = useState<PreparedQuestion[]>([]);
   const [outcome, setOutcome] = useState<AcceptOutcome | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);

@@ -236,3 +236,20 @@ export async function voteExplanation(id: string, helpful: boolean): Promise<boo
     return false;
   }
 }
+
+/** "Signaler" under one of Sandra's replies. */
+export async function reportReply(replyText: string, prompt: string | undefined, conversationId: string | null): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user) return false;
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch('https://academy.edlight.org/api/sandra-safety', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'report', replyText, ...(prompt ? { prompt } : {}), conversationId: conversationId ?? '' }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

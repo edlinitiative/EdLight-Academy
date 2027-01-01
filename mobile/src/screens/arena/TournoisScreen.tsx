@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Share2 } from 'lucide-react-native';
 import { InlineError } from '../../components/states/ErrorState';
 import ArenaBandHeader, { ARENA_BAND } from '../../components/arena/ArenaBandHeader';
 import { calendarParts } from '../../components/arena/ArenaCompetitions';
@@ -60,6 +60,7 @@ import { arenaCue, arenaMotion } from '../../components/arena/arenaMotion';
 import { useReduceMotion } from '../../utils/motion';
 import { answerCue } from '../../../../shared/competition/presentation';
 import { CORNER } from '../../theme/theme';
+import { lockAssessment, unlockAssessment } from '../../services/assessmentLock';
 
 export default function TournoisScreen() {
   const insets = useSafeAreaInsets();
@@ -362,6 +363,13 @@ export default function TournoisScreen() {
     (tournament.format === 'live'
       ? tournament.state === 'running' && (live?.phase === 'question' || live?.phase === 'reveal')
       : !!step && !step.done);
+  // Sandra stays away from an open round, even once the student leaves the room.
+  const roundDone = over || (tournament?.format !== 'live' && !!step?.done);
+  useEffect(() => {
+    if (!tid) return;
+    if (roundDone) unlockAssessment(`tournoi:${tid}`);
+    else if (playing) lockAssessment(`tournoi:${tid}`, 'competition', Date.now() + 10 * 60 * 1000);
+  }, [tid, playing, roundDone, live?.index, step?.pos]);
   const questionKey = tournament?.format === 'live' ? live?.index : `${step?.round}-${step?.pos}`;
   const shownOptions = question
     ? (ht && question.optionsHt?.length ? question.optionsHt : question.options)
@@ -751,6 +759,23 @@ export default function TournoisScreen() {
             {over ? standings : null}
             {tournament ? (
               <View style={{ gap: 10 }}>
+                {/* The invite link first, under the poster (TF 2026-12-31: it was not found at the bottom). */}
+                {!over ? (
+                  <ArenaButton
+                    variant="secondary"
+                    icon={<AppIcon as={Share2} size="sm" color={C.ink} />}
+                    label={t('Partager l’invitation', 'Pataje envitasyon an')}
+                    onPress={() => {
+                      // A bare URL arrived with no context; one sentence + link.
+                      void Share.share({
+                        message: t(
+                          `Rejoins le tournoi « ${tournament.title} » sur EdLight Academy : ${service.shareUrl(tournament)}`,
+                          `Vin jwe nan tounwa "${tournament.title}" sou EdLight Academy : ${service.shareUrl(tournament)}`,
+                        ),
+                      });
+                    }}
+                  />
+                ) : null}
                 {!joined && tournament.schemaVersion !== 2 && !over ? (
                   <ArenaButton
                     label={t('Confirmer mon inscription', 'Konfime enskripsyon mwen')}
@@ -799,21 +824,6 @@ export default function TournoisScreen() {
                         setOffset(next.serverNow - Date.now());
                       })
                     }
-                  />
-                ) : null}
-                {!over ? (
-                  <ArenaButton
-                    variant="choice"
-                    label={t('Partager l’invitation', 'Pataje envitasyon an')}
-                    onPress={() => {
-                      // A bare URL arrived with no context; one sentence + link.
-                      void Share.share({
-                        message: t(
-                          `Rejoins le tournoi « ${tournament.title} » sur EdLight Academy : ${service.shareUrl(tournament)}`,
-                          `Vin jwe nan tounwa "${tournament.title}" sou EdLight Academy : ${service.shareUrl(tournament)}`,
-                        ),
-                      });
-                    }}
                   />
                 ) : null}
               </View>

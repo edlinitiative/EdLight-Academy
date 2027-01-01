@@ -52,7 +52,7 @@ beforeEach(() => {
 it('shows my code as a QR of the https invite link, enlarged on tap', async () => {
   let view: any;
   await act(async () => { view = renderer.create(<FriendsScreen />); });
-  expect(mockQr).toHaveBeenCalledWith(expect.objectContaining({ value: 'https://academy.edlight.org/amis/K7M2QX', size: 52 }));
+  expect(mockQr).toHaveBeenCalledWith(expect.objectContaining({ value: 'https://academy.edlight.org/amis/K7M2QX', size: 128 }));
   await act(async () => { byLabel(view, 'Agrandir mon QR code ami').props.onPress(); });
   expect(mockQr).toHaveBeenCalledWith(expect.objectContaining({ value: 'https://academy.edlight.org/amis/K7M2QX', size: 216 }));
   expect(texts(view)).toContain('Ton ami le scanne avec son appareil photo.');
