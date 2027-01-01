@@ -45,6 +45,9 @@ const LIMITS: Record<string, Limit> = {
   'generate-quiz':  { max: 10, windowSec: 3600 },
   'chat':           { max: 30, windowSec: 3600 },
   'email-plan':     { max: 3,  windowSec: 86400 },
+  // Sandra's "Signaler" and the game-in-progress signal (api/sandra-safety).
+  'sandra-report':  { max: 20, windowSec: 3600 },
+  'sandra-round':   { max: 600, windowSec: 3600 },
   // Admin essay-grader calibration (api/essay-calibration): one bucket per
   // admin, counted per STEP call. A step grades at most 4 copies, so this caps
   // a run at ~480 grader calls an hour. Paid (LLM): fails closed.

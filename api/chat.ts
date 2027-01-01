@@ -15,6 +15,7 @@ import { SANDRA_TOOL_DEFS, createToolExecutor } from './_lib/sandraTools';
 import { getDb } from './_lib/firebaseAdmin';
 import { sanitizeQuestionContext, type QuestionContext } from '../shared/explainContext';
 import { examFetcher, gateQuestionContext } from './_lib/explainGate';
+import { findOpenAssessment, LOCK_MESSAGE, type LockKind } from './_lib/assessmentLock';
 import {
   explanationKey,
   getExplanation,
@@ -53,7 +54,10 @@ import {
  *        (an admin-approved explanation answered the first Explique-moi turn,
  *        no LLM call; the client offers "Utile / Pas utile" on that reply)
  * 200 → { conversationFull: true, conversationId, remaining }   (cap reached, LLM not called)
- * 400 / 401 / 403 / 405 / 429 / 502 on the corresponding failures.
+ * 200 → { reply, conversationId, remaining, blocked: 'exam' | 'competition' }
+ *        (an exam or a game is open: a short FR/HT notice as the reply, so
+ *        older clients show it too; no LLM call, nothing stored, no quota used)
+ * 400 / 401 / 403 / 405 / 429 / 502 / 503 on the corresponding failures.
  */
 
 interface ChatBody {
@@ -216,6 +220,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const uid = await requireAuth(req, res);
   if (!uid) return;
+
+  // Before the rate limit: a refusal costs the student nothing. A read failure
+  // refuses too (retryable), never answers blind.
+  let lock: LockKind | null;
+  try {
+    lock = await findOpenAssessment(getDb(), uid);
+  } catch (error) {
+    console.error('chat: assessment check failed:', error instanceof Error ? error.message : error);
+    res.status(503).json({ error: 'unavailable', message: 'Sandra est momentanément indisponible. Réessayez dans un instant.' });
+    return;
+  }
+  if (lock) {
+    const conversationId = typeof req.body?.conversationId === 'string' ? req.body.conversationId : '';
+    res.status(200).json({
+      reply: LOCK_MESSAGE[lock][req.body?.lang === 'ht' ? 'ht' : 'fr'],
+      conversationId,
+      remaining: CHAT_LIMIT_MAX,
+      blocked: lock,
+    });
+    return;
+  }
 
   const { allowed, remaining, resetAt } = await checkRateLimit(uid, 'chat');
   if (!allowed) {

@@ -40,6 +40,11 @@ const EXAM_PAPER = /^\/exams\/[^/]+\/[^/]+\/take\/?$/;
  *  route, not only while a question is open: the lobby is part of the event. */
 const ARENA_PLAY = /^\/arena\/(jouer|match|matche|duel|play|jwe|tournoi)(\/|$)/;
 
+/** A tournament room (not the hub, create or join pages) and a friend duel:
+ *  blocked on the whole route, lobby and scoreboard included. */
+const TOURNAMENT_ROOM = /^\/tournois\/(?!(nouveau|rejoindre)\/?$)[^/]+\/?$/;
+const DUEL = /^\/defi\/[^/]+\/?$/;
+
 /** Game / trivia routes. Ordinary games are not prize competition, so they are
  *  only restricted while a round is actually live (`focusMode`). */
 const GAME_ROUND = /^\/(jeux|trivia|arena\/histoire)(\/|$)/;
@@ -68,7 +73,7 @@ export function sandraRestrictionFor(
   focusMode: boolean,
 ): SandraRestrictionKind | null {
   if (EXAM_PAPER.test(pathname)) return 'exam';
-  if (ARENA_PLAY.test(pathname)) return 'competition';
+  if (ARENA_PLAY.test(pathname) || TOURNAMENT_ROOM.test(pathname) || DUEL.test(pathname)) return 'competition';
   if (focusMode && GAME_ROUND.test(pathname)) return 'competition';
   return null;
 }

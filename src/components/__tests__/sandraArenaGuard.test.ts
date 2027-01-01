@@ -11,6 +11,14 @@ describe('Sandra stays out of competitions', () => {
     expect(sandraRestrictionFor('/arena/histoire', false)).toBeNull();
   });
 
+  it('is blocked in tournament rooms and friend duels, free on the tournament pages', () => {
+    expect(sandraRestrictionFor('/tournois/abc123', false)).toBe('competition');
+    expect(sandraRestrictionFor('/defi/ABCD2345', false)).toBe('competition');
+    expect(sandraRestrictionFor('/tournois', false)).toBeNull();
+    expect(sandraRestrictionFor('/tournois/nouveau', false)).toBeNull();
+    expect(sandraRestrictionFor('/tournois/rejoindre', false)).toBeNull();
+  });
+
   it('stays available on the arcade lobby and championship info page', () => {
     expect(sandraRestrictionFor('/arena', false)).toBeNull();
     expect(sandraRestrictionFor('/arena/championnat', false)).toBeNull();

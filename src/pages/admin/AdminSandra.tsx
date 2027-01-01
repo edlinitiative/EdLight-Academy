@@ -4,7 +4,7 @@ import {
   collection, getDocs, query, orderBy, limit as fbLimit, startAfter,
   type QueryDocumentSnapshot, type DocumentData, type QueryConstraint,
 } from 'firebase/firestore';
-import { db } from '../../services/firebase';
+import { auth, db } from '../../services/firebase';
 import InstructionRenderer from '../../components/InstructionRenderer';
 
 /**
@@ -76,6 +76,66 @@ function langLabel(lang?: string): string {
   if (lang === 'ht') return 'Créole';
   if (lang === 'fr') return 'Français';
   return lang || '—';
+}
+
+interface SandraReport {
+  id: string;
+  uid?: string;
+  replyText?: string;
+  prompt?: string;
+  verified?: boolean;
+  createdAt?: number | null;
+}
+
+/** Replies students flagged with "Signaler" (api/sandra-safety, admin GET). */
+function SandraReports() {
+  const [reports, setReports] = useState<SandraReport[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        const res = await fetch('/api/sandra-safety', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = await res.json();
+        if (alive) setReports(Array.isArray(data?.reports) ? data.reports : []);
+      } catch {
+        if (alive) setFailed(true);
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  return (
+    <div className="admin-card" style={{ padding: 20, marginBottom: 16 }}>
+      <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>
+        Réponses signalées{reports ? ` (${reports.length})` : ''}
+      </h2>
+      {failed ? (
+        <div className="admin-empty">Impossible de charger les signalements.</div>
+      ) : !reports ? (
+        <div className="admin-empty">Chargement…</div>
+      ) : reports.length === 0 ? (
+        <div className="admin-empty">Aucun signalement.</div>
+      ) : (
+        reports.map((r) => (
+          <details key={r.id} style={{ borderTop: '1px solid var(--asb-line)', padding: '8px 0' }}>
+            <summary>
+              {formatDateTime(r.createdAt)} · {(r.replyText || '').slice(0, 80)}
+            </summary>
+            <div style={{ fontSize: 13, marginTop: 8, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              <p>Élève : {r.uid}</p>
+              {r.prompt ? <p>Question : {r.prompt}</p> : null}
+              <p>Réponse : {r.replyText}</p>
+              {r.verified ? null : <p>Texte envoyé par l'appareil, non retrouvé dans la conversation.</p>}
+            </div>
+          </details>
+        ))
+      )}
+    </div>
+  );
 }
 
 export default function AdminSandra() {
@@ -298,6 +358,8 @@ export default function AdminSandra() {
             : `${conversations.length} conversation${conversations.length > 1 ? 's' : ''} chargée${conversations.length > 1 ? 's' : ''}${hasMore ? ' (plus disponibles)' : ''}`}
         </p>
       </div>
+
+      <SandraReports />
 
       <div className="admin-card">
         {loading ? (

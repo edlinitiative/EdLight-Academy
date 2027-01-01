@@ -5,6 +5,7 @@ import useStore from '../../contexts/store';
 import { useTrivia } from '../../hooks/useTrivia';
 import { useTriviaContent } from '../../hooks/useTriviaContent';
 import { useFocusMode } from '../../hooks/useFocusMode';
+import { useRoundSignal } from '../../hooks/useRoundSignal';
 import { useStoryProgress } from '../../hooks/useStoryProgress';
 import { drawAndRemember } from '../../utils/questionRotation';
 import PixelAvatar from '../../components/PixelAvatar';
@@ -94,6 +95,7 @@ export default function ArenaStory() {
   // change (screen readers announce where they are).
   const headWrapRef = useRef<HTMLDivElement>(null);
   useFocusMode(screen === 'play');
+  useRoundSignal(screen === 'play');
 
   useEffect(() => {
     if (screen === 'play') return;

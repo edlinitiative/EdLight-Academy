@@ -144,6 +144,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
   }
 
+  // Sandra: reports filed and the game-in-progress signal.
+  await step('sandra_safety', async () => {
+    const snap = await db.collection('sandraReports').where('uid', '==', uid).get();
+    await Promise.all(snap.docs.map((d) => d.ref.delete()));
+    await db.collection('sandraRounds').doc(uid).delete();
+  });
+
   // 8. The server-only deletion tombstone (only written when no ACCOUNT_DELETION_SALT is set).
   await step('deletion_tombstone', () => db.collection('accountDeletions').doc(uid).delete().then(() => undefined));
 

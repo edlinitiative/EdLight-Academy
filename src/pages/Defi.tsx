@@ -20,6 +20,7 @@ function DuelArt({ left, right, leftName, rightName, leftAvatar = null, rightAva
 import { TriviaQuiz } from './TriviaGames';
 import { DuelScoreboard, DuelShareSheet, categoryLabel } from '../components/games/Duels';
 import { useFocusMode } from '../hooks/useFocusMode';
+import { useRoundSignal } from '../hooks/useRoundSignal';
 import { loadDuelBank } from '../utils/duelBank';
 import { acceptErrorMessage, duelPicks, duelState, isDuelCode, normalizeDuelCode, outcomeFor, questionsAt, shuffleOptions, type DuelQuestion } from '../utils/duels';
 import { bankHash } from '../../shared/duelGrading';
@@ -83,6 +84,7 @@ export default function Defi() {
   const myName: string = (profile?.leaderboard?.displayName || '').trim() || (isCreole ? 'Ou menm' : 'Toi');
   const mySchool: string = profile?.leaderboard?.school || '';
   useFocusMode(phase === 'playing' || phase === 'intro');
+  useRoundSignal(phase === 'playing' || phase === 'intro');
 
   useEffect(() => { trackEvent('duel_view', { signedIn: !!uid }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

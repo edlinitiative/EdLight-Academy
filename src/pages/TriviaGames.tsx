@@ -4,6 +4,7 @@ import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { X, Star, Check, RefreshCw, Lock, Clock, Flame } from '../components/icons';
 import useStore from '../contexts/store';
 import { useFocusMode } from '../hooks/useFocusMode';
+import { useRoundSignal } from '../hooks/useRoundSignal';
 import { useTrivia } from '../hooks/useTrivia';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
 import { useTriviaContent } from '../hooks/useTriviaContent';
@@ -539,6 +540,7 @@ function TriviaClassic({ isCreole, onExitHub }) {
   const entryAt = useRef(Date.now());
   const resultHeading = useRef<HTMLHeadingElement>(null);
   useFocusMode(screen === 'play' || screen === 'ready' || screen === 'review');
+  useRoundSignal(screen === 'play' || screen === 'ready');
 
   useEffect(() => { trackEvent('trivia_view'); }, []);
   useEffect(() => {
@@ -926,6 +928,7 @@ export default function TriviaGames() {
   const game = gameId ? getGameById(gameId) : null;
   // Arcade rounds own the screen just like a trivia round does.
   useFocusMode(!!game && game.id !== 'trivia');
+  useRoundSignal(!!game && game.id !== 'trivia');
 
   // Unknown game id → back to the hub.
   useEffect(() => {
