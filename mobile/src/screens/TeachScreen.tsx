@@ -104,18 +104,21 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
     borderColor: focused === key ? colors.azure : 'transparent',
     borderRadius: radius.control,
     paddingHorizontal: 16,
-    minHeight: 52,
+    minHeight: 48,
     fontFamily: fonts.regular,
     fontSize: 15,
+    // A recycled iOS input kept another screen's tracking (« T o n  n o m »).
+    letterSpacing: 0,
     color: colors.ink,
   } as const);
   const focus = (key: string) => ({ onFocus: () => setFocused(key), onBlur: () => setFocused(null) });
 
   const Label = ({ children }: { children: React.ReactNode }) => (
-    <Text style={{ fontFamily: fonts.medium, fontSize: 15, lineHeight: 18, color: colors.muted, marginBottom: 6, marginTop: 18 }}>{children}</Text>
+    <Text style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.muted, marginBottom: 6, marginTop: 16 }}>{children}</Text>
   );
 
-  const Chip = ({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) => (
+  // `basis`: the tiles of one question share a width, so rows line up.
+  const Chip = ({ on, label, onPress, basis }: { on: boolean; label: string; onPress: () => void; basis: '30%' | '17%' | '22%' }) => (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.75}
@@ -123,8 +126,11 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
       style={{
-        paddingHorizontal: 16,
+        flexBasis: basis,
+        flexGrow: 1,
+        paddingHorizontal: 4,
         minHeight: 44,
+        alignItems: 'center',
         justifyContent: 'center',
         borderRadius: CORNER,
         backgroundColor: on ? colors.azureFill : colors.surfaceAlt,
@@ -171,24 +177,19 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           keyboardShouldPersistTaps="handled"
         >
           <Text style={[typeScale.body, { color: colors.muted, fontSize: 15, lineHeight: 22 }]}>
-            {t(
-              'EdLight recrute des enseignants bénévoles pour créer des leçons et des exercices dans leur matière. Ta salle de classe devient tout le pays.',
-              'EdLight ap chèche pwofesè volontè pou kreye leson ak egzèsis nan matyè yo. Klas ou a vin tout peyi a.',
-            )}
+            {t('Crée des leçons bénévoles dans ta matière.', 'Kreye leson kòm volontè nan matyè ou.')}
           </Text>
 
-          {/* How it works — a real 3-step sequence */}
-          <View style={{ ...cardSurface, padding: 16, marginTop: 16, gap: 14 }}>
+          {/* How it works — a real 3-step sequence, one compact block. */}
+          <View style={{ ...cardSurface, paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, gap: 8 }}>
             {[
               { n: '1', fr: 'Tu postules', ht: 'Ou aplike' },
               { n: '2', fr: 'On te contacte sur WhatsApp', ht: 'Nou kontakte ou sou WhatsApp' },
               { n: '3', fr: 'Tu crées tes leçons', ht: 'Ou kreye leson ou yo' },
             ].map(({ n, fr, ht }) => (
-              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
-                  <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: isDark ? colors.ink : colors.azureInk }}>{n}</Text>
-                </View>
-                <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1 }]}>{t(fr, ht)}</Text>
+              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={{ width: 16, fontFamily: fonts.heading, fontSize: 15, color: isDark ? colors.ink : colors.azureInk }}>{n}</Text>
+                <Text style={[typeScale.bodyMd, { color: colors.ink, flex: 1, fontSize: 15, lineHeight: 21 }]}>{t(fr, ht)}</Text>
               </View>
             ))}
           </View>
@@ -214,7 +215,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           <Label>{t('Matières *', 'Matyè *')}</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {SUBJECTS.map((s) => (
-              <Chip key={s.value} on={subjects.includes(s.value)} label={t(s.fr, s.ht)}
+              <Chip key={s.value} basis="30%" on={subjects.includes(s.value)} label={t(s.fr, s.ht)}
                 onPress={() => toggle(subjects, setSubjects, s.value)} />
             ))}
           </View>
@@ -222,7 +223,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           <Label>{t('Niveaux *', 'Nivo *')}</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {LEVELS.map((l) => (
-              <Chip key={l.value} on={levels.includes(l.value)} label={l.label}
+              <Chip key={l.value} basis="17%" on={levels.includes(l.value)} label={l.label}
                 onPress={() => toggle(levels, setLevels, l.value)} />
             ))}
           </View>
@@ -230,7 +231,7 @@ export default function TeachScreen({ onClose }: { onClose?: () => void }) {
           <Label>{t('Années d’expérience *', 'Ane eksperyans *')}</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {EXPERIENCE.map((x) => (
-              <Chip key={x.value} on={experience === x.value} label={t(x.fr, x.ht)}
+              <Chip key={x.value} basis="22%" on={experience === x.value} label={t(x.fr, x.ht)}
                 onPress={() => setExperience(experience === x.value ? '' : x.value)} />
             ))}
           </View>

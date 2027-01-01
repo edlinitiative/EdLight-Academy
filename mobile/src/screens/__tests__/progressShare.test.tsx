@@ -71,13 +71,13 @@ it('a student who is not an ambassador gets the pitch and opens EdLight Apply', 
   let view: any;
   await act(async () => { view = renderer.create(<AmbassadorScreen navigation={nav} />); });
   expect(texts(view)).toContain('Devenir ambassadeur');
-  expect(texts(view)).toContain('Au plus 2 ambassadeurs par école.');
+  expect(texts(view)).toContain('2 ambassadeurs au plus par école');
   await act(async () => { press(view, 'Postuler sur EdLight Academy Apply'); });
   expect(open).toHaveBeenCalledWith(AMBASSADOR_APPLY_URL);
   await act(async () => view.unmount());
   useStore.setState({ user: null, language: 'ht' } as any);
   await act(async () => { view = renderer.create(<AmbassadorScreen navigation={nav} />); });
   expect(texts(view)).toContain('Vin anbasadè');
-  expect(texts(view)).toContain('Aplike sou EdLight Academy Apply');
+  expect(texts(view)).toContain('Aplike sou EdLight Apply');
   await act(async () => view.unmount());
 });

@@ -646,3 +646,17 @@
 }
 .sandra-explain-feedback__btn:hover { background: color-mix(in srgb, var(--primary-500) 12%, var(--surface)); }
 .sandra-explain-feedback__btn:focus-visible { outline: 2px solid var(--primary-500); outline-offset: 2px; }
+
+.sandra-report {
+  display: block;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.6;
+  text-align: left;
+}
+button.sandra-report { cursor: pointer; text-decoration: underline; }

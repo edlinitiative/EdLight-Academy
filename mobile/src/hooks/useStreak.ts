@@ -16,6 +16,7 @@ import {
   buildHeatmapData,
 } from '../services/streakService';
 import { success } from '../utils/haptics';
+import { liveStreak } from '../utils/streakView';
 import { queryKeys } from '../lifecycle/queryKeys';
 
 /**
@@ -46,7 +47,7 @@ export function useStreak() {
     staleTime: 5 * 60_000, // 5 min
   });
 
-  const safeStreak = streak ?? {
+  const stored = streak ?? {
     currentStreak: 0,
     longestStreak: 0,
     activeDays: [],
@@ -56,6 +57,8 @@ export function useStreak() {
     totalActiveDays: 0,
     streakFreezes: 0,
   };
+  // The stored count is only rewritten on the next activity: a broken run reads 0.
+  const safeStreak = { ...stored, currentStreak: liveStreak(stored) };
 
   const heatmap = buildHeatmapData(safeStreak.activeDays, 12, safeStreak.frozenDays || []);
 

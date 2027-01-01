@@ -29,6 +29,7 @@ import SandraFace from './sandra/SandraFace';
 import { tapMedium } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
 import { useTheme } from '../theme/theme';
+import { useAssessmentLock } from '../services/assessmentLock';
 
 const DISC = 52;
 /** Native tab bar content height (iOS 49) plus breathing room above it. */
@@ -80,6 +81,7 @@ export default function SandraFab({
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
+  const locked = useAssessmentLock();
   const shown = useSharedValue(hidden ? 0 : 1);
 
   useEffect(() => {
@@ -91,6 +93,9 @@ export default function SandraFab({
     opacity: shown.value,
     transform: [{ translateY: (1 - shown.value) * 24 }, { scale: 0.85 + shown.value * 0.15 }],
   }));
+
+  // No Sandra while an exam or a game is open.
+  if (locked) return null;
 
   const bottom = bottomOffset ?? insets.bottom + TAB_BAR + GAP;
 

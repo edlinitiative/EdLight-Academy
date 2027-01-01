@@ -38,47 +38,17 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { randomBytes } from 'node:crypto';
 import { Timestamp } from 'firebase-admin/firestore';
 import { requireAuthDecoded } from '../_lib/requireAuth';
 import { checkRateLimit } from '../_lib/rateLimit';
 import { getDb } from '../_lib/firebaseAdmin';
-import { cleanAvatar } from '../../src/arena-art/avatars/avatarConfig';
 import { decideDuelScore } from '../../shared/duelGrading';
 import { serverDuelBank } from '../_lib/duelBank';
+import { duelIdentity, duelLinks, newCode, serverPlayOnly, TTL_MS } from '../_lib/duels';
 
-/** Challenge links stay valid this long. */
-const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** Bounds — a duel is a short round, and idxs index a static bank. */
 const MAX_QUESTIONS = 50;
 const MAX_BANK_INDEX = 5000;
-
-/** A public alias must contain at least one letter (matches leaderboardService). */
-function isValidAlias(name: unknown): boolean {
-  return /\p{L}/u.test(String(name ?? ''));
-}
-
-/**
- * Privacy-safe default alias from a verified account name — same derivation as
- * api/leaderboard/award.ts ("Ted Olivier Jacquet" → "Ted J."). Minors' full
- * names are never published on a challenge card.
- */
-function defaultAlias(name: string | undefined): string | null {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length || !isValidAlias(parts[0])) return null;
-  const first = parts[0].slice(0, 30);
-  const lastInitial = parts.length > 1 ? ` ${parts[parts.length - 1][0].toUpperCase()}.` : '';
-  return `${first}${lastInitial}`;
-}
-
-/** 8-char code from an unambiguous alphabet (no 0/O/1/I/L). */
-const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-function newCode(): string {
-  const bytes = randomBytes(8);
-  let out = '';
-  for (let i = 0; i < 8; i++) out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  return out;
-}
 
 interface CreateBody {
   categoryId?: unknown;
@@ -97,6 +67,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const decoded = await requireAuthDecoded(req, res);
   if (!decoded) return;
   const { uid, name: tokenName } = decoded;
+
+  // Phase 2: only server-played rounds (api/challenges/play) count.
+  if (serverPlayOnly()) {
+    res.status(426).json({ error: 'update_required' });
+    return;
+  }
 
   const { allowed, remaining, resetAt } = await checkRateLimit(uid, 'challenge-create');
   if (!allowed) {
@@ -153,27 +129,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const db = getDb();
 
-  // Challenger's public name: stored board alias first, else derived from the
-  // verified token name, else null (the card shows "Élève").
-  let challengerName: string | null = null;
-  try {
-    const entry = (await db.doc(`leaderboards/all-time/entries/${uid}`).get()).data();
-    if (entry && entry.hidden !== true && isValidAlias(entry.displayName)) {
-      challengerName = String(entry.displayName).slice(0, 40);
-    }
-  } catch {
-    /* best-effort — fall through to token derivation */
-  }
-  if (!challengerName) challengerName = defaultAlias(tokenName);
-
-  // Their chosen avatar (users/{uid}.avatar), re-sanitized; absent → the
-  // card draws the seeded face.
-  let challengerAvatar: string | null = null;
-  try {
-    challengerAvatar = cleanAvatar((await db.doc(`users/${uid}`).get()).data()?.avatar);
-  } catch {
-    /* best-effort */
-  }
+  const { name: challengerName, avatar: challengerAvatar } = await duelIdentity(db, uid, tokenName);
 
   // ── Mint the challenge (retry on the astronomically unlikely collision) ──
   const now = Date.now();
@@ -200,8 +156,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         res.status(200).json({
           ok: true,
           code,
-          url: `https://academy.edlight.org/defi/${code}`,
-          appUrl: `edlight://defi/${code}`,
+          ...duelLinks(code),
           expiresAt: now + TTL_MS,
           score,
         });

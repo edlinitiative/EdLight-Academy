@@ -73,8 +73,8 @@ export function schoolLadder(entries: WeeklyEntry[], school: string | null): Wee
 }
 
 /*
- * Duel stakes, as the server pays them. They live in api/challenges/accept.ts
- * (WIN_XP / TIE_XP) and api/challenges/create.ts (TTL_MS), which import the
+ * Duel stakes, as the server pays them. They live in api/_lib/duels.ts
+ * (WIN_XP / TIE_XP / TTL_MS), which import the
  * Admin SDK and cannot be bundled; the lobby test reads those files and fails
  * if these drift.
  */

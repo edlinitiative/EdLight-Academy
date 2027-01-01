@@ -4,26 +4,27 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import useStore from '../../contexts/store';
 
 const mockGet = jest.fn();
-const mockAccept = jest.fn();
-const mockCreate = jest.fn();
+const mockPost = jest.fn();
+/** A stand-in for api/challenges/play: deals, then grades option 0 as right. */
+function playServer(texts: string[], end: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  mockPost.mockImplementation(async (p: any) => {
+    if (p.action === 'start') return { ok: true, sessionId: p.code, total: texts.length, k: 0, categoryId: 'capitals' };
+    if (p.action === 'question') return { ok: true, k: p.k, elapsedMs: 0, question: { q: `Capitale ${texts[p.k]} ?`, options: [`${texts[p.k]}1`, `${texts[p.k]}2`] } };
+    return {
+      ok: true, k: p.k, correct: p.pick === 0, timedOut: false, answerIndex: 0, points: p.pick === 0 ? 1000 : 0,
+      ...(p.k === texts.length - 1 ? { result: end, ...extra } : {}),
+    };
+  });
+}
 const mockRemember = jest.fn();
 jest.mock('../../services/challengeWebService', () => ({
   getChallenge: (...a: any[]) => mockGet(...a),
-  acceptChallenge: (...a: any[]) => mockAccept(...a),
-  createChallenge: (...a: any[]) => mockCreate(...a),
+  startServerDuel: (target: any) => jest.requireActual('../../../shared/duelPlay').startDuel(mockPost, target),
   rememberReceived: (...a: any[]) => mockRemember(...a),
   listMyChallenges: jest.fn().mockResolvedValue([]),
   listReceivedChallenges: jest.fn().mockResolvedValue([]),
   referralCodeForShare: jest.fn().mockResolvedValue(null),
 }));
-const bank = {
-  capitals: [
-    { q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 },
-    { q: 'Capitale B ?', options: ['B1', 'B2'], answer: 1 },
-    { q: 'Capitale C ?', options: ['C1', 'C2'], answer: 0 },
-  ],
-};
-jest.mock('../../utils/duelBank', () => ({ loadDuelBank: () => Promise.resolve(bank) }));
 jest.mock('../../services/answerEventsService', () => ({ logAnswerEvent: jest.fn() }));
 jest.mock('../../utils/telemetry', () => ({ trackEvent: jest.fn() }));
 jest.mock('../../hooks/useTrivia', () => ({ useTrivia: () => ({ recordResult: jest.fn(), level: {}, daily: { completedToday: false }, isAuthed: true, profile: {} }) }));
@@ -47,7 +48,7 @@ function renderAt(code = 'AB2CD3EF') {
 
 beforeEach(() => {
   window.scrollTo = jest.fn();
-  mockGet.mockReset(); mockAccept.mockReset(); mockRemember.mockReset();
+  mockGet.mockReset(); mockPost.mockReset(); mockRemember.mockReset();
   useStore.setState({ language: 'fr', user: null, showAuthModal: false });
 });
 
@@ -61,57 +62,73 @@ it('explains the duel to a signed-out visitor and opens sign-in', () => {
   expect(screen.getByRole('link', { name: /Ouvrir dans l’app/ })).toHaveAttribute('href', 'edlight://defi/AB2CD3EF');
 });
 
-it('plays the challenger’s exact questions once and shows the server’s result', async () => {
-  useStore.setState({ user: { uid: 'me' } });
-  mockGet.mockResolvedValue({ challenge: open });
-  mockAccept.mockResolvedValue({ ok: true, result: 'won', challengerScore: 1, opponentScore: 2, total: 2, xpAwarded: 20 });
-  renderAt();
-
-  expect(await screen.findByRole('heading', { name: /Ana B\. a fait 1\/2/ })).toBeInTheDocument();
-  expect(mockRemember).toHaveBeenCalledWith('me', 'AB2CD3EF');
-  const go = await screen.findByRole('button', { name: /Relever le défi/ });
-  await waitFor(() => expect(go).not.toBeDisabled());
-  fireEvent.click(go);
+async function openRound() {
+  fireEvent.click(await screen.findByRole('button', { name: /Relever le défi/ }));
   // The duel's opening (reveal → 3-2-1); "Commencer" goes straight to the round.
   expect(await screen.findByRole('region', { name: 'Début du défi' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Commencer' }));
+  // Nothing has been dealt yet, so no clock is running.
+  expect(mockPost.mock.calls.map((c) => c[0].action)).toEqual(['start']);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Commencer' })); });
+}
+const pick = (name: RegExp) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 
-  // Question order is the challenger's: index 2 first, then index 0.
+it('plays the round on the server: no answer on screen before the pick is in', async () => {
+  useStore.setState({ user: { uid: 'me' } });
+  mockGet.mockResolvedValue({ challenge: open });
+  playServer(['C', 'A'], { code: 'AB2CD3EF', result: 'won', score: 2, challengerScore: 1, opponentScore: 2, total: 2, xpAwarded: 20 });
+  renderAt();
+  expect(await screen.findByRole('heading', { name: /Ana B\. a fait 1\/2/ })).toBeInTheDocument();
+  expect(mockRemember).toHaveBeenCalledWith('me', 'AB2CD3EF');
+  await openRound();
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Capitale C ?');
-  fireEvent.click(screen.getByRole('button', { name: /C1/ }));
-  fireEvent.click(screen.getByRole('button', { name: /Question suivante/ }));
+  expect(screen.queryByText(/Bonne réponse|Juste/)).toBeNull();
+  await pick(/C1/);
+  await pick(/Question suivante/);
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Capitale A ?');
-  fireEvent.click(screen.getByRole('button', { name: /A1/ }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Voir les résultats/ })); });
-
-  // The server grades from the picks (French option text) against the duel's bank (D-8).
-  expect(mockAccept).toHaveBeenCalledWith({ code: 'AB2CD3EF', score: 2, answers: ['C1', 'A1'], bankHash: expect.stringMatching(/^b[0-9a-f]{8}$/) });
+  await pick(/A1/);
+  await pick(/Voir les résultats/);
+  expect(mockPost).toHaveBeenCalledWith({ action: 'answer', sessionId: 'AB2CD3EF', k: 1, pick: 0 });
   expect(await screen.findByRole('heading', { name: 'Tu as gagné !' })).toBeInTheDocument();
   expect(screen.getByText('+20 XP')).toBeInTheDocument();
 });
 
-it('says why when the server refuses the attempt', async () => {
+it('a pick that did not leave can be sent again', async () => {
   useStore.setState({ user: { uid: 'me' } });
-  mockGet.mockResolvedValue({ challenge: { ...open, questionIdxs: [1], total: 1 } });
-  mockAccept.mockResolvedValue({ ok: false, error: 'already_played' });
+  mockGet.mockResolvedValue({ challenge: open });
+  playServer(['C'], { code: 'AB2CD3EF', result: 'won', score: 1, challengerScore: 0, opponentScore: 1, total: 1, xpAwarded: 20 });
+  const server = mockPost.getMockImplementation()!;
+  let drop = true;
+  mockPost.mockImplementation(async (p: any) => {
+    if (p.action === 'answer' && drop) { drop = false; return null; }
+    return server(p);
+  });
   renderAt();
-  const go = await screen.findByRole('button', { name: /Relever le défi/ });
-  await waitFor(() => expect(go).not.toBeDisabled());
-  fireEvent.click(go);
-  // The duel's opening (reveal → 3-2-1); "Commencer" goes straight to the round.
-  expect(await screen.findByRole('region', { name: 'Début du défi' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Commencer' }));
-  fireEvent.click(screen.getByRole('button', { name: /B1/ }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Voir les résultats/ })); });
+  await openRound();
+  await pick(/C1/);
+  expect(screen.getByRole('alert')).toHaveTextContent(/pas partie/);
+  await pick(/Renvoyer/);
+  await pick(/Voir les résultats/);
+  expect(await screen.findByRole('heading', { name: 'Tu as gagné !' })).toBeInTheDocument();
+});
+
+it('says why when someone else finished first', async () => {
+  useStore.setState({ user: { uid: 'me' } });
+  mockGet.mockResolvedValue({ challenge: open });
+  playServer(['B'], undefined as any, { result: undefined, resultError: 'already_played' });
+  renderAt();
+  await openRound();
+  await pick(/B1/);
+  await pick(/Voir les résultats/);
   expect(await screen.findByRole('alert')).toHaveTextContent(/déjà été relevé/);
 });
 
-it('refuses to play a duel whose indexes this bank cannot reproduce', async () => {
+it('explains a duel the server cannot deal', async () => {
   useStore.setState({ user: { uid: 'me' } });
-  mockGet.mockResolvedValue({ challenge: { ...open, questionIdxs: [0, 7] } });
+  mockGet.mockResolvedValue({ challenge: open });
+  mockPost.mockResolvedValue({ error: 'bank_mismatch' });
   renderAt();
+  fireEvent.click(await screen.findByRole('button', { name: /Relever le défi/ }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/autre version des questions/);
-  expect(screen.queryByRole('button', { name: /Relever le défi/ })).not.toBeInTheDocument();
 });
 
 it('shows the challenger their own duel with the link to send again', async () => {
@@ -141,18 +158,11 @@ it('handles a bad or unknown code', async () => {
 it('puts Revanche first after a lost duel, on the same theme', async () => {
   useStore.setState({ user: { uid: 'me' } });
   mockGet.mockResolvedValue({ challenge: open });
-  mockAccept.mockResolvedValue({ ok: true, result: 'lost', challengerScore: 1, opponentScore: 0, total: 2, xpAwarded: 0 });
+  playServer(['C'], { code: 'AB2CD3EF', result: 'lost', score: 0, challengerScore: 1, opponentScore: 0, total: 1, xpAwarded: 0 });
   renderAt();
-  const go = await screen.findByRole('button', { name: /Relever le défi/ });
-  await waitFor(() => expect(go).not.toBeDisabled());
-  fireEvent.click(go);
-  // The duel's opening (reveal → 3-2-1); "Commencer" goes straight to the round.
-  expect(await screen.findByRole('region', { name: 'Début du défi' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Commencer' }));
-  fireEvent.click(screen.getByRole('button', { name: /C2/ }));
-  fireEvent.click(screen.getByRole('button', { name: /Question suivante/ }));
-  fireEvent.click(screen.getByRole('button', { name: /A2/ }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Voir les résultats/ })); });
+  await openRound();
+  await pick(/C2/);
+  await pick(/Voir les résultats/);
   expect(await screen.findByRole('heading', { name: 'Perdu de peu…' })).toBeInTheDocument();
   const rematch = screen.getByRole('link', { name: /Revanche/ });
   expect(rematch).toHaveAttribute('href', '/jeux/trivia');

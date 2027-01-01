@@ -19,14 +19,12 @@ import useStore from '../../contexts/store';
 import { TRIVIA_CATEGORIES } from '../../data/triviaData';
 import { canNativeShare } from '../../utils/schoolInvite';
 import { trackEvent } from '../../utils/telemetry';
-import { loadDuelBank } from '../../utils/duelBank';
-import { bankHash } from '../../../shared/duelGrading';
 import {
-  duelShareMessage, duelState, duelUrl, idxsInBank, isDuelCode, normalizeDuelCode, outcomeFor,
-  sortDuels, uniqueByCode, whatsappUrl, type DuelQuestion,
+  duelShareMessage, duelState, duelUrl, isDuelCode, normalizeDuelCode, outcomeFor,
+  sortDuels, uniqueByCode, whatsappUrl,
 } from '../../utils/duels';
 import {
-  createChallenge, listMyChallenges, listReceivedChallenges, referralCodeForShare, type Challenge,
+  listMyChallenges, listReceivedChallenges, referralCodeForShare, type Challenge,
 } from '../../services/challengeWebService';
 import { DuelMintReceipt, RulesButton } from '../arena/trust';
 import Avatar from '../../arena-art/avatars/Avatar';
@@ -128,17 +126,16 @@ export function DuelShareSheet({ code, categoryId, score, total, isCreole, where
  * usually can't be (utils/duels.ts explains why), and then the honest offer
  * is a fresh duel round, not a duel over questions the friend will never see.
  */
-export function DuelPanel({ category, played, picks, score, total, isAuthed, isCreole, onStartDuelRound, onPickDuel, primary = true }: {
+export function DuelPanel({ category, score, total, isAuthed, isCreole, onStartDuelRound, onPickDuel, minted = null, primary = true }: {
   category: string;
-  played: DuelQuestion[];
-  /** French option text picked per played question (null = timeout): the server grades from it. */
-  picks?: Array<string | null>;
   score: number;
   total: number;
   isAuthed: boolean;
   isCreole: boolean;
   onStartDuelRound: (categoryId: string) => void;
   onPickDuel: () => void;
+  /** The duel the server minted from this round (a server-played duel round). */
+  minted?: { code: string } | null;
   /** False when the results screen already has its one coral action (Rejouer). */
   primary?: boolean;
 }) {
@@ -147,54 +144,6 @@ export function DuelPanel({ category, played, picks, score, total, isAuthed, isC
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
   const setActiveTab = useStore((s) => s.setActiveTab);
   const singleTheme = !!category && category !== 'daily' && category !== 'mixed';
-  // undefined = still checking, null = this round can't become a duel
-  const [idxs, setIdxs] = useState<number[] | null | undefined>(singleTheme ? undefined : null);
-  const [hasBank, setHasBank] = useState(false);
-  const [duelBankHash, setDuelBankHash] = useState<string | null>(null);
-  const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ code: string } | null>(null);
-
-  useEffect(() => {
-    if (!singleTheme || !isAuthed) return;
-    let live = true;
-    loadDuelBank()
-      .then((bank) => {
-        if (!live) return;
-        setHasBank((bank[category] || []).length > 0);
-        setDuelBankHash(bankHash(bank[category]));
-        setIdxs(idxsInBank(bank[category], played));
-      })
-      .catch(() => { if (live) setIdxs(null); });
-    return () => { live = false; };
-    // Guests only see "sign in", so they never download the duel bank.
-  }, [category, played, singleTheme, isAuthed]);
-
-  const mint = useCallback(async () => {
-    if (!idxs) return;
-    setState('busy');
-    setError(null);
-    const r = await createChallenge({
-      categoryId: category,
-      questionIdxs: idxs,
-      score,
-      ...(picks && picks.length === idxs.length ? { answers: picks } : {}),
-      bankHash: duelBankHash,
-    });
-    if (r.ok && r.challenge) {
-      setCreated({ code: r.challenge.code });
-      setState('idle');
-      trackEvent('duel_created', { category, score, total, where: 'trivia-results' });
-    } else {
-      setState('error');
-      setError(r.error === 'rate_limit_exceeded'
-        ? t('Trop de défis d’un coup. Réessaie dans quelques minutes.', 'Twòp defi yon sèl kou. Eseye ankò nan kèk minit.')
-        : r.error === 'auth'
-          ? t('Reconnecte-toi pour lancer le défi.', 'Rekonekte pou w voye defi a.')
-          : t('Le défi n’est pas parti. Vérifie ta connexion et réessaie.', 'Defi a pa t pati. Verifye koneksyon ou epi eseye ankò.'));
-    }
-  }, [idxs, category, score, total, isCreole, picks, duelBankHash]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const signIn = () => { setActiveTab?.('signin'); toggleAuthModal(); };
 
   return (
@@ -204,36 +153,23 @@ export function DuelPanel({ category, played, picks, score, total, isAuthed, isC
         <div>
           <h3 id="duel-panel-title" className="duel-panel__title">{t('Défier un ami', 'Defye yon zanmi')}</h3>
           <p className="duel-panel__sub">
-            {created
-              ? t(`Ton ami joue les mêmes ${total} questions, un seul essai. Le meilleur score gagne +20 XP.`, `Zanmi ou ap jwe menm ${total} kesyon yo, yon sèl tantativ. Pi gwo nòt la genyen +20 XP.`)
-              : idxs
-                ? t(`Envoie ces ${total} questions à un ami : il doit battre ton ${score}/${total} en un seul essai.`, `Voye ${total} kesyon sa yo bay yon zanmi : li dwe bat ${score}/${total} ou a nan yon sèl tantativ.`)
-                : t('Un défi, ce sont 10 questions qu’un ami rejoue à l’identique, 15 secondes chacune, un seul essai.', 'Yon defi se 10 kesyon yon zanmi ap rejwe egzakteman, 15 segonn chak, yon sèl tantativ.')}
+            {minted
+              ? t(`Ton ami joue les mêmes ${total} questions, un seul essai. Les bonnes réponses les plus rapides gagnent +20 XP.`, `Zanmi ou ap jwe menm ${total} kesyon yo, yon sèl tantativ. Bon repons ki pi rapid yo genyen +20 XP.`)
+              : t('Un défi, ce sont 10 questions qu’un ami rejoue à l’identique, 15 secondes chacune, un seul essai.', 'Yon defi se 10 kesyon yon zanmi ap rejwe egzakteman, 15 segonn chak, yon sèl tantativ.')}
           </p>
         </div>
       </div>
 
-      {created ? (
-        <DuelShareSheet code={created.code} categoryId={category} score={score} total={total} isCreole={isCreole} where="trivia-results" />
+      {minted ? (
+        <DuelShareSheet code={minted.code} categoryId={category} score={score} total={total} isCreole={isCreole} where="trivia-results" />
       ) : !isAuthed ? (
         <div className="duel-panel__actions">
           <button type="button" className={pill} onClick={signIn}>
             <LogIn size={16} /> {t('Se connecter pour défier', 'Konekte pou defye')}
           </button>
         </div>
-      ) : idxs === undefined ? (
-        <p className="duel-panel__note" role="status">{t('Préparation du défi…', 'N ap prepare defi a…')}</p>
-      ) : idxs ? (
+      ) : singleTheme ? (
         <div className="duel-panel__actions">
-          <button type="button" className={pill} onClick={mint} disabled={state === 'busy'}>
-            <Swords size={16} /> {state === 'busy' ? t('Création…', 'N ap kreye…') : t('Défier un ami', 'Defye yon zanmi')}
-          </button>
-        </div>
-      ) : singleTheme && hasBank ? (
-        <div className="duel-panel__actions">
-          <p className="duel-panel__note">
-            {t('Cette partie ne peut pas être rejouée à l’identique par un ami. Lance une manche défi sur ce thème, puis envoie-la.', 'Pati sa a pa ka rejwe egzakteman pa yon zanmi. Lanse yon pati defi sou tèm sa a, epi voye l.')}
-          </p>
           <button type="button" className={pill} onClick={() => onStartDuelRound(category)}>
             <Swords size={16} /> {t('Jouer une manche défi', 'Jwe yon pati defi')}
           </button>
@@ -248,8 +184,7 @@ export function DuelPanel({ category, played, picks, score, total, isAuthed, isC
           </button>
         </div>
       )}
-      {state === 'error' && error && <p className="duel-panel__error" role="alert">{error}</p>}
-      {created && <DuelMintReceipt isCreole={isCreole} />}
+      {minted && <DuelMintReceipt isCreole={isCreole} />}
     </section>
   );
 }

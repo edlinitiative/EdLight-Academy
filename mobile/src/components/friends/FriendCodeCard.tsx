@@ -34,10 +34,12 @@ function QrTile({ code, size, pad }: { code: string; size: number; pad: number }
   );
 }
 
-export default function FriendCodeCard({ code, onShare, t }: {
+export default function FriendCodeCard({ code, onShare, t, primary = true }: {
   code: string;
   onShare: () => void;
   t: (fr: string, ht: string) => string;
+  /** False while a request waits above: « Accepter » is then the filled action. */
+  primary?: boolean;
 }) {
   const { colors } = useTheme();
   const reduce = useReduceMotion();
@@ -46,22 +48,21 @@ export default function FriendCodeCard({ code, onShare, t }: {
 
   return (
     <>
-      <View testID="friend-code-card" style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, padding: 12, borderRadius: CORNER, backgroundColor: colors.surface, gap: 14 }}>
+      {/* The page's one focal block (TF 2026-12-31 « not premium »): the QR, the code, one share button. */}
+      <View testID="friend-code-card" style={{ alignItems: 'center', marginTop: 12, padding: 20, borderRadius: CORNER, backgroundColor: colors.surface }}>
         <Pressable
           testID="friend-code-qr"
           onPress={() => { tapLight(); setOpen(true); }}
           accessibilityRole="button"
           accessibilityLabel={t('Agrandir mon QR code ami', 'Agrandi QR kòd zanmi mwen')}
-          hitSlop={4}
         >
-          {({ pressed }) => <View style={{ opacity: pressed ? 0.6 : 1 }}><QrTile code={code} size={52} pad={6} /></View>}
+          {({ pressed }) => <View style={{ opacity: pressed ? 0.6 : 1 }}><QrTile code={code} size={128} pad={10} /></View>}
         </Pressable>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Ton code ami', 'Kòd zanmi ou')}</Text>
-          <Text selectable accessibilityLabel={spaced} style={{ fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28, letterSpacing: 3, color: colors.ink }}>{code}</Text>
+        <Text selectable accessibilityLabel={spaced} style={{ marginTop: 16, fontFamily: fonts.semibold, fontSize: 28, lineHeight: 34, letterSpacing: 6, color: colors.ink }}>{code}</Text>
+        <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted }}>{t('Ton code ami', 'Kòd zanmi ou')}</Text>
+        <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
+          <Button label={t('Partager mon code', 'Pataje kòd mwen')} fullWidth variant={primary ? undefined : 'secondary'} onPress={onShare} />
         </View>
-        {/* R7 (lead: only « Accepter » is filled on Mes amis): a text action. */}
-        <Button label={t('Partager', 'Pataje')} size="sm" variant="text" onPress={onShare} style={{ marginRight: -14 }} accessibilityLabel={t('Partager mon code ami', 'Pataje kòd zanmi mwen')} />
       </View>
 
       <Modal visible={open} transparent animationType={modalAnimation(reduce, 'fade')} onRequestClose={() => setOpen(false)}>

@@ -53,6 +53,8 @@ jest.mock('../_lib/llm', () => ({
 jest.mock('../_lib/sandraTools', () => ({ SANDRA_TOOL_DEFS: [], createToolExecutor: () => () => null }));
 jest.mock('../_lib/sandraProbes', () => ({ resolveOrigin: () => 'https://example.test' }));
 
+jest.mock('../_lib/assessmentLock', () => ({ findOpenAssessment: async () => null }));
+
 import handler from '../chat';
 
 function call(body: Data) {

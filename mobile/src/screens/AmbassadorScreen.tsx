@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Gift, Trophy, UserPlus } from 'lucide-react-native';
 import useStore from '../contexts/store';
+import Icon from '../components/ui/Icon';
 import { useTheme, fonts } from '../theme/theme';
 import Button from '../components/ui/Button';
 import SubpageHeader from '../components/ui/SubpageHeader';
@@ -58,15 +60,40 @@ export default function AmbassadorScreen({ navigation }: { navigation: any }) {
   const pick = (pair: readonly [string, string]) => (isCreole ? pair[1] : pair[0]);
   if (!uid || (error instanceof AmbassadorError && error.code === 'forbidden')) {
     // Sweep 12-29: the pushed-screen header (back arrow + compact title 22).
-    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    // TF 2026-12-31 « polish »: what you do, then the conditions, then one button
+    // at the bottom. Short phone copy of AMBASSADOR_PITCH (the web keeps its own).
+    const does = [
+      { icon: UserPlus, text: t('Invite tes camarades avec ton code', 'Envite kanmarad ou yo ak kòd ou') },
+      { icon: Trophy, text: t('Fais monter ton école au classement', 'Fè lekòl ou monte nan klasman an') },
+      { icon: Gift, text: t('Reçois une récompense EdLight pour les élèves qui continuent d’étudier', 'Resevwa yon rekonpans EdLight pou elèv ki kontinye etidye') },
+    ];
+    const rules = [
+      t(`${AMBASSADOR_RULES.maxPerSchool} ambassadeurs au plus par école`, `${AMBASSADOR_RULES.maxPerSchool} anbasadè maksimòm pou chak lekòl`),
+      t('Même e-mail vérifié que ton compte', 'Menm imèl verifye ak kont ou'),
+      t('Moins de 18 ans : accord d’un parent ou tuteur', 'Mwens pase 18 an : dakò yon paran oswa responsab'),
+    ];
+    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <SubpageHeader title={pick(AMBASSADOR_PITCH.title)} onBack={() => navigation.goBack()} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, gap: 16, paddingBottom: 60 }}>
-      <View style={card}>
-        <Text style={text}>{pick(AMBASSADOR_PITCH.lead)}</Text>
-        {AMBASSADOR_PITCH.points.map((p) => <Text key={p[0]} style={muted}>{'\u2022 '}{pick(p)}</Text>)}
-        <Button label={pick(AMBASSADOR_PITCH.cta)} onPress={() => { Linking.openURL(AMBASSADOR_APPLY_URL).catch(() => undefined); }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24 }}>
+        <Text accessibilityRole="header" style={{ fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, letterSpacing: -0.35, color: colors.ink }}>
+          {t('Représente ton école', 'Reprezante lekòl ou')}
+        </Text>
+        <View style={{ ...cardSurface, paddingHorizontal: 16, paddingVertical: 6, marginTop: 16 }}>
+          {does.map((d) => (
+            <View key={d.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
+              <Icon as={d.icon} size="md" color={colors.azure} />
+              <Text style={{ ...text, flex: 1 }}>{d.text}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={{ marginTop: 24, gap: 8 }}>
+          {rules.map((r) => <Text key={r} style={muted}>{r}</Text>)}
+        </View>
+      </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+        <Button size="lg" fullWidth label={t('Postuler sur EdLight Apply', 'Aplike sou EdLight Apply')} accessibilityLabel={pick(AMBASSADOR_PITCH.cta)} onPress={() => { Linking.openURL(AMBASSADOR_APPLY_URL).catch(() => undefined); }} />
       </View>
-    </ScrollView></SafeAreaView>;
+    </SafeAreaView>;
   }
 
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

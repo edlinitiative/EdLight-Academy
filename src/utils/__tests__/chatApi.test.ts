@@ -41,6 +41,7 @@ jest.mock('../../../api/_lib/llm', () => {
   };
 });
 
+jest.mock('../../../api/_lib/assessmentLock', () => ({ findOpenAssessment: async () => null }));
 jest.mock('../../../api/_lib/sandraTools', () => ({
   SANDRA_TOOL_DEFS: [
     { name: 'recommend_exams', description: 'stub', parameters: { type: 'object' } },

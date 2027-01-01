@@ -17,6 +17,7 @@ import { trackEvent } from './telemetry';
 
 import { Share } from 'react-native';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where, Timestamp } from 'firebase/firestore';
+import { startDuel } from '../../../shared/duelPlay';
 import { auth, db } from './firebase';
 import { getReferralCode } from './referralService';
 
@@ -24,6 +25,7 @@ const observedFetch = createObservedFetch(trackEvent, 'challenge');
 
 const CREATE_URL = 'https://academy.edlight.org/api/challenges/create';
 const ACCEPT_URL = 'https://academy.edlight.org/api/challenges/accept';
+const PLAY_URL = 'https://academy.edlight.org/api/challenges/play';
 
 export interface Challenge {
   code: string;
@@ -35,9 +37,11 @@ export interface Challenge {
   questionIdxs: number[];
   total: number;
   challengerScore: number;
+  /** Speed points, on duels the server timed. */
+  challengerPoints?: number;
   createdAt: number; // epoch ms
   expiresAt: number; // epoch ms
-  opponent: { uid: string; name: string | null; score: number; playedAt: number; avatar?: string } | null;
+  opponent: { uid: string; name: string | null; score: number; points?: number; playedAt: number; avatar?: string } | null;
   status: 'open' | 'played';
 }
 
@@ -54,6 +58,9 @@ export interface AcceptOutcome {
   opponentScore: number;
   total: number;
   xpAwarded: number;
+  /** Speed points, when the server timed both sides. */
+  points?: number;
+  challengerPoints?: number | null;
 }
 
 /** Authed POST helper (same token pattern as leaderboardService.postAward). */
@@ -82,6 +89,11 @@ async function authedPost(url: string, payload: Record<string, unknown>): Promis
     console.error('[Challenge] request error:', err);
     return null;
   }
+}
+
+/** A round played on the server's terms (api/challenges/play). */
+export function startServerDuel(target: { code: string } | { categoryId: string; size: number }) {
+  return startDuel((payload) => authedPost(PLAY_URL, payload), target);
 }
 
 /**
@@ -138,10 +150,11 @@ export async function getChallenge(code: string): Promise<Challenge | null> {
       questionIdxs: Array.isArray(d.questionIdxs) ? d.questionIdxs : [],
       total: Number(d.total) || 0,
       challengerScore: Number(d.challengerScore) || 0,
+      ...(typeof d.challengerPoints === 'number' ? { challengerPoints: d.challengerPoints } : {}),
       createdAt: ms(d.createdAt),
       expiresAt: ms(d.expiresAt),
       opponent: d.opponent
-        ? { uid: d.opponent.uid, name: d.opponent.name ?? null, score: Number(d.opponent.score) || 0, playedAt: ms(d.opponent.playedAt), ...(typeof d.opponent.avatar === 'string' ? { avatar: d.opponent.avatar } : {}) }
+        ? { uid: d.opponent.uid, name: d.opponent.name ?? null, score: Number(d.opponent.score) || 0, playedAt: ms(d.opponent.playedAt), ...(typeof d.opponent.points === 'number' ? { points: d.opponent.points } : {}), ...(typeof d.opponent.avatar === 'string' ? { avatar: d.opponent.avatar } : {}) }
         : null,
       status: d.status === 'played' ? 'played' : 'open',
     };
@@ -163,10 +176,11 @@ function toChallenge(id: string, d: any): Challenge {
     questionIdxs: Array.isArray(d.questionIdxs) ? d.questionIdxs : [],
     total: Number(d.total) || 0,
     challengerScore: Number(d.challengerScore) || 0,
+    ...(typeof d.challengerPoints === 'number' ? { challengerPoints: d.challengerPoints } : {}),
     createdAt: ms(d.createdAt),
     expiresAt: ms(d.expiresAt),
     opponent: d.opponent
-      ? { uid: d.opponent.uid, name: d.opponent.name ?? null, score: Number(d.opponent.score) || 0, playedAt: ms(d.opponent.playedAt), ...(typeof d.opponent.avatar === 'string' ? { avatar: d.opponent.avatar } : {}) }
+      ? { uid: d.opponent.uid, name: d.opponent.name ?? null, score: Number(d.opponent.score) || 0, playedAt: ms(d.opponent.playedAt), ...(typeof d.opponent.points === 'number' ? { points: d.opponent.points } : {}), ...(typeof d.opponent.avatar === 'string' ? { avatar: d.opponent.avatar } : {}) }
       : null,
     status: d.status === 'played' ? 'played' : 'open',
   };

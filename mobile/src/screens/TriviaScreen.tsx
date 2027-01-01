@@ -11,7 +11,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming, withRepeat, wit
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Flame, Check, X, RefreshCw, ChevronRight, ChevronLeft, Share2, Crown, Snowflake, Swords, Zap, Clock, Shuffle, ArrowRight, LogIn } from 'lucide-react-native';
 import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
-import { bankHash } from '../../../shared/duelGrading';
+import type { DealtQuestion, DuelDriver, DuelPlayResult } from '../../../shared/duelPlay';
 import { getDailyChallengeQuestions } from '../utils/dailyChallenge';
 import { todayStr, awardStreakFreeze } from '../services/streakService';
 import { xpBreakdown } from '../services/triviaService';
@@ -41,7 +41,7 @@ import NightResult, { RewardChip } from '../components/games/NightResult';
 import { NightIconButton, NightRow, nightType } from '../components/games/night';
 import ShareCardCapture, { type ShareCardCaptureHandle } from '../components/share/ShareCardCapture';
 import ShareCard from '../components/share/ShareCard';
-import { createChallenge, buildChallengeShareMessage, type CreatedChallenge } from '../services/challengeService';
+import { startServerDuel, buildChallengeShareMessage, type CreatedChallenge } from '../services/challengeService';
 import { DuelSetup, DuelSendPanel, sendDuelWhatsApp, cleanDuelFriend, type DuelFriend } from '../components/games/DuelKit';
 import VraiFauxGame from '../components/games/VraiFauxGame';
 import MemoireGame from '../components/games/MemoireGame';
@@ -54,9 +54,10 @@ import { ArenaButton } from '../components/arena/ArenaKit';
 import Avatar from '../components/arena/art/avatars/Avatar';
 import { useMyAvatar } from '../hooks/useMyAvatar';
 import useNightStatusBar from '../components/arena/useNightStatusBar';
-import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, type TriviaIntent } from '../utils/triviaIntent';
+import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, CHALLENGE_ROUND, type TriviaIntent } from '../utils/triviaIntent';
 import { CORNER } from '../theme/theme';
 import Icon from '../components/ui/Icon';
+import { useCompetitiveRound } from '../services/assessmentLock';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -427,6 +428,7 @@ export interface QuizOpponent {
 }
 
 export function QuizPlayer({
+  duel = null,
   questions,
   category,
   isCreole,
@@ -436,12 +438,14 @@ export function QuizPlayer({
   title,
   opponent = null,
 }: {
-  questions: PreparedQuestion[];
+  questions?: PreparedQuestion[];
+  /** A server-played duel: questions are dealt and graded one at a time. */
+  duel?: DuelDriver | null;
   category: any;
   isCreole: boolean;
   /** `picks`: the French option text chosen per question (null = timeout) —
    *  what the server grades a duel from (shared/duelGrading). */
-  onFinish: (score: number, total: number, mistakes: RoundMistake[], picks: (string | null)[]) => void;
+  onFinish: (score: number, total: number, mistakes: RoundMistake[], picks: (string | null)[], duel?: { result?: DuelPlayResult; error?: string }) => void;
   /**
    * What leaving the app does to the 15s question clock — see the TIMING
    * POLICY in utils/deadlineTimer.ts. 'pause' for solo practice (default),
@@ -459,7 +463,7 @@ export function QuizPlayer({
   const me = useStore((s) => s.user);
   const { avatar: myAvatar } = useMyAvatar();
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => duel?.startK || 0);
   const [picked, setPicked] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [score, setScore] = useState(0);
@@ -471,7 +475,37 @@ export function QuizPlayer({
   const [outcomes, setOutcomes] = useState<boolean[]>([]);
   const picksRef = useRef<(string | null)[]>([]);
 
-  const q = questions[idx];
+  // A server duel fills this in as it goes; any other round arrives complete.
+  const [dealt, setDealt] = useState<(PreparedQuestion | null)[]>(() => (duel ? Array(duel.total).fill(null) : []));
+  const rounds: (PreparedQuestion | null)[] = duel ? dealt : questions ?? [];
+  const total = rounds.length;
+  const q = rounds[idx] ?? undefined;
+  const [seconds, setSeconds] = useState(QUESTION_SECONDS);
+  // Server duel only: the pick on its way, and what failed.
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const [netError, setNetError] = useState<'deal' | 'send' | null>(null);
+  const [dealNonce, setDealNonce] = useState(0);
+  const duelEnd = useRef<{ result?: DuelPlayResult; error?: string }>({});
+
+  useEffect(() => {
+    if (!duel || q) return undefined;
+    let live = true;
+    duel.question(idx).then((r) => {
+      if (!live) return;
+      if (!r.question) { setNetError('deal'); return; }
+      setNetError(null);
+      setSeconds(Math.max(1, QUESTION_SECONDS - Math.floor((r.elapsedMs || 0) / 1000)));
+      const d: DealtQuestion = r.question;
+      // No answer until the server grades the pick.
+      setDealt((all) => all.map((x, i) => (i === idx ? {
+        q: d.q, qHt: d.qHt ?? d.q, options: d.options, correctAnswer: '',
+        ...(d.optionsHt ? { optionsHt: d.optionsHt } : {}),
+        flag: d.flag ?? undefined,
+      } : x)));
+    });
+    return () => { live = false; };
+  }, [duel, idx, q, dealNonce]);
   // Language-resolved view: Kreyòl options only when the pair exists (the
   // aligned shuffle in toPrepared guarantees FR/HT share one permutation).
   // Selection and correctness both operate on the DISPLAYED strings.
@@ -487,10 +521,11 @@ export function QuizPlayer({
 
   // Deadline-based: re-derived from Date.now() on every tick, so a suspended
   // interval can never make the clock drift. Frozen once answered.
-  const { timeLeft } = useDeadlineCountdown(QUESTION_SECONDS, {
+  const { timeLeft } = useDeadlineCountdown(duel ? seconds : QUESTION_SECONDS, {
     policy: timerPolicy,
-    paused: confirmed,
-    resetKey: idx,
+    paused: confirmed || pending || !q,
+    // A dealt question restarts the clock: it had none while it loaded.
+    resetKey: duel ? `${idx}:${q ? 1 : 0}` : idx,
     tickMs: 100,
   });
 
@@ -499,16 +534,13 @@ export function QuizPlayer({
     setConfirmed(false);
   }, [idx]);
 
-  // A tap IS the answer (one tap, no confirm step) — committed at once.
-  const commit = useCallback((choice: string | null) => {
-    if (confirmed || !q) return;
-    setPicked(choice);
+  // Marks a pick against a question whose answer is known.
+  const grade = useCallback((asked: PreparedQuestion, choice: string | null, correct: boolean) => {
     setConfirmed(true);
     // Canonical French text of the pick: FR and HT options share one order.
-    const shown = isCreole && q.optionsHt ? q.optionsHt : q.options;
+    const shown = isCreole && asked.optionsHt ? asked.optionsHt : asked.options;
     const at = choice === null ? -1 : shown.indexOf(choice);
-    picksRef.current[idx] = at >= 0 ? q.options[at] ?? null : null;
-    const correct = choice !== null && choice === correctFor(q);
+    picksRef.current[idx] = at >= 0 ? asked.options[at] ?? null : null;
     setOutcomes((o) => { const n = [...o]; n[idx] = correct; return n; });
     if (correct) {
       success();
@@ -517,11 +549,48 @@ export function QuizPlayer({
     } else {
       warn();
       setRun(0);
-      mistakesRef.current.push({ q, chosen: choice });
+      mistakesRef.current.push({ q: asked, chosen: choice });
     }
     // Crowd-difficulty logging (canonical FR stem so IDs match across langs).
-    if (q.q) logAnswerEvent(q.q, correct);
-  }, [confirmed, q, correctFor, isCreole, idx]);
+    if (asked.q) logAnswerEvent(asked.q, correct);
+  }, [isCreole, idx]);
+
+  /** Server duel: send the pick, then learn the answer. Safe to send again. */
+  const send = useCallback(async (choice: string | null) => {
+    if (!duel || !q) return;
+    setNetError(null);
+    const shown = isCreole && q.optionsHt ? q.optionsHt : q.options;
+    const at = choice === null ? -1 : shown.indexOf(choice);
+    const r = await duel.answer(idx, at < 0 ? null : at);
+    if (!r.grade) { setNetError('send'); return; }
+    const g = r.grade;
+    if (g.result || g.resultError) duelEnd.current = { result: g.result, error: g.resultError };
+    const graded: PreparedQuestion = {
+      ...q,
+      correctAnswer: q.options[g.answerIndex],
+      ...(q.optionsHt ? { correctAnswerHt: q.optionsHt[g.answerIndex] } : {}),
+      explanation: g.explanation,
+      explanationHt: g.explanationHt,
+    };
+    setDealt((all) => all.map((x, i) => (i === idx ? graded : x)));
+    pendingRef.current = false;
+    setPending(false);
+    // A right pick that arrived too late is shown as time up.
+    grade(graded, !g.correct && at === g.answerIndex ? null : choice, g.correct);
+  }, [duel, q, idx, isCreole, grade]);
+
+  // A tap IS the answer (one tap, no confirm step) — committed at once.
+  const commit = useCallback((choice: string | null) => {
+    if (confirmed || pendingRef.current || !q) return;
+    setPicked(choice);
+    if (duel) {
+      pendingRef.current = true;
+      setPending(true);
+      void send(choice);
+      return;
+    }
+    grade(q, choice, choice !== null && choice === correctFor(q));
+  }, [confirmed, q, duel, send, grade, correctFor]);
 
   // Time ran out with nothing chosen → a miss.
   useEffect(() => {
@@ -530,13 +599,30 @@ export function QuizPlayer({
 
   const handleNext = () => {
     tapLight();
-    if (idx + 1 >= questions.length) {
-      onFinish(score, questions.length, mistakesRef.current, questions.map((_, i) => picksRef.current[i] ?? null));
+    if (idx + 1 >= total) {
+      // The server's count is the real one (a resumed round missed some here).
+      const { result, error } = duelEnd.current;
+      onFinish(result ? result.score : score, total, mistakesRef.current, Array.from({ length: total }, (_, i) => picksRef.current[i] ?? null), duel ? { result, error } : undefined);
     }
     else setIdx((i) => i + 1);
   };
 
-  if (!q) return null;
+  if (!q) {
+    if (!duel) return null;
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 16, padding: SIDE }}>
+        <Text accessibilityLiveRegion="polite" style={{ fontFamily: fonts.regular, fontSize: 17, color: C.muted, textAlign: 'center' }}>
+          {netError ? t('La question n’a pas pu être chargée.', 'Nou pa t ka chaje kesyon an.') : t('Chargement…', 'N ap chaje…')}
+        </Text>
+        {netError ? <ArenaButton label={t('Réessayer', 'Eseye ankò')} onPress={() => { setNetError(null); setDealNonce((n) => n + 1); }} /> : null}
+        {onQuit ? (
+          <Press onPress={onQuit} accessibilityRole="button" accessibilityLabel={t('Quitter la partie', 'Kite pati a')} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ fontFamily: fonts.heading, fontSize: 15, color: C.muted }}>{t('Quitter', 'Kite')}</Text>
+          </Press>
+        ) : null}
+      </View>
+    );
+  }
 
   const questionText = mathToText(isCreole ? q.qHt : q.q);
   const urgent = !confirmed && timeLeft <= 5;
@@ -556,10 +642,10 @@ export function QuizPlayer({
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${title ?? `Trivia / ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${questions.length}`}
+          accessibilityLabel={`${title ?? `Trivia / ${categoryName}`}. ${t('Question', 'Kesyon')} ${idx + 1} / ${total}`}
           style={{ flex: 1, flexDirection: 'row', gap: 4 }}
         >
-          {questions.map((_, i) => {
+          {rounds.map((_, i) => {
             const o = outcomes[i];
             const bgSeg = o === true ? C.signal : o === false ? '#E8A3A3' : i === idx ? '#B9C7DC' : '#E1E7F0';
             return <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: bgSeg }} />;
@@ -624,7 +710,12 @@ export function QuizPlayer({
 
           </>
         )}
-        feedback={confirmed ? (
+        feedback={netError === 'send' ? (
+          <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+            <Text style={{ fontFamily: fonts.regular, fontSize: 15, color: C.danger }}>{t('Ta réponse n’est pas partie.', 'Repons ou pa pati.')}</Text>
+            <ArenaButton label={t('Renvoyer', 'Voye ankò')} onPress={() => void send(picked)} />
+          </View>
+        ) : confirmed ? (
           <PopIn from={0.96} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {isCorrect ? <Icon as={Check} color={C.success} size="md" /> : picked === null ? <Icon as={Clock} color={C.danger} size="md" /> : <Icon as={X} color={C.danger} size="md" />}
@@ -658,11 +749,11 @@ export function QuizPlayer({
           <Press
             onPress={handleNext}
             accessibilityRole="button"
-            accessibilityLabel={idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
+            accessibilityLabel={idx + 1 >= total ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
             style={({ pressed }) => ({ height: 52, borderRadius: CORNER, borderCurve: 'continuous', backgroundColor: C.coral, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}
           >
             <Text style={{ fontFamily: fonts.heading, fontSize: 17, letterSpacing: -0.2, color: C.onCoral }}>
-              {idx + 1 >= questions.length ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
+              {idx + 1 >= total ? t('Voir le résultat', 'Wè rezilta a') : t('Question suivante', 'Pwochen kesyon')}
             </Text>
             <Icon as={ArrowRight} color={C.onCoral} size="md" />
           </Press>
@@ -743,7 +834,7 @@ function TriviaResults({
       : leadChallenge ? t('Envoyer le défi', 'Voye defi a') : t('Défier un ami', 'Defye yon zanmi'),
     icon: <Icon as={Swords} color={leadChallenge ? C.onCoral : C.ink} size="md" />,
     busy: challenging,
-    accessibilityHint: t('Envoie ces mêmes questions à un ami', 'Voye menm kesyon sa yo bay yon zanmi'),
+    accessibilityHint: t('Joue une manche défi sur ce thème, puis envoie-la', 'Jwe yon pati defi sou tèm sa a, epi voye l'),
     onPress: async () => {
       if (challenging) return;
       setChallenging(true);
@@ -874,6 +965,7 @@ export default function TriviaScreen() {
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
 
   const [phase, setPhase] = useState<TriviaPhase>('hub');
+  useCompetitiveRound(phase === 'playing' || phase === 'arcade');
   // Practice or friend challenge — carried from the host to the result (M1).
   const [intent, setIntent] = useState<TriviaIntent>('practice');
   // Mes amis › Défier hands over the friend (uid + alias) with intent 'challenge'.
@@ -996,35 +1088,27 @@ export default function TriviaScreen() {
     return () => clearTimeout(tmr);
   }, [dailyDoneNote]);
 
-  // "Défier un ami" — only when the finished round is faithfully reproducible:
-  // a signed-in player, a real category round (daily/mixed draws span banks),
-  // and every question still carrying its bank index.
-  const challengeIdxs = useMemo(() => {
-    if (!isAuthed || isDailyRound || !selectedCategory?.id || selectedCategory.id === 'daily' || selectedCategory.id === 'mixed') return null;
-    const idxs = questions.map((q) => q.idx);
-    return idxs.length > 0 && idxs.every((i) => i != null) ? (idxs as number[]) : null;
-  }, [isAuthed, isDailyRound, selectedCategory, questions]);
+  const challengeable = !!isAuthed && !isDailyRound && !!selectedCategory?.id
+    && selectedCategory.id !== 'daily' && selectedCategory.id !== 'mixed';
 
-  const handleChallenge = useCallback(async () => {
-    if (!challengeIdxs || !selectedCategory) return;
-    const created = await createChallenge({
-      categoryId: selectedCategory.id,
-      questionIdxs: challengeIdxs,
-      score: finalScore.score,
-      // The server grades the duel from these (P0 validation D-8).
-      answers: finalScore.picks?.length === challengeIdxs.length ? finalScore.picks : undefined,
-      bankHash: bankHash((TRIVIA_QUESTIONS as Record<string, any[]>)[selectedCategory.id]),
-    });
-    if (!created) {
+  // A duel is played on the server's terms, so it is its own round: dealt,
+  // timed and graded there (api/challenges/play).
+  const [duel, setDuel] = useState<DuelDriver | null>(null);
+  const startDuelRound = useCallback(async (categoryId: string) => {
+    const available = (TRIVIA_QUESTIONS as Record<string, any[]>)[categoryId]?.length ?? 0;
+    const { driver } = await startServerDuel({ categoryId, size: roundSizeFor('challenge', available) ?? CHALLENGE_ROUND });
+    if (!driver) {
       Alert.alert(
-        isCreole ? 'Defi a pa t pati' : "Le défi n'est pas parti",
+        isCreole ? 'Defi a pa t louvri' : "Le défi ne s'est pas ouvert",
         isCreole ? 'Verifye koneksyon ou epi eseye ankò.' : 'Vérifie ta connexion et réessaie.',
       );
       return;
     }
-    // The waiting state takes over the result: the code, WhatsApp, any app.
-    setSentDuel(created);
-  }, [challengeIdxs, selectedCategory, finalScore, isCreole]);
+    tapMedium();
+    setDuel(driver);
+    setSentDuel(null);
+    setPhase('playing');
+  }, [isCreole]);
 
   // A theme opened from a Jeux tile returns to the hub, not to the theme list.
   const [themeFromHub, setThemeFromHub] = useState(false);
@@ -1038,6 +1122,11 @@ export default function TriviaScreen() {
     // point, not the round size.
     const available = (TRIVIA_QUESTIONS as Record<string, any[]>)[categoryId]?.length ?? 0;
     const fixed = cat ? roundSizeFor(intent, available) : null;
+    setDuel(null);
+    if (fixed && intent === 'challenge' && isAuthed) {
+      void startDuelRound(categoryId);
+      return;
+    }
     if (fixed) {
       setQuestions(prepareQuestions(categoryId, fixed));
       setRoundSize(fixed);
@@ -1045,7 +1134,7 @@ export default function TriviaScreen() {
       return;
     }
     setPhase('roundPicker');
-  }, [intent]);
+  }, [intent, isAuthed, startDuelRound]);
 
   // A "Quiz à thème" tile on the Jeux tab: that theme, in practice, straight to the round picker.
   const startTheme = useCallback((categoryId: string) => {
@@ -1063,6 +1152,7 @@ export default function TriviaScreen() {
     (count: number) => {
       if (!selectedCategory) return;
       tapMedium();
+      setDuel(null);
       const qs = prepareQuestions(selectedCategory.id, count);
       setQuestions(qs);
       setRoundSize(count);
@@ -1072,12 +1162,13 @@ export default function TriviaScreen() {
   );
 
   const handleGameFinish = useCallback(
-    (score: number, total: number, mistakes: RoundMistake[] = [], picks: (string | null)[] = []) => {
+    (score: number, total: number, mistakes: RoundMistake[] = [], picks: (string | null)[] = [], duelEnd?: { result?: DuelPlayResult }) => {
       // Captured BEFORE recording flips completedToday, so the results screen
       // knows whether this round was a 0-XP replay of a finished daily.
       const dailyReplay = isDailyRound && !!daily?.completedToday;
       setFinalScore({ score, total, picks });
-      setSentDuel(null);
+      const minted = duelEnd?.result;
+      setSentDuel(minted?.url ? { code: minted.code, url: minted.url, appUrl: minted.appUrl!, expiresAt: minted.expiresAt! } : null);
       setRoundMistakes(mistakes);
       setWasDailyReplay(dailyReplay);
       setLastReward(null);
@@ -1169,9 +1260,13 @@ export default function TriviaScreen() {
       setPhase('categories');
       return;
     }
+    if (duel) {
+      void startDuelRound(selectedCategory.id);
+      return;
+    }
     setQuestions(prepareQuestions(selectedCategory.id, roundSize));
     setPhase('playing');
-  }, [isDailyRound, selectedCategory, roundSize]);
+  }, [isDailyRound, selectedCategory, roundSize, duel, startDuelRound]);
 
   const handleChooseCategory = useCallback(() => {
     tapLight();
@@ -1271,9 +1366,11 @@ export default function TriviaScreen() {
         />
       )}
 
-      {phase === 'playing' && selectedCategory && questions.length > 0 && (
+      {phase === 'playing' && selectedCategory && (duel || questions.length > 0) && (
         <QuizPlayer
           questions={questions}
+          duel={duel}
+          timerPolicy={duel ? 'run' : undefined}
           category={selectedCategory}
           isCreole={isCreole}
           onFinish={handleGameFinish}
@@ -1293,7 +1390,7 @@ export default function TriviaScreen() {
           freezeEarned={freezeEarned}
           onRetry={handleRetry}
           onChooseCategory={handleChooseCategory}
-          onChallenge={challengeIdxs && !sentDuel ? handleChallenge : null}
+          onChallenge={challengeable && !sentDuel ? () => startDuelRound(selectedCategory.id) : null}
           sentDuel={sentDuel}
           isCreole={isCreole}
           intent={intent}

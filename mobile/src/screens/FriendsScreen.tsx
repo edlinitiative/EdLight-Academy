@@ -261,7 +261,30 @@ export default function FriendsScreen() {
               </>
             ) : null}
 
-            <SectionTitle first={!d.incoming.length} title={t('Ajouter un ami', 'Ajoute yon zanmi')} />
+            {/* Your own code first: what a friend types or scans, and what the share button sends. */}
+            <FriendCodeCard code={d.code} onShare={share} t={t} primary={!d.incoming.length} />
+
+            {canImport ? (
+              <>
+                <SectionTitle title={t('Tes contacts', 'Kontak ou')} />
+                {contactsDenied ? (
+                  <EmptyState inline title={t('Accès aux contacts refusé.', 'Ou pa bay aksè ak kontak yo.')}
+                    ctaLabel={t('Ouvrir les réglages', 'Louvri paramèt yo')} ctaVariant="primary" onCta={() => { setContactsDenied(false); Linking.openSettings(); }} />
+                ) : contactMatches === null ? (
+                  <Button label={t('Trouver mes amis', 'Jwenn zanmi mwen yo')} variant="secondary" fullWidth loading={importing} onPress={findFromContacts} />
+                ) : contactMatches.length === 0 ? (
+                  <EmptyState inline title={t('Aucun nouvel ami dans tes contacts.', 'Pa gen nouvo zanmi nan kontak ou.')}
+                    ctaLabel={t('Inviter un ami', 'Envite yon zanmi')} ctaVariant="primary" onCta={share} />
+                ) : contactMatches.map((m) => (
+                  <FriendRow key={m.uid} card={m} t={t} meta={m.school} testID={`contact-${m.uid}`}
+                    right={m.relation === 'outgoing' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Envoyée', 'Voye')}</Text>
+                      : <RowAction label={m.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone={m.relation === 'incoming' ? 'filled' : 'accent'} disabled={busy !== null} onPress={() => add(m, 'contact')} />} />
+                ))}
+                {contactNote ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 }}>{contactNote}</Text> : null}
+              </>
+            ) : null}
+
+            <SectionTitle title={t('Ajouter avec un code', 'Ajoute ak yon kòd')} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput
                 value={codeInput}
@@ -287,29 +310,6 @@ export default function FriendsScreen() {
                   : <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('N’accepte pas d’invitations', 'Pa aksepte envitasyon')}</Text>} />
             ) : null}
 
-            {/* Your own code (+ its QR): the thing a friend types or scans, and what the share button sends. */}
-            <FriendCodeCard code={d.code} onShare={share} t={t} />
-
-            {canImport ? (
-              <>
-                <SectionTitle title={t('Tes contacts', 'Kontak ou')} />
-                {contactsDenied ? (
-                  <EmptyState inline title={t('Accès aux contacts refusé.', 'Ou pa bay aksè ak kontak yo.')}
-                    ctaLabel={t('Ouvrir les réglages', 'Louvri paramèt yo')} ctaVariant="primary" onCta={() => { setContactsDenied(false); Linking.openSettings(); }} />
-                ) : contactMatches === null ? (
-                  <Button label={t('Trouver mes amis', 'Jwenn zanmi mwen yo')} fullWidth loading={importing} onPress={findFromContacts} />
-                ) : contactMatches.length === 0 ? (
-                  <EmptyState inline title={t('Aucun nouvel ami dans tes contacts.', 'Pa gen nouvo zanmi nan kontak ou.')}
-                    ctaLabel={t('Inviter un ami', 'Envite yon zanmi')} ctaVariant="primary" onCta={share} />
-                ) : contactMatches.map((m) => (
-                  <FriendRow key={m.uid} card={m} t={t} meta={m.school} testID={`contact-${m.uid}`}
-                    right={m.relation === 'outgoing' ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{t('Envoyée', 'Voye')}</Text>
-                      : <RowAction label={m.relation === 'incoming' ? t('Accepter', 'Aksepte') : t('Ajouter', 'Ajoute')} tone={m.relation === 'incoming' ? 'filled' : 'accent'} disabled={busy !== null} onPress={() => add(m, 'contact')} />} />
-                ))}
-                {contactNote ? <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 8 }}>{contactNote}</Text> : null}
-              </>
-            ) : null}
-
             <SectionTitle title={t('Tes amis', 'Zanmi ou')} note={d.friends.length ? String(d.friends.length) : undefined} />
             {d.friends.length ? d.friends.map((fr) => (
               <FriendRow key={fr.uid} card={fr} t={t} meta={fr.school} testID={`friend-${fr.uid}`} onLongPress={() => friendMenu(fr)}
@@ -321,8 +321,7 @@ export default function FriendsScreen() {
                 } />
             )) : (
               <EmptyState inline illustration={artFor('amis.vide')}
-                title={t('Ajoute tes amis pour vous défier.', 'Ajoute zanmi ou pou nou defye youn lòt.')}
-                ctaLabel={t('Partager mon code', 'Pataje kòd mwen')} onCta={share} />
+                title={t('Ajoute tes amis pour vous défier.', 'Ajoute zanmi ou pou nou defye youn lòt.')} />
             )}
 
             {f.suggestions.length ? (

@@ -19,6 +19,8 @@
  * Everything here is free of React and Firebase so it can be unit-tested.
  */
 
+import { duelWinner } from '../../shared/duelPlay';
+
 export interface DuelQuestion {
   q: string;
   qHt?: string;
@@ -129,10 +131,12 @@ export interface DuelLike {
   code: string;
   challengerUid: string;
   challengerScore: number;
+  /** Speed points, on duels the server timed. */
+  challengerPoints?: number;
   total: number;
   expiresAt: number;
   status: 'open' | 'played';
-  opponent: { uid: string; name: string | null; score: number; playedAt: number; avatar?: string } | null;
+  opponent: { uid: string; name: string | null; score: number; points?: number; playedAt: number; avatar?: string } | null;
 }
 
 export type DuelOutcome = 'won' | 'lost' | 'tie';
@@ -145,12 +149,10 @@ export type DuelOutcome = 'won' | 'lost' | 'tie';
  */
 export function outcomeFor(c: DuelLike, uid: string | null | undefined): DuelOutcome | null {
   if (!c.opponent || !uid) return null;
-  const mine = uid === c.challengerUid ? c.challengerScore : uid === c.opponent.uid ? c.opponent.score : null;
-  const theirs = uid === c.challengerUid ? c.opponent.score : c.challengerScore;
-  if (mine == null) return null;
-  if (mine > theirs) return 'won';
-  if (mine < theirs) return 'lost';
-  return 'tie';
+  const side = uid === c.challengerUid ? 'challenger' : uid === c.opponent.uid ? 'opponent' : null;
+  if (!side) return null;
+  const winner = duelWinner({ score: c.challengerScore, points: c.challengerPoints }, c.opponent);
+  return winner === 'tie' ? 'tie' : winner === side ? 'won' : 'lost';
 }
 
 export type DuelState =

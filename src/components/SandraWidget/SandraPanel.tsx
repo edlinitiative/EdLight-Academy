@@ -43,6 +43,33 @@ function ExplanationFeedback({ id, lang }: { id: string; lang: 'fr' | 'ht' }) {
   );
 }
 
+/** "Signaler" under a reply: one tap, a plain text line. */
+function ReportReply({ reply, prompt, lang }: { reply: string; prompt?: string; lang: 'fr' | 'ht' }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const report = async () => {
+    setState('sending');
+    try {
+      const res = await authedFetch('/api/sandra-safety', {
+        action: 'report',
+        replyText: reply,
+        ...(prompt ? { prompt } : {}),
+        conversationId: readConvId() ?? '',
+      });
+      setState(res.ok ? 'sent' : 'idle');
+    } catch {
+      setState('idle');
+    }
+  };
+  if (state === 'sent') {
+    return <div className="sandra-report" role="status">{lang === 'ht' ? 'Siyale' : 'Signalé'}</div>;
+  }
+  return (
+    <button type="button" className="sandra-report" disabled={state === 'sending'} onClick={report}>
+      {lang === 'ht' ? 'Siyale' : 'Signaler'}
+    </button>
+  );
+}
+
 type ChatError =
   | { kind: 'generic'; retryText: string; retryCid?: string } // network / 5xx — offer retry
   | { kind: 'limit'; message: string }     // 429 — show the server's message
@@ -386,6 +413,11 @@ export default function SandraPanel({ open, onClose }: SandraPanelProps) {
                 {m.explanationId ? (
                   <ExplanationFeedback id={m.explanationId} lang={i18n.language === 'ht' ? 'ht' : 'fr'} />
                 ) : null}
+                <ReportReply
+                  reply={m.text}
+                  prompt={messages[i - 1]?.role === 'user' ? messages[i - 1].text : undefined}
+                  lang={i18n.language === 'ht' ? 'ht' : 'fr'}
+                />
               </div>
             </div>
           ),

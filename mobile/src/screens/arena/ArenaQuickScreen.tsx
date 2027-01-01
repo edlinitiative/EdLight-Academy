@@ -23,6 +23,7 @@ import arenaHaptics from '../../components/arena/arenaHaptics';
 import { arenaBoard as C, arenaType } from '../../theme/arenaTheme';
 import { fonts } from '../../theme/theme';
 import Icon from '../../components/ui/Icon';
+import { useCompetitiveRound } from '../../services/assessmentLock';
 
 type Phase = 'play' | 'result';
 
@@ -37,6 +38,7 @@ export default function ArenaQuickScreen() {
   const { recordActivity } = useStreak();
 
   const [phase, setPhase] = useState<Phase>('play');
+  useCompetitiveRound(phase === 'play');
   const [round, setRound] = useState<PreparedQuestion[]>(() => prepareMixedQuestions(QUICK_ROUND_SIZE));
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<{ score: number; total: number; xp: number | null } | null>(null);

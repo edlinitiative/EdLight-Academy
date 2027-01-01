@@ -78,14 +78,12 @@ export function useOpenProfile() {
   }, [navigation]);
 }
 
-/** The EdLight mark (the bulb) and name, top left on Accueil. */
-export function Wordmark({ size = 20 }: { size?: number }) {
+/** The official EdLight lockup (bulb + lettering), top left on Accueil. */
+export function Wordmark({ height = 34 }: { height?: number }) {
   const { colors, isDark } = useTheme();
-  const mark = Math.round(size * 1.7);
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel="EdLight" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-      <Image source={require('../../../assets/logo.png')} accessible={false} style={{ width: mark, height: mark, tintColor: isDark ? colors.ink : colors.azure }} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ flexShrink: 1, fontFamily: fonts.heading, fontSize: size, lineHeight: Math.round(size * 1.3), letterSpacing: -0.4, color: colors.ink }}>EdLight</Text>
+    <View accessible accessibilityRole="header" accessibilityLabel="EdLight" style={{ flexShrink: 1 }}>
+      <Image source={require('../../../assets/logo-lockup.png')} accessible={false} resizeMode="contain" style={{ height, width: Math.round(height * (600 / 213)), tintColor: isDark ? colors.ink : undefined }} />
     </View>
   );
 }

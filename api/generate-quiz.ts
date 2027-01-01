@@ -143,7 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       {
         role: 'system',
         content:
-          'You are a quiz generator for EdLight Academy. Produce a single multiple-choice math question suitable for the given topic and level. Output JSON only.',
+          'You are a quiz generator for EdLight Academy. Produce a single multiple-choice math question suitable for the given topic and level. School content only, suitable for minors: if the topic is not a school topic, write an algebra question instead. Output JSON only.',
       },
       {
         role: 'user',
