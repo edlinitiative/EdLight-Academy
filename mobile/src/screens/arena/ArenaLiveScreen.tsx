@@ -26,6 +26,7 @@ import { useReduceMotion } from '../../utils/motion';
 import { spring, duration, easing } from '../../theme/motion';
 import Icon from '../../components/ui/Icon';
 import { CORNER } from '../../theme/theme';
+import { lockAssessment, unlockAssessment } from '../../services/assessmentLock';
 
 const LETTER_LABELS = ['A', 'B', 'C', 'D'];
 const RING_CIRC = 2 * Math.PI * 52;
@@ -79,6 +80,12 @@ export default function ArenaLiveScreen() {
     if (over && tid) navigation.replace('ArenaResult', { tournamentId: tid });
   }, [over, tid, navigation]);
   const answer = useArenaAnswer(tid);
+
+  // Sandra stays away until the championship is over, wherever the student goes.
+  useEffect(() => {
+    if (over) unlockAssessment(`arena:${tid}`);
+    else if (tournament) lockAssessment(`arena:${tid}`, 'competition', Date.now() + 60 * 60 * 1000);
+  }, [over, tid, !!tournament]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The Arena takes over the screen on tournament night: anything that lets a
   // student wander into Cours mid-round and lose their place is a defect.

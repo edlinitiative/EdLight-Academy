@@ -37,6 +37,8 @@ export default function LeaderboardScreen({ onClose }: { onClose: () => void }) 
 
       <ScrollView
         style={{ flex: 1 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={[
           { paddingHorizontal: 20, paddingBottom: isGuest ? actionBarSpace(insets.bottom, false) : view.scope === 'national' ? 84 + insets.bottom : 40, paddingTop: 4, gap: 28 },
           centerColumn,

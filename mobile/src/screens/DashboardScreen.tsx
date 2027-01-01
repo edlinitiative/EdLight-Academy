@@ -4,7 +4,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tabBarSpace } from '../navigation/tabBarSpace';
 import { useNavigation, useScrollToTop, useIsFocused } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { Search as SearchIcon, MessageCircle, Flame, Trophy, Play, RotateCcw, Dumbbell } from 'lucide-react-native';
+import { Search as SearchIcon, Flame, Trophy, Play, RotateCcw, Dumbbell } from 'lucide-react-native';
 import { Fill, TextLink, IconStat } from '../components/bd';
 import FloatingPrimary, { FLOATING_PRIMARY_HEIGHT } from '../components/ui/FloatingPrimary';
 import GuestPrompt from '../components/ui/GuestPrompt';
@@ -17,6 +17,7 @@ import { lessonStills, courseStills } from '../components/courses/coursData';
 import useStore from '../contexts/store';
 import { useCourses } from '../hooks/useData';
 import { useStreak } from '../hooks/useStreak';
+import StreakSheet from '../components/home/StreakSheet';
 import { useAllProgress } from '../hooks/useProgress';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import PressableScale from '../components/ui/PressableScale';
@@ -86,6 +87,7 @@ import { useExamScope } from '../hooks/useAskedChapters';
 import { useTodayFocus, isTodayChapter } from '../hooks/useTodayFocus';
 import { planDayTitle, durationLabel as planDuration, mySubjectsRail } from '../components/home/accueil';
 import { Wordmark, AvatarButton } from '../components/ui/ScreenHeader';
+import SandraFab from '../components/SandraFab';
 import { useStudentSubjects } from '../hooks/useStudentSubjects';
 import FriendsHeaderButton from '../components/friends/FriendsHeaderButton';
 
@@ -395,6 +397,7 @@ export default function DashboardScreen() {
   // tabs (bd Title), then the real stats.
   const firstName = String(user?.name || user?.displayName || '').trim().split(/\s+/)[0] || '';
   const streakDays = streak?.currentStreak ?? 0;
+  const [streakOpen, setStreakOpen] = React.useState(false);
   // Streak row (A): this week's dots, the flame count, and the weekly rank
   // when the board holds this week's entry — real data only, never a guess.
   const rank = myEntry && !showingLastWeek && myRank ? Number(myRank) : null;
@@ -1062,14 +1065,14 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={colors.azure} colors={[colors.azure]} />
         }
       >
-        {/* 1. Header (Ted: no greeting): EdLight left, Sandra + search + the avatar right, then the week. */}
+        {/* 1. Header (Ted: no greeting): EdLight left, search + friends + the avatar right (Sandra floats, TF 2026-12-31), then the week. */}
         <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Wordmark />
               {/* Real data only (P4-R3): no flame for a 0-day streak; the rank when this week's board has it. */}
               {user?.uid && streakDays >= 1 ? (
-                <IconStat size={17} icon={Flame} value={streakDays}
+                <IconStat size={17} icon={Flame} value={streakDays} onPress={() => { tapLight(); setStreakOpen(true); }}
                   accessibilityLabel={streakDays === 1 ? t('Série : 1 jour', 'Seri : 1 jou') : t(`Série : ${streakDays} jours`, `Seri : ${streakDays} jou`)} />
               ) : null}
               {user?.uid && rank ? (
@@ -1080,7 +1083,6 @@ export default function DashboardScreen() {
               ) : null}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -11 }}>
-              {iconButton(() => (navigation as any).navigate('Sandra'), 'Sandra', <MessageCircle size={22} color={colors.ink} strokeWidth={1.75} />)}
               {iconButton(() => navigation.getParent()?.navigate('Search'), t('Rechercher', 'Chèche'), <SearchIcon size={22} color={colors.ink} strokeWidth={1.75} />)}
               {/* Mes amis (R6): signed-in only, badge = requests waiting. */}
               <FriendsHeaderButton />
@@ -1188,6 +1190,14 @@ export default function DashboardScreen() {
           />
         </Animated.View>
       ) : null}
+      {/* Sandra floats (TF 2026-12-31: the top was crowded); stacked above the next-step button when it shows. */}
+      {firstRunDialog && !isAuthenticated ? null : (
+        <SandraFab
+          onPress={() => (navigation as any).navigate('Sandra')}
+          bottomOffset={tabBarSpace(insets.bottom) + (barPrimary && pastToday ? FLOATING_PRIMARY_HEIGHT + 12 : 0)}
+        />
+      )}
+      {streak ? <StreakSheet visible={streakOpen} streak={streak} isCreole={isCreole} onClose={() => setStreakOpen(false)} /> : null}
     </SafeAreaView>
   );
 }

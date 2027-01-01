@@ -26,6 +26,7 @@ import { sectionTask, practiceTask, contextOf } from '../utils/questionContext';
 import { gradeExamPendingEssays } from '../../../shared/essayRegrade';
 import { startEssayGrading } from '../services/essayGrading';
 import { loadExamAttemptDraft, saveExamAttemptDraft, commitExamSubmission } from '../services/examAttempts';
+import { lockAssessment, unlockAssessment } from '../services/assessmentLock';
 import { recordPlanEvent } from '../services/planEvents';
 import { examDraftKey, readLocalExamDraft, pickResumeDraft, draftPosition, settleWithin, matchesContentVersion, contentVersionStamp } from '../../../shared/examDraft';
 import { examSubmitOpId } from '../../../shared/offlineExamSync';
@@ -787,6 +788,16 @@ export default function ExamTakeScreen() {
     setRetryCount((n) => n + 1);
   }, []);
 
+  // Sandra stays away from an open paper, including after leaving this screen.
+  // Practice sets are not exams (they carry "Explique-moi"). The lock outlives
+  // the screen and expires by itself.
+  useEffect(() => {
+    if (!examReady || phase !== 'questions' || submittedRef.current) return;
+    if (exam?.daily || exam?.diagnostic || exam?.practice || practiceKindOf(examId) || isDailyExamId(examId)) return;
+    const left = (secondsLeftRef.current ?? 0) * 1000;
+    lockAssessment(`exam:${examId}`, 'exam', Date.now() + Math.max(30 * 60 * 1000, left));
+  }, [examReady, phase, examId, answers, currentIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-save draft every 10s (only while actually taking the exam)
   useEffect(() => {
     if (!draftOwner || questions.length === 0 || phase !== 'questions') return;
@@ -959,6 +970,7 @@ export default function ExamTakeScreen() {
     setSubmitting(true);
     // Block any pending / final autosave from reverting the doc to in_progress.
     submittedRef.current = true;
+    unlockAssessment(`exam:${examId}`);
     if (draftTimer.current) clearTimeout(draftTimer.current);
     // Make sure the local mirror holds the final answers. It is NOT removed
     // until the account acknowledges the result: this app's Firestore cache is

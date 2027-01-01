@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, Platform, ActionSheetIOS, Alert, Share } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Platform, ActionSheetIOS, Alert, Share } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withDelay, withSpring, withTiming, withRepeat, withSequence, cancelAnimation } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useReduceMotion } from '../utils/motion';
-import { Trophy, Pencil, ShieldCheck, ChevronDown, Share2 } from 'lucide-react-native';
+import { Trophy, Pencil, ShieldCheck, ChevronDown, Share2, Search, X } from 'lucide-react-native';
 import { Segmented } from './bd';
 import { displaySchoolName } from './arena/schoolName';
 import ShareCardCapture, { type ShareCardCaptureHandle } from './share/ShareCardCapture';
@@ -18,7 +18,8 @@ import useStore from '../contexts/store';
 import { useTheme, typeScale, fonts } from '../theme/theme';
 import { arenaBoard as NC } from '../theme/arenaTheme';
 import { Avatar as FaceAvatar, SchoolCrest } from './arena/art';
-import { aggregateBy, normalizeName, type GroupField, type GroupRanking } from '../../../shared/leaderboardAgg';
+import { aggregateBy, normalizeName, TEAM_SIZE, type GroupField, type GroupRanking, type RaceStanding } from '../../../shared/leaderboardAgg';
+import { schoolBoardRace, topWithNeighbours, searchSchools } from '../utils/schoolBoard';
 import { tapLight } from '../utils/haptics';
 import { logInviteSent } from '../services/referralService';
 import ChampionMedallion from './celebration/ChampionMedallion';
@@ -186,8 +187,10 @@ function EntryRow({ entry, isMe, compact = false, delta = 0 }: { entry: any; isM
 
 /** A ranked collective (school/city) with tap-to-expand member drill-down. */
 function GroupRow({
-  group, isMine, open, onToggle, myUid, field,
+  group, isMine, open, onToggle, myUid, field, school,
 }: {
+  /** The school race standing: the row then shows its place and best-five score. */
+  school?: { place: number; score: number; note?: string };
   group: GroupRanking;
   isMine: boolean;
   open: boolean;
@@ -200,6 +203,11 @@ function GroupRow({
   const t = (fr: string, ht: string) => (language === 'ht' ? ht : fr);
   const memberWord = group.members === 1 ? t('élève', 'elèv') : t('élèves', 'elèv');
   const label = field === 'school' ? displaySchoolName(group.label) : group.label;
+  const rank = school ? school.place : group.rank;
+  const score = school ? school.score : group.totalXp;
+  const sub = school ? school.note : `${group.members} ${memberWord} / ${t('moy.', 'mwayèn')} ${nf(group.avgXp)} XP`;
+  // A school's score is its best five, so the drill-down lists those five.
+  const shown = school ? [...group.topMembers].sort((a, b) => b.xp - a.xp).slice(0, TEAM_SIZE) : group.topMembers;
   return (
     <View>
       <TouchableOpacity
@@ -207,10 +215,12 @@ function GroupRow({
         activeOpacity={0.7}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${t('Rang', 'Ran')} ${group.rank}, ${label}, ${group.totalXp} XP, ${group.members} ${memberWord}`}
+        accessibilityLabel={school
+          ? `${t('Rang', 'Ran')} ${rank}, ${label}${isMine ? t(' (toi)', ' (ou)') : ''}, ${score} XP${school.note ? `, ${school.note}` : ''}`
+          : `${t('Rang', 'Ran')} ${rank}, ${label}, ${score} XP, ${group.members} ${memberWord}`}
         style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, minHeight: 56 }}
       >
-        <RankChip rank={group.rank} />
+        <RankChip rank={rank} />
         {/* Schools wear their crest; cities and departments keep the column empty so names align. */}
         <View style={{ width: G_FACE, marginRight: G_GAP, alignItems: 'center' }}>
           {field === 'school' ? <SchoolCrest name={group.label} size={32} shape="heater" /> : null}
@@ -219,12 +229,14 @@ function GroupRow({
           <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, letterSpacing: -0.2, color: isMine ? colors.azure : colors.ink }} numberOfLines={2}>
             {label}{isMine ? t(' (toi)', ' (ou)') : ''}
           </Text>
-          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
-            {group.members} {memberWord} / {t('moy.', 'mwayèn')} {nf(group.avgXp)} XP
-          </Text>
+          {sub ? (
+            <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
         </View>
         <Text style={{ fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'], textAlign: 'right' }}>
-          {nf(group.totalXp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
+          {nf(score)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}> XP</Text>
         </Text>
         <View style={{ width: G_CHEV, alignItems: 'flex-end' }}>
           <Icon as={ChevronDown} size="md" color={colors.faint} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
@@ -232,7 +244,7 @@ function GroupRow({
       </TouchableOpacity>
       {open && (
         <View style={{ paddingBottom: 8 }}>
-          {group.topMembers.map((m, i) => {
+          {shown.map((m, i) => {
             const isMe = m.uid === myUid;
             return (
               <View key={m.uid || i} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
@@ -259,6 +271,11 @@ function GroupRow({
   );
 }
 
+/** "2/5 joueurs" for a school still short of a team; nothing once it has five. */
+function playersShort(s: RaceStanding, t: (fr: string, ht: string) => string): string | undefined {
+  return s.qualified ? undefined : `${s.members}/${TEAM_SIZE} ${t('joueurs', 'jwè')}`;
+}
+
 /** Ordinal place wording, so the medal state is never conveyed by colour alone. */
 function placeLabel(rank: number, t: (fr: string, ht: string) => string): string {
   if (rank === 1) return t('1re place', '1ye plas');
@@ -276,7 +293,7 @@ function placeLabel(rank: number, t: (fr: string, ht: string) => string): string
  * pedestals rise 3rd → 2nd → 1st, faces drop in with a small overshoot, XP
  * counts up. Reduce Motion → everything at rest, no motion.
  */
-type PodiumItem = { key: string; rank: 1 | 2 | 3; name: string; xp: number; face: React.ReactNode; isMe?: boolean; unit?: string };
+type PodiumItem = { key: string; rank: 1 | 2 | 3; name: string; xp: number; face: React.ReactNode; isMe?: boolean; unit?: string; note?: string };
 
 const PODIUM_GEO = {
   1: { ped: 72, face: 64, ring: '#E8B931', grad: ['#D6E2F5', '#BFD0EC'] as const, dark: ['#22345A', '#1A2A4A'] as const, delay: 240 },
@@ -348,7 +365,7 @@ function PodiumStep({ item, place, playKey, t }: { item: PodiumItem | null; plac
   return (
     <View
       accessible
-      accessibilityLabel={ghost ? `${placeLabel(place, t)}, ${t('à prendre', 'pou pran')}` : `${placeLabel(place, t)}, ${item!.name}${item!.isMe ? t(' (toi)', ' (ou)') : ''}, ${item!.xp} ${item!.unit ?? 'XP'}`}
+      accessibilityLabel={ghost ? `${placeLabel(place, t)}, ${t('à prendre', 'pou pran')}` : `${placeLabel(place, t)}, ${item!.name}${item!.isMe ? t(' (toi)', ' (ou)') : ''}, ${item!.xp} ${item!.unit ?? 'XP'}${item!.note ? `, ${item!.note}` : ''}`}
       style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}
     >
       <Animated.View style={[{ alignItems: 'center' }, faceStyle]}>
@@ -366,6 +383,9 @@ function PodiumStep({ item, place, playKey, t }: { item: PodiumItem | null; plac
           <Text style={{ fontFamily: fonts.heading, fontSize: 15, lineHeight: 20, color: colors.ink, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
             {nf(xp)}<Text style={{ fontFamily: fonts.regular, fontSize: 13, color: colors.muted }}>{` ${item!.unit ?? 'XP'}`}</Text>
           </Text>
+        ) : null}
+        {item?.note ? (
+          <Text style={{ fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted, fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>{item.note}</Text>
         ) : null}
       </Animated.View>
       {/* The pedestal rises from below a clip line (transform only). */}
@@ -618,6 +638,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
   const [period, setPeriod] = useState<BoardPeriod>('week');
   const [scope, setScope] = useState<BoardScope>(initialScope);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const { entries, myEntry, myRank, isLoading, isError, refetch, showingLastWeek, deltas } = useLeaderboard(maxRows, compact ? 'week' : period);
   const { profile, isAuthed } = useTrivia();
   const [showJoin, setShowJoin] = useState(false);
@@ -654,6 +675,16 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
     if (!collectiveField) return [];
     return serverGroups.length ? serverGroups : aggregateBy(entries, collectiveField, 50);
   }, [collectiveField, serverGroups, entries]);
+  // École ranks by the school race (best five), not by total XP. While the
+  // server is still answering, nothing is ranked from the partial local list.
+  const isSchool = collectiveField === 'school';
+  const { race, partial } = useMemo(
+    () => (isSchool && !(collLoading && !serverGroups.length)
+      ? schoolBoardRace(serverGroups, () => aggregateBy(entries, 'school', 50))
+      : { race: [] as RaceStanding[], partial: false }),
+    [isSchool, collLoading, serverGroups, entries],
+  );
+  const groupCount = isSchool ? race.length : groups.length;
   const myGroupKey = useMemo(() => {
     if (!collectiveField) return null;
     const mine = collectiveField === 'school' ? mySchool : collectiveField === 'city' ? myCity : myDepartment;
@@ -668,6 +699,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
   const changeScope = (next: BoardScope) => {
     setScope(next);
     setExpandedKey(null);
+    setQuery('');
     onViewChange?.({ period, scope: next });
   };
 
@@ -905,23 +937,109 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
     );
   }
 
+  // École: a search field over every school, then the top ten and, when yours
+  // is further down, your school between its two neighbours.
+  const renderSchoolBoard = () => {
+    const searching = !partial && query.trim().length > 0;
+    const school = mySchool || (myEntry as any)?.school;
+    const { top, around, gap } = topWithNeighbours(race, school);
+    const found = searching ? searchSchools(race, query) : [];
+    const mineKey = normalizeName(school);
+    const source = partial ? aggregateBy(entries, 'school', 50) : serverGroups;
+    const byKey = new Map(source.map((g) => [g.key, g]));
+    const note = (s: RaceStanding) => (partial ? undefined : playersShort(s, t));
+    const row = (s: RaceStanding) => (
+      <GroupRow
+        key={s.key}
+        group={byKey.get(s.key)!}
+        school={{ place: s.place, score: s.teamXp, note: note(s) }}
+        isMine={s.key === mineKey}
+        open={expandedKey === s.key}
+        onToggle={() => setExpandedKey(expandedKey === s.key ? null : s.key)}
+        myUid={myUid}
+        field="school"
+      />
+    );
+    return (
+      <>
+        {!partial ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginBottom: 16, paddingLeft: 12, borderRadius: CORNER, backgroundColor: colors.surface }}>
+            <Icon as={Search} size="sm" color={colors.muted} />
+            <TextInput
+              testID="school-search"
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('Chercher une école', 'Chèche yon lekòl')}
+              placeholderTextColor={colors.muted}
+              accessibilityLabel={t('Chercher une école', 'Chèche yon lekòl')}
+              autoCorrect={false}
+              returnKeyType="search"
+              style={{ flex: 1, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 15, color: colors.ink }}
+            />
+            {query ? (
+              <TouchableOpacity testID="school-search-clear" onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel={t('Effacer', 'Efase')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon as={X} size="sm" color={colors.muted} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+        {searching ? (
+          found.length ? found.map(row) : (
+            <Text style={{ paddingVertical: 16, textAlign: 'center', fontFamily: fonts.regular, fontSize: 15, color: colors.muted }}>
+              {t('Aucune école trouvée', 'Nou pa jwenn lekòl la')}
+            </Text>
+          )
+        ) : (
+          <>
+            <AnimatedPodium
+              playKey={`${scope}-${period}`}
+              t={t}
+              items={top.slice(0, 3).map((s, i) => ({
+                key: s.key, rank: (i + 1) as 1 | 2 | 3, name: displaySchoolName(s.label), xp: s.teamXp,
+                note: note(s), isMe: s.key === mineKey,
+                face: <SchoolCrest name={s.label} size={i === 0 ? 52 : 44} shape="heater" />,
+              }))}
+            />
+            {top.slice(3).map(row)}
+            {gap ? (
+              <Text testID="school-gap" accessibilityElementsHidden importantForAccessibility="no" style={{ width: G_RANK, textAlign: 'right', fontFamily: fonts.heading, fontSize: 15, color: colors.faint }}>···</Text>
+            ) : null}
+            {around.map(row)}
+          </>
+        )}
+        {!mySchool && isAuthed ? (
+          <TouchableOpacity accessibilityRole="button"
+            onPress={() => setShowJoin(true)}
+            activeOpacity={0.7}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, alignSelf: 'center', minHeight: 44 }}
+          >
+            <Icon as={Pencil} size="xs" color={colors.azure} />
+            <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
+              {t('Ajoute ton école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </>
+    );
+  };
+
   return (
     <View style={cardStyle}>
       {header}
       {/* Compact (Home): the period, incl. the last-week fallback, is in Home's section head. */}
       {collectiveField ? (
-        groups.length > 0 ? (
+        groupCount > 0 ? (
           <>
+            {isSchool ? renderSchoolBoard() : (
+            <>
             <AnimatedPodium
               playKey={`${scope}-${period}`}
               t={t}
               items={groups.slice(0, 3).map((g, i) => ({
                 key: g.key, rank: (i + 1) as 1 | 2 | 3,
-                name: collectiveField === 'school' ? displaySchoolName(g.label) : g.label,
+                name: g.label,
                 xp: Number(g.totalXp) || 0, isMe: myGroupKey != null && g.key === myGroupKey,
-                face: collectiveField === 'school'
-                  ? <SchoolCrest name={g.label} size={i === 0 ? 52 : 44} shape="heater" />
-                  : <InitialDisc label={g.label} size={i === 0 ? 64 : 56} />,
+                face: <InitialDisc label={g.label} size={i === 0 ? 64 : 56} />,
               }))}
             />
             {groups.slice(3).map((g) => (
@@ -935,6 +1053,8 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
                 field={collectiveField}
               />
             ))}
+            </>
+            )}
             {!myGroupKey && isAuthed && (
               <TouchableOpacity accessibilityRole="button"
                 onPress={() => setShowJoin(true)}
@@ -943,9 +1063,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
               >
                 <Icon as={Pencil} size="xs" color={colors.azure} />
                 <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.azure }}>
-                  {scope === 'school'
-                    ? t('Ajoute ton école pour y figurer', 'Ajoute lekòl ou pou parèt ladan l')
-                    : scope === 'city'
+                  {scope === 'city'
                     ? t('Ajoute ta ville pour y figurer', 'Ajoute vil ou pou parèt ladan l')
                     : t('Ajoute ton département pour y figurer', 'Ajoute depatman ou pou parèt ladan l')}
                 </Text>
@@ -1004,7 +1122,7 @@ function BoardBody({ compact = false, maxRows = 10, onViewChange, initialScope =
         </>
       )}
       {/* Few rows: a quiet invitation instead of dead space. */}
-      {!compact && (collectiveField ? groups.length > 0 && groups.length < 6 : displayList.length > 3 && displayList.length < 6) ? (
+      {!compact && !query.trim() && (collectiveField ? groupCount > 0 && groupCount < 6 : displayList.length > 3 && displayList.length < 6) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, paddingVertical: 12 }}>
           <Text style={{ flex: 1, fontFamily: fonts.regular, fontSize: 15, lineHeight: 20, color: colors.muted }}>
             {scope === 'school'

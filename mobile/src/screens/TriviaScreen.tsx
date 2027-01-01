@@ -57,6 +57,7 @@ import useNightStatusBar from '../components/arena/useNightStatusBar';
 import { intentPlan, parseTriviaIntent, pickerCopy, resultPrimary, roundSizeFor, type TriviaIntent } from '../utils/triviaIntent';
 import { CORNER } from '../theme/theme';
 import Icon from '../components/ui/Icon';
+import { useCompetitiveRound } from '../services/assessmentLock';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -874,6 +875,7 @@ export default function TriviaScreen() {
   const toggleAuthModal = useStore((s) => s.toggleAuthModal);
 
   const [phase, setPhase] = useState<TriviaPhase>('hub');
+  useCompetitiveRound(phase === 'playing' || phase === 'arcade');
   // Practice or friend challenge — carried from the host to the result (M1).
   const [intent, setIntent] = useState<TriviaIntent>('practice');
   // Mes amis › Défier hands over the friend (uid + alias) with intent 'challenge'.

@@ -37,6 +37,7 @@ import { fonts } from '../../theme/theme';
 import { useReduceMotion } from '../../utils/motion';
 import AppIcon from '../../components/ui/Icon';
 import { CORNER } from '../../theme/theme';
+import { useCompetitiveRound } from '../../services/assessmentLock';
 
 type Phase = 'map' | 'play' | 'result';
 type T = (fr: string, ht: string) => string;
@@ -90,6 +91,7 @@ export default function ArenaStoryScreen() {
   const row = chapterRow(progress, chapterIdx);
 
   const [phase, setPhase] = useState<Phase>('map');
+  useCompetitiveRound(phase === 'play');
   const [stageIdx, setStageIdx] = useState(0);
   const [round, setRound] = useState<PreparedQuestion[]>([]);
   const [nonce, setNonce] = useState(0);

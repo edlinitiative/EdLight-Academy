@@ -360,7 +360,7 @@ export default function JeuxHub({ onSelectGame, onStartTrivia, onStartDaily, onR
       {/* ── Classement — the race, then the shared board, embedded ── */}
       {tab === 'classement' && (
         <>
-          <ScrollView contentContainerStyle={[scrollPad, { paddingHorizontal: 20, paddingTop: 0 }]} showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+          <ScrollView contentContainerStyle={[scrollPad, { paddingHorizontal: 20, paddingTop: 0 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
             <View style={{ marginHorizontal: -20, marginBottom: 8 }}>{band}</View>
             {/* r8: the board's scope row carries its own 8pt top gap (second-level switch). */}
             <View style={{ gap: 24 }}>

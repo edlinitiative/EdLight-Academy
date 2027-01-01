@@ -39,8 +39,9 @@ import useStore from '../contexts/store';
 import { useTrivia } from '../hooks/useTrivia';
 import {
   sendToSandra, MAX_CHARS, memoryConversation, persistedConversation, newClientMessageId,
-  readTranscript, writeTranscript, type ConversationStore,
+  readTranscript, writeTranscript, reportReply, type ConversationStore,
 } from '../services/sandraService';
+import { LOCK_MESSAGE, useAssessmentLock } from '../services/assessmentLock';
 import { EXPLAIN_DISCLOSURE, type QuestionContext } from '../../../shared/explainContext';
 import { tapLight, tapMedium } from '../utils/haptics';
 import { useReduceMotion } from '../utils/motion';
@@ -250,6 +251,31 @@ function Chip({ label, Icon, onPress, disabled }: { label: string; Icon: any; on
   );
 }
 
+/** "Signaler" under a reply: one tap, a plain text line. */
+function ReportReply({ onReport, isCreole }: { onReport: () => Promise<boolean>; isCreole: boolean }) {
+  const { colors } = useTheme();
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const label = state === 'sent'
+    ? (isCreole ? 'Siyale' : 'Signalé')
+    : (isCreole ? 'Siyale' : 'Signaler');
+  const report = async () => {
+    setState('sending');
+    setState((await onReport()) ? 'sent' : 'idle');
+  };
+  return (
+    <PressableScale
+      onPress={report}
+      disabled={state !== 'idle'}
+      haptic={false}
+      accessibilityRole="button"
+      accessibilityLabel={isCreole ? 'Siyale repons sa a' : 'Signaler cette réponse'}
+      style={{ alignSelf: 'flex-start', marginLeft: 42, marginTop: -10, marginBottom: 10, minHeight: 32, justifyContent: 'center' }}
+    >
+      <Text style={[typeScale.caption, { color: colors.muted, textDecorationLine: state === 'sent' ? 'none' : 'underline' }]}>{label}</Text>
+    </PressableScale>
+  );
+}
+
 // ── main screen ───────────────────────────────────────────────────────────────
 
 export default function SandraScreen({
@@ -309,6 +335,8 @@ export default function SandraScreen({
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
+  // No Sandra while an exam or a game is open (services/assessmentLock).
+  const lock = useAssessmentLock();
   const scrollRef = useRef<ScrollView>(null);
   const scrollToEnd = useCallback(() => {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
@@ -416,7 +444,7 @@ export default function SandraScreen({
   const deliver = useCallback(
     async (raw: string, appendUser: boolean, retryCid?: string) => {
       const text = raw.trim();
-      if (!text || sending) return;
+      if (!text || sending || lock) return;
       const cid = retryCid || newClientMessageId();
 
       setNotice(null);
@@ -451,7 +479,7 @@ export default function SandraScreen({
       scrollToEnd();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sending, lang, isCreole, studentContext, questionContext, conversation],
+    [sending, lock, lang, isCreole, studentContext, questionContext, conversation],
   );
 
   const handleSend = () => {
@@ -496,7 +524,7 @@ export default function SandraScreen({
   useEffect(() => {
     if (!initialAsk || consumedAskRef.current) return;
     consumedAskRef.current = true;
-    if (user) deliver(initialAsk, true);
+    if (user && !lock) deliver(initialAsk, true);
     else setInput(initialAsk);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialAsk, user]);
@@ -552,6 +580,17 @@ export default function SandraScreen({
             <Button label={t('Se connecter', 'Konekte')} onPress={openSignIn} fullWidth />
           </Fill>
         </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (lock) {
+    return (
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        {header}
+        <Text accessibilityRole="alert" style={[typeScale.body, { color: colors.ink, paddingHorizontal: 20, paddingTop: 24 }]}>
+          {LOCK_MESSAGE[lock][lang]}
+        </Text>
       </SafeAreaView>
     );
   }
@@ -613,6 +652,14 @@ export default function SandraScreen({
                     live={i === messages.length - 1}
                   />
                   {m.explanationId ? <ExplanationFeedback id={m.explanationId} lang={isCreole ? 'ht' : 'fr'} /> : null}
+                  <ReportReply
+                    isCreole={isCreole}
+                    onReport={async () => reportReply(
+                      m.text,
+                      messages[i - 1]?.role === 'user' ? messages[i - 1].text : undefined,
+                      await conversation.read(),
+                    )}
+                  />
                 </React.Fragment>
               ),
             )

@@ -9,7 +9,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   Flame, Trophy, Zap, Target, Sprout, Brain, User as UserIcon, Pencil, Settings as SettingsIcon,
   GraduationCap, School, MapPin, BookMarked, Library, Landmark, Share2, Calendar, Clock, Gauge, Layers, Bell,
-  Download,
+  Download, CircleCheck,
 } from 'lucide-react-native';
 import { useIsAmbassador } from '../hooks/useAmbassadors';
 import { AMBASSADOR_LABEL } from '../../../shared/ambassadors';
@@ -27,6 +27,7 @@ import IllustrationTile from '../components/illustrations/IllustrationTile';
 import { artFor } from '../components/illustrations/slots';
 import { gradeShortLabel, ordinal } from '../components/profile/gradeLabel';
 import useStore from '../contexts/store';
+import { updateUserGrade } from '../services/firebase';
 import { useTrivia } from '../hooks/useTrivia';
 import { useStreak } from '../hooks/useStreak';
 import { useLeaderboard, useCollectives } from '../hooks/useLeaderboard';
@@ -86,13 +87,15 @@ const GUTTER = 20;
 const GAP = 28;
 const AVATAR = 72;
 
+const CLASS_CHOICES = ['NS1', 'NS2', 'NS3', 'NS4', '7e', '8e', '9e', 'POSTBAC'];
+
 // Bac séries only (PREFAC is a university track).
 const BAC_TRACKS = ALL_TRACKS.filter((tr) => TRACK_LEVEL[tr.code] === 'baccalaureat');
 
 export default function ProfileScreen() {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
-  const { user, isAuthenticated, language, quizAttempts, progress, grade, track, setGradeChosen, toggleAuthModal, setActiveTab } = useStore();
+  const { user, isAuthenticated, language, quizAttempts, progress, grade, track, setGrade, setGradeChosen, toggleAuthModal, setActiveTab } = useStore();
 
   const isCreole = language === 'ht';
   const t = (fr: string, ht: string) => (isCreole ? ht : fr);
@@ -132,7 +135,7 @@ export default function ProfileScreen() {
   const [goalOpen, setGoalOpen] = useState(false);
   const [schoolPickerOpen, setSchoolPickerOpen] = useState(false);
   const [nameSheetOpen, setNameSheetOpen] = useState(false);
-  const [sheet, setSheet] = useState<null | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes' | 'reminder'>(null);
+  const [sheet, setSheet] = useState<null | 'grade' | 'place' | 'track' | 'subjects' | 'target' | 'score' | 'minutes' | 'reminder'>(null);
   const { choose: chooseSchool, saving: savingSchool } = useChangeSchool(school);
   const { save: saveFullName, saving: savingName } = useSaveFullName();
   const [scrolled, setScrolled] = useState(false);
@@ -190,7 +193,26 @@ export default function ProfileScreen() {
       label={t('Classe', 'Klas')}
       value={gradeLabel || t('Ajouter', 'Ajoute')}
       valueTone={gradeLabel ? 'ink' : undefined}
-      onPress={() => setGradeChosen(false)}
+      onPress={() => setSheet('grade')}
+    />
+  );
+  // TF 2026-12-31 « doesn't allow me to change class »: the first-run welcome
+  // only opens over the tabs (coordinator), and Profil is a root screen above
+  // them, so the class is picked here. Same writers as the welcome.
+  const gradeSheet = (
+    <ProfileOptionSheet
+      visible={sheet === 'grade'}
+      isCreole={isCreole}
+      title={t('Classe', 'Klas')}
+      options={CLASS_CHOICES.map((code) => ({ key: code, label: gradeShortLabel(code, isCreole) ?? code }))}
+      value={grade ? [grade] : []}
+      onSave={([code]) => {
+        if (!code) return;
+        setGrade(code);
+        setGradeChosen(true);
+        if (user?.uid) updateUserGrade(user.uid, code);
+      }}
+      onClose={() => setSheet(null)}
     />
   );
 
@@ -264,14 +286,14 @@ export default function ProfileScreen() {
   ) : null;
   // Rappel (R14/R16): the study reminder, truthful about the permission.
   // Granted: the hour (the same setting as Réglages and Mon plan), a chosen
-  // hour in ink, the 18 h default muted. Never asked: "Activer" in the
+  // hour or the 18 h default in ink (it does ring). Never asked: "Activer" in the
   // accent, tap asks. Denied: "Bloqué" (R18), tap opens the system settings;
   // turned off by choice: "Désactivé", tap opens the hour picker.
   const reminder = useStudyReminderHour();
   const reminderValue = reminder.loaded ? reminder.rowLabel : null;
   const reminderTone = !reminder.loaded ? undefined
     : reminder.permission === 'undetermined' ? 'accent' as const
-      : reminder.permission === 'granted' && reminder.chosen && reminder.hour != null ? 'ink' as const : undefined;
+      : reminder.permission === 'granted' && reminder.hour != null ? 'ink' as const : undefined;
   const onReminder = () => {
     if (reminder.permission === 'undetermined') reminder.ask().catch(() => {});
     else if (reminder.permission === 'denied') Promise.resolve(reminder.openSettings()).catch(() => {});
@@ -280,11 +302,11 @@ export default function ProfileScreen() {
   const reminderRow = (
     <SettingsRow
       icon={Bell}
-      label={t('Rappel', 'Rapèl')}
+      label={t('Rappel d’étude', 'Rapèl etid')}
       value={reminderValue}
       valueTone={reminderTone}
       onPress={onReminder}
-      accessibilityLabel={[t('Rappel', 'Rapèl'), reminderValue,
+      accessibilityLabel={[t('Rappel d’étude', 'Rapèl etid'), reminderValue,
         reminder.loaded && reminder.permission === 'denied' ? t('Ouvre les réglages', 'Louvri paramèt yo') : null].filter(Boolean).join(', ')}
     />
   );
@@ -387,6 +409,7 @@ export default function ProfileScreen() {
           {progressFirst ? null : guestProgress}
         </ScrollView>
 
+        {gradeSheet}
         {minutesSheet}
         {reminderSheet}
         {trackSheet}
@@ -469,7 +492,7 @@ export default function ProfileScreen() {
   ];
   const editField = (f: ProfileField) => {
     if (f === 'name') setNameSheetOpen(true);
-    else if (f === 'grade') setGradeChosen(false);
+    else if (f === 'grade') setSheet('grade');
     else if (f === 'school') openSchoolPicker();
     else if (f === 'avatar') goAvatar();
     else if (f === 'exam') navigation.navigate('StudyPlan');
@@ -636,36 +659,39 @@ export default function ProfileScreen() {
         </View>
 
         {/* Mes progrès (R4; R20: above Mon objectif, progress changes and
-            settings don't): lessons finished. Nothing started: the page's one solid action. */}
-        <View style={{ paddingHorizontal: GUTTER }}>
-          <SectionTitle title={t('Mes progrès', 'Pwogrè mwen')} style={{ marginBottom: 0 }} />
-          {hasEvidence ? (
-            <ValueRow
-              compact
-              iconNode={<IllustrationTile name={artFor('profil.progression')} size={40} />}
-              title={<Text numberOfLines={1} style={bodyRow}>{evidenceLabel('completed', isCreole)}</Text>}
-              value={String(evidence.completed)}
-              onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-              accessibilityLabel={`${evidenceLabel('completed', isCreole)} ${evidence.completed}`}
-              last
-            />
-          ) : (
-            // The page's one solid action, only while nothing has started.
-            <Button
-              label={t('Commencer un cours', 'Kòmanse yon kou')}
-              onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
-              style={{ alignSelf: 'flex-start', marginTop: 8 }}
-            />
-          )}
+            settings don't): lessons finished. Nothing started: the page's one solid action.
+            TF 2026-12-31: every row here is label + value + chevron. */}
+        <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
+          <SettingsCard title={t('Mes progrès', 'Pwogrè mwen')}>
+            {hasEvidence ? (
+              <SettingsRow
+                icon={CircleCheck}
+                label={t('Leçons terminées', 'Leson fini')}
+                value={String(evidence.completed)}
+                valueTone="ink"
+                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+                accessibilityLabel={`${evidenceLabel('completed', isCreole)} ${evidence.completed}`}
+              />
+            ) : (
+              // The page's one solid action, only while nothing has started.
+              <Button
+                label={t('Commencer un cours', 'Kòmanse yon kou')}
+                onPress={() => resetTabToRoot(navigation, 'Courses', 'CourseList')}
+                style={{ alignSelf: 'flex-start', marginTop: 8 }}
+              />
+            )}
+          </SettingsCard>
         </View>
 
-        {/* Mon objectif (R6): one summary row ("Bac 28 juin, 14/20, 15 min
-            par jour"); the five inputs live in its sheet. */}
+        {/* Mon objectif (R6): one summary row ("Examen: Bac 28 juin, 14/20,
+            15 min par jour"); the five inputs live in its sheet. */}
         <View style={{ paddingHorizontal: GUTTER, marginTop: GAP }}>
           <SettingsCard title={t('Mon objectif', 'Objektif mwen')}>
             <SettingsRow
               icon={Target}
-              label={goalSummary || t('Ajouter mon objectif', 'Ajoute objektif mwen')}
+              label={examName ? t('Examen', 'Egzamen') : t('Objectif', 'Objektif')}
+              value={goalSummary || t('Ajouter', 'Ajoute')}
+              valueTone={goalSummary ? 'ink' : undefined}
               onPress={() => setGoalOpen(true)}
               accessibilityLabel={`${t('Mon objectif', 'Objektif mwen')}, ${goalSummary || t('Ajouter', 'Ajoute')}`}
             />
@@ -787,6 +813,7 @@ export default function ProfileScreen() {
         onSave={([k]) => details.saveTargetScore(k ? Number(k) : null)}
         onClose={() => setSheet(null)}
       />
+      {gradeSheet}
       {minutesSheet}
       {reminderSheet}
       <ProfileOptionSheet
