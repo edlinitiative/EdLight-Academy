@@ -33,9 +33,9 @@ export const DUEL_RULES = {
   questions: DUEL_ROUND,
   /** src/pages/TriviaGames.tsx · TriviaQuiz's per-question timer (ROUND_SECONDS). */
   secondsPerQuestion: 15,
-  /** api/challenges/create.ts · TTL_MS. */
+  /** api/_lib/duels.ts · TTL_MS. */
   ttlDays: 7,
-  /** api/challenges/accept.ts · WIN_XP / TIE_XP. */
+  /** api/_lib/duels.ts · WIN_XP / TIE_XP. */
   winXp: 20,
   tieXp: 10,
 } as const;

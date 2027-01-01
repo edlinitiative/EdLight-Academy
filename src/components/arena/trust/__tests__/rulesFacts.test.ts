@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { ARENA_RULES, DUEL_RULES } from '../rulesFacts';
+import { duelPoints, DUEL_NETWORK_ALLOWANCE_MS } from '../../../../../shared/duelPlay';
 import { TIER_FULL_MS, TIER_HALF_MS, POINTS_FULL, POINTS_HALF, RENDER_GRACE_MS } from '../../../../../shared/arena/scoring';
 
 const root = path.resolve(__dirname, '../../../../..');
@@ -23,13 +24,13 @@ it('matches the 72-hour prize claim window', () => {
 });
 
 it('matches the duel TTL and XP stakes', () => {
-  const ttl = /TTL_MS\s*=\s*(\d+)\s*\*\s*24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/.exec(read('api/challenges/create.ts'));
+  const duels = read('api/_lib/duels.ts');
+  const ttl = /TTL_MS\s*=\s*(\d+)\s*\*\s*24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/.exec(duels);
   expect(ttl && Number(ttl[1])).toBe(DUEL_RULES.ttlDays);
-  const accept = read('api/challenges/accept.ts');
-  expect(Number(/WIN_XP\s*=\s*(\d+)/.exec(accept)?.[1])).toBe(DUEL_RULES.winXp);
-  expect(Number(/TIE_XP\s*=\s*(\d+)/.exec(accept)?.[1])).toBe(DUEL_RULES.tieXp);
-  // A tie is decided on score alone — no time tie-break, as the sheet says.
-  expect(accept).toMatch(/const tie = outcome\.opponentScore === outcome\.challengerScore;/);
+  expect(Number(/WIN_XP\s*=\s*(\d+)/.exec(duels)?.[1])).toBe(DUEL_RULES.winXp);
+  expect(Number(/TIE_XP\s*=\s*(\d+)/.exec(duels)?.[1])).toBe(DUEL_RULES.tieXp);
+  // Speed points decide when both rounds were server-timed, as the sheet says.
+  expect([1_000, 7_000, 12_000].map((ms) => duelPoints(true, ms + DUEL_NETWORK_ALLOWANCE_MS))).toEqual([1000, 700, 500]);
 });
 
 it('matches the trivia per-question timer', () => {

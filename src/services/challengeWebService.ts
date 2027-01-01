@@ -27,10 +27,12 @@ import type { DuelLike } from '../utils/duels';
 const observedFetch = createObservedFetch(trackEvent, 'challenge');
 
 const loadFirebase = () => import('./firebase');
+import { startDuel } from '../../shared/duelPlay';
 const loadFirestore = () => import('firebase/firestore');
 
 const CREATE_URL = '/api/challenges/create';
 const ACCEPT_URL = '/api/challenges/accept';
+const PLAY_URL = '/api/challenges/play';
 
 export interface Challenge extends DuelLike {
   challengerName: string | null;
@@ -58,6 +60,9 @@ export interface AcceptResult {
   result?: 'won' | 'lost' | 'tie';
   challengerScore?: number;
   opponentScore?: number;
+  /** Speed points, when the server timed both sides. */
+  points?: number;
+  challengerPoints?: number | null;
   total?: number;
   xpAwarded?: number;
   /** Server error code (already_played, expired, …) or 'network' / 'auth'. */
@@ -106,6 +111,15 @@ async function authedPost(url: string, payload: Record<string, unknown>): Promis
     console.error('[Challenge] request error:', err);
     return null;
   }
+}
+
+/** A round played on the server's terms (api/challenges/play). */
+export function startServerDuel(target: { code: string } | { categoryId: string; size: number }) {
+  return startDuel(async (payload) => {
+    const r = await authedPost(PLAY_URL, payload);
+    if (!r) return null;
+    return r.status === 200 && r.data?.ok ? r.data : { error: String(r.data?.error || `http_${r.status}`) };
+  }, target);
 }
 
 /** Mint a duel from a finished round. `questionIdxs` index the duel bank. */
@@ -158,11 +172,13 @@ export function toChallenge(id: string, d: any): Challenge {
     questionIdxs: Array.isArray(d?.questionIdxs) ? d.questionIdxs.map(Number) : [],
     total: Number(d?.total) || 0,
     challengerScore: Number(d?.challengerScore) || 0,
+    ...(typeof d?.challengerPoints === 'number' ? { challengerPoints: d.challengerPoints } : {}),
     createdAt: ms(d?.createdAt),
     expiresAt: ms(d?.expiresAt),
     opponent: d?.opponent
       ? {
         uid: String(d.opponent.uid), name: d.opponent.name ?? null, score: Number(d.opponent.score) || 0, playedAt: ms(d.opponent.playedAt),
+        ...(typeof d.opponent.points === 'number' ? { points: d.opponent.points } : {}),
         ...(typeof d.opponent.avatar === 'string' ? { avatar: d.opponent.avatar } : {}),
       }
       : null,

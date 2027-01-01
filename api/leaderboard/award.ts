@@ -12,8 +12,8 @@
  * Anti-cheat measures:
  *   • ID-token auth (uid is trusted, from the token).
  *   • Per-uid rate limit ('leaderboard-award' — see api/_lib/rateLimit.ts).
- *   • Per-request `xpDelta` ceiling (MAX_XP_DELTA) — a single call can't inject
- *     an absurd amount.
+ *   • Per-request ceiling (MAX_XP_PER_AWARD) and per-day ceiling
+ *     (MAX_XP_PER_DAY): excess is not paid, answered `capped: true`.
  *   • XP is written with FieldValue.increment (monotonic accumulation); the
  *     body never supplies an absolute total, so a tampered client can't set the
  *     all-time total to an arbitrary value the way the old client write could.
@@ -59,8 +59,16 @@ import { getDb } from '../_lib/firebaseAdmin';
 import { cleanAvatar } from '../../src/arena-art/avatars/avatarConfig';
 import { prepareClassXp } from '../_lib/classXp';
 
-/** A single call can award at most this much XP (bounds injection abuse). */
+/** Above this the request is refused as junk. */
 const MAX_XP_DELTA = 5000;
+/**
+ * What one call is actually paid. The richest real award is a perfect 50-question
+ * round with the daily bonus (575). Clamped, not refused, so a queued award from
+ * any build still lands.
+ */
+export const MAX_XP_PER_AWARD = 600;
+/** Board XP one account can earn through this endpoint in a UTC day. */
+export const MAX_XP_PER_DAY = 3000;
 /** Sane per-request ceiling for an arcade record score claim. */
 const MAX_SCORE = 10_000_000;
 const ALL_TIME_ID = 'all-time';
@@ -161,8 +169,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   // ── Validate input ──────────────────────────────────────────────────────
   const body: AwardBody = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
 
-  const xpDelta = Math.round(Number(body.xpDelta));
-  if (!Number.isFinite(xpDelta) || xpDelta <= 0 || xpDelta > MAX_XP_DELTA) {
+  const claimed = Math.round(Number(body.xpDelta));
+  if (!Number.isFinite(claimed) || claimed <= 0 || claimed > MAX_XP_DELTA) {
     res.status(400).json({ error: 'invalid_xp', message: `xpDelta must be a number in (0, ${MAX_XP_DELTA}].` });
     return;
   }
@@ -227,42 +235,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     let hidden = false;
     let duplicate = false;
-    if (opId) {
-      // Increments + dedupe record in one transaction: applied exactly once.
-      const opsRef = db.doc(`users/${uid}/serverOps/leaderboardAward`);
-      const appliedOpId = opId;
-      await db.runTransaction(async (tx) => {
-        const [opsSnap, allTimeSnap] = [await tx.get(opsRef), await tx.get(allTimeRef)];
-        const ops = ((opsSnap.exists ? opsSnap.data()?.ops : null) || {}) as Record<string, number>;
-        if (ops[appliedOpId]) {
-          duplicate = true;
-          return;
-        }
-        const writeClassXp = await prepareClassXp(db, tx, uid, xpDelta, Date.now());
-        const built = buildProfile(allTimeSnap.data() as Record<string, unknown> | undefined);
-        hidden = built.hidden;
-        const now = Date.now();
-        tx.set(weeklyRef, { ...built.profile, weekId: id, xp: FieldValue.increment(xpDelta) }, { merge: true });
-        tx.set(allTimeRef, { ...built.profile, xp: FieldValue.increment(xpDelta) }, { merge: true });
-        tx.set(opsRef, { ops: pruneOps({ ...ops, [appliedOpId]: now }, now), updatedAt: now });
-        writeClassXp();
+    let capped = false;
+    let awarded = 0;
+    // Increments, the day's running total and the dedupe record land in one
+    // transaction: an opId is applied exactly once and the cap cannot be raced.
+    const opsRef = db.doc(`users/${uid}/serverOps/leaderboardAward`);
+    await db.runTransaction(async (tx) => {
+      const [opsSnap, allTimeSnap] = [await tx.get(opsRef), await tx.get(allTimeRef)];
+      const record = (opsSnap.exists ? opsSnap.data() : null) || {};
+      const ops = (record.ops || {}) as Record<string, number>;
+      if (opId && ops[opId]) {
+        duplicate = true;
+        return;
+      }
+      const now = Date.now();
+      const day = new Date(now).toISOString().slice(0, 10);
+      const earnedToday = record.day === day ? Number(record.dayXp) || 0 : 0;
+      awarded = Math.max(0, Math.min(claimed, MAX_XP_PER_AWARD, MAX_XP_PER_DAY - earnedToday));
+      capped = awarded < claimed;
+      const writeClassXp = awarded > 0 ? await prepareClassXp(db, tx, uid, awarded, now) : null;
+      const built = buildProfile(allTimeSnap.data() as Record<string, unknown> | undefined);
+      hidden = built.hidden;
+      tx.set(weeklyRef, { ...built.profile, weekId: id, xp: FieldValue.increment(awarded) }, { merge: true });
+      tx.set(allTimeRef, { ...built.profile, xp: FieldValue.increment(awarded) }, { merge: true });
+      tx.set(opsRef, {
+        ops: pruneOps(opId ? { ...ops, [opId]: now } : ops, now),
+        day,
+        dayXp: earnedToday + awarded,
+        updatedAt: now,
       });
-    } else {
-      // Everyone appears on the board by default under a privacy-safe alias
-      // ("Ted J."), unless they've hidden themselves in Profile. The all-time
-      // entry is the durable record for both facts: `hidden` must survive the
-      // weekly reset (fresh weekly docs would otherwise resurface an opted-out
-      // learner), and an already-stored alias means no derivation is needed.
-      await db.runTransaction(async (tx) => {
-        const existing = await tx.get(allTimeRef);
-        const writeClassXp = await prepareClassXp(db, tx, uid, xpDelta, Date.now());
-        const built = buildProfile(existing.data() as Record<string, unknown> | undefined);
-        hidden = built.hidden;
-        tx.set(weeklyRef, { ...built.profile, weekId: id, xp: FieldValue.increment(xpDelta) }, { merge: true });
-        tx.set(allTimeRef, { ...built.profile, xp: FieldValue.increment(xpDelta) }, { merge: true });
-        writeClassXp();
-      });
-    }
+      writeClassXp?.();
+    });
 
     // ── Optional per-game record claim (leaderboards/records) ──────────────
     // Same transactional "only increase, deep-merge one game" model as
@@ -290,9 +293,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     res.status(200).json({
       ok: true,
       weekId: id,
-      weeklyXp: (weeklySnap.data()?.xp as number | undefined) ?? xpDelta,
-      allTimeXp: (allTimeSnap.data()?.xp as number | undefined) ?? xpDelta,
+      weeklyXp: (weeklySnap.data()?.xp as number | undefined) ?? awarded,
+      allTimeXp: (allTimeSnap.data()?.xp as number | undefined) ?? awarded,
       ...(duplicate ? { duplicate: true } : {}),
+      ...(capped ? { capped: true } : {}),
     });
   } catch (err) {
     console.error('[leaderboard/award] write error:', err);

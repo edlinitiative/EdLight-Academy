@@ -98,3 +98,17 @@ it('keeps the dedupe record bounded', async () => {
   expect(Object.keys(ops).length).toBeLessThanOrEqual(200);
   expect(allTimeXp()).toBe(260);
 });
+
+describe('server ceilings on claimed XP', () => {
+  it('pays at most 600 an award and 3000 a day, and still answers ok', async () => {
+    const first = await call({ xpDelta: 5000, opId: 'op-ceiling-0001' });
+    expect(first.body).toMatchObject({ ok: true, capped: true });
+    expect(allTimeXp()).toBe(600);
+    for (let i = 2; i <= 7; i++) await call({ xpDelta: 600, opId: `op-ceiling-000${i}` });
+    expect(allTimeXp()).toBe(3000);
+    // An older build sends no opId and shares the same daily ceiling.
+    const old = await call({ xpDelta: 100 });
+    expect(old.status).toBe(200);
+    expect(allTimeXp()).toBe(3000);
+  });
+});

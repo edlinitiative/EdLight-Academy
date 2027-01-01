@@ -20,12 +20,11 @@ function DuelArt({ left, right, leftName, rightName, leftAvatar = null, rightAva
 import { TriviaQuiz } from './TriviaGames';
 import { DuelScoreboard, DuelShareSheet, categoryLabel } from '../components/games/Duels';
 import { useFocusMode } from '../hooks/useFocusMode';
-import { loadDuelBank } from '../utils/duelBank';
-import { acceptErrorMessage, duelPicks, duelState, isDuelCode, normalizeDuelCode, outcomeFor, questionsAt, shuffleOptions, type DuelQuestion } from '../utils/duels';
-import { bankHash } from '../../shared/duelGrading';
-import { acceptChallenge, getChallenge, rememberReceived, type AcceptResult, type Challenge } from '../services/challengeWebService';
+import { acceptErrorMessage, duelState, isDuelCode, normalizeDuelCode, outcomeFor } from '../utils/duels';
+import type { DuelDriver } from '../../shared/duelPlay';
+import { getChallenge, startServerDuel, rememberReceived, type AcceptResult, type Challenge } from '../services/challengeWebService';
 import { trackEvent } from '../utils/telemetry';
-import { DuelSubmitStatus, DuelTrustNote, useDuelSubmission } from '../components/arena/trust';
+import { DuelSubmitStatus, DuelTrustNote } from '../components/arena/trust';
 import { fastestCorrect, formatSeconds, longestStreak, type RoundAnswer } from './trivia/matchStats';
 import ResultShare from './trivia/ResultShare';
 import DuelIntro from '../components/arena/DuelIntro';
@@ -37,7 +36,7 @@ import { useTrivia } from '../hooks/useTrivia';
 import '../components/games/duels.css';
 import './TriviaGames.css';
 
-type Phase = 'card' | 'intro' | 'playing' | 'sending' | 'done';
+type Phase = 'card' | 'intro' | 'playing' | 'done';
 
 /**
  * /defi/:code — "Défi d'un ami" on the web, end to end.
@@ -48,10 +47,9 @@ type Phase = 'card' | 'intro' | 'playing' | 'sending' | 'done';
  * (one attempt, 15 s each — the app's round), then the head-to-head result as
  * the server recorded it. Opening the app is a secondary link only.
  *
- * One attempt is enforced where it can be: the server accepts exactly one
- * score per duel, transactionally. Leaving mid-round and coming back starts
- * the round over, same as in the app — that barrier is deliberately not here
- * yet ("everything playable on laptops first, barriers after").
+ * The round is played on the server (api/challenges/play): one question at a
+ * time, timed and graded there. One attempt per duel; leaving mid-round and
+ * coming back resumes where it stopped, with the dealt question's clock running.
  */
 export default function Defi() {
   const { code: rawCode } = useParams();
@@ -68,12 +66,12 @@ export default function Defi() {
   const [challenge, setChallenge] = useState<Challenge | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('card');
-  const [questions, setQuestions] = useState<DuelQuestion[] | null>(null);
-  const [bankMiss, setBankMiss] = useState(false);
+  const [driver, setDriver] = useState<DuelDriver | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<AcceptResult | null>(null);
   const [myScore, setMyScore] = useState<number | null>(null);
   const [myAnswers, setMyAnswers] = useState<RoundAnswer[]>([]);
-  const [duelBankHash, setDuelBankHash] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   // The win ceremony plays once, when the server confirms the win (audit X1).
   const [ceremonyDone, setCeremonyDone] = useState(false);
@@ -101,37 +99,27 @@ export default function Defi() {
     return () => { live = false; };
   }, [uid, code, reloadNonce]);
 
-  // Materialize the challenger's questions from the duel bank.
-  useEffect(() => {
-    if (!challenge) return;
-    let live = true;
-    loadDuelBank()
-      .then((bank) => {
-        if (!live) return;
-        const qs = questionsAt(bank[challenge.categoryId], challenge.questionIdxs);
-        setDuelBankHash(bankHash(bank[challenge.categoryId]));
-        setBankMiss(!qs);
-        setQuestions(qs ? qs.map((q) => shuffleOptions(q)) : null);
-      })
-      .catch(() => { if (live) setBankMiss(true); });
-    return () => { live = false; };
-  }, [challenge]);
+  // Open the server-played round. Nothing is dealt yet, so the clock has not started.
+  const play = useCallback(async () => {
+    setOpening(true);
+    setStartError(null);
+    const r = await startServerDuel({ code });
+    setOpening(false);
+    if (r.driver) { setDriver(r.driver); setPhase('intro'); return; }
+    setStartError(r.error || 'network');
+  }, [code]);
 
-  // Posts the one attempt; a retry after a lost reply recovers the recorded score.
-  const submitDuel = useDuelSubmission(code, uid);
-  const finish = useCallback(async (score: number, _total?: number, answers?: RoundAnswer[]) => {
+  // The last answer recorded the attempt: show what the server said.
+  const finish = useCallback((score: number, _total?: number, answers?: RoundAnswer[], duel?: { result?: any; error?: string }) => {
     setMyScore(score);
-    const list = Array.isArray(answers) ? answers : [];
-    setMyAnswers(list);
-    setPhase('sending');
-    const r = await submitDuel(score, {
-      ...(list.length ? { answers: duelPicks(list) } : {}),
-      bankHash: duelBankHash,
-    });
+    setMyAnswers(Array.isArray(answers) ? answers : []);
+    const r: AcceptResult = duel?.result
+      ? { ...duel.result, ok: true }
+      : { ok: false, error: duel?.error || 'network' };
     setOutcome(r);
     setPhase('done');
     trackEvent('duel_played', { ok: r.ok, result: r.result ?? r.error });
-  }, [submitDuel, duelBankHash]);
+  }, []);
 
   const label = challenge ? categoryLabel(challenge.categoryId, isCreole) : '';
   const challengerName = challenge?.challengerName || t('Ton ami', 'Zanmi ou');
@@ -153,7 +141,7 @@ export default function Defi() {
   ) : null;
 
   // ── The opening: both faces, then 3-2-1, then the round ───────────────
-  if (phase === 'intro' && challenge && questions) {
+  if (phase === 'intro' && challenge && driver) {
     const neutral = { primary: '#1F3456', secondary: '#FFD27A' };
     return (
       <div className="trivia-page defi__play">
@@ -168,7 +156,7 @@ export default function Defi() {
   }
 
   // ── Playing ────────────────────────────────────────────────────────────
-  if (phase === 'playing' && challenge && questions) {
+  if (phase === 'playing' && challenge && driver) {
     return (
       <div className="trivia-page defi__play">
         <p className="defi__playhead"><Swords size={18} aria-hidden="true" /> {t('Défi', 'Defi')} · {label}</p>
@@ -176,10 +164,10 @@ export default function Defi() {
           key={challenge.code}
           timed
           category={challenge.categoryId}
-          count={questions.length}
-          questions={questions}
+          count={driver.total}
+          duel={driver}
           isCreole={isCreole}
-          onFinish={(score, total, answers) => finish(score, total, answers)}
+          onFinish={finish}
           onBack={() => setPhase('card')}
         />
       </div>
@@ -238,12 +226,10 @@ export default function Defi() {
     // Just played — the result as the server recorded it (roadmap #17):
     // the verdict, the head-to-head, the moments the answers prove, the XP,
     // then "Revanche" as the one primary action when the student did not win.
-    if (phase === 'sending' || phase === 'done') {
+    if (phase === 'done') {
       const ok = outcome?.ok;
       const result = ok ? outcome.result : null;
-      const title = phase === 'sending'
-        ? t('Envoi de ton score…', 'N ap voye nòt ou…')
-        : ok
+      const title = ok
           ? result === 'won'
             ? t('Tu as gagné !', 'Ou genyen !')
             : result === 'tie'
@@ -290,13 +276,16 @@ export default function Defi() {
             total={challenge.total}
             isCreole={isCreole}
           />
+          {ok && typeof outcome.challengerPoints === 'number' && typeof outcome.points === 'number' && (
+            <p className="defi__text">{t(`Points de vitesse : ${outcome.points} contre ${outcome.challengerPoints}`, `Pwen vitès : ${outcome.points} kont ${outcome.challengerPoints}`)}</p>
+          )}
           {ok && outcome.xpAwarded > 0 && <span className="defi__xp"><Trophy size={15} /> +{outcome.xpAwarded} XP</span>}
           {phase === 'done' && facts.length > 0 && (
             <ul className="mx-duelres__facts" aria-label={t('Moments forts', 'Moman fò')}>
               {facts.map((f) => <li key={f.k}><span>{f.label}</span> <strong className="mx-num">{f.value}</strong></li>)}
             </ul>
           )}
-          <DuelSubmitStatus pending={phase === 'sending'} outcome={outcome} onRetry={() => { if (myScore != null) void finish(myScore, challenge.total, myAnswers); }} challengerName={challengerName} isCreole={isCreole} />
+          <DuelSubmitStatus pending={false} outcome={outcome} onRetry={() => { setPhase('card'); }} challengerName={challengerName} isCreole={isCreole} />
           {phase === 'done' && <DuelTrustNote challenge={challenge} uid={uid} isCreole={isCreole} showFacts={false} />}
           {phase === 'done' && (
             <div className="defi__actions">
@@ -431,22 +420,23 @@ export default function Defi() {
         <p className="defi__text">
           {t('Les mêmes questions que ton ami. Fais mieux pour gagner +20 XP ; en cas d’égalité, +10 XP chacun.', 'Menm kesyon ak zanmi ou. Fè pi byen pou genyen +20 XP ; si se egalite, +10 XP chak.')}
         </p>
-        {bankMiss ? (
+        {startError && (
           <p className="defi__error" role="alert">
-            {t('Ce défi a été créé avec une autre version des questions et ne peut pas être rejoué ici. Ouvre-le dans l’application.', 'Defi sa a te kreye ak yon lòt vèsyon kesyon yo, li pa ka jwe isit la. Louvri l nan aplikasyon an.')}
+            {startError === 'bank_mismatch'
+              ? t('Ce défi a été créé avec une autre version des questions et ne peut pas être rejoué ici. Ouvre-le dans l’application.', 'Defi sa a te kreye ak yon lòt vèsyon kesyon yo, li pa ka jwe isit la. Louvri l nan aplikasyon an.')
+              : acceptErrorMessage(startError, isCreole)}
           </p>
-        ) : (
-          <div className="defi__actions">
-            <button
-              type="button"
-              className="duel-pill duel-pill--primary"
-              disabled={!questions}
-              onClick={() => { trackEvent('duel_start', { category: challenge.categoryId }); setPhase('intro'); }}
-            >
-              <Swords size={16} /> {questions ? t('Relever le défi', 'Reponn defi a') : t('Préparation…', 'N ap prepare…')}
-            </button>
-          </div>
         )}
+        <div className="defi__actions">
+          <button
+            type="button"
+            className="duel-pill duel-pill--primary"
+            disabled={opening}
+            onClick={() => { trackEvent('duel_start', { category: challenge.categoryId }); void play(); }}
+          >
+            <Swords size={16} /> {opening ? t('Préparation…', 'N ap prepare…') : t('Relever le défi', 'Reponn defi a')}
+          </button>
+        </div>
         {appLink}
       </div>
     );
