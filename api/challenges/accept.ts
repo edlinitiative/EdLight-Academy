@@ -17,6 +17,9 @@
  * duel's is refused with 409 bank_mismatch (D-9) — they would be answering
  * different questions.
  *
+ * This is the path of app builds that play a duel on the device. Newer clients
+ * use api/challenges/play. With DUEL_SERVER_PLAY_ONLY=true it answers 426.
+ *
  * Response 200:
  *   { ok: true, result: 'won' | 'lost' | 'tie',
  *     challengerScore, opponentScore, total, xpAwarded }
@@ -32,44 +35,14 @@
  */
 
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { Timestamp } from 'firebase-admin/firestore';
 import { requireAuthDecoded } from '../_lib/requireAuth';
 import { checkRateLimit } from '../_lib/rateLimit';
 import { getDb } from '../_lib/firebaseAdmin';
-import { cleanAvatar } from '../../src/arena-art/avatars/avatarConfig';
-import { sendExpoPushToUser } from '../_lib/expoPush';
 import { blockState } from '../_lib/friends';
 import { decideDuelScore } from '../../shared/duelGrading';
 import { serverDuelBank } from '../_lib/duelBank';
-
-/** Duel stakes — winner takes WIN_XP, a tie pays TIE_XP to each side. */
-const WIN_XP = 20;
-const TIE_XP = 10;
-
-function isValidAlias(name: unknown): boolean {
-  return /\p{L}/u.test(String(name ?? ''));
-}
-
-/** Same privacy-safe derivation as create.ts / award.ts. */
-function defaultAlias(name: string | undefined): string | null {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length || !isValidAlias(parts[0])) return null;
-  const first = parts[0].slice(0, 30);
-  const lastInitial = parts.length > 1 ? ` ${parts[parts.length - 1][0].toUpperCase()}.` : '';
-  return `${first}${lastInitial}`;
-}
-
-/** ISO-8601 week id — identical logic to leaderboardService/award.ts. */
-function weekId(date = new Date()): string {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - dayNum + 3);
-  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
-  const firstDayNum = (firstThursday.getUTCDay() + 6) % 7;
-  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDayNum + 3);
-  const week = 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * 86_400_000));
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
-}
+import { duelIdentity, serverPlayOnly, settleDuel } from '../_lib/duels';
 
 interface AcceptBody {
   code?: unknown;
@@ -87,6 +60,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const decoded = await requireAuthDecoded(req, res);
   if (!decoded) return;
   const { uid, name: tokenName } = decoded;
+
+  // Phase 2: only server-played rounds (api/challenges/play) count.
+  if (serverPlayOnly()) {
+    res.status(426).json({ error: 'update_required' });
+    return;
+  }
 
   const { allowed, remaining, resetAt } = await checkRateLimit(uid, 'challenge-accept');
   if (!allowed) {
@@ -112,31 +91,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const db = getDb();
   const ref = db.doc(`challenges/${code}`);
 
-  // Opponent's public name — stored alias first, else token derivation.
-  let opponentName: string | null = null;
-  try {
-    const entry = (await db.doc(`leaderboards/all-time/entries/${uid}`).get()).data();
-    if (entry && entry.hidden !== true && isValidAlias(entry.displayName)) {
-      opponentName = String(entry.displayName).slice(0, 40);
-    }
-  } catch {
-    /* best-effort */
-  }
-  if (!opponentName) opponentName = defaultAlias(tokenName);
-
-  // Their chosen avatar (users/{uid}.avatar), re-sanitized; absent → the
-  // card draws the seeded face.
-  let opponentAvatar: string | null = null;
-  try {
-    opponentAvatar = cleanAvatar((await db.doc(`users/${uid}`).get()).data()?.avatar);
-  } catch {
-    /* best-effort */
-  }
+  const { name: opponentName, avatar: opponentAvatar } = await duelIdentity(db, uid, tokenName);
 
   try {
     // One attempt, transactionally: reject if already played, expired, or own.
     const outcome = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
+      // A server-played attempt is under way: its answers have been shown, so
+      // it can only be finished there, never restated here.
+      if ((await tx.get(db.doc(`users/${uid}/duelSessions/${code}`))).exists) return { error: 409 as const };
       if (!snap.exists) return { error: 404 as const };
       const c = snap.data() as any;
       if (c.challengerUid === uid) return { error: 400 as const, code: 'self_challenge' };
@@ -183,6 +146,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return {
         challengerUid: c.challengerUid as string,
         challengerScore: Number(c.challengerScore) || 0,
+        challengerSource: c.challengerScoreSource as string | undefined,
+        opponentSource: decision.source,
         opponentScore: oppScore,
         total,
       };
@@ -205,80 +170,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return;
     }
 
-    // ── Duel XP — winner's weekly + all-time entries (increment, capped). ──
-    const tie = outcome.opponentScore === outcome.challengerScore;
-    const winnerUid = tie
-      ? null
-      : outcome.opponentScore > outcome.challengerScore
-        ? uid
-        : outcome.challengerUid;
-    const id = weekId();
-    const payout = async (toUid: string, xp: number) => {
-      const patch = { uid: toUid, xp: FieldValue.increment(xp), updatedAt: FieldValue.serverTimestamp() };
-      await Promise.all([
-        db.doc(`leaderboards/${id}/entries/${toUid}`).set({ ...patch, weekId: id }, { merge: true }),
-        db.doc(`leaderboards/all-time/entries/${toUid}`).set(patch, { merge: true }),
-        // Server-only award, so the gamification profile (which drives the
-        // level the student SEES, via levelInfo) must be bumped here too.
-        // Every other XP path writes the profile client-side and only posts
-        // the delta to the board — skipping this write is exactly the
-        // board-vs-profile drift the 2026-08-11 data audit flagged.
-        db.doc(`users/${toUid}/gamification/profile`).set(
-          { xp: FieldValue.increment(xp), updatedAt: FieldValue.serverTimestamp() },
-          { merge: true },
-        ),
-      ]);
-    };
-    let callerXp = 0;
-    try {
-      if (tie) {
-        await Promise.all([payout(uid, TIE_XP), payout(outcome.challengerUid, TIE_XP)]);
-        callerXp = TIE_XP;
-      } else if (winnerUid) {
-        await payout(winnerUid, WIN_XP);
-        callerXp = winnerUid === uid ? WIN_XP : 0;
-      }
-    } catch (err) {
-      // The duel result is already recorded — XP payout is best-effort.
-      console.error('[challenges/accept] payout error:', err);
-    }
-
-    // ── Tell the challenger their duel came back ────────────────────────
-    //
-    // Without this the duel only ran one way: you sent a link and never found
-    // out what happened unless you thought to re-open your own link. The
-    // comeback is the half that makes it a rivalry rather than a broadcast.
-    //
-    // Best-effort and deliberately after the payout: the result is already
-    // recorded, and a push that fails must not fail the opponent's request.
-    try {
-      const u = (await db.doc(`users/${outcome.challengerUid}`).get()).data() as any ?? {};
-      const ht = (u?.prefs?.language || u?.language) === 'ht';
-      const who = opponentName || (ht ? 'Yon zanmi' : 'Un ami');
-      const line = `${outcome.opponentScore}/${outcome.total} ${ht ? 'kont' : 'contre'} ${outcome.challengerScore}/${outcome.total}`;
-      const beaten = outcome.opponentScore > outcome.challengerScore;
-      await sendExpoPushToUser(outcome.challengerUid, {
-        title: tie
-          ? (ht ? `Egalite ak ${who}` : `Égalité avec ${who}`)
-          : beaten
-            ? (ht ? `${who} bat ou` : `${who} t'a battu`)
-            : (ht ? `Ou bat ${who}` : `Tu as battu ${who}`),
-        body: beaten
-          ? `${line} · ${ht ? 'Pran revanj ou' : 'Prends ta revanche'}`
-          : `${line} · ${ht ? 'Defye yon lòt moun' : 'Défie quelqu\'un d\'autre'}`,
-        data: { type: 'duel-result', code, tab: 'trivia' },
-      });
-    } catch (err) {
-      console.error('[challenges/accept] push error:', err);
-    }
+    // An untimed attempt carries no points, so this one is decided on correct answers.
+    const { winner, xpAwarded } = await settleDuel(db, {
+      code,
+      challengerUid: outcome.challengerUid,
+      opponentUid: uid,
+      opponentName,
+      challenger: { score: outcome.challengerScore, source: outcome.challengerSource },
+      opponent: { score: outcome.opponentScore, source: outcome.opponentSource },
+      total: outcome.total,
+    });
 
     res.status(200).json({
       ok: true,
-      result: tie ? 'tie' : winnerUid === uid ? 'won' : 'lost',
+      result: winner === 'tie' ? 'tie' : winner === 'opponent' ? 'won' : 'lost',
       challengerScore: outcome.challengerScore,
       opponentScore: outcome.opponentScore,
       total: outcome.total,
-      xpAwarded: callerXp,
+      xpAwarded,
     });
   } catch (err) {
     console.error('[challenges/accept] error:', err);

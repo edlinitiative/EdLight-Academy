@@ -1,3 +1,4 @@
+import { duelWinner } from '../../../shared/duelPlay';
 import type { Challenge } from '../services/challengeService';
 
 /**
@@ -10,11 +11,12 @@ import type { Challenge } from '../services/challengeService';
  */
 export type DuelOutcome = 'won' | 'lost' | 'tie';
 
-export function duelOutcome(c: Pick<Challenge, 'challengerScore' | 'opponent'>): DuelOutcome {
-  const theirs = c.opponent?.score ?? 0;
-  if (theirs > c.challengerScore) return 'lost';
-  if (theirs === c.challengerScore) return 'tie';
-  return 'won';
+export function duelOutcome(c: Pick<Challenge, 'challengerScore' | 'challengerPoints' | 'opponent'>): DuelOutcome {
+  const winner = duelWinner(
+    { score: c.challengerScore, points: c.challengerPoints },
+    c.opponent ?? { score: 0 },
+  );
+  return winner === 'tie' ? 'tie' : winner === 'opponent' ? 'lost' : 'won';
 }
 
 /**
@@ -43,8 +45,9 @@ export function duelViewerRole(
 export function recoveredAcceptOutcome(c: Challenge | null | undefined, uid: string | null | undefined) {
   if (!c || !uid || !c.opponent || c.opponent.uid !== uid) return null;
   const mine = c.opponent.score;
+  const winner = duelWinner({ score: c.challengerScore, points: c.challengerPoints }, c.opponent);
   return {
-    result: (mine > c.challengerScore ? 'won' : mine === c.challengerScore ? 'tie' : 'lost') as 'won' | 'tie' | 'lost',
+    result: (winner === 'tie' ? 'tie' : winner === 'opponent' ? 'won' : 'lost') as 'won' | 'tie' | 'lost',
     challengerScore: c.challengerScore,
     opponentScore: mine,
     total: c.total,

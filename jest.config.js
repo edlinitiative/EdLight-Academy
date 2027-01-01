@@ -32,6 +32,7 @@ module.exports = {
   // Heavy generated/data folders are never unit-tested.
   testPathIgnorePatterns: [
     '/competitionEmulator.test.ts$',
+    '/leaderboardRulesEmulator.test.ts$',
     '/node_modules/',
     '/dist/',
     '/src/dataconnect-generated/',

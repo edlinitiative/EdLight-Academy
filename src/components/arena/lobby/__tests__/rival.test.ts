@@ -81,10 +81,9 @@ describe('schoolLadder', () => {
 describe('duel stakes shown in the lobby', () => {
   const root = path.resolve(__dirname, '../../../../..');
   it('match what the server pays (api/challenges)', () => {
-    const accept = fs.readFileSync(path.join(root, 'api/challenges/accept.ts'), 'utf8');
-    const create = fs.readFileSync(path.join(root, 'api/challenges/create.ts'), 'utf8');
-    expect(Number(/const WIN_XP = (\d+)/.exec(accept)?.[1])).toBe(DUEL_WIN_XP);
-    expect(Number(/const TIE_XP = (\d+)/.exec(accept)?.[1])).toBe(DUEL_TIE_XP);
-    expect(/const TTL_MS = (\d+) \* 24 \* 60 \* 60 \* 1000/.exec(create)?.[1]).toBe(String(DUEL_TTL_DAYS));
+    const duels = fs.readFileSync(path.join(root, 'api/_lib/duels.ts'), 'utf8');
+    expect(Number(/const WIN_XP = (\d+)/.exec(duels)?.[1])).toBe(DUEL_WIN_XP);
+    expect(Number(/const TIE_XP = (\d+)/.exec(duels)?.[1])).toBe(DUEL_TIE_XP);
+    expect(/const TTL_MS = (\d+) \* 24 \* 60 \* 60 \* 1000/.exec(duels)?.[1]).toBe(String(DUEL_TTL_DAYS));
   });
 });

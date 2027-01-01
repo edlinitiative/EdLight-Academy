@@ -67,6 +67,8 @@ const LIMITS: Record<string, Limit> = {
   // accept's real one-attempt protection is the transaction in the endpoint.
   'challenge-create': { max: 30, windowSec: 3600 },
   'challenge-accept': { max: 30, windowSec: 3600 },
+  // api/challenges/play: two requests per question, so ~20 a round.
+  'challenge-play': { max: 900, windowSec: 3600 },
   // "Mes amis" (api/friends). Not paid — fail OPEN. `friends-find` bounds
   // friend-code guessing (31^6 codes); `friends-contacts` is per DAY and each
   // call carries at most 400 hashes, so ~3,200 address-book entries a day: a

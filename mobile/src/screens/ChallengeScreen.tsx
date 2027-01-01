@@ -1,14 +1,14 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RefreshCw, Zap } from 'lucide-react-native';
-import { TRIVIA_CATEGORIES, TRIVIA_QUESTIONS } from '../data/triviaData';
-import { bankHash } from '../../../shared/duelGrading';
-import { QuizPlayer, prepareChallengeQuestions, type PreparedQuestion, type RoundMistake } from './TriviaScreen';
+import { TRIVIA_CATEGORIES } from '../data/triviaData';
+import type { DuelDriver, DuelPlayResult } from '../../../shared/duelPlay';
+import { QuizPlayer, type RoundMistake } from './TriviaScreen';
 import ChallengeCard from '../components/games/ChallengeCard';
 import { useChallenge } from '../hooks/useChallenges';
-import { acceptChallenge, getChallenge, type AcceptOutcome } from '../services/challengeService';
+import { startServerDuel, getChallenge, type AcceptOutcome } from '../services/challengeService';
 import { recoveredAcceptOutcome } from '../utils/duels';
 import useStore from '../contexts/store';
 import { arenaBoard as C, arenaType } from '../theme/arenaTheme';
@@ -42,7 +42,7 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
   const { challenge, isLoading, refetch: refetchChallenge } = useChallenge(user ? code : null);
   const [phase, setPhase] = useState<Phase>('card');
   useCompetitiveRound(phase === 'playing');
-  const [questions, setQuestions] = useState<PreparedQuestion[]>([]);
+  const [duel, setDuel] = useState<DuelDriver | null>(null);
   const [outcome, setOutcome] = useState<AcceptOutcome | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,63 +65,56 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
     ? (isCreole ? (category as any).nameHt ?? (category as any).name : (category as any).name)
     : (challenge?.categoryId ?? '');
 
-  const startDuel = useCallback(() => {
-    if (!challenge) return;
-    const qs = prepareChallengeQuestions(challenge.categoryId, challenge.questionIdxs);
-    if (!qs) {
-      // Bank mismatch between app versions — the draw can't be reproduced.
-      setAcceptError('version');
+  // The round is dealt, timed and graded by the server (api/challenges/play).
+  // Opening it deals nothing, so the clock starts with the first question.
+  const startDuel = useCallback(async () => {
+    if (!challenge || busy) return;
+    setBusy(true);
+    setAcceptError(null);
+    const { driver, error } = await startServerDuel({ code });
+    setBusy(false);
+    if (driver) {
+      setDuel(driver);
+      setPhase('playing');
       return;
     }
-    setQuestions(qs);
-    setPhase('playing');
-  }, [challenge]);
+    if (error === 'bank_mismatch') { setAcceptError('version'); return; }
+    // A finished attempt whose reply was lost: show what was recorded.
+    const recovered = error === 'already_played' ? recoveredAcceptOutcome(await getChallenge(code), user?.uid) : null;
+    if (recovered) { setOutcome(recovered); setPhase('done'); return; }
+    Alert.alert(
+      t('Le défi ne s’est pas ouvert', 'Defi a pa t louvri'),
+      error === 'expired'
+        ? t('Ce défi a expiré.', 'Defi sa a ekspire.')
+        : error === 'already_played'
+          ? t('Ce défi a déjà été relevé.', 'Yon moun deja jwe defi sa a.')
+          : t('Vérifie ta connexion et réessaie.', 'Verifye koneksyon ou epi eseye ankò.'),
+    );
+    refetchChallenge().catch(() => {});
+  }, [challenge, code, busy, user?.uid, refetchChallenge, isCreole]);
 
-  // The finished round's picks, kept for a resend after a network failure.
-  const picksRef = useRef<(string | null)[] | null>(null);
+  // The last answer recorded the attempt: show what the server said.
   const handleFinish = useCallback(
-    async (score: number, picks?: (string | null)[]) => {
+    (score: number, end?: { result?: DuelPlayResult; error?: string }) => {
       setMyLocalScore(score);
-      if (picks) picksRef.current = picks;
       setPhase('done');
-      setBusy(true);
-      setAcceptError(null);
-      try {
-        // Picks + bank fingerprint: the server grades the attempt (D-8) and
-        // refuses it if this build's bank differs from the duel's (D-9).
-        let res = await acceptChallenge({
-          code,
-          score,
-          ...(picksRef.current ? { answers: picksRef.current } : {}),
-          bankHash: challenge ? bankHash((TRIVIA_QUESTIONS as Record<string, any[]>)[challenge.categoryId]) : null,
-        });
-        // A retry whose first post landed answers already_played: recover the
-        // recorded result instead of reporting a failure (P0 validation).
-        if (res && 'error' in res && res.error === 'already_played') {
-          const recovered = recoveredAcceptOutcome(await getChallenge(code), user?.uid);
-          if (recovered) res = recovered;
-        }
-        if (res && 'error' in res) setAcceptError(res.error === 'bank_mismatch' ? 'version' : res.error);
-        else if (res) setOutcome(res);
-        else setAcceptError('network');
-        // The cached duel still says "open" for up to a minute otherwise.
-        if (res && !('error' in res)) refetchChallenge().catch(() => {});
-      } finally {
-        setBusy(false);
-      }
+      if (end?.result) setOutcome(end.result as AcceptOutcome);
+      else setAcceptError(end?.error ?? 'network');
+      // The cached duel still says "open" for up to a minute otherwise.
+      refetchChallenge().catch(() => {});
     },
-    [code, user?.uid, refetchChallenge, challenge],
+    [refetchChallenge],
   );
 
   // ── Playing: full-bleed quiz, same player as a normal round ────────────────
-  if (phase === 'playing' && challenge) {
+  if (phase === 'playing' && challenge && duel) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
         <QuizPlayer
-          questions={questions}
+          duel={duel}
           category={category ?? { id: challenge.categoryId, name: categoryLabel }}
           isCreole={isCreole}
-          onFinish={(score, _total, roundMistakes, picks) => { setMistakes(roundMistakes ?? []); handleFinish(score, picks); }}
+          onFinish={(score, _total, roundMistakes, _picks, end) => { setMistakes(roundMistakes ?? []); handleFinish(score, end); }}
           title={t(`Défi / ${categoryLabel}`, `Defi / ${categoryLabel}`)}
           opponent={{
             seed: challenge.challengerUid || challenge.challengerName || 'ami',
@@ -151,6 +144,9 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
     const rival = challenge.challengerName ?? t('Ton ami', 'Zanmi ou');
     const won = outcome?.result === 'won';
     const tie = outcome?.result === 'tie';
+    const speed = outcome && typeof outcome.points === 'number' && typeof outcome.challengerPoints === 'number'
+      ? t(` (vitesse : ${outcome.points} contre ${outcome.challengerPoints} pts)`, ` (vitès : ${outcome.points} kont ${outcome.challengerPoints} pwen)`)
+      : '';
     const line = busy
       ? t('Envoi du résultat…', 'N ap voye rezilta a…')
       : outcome
@@ -181,18 +177,14 @@ export default function ChallengeScreen({ code, onClose }: { code: string; onClo
           score={myScore}
           total={challenge.total}
           scoreEarned={!!outcome && myScore > 0}
-          scoreLine={line}
+          scoreLine={`${line}${speed}`}
           chips={outcome && outcome.xpAwarded > 0 ? (
             <RewardChip earned icon={<Icon as={Zap} color={C.gold} size="sm" />} label={`+${outcome.xpAwarded} XP`} />
           ) : null}
-          // A score that did not reach the server can be sent again (same
-          // score — the round is over); the one-shot server makes it safe.
           // Once decided: "Revanche" leads (a new duel in the same theme).
-          primary={!outcome && !busy && acceptError === 'network'
-            ? { label: t('Réessayer l’envoi', 'Eseye voye ankò'), onPress: () => handleFinish(myLocalScore) }
-            : outcome
-              ? { label: t('Revanche', 'Revanj'), icon: <Icon as={RefreshCw} color={C.onCoral} size="md" />, onPress: () => rematch(challenge.categoryId) }
-              : { label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }}
+          primary={outcome
+            ? { label: t('Revanche', 'Revanj'), icon: <Icon as={RefreshCw} color={C.onCoral} size="md" />, onPress: () => rematch(challenge.categoryId) }
+            : { label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }}
           secondary={outcome ? [{ label: t('Retour aux jeux', 'Tounen nan jwèt yo'), onPress: onClose }] : []}
           link={mistakes.length > 0
             ? { label: review ? t('Masquer mes erreurs', 'Kache erè m yo') : t(`Revoir mes erreurs (${mistakes.length})`, `Revize erè m yo (${mistakes.length})`), onPress: () => setReview((r) => !r) }

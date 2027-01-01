@@ -3,23 +3,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import useStore from '../../../contexts/store';
 
-const mockCreate = jest.fn();
 const mockSent = jest.fn();
 const mockReceived = jest.fn();
 jest.mock('../../../services/challengeWebService', () => ({
-  createChallenge: (...a: any[]) => mockCreate(...a),
   listMyChallenges: (...a: any[]) => mockSent(...a),
   listReceivedChallenges: (...a: any[]) => mockReceived(...a),
   referralCodeForShare: jest.fn().mockResolvedValue('REF42'),
 }));
-const bank = {
-  capitals: [
-    { q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 },
-    { q: 'Capitale B ?', options: ['B1', 'B2'], answer: 1 },
-    { q: 'Capitale C ?', options: ['C1', 'C2'], answer: 0 },
-  ],
-};
-jest.mock('../../../utils/duelBank', () => ({ loadDuelBank: () => Promise.resolve(bank) }));
 jest.mock('../../../utils/telemetry', () => ({ trackEvent: jest.fn() }));
 
 import { DuelPanel, MyDuels } from '../Duels';
@@ -27,65 +17,51 @@ import { DuelPanel, MyDuels } from '../Duels';
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => {
-  mockCreate.mockReset(); mockSent.mockReset(); mockReceived.mockReset();
+  mockSent.mockReset(); mockReceived.mockReset();
   useStore.setState({ language: 'fr', user: { uid: 'me' }, showAuthModal: false });
 });
 
-function panel(played: any[], category = 'capitals', isAuthed = true) {
+function panel(category = 'capitals', isAuthed = true, minted: { code: string } | null = null) {
   const startRound = jest.fn();
   const pick = jest.fn();
   render(
     <MemoryRouter>
-      <DuelPanel category={category} played={played} score={1} total={played.length} isAuthed={isAuthed} isCreole={false}
+      <DuelPanel category={category} score={1} total={2} isAuthed={isAuthed} isCreole={false} minted={minted}
         onStartDuelRound={startRound} onPickDuel={pick} />
     </MemoryRouter>,
   );
   return { startRound, pick };
 }
 
-it('mints the duel from the round just played and opens the share sheet', async () => {
-  mockCreate.mockResolvedValue({ ok: true, challenge: { code: 'AB2CD3EF', url: 'u', appUrl: 'a', expiresAt: 1 } });
-  // Options reshuffled on the web: still the same questions.
-  panel([{ q: 'Capitale C ?', options: ['C2', 'C1'], answer: 1 }, { q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 }]);
+it('shows the share sheet for the duel the server minted', async () => {
+  panel('capitals', true, { code: 'AB2CD3EF' });
   await flush();
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Défier un ami/ })); });
-  expect(mockCreate).toHaveBeenCalledWith({ categoryId: 'capitals', questionIdxs: [2, 0], score: 1, bankHash: expect.stringMatching(/^b[0-9a-f]{8}$/) });
   expect(screen.getByDisplayValue('https://academy.edlight.org/defi/AB2CD3EF')).toBeInTheDocument();
-  await flush();
   const wa = decodeURIComponent(screen.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')!);
   expect(wa).toContain('https://academy.edlight.org/defi/AB2CD3EF');
   expect(wa).toContain('REF42');
 });
 
-it('offers a duel round instead when the friend could not replay this round', async () => {
-  const { startRound } = panel([{ q: 'Pas dans la banque', options: ['x', 'y'], answer: 0 }]);
+it('a practice round never becomes a duel: it offers a server-played duel round', async () => {
+  const { startRound } = panel();
   await flush();
   expect(screen.queryByRole('button', { name: /^Défier un ami$/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Jouer une manche défi/ }));
   expect(startRound).toHaveBeenCalledWith('capitals');
-  expect(mockCreate).not.toHaveBeenCalled();
 });
 
 it('sends a mixed round to the theme picker', async () => {
-  const { pick } = panel([{ q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 }], 'mixed');
+  const { pick } = panel('mixed');
   await flush();
   fireEvent.click(screen.getByRole('button', { name: /Choisir un thème pour défier/ }));
   expect(pick).toHaveBeenCalled();
 });
 
 it('asks a guest to sign in first', async () => {
-  panel([{ q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 }], 'capitals', false);
+  panel('capitals', false);
   await flush();
   fireEvent.click(screen.getByRole('button', { name: /Se connecter pour défier/ }));
   expect(useStore.getState().showAuthModal).toBe(true);
-});
-
-it('surfaces a failed mint', async () => {
-  mockCreate.mockResolvedValue({ ok: false, error: 'network' });
-  panel([{ q: 'Capitale A ?', options: ['A1', 'A2'], answer: 0 }]);
-  await flush();
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Défier un ami/ })); });
-  expect(screen.getByRole('alert')).toHaveTextContent(/n’est pas parti/);
 });
 
 it('lists duels to play first, with the result from my side', async () => {

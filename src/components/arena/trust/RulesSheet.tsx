@@ -159,8 +159,8 @@ export function RulesSheet({ open, onClose, variant, isCreole, teamSize, minPlay
                   `Nòt la se kantite bon repons. Pi gwo a genyen +${DUEL_RULES.winXp} XP.`,
                 )}</li>
                 <li>{t(
-                  `Même score = égalité : +${DUEL_RULES.tieXp} XP chacun. La vitesse ne départage pas.`,
-                  `Menm nòt = egalite : +${DUEL_RULES.tieXp} XP chak. Vitès pa depataje.`,
+                  `Quand le serveur a chronométré les deux manches, les points de vitesse décident : une bonne réponse vaut 1000 points en 5 s, 700 en 10 s, 500 en 15 s. Sinon, le nombre de bonnes réponses. Égalité : +${DUEL_RULES.tieXp} XP chacun.`,
+                  `Lè sèvè a mezire tan toude pati yo, pwen vitès yo deside : yon bon repons vo 1000 pwen nan 5 s, 700 nan 10 s, 500 nan 15 s. Sinon, kantite bon repons. Egalite : +${DUEL_RULES.tieXp} XP chak.`,
                 )}</li>
                 <li>{t(
                   `Un défi expire ${DUEL_RULES.ttlDays} jours après sa création. Expiré, il ne se joue plus.`,

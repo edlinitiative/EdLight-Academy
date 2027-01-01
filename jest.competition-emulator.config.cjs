@@ -5,6 +5,6 @@ module.exports = {
   testTimeout: 30000,
   roots: ['<rootDir>/api'],
   setupFilesAfterEnv: [],
-  testMatch: ['**/competitionEmulator.test.ts'],
+  testMatch: ['**/competitionEmulator.test.ts', '**/leaderboardRulesEmulator.test.ts'],
   testPathIgnorePatterns: ['/node_modules/'],
 };
